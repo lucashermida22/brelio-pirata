@@ -355,7 +355,8 @@ function buildOpening(X, g, imgs, teams, song, clips) {
       if (clips2.readyState >= 2) { if (clips2.paused) clips2.play().catch(() => {}); const t2 = (t + 22) % 56; if (Math.abs(clips2.currentTime - t2) > .4) clips2.currentTime = t2; }
       ringG.position.copy(cam.position).addScaledVector(vF, -7); ringG.visible = vp < .98;
       rings.forEach((r, i) => { r.rotation.z += dt * (.2 + i * .15) * (i % 2 ? -1 : 1); r.scale.setScalar(1 + Math.sin(t * 2 + i) * .03 + Math.max(0, 1 - (t - shakeT) / .4) * .12);
-        r.material.opacity = (1 - vp) * (t >= SC.dusk[0] ? .5 : 1); });
+        r.material.opacity = (1 - vp) * (1 - smooth(SC.code[0], SC.code[0] + 1.2, t)); });   // solo al principio
+      ringG.visible = ringG.visible && t < SC.code[0] + 1.3;
       if (t >= END - 2) finish();
     });
   };
