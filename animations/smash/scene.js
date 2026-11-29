@@ -181,6 +181,10 @@ function buildOpening(X, g, imgs, teams, song, clips) {
   // pantalla del vídeo en el coliseo y en el cielo
   const bigA = new T.Mesh(new T.PlaneGeometry(16, 5.6), vidM(1.1)); bigA.position.set(0, 6, -9); ga.add(bigA);
   const bigK = new T.Mesh(new T.PlaneGeometry(12, 4.2), vidM(1.2)); bigK.position.set(0, 3, -22); gk.add(bigK);
+  // anillos de luz (los de la primera versión): acompañan a la cámara en todas las escenas
+  const ringG = new T.Group(); scene.add(ringG);
+  const rings = [3.2, 4.6, 6.4].map((r, i) => { const m = new T.Mesh(new T.TorusGeometry(r, .03, 8, 128), new T.MeshBasicMaterial({ color: hdr(i % 2 ? 0x7cc4ff : 0xffd27a, 3), ...AB, fog: false }));
+    m.rotation.x = Math.PI / 2 + (i - 1) * .3; ringG.add(m); return m; });
   collect();
 
   // ---- cartas de jugadores ----
@@ -332,6 +336,9 @@ function buildOpening(X, g, imgs, teams, song, clips) {
         insert.scale.set(1 + iu * .1, 1, 1); }
       if (clips.readyState >= 2) { if (clips.paused) clips.play().catch(() => {}); if (Math.abs(clips.currentTime - t) > .3) clips.currentTime = t; }
       const fz = Math.max(0, 1 - t / .7); cam.fov = 50 + fz * fz * 40; cam.updateProjectionMatrix();
+      ringG.position.copy(cam.position).addScaledVector(vF, -7); ringG.visible = vp < .98;
+      rings.forEach((r, i) => { r.rotation.z += dt * (.2 + i * .15) * (i % 2 ? -1 : 1); r.scale.setScalar(1 + Math.sin(t * 2 + i) * .03 + Math.max(0, 1 - (t - shakeT) / .4) * .12);
+        r.material.opacity = (1 - vp) * (t >= SC.dusk[0] ? .5 : 1); });
       if (t >= END - 2) finish();
     });
   };
