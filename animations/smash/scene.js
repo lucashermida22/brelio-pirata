@@ -11,14 +11,15 @@ import { $, esc, faceCanvas, glowCanvas, loadImg, photoFor, emojiFor } from '@ki
 //     «ella» un jugador va al equipo A y en cada entrada de «él», al equipo B.
 // =====================================================================
 const INTRO_MS = 4200, CUT_MS = 2600;
-const CUE_A = [11.8, 18.2, 22.6, 26, 30, 48, 52];
-const CUE_B = [4.8, 8.6, 15.5, 33.5, 36, 40, 44];   // la primera, ya sin el título encima
-const END = 56;
+const CUE_A = [11.8, 18.2, 22.6, 26, 30, 48, 52, 64, 66.5];
+const CUE_B = [4.8, 8.6, 15.5, 33.5, 36, 40, 44, 56, 61];   // la primera, ya sin el título encima
+const END = 76;
 // tramos del vídeo original a pantalla completa (s de la canción), intercalados con las escenas 3D
 const VID = [];   // sin vídeo a pantalla completa: el vídeo vuela por la pantalla en paneles
 // vuelos de paneles con trozos del vídeo (s de la canción)
-const FLY = [5, 8.2, 11.4, 14.5, 17.6, 22, 25.2, 31, 33, 35, 37, 39, 41.5, 44.6, 47.6];
-const SC = { link: [0, 4.6], code: [4.4, 13.2], shards: [99, 99], arena: [13, 21.2], forest: [99, 99], storm: [21, 29.2], windows: [29, 40.2], sky: [40, 50.7], dusk: [50.5, 99] };
+const FLY = [5, 8.2, 13.5, 17, 20.5, 24, 28.5, 32, 36.5, 40, 44, 46, 48, 50, 52, 55.5, 58.5, 61.5];
+// nueve escenas, todas largas (la canción entera del opening: 76 s)
+const SC = { link: [0, 4.6], code: [4.4, 12.2], shards: [12, 19.2], arena: [19, 27.2], forest: [27, 35.2], storm: [35, 43.2], windows: [43, 54.2], sky: [54, 64.7], dusk: [64.5, 99] };
 
 export async function playSmash(X) {
   const { teams, later } = X;
@@ -260,12 +261,12 @@ function buildOpening(X, g, imgs, teams, song, clips) {
   const shot = (t) => {
     if (t < SC.link[1]) { camGoal.set(0, 0, 4 - t * 2); lookGoal.set(0, 0, -60); return 'link'; }
     if (t < SC.code[1]) { const u = t - SC.code[0]; camGoal.set(Math.sin(u * .5) * 1.2, Math.cos(u * .4) * .8, -u * 5); lookGoal.set(0, 0, -u * 5 - 20); return 'code'; }
-    if (t < SC.shards[1]) { const u = t - SC.shards[0]; camGoal.set(Math.sin(u * .35) * 9, 1.2, Math.cos(u * .35) * 9); lookGoal.set(0, 0, 0); return 'shards'; }
+    if (t < SC.shards[1]) { const u = t - SC.shards[0]; camGoal.set(Math.sin(u * .3) * (9 - u * .4), 1.2, Math.cos(u * .3) * (9 - u * .4)); lookGoal.set(0, 0, 0); return 'shards'; }
     if (t < SC.arena[1]) { const u = t - SC.arena[0]; camGoal.set(Math.sin(u * .2) * (4 + u * .5), 14 - u * 1.3, Math.cos(u * .2) * (4 + u * .5) + 2); lookGoal.set(0, -1.2, 0); return 'arena'; }
-    if (t < SC.forest[1]) { const u = t - SC.forest[0]; camGoal.set(Math.sin(u * .6) * 1.5, 1.2, -u * 14); lookGoal.set(0, 1, -u * 14 - 15); return 'forest'; }
+    if (t < SC.forest[1]) { const u = t - SC.forest[0]; camGoal.set(Math.sin(u * .6) * 1.5, 1.2, -u * 11); lookGoal.set(0, 1, -u * 11 - 15); return 'forest'; }
     if (t < SC.storm[1]) { const u = t - SC.storm[0]; camGoal.set(Math.sin(u * .3) * 10, 2 + u * .3, Math.cos(u * .3) * 10); lookGoal.set(0, 1, 0); return 'storm'; }
-    if (t < SC.windows[1]) { const u = t - SC.windows[0]; camGoal.set(Math.sin(u * .4) * 2, Math.cos(u * .3), 4 - u * 5); lookGoal.set(Math.sin(u * .6) * 2, 0, -u * 5 - 10); return 'windows'; }
-    if (t < SC.sky[1]) { const u = t - SC.sky[0]; camGoal.set(-8 + u * 2.2, 1 + Math.sin(u * .5), 8 - u * 1.2); lookGoal.set(0, 0, -15); return 'sky'; }
+    if (t < SC.windows[1]) { const u = t - SC.windows[0]; camGoal.set(Math.sin(u * .4) * 2, Math.cos(u * .3), 4 - u * 4.5); lookGoal.set(Math.sin(u * .6) * 2, 0, -u * 4.5 - 10); return 'windows'; }
+    if (t < SC.sky[1]) { const u = t - SC.sky[0]; camGoal.set(-8 + u * 1.6, 1 + Math.sin(u * .5), 8 - u * .9); lookGoal.set(0, 0, -15); return 'sky'; }
     const u = t - SC.dusk[0]; camGoal.set(0, .6 + u * .05, 4 - u * .2); lookGoal.set(0, 1.2, -6); return 'dusk';
   };
   const spawnBurst = (p, col) => { burstM.color.set(col).multiplyScalar(4); burstM.opacity = 1;
@@ -352,7 +353,7 @@ function buildOpening(X, g, imgs, teams, song, clips) {
         f.gr.position.copy(cam.position).addScaledVector(vF, -f.d).addScaledVector(vR, f.dir * (-hw + e * 2 * hw)).addScaledVector(vU, f.y + Math.sin(u * 3.14) * .25);
         f.gr.quaternion.copy(cam.quaternion); f.gr.rotateZ(f.rz); f.gr.rotateY(f.dir * (.35 - u * .7));
         const a = Math.min(1, Math.min(u, 1 - u) * 8); f.m.material.opacity = a; f.fr.material.opacity = a * .9; }
-      if (clips2.readyState >= 2) { if (clips2.paused) clips2.play().catch(() => {}); const t2 = (t + 22) % 56; if (Math.abs(clips2.currentTime - t2) > .4) clips2.currentTime = t2; }
+      if (clips2.readyState >= 2) { if (clips2.paused) clips2.play().catch(() => {}); const t2 = (t + 31) % 76; if (Math.abs(clips2.currentTime - t2) > .4) clips2.currentTime = t2; }
       ringG.position.copy(cam.position).addScaledVector(vF, -7); ringG.visible = vp < .98;
       rings.forEach((r, i) => { r.rotation.z += dt * (.2 + i * .15) * (i % 2 ? -1 : 1); r.scale.setScalar(1 + Math.sin(t * 2 + i) * .03 + Math.max(0, 1 - (t - shakeT) / .4) * .12);
         r.material.opacity = (1 - vp) * (1 - smooth(SC.code[0], SC.code[0] + 1.2, t)); });   // solo al principio
