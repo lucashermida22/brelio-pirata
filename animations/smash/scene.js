@@ -11,12 +11,14 @@ import { $, esc, faceCanvas, glowCanvas, loadImg, photoFor, emojiFor } from '@ki
 //     «ella» un jugador va al equipo A y en cada entrada de «él», al equipo B.
 // =====================================================================
 const INTRO_MS = 4200, CUT_MS = 2600;
-const CUE_A = [12, 18.2, 22, 26, 30, 48, 52];
-const CUE_B = [2, 6, 9, 33.5, 36, 40, 44];
+const CUE_A = [11.8, 18.2, 22.6, 26, 30, 48, 52];
+const CUE_B = [4.8, 8.6, 15.5, 33.5, 36, 40, 44];   // la primera, ya sin el título encima
 const END = 56;
 // tramos del vídeo original a pantalla completa (s de la canción), intercalados con las escenas 3D
-const VID = [[3.6, 7.6], [13, 16.6], [23.4, 27.6], [30.6, 33.8], [37, 40.6], [45, 48.8]];
-const SC = { link: [0, 4.2], code: [4, 10.2], shards: [10, 16.2], arena: [16, 22.2], forest: [22, 30.2], storm: [30, 36.2], windows: [36, 44.2], sky: [44, 50.7], dusk: [50.5, 99] };
+const VID = [];   // sin vídeo a pantalla completa: el vídeo vuela por la pantalla en paneles
+// vuelos de paneles con trozos del vídeo (s de la canción)
+const FLY = [5, 8.2, 11.4, 14.5, 17.6, 22, 25.2, 31, 33, 35, 37, 39, 41.5, 44.6, 47.6];
+const SC = { link: [0, 4.6], code: [4.4, 13.2], shards: [99, 99], arena: [13, 21.2], forest: [99, 99], storm: [21, 29.2], windows: [29, 40.2], sky: [40, 50.7], dusk: [50.5, 99] };
 
 export async function playSmash(X) {
   const { teams, later } = X;
@@ -27,10 +29,10 @@ export async function playSmash(X) {
   // ---------- 1. animación «normal» de tapadera (con su propio fondo) ----------
   let fake = true;
   // cualquier otra animación sirve de tapadera (las muy pesadas o con vídeo propio no: tardarían en arrancar)
-  const POOL = ['kawaii', 'perreo', 'bruh', 'jojo', 'mati', 'cineclassic', 'ggez', 'feria', 'tinder', 'three'];
+  const POOL = ['kawaii', 'perreo', 'bruh', 'jojo', 'mati', 'ggez', 'feria', 'three'];   // cine y tinder tardan en enseñar algo: fuera
   const pick = window.__smPick || POOL[Math.floor(Math.random() * POOL.length)];
   const mod = (await import(`../${pick}/index.js`)).default;
-  const introGL = ['ggez', 'feria', 'tinder', 'three'].includes(pick);
+  const introGL = ['ggez', 'feria', 'three'].includes(pick);
   layer.dataset.anim = pick;
   const introSong = mod.song ? await X.audio(mod.song) : null;
   if (introSong) { introSong.currentTime = mod.soundAt || 0; introSong.play().catch(() => {}); }
@@ -153,7 +155,7 @@ function buildOpening(X, g, imgs, teams, song, clips) {
   { const c = winC.getContext('2d'); c.fillStyle = 'rgba(10,30,60,.75)'; c.fillRect(0, 0, 256, 160); c.strokeStyle = '#7cc4ff'; c.lineWidth = 4; c.strokeRect(2, 2, 252, 156);
     c.fillStyle = '#7cc4ff'; c.fillRect(0, 0, 256, 26); c.fillStyle = '#cfe9ff'; for (let i = 0; i < 5; i++) c.fillRect(16, 42 + i * 22, 80 + Math.random() * 140, 8); }
   const winM = new T.MeshBasicMaterial({ map: tex(winC), side: T.DoubleSide, depthWrite: false, color: hdr(0xffffff, 1.4) }), winV = vidM(1.2);
-  const wins = Array.from({ length: mob ? 30 : 60 }, () => { const m = new T.Mesh(new T.PlaneGeometry(2.4, 1.5), Math.random() < .45 ? winV : winM); m.position.set((Math.random() - .5) * 18, (Math.random() - .5) * 10, -Math.random() * 60); m.rotation.y = (Math.random() - .5) * .8; gw.add(m); return m; });
+  const wins = Array.from({ length: mob ? 40 : 80 }, () => { const m = new T.Mesh(new T.PlaneGeometry(2.4, 1.5), Math.random() < .45 ? winV : winM); m.position.set((Math.random() - .5) * 18, (Math.random() - .5) * 10, -Math.random() * 64); m.rotation.y = (Math.random() - .5) * .8; gw.add(m); return m; });
 
   // 8) islas en el cielo
   const gk = G('sky'), skyV = 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
@@ -181,6 +183,15 @@ function buildOpening(X, g, imgs, teams, song, clips) {
   // pantalla del vídeo en el coliseo y en el cielo
   const bigA = new T.Mesh(new T.PlaneGeometry(16, 5.6), vidM(1.1)); bigA.position.set(0, 6, -9); ga.add(bigA);
   const bigK = new T.Mesh(new T.PlaneGeometry(12, 4.2), vidM(1.2)); bigK.position.set(0, 3, -22); gk.add(bigK);
+  // paneles que cruzan la pantalla volando con trozos del vídeo
+  const clips2 = clips.cloneNode(); clips2.muted = true; clips2.playsInline = true; X.onClose(() => { clips2.pause(); clips2.removeAttribute('src'); clips2.load(); });
+  const vT2 = new T.VideoTexture(clips2); vT2.colorSpace = T.SRGBColorSpace;
+  const frameC = document.createElement('canvas'); frameC.width = 4; frameC.height = 4; frameC.getContext('2d').fillStyle = '#fff'; frameC.getContext('2d').fillRect(0, 0, 4, 4);
+  const flyers = FLY.map((t0, i) => { const gr = new T.Group(); gr.visible = false; scene.add(gr);
+    const m = new T.Mesh(new T.PlaneGeometry(3.4, 1.45), new T.MeshBasicMaterial({ map: i % 2 ? vT2 : vT, color: hdr(0xffffff, 1.25), transparent: true, depthTest: false, depthWrite: false, fog: false })); m.renderOrder = 5; gr.add(m);
+    const fr = new T.Mesh(new T.PlaneGeometry(3.56, 1.6), new T.MeshBasicMaterial({ color: hdr(i % 2 ? 0x7cc4ff : 0xffd27a, 2.5), ...AB, depthTest: false, fog: false })); fr.renderOrder = 4; fr.position.z = -.01; gr.add(fr);
+    const dir = i % 2 ? -1 : 1, y = [.9, -.7, .2, -1.1, 1.2][i % 5], rz = dir * (.08 + (i % 3) * .05), d = 6.2 + (i % 3) * .9;
+    return { gr, m, fr, t0, dir, y, rz, d, dur: 2.9 }; });
   // anillos de luz (los de la primera versión): acompañan a la cámara en todas las escenas
   const ringG = new T.Group(); scene.add(ringG);
   const rings = [3.2, 4.6, 6.4].map((r, i) => { const m = new T.Mesh(new T.TorusGeometry(r, .03, 8, 128), new T.MeshBasicMaterial({ color: hdr(i % 2 ? 0x7cc4ff : 0xffd27a, 3), ...AB, fog: false }));
@@ -248,12 +259,12 @@ function buildOpening(X, g, imgs, teams, song, clips) {
   let scKey = '', shakeT = -9;
   const shot = (t) => {
     if (t < SC.link[1]) { camGoal.set(0, 0, 4 - t * 2); lookGoal.set(0, 0, -60); return 'link'; }
-    if (t < SC.code[1]) { const u = t - SC.code[0]; camGoal.set(Math.sin(u * .5) * 1.2, Math.cos(u * .4) * .8, -u * 7); lookGoal.set(0, 0, -u * 7 - 20); return 'code'; }
+    if (t < SC.code[1]) { const u = t - SC.code[0]; camGoal.set(Math.sin(u * .5) * 1.2, Math.cos(u * .4) * .8, -u * 5); lookGoal.set(0, 0, -u * 5 - 20); return 'code'; }
     if (t < SC.shards[1]) { const u = t - SC.shards[0]; camGoal.set(Math.sin(u * .35) * 9, 1.2, Math.cos(u * .35) * 9); lookGoal.set(0, 0, 0); return 'shards'; }
-    if (t < SC.arena[1]) { const u = t - SC.arena[0]; camGoal.set(Math.sin(u * .18) * 4, 14 - u * 1.5, Math.cos(u * .18) * 4 + 2); lookGoal.set(0, -1.8, 0); return 'arena'; }
+    if (t < SC.arena[1]) { const u = t - SC.arena[0]; camGoal.set(Math.sin(u * .2) * (4 + u * .5), 14 - u * 1.3, Math.cos(u * .2) * (4 + u * .5) + 2); lookGoal.set(0, -1.2, 0); return 'arena'; }
     if (t < SC.forest[1]) { const u = t - SC.forest[0]; camGoal.set(Math.sin(u * .6) * 1.5, 1.2, -u * 14); lookGoal.set(0, 1, -u * 14 - 15); return 'forest'; }
     if (t < SC.storm[1]) { const u = t - SC.storm[0]; camGoal.set(Math.sin(u * .3) * 10, 2 + u * .3, Math.cos(u * .3) * 10); lookGoal.set(0, 1, 0); return 'storm'; }
-    if (t < SC.windows[1]) { const u = t - SC.windows[0]; camGoal.set(0, 0, 4 - u * 7); lookGoal.set(Math.sin(u) * 2, 0, -u * 7 - 10); return 'windows'; }
+    if (t < SC.windows[1]) { const u = t - SC.windows[0]; camGoal.set(Math.sin(u * .4) * 2, Math.cos(u * .3), 4 - u * 5); lookGoal.set(Math.sin(u * .6) * 2, 0, -u * 5 - 10); return 'windows'; }
     if (t < SC.sky[1]) { const u = t - SC.sky[0]; camGoal.set(-8 + u * 2.2, 1 + Math.sin(u * .5), 8 - u * 1.2); lookGoal.set(0, 0, -15); return 'sky'; }
     const u = t - SC.dusk[0]; camGoal.set(0, .6 + u * .05, 4 - u * .2); lookGoal.set(0, 1.2, -6); return 'dusk';
   };
@@ -280,9 +291,9 @@ function buildOpening(X, g, imgs, teams, song, clips) {
       fogC.setRGB(0, 0, 0);
       if (t >= SC.arena[0] && t < SC.arena[1]) fogC.setRGB(.25, .02, .03);
       if (t >= SC.forest[0] && t < SC.storm[1]) fogC.setRGB(.01, .04, .09);
-      if (t >= SC.sky[0] && t < SC.sky[1]) fogC.setRGB(.6, .78, .95);
+      if (t >= SC.sky[0] && t < SC.sky[1]) fogC.setRGB(.3, .5, .78);
       if (t >= SC.dusk[0]) fogC.setRGB(.55, .25, .12);
-      scene.fog.color.lerp(fogC, Math.min(1, dt * 5)); scene.fog.density = t >= SC.sky[0] ? .012 : .03;
+      scene.fog.color.lerp(fogC, Math.min(1, dt * 5)); scene.fog.density = t >= SC.sky[0] ? .006 : .03;
       g.renderer.setClearColor(scene.fog.color);
       // vida de cada escena
       warp.position.z = (t * 40) % 40; codeT.offset.y -= dt * .25; codeT.offset.x += dt * .03;
@@ -310,8 +321,8 @@ function buildOpening(X, g, imgs, teams, song, clips) {
         if (u < 0 || (fullV && u > 1.9 && !(t >= SC.dusk[0]))) { c.mesh.visible = c.glow.visible = c.trail.visible = c.panel.visible = false; continue; }
         c.mesh.visible = c.glow.visible = c.trail.visible = c.panel.visible = true;
         if (!c.hit) { c.hit = true; shakeT = t; const s = slashes[c.ti % 2]; s.material.opacity = 1; s.userData.rz = (c.ti % 2 ? -1 : 1) * (.35 + Math.random() * .35);
-          spawnBurst(tmp.copy(cam.position).addScaledVector(vF, -3.2), c.col); insT = t; insRz = (c.ti % 2 ? 1 : -1) * .12;
-          addRoster(c); hud.style.setProperty('--c', c.col); hud.textContent = `${teams[c.ti].members[c.k].name}  ›  ${teams[c.ti].name}`; hud.classList.remove('on'); void hud.offsetWidth; hud.classList.add('on'); later(() => hud.classList.remove('on'), 1700); }
+          spawnBurst(tmp.copy(cam.position).addScaledVector(vF, -3.2), c.col); 
+          addRoster(c); }
         const fly = ease((u - 1.1) / .85);
         c.prev.copy(c.pos);
         tmp.copy(cam.position).addScaledVector(vF, -3.2);
@@ -336,6 +347,12 @@ function buildOpening(X, g, imgs, teams, song, clips) {
         insert.scale.set(1 + iu * .1, 1, 1); }
       if (clips.readyState >= 2) { if (clips.paused) clips.play().catch(() => {}); if (Math.abs(clips.currentTime - t) > .3) clips.currentTime = t; }
       const fz = Math.max(0, 1 - t / .7); cam.fov = 50 + fz * fz * 40; cam.updateProjectionMatrix();
+      for (const f of flyers) { const u = (t - f.t0) / f.dur; if (u < 0 || u > 1 || t > SC.dusk[0] - .3) { f.gr.visible = false; continue; }
+        f.gr.visible = true; const e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, hw = Math.tan(T.MathUtils.degToRad(cam.fov / 2)) * f.d * cam.aspect + 2.2;
+        f.gr.position.copy(cam.position).addScaledVector(vF, -f.d).addScaledVector(vR, f.dir * (-hw + e * 2 * hw)).addScaledVector(vU, f.y + Math.sin(u * 3.14) * .25);
+        f.gr.quaternion.copy(cam.quaternion); f.gr.rotateZ(f.rz); f.gr.rotateY(f.dir * (.35 - u * .7));
+        const a = Math.min(1, Math.min(u, 1 - u) * 8); f.m.material.opacity = a; f.fr.material.opacity = a * .9; }
+      if (clips2.readyState >= 2) { if (clips2.paused) clips2.play().catch(() => {}); const t2 = (t + 22) % 56; if (Math.abs(clips2.currentTime - t2) > .4) clips2.currentTime = t2; }
       ringG.position.copy(cam.position).addScaledVector(vF, -7); ringG.visible = vp < .98;
       rings.forEach((r, i) => { r.rotation.z += dt * (.2 + i * .15) * (i % 2 ? -1 : 1); r.scale.setScalar(1 + Math.sin(t * 2 + i) * .03 + Math.max(0, 1 - (t - shakeT) / .4) * .12);
         r.material.opacity = (1 - vp) * (t >= SC.dusk[0] ? .5 : 1); });
