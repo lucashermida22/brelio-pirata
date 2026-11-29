@@ -14,6 +14,8 @@ const INTRO_MS = 4200, CUT_MS = 2600;
 const CUE_A = [12, 18.2, 22, 26, 30, 48, 52];
 const CUE_B = [2, 6, 9, 33.5, 36, 40, 44];
 const END = 56;
+// tramos del vídeo original a pantalla completa (s de la canción), intercalados con las escenas 3D
+const VID = [[3.6, 7.6], [13, 16.6], [23.4, 27.6], [30.6, 33.8], [37, 40.6], [45, 48.8]];
 const SC = { link: [0, 4.2], code: [4, 10.2], shards: [10, 16.2], arena: [16, 22.2], forest: [22, 30.2], storm: [30, 36.2], windows: [36, 44.2], sky: [44, 50.7], dusk: [50.5, 99] };
 
 export async function playSmash(X) {
@@ -58,6 +60,7 @@ export async function playSmash(X) {
     <div class="sm-band"><div class="sm-fire"></div><div class="sm-lines"></div><div class="sm-shine"></div></div>
     <div class="sm-face g2">${face}</div><div class="sm-face g1">${face}</div><div class="sm-face">${face}</div>
     <div class="sm-name" data-t="${esc(hero.toUpperCase())}">${esc(hero.toUpperCase())}</div>
+    <div class="sm-impact">${face}</div>
     <div class="sm-split a"></div><div class="sm-split b"></div><div class="sm-flash"></div>`;
   layer.appendChild(cut);
   if (introSong) { const v0 = introSong.volume, t0 = performance.now(); const iv = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 350); introSong.volume = v0 * (1 - k); if (k >= 1) { clearInterval(iv); introSong.pause(); } }, 30); }
@@ -67,9 +70,9 @@ export async function playSmash(X) {
   await new Promise((r) => later(r, CUT_MS - 300));
   if (!X.isOpen()) return;
   layer.dataset.anim = 'smash'; layer.classList.remove('p3d', 'sm-freeze'); layer.classList.add('sm-op');
-  [...fx.children].forEach((el) => { if (!el.classList.contains('three-cv')) el.remove(); });
+  [...fx.children].forEach((el) => { if (!el.classList.contains('three-cv') && !el.classList.contains('sm-keep')) el.remove(); });
   const arena = $('#vsArena'); if (arena) arena.innerHTML = '';
-  later(() => cut.remove(), 900);
+  cut.classList.add('out'); later(() => cut.remove(), 700);
   if (!op) { X.done(); later(X.close, 3000); return; }
   g.canvas.style.opacity = '1';
   op.start();
@@ -196,6 +199,20 @@ function buildOpening(X, g, imgs, teams, song, clips) {
   }));
   teams.forEach((t, ti) => { const cues = ti % 2 ? CUE_B : CUE_A; cards.filter((c) => c.ti === ti).forEach((c, i) => { c.cue = cues[i % cues.length] + Math.floor(i / cues.length) * .5; }); });
   const slashes = [cA, cB].map((c) => { const s = new T.Mesh(new T.PlaneGeometry(16, .14), new T.MeshBasicMaterial({ color: hdr(c, 7), ...AB, opacity: 0, depthTest: false, fog: false })); s.renderOrder = 11; scene.add(s); return s; });
+  const vq = new T.Mesh(new T.PlaneGeometry(1, 1), new T.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, fog: false,
+    uniforms: { map: { value: vT }, p: { value: 0 }, dir: { value: 1 }, ar: { value: 1 } },
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform sampler2D map; uniform float p, dir, ar; varying vec2 vUv;
+      void main(){ vec2 uv = vUv; float va = ${(640 / 274).toFixed(4)};            // vídeo recortado: ~2,34:1
+        if (ar > va) { uv.y = .5 + (uv.y - .5) * va / ar; } else { uv.x = .5 + (uv.x - .5) * ar / va; }
+        vec3 col = texture2D(map, uv).rgb;
+        float d = vUv.x * .82 + vUv.y * .18;                                         // barrido en diagonal
+        float m = dir > 0. ? smoothstep(p - .06, p, d) : 1. - smoothstep(1. - p, 1. - p + .06, d);
+        float edge = 1. - smoothstep(0., .025, abs(d - (dir > 0. ? p : 1. - p)));
+        vec2 q = vUv - .5; col *= 1. - dot(q, q) * .9;                               // viñeta
+        col = pow(col, vec3(2.2)) * 1.15 + vec3(.9, .95, 1.) * edge * 2.5;
+        gl_FragColor = vec4(col, m * (p > 0. ? 1. : 0.)); }` }));
+  vq.renderOrder = 6; vq.frustumCulled = false; scene.add(vq);
   const insert = new T.Mesh(new T.PlaneGeometry(7.2, 2.5), new T.MeshBasicMaterial({ map: vT, color: hdr(0xffffff, 1.25), transparent: true, opacity: 0, depthTest: false, fog: false }));
   insert.renderOrder = 7; scene.add(insert); let insT = -9, insRz = 0;
   const burstN = 240, bp = new Float32Array(burstN * 3), bv = new Float32Array(burstN * 3);
@@ -203,8 +220,14 @@ function buildOpening(X, g, imgs, teams, song, clips) {
   const burstM = new T.PointsMaterial({ map: dotT, size: .22, ...AB, opacity: 0, depthTest: false, fog: false }); const burst = new T.Points(bG, burstM); burst.renderOrder = 12; burst.frustumCulled = false; scene.add(burst);
 
   // ---- rótulos ----
-  const title = document.createElement('div'); title.className = 'sm-title'; title.innerHTML = '<b>LERELIO ONLINE</b><small>LINK START</small>'; fx.appendChild(title);
-  const hud = document.createElement('div'); hud.className = 'sm-hud'; fx.appendChild(hud);
+  const title = document.createElement('div'); title.className = 'sm-title sm-keep'; title.innerHTML = '<b>LERELIO ONLINE</b><small>LINK START</small>'; fx.appendChild(title);
+  const hud = document.createElement('div'); hud.className = 'sm-hud sm-keep'; fx.appendChild(hud);
+  const roster = document.createElement('div'); roster.className = 'sm-roster sm-keep'; fx.appendChild(roster);
+  const cols = teams.map((t, ti) => { const el = document.createElement('div'); el.className = 'sm-col ' + (ti % 2 ? 'r' : 'l'); el.style.setProperty('--c', ti % 2 ? cB : cA);
+    el.innerHTML = `<div class="sm-colh"><b>${esc(t.name)}</b><small>0 / ${t.members.length}</small></div><div class="sm-list"></div>`; roster.appendChild(el); return el; });
+  const addRoster = (c) => { const col = cols[c.ti], m = teams[c.ti].members[c.k], src = photoFor(m.name), it = document.createElement('div'); it.className = 'sm-it' + (c.k === 0 ? ' cap' : '');
+    it.innerHTML = `<i>${src ? `<img src="${esc(src)}" alt="">` : emojiFor(m.name)}</i><span>${esc(m.name)}</span>`; col.querySelector('.sm-list').appendChild(it);
+    const n = col.querySelectorAll('.sm-it').length; col.querySelector('small').textContent = `${n} / ${teams[c.ti].members.length}`; col.classList.add('on'); };
   const labs = teams.map((t, ti) => { const el = document.createElement('div'); el.className = 'sm-team'; el.style.setProperty('--c', ti % 2 ? cB : cA); el.textContent = t.name;
     el.style.left = (teams.length === 1 ? 50 : 18 + ti * 64 / (teams.length - 1)) + '%'; fx.appendChild(el); return el; });
 
@@ -243,6 +266,12 @@ function buildOpening(X, g, imgs, teams, song, clips) {
     const t0 = performance.now();
     g.start((et, dt) => {
       const t = song && !song.paused && song.currentTime > 0 ? song.currentTime : (performance.now() - t0) / 1000;
+      let vp = 0, vdir = 1;
+      for (const [a, b] of VID) { if (t >= a - .1 && t < b + .4) { const fin = smooth(a - .1, a + .35, t), fout = smooth(b, b + .4, t); vp = fout > 0 ? 1 - fout : fin; vdir = fout > 0 ? -1 : 1; } }
+      const vOn = vp > .001, uni = vq.material.uniforms; uni.p.value = vOn ? vp * 1.15 : 0; uni.dir.value = vdir; uni.ar.value = g.W / g.H;
+      vq.visible = vOn; vq.position.copy(cam.position).addScaledVector(vF, -1); vq.quaternion.copy(cam.quaternion);
+      { const hgt = 2 * Math.tan(T.MathUtils.degToRad(cam.fov / 2)); vq.scale.set(hgt * cam.aspect * 1.02, hgt * 1.02, 1); }
+      const fullV = vp > .98;
       for (const k in SC) { const a = vis(SC[k], t); groups[k].visible = a > .01; if (a > .01) fade(k, a); }
       fogC.setRGB(0, 0, 0);
       if (t >= SC.arena[0] && t < SC.arena[1]) fogC.setRGB(.25, .02, .03);
@@ -274,11 +303,11 @@ function buildOpening(X, g, imgs, teams, song, clips) {
       // entradas de jugadores
       for (const c of cards) {
         const u = t - c.cue;
-        if (u < 0) { c.mesh.visible = c.glow.visible = c.trail.visible = c.panel.visible = false; continue; }
+        if (u < 0 || (fullV && u > 1.9 && !(t >= SC.dusk[0]))) { c.mesh.visible = c.glow.visible = c.trail.visible = c.panel.visible = false; continue; }
         c.mesh.visible = c.glow.visible = c.trail.visible = c.panel.visible = true;
         if (!c.hit) { c.hit = true; shakeT = t; const s = slashes[c.ti % 2]; s.material.opacity = 1; s.userData.rz = (c.ti % 2 ? -1 : 1) * (.35 + Math.random() * .35);
           spawnBurst(tmp.copy(cam.position).addScaledVector(vF, -3.2), c.col); insT = t; insRz = (c.ti % 2 ? 1 : -1) * .12;
-          hud.style.setProperty('--c', c.col); hud.textContent = `${teams[c.ti].members[c.k].name}  ›  ${teams[c.ti].name}`; hud.classList.remove('on'); void hud.offsetWidth; hud.classList.add('on'); later(() => hud.classList.remove('on'), 1700); }
+          addRoster(c); hud.style.setProperty('--c', c.col); hud.textContent = `${teams[c.ti].members[c.k].name}  ›  ${teams[c.ti].name}`; hud.classList.remove('on'); void hud.offsetWidth; hud.classList.add('on'); later(() => hud.classList.remove('on'), 1700); }
         const fly = ease((u - 1.1) / .85);
         c.prev.copy(c.pos);
         tmp.copy(cam.position).addScaledVector(vF, -3.2);

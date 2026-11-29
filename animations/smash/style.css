@@ -58,3 +58,32 @@
 #vsLayer.sm-op .sm-cut{z-index:60}
 #vsLayer.sm-op .sm-cut .sm-split,#vsLayer.sm-op .sm-cut .sm-flash{animation:smOut .7s ease forwards}
 @keyframes smOut{from{opacity:1}to{opacity:0}}
+
+/* fotograma de impacto: la cara en negativo, dos destellos secos */
+.sm-impact{position:absolute;inset:0;display:grid;place-items:center;background:#000;opacity:0;animation:smImpact 2.6s steps(1,end) forwards}
+.sm-impact img,.sm-impact span{height:70vh;aspect-ratio:1;object-fit:cover;border-radius:50%;filter:invert(1) grayscale(1) contrast(3);font-size:40vh;display:grid;place-items:center}
+@keyframes smImpact{0%{opacity:0}17%{opacity:1}19%{opacity:0}21%{opacity:1}23%{opacity:0}100%{opacity:0}}
+/* salida: el golpe se abre en diagonal y descubre el opening (sin pantallazo blanco) */
+.sm-cut.out{animation:smWipe .65s cubic-bezier(.7,0,.2,1) forwards}
+.sm-cut.out .sm-split,.sm-cut.out .sm-flash{display:none}
+@keyframes smWipe{from{clip-path:polygon(0 0,100% 0,100% 100%,0 100%)}to{clip-path:polygon(100% 0,100% 0,100% 100%,100% 100%)}}
+/* plantillas de cada equipo: paneles inclinados a los lados */
+.sm-roster{position:absolute;inset:0;z-index:9;pointer-events:none}
+.sm-col{position:absolute;top:13%;width:min(23vw,240px);opacity:0;transition:opacity .4s,transform .5s cubic-bezier(.2,.9,.2,1)}
+.sm-col.l{left:2%;transform:translateX(-30px)}.sm-col.r{right:2%;transform:translateX(30px)}
+.sm-col.on{opacity:1;transform:none}
+.sm-colh{padding:8px 14px;background:linear-gradient(90deg,var(--c),rgba(0,0,0,.6));clip-path:polygon(0 0,100% 0,92% 100%,0 100%);display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.sm-col.r .sm-colh{clip-path:polygon(8% 0,100% 0,100% 100%,0 100%);background:linear-gradient(270deg,var(--c),rgba(0,0,0,.6))}
+.sm-colh b{font:900 italic clamp(11px,1.3vw,15px)/1.1 "Plus Jakarta Sans",system-ui,sans-serif;color:#fff;text-transform:uppercase;letter-spacing:.04em}
+.sm-colh small{font:700 11px/1 Geist,system-ui,sans-serif;color:rgba(255,255,255,.85)}
+.sm-list{display:grid;gap:5px;margin-top:6px}
+.sm-it{display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;background:rgba(4,10,22,.72);border-left:3px solid var(--c);transform:skewX(-10deg);animation:smIt .45s cubic-bezier(.2,1.4,.4,1) both}
+.sm-col.r .sm-it{border-left:0;border-right:3px solid var(--c);flex-direction:row-reverse;transform:skewX(10deg);padding:4px 4px 4px 10px}
+.sm-it i{width:28px;height:28px;border-radius:50%;overflow:hidden;flex:none;background:#fff;display:grid;place-items:center;font-style:normal;font-size:18px;box-shadow:0 0 0 2px var(--c)}
+.sm-it img{width:100%;height:100%;object-fit:cover}
+.sm-it span{font:700 clamp(11px,1.2vw,14px)/1 "Plus Jakarta Sans",system-ui,sans-serif;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sm-it.cap span::after{content:" ★";color:#ffd23f}
+@keyframes smIt{from{opacity:0;transform:translateX(-40px) skewX(-10deg)}}
+.sm-col.r .sm-it{animation-name:smItR}@keyframes smItR{from{opacity:0;transform:translateX(40px) skewX(10deg)}}
+.sm-team{display:none}
+@media (max-width:640px){.sm-col{top:auto;bottom:16%;width:44vw}.sm-it i{width:22px;height:22px}.sm-list{gap:3px}}
