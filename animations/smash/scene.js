@@ -24,21 +24,28 @@ export async function playSmash(X) {
 
   // ---------- 1. animación «normal» de tapadera (con su propio fondo) ----------
   let fake = true;
-  const pick = Math.random() < .5 ? 'kawaii' : 'perreo';
+  // cualquier otra animación sirve de tapadera (las muy pesadas o con vídeo propio no: tardarían en arrancar)
+  const POOL = ['kawaii', 'perreo', 'bruh', 'jojo', 'mati', 'cineclassic', 'ggez', 'feria', 'tinder', 'three'];
+  const pick = window.__smPick || POOL[Math.floor(Math.random() * POOL.length)];
   const mod = (await import(`../${pick}/index.js`)).default;
+  const introGL = ['ggez', 'feria', 'tinder', 'three'].includes(pick);
   layer.dataset.anim = pick;
-  const introSong = await X.audio(mod.song);
-  if (introSong) { introSong.currentTime = 0; introSong.play().catch(() => {}); }
+  const introSong = mod.song ? await X.audio(mod.song) : null;
+  if (introSong) { introSong.currentTime = mod.soundAt || 0; introSong.play().catch(() => {}); }
   const proxy = { ...X, A: { ...mod, hold: 99999 },
     later: (fn, ms) => X.later(() => { if (fake) fn(); }, ms), every: (fn, ms) => X.every(() => { if (fake) fn(); }, ms),
-    done() {}, close() {} };
-  try { mod.play(proxy); } catch (e) { /* si falla la tapadera, seguimos */ }
+    onType() {}, fallback() {}, done() {}, close() {} };
+  const introP = (async () => { try { await mod.play(proxy); } catch (e) { /* si falla la tapadera, seguimos */ } })();
   const [heroImg, imgs] = await Promise.all([loadImg(photoFor(hero)), Promise.all(teams.flatMap((t) => t.members.map((m) => loadImg(photoFor(m.name)))))]);
-  const song = await X.audio('sao/opening.mp3');
-  const g = await X.three({ clear: 0x000000, fov: 50, tone: 'aces_filmic', env: false, ao: false,
+  const [song, sIn, sOut] = await Promise.all([X.audio('sao/opening.mp3'), X.audio('sao/smash-in.mp3'), X.audio('sao/smash-out.mp3')]);
+  const clips = document.createElement('video'); clips.muted = true; clips.playsInline = true; clips.preload = 'auto'; clips.src = X.url('sao/clips.mp4');
+  X.onClose(() => { clips.pause(); clips.removeAttribute('src'); clips.load(); });
+  if (introGL) await Promise.race([introP, new Promise((r) => later(r, 2500))]);
+  let g = null, op = null;
+  const make3D = async () => { g = await X.three({ clear: 0x000000, fov: 50, tone: 'aces_filmic', env: false, ao: false,
     bloom: { intensity: 1.3, threshold: .6, radius: .8 }, vignette: { offset: .3, darkness: .6 }, ca: .001 });
-  if (g) { g.canvas.style.opacity = '0'; g.canvas.style.transition = 'opacity .25s'; }
-  const op = g ? buildOpening(X, g, imgs, teams, song) : null;
+    if (g) { g.canvas.style.opacity = '0'; g.canvas.style.transition = 'opacity .25s'; op = buildOpening(X, g, imgs, teams, song, clips); } };
+  if (!introGL) await make3D();   // con tapadera 2D, el 3D se prepara ya; con tapadera 3D, durante el golpe
   await new Promise((r) => later(r, INTRO_MS));
   if (!X.isOpen()) return;
 
@@ -54,7 +61,9 @@ export async function playSmash(X) {
     <div class="sm-split a"></div><div class="sm-split b"></div><div class="sm-flash"></div>`;
   layer.appendChild(cut);
   if (introSong) { const v0 = introSong.volume, t0 = performance.now(); const iv = setInterval(() => { const k = Math.min(1, (performance.now() - t0) / 350); introSong.volume = v0 * (1 - k); if (k >= 1) { clearInterval(iv); introSong.pause(); } }, 30); }
-  const S = X.kit.synth && X.kit.synth(); if (S) { S.boom && S.boom(true); later(() => S.zap && S.zap(1.2), 380); later(() => S.boom && S.boom(true), CUT_MS - 350); }
+  if (sIn) { sIn.currentTime = 0; sIn.volume = 1; sIn.play().catch(() => {}); }       // el sonido del golpe final
+  if (introGL) { const st = X.getStop(); if (st) { try { st(); } catch (e) { /* nada */ } X.setStop(null); } [...fx.querySelectorAll('canvas.three-cv')].forEach((cv) => cv.remove()); await make3D(); }
+  later(() => { if (sOut) { sOut.currentTime = 0; sOut.play().catch(() => {}); } }, CUT_MS - 520);
   await new Promise((r) => later(r, CUT_MS - 300));
   if (!X.isOpen()) return;
   layer.dataset.anim = 'smash'; layer.classList.remove('p3d', 'sm-freeze'); layer.classList.add('sm-op');
@@ -66,8 +75,9 @@ export async function playSmash(X) {
   op.start();
 }
 
+
 // ---------------------------------------------------------------------
-function buildOpening(X, g, imgs, teams, song) {
+function buildOpening(X, g, imgs, teams, song, clips) {
   const { later } = X;
   const fx = $('#vsFx');
   const { T, scene, cam, tex, q } = g;
@@ -79,6 +89,9 @@ function buildOpening(X, g, imgs, teams, song) {
   const vis = (r, t) => smooth(r[0] - .35, r[0] + .25, t) * (1 - smooth(r[1] - .25, r[1] + .35, t));
   const dotT = tex(glowCanvas([[0, 'rgba(255,255,255,1)'], [.35, 'rgba(160,210,255,.6)'], [1, 'rgba(40,100,255,0)']]));
   const fogC = new T.Color(); scene.fog = new T.FogExp2(0x02040a, .03);
+  // vídeo original (recortado, sin subtítulos) como textura, sincronizado con la canción
+  const vT = new T.VideoTexture(clips); vT.colorSpace = T.SRGBColorSpace;
+  const vidM = (k = 1.3) => new T.MeshBasicMaterial({ map: vT, color: hdr(0xffffff, k), side: T.DoubleSide, depthWrite: false, fog: false });
   const groups = {}, mats = {};
   const G = (k) => { const gr = new T.Group(); gr.visible = false; scene.add(gr); groups[k] = gr; return gr; };
   const collect = () => { for (const k in groups) { const ms = new Set(); groups[k].traverse((o) => { if (o.material) ms.add(o.material); });
@@ -136,8 +149,8 @@ function buildOpening(X, g, imgs, teams, song) {
   const gw = G('windows'), winC = document.createElement('canvas'); winC.width = 256; winC.height = 160;
   { const c = winC.getContext('2d'); c.fillStyle = 'rgba(10,30,60,.75)'; c.fillRect(0, 0, 256, 160); c.strokeStyle = '#7cc4ff'; c.lineWidth = 4; c.strokeRect(2, 2, 252, 156);
     c.fillStyle = '#7cc4ff'; c.fillRect(0, 0, 256, 26); c.fillStyle = '#cfe9ff'; for (let i = 0; i < 5; i++) c.fillRect(16, 42 + i * 22, 80 + Math.random() * 140, 8); }
-  const winM = new T.MeshBasicMaterial({ map: tex(winC), side: T.DoubleSide, depthWrite: false, color: hdr(0xffffff, 1.4) });
-  const wins = Array.from({ length: mob ? 30 : 60 }, () => { const m = new T.Mesh(new T.PlaneGeometry(2.4, 1.5), winM); m.position.set((Math.random() - .5) * 18, (Math.random() - .5) * 10, -Math.random() * 60); m.rotation.y = (Math.random() - .5) * .8; gw.add(m); return m; });
+  const winM = new T.MeshBasicMaterial({ map: tex(winC), side: T.DoubleSide, depthWrite: false, color: hdr(0xffffff, 1.4) }), winV = vidM(1.2);
+  const wins = Array.from({ length: mob ? 30 : 60 }, () => { const m = new T.Mesh(new T.PlaneGeometry(2.4, 1.5), Math.random() < .45 ? winV : winM); m.position.set((Math.random() - .5) * 18, (Math.random() - .5) * 10, -Math.random() * 60); m.rotation.y = (Math.random() - .5) * .8; gw.add(m); return m; });
 
   // 8) islas en el cielo
   const gk = G('sky'), skyV = 'varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }';
@@ -162,6 +175,9 @@ function buildOpening(X, g, imgs, teams, song) {
     gd.add(s); return s; };
   const swA = sword(0xfff2f6), swB = sword(0x0a1a3a);
   gd.add(new T.DirectionalLight(0xffb070, 2.5));
+  // pantalla del vídeo en el coliseo y en el cielo
+  const bigA = new T.Mesh(new T.PlaneGeometry(16, 5.6), vidM(1.1)); bigA.position.set(0, 6, -9); ga.add(bigA);
+  const bigK = new T.Mesh(new T.PlaneGeometry(12, 4.2), vidM(1.2)); bigK.position.set(0, 3, -22); gk.add(bigK);
   collect();
 
   // ---- cartas de jugadores ----
@@ -172,10 +188,16 @@ function buildOpening(X, g, imgs, teams, song) {
     mesh.visible = false; mesh.renderOrder = 10; scene.add(mesh);
     const glow = new T.Sprite(new T.SpriteMaterial({ map: tex(glowCanvas([[0, col], [1, 'rgba(0,0,0,0)']])), ...AB, opacity: 0, depthTest: false, fog: false })); glow.renderOrder = 9; glow.scale.set(3.4, 3.4, 1); glow.visible = false; scene.add(glow);
     const trail = new T.Mesh(trailG, new T.MeshBasicMaterial({ color: hdr(col, 5), ...AB, opacity: 0, depthTest: false, fog: false })); trail.renderOrder = 8; trail.visible = false; scene.add(trail);
-    cards.push({ mesh, glow, trail, ti, k, col, pos: new T.Vector3(), prev: new T.Vector3() });
+    const pc = document.createElement('canvas'); pc.width = 256; pc.height = 128; { const x2 = pc.getContext('2d'), gr = x2.createLinearGradient(0, 0, 256, 0);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.3, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); x2.fillStyle = gr; x2.beginPath(); x2.moveTo(40, 0); x2.lineTo(256, 0); x2.lineTo(216, 128); x2.lineTo(0, 128); x2.fill();
+      x2.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 6; i++) x2.fillRect(60 + i * 30, 0, 2, 128); }
+    const panel = new T.Mesh(new T.PlaneGeometry(2.6, 1.3), new T.MeshBasicMaterial({ map: tex(pc), ...AB, opacity: 0, depthTest: false, fog: false })); panel.renderOrder = 8; panel.visible = false; scene.add(panel);
+    cards.push({ mesh, glow, trail, panel, ti, k, col, pos: new T.Vector3(), prev: new T.Vector3() });
   }));
   teams.forEach((t, ti) => { const cues = ti % 2 ? CUE_B : CUE_A; cards.filter((c) => c.ti === ti).forEach((c, i) => { c.cue = cues[i % cues.length] + Math.floor(i / cues.length) * .5; }); });
   const slashes = [cA, cB].map((c) => { const s = new T.Mesh(new T.PlaneGeometry(16, .14), new T.MeshBasicMaterial({ color: hdr(c, 7), ...AB, opacity: 0, depthTest: false, fog: false })); s.renderOrder = 11; scene.add(s); return s; });
+  const insert = new T.Mesh(new T.PlaneGeometry(7.2, 2.5), new T.MeshBasicMaterial({ map: vT, color: hdr(0xffffff, 1.25), transparent: true, opacity: 0, depthTest: false, fog: false }));
+  insert.renderOrder = 7; scene.add(insert); let insT = -9, insRz = 0;
   const burstN = 240, bp = new Float32Array(burstN * 3), bv = new Float32Array(burstN * 3);
   const bG = new T.BufferGeometry(); bG.setAttribute('position', new T.BufferAttribute(bp, 3));
   const burstM = new T.PointsMaterial({ map: dotT, size: .22, ...AB, opacity: 0, depthTest: false, fog: false }); const burst = new T.Points(bG, burstM); burst.renderOrder = 12; burst.frustumCulled = false; scene.add(burst);
@@ -187,9 +209,12 @@ function buildOpening(X, g, imgs, teams, song) {
     el.style.left = (teams.length === 1 ? 50 : 18 + ti * 64 / (teams.length - 1)) + '%'; fx.appendChild(el); return el; });
 
   const narrow = g.W / g.H < .9, vR = new T.Vector3(), vU = new T.Vector3(), vF = new T.Vector3(), tmp = new T.Vector3(), tmp2 = new T.Vector3();
-  const slot = (c, out) => { const n = teams[c.ti].members.length, side = teams.length === 1 ? 0 : (c.ti / (teams.length - 1) - .5) * 2, cols2 = narrow ? 1 : 2, rows = Math.ceil(n / cols2);
-    const x = side * (narrow ? 1.1 : 2.3) + ((c.k % cols2) - (cols2 - 1) / 2) * 1.1, y = Math.min(1.2, 1.2 - Math.floor(c.k / cols2) * (2.6 / Math.max(1, rows - 1)));
-    return out.copy(cam.position).addScaledVector(vF, -5.5).addScaledVector(vR, x).addScaledVector(vU, y); };
+  // formación anime: capitán delante y más grande, el resto en escalera diagonal hacia fuera, cartas inclinadas
+  const slot = (c, out) => { const nT = teams.length, side = nT === 1 ? 0 : (c.ti / (nT - 1) - .5) * 2, sg = side >= 0 ? 1 : -1;
+    const k = c.k, step = narrow ? .42 : .62, rise = narrow ? .5 : .42;
+    const x = side * (narrow ? .7 : 1.45) + sg * k * step * (k % 2 ? 1.18 : 1), y = -1.05 + k * rise - (k % 2 ? .18 : 0), z = k === 0 ? .9 : -k * .25;
+    c.tilt = -sg * (.1 + k * .02); c.big = k === 0 ? 1.28 : Math.max(.72, 1 - k * .05);
+    return out.copy(cam.position).addScaledVector(vF, -5.5 + z).addScaledVector(vR, x).addScaledVector(vU, y); };
 
   // cámara por escena, suavizada
   const camGoal = new T.Vector3(), lookGoal = new T.Vector3(), look = new T.Vector3(0, 0, -10);
@@ -249,10 +274,10 @@ function buildOpening(X, g, imgs, teams, song) {
       // entradas de jugadores
       for (const c of cards) {
         const u = t - c.cue;
-        if (u < 0) { c.mesh.visible = c.glow.visible = c.trail.visible = false; continue; }
-        c.mesh.visible = c.glow.visible = c.trail.visible = true;
+        if (u < 0) { c.mesh.visible = c.glow.visible = c.trail.visible = c.panel.visible = false; continue; }
+        c.mesh.visible = c.glow.visible = c.trail.visible = c.panel.visible = true;
         if (!c.hit) { c.hit = true; shakeT = t; const s = slashes[c.ti % 2]; s.material.opacity = 1; s.userData.rz = (c.ti % 2 ? -1 : 1) * (.35 + Math.random() * .35);
-          spawnBurst(tmp.copy(cam.position).addScaledVector(vF, -3.2), c.col);
+          spawnBurst(tmp.copy(cam.position).addScaledVector(vF, -3.2), c.col); insT = t; insRz = (c.ti % 2 ? 1 : -1) * .12;
           hud.style.setProperty('--c', c.col); hud.textContent = `${teams[c.ti].members[c.k].name}  ›  ${teams[c.ti].name}`; hud.classList.remove('on'); void hud.offsetWidth; hud.classList.add('on'); later(() => hud.classList.remove('on'), 1700); }
         const fly = ease((u - 1.1) / .85);
         c.prev.copy(c.pos);
@@ -260,10 +285,12 @@ function buildOpening(X, g, imgs, teams, song) {
         c.pos.copy(tmp).lerp(slot(c, tmp2), fly);
         if (u < .02) c.prev.copy(c.pos);
         c.mesh.position.copy(c.pos); c.glow.position.copy(c.pos); c.mesh.quaternion.copy(cam.quaternion);
-        c.mesh.rotateY((1 - ease(u / .55)) * Math.PI * 2 * (c.ti % 2 ? -1 : 1));
-        c.mesh.scale.setScalar((1.6 - ease(u / .4) * .6) * (1 - fly * (narrow ? .35 : .2)) * (1 + Math.sin(t * 8.6 + c.k) * .02 * fly));
+        c.mesh.rotateY((1 - ease(u / .55)) * Math.PI * 2 * (c.ti % 2 ? -1 : 1)); c.mesh.rotateZ((c.tilt || 0) * fly);
+        c.mesh.scale.setScalar((1.6 - ease(u / .4) * .6) * (1 + fly * ((c.big || 1) * (narrow ? .7 : .85) - 1)) * (1 + Math.sin(t * 8.6 + c.k) * .02 * fly));
         c.mesh.material.opacity = ease(u / .2);
         c.glow.material.opacity = (1 - fly) * .9 + .2;
+        c.panel.position.copy(c.pos).addScaledVector(vR, (c.ti % 2 ? 1 : -1) * .35 * fly).addScaledVector(vF, .05); c.panel.quaternion.copy(cam.quaternion); c.panel.rotateZ((c.tilt || 0) * 1.6);
+        c.panel.scale.setScalar(c.mesh.scale.x * .9); c.panel.material.opacity = fly * (.55 + Math.max(0, Math.sin(t * 4.3 * Math.PI)) * .2);
         const sp = c.pos.distanceTo(c.prev);
         c.trail.position.copy(c.pos).lerp(c.prev, .5); c.trail.quaternion.copy(cam.quaternion); c.trail.scale.x = Math.min(8, sp * 12);
         c.trail.material.opacity = fly > 0 && fly < 1 ? Math.min(1, sp * 8) : 0;
@@ -271,6 +298,11 @@ function buildOpening(X, g, imgs, teams, song) {
       }
       for (const s of slashes) { s.material.opacity *= Math.pow(.015, dt); s.position.copy(cam.position).addScaledVector(vF, -3); s.quaternion.copy(cam.quaternion); s.rotateZ(s.userData.rz || 0); s.scale.x = 1 + (1 - s.material.opacity) * .8; }
       if (burstM.opacity > .01) { const dmp = Math.pow(.15, dt); for (let i = 0; i < burstN * 3; i++) { bp[i] += bv[i] * dt; bv[i] *= dmp; } bG.attributes.position.needsUpdate = true; burstM.opacity *= Math.pow(.08, dt); }
+      { const iu = t - insT, a = iu < .08 ? iu / .08 : Math.max(0, 1 - (iu - .5) / .35);
+        insert.visible = a > .01; insert.material.opacity = a * .95; insert.position.copy(cam.position).addScaledVector(vF, -4.2); insert.quaternion.copy(cam.quaternion); insert.rotateZ(insRz);
+        insert.scale.set(1 + iu * .1, 1, 1); }
+      if (clips.readyState >= 2) { if (clips.paused) clips.play().catch(() => {}); if (Math.abs(clips.currentTime - t) > .3) clips.currentTime = t; }
+      const fz = Math.max(0, 1 - t / .7); cam.fov = 50 + fz * fz * 40; cam.updateProjectionMatrix();
       if (t >= END - 2) finish();
     });
   };
