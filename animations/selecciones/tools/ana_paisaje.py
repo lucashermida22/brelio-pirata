@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Hornea el Alto Aragón para ana/paisaje.js: relieve real de Ordesa y Monte Perdido (SRTM, teselas abiertas «elevation-tiles-prod» de AWS).
-~/venv/bin/python animations/selecciones/tools/ana_paisaje.py [relieve|cielo|texturas|todo]
+~/venv/bin/python animations/selecciones/tools/ana_paisaje.py [relieve|cielo|texturas|orto|todo]   (orto necesita además rasterio; las matas y los árboles los hace ana_vegetacion.py)
 Salidas en assets/: ana-relieve.bin.gz (alturas), ana-sol.webp (sol directo ya sombreado), ana-capas.webp (bosque/hierba/nieve + oclusión/canchal/roca), ana-cielo.webp, ana-*.webp
 Mundo: metros, X = este, Z = sur, Y = altura × 1,25 con el 0 en el prado."""
 import gzip, io, json, os, struct, subprocess, sys
@@ -118,27 +118,43 @@ def relieve():
     planos = lambda z: (z & 255).astype(np.uint8).tobytes() + (z >> 8).astype(np.uint8).tobytes()
     raw = struct.pack('<I', len(J)) + J + planos(a) + planos(b) + np.packbits(ve).tobytes(); p = os.path.join(OUT, 'ana-relieve.bin'); open(p, 'wb').write(gzip.compress(raw, 9, mtime=0)); print('ana-relieve.bin', os.path.getsize(p) // 1024, 'KB'); np.savez(TMP + '/rel.npz', Y=Ys, yn=yn)
 
+def orto():
+    """color real del monte: Sentinel-2 del 1 de octubre de 2025 (10 m por píxel), sin las sombras de aquel día, y densidad de arbolado sacada del infrarrojo"""
+    os.environ.update(GDAL_DISABLE_READDIR_ON_OPEN='EMPTY_DIR'); import rasterio; from rasterio.warp import reproject, Resampling; from affine import Affine
+    x0, z0, L, N = MAPA; st = L / N; T = Affine(st / KX, 0, LON0 + x0 / KX, 0, -st / KZ, LAT0 - z0 / KZ); f = os.path.join(TMP, 's2.npy')
+    if not os.path.exists(f):
+        B = []
+        for b in ('B04', 'B03', 'B02', 'B08'):
+            with rasterio.open(f'/vsicurl/https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/30/T/YN/2025/10/S2C_30TYN_20251001_0_L2A/{b}.tif') as d: o = np.zeros((N, N), np.float32); reproject(rasterio.band(d, 1), o, dst_transform=T, dst_crs='EPSG:4326', resampling=Resampling.cubic); B.append(o / 1e4)
+        np.save(f, np.stack(B, -1))
+    A = np.maximum(np.load(f), .002); C, ir = A[..., :3], A[..., 3]; ndvi = (ir - C[..., 0]) / (ir + C[..., 0])
+    x = x0 + (np.arange(N) + .5) * st; X, Z = np.meshgrid(x, z0 + (np.arange(N) + .5) * st); S = nd.spline_filter(dem(), 3); h = nd.gaussian_filter(lejos_h(X, Z, S).astype(np.float32), 1.5); gz, gx = np.gradient(h, st)
+    el, az = np.radians(42.7), np.radians(161.5); nl = np.clip((-gx * np.sin(az) * np.cos(el) + gz * np.cos(az) * np.cos(el) + np.sin(el)) / np.sqrt(1 + gx * gx + gz * gz), 0, 1); som = .2 + .8 * nl / np.sin(el); C = C / np.clip(som, .5, 1.5)[..., None]
+    l = C @ np.array([.3, .59, .11], np.float32); az_ = C[..., 2] / np.maximum(C[..., 0], 1e-3); sm = nd.gaussian_filter(paso(.80, 1.05, az_) * (1 - paso(.16, .26, l)), 1.2)[..., None]       # en la sombra manda el azul del cielo: se aclara y se templa
+    C = C * (1 - sm) + sm * (l[..., None] * np.array([1.12, 1., .80], np.float32) * 1.75)
+    l = np.maximum(C @ np.array([.3, .59, .11], np.float32), .003); C = C * np.clip((l / nd.gaussian_filter(l, 14)) ** .9, .45, 1.9)[..., None]      # contraste local: a 10 m por píxel el monte sale lavado
+    k = paso(900, 1500, Z)[..., None]; C = C * (1 - k) + k * nd.gaussian_filter(C, (24, 24, 0))      # al sur no mira ninguna cámara: liso, que pesa menos
+    im = Image.fromarray((np.clip(np.sqrt(np.clip(C, 0, 1) * 1.9), 0, 1) * 255 + .5).astype(np.uint8)); im.save(TMP + '/orto.png'); p = os.path.join(OUT, 'ana-orto.webp'); im.save(p, quality=50, method=6); print('ana-orto.webp', os.path.getsize(p) // 1024, 'KB')
+    # arbolado: rejilla de 10 m, solo donde lo ve alguna cámara
+    ax, az, cs, nx, nz = BOSQUE; gx_, gz_ = np.meshgrid(ax + (np.arange(nx) + .5) * cs, az + (np.arange(nz) + .5) * cs); lu = A[..., :3] @ np.array([.3, .59, .11], np.float32); m = paso(.50, .66, ndvi) * (1 - paso(.055, .085, lu)); m = nd.gaussian_filter(m, .6); d = bicub(m, gx_, gz_, x0, z0, st, 1)
+    Y = np.load(TMP + '/rel_Y.npy') if os.path.exists(TMP + '/rel_Y.npy') else horno()[5][:, horno()[8]:]; np.save(TMP + '/rel_Y.npy', Y); y = bicub(Y, gx_, gz_, x0, z0, st, 1); py, px = np.gradient(y, cs); d *= 1 - paso(1.1, 1.9, np.hypot(px, py)); ve = np.zeros(d.shape, bool)
+    for c in CAMS:
+        cy = max(c[1], float(bicub(Y, np.array([c[0]]), np.array([c[2]]), x0, z0, st)[0]) + 2); bl = np.zeros(d.shape, bool)
+        for t in np.concatenate([np.linspace(.02, .9, 46), np.linspace(.91, .985, 14)]): bl |= bicub(Y, c[0] + (gx_ - c[0]) * t, c[2] + (gz_ - c[2]) * t, x0, z0, st, 1) > cy + (y + 14 - cy) * t + 2
+        ve |= ~bl
+    d *= ve; d *= ~((np.abs(gx_ - 10) < 236) & (np.abs(gz_) < 128)); d[d < .12] = 0; print('árboles', int(d.sum())); a = (np.round(np.clip(d, 0, 1) * 7) * 36).astype(np.uint8); Image.fromarray(a).save(TMP + '/bosque.png'); Image.fromarray(a).convert('RGB').save(os.path.join(OUT, 'ana-bosque.webp'), lossless=True, quality=100, method=6); print('ana-bosque.webp', os.path.getsize(os.path.join(OUT, 'ana-bosque.webp')) // 1024, 'KB')
+
+BOSQUE = (-3200., -4400., 10., 640, 500)            # rejilla del arbolado: x0, z0, paso, nx, nz (la misma en paisaje.js)
 CAMS = [(-5, 7, -26), (-60, 40, 90), (0, 60, 40), (60, 90, 0), (120, 120, -60), (0, 6, -20), (-10, 8, -30), (100, 60, 90), (200, 60, 80), (240, 60, 20), (60, 50, 60), (-150, 4, 60), (-60, 4, 60), (10, 4, 70), (-100, 3, 30), (30, 140, -160)]
 
-def hdr(f):
-    """lector mínimo de Radiance .hdr"""
-    b = open(f, 'rb').read(); i = b.index(b'\n\n') + 2; j = b.index(b'\n', i); _, h, _, w = b[i:j].split(); h, w = int(h), int(w); p = j + 1; o = np.zeros((h, w, 4), np.uint8); a = np.frombuffer(b, np.uint8)
-    for y in range(h):
-        p += 4
-        for c in range(4):
-            x = 0
-            while x < w:
-                n = b[p]; p += 1
-                if n > 128: o[y, x:x + n - 128, c] = b[p]; p += 1; x += n - 128
-                else: o[y, x:x + n, c] = a[p:p + n]; p += n; x += n
-    return o[..., :3].astype(np.float32) * np.exp2(o[..., 3:].astype(np.float32) - 136)
-def cielo():      # cúpula: el sol queda en u=.5; v=0 cénit, v=1 a −4°. Codificado como raíz de L/8
-    import json as js
-    u = js.loads(subprocess.run(['curl', '-sS', '-A', 'generic-client', 'https://api.polyhaven.com/files/evening_road_01_puresky'], capture_output=True, text=True).stdout)['hdri']['4k']['hdr']['url']; A = hdr(baja(u, 'cielo4k.hdr'))
-    h, w, _ = A.shape; l = nd.gaussian_filter(A @ np.array([.2126, .7152, .0722]), 12); A = np.roll(A, w // 2 - np.unravel_index(l.argmax(), l.shape)[1], 1); n = int(h * 94 / 180); A = A[:n]; med = np.median(A[h // 6:h // 2 - 20] @ np.array([.2126, .7152, .0722])); A = A / med; print('sol a', 90 - np.unravel_index(l.argmax(), l.shape)[0] / h * 180, 'máx', A.max())
-    a = np.clip(np.sqrt(A / 8), 0, 1); a = np.asarray(Image.fromarray((a * 255 + .5).astype(np.uint8)).resize((4096, 1024), Image.LANCZOS)).astype(np.float32)
-    g = (np.arange(2048) + .5) / 2048 * 2 - 1; g = np.where(np.abs(g) < .75, g / .75 * 80, np.sign(g) * (80 + (np.abs(g) - .75) / .25 * 100)); x = ((g + 118) / 360 + .5) % 1 * 4096 - .5   # tres cuartos del ancho para los 160° que miran las cámaras
-    yy, xx = np.meshgrid(np.arange(1024), x, indexing='ij'); a = np.stack([nd.map_coordinates(a[..., c], [yy, xx], order=1, mode='grid-wrap') for c in range(3)], -1); im = Image.fromarray((a + .5).astype(np.uint8)); p = os.path.join(OUT, 'ana-cielo.webp'); im.save(p, quality=80, method=6); print('ana-cielo.webp', os.path.getsize(p) // 1024, 'KB')
+def cielo():      # cúpula: el sol queda en u=.5. Tres cuartos del ancho son los 160° que miran las cámaras y tres cuartos del alto van de −4° a 40°. Codificado como raíz de L/8
+    import bpy; u = json.loads(subprocess.run(['curl', '-sS', '-A', 'generic-client', 'https://api.polyhaven.com/files/evening_road_01_puresky'], capture_output=True, text=True).stdout)['hdri']['8k']['hdr']['url']
+    m = bpy.data.images.load(baja(u, 'cielo8k.hdr')); w, h = m.size; A = np.empty(w * h * 4, np.float32); m.pixels.foreach_get(A); A = A.reshape(h, w, 4)[::-1, :, :3]
+    lu = np.array([.2126, .7152, .0722], np.float32); s = A[::4, ::4] @ lu; k = np.unravel_index(nd.gaussian_filter(s, 6).argmax(), s.shape); A = np.roll(A, w // 2 - k[1] * 4, 1); med = np.median(A[h // 12:h // 2 - 40:4, ::4] @ lu); print('sol a', 90 - k[0] * 4 / h * 180)
+    a = np.clip(np.sqrt(A[:h * 94 // 180 + 4] / med / 8), 0, 1); W, H = 4096, 1024
+    g = (np.arange(W) + .5) / W * 2 - 1; g = np.where(np.abs(g) < .75, g / .75 * 80, np.sign(g) * (80 + (np.abs(g) - .75) / .25 * 100)); x = ((g + 118) / 360 + .5) % 1 * w - .5
+    v = (np.arange(H) + .5) / H; e = np.where(v > .25, (1 - v) / .75 * 44 - 4, 90 - v / .25 * 50); y = (90 - e) / 180 * h - .5; yy, xx = np.meshgrid(y, x, indexing='ij')
+    a = np.stack([nd.map_coordinates(a[..., c], [yy, xx], order=1, mode='grid-wrap') for c in range(3)], -1); p = os.path.join(OUT, 'ana-cielo.webp'); Image.fromarray((a * 255 + .5).astype(np.uint8)).save(p, quality=86, method=6); print('ana-cielo.webp', os.path.getsize(p) // 1024, 'KB')
 def ph(n, m, r='1k'):
     k = {'d': 'Diffuse', 'n': 'nor_gl'}[m]; f = os.path.join(TMP, f'{n}_{m}_{r}.jpg')
     if not os.path.exists(f): baja(json.loads(subprocess.run(['curl', '-sS', '-A', 'generic-client', 'https://api.polyhaven.com/files/' + n], capture_output=True, text=True).stdout)[k][r]['jpg']['url'], f'{n}_{m}_{r}.jpg')
@@ -148,12 +164,14 @@ def texturas():
     def neutro(a, s=90, k=1.): l = np.stack([alto(a[..., i], s) for i in range(3)], -1); return np.clip((l - l.mean((0, 1))) * k + .5, 0, 1)      # detalle alrededor de .5
     g = lambda a, f, q=72, t=1024: webp((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8) if t == a.shape[0] else np.asarray(Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).resize((t, t), Image.LANCZOS)), f, q)
     g(neutro(ph('rock_boulder_dry', 'd'), 120, 1.15), 'ana-roca.webp', 70); g(ph('rock_boulder_dry', 'n'), 'ana-roca-n.webp', 74, 512)
-    c = ph('marble_cliff_03', 'd'); g(neutro(c, 110, 1.25), 'ana-estrato.webp', 66)
+    g(neutro(ph('marble_cliff_01', 'd'), 130, 1.05), 'ana-pared.webp', 66); g(ph('marble_cliff_01', 'n'), 'ana-pared-n.webp', 72)
+    g(neutro(ph('withered_grass', 'd'), 60, 1.5), 'ana-pasto.webp', 40, 512)
     h = ph('aerial_grass_rock', 'd'); g(neutro(h, 70, 1.5), 'ana-hierba.webp', 62)
     g(ph('sandstone_blocks_05', 'd'), 'ana-sillar.webp', 74); g(ph('sandstone_blocks_05', 'n'), 'ana-sillar-n.webp', 70)
 
 if __name__ == '__main__':
     q = sys.argv[1] if len(sys.argv) > 1 else 'todo'
     if q in ('relieve', 'todo'): relieve()
+    if q in ('orto', 'todo'): orto()
     if q in ('cielo', 'todo'): cielo()
     if q in ('texturas', 'todo'): texturas()
