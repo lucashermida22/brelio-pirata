@@ -1,8 +1,7 @@
 // Rótulos del especial de Ana: DOM por encima del lienzo. Todo sale del reloj u de la escena (segundos), sin estado: se puede saltar y rebobinar.
-//   const r = crearRotulos(ctx.fx); r.paso(u) en cada fotograma; r.fuera() al acabar
-//   pantalla('senyera' | 'marcador', rival) → lienzo de 1024×576 para los videomarcadores del estadio
+//   const r = crearRotulos(ctx.fx); r.paso(g, u) en cada fotograma; r.fuera() al acabar
+// g es el segundo del guion viejo (guion() en camaras.js), con el que están numeradas casi todas; las de REAL van con u, el reloj de la escena
 import './ana.css';
-import { font } from '../people/kits.js';
 
 const lim = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), sale = (x) => 1 - (1 - lim(x)) ** 3, suave = (x) => (x = lim(x)) * x * (3 - 2 * x), azar = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const rebota = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2);      // se pasa un poco y vuelve
@@ -23,7 +22,7 @@ const SUB = [
   [40.21, 41.86, 'Con veintiuno conquista Mallorca.'], [41.91, 43.2, 'Con treinta, Valencia.'], [43.38, 44.06, '¿Y Cataluña?'], [44.12, 45.66, 'No hizo falta:@44.98  venía de serie,'], [45.7, 46.95, 'herencia de su padre.'],
   [47.05, 49.05, 'En Valencia le clavan/una flecha en la cabeza.'], [49.12, 51.2, 'Se la quita de un manotazo/y vuelve riéndose,'], [51.26, 52.18, 'para no preocupar.'], [52.24, 52.91, 'Cabezón,'], [52.95, 53.75, 'pero de verdad.'],
   [53.85, 57.12, 'Después,@54.46  Cerdeña,@55.35  Sicilia,/@56.13 Nápoles,@56.65  Atenas.'], [57.2, 59.75, '¡Ni los peces salían del agua/sin las cuatro barras!'],
-  [59.94, 63.3, 'Casi mil años de reyes,/castillos y batallas.'], [63.58, 64.26, 'Todo…'], [64.31, 65.75, 'para llegar a ella.'], [66.65, 68.75, 'De Aragón, ¿vale? Súper aragonesa.'], [68.95, 69.94, '¡Final del partido!'], [70, 71.75, '¡Gana la Corona de Aragón!'],
+  [59.94, 63.3, 'Casi mil años de reyes,/castillos y batallas.'], [63.58, 64.26, 'Todo…'], [64.31, 65.75, 'para llegar a ella.'], [66.65, 68.75, 'De Aragón, ¿vale? Súper aragonesa.'], [70, 71.75, '¡Gana la Corona de Aragón!'],
 ];
 function subtitulos() {
   const e = h('.an-sub'), P = h('p'); let i = -1, tramos = []; e.append(P); e.hidden = true;
@@ -70,8 +69,8 @@ function cierzoGana() {
 }
 
 function alerta() {
-  const caballo = h('em', ' A caballo.'), punto = h('i.an-pu'), caja = h('.an-ac', h('.an-ta', punto, 'Última hora'), h('.an-tx', h('h2', 'INTERRUMPIMOS EL PARTIDO'), h('p', 'Alguien ha entrado al campo.', caballo))), e = h('.an-al', caja);
-  return [.6, 5.25, e, (t, r) => { const k = sale(t / .45), s = 1 - suave(r / .3); mueve(caja, `translateX(${f2(-115 * (1 - k) - 115 * s)}%)`); op(caja, lim(t / .12)); op(punto, t % 1 < .6 ? 1 : .15); op(caballo, lim((t - 2.1) / .12)); }];
+  const caballo = h('em', ' A caballo.'), punto = h('i.an-pu'), caja = h('.an-ac', h('.an-ta', punto, 'Última hora'), h('.an-tx', h('h2', 'ALGUIEN HA ENTRADO EN LA CIUDADELA'), h('p', 'Sin pagar entrada.', caballo))), e = h('.an-al', caja);
+  return [9.75, 12.6, e, (t, r) => { const k = sale(t / .45), s = 1 - suave(r / .3); mueve(caja, `translateX(${f2(-115 * (1 - k) - 115 * s)}%)`); op(caja, lim(t / .12)); op(punto, t % 1 < .6 ? 1 : .15); op(caballo, lim((t - 1.15) / .12)); }];
 }
 function etiqueta(a, lado, tit, sub) {      // cartela de museo
   const c = h('.an-ca', h('b', tit), h('span', sub)), e = h('.an-et ' + lado, c); return [a, 31.72, e, (t) => { op(c, lim(t / .1)); mueve(c, `translateY(${f2((1 - rebota(t / .32)) * 60)}%)`); }];
@@ -107,42 +106,27 @@ function marcador() {
 }
 function paraAna() {
   const T = h('h2', 'Para Ana'), L = h('i.an-l'), K = corazon(), e = h('.an-t final', h('.an-c', T, L, K));
-  return [77.6, 81.6, e, (t, r) => { op(e, Math.min(suave(t / .7), suave(r / .6))); mueve(T, `translateY(${f2(.35 * (1 - sale(t / 1.1)))}em)`); mueve(L, `scaleX(${f2(sale((t - .25) / .9))})`); const k = t - .9; op(K, lim(k / .2)); mueve(K, `scale(${f2(rebota(k / .5) * (1 + .13 * Math.max(0, Math.sin(k * 6.3)) ** 6))})`); }];
+  return [90.75, 94.1, e, (t, r) => { op(e, Math.min(suave(t / .7), suave(r / .6))); mueve(T, `translateY(${f2(.35 * (1 - sale(t / 1.1)))}em)`); mueve(L, `scaleX(${f2(sale((t - .25) / .9))})`); const k = t - .9; op(K, lim(k / .2)); mueve(K, `scale(${f2(rebota(k / .5) * (1 + .13 * Math.max(0, Math.sin(k * 6.3)) ** 6))})`); }];
 }
 
 export function crearRotulos(host) {
   const root = h('.ana'), up = h('i.an-b sup'), down = h('i.an-b inf'), [sub, habla] = subtitulos(); root.setAttribute('aria-hidden', 'true'); root.hidden = true;
   const P = [
-    alerta(), rafagas(), cierzo(), cierzoGana(),
+    rafagas(), cierzo(), cierzoGana(),
     titulo(13.1, 16.36, 'izq cifra', '1035', 'Ramiro I, primer rey de Aragón', 'Reino a estrenar. Exterior. Muy buenas vistas.'),
     titulo(16.6, 19.95, 'tercio', 'RAMIRO II, EL MONJE', 'Quería paz. Le tocaron doce nobles.'), titulo(22.75, 25.15, 'izq', 'HUESCA', 'La reunión más puntual de la historia'),
     titulo(25.4, 28.76, 'izq', 'PETRONILA', '1 año. Un reino y cuatro dientes.'), etiqueta(29.9, 'iz', 'Aragón', 'la corona'), etiqueta(31.02, 'de', 'Barcelona', 'la playa'),
-    jaime(), monzon(), tareas(), clonc(), titulo(50.4, 52.15, 'tercio', 'PARTE DEL REY', 'Está bien. Que no llaméis.'), plazas(), titulo(62.55, 65.5, 'izq', 'JACA', 'Primera capital del Reino de Aragón', 'Lo mejor de Aragón sale de aquí.'), nombre(), titulo(75.2, 77.15, 'tercio libre', 'ZARAGOZA', 'Ya se han enterado.'), marcador(), paraAna(),
+    jaime(), monzon(), tareas(), clonc(), titulo(50.4, 52.15, 'tercio', 'PARTE DEL REY', 'Está bien. Que no llaméis.'), plazas(), nombre(), marcador(),
   ];
-  for (const p of P) p[2].hidden = true; root.append(...P.map((p) => p[2]), up, down, sub); host?.append(root); let antes = NaN;
+  const REAL = [titulo(6.75, 9.3, 'izq', 'JACA', 'Primera capital del Reino de Aragón', 'Lo mejor de Aragón sale de aquí.'), alerta(), titulo(76.7, 79.5, 'tercio libre', 'ZARAGOZA', 'Ya se han enterado.'), paraAna()], TODAS = [...P, ...REAL];
+  for (const p of TODAS) p[2].hidden = true; root.append(...TODAS.map((p) => p[2]), up, down, sub); host?.append(root); let antes = NaN;
   return {
-    paso(u) {
-      if (u === antes) return; antes = u; if (root.hidden) root.hidden = false;
-      const c = suave((u - 7.6) / .55) * (1 - suave((u - 68.7) / .5)); mueve(up, `translateY(${f2(-101 * (1 - c))}%)`); mueve(down, `translateY(${f2(101 * (1 - c))}%)`);
-      for (const [a, b, e, f] of P) { const on = u >= a && u < b; if (e.hidden === on) e.hidden = !on; if (on) f(u - a, b - u, u); }
-      habla(u);
+    paso(g, real) {
+      if (real === antes) return; antes = real; if (root.hidden) root.hidden = false;
+      const c = suave((g - 7.6) / .55) * (1 - suave((g - 68.7) / .5)); mueve(up, `translateY(${f2(-101 * (1 - c))}%)`); mueve(down, `translateY(${f2(101 * (1 - c))}%)`);
+      for (const [L, u] of [[P, g], [REAL, real]]) for (const [a, b, e, f] of L) { const on = u >= a && u < b; if (e.hidden === on) e.hidden = !on; if (on) f(u - a, b - u, u); }
+      habla(g);
     },
     fuera() { root.hidden = true; antes = NaN; },
   };
-}
-
-// ---- videomarcadores del estadio ----
-export function pantalla(cual, equipoRival) {
-  const c = document.createElement('canvas'), g = c.getContext('2d'), W = c.width = 1024, H = c.height = 576, ORO = '#f9c62f', ROJO = '#c60b2a';
-  const barras = (x, y, w, h) => { g.fillStyle = ORO; g.fillRect(x, y, w, h); g.fillStyle = ROJO; for (let i = 1; i < 9; i += 2) g.fillRect(x + (w * i) / 9, y, w / 9, h); };
-  const pinta = (t, x, y, px, max, w = 800, col = '#fff') => { g.font = font(px, w); const m = g.measureText(t).width; if (m > max) g.font = font((px * max) / m, w); g.fillStyle = col; g.fillText(t, x, y); }; g.textAlign = 'center'; g.textBaseline = 'middle';
-  if (cual !== 'marcador') {
-    barras(0, 0, W, H); for (let x = 0; x < W; x += 4) { const v = Math.sin(x * .012 + .6) * .6 + Math.sin(x * .031) * .4; g.fillStyle = v > 0 ? `rgba(255,255,255,${v * .13})` : `rgba(50,0,0,${-v * .2})`; g.fillRect(x, 0, 4, H); }      // ondea un poco
-    g.fillStyle = 'rgba(12,6,8,.86)'; g.fillRect(0, H - 92, W, 92); g.fillStyle = ORO; g.fillRect(0, H - 96, W, 4); pinta('SEÑAL INTERVENIDA POR LA CORONA DE ARAGÓN', W / 2, H - 44, 50, W - 60); return c;
-  }
-  const f = g.createRadialGradient(W / 2, H * .45, 40, W / 2, H * .45, W * .62); f.addColorStop(0, '#5c1020'); f.addColorStop(1, '#17060c'); g.fillStyle = f; g.fillRect(0, 0, W, H); barras(0, 0, W, 34); barras(0, H - 34, W, 34);
-  const rival = typeof equipoRival === 'string' ? equipoRival : equipoRival?.name;
-  pinta('FINAL', W / 2, 92, 58, 400, 800, ORO); pinta('CORONA', 200, 218, 84, 330, 800, ORO); pinta('DE ARAGÓN', 200, 300, 84, 330, 800, ORO); pinta('RESTO', 824, 218, 84, 330); pinta('DEL MUNDO', 824, 300, 84, 330);
-  pinta('1', 443, 262, 190, 110, 900, ORO); pinta('–', 508, 254, 90, 50, 700, '#e9b9a8'); pinta('0', 577, 262, 190, 110, 900); if (rival) pinta(`(incluye a ${rival})`, 824, 366, 36, 330, 600, '#e9b9a8');
-  g.fillStyle = 'rgba(249,198,47,.16)'; g.fillRect(60, 418, W - 120, 82); pinta('Gol: Ana (minuto 90 y toda la vida)', W / 2, 460, 52, W - 170, 700); return c;
 }
