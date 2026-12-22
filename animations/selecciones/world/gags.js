@@ -114,7 +114,7 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
     // cuatro cruzan en fila un paso de cebra que nadie había pintado: blanco, negro, descalzo y con el paso cambiado, vaquero. No se mira a otro lado
     abbey: { corto: 4, final: 1, fijo: 1, z: -5, sfx: [[9.05, 'flashes', .5]], titular: 'Prohibido cruzar el campo. Menos por aquí.',
       paso(u) {
-        const v = 1.25, q = Math.min(u, 9.05), x = -11.3 + v * q + .02, fila = [['jardin', 0, -1.95, 0, 1], ['fan', 0, -.68, .5, 3], ['segur', 0, .62, 0, 1], ['medico', 0, 1.92, 0, 1]], paso = V.anda.dur;
+        const v = 1.25, q = Math.min(u, 9.05) + Math.max(0, u - 9.8), x = -11.3 + v * q + .02, fila = [['jardin', 0, -1.95, 0, 1], ['fan', 0, -.68, .5, 3], ['segur', 0, .62, 0, 1], ['medico', 0, 1.92, 0, 1]], paso = V.anda.dur;
         obj('cebra', cebra); coloca('cebra', [X(0), .014, Z(0)]); for (const [k, i, dx, fase, o] of fila) pon(k, i, x + dx, 0, DER, 'anda', (q - 9.05) * v / V.anda.v + paso * (ZANCADA + fase) + paso * 20, { data: [o, 0, 0, 0] });
       },
       cam: (u) => ({ pos: [.1, 1.45, lerp(7.2, 6.6, smooth(7.6, 9.2, u))], target: [.05, .92, 0], fov: 33 }) },
@@ -142,7 +142,7 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
     croqueta: { corto: 5.2, final: 1, z: -7, sfx: [[8.05, 'balon', .5], [8.2, 'publico_uh', .8], [9.2, 'palmas', .6]], titular: 'La croqueta hace la croqueta',
       paso(u) {
         const B = u > 5, x = B ? -4.2 : -14 + 3.5 * u, cae = 7.95, w = u - cae;
-        const tumba = (px, y, z, a, r) => { const m = m4(), k = m4(), t = m4(); quatM(k, qMul(qAxis([0, 0, 1], T.d * a), qAxis([0, 1, 0], T.d * r)), [X(px), y, Z(z)]); t[13] = -(y > .3 && r ? 1.44 : 0); return mulM(m, k, t); }, rod = Math.max(0, w - .5), dz = 1.9 * rod + .9 * rod * rod;
+        const tumba = (px, y, z, a, r) => { const m = m4(), k = m4(), t = m4(); quatM(k, qMul(qAxis([0, 0, 1], T.d * a), qAxis([0, 1, 0], T.d * r)), [X(px), y, Z(z)]); t[13] = -(y > .3 && r ? 1.44 : 0); return mulM(m, k, t); }, rod = Math.max(0, w - .5), dz = Math.min(5.28, 1.9 * rod + .9 * rod * rod);
         if (w < .5) pon('sport', 0, x, 0, B ? 0 : DER, B ? 'baila' : 'tonto', B ? u : pasos('tonto', 3.5 * u), { data: [3, 0, 0, 0], ...(w > 0 ? { clip2: 'idle', t2: 1, blend: smooth(0, .15, w), matrix: tumba(x, .42 * (w / .5) ** 2, 0, -DER * (w / .5) ** 2, 0) } : null) });
         else pon('sport', 0, x, 0, 0, 'idle', 1, { data: [3, 0, 0, 0], matrix: tumba(x + 1.44, .42 + .03 * Math.abs(Math.sin(dz * 3.7)), dz, -DER, dz / .42 + 1e-4) });
         lleva('sport', 0, 'Spine2', 'croqueta');
@@ -189,7 +189,7 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
   const elige = (kind) => { const vale = ids.filter((k) => k !== ult && (kind === 'himno' || G[k].final)), nuevos = vale.filter((k) => !agenda.some((h) => h.id === k)), L = nuevos.length ? nuevos : vale; return (ult = L[Math.floor(rnd() * L.length) % L.length] || ids[0]); };
   function plan(f, larga2 = larga) {
     agenda.length = sfx.length = 0; larga = larga2; const centro = (team) => { const L = (f?.slots || []).filter((s) => s.team === team); return L.length ? clamp((L[0].x + L[L.length - 1].x) / 2, -12, 12) : 0; };
-    for (const h of f?.huecos || []) { const id = elige(h.kind); agenda.push({ id, a: h.kind === 'himno' ? h.b - 10 : h.a - G[id].corto, i: h.a, b: h.b, x: h.kind === 'final' ? 0 : centro(h.team), d: rnd() < .5 ? -1 : 1, kind: h.kind }); }
+    for (const h of f?.huecos || []) { const id = elige(h.kind); agenda.push({ id, a: h.kind === 'final' ? h.a - G[id].corto : h.b - 10, i: h.a, b: h.b, x: h.kind === 'final' ? 0 : centro(h.team), d: rnd() < .5 ? -1 : 1, kind: h.kind }); }
     agenda.forEach(suena); return agenda;
   }
   plan(F);
