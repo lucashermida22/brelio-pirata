@@ -119,7 +119,53 @@ function titanHead(X, y, z) {
   return smax(d, 1.52 - y, .02);
 }
 const titanTeeth = (X, y, z) => { const x = abs(X), qy = y - HEAD[1], qz = z - HEAD[2]; const f = abs(((X * 30 + 50) % 1) - .5); return max(ell(x, qy, qz, 0, -.09, .03, .118, .1, .118), abs(qy + .075 - x * x * 1.6) - .04, .055 - qz, (f - .43) * .03, .004 - abs(qy + .075 - x * x * 1.6)); };
+function titanFoot(X, y, z) {      // pie descalzo, con dedos
+  const x = abs(X); let d = cone(x, y, z, .112, .34, -.012, .112, .1, -.012, .05, .042);
+  d = smin(d, cone(x, y, z, .112, .062, -.04, .118, .038, .105, .05, .04), .035);
+  for (let i = 0; i < 5; i++) d = smin(d, ell(x, y, z, .083 + i * .018, .024, .142 - i * i * .004 + (i ? .002 : .006), i ? .0105 : .015, .02, .026), .008);
+  return smax(d, .004 - y, .008);
+}
 const titanBody = (X, y, z) => smax(body(X, y, z), y - 1.56, .02);
+// ---- familia de titanes: cada variante cambia cabeza, cuerpo, hueso y pelo ----
+const inHead = (f) => (X, y, z) => f(abs(X), y - HEAD[1], z - HEAD[2], X);
+const eyeHoles = (d, x, y, z, ex, ey, r) => smax(d, -ell(x, y, z, ex, ey, .15, r, r * .92, .05), .01);
+const gaps = (v, n) => (abs(((v * n + 50) % 1) - .5) - .43) * .03;      // huecos entre dientes
+const TITAN = [
+  { raw: 1, head: titanHead, bone: titanTeeth },
+  { // sonriente: carne pálida, ojos saltones, melena lacia y una sonrisa de oreja a oreja
+    head: inHead((x, y, z) => { let d = ell(x, y, z, 0, .03, -.015, .135, .185, .158); d = smin(d, ell(x, y, z, 0, -.105, .03, .108, .095, .108), .05); d = smin(d, cone(x, y, z, 0, .045, .14, 0, -.03, .19, .017, .034), .022); d = smin(d, ell(x, y, z, .148, .0, -.01, .016, .04, .03), .012); d = smin(d, ell(x, y, z, .055, .088, .125, .05, .014, .03), .02);
+      d = eyeHoles(d, x, y, z, .056, .036, .036); return smax(smax(d, -max(abs(y + .088 - x * x * 3.4) - .036 + x * .1, x - .128, .02 - z), .008), -.2 - y, .02); }),
+    bone: inHead((x, y, z, X) => max(ell(x, y, z, 0, -.085, .02, .123, .1, .125), abs(y + .088 - x * x * 3.4) - .042, .03 - z, gaps(X, 34), .003 - abs(y + .088 - x * x * 3.4))),
+    hair: inHead((x, y, z, X) => { const st = Math.sin(X * 90) * .005 + Math.sin(X * 41 + 2) * .006; let d = ell(x, y, z, 0, .045, -.03, .158, .19, .172) + st; d = smax(d, -max(ell(x, y, z, 0, -.06, .15, .118, .19, .16), -9), .01); return smax(d, -.13 - y + st * 4, .01); }), eye: [.056, .036, .118, .031],
+    body: (d) => d + .012 },
+  { // gordo: cabeza redonda, mofletes, ojillos y una barriga enorme
+    head: inHead((x, y, z) => { let d = ell(x, y, z, 0, .0, -.005, .172, .17, .165); d = smin(d, ell(x, y, z, .085, -.06, .1, .062, .052, .052), .03); d = smin(d, ell(x, y, z, 0, -.14, .07, .09, .05, .07), .04); d = smin(d, ell(x, y, z, 0, -.005, .165, .024, .02, .022), .016); d = smin(d, ell(x, y, z, .172, -.01, -.01, .02, .035, .03), .014);
+      d = eyeHoles(d, x, y, z, .056, .042, .023); return smax(smax(d, -ell(x, y, z, 0, -.078, .16, .05, .026, .06), .012), -.2 - y, .02); }),
+    bone: inHead((x, y, z, X) => max(ell(x, y, z, 0, -.07, .05, .06, .05, .095), abs(y + .078) - .02, .1 - z, gaps(X, 48), .003 - abs(y + .078))),
+    hair: inHead((x, y, z, X) => smax(ell(x, y, z, 0, .055, -.02, .165, .14, .165) + Math.sin(X * 120) * .003, max(.115 - y - z * .12, 0) + (.1 - y), .01)), eye: [.056, .042, .132, .021],
+    body: (d, x, y, z) => { d = smin(d, ell(x, y, z, 0, 1.07, .075, .235, .215, .19), .06); d = smin(d, ell(x, y, z, .08, 1.3, .085, .12, .085, .08), .04); d = smin(d, ell(x, y, z, 0, .93, -.02, .21, .14, .17), .06); return d - (y < .95 ? .014 * max(-.6, min(1, (y - .3) / .2)) : .008); } },
+  { // sin rostro: cráneo liso y una boca vertical llena de agujas
+    head: inHead((x, y, z) => { let d = ell(x, y, z, 0, .04, -.01, .122, .205, .15); d = smin(d, ell(x, y, z, 0, -.11, .02, .095, .1, .11), .05); d = smin(d, cone(x, y, z, .03, .22, .02, .02, .1, .135, .012, .014), .025); return smax(smax(d, -max(x - .034 * (1 - Math.pow(abs(y + .02) / .15, 2)), abs(y + .02) - .15, .03 - z), .012), -.2 - y, .02); }),
+    bone: inHead((x, y, z) => { const t = abs(((y * 34 + 50) % 1) - .5) * 2, w = .036 * (1 - Math.pow(abs(y + .02) / .15, 2)); return max(ell(x, y, z, 0, .02, -.01, .115, .2, .148), abs(y + .02) - .142, .05 - z, (w * (.12 + t * .75) - x) * .6, x - w - .012); }),
+    body: (d, x, y, z) => { if (z < -.05 && y > .95) d = smin(d, max(ell(x, (y * 14 % 1) / 14 + .5, z, 0, .536, -.115, .022, .024, .03), y - 1.5), .02); return d + .016; } },
+  { raw: 1, dark: 1, head: titanHead, bone: (X, y, z) => min(titanTeeth(X, y, z), horns(X, y, z, 0), plates(X, y, z)) },
+  { raw: 1, dark: 1, head: titanHead, bone: (X, y, z) => min(titanTeeth(X, y, z), horns(X, y, z, 1), plates(X, y, z), ribs(X, y, z)) },
+];
+function horns(X, y, z, crown) {
+  const x = abs(X), qy = y - HEAD[1], qz = z - HEAD[2]; if (qy < -.16) return 9;
+  let d = smin(cone(x, qy, qz, .1, .12, .02, .2, .2, .0, .04, .031), cone(x, qy, qz, .2, .2, .0, .235, .33, .07, .031, .006), .02);
+  d = min(d, smin(cone(x, qy, qz, .075, -.13, .1, .1, -.09, .165, .02, .016), cone(x, qy, qz, .1, -.09, .165, .095, .0, .2, .016, .003), .015));      // colmillos
+  if (crown) for (let i = 0; i < 4; i++) { const a = -.5 + i * .62, cx = Math.cos(a) * .1, cz = -Math.sin(a) * .12; d = min(d, cone(x, qy, qz, cx, .15, cz, cx * 1.35, .3 + (i === 1 ? .09 : 0), cz * 1.35 - .02, .028, .004)); }
+  return d;
+}
+function plates(X, y, z) {      // hombreras, rodilleras y espinas de la espalda
+  const x = abs(X); let d = 9;
+  if (y > 1.25 && x > .1) d = max(ell(x, y, z, .225, 1.415, 0, .108, .096, .105), 1.395 - y - (x - .2) * .25), d = smin(d, cone(x, y, z, .26, 1.47, 0, .33, 1.6, -.02, .03, .004), .02);
+  if (y < .62) d = min(d, max(ell(x, y, z, .112, .5, .02, .066, .075, .068), .02 - z));
+  if (z < -.04 && y > 1 && x < .08) for (let i = 0; i < 5; i++) d = min(d, cone(x, y, z, 0, 1.06 + i * .095, -.1, 0, 1.1 + i * .095, -.2, .026, .004));
+  return d;
+}
+const ribs = (X, y, z) => { const x = abs(X); if (y < 1.06 || y > 1.42 || x > .22) return 9; const v = (y + x * .28 - z * .18) / .062; return max(abs(body(X, y, z) - .012) - .011, (abs(v - Math.round(v)) - .22) * .06, 1.08 - y, y - 1.4, x - .19) - .002; };
 function bootsT(X, y, z) {
   const x = abs(X);
   let d = cone(x, y, z, .112, .45, -.004, .112, .09, -.012, .074, .054);
@@ -210,10 +256,11 @@ const cache = {};
 // Explorador: piel · equipo (capucha) · cuero · pantalón y camisa · cazadora. Titán: solo cuerpo.
 export function boxerGeometry(T, hi = true, kind = 'boxer') {
   if (cache[kind]) return cache[kind];
-  const h = hi ? .0145 : .02, small = hi ? .0095 : .014, L = kind === 'titan' ? [
-    [0, mesh(titanBody, [-.8, .05, -.2], [.8, 1.62, .22], .026)], [3, mesh(titanHead, [-.24, 1.48, -.27], [.24, 1.98, .26], .0125), () => 4], [3, mesh(titanTeeth, [-.14, 1.56, .03], [.14, 1.74, .2], .008), () => 4],
+  const h = hi ? .0145 : .02, small = hi ? .0095 : .014, isT = kind.startsWith('titan'), Q = isT ? TITAN[+kind[5] || 0] : null, bodyV = Q && Q.body ? (X, y, z) => smax(smax(Q.body(body(X, y, z), abs(X), y, z), y - 1.56, .02), .09 - y, .01) : titanBody, L = isT ? [
+    [0, mesh(bodyV, [-.8, .05, -.24], [.8, 1.62, .32], .026)], [3, mesh(Q.head, [-.24, 1.48, -.27], [.24, 1.98, .27], .0135), () => 4], [1, mesh(Q.bone, [-.42, .4, -.3], [.42, 2.14, .3], Q.dark ? .0115 : .0085), (x, y) => (y > 1.545 && abs(x) < .3 && !(abs(x) > .235 && y < 1.62) ? 4 : y > 1.38 && abs(x) > .13 ? (x > 0 ? 5 : 8) : y > .9 ? 2 : x > 0 ? 12 : 15)],
+    ...(Q.hair ? [[2, mesh(Q.hair, [-.22, 1.5, -.27], [.22, 1.99, .24], .011), () => 4]] : []), ...(Q.eye ? [-1, 1].map((e) => [1, mesh((x, y, z) => hypot(x - e * Q.eye[0], y - HEAD[1] - Q.eye[1], z - HEAD[2] - Q.eye[2]) - Q.eye[3], [e * Q.eye[0] - .05, HEAD[1] + Q.eye[1] - .05, HEAD[2] + Q.eye[2] - .05], [e * Q.eye[0] + .05, HEAD[1] + Q.eye[1] + .05, HEAD[2] + Q.eye[2] + .05], .0045), () => 4, 'eye']) : []),
     [0, mesh(fist, [.6, 1.3, -.12], [.95, 1.5, .12], .02), () => 7], [0, mesh(fist, [-.95, 1.3, -.12], [-.6, 1.5, .12], .02), () => 10],
-    [0, mesh(boots, [-.24, -.03, -.14], [.24, .36, .22], .026), (x, y) => (y > .13 ? (x > 0 ? 12 : 15) : (x > 0 ? 13 : 16))],
+    [0, mesh(titanFoot, [-.24, -.03, -.14], [.24, .4, .22], .014), (x, y) => (y > .13 ? (x > 0 ? 12 : 15) : (x > 0 ? 13 : 16))],
   ] : kind === 'scout' ? [
     [0, mesh(headS, [-.2, 1.42, -.2], [.2, 1.95, .22], h)],
     [0, mesh(fist, [.66, 1.3, -.1], [.92, 1.48, .1], small), () => 7], [0, mesh(fist, [-.92, 1.3, -.1], [-.66, 1.48, .1], small), () => 10],
@@ -232,25 +279,28 @@ export function boxerGeometry(T, hi = true, kind = 'boxer') {
     [3, mesh(belt, [-.22, .94, -.18], [.22, 1.09, .18], .0125), () => 0],
     [4, mesh(shorts, [-.32, .55, -.2], [.32, 1.06, .2], h)],
   ];
-  const full = kind === 'titan' ? (x, y, z) => min(titanBody(x, y, z), titanHead(x, y, z)) : kind === 'scout' ? (x, y, z) => min(y > 1.05 ? jacket(x, y, z) : slacks(x, y, z), y > 1.36 ? min(hood(x, y, z), cowl(x, y, z), fist(x, y, z)) : 9, y < .55 ? bootsT(x, y, z) : 9)
+  const full = isT ? (x, y, z) => min(bodyV(x, y, z), y > 1.45 ? Q.head(x, y, z) : 9) : kind === 'scout' ? (x, y, z) => min(y > 1.05 ? jacket(x, y, z) : slacks(x, y, z), y > 1.36 ? min(hood(x, y, z), cowl(x, y, z), fist(x, y, z)) : 9, y < .55 ? bootsT(x, y, z) : 9)
     : (x, y, z) => min(body(x, y, z), helmet(x, y, z), glove(x, y, z), y < 1.1 ? min(shorts(x, y, z), boots(x, y, z)) : 9);
   const P = [], N = [], C = [], U = [], SI = [], SW = [], I = [], geo = new T.BufferGeometry();
   for (let m = 0; m < 5; m++) {
     const start = I.length;
-    parts.filter((p) => p[0] === m).forEach(([, g, fix]) => {
+    parts.filter((p) => p[0] === m).forEach(([, g, fix, tag]) => {
       const o = P.length / 3;
       for (let i = 0; i < g.P.length; i += 3) {
         const x = g.P[i], y = g.P[i + 1], z = g.P[i + 2], nx = g.N[i], ny = g.N[i + 1], nz = g.N[i + 2];
         P.push(x, y, z); N.push(nx, ny, nz);
         let a = 0; for (let s = 1; s <= 4; s++) { const r = s * .017; a += max(0, r - full(x + nx * r, y + ny * r, z + nz * r)) / r / s; }   // oclusión ambiental esculpida en los vértices
-        const ao = max(m === 1 ? .55 : .25, 1 - a * .62); if (kind === 'titan' && m === 0) {                                        // fibras: vetas claras a lo largo de cada músculo
+        const ao = max(m === 1 ? .55 : .25, 1 - a * .62); if (tag === 'eye') { const r = nz > 0 ? hypot(nx, ny) : 1, e = (a, b) => max(0, min(1, (r - a) / (b - a))), q = e(.2, .3), w = e(.46, .56); C.push(.02 + q * (.42 + w * .8), .02 + q * (.26 + w * .94), .02 + q * (.1 + w * 1.05)); } else if (isT && !Q.raw && m !== 1 && !(m === 0 && y > 1.545 && abs(x) < .1)) { const k = ao * (.9 + .1 * Math.sin(x * 31 + y * 23) * Math.sin(z * 27 - y * 17)), rd = max(0, Math.sin(y * 19 + x * 5)) * .1; C.push(k, k * (.94 - rd), k * (.9 - rd)); }      // piel: manchas y rojeces
+        else if (isT && m === 1) { const k = max(.3, ao); C.push(k, k * .95, k * .86); }
+        else if (isT && m === 0) {                                        // fibras: vetas claras a lo largo de cada músculo
+          if (y > 1.545 && abs(x) < .1) { const bone = hypot(x, z + .01) < .02; C.push(...(bone ? [1.3, 1.6, 1.5] : [.5, .02, .03])); } else {
           const arm = abs(x) > .2 && y > 1.25, v = arm ? Math.atan2(z, y - 1.4) * 11 + x * 6 : y < .92 ? Math.atan2(z, abs(x) - .11) * 11 + y * 5 : Math.atan2(z, x) * 26 + y * 11 * Math.sign(x || 1), f = Math.pow(.5 + .5 * Math.sin(v), 3);
-          C.push(ao * (.62 + f * .5), ao * (.2 + f * .62), ao * (.15 + f * .5));
-        } else if (kind === 'titan') { const h = abs(x), e = max(0, 1 - hypot((h - .058) / .046, (y - HEAD[1] - .032) / .038)), k = ao * ao * (z > .1 ? 1 - min(1, e * 2.2) * .93 : 1); const mu = min(1, max(0, (-.005 - z + (y - 1.7) * .12) / .035)), f = .45 + .55 * Math.pow(.5 + .5 * Math.sin(Math.atan2(x, y - 1.5) * 30), 2); C.push(k * (1 - mu * .3), k * (.97 - mu * (.97 - f * .3)), k * (.9 - mu * (.9 - f * .22))); }   // cuencas negras
+          C.push(ao * (.62 + f * .5), ao * (.2 + f * .62), ao * (.15 + f * .5)); }
+        } else if (isT) { const h = abs(x), e = max(0, 1 - hypot((h - .058) / .046, (y - HEAD[1] - .032) / .038)), k = ao * ao * (z > .1 ? 1 - min(1, e * 2.2) * .93 : 1); const mu = min(1, max(0, (-.005 - z + (y - 1.7) * .12) / .035)), f = .45 + .55 * Math.pow(.5 + .5 * Math.sin(Math.atan2(x, y - 1.5) * 30), 2); C.push(k * (1 - mu * .3), k * (.97 - mu * (.97 - f * .3)), k * (.9 - mu * (.9 - f * .22))); }   // cuencas negras
         else C.push(ao, ao, ao);
         U.push((Math.atan2(z, abs(x) - .11) / (Math.PI * 2) + 1) % 1, (y - .6) / .45);
         const w = weights(x, y, z, fix ? fix(x, y, z) : null);
-        if (kind === 'titan' && m === 0) w.forEach((e) => { if (e[0] === 4) e[0] = 3; });       // el cuello no tira de la cabeza
+        if (isT && m === 0) w.forEach((e) => { if (e[0] === 4) e[0] = 3; });       // el cuello no tira de la cabeza
         for (let c = 0; c < 4; c++) { SI.push(w[c] ? w[c][0] : 0); SW.push(w[c] ? w[c][1] : 0); }
       }
       g.I.forEach((v) => I.push(v + o));
@@ -305,6 +355,10 @@ export const POSE = {
   perch: V(0, 1, [.42, 0, 0], [.2, 0, 0], [.05, 0, 0], [.42, -.85, .1, -.1, -.5, .85], [-.42, -.85, .1, .1, -.5, .85], [.3, -.62, .72, .04, -.82, -.55], [-.32, -.8, .35, -.05, -.72, -.66], [.05, .5]),
   sword: V(0, 1, [.22, 0, 0], [.1, 0, 0], [0, 0, 0], [.72, -.66, -.05, .5, -.55, .6], [-.72, -.66, -.05, -.5, -.55, .6], [.32, -.9, .3, .06, -.95, -.2], [-.32, -.92, -.1, -.06, -.9, -.35], [0, .2]),
   spin: V(0, 0, [0, 0, 0], [-.05, 0, 0], [-.1, 0, 0], [1, .1, .1, 1, .05, .3], [-1, .1, .1, -1, .05, .3], [.1, -1, -.05, .02, -1, -.25], [-.1, -1, .05, -.02, -.95, -.35], [.9, .9]),
+  swatA: V(0, 1, [.2, -.5, 0], [.1, -.4, 0], [.1, -.5, 0], [.4, -.9, .2, .1, -.7, .7], [-.95, .35, -.1, -.5, .45, .7], [.2, -.9, .4, .02, -1, -.1], [-.2, -.95, -.2, -.04, -.9, -.4], [0, .3]),
+  swatB: V(0, 1, [.25, .4, 0], [.15, .35, 0], [.1, .5, 0], [.5, -.8, -.3, .2, -.8, .5], [.25, .05, .95, .75, .05, .6], [.2, -.9, .4, .02, -1, -.1], [-.2, -.95, -.2, -.04, -.9, -.4], [0, .3]),
+  roar: V(0, 1, [-.1, 0, 0], [-.12, 0, 0], [-.2, 0, 0], [.85, -.35, .25, .45, .55, .7], [-.85, -.35, .25, -.45, .55, .7], [.3, -.95, .15, .08, -1, -.05], [-.3, -.95, .15, -.08, -1, -.05]),
+  kneel: V(0, 1, [.28, 0, 0], [.2, 0, 0], [.15, 0, 0], [.6, -.8, .2, .1, -.75, .7], [-.6, -.8, .2, -.1, -.75, .7], [.25, -.9, .4, .06, -.12, -1], [-.25, -.9, .4, -.06, -.12, -1], [.8, .8]),
   walkL: V(0, 1, [.12, .1, 0], [.12, 0, 0], [.1, -.15, 0], [.3, -.95, -.35, .05, -.9, .3], [-.3, -.95, .35, -.05, -.8, .6], [.08, -.86, .5, .02, -1, -.05], [-.08, -.95, -.28, -.02, -.85, -.5], [0, .3]),
   walkR: V(0, 1, [.12, -.1, 0], [.12, 0, 0], [.1, .15, 0], [.3, -.95, .35, .05, -.8, .6], [-.3, -.95, -.35, -.05, -.9, .3], [.08, -.95, -.28, .02, -.85, -.5], [-.08, -.86, .5, -.02, -1, -.05], [.3, 0]),
   win0: V(0, 1, [-.06, 0, 0], [-.08, 0, 0], [-.14, 0, 0], [.7, .7, .05, .05, 1, .05], [-.7, .7, .05, -.05, 1, .05], [.24, -.97, .05, .1, -1, -.03], [-.24, -.97, .05, -.1, -1, -.03]),

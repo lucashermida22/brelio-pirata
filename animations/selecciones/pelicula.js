@@ -135,7 +135,7 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
     return cam;
   }
   // escenas secretas: la película se queda quieta en el campo y otro lleva la cámara
-  const congela = (z) => { ponZona(z); planoAct = ''; E.cut(); };
+  const congela = (z) => { ponZona(z); if (X.campo?.flagCentre) X.campo.flagCentre.visible = false; planoAct = ''; E.cut(); };
   function fondo(t, dt, { estrella = -1 } = {}) {
     S.t = t; const L = LOOK.campo; Object.assign(E.post, { exposure: L.exposure, black: 0 }); E.post.flash[3] = 0; aplica({ zona: 'campo' }, S.lights); E.shadowFocus.c = [0, 1, 6]; E.shadowFocus.r = 16;
     if (X.heli?.root.visible) X.heli.set?.(heliAt(Math.max(t, 20))); for (const m of upd) if (!m.root || m.root.visible) m.update(t, dt, S); for (const k in X.fx) vis(X.fx[k], false);

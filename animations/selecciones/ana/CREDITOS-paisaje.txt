@@ -1,0 +1,10 @@
+Paisaje de «Ana» (Alto Aragón): fuentes y licencias
+
+Relieve: SRTM de 1 segundo de arco (NASA / USGS, dominio público), teselas N42E000 y N42W001 de Terrain Tiles
+  (Mapzen / Tilezen), servidas por AWS Open Data: https://registry.opendata.aws/terrain-tiles/
+  Zona de Ordesa y Monte Perdido, altura × 1,25. Barrancos, estratos y prado añadidos con tools/ana_paisaje.py.
+Cielo: Poly Haven, «evening_road_01_puresky» (CC0): https://polyhaven.com/a/evening_road_01_puresky
+Texturas de Poly Haven (CC0), https://polyhaven.com:
+  rock_boulder_dry · marble_cliff_03 · aerial_grass_rock · sandstone_blocks_05
+Abetos: imágenes propias a partir del modelo «fir_tree_01» de Poly Haven (CC0): https://polyhaven.com/a/fir_tree_01
+Castillo y señera: modelado propio con tools/ana_castillo.py, inspirado en el castillo de Loarre (Huesca). No reproduce ningún modelo ajeno.

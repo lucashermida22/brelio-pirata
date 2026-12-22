@@ -22,7 +22,7 @@
 .mm .grito.chico b:first-child{font-size:calc(var(--u)*4.6);color:#fff;-webkit-text-stroke-width:calc(var(--u)*.7)}
 .mm .grito.ganador b:first-child{font-size:calc(var(--u)*3.4);color:#fff;-webkit-text-stroke-width:calc(var(--u)*.6);animation-delay:0s}.mm .grito.ganador b+b{font-size:calc(var(--u)*10);color:#ffe14d;-webkit-text-stroke-width:calc(var(--u)*1.1);letter-spacing:0;margin-top:.1em;animation-delay:.55s}
 .mm .grito.chico2 b:first-child{font-size:calc(var(--u)*7);-webkit-text-stroke-width:calc(var(--u)*.9)}
-.mm .quepodria{left:0;right:0;bottom:9%;text-align:center}.mm .quepodria b{display:inline-block;font-size:calc(var(--u)*3.4);color:#fff;-webkit-text-stroke:calc(var(--u)*.5) #120612;vertical-align:middle;animation:mmGolpe .3s both}.mm .quepodria b:first-child{color:#ff3b26;font-size:calc(var(--u)*5);margin-right:.35em}.mm .quepodria b+b{animation-delay:.5s}
+.mm .quepodria{left:0;right:0;bottom:9%;text-align:center}.mm .quepodria.arriba{bottom:auto;top:7%}.mm .quepodria b{display:inline-block;font-size:calc(var(--u)*3.4);color:#fff;-webkit-text-stroke:calc(var(--u)*.5) #120612;vertical-align:middle;animation:mmGolpe .3s both}.mm .quepodria b:first-child{color:#ff3b26;font-size:calc(var(--u)*5);margin-right:.35em}.mm .quepodria b+b{animation-delay:.5s}
 .mm .grito.rosa b:first-child{color:#ff7ac8;-webkit-text-stroke-color:#fff;text-shadow:calc(var(--u)*.5) calc(var(--u)*.5) 0 #d63b93}
 .mm .lluvia,.mm-lluvia{inset:0;position:absolute}.mm-lluvia span{position:absolute;bottom:-14%;animation:mmSube 3s linear infinite both;font-style:normal}
 .mm .match{inset:0;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#0000 10%,#0009 90%)}

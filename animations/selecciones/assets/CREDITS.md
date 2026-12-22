@@ -21,7 +21,7 @@
 - Sombreros, gafas, flor, ataúd, placa, bastón, pétalos y coreografía: propios, generados por código.
 
 ## Efectos (`fx-*.webp`)
-- Humo, llamarada, vaho y fuegos artificiales: simulación propia con `tools/fx.py`, sin material ajeno.
+- Humo, llamarada y fuegos artificiales: simulación propia con `tools/fx.py`, sin material ajeno.
 
 ## Sonido (`media/selecciones/*.mp3`, `audio/`)
 - Efectos, ambientes, narrador (voz sintética, no imita a nadie) y canción de victoria: generados para este proyecto con ElevenLabs; letra propia.
