@@ -63,7 +63,11 @@ void main(){
 #ifndef DEPTH
   vCur=uVPn*w;
 #ifdef MOVES
-  uTime=uTimeP; vec3 P2=aPos,N2=aNrm; vec2 u2=aUV; vert(P2,N2,u2); vPrv=uVPp*(uModelP*iMat*vec4(P2,1.));
+  uTime=uTimeP; vec3 P2=aPos,N2=aNrm; vec2 u2=aUV; vert(P2,N2,u2);
+#ifdef SKIN
+  skin(P2,N2);
+#endif
+  vPrv=uVPp*(uModelP*iMat*vec4(P2,1.));
 #else
   vPrv=uVPp*(uModelP*iMat*vec4(P,1.));
 #endif
@@ -218,12 +222,14 @@ void main(){ vec2 p=uv*uIn; ivec2 ip=ivec2(p),mx=ivec2(uIn)-1; vec3 m1=vec3(0.),
  vec3 h=yc(hist(hu)); if(uBlend<0.){ h=yc(w(texelFetch(uH,ivec2(gl_FragCoord.xy),0).rgb)); o=vec4(iw(clamp(iy(mix(h,c,-uBlend)),vec3(0.),vec3(.985))),1.); return; }
  float g=mix(1.35,.85,clamp(sp/12.,0.,1.)); vec3 lo=m1-m2*g,hi=m1+m2*g; vec3 ce=.5*(lo+hi),ex=.5*(hi-lo)+1e-4,dv=h-ce,ts=abs(dv/ex); float mt=max(ts.x,max(ts.y,ts.z)); if(mt>1.) h=ce+dv/mt;
  float a=mix(uBlend,.22,clamp(sp/40.,0.,1.)); o=vec4(iw(clamp(iy(mix(h,c,a)),vec3(0.),vec3(.985))),1.); }`);
-// profundidad de campo en una pasada (espiral áurea, Gustafsson)
-export const DOF = F(`uniform sampler2D uC,uZ; uniform vec4 uD; /*foco, apertura, max px, aspecto*/ uniform vec2 uPx; uniform float uFrame;
+// profundidad de campo en una pasada (espiral áurea, Gustafsson) sobre la imagen ya reducida a la mitad; las luces muy fuertes se
+// comprimen antes de promediar y se devuelven después, para que los bordes de un foco no chisporroteen
+export const DOF = F(`uniform sampler2D uC,uZ; uniform vec4 uD; /*foco, apertura, max px, aspecto*/ uniform vec2 uPx;
 float coc(float z){ return clamp(abs(uD.y*(z-uD.x)/z),0.,uD.z); }
-void main(){ float cz=texture(uZ,uv).r,cs=coc(cz); vec3 c0=min(texture(uC,uv).rgb,vec3(60.)),c=c0; float tot=1.,r=.8,a=6.2832*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uFrame*.618034);
- for(int i=0;i<DOFN;i++){ a+=2.39996323; r+=.9*uD.z/(float(DOFN)*.5)*(uD.z/r)*.5; if(r>uD.z) break; vec2 t=uv+vec2(cos(a),sin(a))*uPx*r; vec3 s=min(texture(uC,t).rgb,vec3(60.)); float z=texture(uZ,t).r,k=coc(z); if(z>cz) k=clamp(k,0.,cs*2.); float m=smoothstep(r-.6,r+.6,k); c+=mix(c/tot,s,m); tot+=1.; }
- o=vec4(c/tot,cs); }`);
+vec3 cp(vec3 s){ return s/(1.+.12*max(s.r,max(s.g,s.b))); }
+void main(){ float cz=texture(uZ,uv).r,cs=coc(cz); vec3 c=cp(min(texture(uC,uv).rgb,vec3(60.))); float tot=1.,r=.8,a=.7;
+ for(int i=0;i<DOFN;i++){ a+=2.39996323; r+=.9*uD.z/(float(DOFN)*.5)*(uD.z/r)*.5; if(r>uD.z) break; vec2 t=uv+vec2(cos(a),sin(a))*uPx*r; vec3 s=cp(min(texture(uC,t).rgb,vec3(60.))); float z=texture(uZ,t).r,k=coc(z); if(z>cz) k=clamp(k,0.,cs*2.); float m=smoothstep(r-.6,r+.6,k); c+=mix(c/tot,s,m); tot+=1.; }
+ c/=tot; o=vec4(c/max(1.-.12*max(c.r,max(c.g,c.b)),.1),cs); }`);
 // desenfoque de movimiento por píxel + mezcla de la profundidad de campo
 export const MBLUR = F(`uniform sampler2D uC,uV,uDf,uZ; uniform vec4 uD; uniform float uShut,uUseD,uFrame; uniform vec2 uOut;
 vec3 S(vec2 t){ vec3 c=texture(uC,t).rgb; if(uUseD>0.){ vec4 d=texture(uDf,t); float z=texture(uZ,t).r; float k=max(d.a,clamp(abs(uD.y*(z-uD.x)/z),0.,uD.z)*.0+d.a); c=mix(c,d.rgb,smoothstep(.55,1.5,k)); } return c; }

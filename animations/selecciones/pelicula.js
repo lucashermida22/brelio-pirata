@@ -112,7 +112,7 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
     S.himno = !W && t >= T_FILA && t < (F.himnos.at(-1)?.b ?? 0); S.scarf = !W && t >= T_FILA && t < F.tFinal ? .75 : 0; S.wave = S.ola ? smooth(0, .8, t - S.ola) * (1 - smooth(9, 11, t - S.ola)) : 0; if (X.publico?.tifo) X.publico.tifo.open = W ? 0 : smooth(CORO + .3, CORO + 3.4, t);
     if (X.campo?.flagCentre) X.campo.flagCentre.visible = !W && t < T_FILA;
     if (z === 'tunel') { const k = easeIn(seg(t, 15.5, 1.16)); ex *= 1 + k * 1.6; fl = Math.pow(k, 4) * .9; }
-    if (!W && t >= CORO && t < CORO + 1.4) { fl = .9 * Math.exp(-(t - CORO) * 5); ex *= 1 + 1.2 * Math.exp(-(t - CORO) * 2.6); }
+    if (!W && t >= CORO && t < CORO + 1.4) { fl = .85 * Math.exp(-(t - CORO) * 11); ex *= 1 + Math.exp(-(t - CORO) * 5.5); }
     if (W) { S.tGol = t < .5 ? t * 1.5 : t < 1.8 ? .75 + (t - .5) * .42 : 1.296 + (t - 1.8) * .55; S.hype = t < GOL ? .5 : 1; fl = Math.max(fl, .8 * Math.exp(-Math.abs(t - PODIO) * 9)); }
     po.flash[3] = fl; po.exposure = ex; po.black = captura ? 0 : W ? 1 - smooth(0, .25, t) : 1 - smooth(0, .7, t); po.shutter = dt > 0 ? clamp(.0095 / dt, .04, .6) : .5;
     if (z === 'campo') { const pc = cam.plano === 'salida' || cam.plano === 'final' || cam.plano === 'campeones' || cam.plano === 'gag'; E.shadowFocus.r = pc ? 30 : cam.plano === 'gol' ? 12 : cam.plano === 'podio' ? 8 : 6; E.shadowFocus.c = cam.plano === 'gol' ? [47, .8, 0] : W ? [0, 1, 0] : pc ? [0, .5, 6] : [cam.target[0], 1, 8]; }

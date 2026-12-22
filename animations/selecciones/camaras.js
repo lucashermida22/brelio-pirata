@@ -26,7 +26,8 @@ const K = (...a) => curve(...a), shake = (c, t, k) => { c.target = add(c.target,
 const rel = (h, f, r, u) => { const y = h.rot[1], F = [Math.sin(y), 0, Math.cos(y)], D = [-Math.cos(y), 0, Math.sin(y)]; return [h.pos[0] + F[0] * f + D[0] * r, h.pos[1] + u, h.pos[2] + F[2] * f + D[2] * r]; };
 
 const c1 = { f: K(0, 21, 1.1, 9.5, 1.9, 1.5, 3.4, -15.5), r: K(0, 4.2, 1.1, 6.6, 1.9, 7.4, 3.4, 5.6), u: K(0, -1.4, 1.1, -.4, 1.9, .3, 3.4, 3.1), k: K(0, 0, 1.45, 0, 2.3, .4, 3.4, .74), fov: K(0, 34, 1.7, 46, 3.4, 40) };
-const p2 = K(3.33, [-306, 124, 474], 5, [-268, 124, 408], 6.8, [-222, 134, 350], 8.4, [-196, 142, 326]), f2 = K(3.33, 42, 6, 40, 8.4, 36);
+// el helicóptero viene de cara, pasa pegado a la cámara y esta se gira tras él hacia el estadio
+const p2 = K(3.33, [-290, 111, 440], 4.2, [-280, 113, 428], 5, [-268, 122, 408], 6.8, [-222, 134, 350], 8.4, [-196, 142, 326]), f2 = K(3.33, 42, 6, 40, 8.4, 36);
 // mezcla de direcciones: mira entre el helicóptero (k=0) y otro punto (k=1) sin perder ninguno de golpe
 const entre = (p, a, b, k) => { const d = norm(lerp3(norm(sub(a, p)), norm(sub(b, p)), k)); return add(p, mul(d, len(sub(b, p)))); };
 const p3 = K(8.33, [50, 1.7, 209], 12.6, [36, 1.9, 203]), g3 = K(8.33, [-48, 12, 132], 9.6, [-34, 20, 146], 10.8, [-20, 28, 152], 12.6, [-30, 22, 118]), f3 = K(8.33, 40, 10.4, 50, 12.6, 44);
@@ -55,7 +56,7 @@ export const ABRAZO = .66;      // separación con los brazos por los hombros
 export function camAt(t, F) {
   let c;
   if (t < BAR) { const h = heliAt(t), p = rel(h, c1.f(t), c1.r(t), c1.u(t)); c = shake({ pos: p, target: entre(p, add(h.pos, [0, -.2, 0]), [0, 30, 0], c1.k(t)), fov: c1.fov(t), near: .5, far: 9000, plano: 'cielo' }, t * 1.6, .3); }
-  else if (t < 2.5 * BAR) { const h = heliAt(t), p = lerp3(rel(h, -17 - (t - BAR) * 3, -3.2, 5.4), p2(t), smooth(3.7, 6.6, t)); c = shake({ pos: p, target: entre(p, h.pos, [0, 8, 0], smooth(3.4, 6.2, t) * .85 + .15), fov: f2(t), roll: Math.sin((t - 3.3) * .7) * -.05, near: 1, far: 9000, plano: 'persecucion' }, t, .4); }
+  else if (t < 2.5 * BAR) { const h = heliAt(t), p = p2(t); c = shake({ pos: p, target: entre(p, h.pos, [0, 8, 0], smooth(4.3, 6.2, t)), fov: f2(t), roll: Math.sin((t - 3.3) * .7) * -.05, near: 1, far: 9000, plano: 'persecucion' }, t, .4); }
   else if (t < 3.75 * BAR) c = shake({ pos: p3(t), target: g3(t), fov: f3(t), near: .15, far: 5000, plano: 'calle' }, t * 1.4, .5);
   else if (t < CORO) {
     const u = t - 12.5, k = easeIn(seg(t, 15.1, 1.567)), z = 57.4 - u * WALK * .8 - k * 9; const p = [lerp(.95, 0, smooth(12.6, 15.6, t)), lerp(1.52, 2.42, smooth(14.4, 15.9, t)), z];

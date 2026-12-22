@@ -36,7 +36,7 @@ export async function play(ctx) {
     if (t < T_FILA) enFila = false;
     interruptor(); if (t < .5) return; if (t < 3) return rotulo('intro', () => hud.intro(true));
     if (t < 4.6) return rotulo('nada0', () => hud.clear()); if (t < 8.2) return rotulo('titulo', () => hud.title(true));
-    if (t < 9) return rotulo('nada1', () => hud.clear()); if (t < 12.3) return rotulo('lugar', () => hud.place(true));
+    if (t < 9) return rotulo('nada1', () => hud.clear()); if (t < 11.9) return rotulo('lugar', () => hud.place(true));
     if (t < 19.1) return rotulo('nada2', () => hud.clear()); if (t < 21.1) return rotulo('versus', () => { hud.versus(true); hud.bug(true); });
     if (!enFila) { enFila = true; hud.clear(); hud.bug(true); }
     const hm = F.himnos.find((q) => t >= q.a && t < q.b); if (hm) { if (t > hm.b - 2.4 && X.gags?.titular) return rotulo('gag' + hm.team, () => { hud.anthem(null); hud.breaking(X.gags.titular(t) || 'Hay alguien en el campo que no es de ningún equipo'); pantalla('gag'); }); return rotulo('him' + hm.team, () => { hud.breaking(null); hud.versus(false); hud.anthem(hm.team, { dur: F.H }); pantalla('himno', hm.team); }); }
