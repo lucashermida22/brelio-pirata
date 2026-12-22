@@ -91,7 +91,7 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
         const slow = S.tGol; if (i === cap) { e.yaw = Math.PI / 2 + .34; e.scale = 1; e.pos = J.kickPos ? J.kickPos(SAQUE, e.yaw) : [43.4, 0, 1.2]; e.clip = tiene('kick', 'run', 'idle'); e.t = slow - .72 + (marca.kick?.contact ?? 1); } else { const a = i * 1.7; e.pos = [39.5 - (i % 4) * 2.6 + slow * 1.8, 0, -6 + (i * 4.7) % 15]; e.yaw = Math.PI / 2; e.clip = tiene(slow > 1.45 ? CHEER[i % 4] : 'run', 'idle'); e.t = slow + a; }
         e.blend = 0; e.clip2 = null;
       } else {               // en el podio: el capitán en el centro y delante, los demás en dos filas
-        const k = i === cap ? 0 : Math.ceil(i / 2) * (i % 2 ? 1 : -1), row = Math.abs(k) > 5 ? 1 : 0, kk = row ? Math.sign(k) * (Math.abs(k) - 5) : k; e.scale = undefined; e.pos = [kk * .74, TARIMA, i === cap ? .95 : -.1 - row * .72]; e.yaw = -kk * .05;
+        const j = i < cap ? i + 1 : i, k = i === cap ? 0 : Math.ceil(j / 2) * (j % 2 ? 1 : -1), row = Math.abs(k) > 5 ? 1 : 0, kk = row ? Math.sign(k) * (Math.abs(k) - 5) : k; e.scale = undefined; e.pos = [kk * .74 + Math.sign(kk) * .22, TARIMA, i === cap ? .62 : -.1 - row * .72]; e.yaw = -kk * .05;
         const lift = i === cap; if (lift) { e.clip = tiene('lift', 'cheer1', 'idle'); e.t = Math.max(0, t - ALZA + .75); e.clip2 = tiene('lifthold', 'cheer2', 'lift'); e.t2 = Math.max(0, t - ALZA - .5); e.blend = clips.lifthold ? smooth(ALZA + .45, ALZA + .8, t) : 0; } else { e.clip = tiene('clap', 'idle'); e.t = t + i * .3; e.clip2 = tiene(CHEER[i % 5], 'clap'); e.t2 = t + i * .57; e.blend = smooth(ALZA - .35 + (i % 5) * .05, ALZA + .1 + (i % 5) * .05, t); }
       }
       J.set(i, e);
@@ -135,7 +135,7 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
     return cam;
   }
   // escenas secretas: la película se queda quieta en el campo y otro lleva la cámara
-  const congela = (z) => { ponZona(z); planoAct = ''; E.cut(); };
+  const congela = (z) => { ponZona(z); if (X.campo?.flagCentre) X.campo.flagCentre.visible = false; planoAct = ''; E.cut(); };
   function fondo(t, dt, { estrella = -1 } = {}) {
     S.t = t; const L = LOOK.campo; Object.assign(E.post, { exposure: L.exposure, black: 0 }); E.post.flash[3] = 0; aplica({ zona: 'campo' }, S.lights); E.shadowFocus.c = [0, 1, 6]; E.shadowFocus.r = 16;
     if (X.heli?.root.visible) X.heli.set?.(heliAt(Math.max(t, 20))); for (const m of upd) if (!m.root || m.root.visible) m.update(t, dt, S); for (const k in X.fx) vis(X.fx[k], false);

@@ -13,11 +13,13 @@ export const BPM = 128, PULSO = 60 / BPM;
 // tiempos de la escena (s). El tema rompe en T.fiesta y la fiesta dura 16 pulsos justos
 export const T = { sale: .7, alex: 4.6, codigo: 7.4, gol: 9.6, salto: 10.8, cafe: 12.2, fiesta: 14.6, freno: 14.6 + 16 * PULSO, vuelve: 14.6 + 16 * PULSO + .95, dur: 14.6 + 16 * PULSO + 2.2 };
 const TAU = Math.PI * 2, SUELO = -.95, normal = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// la foto de Alex del selector de la app: sale siempre, juegue o no
+const FOTO = 'jugadores/p1.jpg';
 const esAlex = (n) => /^(alex|aleix|alejandro|alexandre|coqui)/.test(normal(n).trim()) || /coqui(ch|t)/.test(normal(n));
 
 export async function crear({ E, canvas, tele, foto, people = [], equipos = [], X = {}, ctx, au, M }) {
   const root = E.group(), comun = { uBola: [BOLA[0], BOLA[1], BOLA[2], 0], uRit: [0, 0, 0, 0], uSol: SOL };
-  const todos = [...people, ...equipos.flatMap((q) => q.members || [])], yo = todos.find((p) => esAlex(p.name)), nombre = yo?.name || 'Alex'; let cara = null; for (const n of [yo?.name, 'Alex', 'Álex', 'Coquicho'].filter(Boolean)) { try { const f = await foto?.(n); if (f) { cara = typeof f === 'string' ? await carga(f) : f.decode ? (await f.decode().catch(() => {}), f) : f; if (cara) break; } } catch {} }
+  const todos = [...people, ...equipos.flatMap((q) => q.members || [])], yo = todos.find((p) => esAlex(p.name)), nombre = yo?.name || 'Alex'; let cara = ctx?.url ? await carga(ctx.url(FOTO)) : null; if (!cara) for (const n of [yo?.name, 'Alex', 'Álex', 'Coquicho'].filter(Boolean)) { try { const f = await foto?.(n); if (f) { cara = typeof f === 'string' ? await carga(f) : f.decode ? (await f.decode().catch(() => {}), f) : f; if (cara) break; } } catch {} }
   const S = crearSonido({ ctx }), D = buildDecorado(E, comun), W = buildAgua(E, comun), TV = crearTele(E), PC = crearPortatil(E), G = await buildGente(E, comun, { foto: cara, emoji: yo?.emoji || '😎' });
   const L = buildPortatil(E, D.mat, PC.tx, tapa(E)), C = buildCafetera(E, D.mat, comun, letrero(E)), FU = buildFuegos(E, comun), B = buildBeams(E, { count: 4, steps: 7, name: 'haces de Alex' }), Z = buildLaser(E, 18);
   D.pant.u.uTx = TV.tx; const ele = E.obj({ geo: elefante(), mat: D.mat, pos: [3.55, 0, -2.2], rot: [0, -.75, 0], static: false }), pato = E.obj({ geo: patito(), mat: D.mat, static: false }); root.add(D.root, W.root, G.root, L.root, C.root, C.pajita, FU.obj, B.root, Z.obj, ele, pato);
@@ -135,7 +137,7 @@ export async function crear({ E, canvas, tele, foto, people = [], equipos = [], 
   }
   function sal() { R.pon(''); S.sal(); if (!antes) return; E.lights = antes.lights; E.points = antes.points; E.halos = antes.halos; Object.assign(E.fog, antes.fog); E.ambient = antes.ambient; E.envSpec = antes.envSpec; E.envDiff = antes.envDiff; E.env = antes.env; E.shadowFocus = antes.foco; Object.assign(E.post, antes.post); E.cam.near = antes.near; E.cam.far = antes.far; antes = null; E.cut?.(); }
   paso(0, 0, 0);
-  return { root, dur: T.dur, sinFondo: true, aparte: true, entra, paso, camara, sal, foto(im) { imprime(G.lienzos.alex, im, '😎'); }, dispose() { R.dispose(); S.dispose(); } };
+  return { root, dur: T.dur, sinFondo: true, aparte: true, corte: ['corte', 'corte'], entra, paso, camara, sal, foto(im) { imprime(G.lienzos.alex, im, '😎'); }, dispose() { R.dispose(); S.dispose(); } };
 }
 const tinta = (h) => [0, .667, .333].map((k) => clamp(Math.abs((((h + k) % 1 + 1) % 1) * 6 - 3) - 1));
 const carga = (u) => new Promise((r) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = () => r(null); i.src = u; });

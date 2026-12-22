@@ -24,12 +24,13 @@
 - Humo, llamarada y fuegos artificiales: simulación propia con `tools/fx.py`, sin material ajeno.
 
 ## Sonido (`media/selecciones/*.mp3`, `audio/`)
-- Efectos, ambientes, narrador (voz sintética, no imita a nadie) y canción de victoria: generados para este proyecto con ElevenLabs; letra propia.
-- `himno.mp3`: arreglo propio a la manera de «Zadok the Priest» de G. F. Händel (1727, dominio público), escrito a nota en `tools/musica.py`. `dep.mp3`: tema original.
+- Efectos, ambientes, narrador (voz sintética, no imita a nadie) y `victoria-propia.mp3`: generados para este proyecto con ElevenLabs; letra propia.
+- `himno-propio.mp3`: arreglo propio a la manera de «Zadok the Priest» de G. F. Händel (1727, dominio público), escrito a nota en `tools/musica.py`. `dep.mp3`: tema original.
 - Instrumentos de lo escrito a nota: [MuseScore General](https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/) (licencia MIT) y FluidR3 GM (© Frank Wen, licencia MIT), con FluidSynth.
 - `entrada-xx.mp3` y `salida-xx.mp3`: temas originales, escritos a nota en `tools/paises.py`. No citan canciones de ningún Mundial.
+- `sintonias.mp3`: sintonías originales de las escenas secretas, escritas a nota en `tools/sintonias.py`, con los mismos instrumentos y el mismo público que lo demás.
 - `himno-xx.mp3`: arreglo y grabación propios sobre melodías de dominio público. Las notas de es fr en de it nl hr mx jp pl se leyeron del paquete npm [anthem-scores](https://www.npmjs.com/package/anthem-scores) 0.1.1 (MIT; partituras de Wikipedia y Wikisource, CC BY-SA 4.0, y la de Croacia, de Rabanus Flavus, CC0); br (F. M. da Silva, 1831) y no (R. Nordraak, 1864), de tablaturas públicas; sc es «Scotland the Brave», tradicional. ar, pt, uy, co y ma son piezas inventadas, no sus himnos.
-- No hay ninguna grabación comercial.
+- **Grabaciones comerciales, dos:** `himno.mp3` (fragmento de la cabecera de la UEFA Champions League 2020/21) y `victoria.mp3` (fragmento de la canción de victoria, que Joan pidió que fuera «Superestrella», de Aitana). Los ficheros los aportó Joan, que dice que tienen permiso para usarlas; ese permiso no está en el repositorio ni lo hemos visto. Si hubiera que quitarlas, `audio/README.md` explica cómo volver a las propias.
 
 ## Afición del plano de calle (`gente.pack`, `gente_c.webp`, `gente_n.webp`)
 - Avatares `Male_Adult_17`, `Male_Adult_01`, `Female_Adult_02` y `Female_Adult_05` y clips `m_walk_neutral`, `m_walk_cool_01`, `f_walk_neutral`, `f_walk_stroll_01`, `m_cheer_05` y `f_cheer_04` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), licencia MIT, © Microsoft Corporation. Bufandas y banderas de capa propias (`tools/gente_build.py`).
@@ -39,9 +40,9 @@
 - Atrezo (`world/gags-cosas.js`): propio, generado por código.
 
 ## Huevo «alex» (`alex-*.pack`, `alex-*.webp`)
-- Avatares genéricos y clips `m_*` y `f_*` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (© Microsoft Corporation, licencia MIT), retocados con `tools/alex_people.py`: ninguno retrata a nadie. La foto de Alex, si la hay, sale tal cual en una careta plana.
+- Avatares genéricos y clips `m_*` y `f_*` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (© Microsoft Corporation, licencia MIT), retocados con `tools/alex_people.py`: ninguno retrata a nadie. La foto de Alex es la del selector de la app (`media/jugadores/p1.jpg`), plana y sin tocar, en una careta de cartón.
 - Jacuzzi, villa, islotes, mar, cafetera, elefante, láseres y pantallas: propios, generados por código.
-- `media/selecciones/alex.mp3`: música, efectos y voces sintéticas (no imitan a nadie) generados para este proyecto con ElevenLabs y mezclados con `tools/alex_sonido.py`.
+- `media/selecciones/alex.mp3`: música, efectos y el grito del gol, con voz sintética (no imita a nadie), generados para este proyecto con ElevenLabs y mezclados con `tools/alex_sonido.py`.
 
 ## Huevo «lucas» (`lucas.pack`, `lucas-*.webp`, `media/selecciones/lucas.mp3`)
 - Cuerpo genérico: avatar `Medical_Male_03` y clips `m_*` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (© Microsoft Corporation, licencia MIT), retocado con `tools/lucas_build.py`: no retrata a nadie. Las caras son las fotos de la app, planas y sin tocar.

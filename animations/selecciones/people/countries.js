@@ -180,15 +180,15 @@ export const COUNTRIES = C;
 const fold = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 const ALIAS = { holanda: 'nl', 'reino unido': 'en' };
 export function countryByName(name) {
-  const f = fold(name);
+  const f = fold(name).replace(/ b$/, '');      // con más de 18 equipos hay segundos equipos: «Italia B»
   return C.find((c) => c.id === f || fold(c.name) === f || c.tv.toLowerCase() === f) || C.find((c) => c.id === ALIAS[f]) || null;
 }
 
-// n selecciones: España y Argentina siempre (repiten la final); el resto, barajadas con `random` (por defecto Math.random)
+// n selecciones: España siempre; el resto, barajadas con `random` (en la app los rivales los reparte index.js, por el nombre del equipo)
 export function pickCountries(n, random = Math.random) {
-  const rest = C.slice(2);
+  const rest = C.slice(1);
   for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
-  const list = [C[0], C[1], ...rest], out = [];
+  const list = [C[0], ...rest], out = [];
   for (let i = 0; i < n; i++) out.push(list[i % list.length]);
   return out;
 }

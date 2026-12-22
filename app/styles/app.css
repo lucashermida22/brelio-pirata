@@ -169,6 +169,10 @@ body.party-mode .card,body.party-mode .section{animation:glowPulse .65s ease-in-
 /* ---------- 4. PERREO: reggaetón al dembow ---------- */
 @keyframes dembow{0%{scale:1.05 .93;rotate:-3deg}35%{scale:.97 1.05;rotate:3deg}100%{scale:1.05 .93;rotate:-3deg}}
 /* selector de animación */
+.anim-modos .seg{flex:1}
+.anim-modos .hint{margin:6px 0 12px;min-height:0}
+.anim-modos:not([hidden]){animation:modosIn .22s ease-out}
+@keyframes modosIn{from{opacity:0;transform:translateY(-4px)}}
 .anim-row{display:flex;align-items:center;gap:8px;margin-top:8px}
 .anim-row span{font-size:13px;font-weight:500;color:var(--text);white-space:nowrap}
 .anim-row select{cursor:pointer;appearance:none;-webkit-appearance:none;padding-right:30px;

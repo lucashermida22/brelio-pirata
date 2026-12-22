@@ -101,9 +101,31 @@ node animations/selecciones/tools/shot.mjs --mod world/stadium.js --fn buildStad
 node animations/selecciones/tools/shot.mjs --film "1,5,17.5" --teams 2x5 --out /tmp/peli.jpg
 # la web de verdad, con rótulos; --keys teclea un secreto en el último instante
 node animations/selecciones/tools/app.mjs --t 6,24 --keys dep --out /tmp/app.jpg
+# una escena secreta por dentro: captura a 1 y a 4 segundos de teclearla
+node animations/selecciones/tools/app.mjs --t 24 --keys lucas --tras 1,4 --out /tmp/lucas.jpg
+# la web compilada con su interfaz de verdad: pega la lista, elige la animación, reparte, teclea, cierra y marca ganador
+npm run build && node animations/selecciones/tools/ui.mjs --larga 1 --keys mati --out /tmp/ui.jpg
+# lo mismo contra el Worker, que es como se sirve en producción
+npx wrangler dev --port 8799 & node animations/selecciones/tools/ui.mjs --url http://127.0.0.1:8799/ --gana 1
 ```
 
+Pasa `ui.mjs` antes de publicar. Vite solo copia un asset si su ruta va entera en `new URL('…', import.meta.url)`: montada a
+trozos funciona en desarrollo y falta en la web compilada, y el Worker no da un 404, devuelve la portada. `ui.mjs` avisa de los dos casos.
+
 El resto de opciones está en la cabecera de cada fichero. Van con gráficos por software, así que sirven para ver la imagen, no para medir la fluidez.
+
+## Qué selecciones juegan
+
+España siempre, y rivales distintos en cada reparto. Los reparte `rename` en `index.js`, que pone el nombre del país al equipo; de
+ese nombre salen después camisetas, himno y gradas, también en la repetición del ganador. La cola de rivales se guarda en
+`localStorage['selecciones-rivales']`: con dos equipos pasan más de diez partidos antes de repetir. Un país nuevo va en
+`people/countries.js` y en la lista de `index.js`.
+
+## Versión corta y larga
+
+Se elige en la portada, debajo del selector de animación. Lo declara `index.js` con `modos` (vale para cualquier animación, ver el
+README) y `play.js` lo lee al empezar de `localStorage['selecciones-larga']`. Dentro no hay botón porque un clic en la capa la cierra.
+La larga añade los himnos antes de las fichas: 10 s por equipo hasta 4 equipos, 6,7 s hasta 6 y 5 s a partir de ahí.
 
 ## Teclas secretas
 
@@ -115,8 +137,18 @@ Se teclean con la animación abierta:
 | `var` | revisión del VAR en los videomarcadores, con un vídeo al azar de `media/approved/` |
 | `ola` | el público hace la ola |
 | nombre de un jugador | primer plano suyo; desde el segundo 21, con nombres de 3 letras o más |
+| `mati`, `alvaro`, `nuclear` | las mismas palabras que en el resto de la app, llevadas al estadio |
+| `alex`, `lucas` | la película se para y entra su escena |
 
-Se registran en `play.js` con `ctx.onType(...)`.
+Hay más, en `memes/teclas.js`, y ahí se quedan: la gracia es descubrirlas. Si se teclea antes de que salgan los equipos, la palabra
+espera y entra en cuanto estén en el campo.
+
+`dep`, `var`, `ola` y los nombres están en `play.js`. Las demás son ficheros sueltos que se descargan al teclearlas: para añadir una,
+una línea en `secretos/index.js`, que explica en la cabecera lo que tiene que devolver.
+
+El cambio entre el partido y una escena lo tapa una cortina (`hud/cortina.js`), a la ida y a la vuelta. Cada escena elige la suya con
+`corte: [entrada, salida]`: `tele` (barras con los colores de los equipos, la de siempre), `ruido`, `negro` o `corte`, para las que ya
+empalman solas con el partido.
 
 ## Cambiar la música
 
@@ -128,6 +160,9 @@ Las canciones están en `media/selecciones/` y se cambian dejando otro mp3 **con
 | `himno.mp3` | entrada | el coro debe entrar en el segundo 16,667, a 72 pulsos por minuto |
 | `victoria.mp3` | ganador | pon en `ESTRIBILLO` (`audio/audio.js`) el segundo en que empieza el estribillo: caerá al levantar la copa |
 | `dep.mp3` | baile del ataúd | el golpe fuerte debe caer en el segundo 3,81 |
+
+Hoy `himno.mp3` y `victoria.mp3` llevan fragmentos de las dos canciones que aportó Joan. Al lado están las propias que sonaban antes,
+`himno-propio.mp3` y `victoria-propia.mp3`: la página no las descarga, y para volver a ellas basta con cambiarles el nombre.
 
 El volumen se iguala solo. `efectos.mp3` y `ambientes.mp3` no se cambian a mano: son tiras con muchos sonidos cortados por tiempo,
 y los rehace `tools/sonido.py`. La lista de sonidos está en [`audio/README.md`](../animations/selecciones/audio/README.md).

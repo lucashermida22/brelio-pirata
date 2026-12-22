@@ -69,7 +69,7 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
   // ---- los gags ----
   const G = {
     // corre, resbalan los dos de seguridad y él termina bailando
-    flotador: { corto: 5.2, final: 1, z: -8, sfx: [[1.2, 'publico_uh', .7], [8.67, 'balon', .5], [9.0, 'publico_gol', .5]],
+    flotador: { corto: 5.2, final: 1, z: -8, sfx: [[1.2, 'publico_uh', .7], [6, 'silbato_seguridad', .5], [8.05, 'tropezon', .7], [8.7, 'chapoteo', .8], [9.0, 'publico_gol', .5]],
       titular: 'Un aficionado confunde el estadio con la piscina municipal',
       paso(u) {
         const v = 5.7, giro = 5.2, B = u > giro, fin = smooth(8.7, 9.3, u), x = B ? 17.5 - v * (Math.min(u, 9) - giro) - .5 * Math.min(1, Math.max(0, u - 8.6)) : -15 + 6.1 * u, z = B ? .35 * Math.sin(u * 1.3) : -1.4, s = B ? -1 : 1, d = Math.abs(x);
@@ -81,7 +81,7 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
       cam: (u) => { const x = 17.5 - 5.7 * (Math.min(u, 9) - 5.2); return { pos: [lerp(1.8, -2.6, smooth(7.4, 9.4, u)), 1.15, 8.2], target: [x + lerp(1.1, .9, smooth(8.8, 9.6, u)), .98, 0], fov: lerp(33, 27, smooth(8.7, 9.8, u)) }; } },
 
     // dos de la mudanza cruzan con el sofá y el entendido encima; el de delante va de espaldas y tropieza, y el entendido sale volando… y se une al partido
-    sofa: { corto: 5.4, final: 1, z: -7.5, sfx: [[8.1, 'publico_uh', .8], [8.35, 'balon', .7], [9.0, 'publico_gol', .5]],
+    sofa: { corto: 5.4, final: 1, z: -7.5, sfx: [[8.1, 'tropezon', .9], [8.15, 'publico_ooh', .8], [9.2, 'publico_risa', .5]],
       titular: 'El que más sabe de fútbol ha bajado del sofá. Con sofá.',
       paso(u) {
         const v = 2.9, cae = 8.1, B = u > 5, k = u > cae, w = u - cae, s = B ? 1 : -1, x = B ? -9.6 + v * (Math.min(u, cae) - 5) : 8.5 - v * u, xs = k ? x + frena(v, w, .22) : x, bote = .02 * Math.sin(u * 13);
@@ -100,7 +100,7 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
       cam: (u) => { const k = smooth(8.4, 9.9, u); return { pos: [lerp(-2.6, .6, k), 1.25, 7.2], target: [lerp(-9.6 + 2.9 * (Math.min(u, 8.4) - 5), 5.2, smooth(8.2, 10.1, u)), lerp(1.05, 1.25, k), 0], fov: 37 }; } },
 
     // un pato hinchable de cuatro metros suelto con el viento: arrolla a uno, da la última vuelta y se queda mirando, tan tranquilo
-    pato: { corto: 5.6, final: 1, z: -11, sfx: [[1, 'viento', .5], [7.95, 'publico_uh', .8], [8.0, 'balon', .8], [9.15, 'balon', .6]],
+    pato: { corto: 5.6, final: 1, z: -11, sfx: [[6.4, 'pato', .6], [7.95, 'publico_ooh', .8], [8.0, 'tropezon', .8], [9.15, 'balon', .6], [9.4, 'pato', .9]],
       titular: 'Un pato de cuatro metros busca a su dueño. Se ruega que no corra.',
       paso(u) {
         const B = u > 5, v = 5.2, para = 9.1, q = Math.min(u, para), x = B ? 18 - v * (q - 5) + (u > 8.5 ? .5 * v * (q - 8.5) ** 2 * .8 : 0) : -19 + 6.6 * u, s = B ? -1 : 1, fin = B ? smooth(8.7, 9.3, u) : 0, xf = 18 - v * (para - 5) + .5 * v * .36 * .8, an = B ? (x - xf) / 1.62 : x / 1.62, [, hy, hz] = C.PATO.cabeza;
@@ -112,7 +112,7 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
       },
       cam: (u) => ({ pos: [lerp(-4.5, -5.4, smooth(7.6, 10, u)), .7, 10.5], target: [lerp(18 - 5.2 * (Math.min(u, 9) - 5) - 1.6, -1.9, smooth(8.4, 9.3, u)), 1.75, 0], fov: lerp(42, 38, smooth(8.8, 10, u)) }) },
     // cuatro cruzan en fila un paso de cebra que nadie había pintado: blanco, negro, descalzo y con el paso cambiado, vaquero. No se mira a otro lado
-    abbey: { corto: 4, final: 1, fijo: 1, z: -5, sfx: [[9.05, 'flashes', .5]], titular: 'Prohibido cruzar el campo. Menos por aquí.',
+    abbey: { corto: 4, final: 1, fijo: 1, z: -5, sfx: [[8.2, 'palmas', .4], [9.05, 'flashes', .5]], titular: 'Prohibido cruzar el campo. Menos por aquí.',
       paso(u) {
         const v = 1.25, q = Math.min(u, 9.05) + Math.max(0, u - 9.8), x = -11.3 + v * q + .02, fila = [['jardin', 0, -1.95, 0, 1], ['fan', 0, -.68, .5, 3], ['segur', 0, .62, 0, 1], ['medico', 0, 1.92, 0, 1]], paso = V.anda.dur;
         obj('cebra', cebra); coloca('cebra', [X(0), .014, Z(0)]); for (const [k, i, dx, fase, o] of fila) pon(k, i, x + dx, 0, DER, 'anda', (q - 9.05) * v / V.anda.v + paso * (ZANCADA + fase) + paso * 20, { data: [o, 0, 0, 0] });
@@ -120,7 +120,7 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
       cam: (u) => ({ pos: [.1, 1.45, lerp(7.2, 6.6, smooth(7.6, 9.2, u))], target: [.05, .92, 0], fov: 33 }) },
 
     // hay un oso haciendo el paso lunar y casi nadie lo ve
-    oso: { corto: 4.4, final: 1, z: -7, sfx: [[8.7, 'publico_uh', .5]], titular: 'Cuente los pases. ¿Ha visto algo raro?',
+    oso: { corto: 4.4, final: 1, z: -7, sfx: [[8.7, 'publico_ooh', .5], [9.2, 'publico_risa', .5]], titular: 'Cuente los pases. ¿Ha visto algo raro?',
       paso(u) {
         const v = 1.15, q = Math.min(u, 8.45), x = 9.6 - v * q, g = smooth(8.35, 8.75, u), y = lerp(DER, 0, g); pon('fan', 0, x, 0, y, 'anda', u * 1.15, { data: [2, 0, 0, 0], clip2: 'idle', t2: u, blend: g });
         lleva('fan', 0, 'Head', 'oso'); obj('cartel', cartel); lleva('fan', 0, 'Spine2', 'cartel');
@@ -128,7 +128,7 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
       cam: (u) => { const x = 9.6 - 1.15 * Math.min(u, 8.45); return { pos: [x * .5 - .6, 1.35, lerp(6.2, 4.9, smooth(8.5, 9.6, u))], target: [x - .1 * (1 - smooth(8.3, 8.8, u)), 1.12, 0], fov: lerp(36, 32, smooth(8.6, 9.8, u)) }; } },
 
     // el jardinero tiene tajo y no piensa parar por un himno; eso sí, lo siega con respeto
-    cesped: { corto: 5.4, final: 1, z: -7.5, sfx: [[0, 'zumbido', .5], [2, 'zumbido', .5], [4, 'zumbido', .5], [6, 'zumbido', .6], [8, 'zumbido', .8]], titular: 'El césped no se corta solo',
+    cesped: { corto: 5.4, final: 1, z: -7.5, sfx: [[0, 'zumbido', .5], [2, 'zumbido', .5], [4, 'zumbido', .5], [6, 'zumbido', .6], [8, 'zumbido', .8], [9, 'publico_risa', .4]], titular: 'El césped no se corta solo',
       paso(u) {
         const v = 2.3, B = u > 5, x = B ? -9.6 + v * (u - 5) : 9 - v * u, s = B ? 1 : -1, x0 = B ? -22 : 22, z = B ? 1.5 : 0, tr = .012 * Math.sin(u * 41), y = .13 + tr; coloca('cortacesped', [X(x), tr * .5, Z(z)], s * DER, 0, .012 * Math.sin(u * 33));
         pon('jardin', 0, x - s * .42, z, s * DER, 'volante', u * .5, { y, clip2: 'patria', t2: u, blend: smooth(6.6, 7.4, u), data: [0, 0, 0, 0] });
@@ -139,7 +139,7 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
       cam: (u) => { const x = -9.6 + 2.3 * (u - 5); return { pos: [lerp(-1.6, 1.9, smooth(7.4, 10, u)), lerp(.62, .95, smooth(8, 10, u)), 5.6], target: [x + .15, .95, 1.5], fov: 38 }; } },
 
     // la mascota, una croqueta, hace lo que hacen las croquetas
-    croqueta: { corto: 5.2, final: 1, z: -7, sfx: [[8.05, 'balon', .5], [8.2, 'publico_uh', .8], [9.2, 'palmas', .6]], titular: 'La croqueta hace la croqueta',
+    croqueta: { corto: 5.2, final: 1, z: -7, sfx: [[6, 'silbato_seguridad', .4], [8.2, 'publico_uh', .8], [8.45, 'tropezon', .7], [9.2, 'palmas', .6]], titular: 'La croqueta hace la croqueta',
       paso(u) {
         const B = u > 5, x = B ? -4.2 : -14 + 3.5 * u, cae = 7.95, w = u - cae;
         const tumba = (px, y, z, a, r) => { const m = m4(), k = m4(), t = m4(); quatM(k, qMul(qAxis([0, 0, 1], T.d * a), qAxis([0, 1, 0], T.d * r)), [X(px), y, Z(z)]); t[13] = -(y > .3 && r ? 1.44 : 0); return mulM(m, k, t); }, rod = Math.max(0, w - .5), dz = Math.min(5.28, 1.9 * rod + .9 * rod * rod);
@@ -152,7 +152,7 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
       cam: (u) => { const r = Math.max(0, u - 8.45), d = 1.9 * r + .9 * r * r; return { pos: [-3.0, lerp(1.25, .62, smooth(8.2, 9, u)), 7.4], target: [lerp(-4.0, -3.2, smooth(8, 8.6, u)), lerp(1.15, .7, smooth(8, 8.6, u)), Math.min(4, d * .8)], fov: 36 }; } },
 
     // una oca persigue al árbitro. Él hace lo que sabe: sacarle la roja. Ella recurre
-    oca: { corto: 5.4, final: 1, z: -7.5, sfx: [[1.5, 'bocina', .3], [8.35, 'silbato', .8], [9.15, 'bocina', .8], [9.3, 'publico_uh', .7]], titular: 'Roja directa a una oca. La oca va a recurrir.',
+    oca: { corto: 5.4, final: 1, z: -7.5, sfx: [[1.5, 'bocina', .3], [8.35, 'silbato', .8], [9.15, 'pato', .9], [9.4, 'pato', .9], [9.3, 'publico_risa', .6]], titular: 'Roja directa a una oca. La oca va a recurrir.',
       paso(u) {
         const v = 5, B = u > 5, p0 = 8.0, p1 = 9.35, s = B ? -1 : 1, freno = (t) => (t < p0 ? v * (t - 5) : v * (p0 - 5) + v * .16 * (1 - Math.exp(-(t - p0) / .16))) + Math.max(0, t - p1) * 5.6, x = B ? 15 - freno(u) : -15 + v * u, g = B ? smooth(8.05, 8.35, u) * (1 - smooth(9.3, 9.5, u)) : 0;
         const y = B ? lerp(-DER, DER * .82, g) : DER; pon('sport', 0, x, 0, y, 'huye', pasos('huye', B ? freno(u) * 1.0 : v * u), { data: [2, 0, 0, 0], clip2: 'selfi', t2: 1 + u * .2, blend: g });
@@ -163,7 +163,7 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
       cam: (u) => { const x = u < 8 ? 15 - 5 * (u - 5) : lerp(0, -1.2, smooth(9.3, 10, u)); return { pos: [lerp(1.8, .2, smooth(7.6, 9, u)), 1.0, lerp(6.6, 5.4, smooth(8, 9, u))], target: [x - .25, lerp(1.0, .98, smooth(8, 8.6, u)), 0], fov: 36 }; } },
 
     // aterriza en el estadio que no era y el viento se lo lleva
-    parapente: { corto: 5, final: 1, z: -10, sfx: [[.5, 'viento', .6], [6, 'viento', .7], [8.3, 'balon', .5], [8.7, 'publico_uh', .8]], titular: '«Perdonen, ¿esto es Benidorm?»',
+    parapente: { corto: 5, final: 1, z: -10, sfx: [[.5, 'viento', .6], [6, 'viento', .7], [8.3, 'balon', .5], [8.7, 'publico_ooh', .8], [8.85, 'tropezon', .8]], titular: '«Perdonen, ¿esto es Benidorm?»',
       paso(u) {
         const B = u > 5.2, toca = 8.25, w = u - toca, x = B ? -13 + 4.1 * (Math.min(u, toca) - 5.2) : -17 + 5 * u, y = B ? 9 * (1 - (Math.min(u, toca) - 5.2) / (toca - 5.2)) ** 1.35 : 10.5 - .55 * u, ba = .10 * Math.sin(u * 1.9), rumbo = lerp(.75, DER, smooth(7.6, 8.5, u));
         if (w < 0) { pon('fan', 0, x, 0, rumbo, 'cuelga', u, { data: [0, 0, 0, 0], y, matrix: volcado(x, y + .95, 0, rumbo, -.10 + ba * .5, .95) }); coloca('parapente', [X(x), y + .95, Z(0)], rumbo, -.12 + ba * .5, ba); return; }
@@ -174,7 +174,7 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
       cam: (u) => { const x = u < 8.25 ? -13 + 4.1 * (u - 5.2) : -.5 + 2.6 * (u - 8.25), y = 9 * Math.max(0, 1 - (u - 5.2) / 3.05) ** 1.35; return { pos: [lerp(-1.5, 2.6, smooth(8.2, 10, u)), 1.2, 11.5], target: [x + lerp(.4, 1.8, smooth(8.3, 9, u)), lerp(y + 3.4, 1.8, smooth(8.2, 8.8, u)), 0], fov: lerp(56, 42, smooth(8.2, 9, u)) }; } },
 
     // el de rayas se cuela a hacerse la foto con las estrellas; la seguridad llega a tiempo… de salir en ella
-    selfi: { corto: 5, final: 0, z: 5.1, sfx: [[8.1, 'flashes', .5], [9.35, 'flashes', .8], [9.45, 'palmas', .4]], titular: 'Ya sabemos dónde estaba',
+    selfi: { corto: 5, final: 0, z: 5.1, sfx: [[8.1, 'flashes', .5], [8.3, 'silbato_seguridad', .4], [9.35, 'flashes', .8], [9.45, 'publico_risa', .4]], titular: 'Ya sabemos dónde estaba',
       paso(u) {
         const x = u < 6.4 ? -7.4 + 1.12 * Math.min(u, 6.4) : -.24, g = smooth(6.6, 7.1, u); pon('fan', 0, x, 0, lerp(DER, Math.PI, g), 'chulo', pasos('chulo', x + 8), { data: [1, 0, 0, 0], clip2: 'selfi', t2: 1.2 + .3 * Math.sin(u), blend: g }); lleva('fan', 0, 'Head', 'gorroWally');
         R.fan.joint(0, 'R Hand', J); const m = obj('movil'); mete(m, trs(Q, [J[12] + J[0] * .10, J[13] + J[1] * .10 + .05, J[14] + J[2] * .10], [-.2, Math.PI, .08], 1.1)); m.visible = g > .3;
@@ -185,7 +185,7 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
 
   // ---- programación: un gag por hueco. Los himnos duran 10, 6,7 o 5 s según las selecciones que haya: el gag se cuadra por el final, que es cuando sale en pantalla ----
   const ids = Object.keys(G), agenda = [], sfx = []; let ult = '';
-  const suena = (h) => { for (const [u, name, gain, pan = 0] of G[h.id].sfx || []) { const t = h.a + u; if (t >= h.i && t < h.b) sfx.push({ t, name, gain, pan: pan * h.d }); } sfx.sort((p, r) => p.t - r.t); };
+  const suena = (h) => { for (const [u, name, gain, pan = 0] of G[h.id].sfx || []) { const t = h.a + u; if (t >= h.i && t < h.b) sfx.push({ t, name, gain, pan: pan * h.d }); } if (h.kind === 'himno') sfx.push({ t: h.b - 2.4, name: 'g_' + h.id, gain: 1 }); sfx.sort((p, r) => p.t - r.t); };
   const elige = (kind) => { const vale = ids.filter((k) => k !== ult && (kind === 'himno' || G[k].final)), nuevos = vale.filter((k) => !agenda.some((h) => h.id === k)), L = nuevos.length ? nuevos : vale; return (ult = L[Math.floor(rnd() * L.length) % L.length] || ids[0]); };
   function plan(f, larga2 = larga) {
     agenda.length = sfx.length = 0; larga = larga2; const centro = (team) => { const L = (f?.slots || []).filter((s) => s.team === team); return L.length ? clamp((L[0].x + L[L.length - 1].x) / 2, -12, 12) : 0; };

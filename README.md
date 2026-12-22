@@ -112,6 +112,8 @@ Campos opcionales que lee el runtime:
 | `rename(teams)` | cambia nombres de equipo al repartir (Feria: Gitanos/Payos…) |
 | `winMessage({ team, matchWin })` | texto del aviso cuando eliges ganador |
 | `warm()` | calienta en segundo plano lo pesado (Three.js, la escena…) al elegir la animación y cuando el navegador está libre, para que `play()` arranque sin esperas. Ej.: `warm: () => Promise.all([loadThree(), import('./scene.js')])` |
+| `modos` | versiones a elegir en la portada al seleccionar la animación: `{ clave, titulo, lista: [{ v, t, nota }] }`. Lo elegido queda en `ls.get(clave)` y lo lee la animación |
+| `three: false` | con `needsWebGL`/`gl`, avisa de que no usa Three.js para no bajarlo por adelantado |
 
 Las animaciones «de DOM» (cartas que giran y se colocan a los lados del VS) no tienen que escribir el flujo: llaman a `ctx.kit.dom.play(ctx, { reveal, shape, … })`; mira `animations/kawaii/index.js` (5 líneas). Las de Three.js usan `await ctx.three({...})` y `start((t, dt) => …)`; mira `animations/feria/`.
 

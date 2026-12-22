@@ -5,6 +5,7 @@ import { flagCanvas, COUNTRIES } from '../people/countries.js';
 import { crestCanvas, loadFont } from '../people/kits.js';
 import { COACHES, hash, buildPeople } from '../people/names.js';
 import { himnoDe, compas } from '../people/himnos.js';
+import { mark } from './marca.js';
 
 const h = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; for (const k of kids.flat()) if (k != null && k !== false) e.append(k); return e; };
 const luma = (hex) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; };
@@ -13,8 +14,6 @@ const urlOfCanvas = (key, make) => { if (!urls.has(key)) urls.set(key, make().to
 const img = (src, cls) => { const i = h('img', cls); i.alt = ''; i.decoding = 'async'; i.src = src; return i; };
 const flag = (c, cls = '') => h('span', 'nh-flag ' + cls, img(urlOfCanvas('f' + c.id, () => flagCanvas(c, 192, 128))));
 const crest = (c, cls = '') => img(urlOfCanvas('c' + c.id, () => crestCanvas(c, 320)), 'nh-crest ' + cls);
-const MARK = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><g fill="none" stroke="currentColor"><circle r="45" stroke-width="7"/><path stroke-width="6" d="M0 -25.0L0 -43.0M23.8 -7.7L40.9 -13.3M14.7 20.2L25.3 34.8M-14.7 20.2L-25.3 34.8M-23.8 -7.7L-40.9 -13.3"/></g><path fill="currentColor" d="M0 -25.0L6.5 -8.9L23.8 -7.7L10.5 3.4L14.7 20.2L0 11.0L-14.7 20.2L-10.5 3.4L-23.8 -7.7L-6.5 -8.9z"/></svg>';   // balón con una estrella: igual que paintMark
-const mark = () => { const s = h('i', 'nh-mark'); s.innerHTML = MARK; return s; };
 const BALL = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="47" fill="#fff" stroke="#0a1030" stroke-width="5"/><path fill="#0a1030" d="M0-19 18-6 11 15H-11L-18-6z"/><path stroke="#0a1030" stroke-width="5" d="M0-19V-33M18-6 32-11M11 15 20 27M-11 15-20 27M-18-6-32-11"/><path fill="#0a1030" d="M-13-44 0-33 13-44Q0-49-13-44zM46 1 32-11 38-27Q47-14 46 1zM15 44 20 27 36 27Q28 39 15 44zM-15 44-20 27-36 27Q-28 39-15 44zM-46 1-32-11-38-27Q-47-14-46 1z"/></svg>';
 const letters = (text, cls) => h('span', 'nh-lt ' + (cls || ''), [...text].map((c, i) => { const s = h('span', '', h('b', '', c === ' ' ? '\u00a0' : c)); s.style.setProperty('--i', i); return s; }));
 const paint = (el, c) => {   // colores del país como variables
@@ -169,20 +168,6 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
 
   const ultima = (t) => h('div', 'nh-brk' + (String(t).length > 84 ? ' xl' : ''), h('b', '', 'ÚLTIMA HORA'), h('div', '', h('p', '', String(t))));
 
-  // Conmutador «Corta | Larga». Va aparte de los demás rótulos: clear() no lo quita, solo version(null)
-  let ver = null;
-  function version(o) {
-    if (ver) { const v = ver; ver = null; removeEventListener('keydown', v.tecla); v.el.classList.add('out'); v.el.inert = true; later(() => { v.el.remove(); if (!ver) root.classList.remove('ver'); }, 300); }
-    if (!o) return;
-    let larga = !!o.larga; const alto = (e) => e.stopPropagation();   // un clic en la capa cierra la animación: el del botón no debe llegar
-    const pon = (v) => { bs.forEach((b, i) => b.setAttribute('aria-pressed', String(!!i === v))); el.classList.toggle('larga', v); if (v === larga) return; larga = v; o.onChange?.(v); };
-    const bs = ['Corta', 'Larga'].map((t, i) => { const b = h('button', '', t); b.type = 'button'; b.addEventListener('click', () => pon(!!i)); return b; }), el = h('div', 'nh-ver', h('span', '', 'Versión'), h('div', '', h('i'), bs));
-    el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Duración de la animación'); ['click', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown'].forEach((e) => el.addEventListener(e, alto, { passive: true }));
-    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });   // Intro y espacio pulsan el botón en vez de cerrar; lo demás (Escape, huevos) sigue su camino
-    const tecla = (e) => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' || e.altKey || e.ctrlKey || e.metaKey) return; const v = e.key === 'ArrowRight'; e.preventDefault(); if (el.contains(document.activeElement)) bs[+v].focus(); pon(v); };
-    addEventListener('keydown', tecla); pon(larga); root.classList.add('ver'); root.append(el); ver = { el, tecla };
-  }
-
   const api = {
     root, people, countries: cs,
     intro: (on = true) => toggle('intro', on, intro),
@@ -199,9 +184,8 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
     bug: (on = true) => toggle('bug', on, bug),
     anthem: (t, { dur = 10 } = {}) => { if (t == null || t === false) { if (open.get('low')?.canta) hide('low'); return; } show('low', himno(t.led ? t : t.country?.led ? t.country : cs[idx(t)] || cs[0], dur)).canta(); },
     breaking: (t) => toggle('brk', t || null, ultima),
-    version,
     clear: () => [...open.keys()].forEach(hide),
-    dispose: () => { version(null); open.clear(); root.remove(); },
+    dispose: () => { open.clear(); root.remove(); },
   };
   return api;
 }

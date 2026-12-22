@@ -6,7 +6,7 @@ import { avatarHTML } from './photos.js';
 import { teamCount, makeTeams, assignLanes, LANE_COLORS } from './teams.js';
 import * as api from './api.js';
 import { openPicker, initPicker, refreshLibrary } from './picker.js';
-import { play, isOpen, pickAnim, prefetch, saveData, animIds, animLabel, winMessage } from './versus/runtime.js';
+import { play, isOpen, pickAnim, prefetch, saveData, animIds, animLabel, animModos, winMessage } from './versus/runtime.js';
 
 let lastAnim = null;
 
@@ -124,6 +124,16 @@ function prefetchNext() {
   if (!saveData()) prefetch(nextRand);
 }
 
+// Animaciones con más de una versión: si declaran `modos: { clave, titulo, lista: [{ v, t, nota }] }`, al elegirlas sale aquí el
+// selector. Lo elegido se guarda en ls[clave] y lo lee la propia animación.
+function pintaModos() {
+  const box = $('#animModos'), M = animModos(state.animPref); box.hidden = !M; box.innerHTML = '';
+  if (!M) return;
+  const v = ls.get(M.clave, ''), act = M.lista.find((m) => m.v === v) || M.lista[0];
+  box.innerHTML = `<div class="anim-row"><span id="modosT">${esc(M.titulo)}</span><div class="seg" role="group" aria-labelledby="modosT">${M.lista.map((m) => `<button type="button" data-v="${esc(m.v)}" aria-pressed="${m === act}">${esc(m.t)}</button>`).join('')}</div></div><p class="hint">${esc(act.nota || '')}</p>`;
+  box.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { ls.set(M.clave, b.dataset.v); pintaModos(); box.querySelector(`[data-v="${b.dataset.v}"]`)?.focus(); }));
+}
+
 export function initUI() {
   // selector de animación (generado con lo que haya en /animations)
   const sel = $('#animSel');
@@ -131,7 +141,8 @@ export function initUI() {
   state.animPref = ls.get('brelio-anim', 'random');
   sel.value = animIds().includes(state.animPref) ? state.animPref : 'random';
   if (sel.value !== state.animPref) state.animPref = sel.value;
-  sel.addEventListener('change', () => { state.animPref = sel.value; ls.set('brelio-anim', state.animPref); prefetchNext(); });
+  sel.addEventListener('change', () => { state.animPref = sel.value; ls.set('brelio-anim', state.animPref); prefetchNext(); pintaModos(); });
+  pintaModos();
 
   initPicker(() => { render(); if (state.lastTeams) showTeams(state.lastTeams); });
 
@@ -163,9 +174,9 @@ export function initUI() {
     await Promise.all(all.map((p) => api.removePlayer(p.id).catch(() => {})));
     toast('Lista vaciada');
   });
-  $$('.seg button').forEach((b) => b.addEventListener('click', () => {
+  $$('.seg button[data-mode]').forEach((b) => b.addEventListener('click', () => {
     state.mode = b.dataset.mode;
-    $$('.seg button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    $$('.seg button[data-mode]').forEach((x) => x.setAttribute('aria-pressed', x === b));
     $('#num').value = state.mode === 'teams' ? 2 : 3;
     updateHint();
   }));

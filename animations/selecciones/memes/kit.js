@@ -25,6 +25,11 @@ export function createKit(o) {
     limpia() { capa?.remove(); capa = null; for (const a of sonando) { try { a.pause(); } catch {} } sonando.clear(); },
     // sonidos propios (assets/memes-*.mp3) y canciones del repo; todo se corta al terminar la escena
     suena(k, { gain = .9, desde = 0 } = {}) { if (!SON[k]) return; const a = new Audio(SON[k]); a.volume = clamp(gain); a.currentTime = desde; sonando.add(a); a.play?.().catch(() => {}); a.onended = () => sonando.delete(a); return a; },
+    // la música de una escena: si va encima de la película, la de la película baja hasta que acaba (seg)
+    banda(k, { gain = .85, desde = 0, seg = 0 } = {}) { if (seg) K.baja(seg); return K.suena(k, { gain, desde }); }, baja(seg) { o.au.duck?.(1, seg); },
+    para(a, seg = .3) { if (!a) return; const v = a.volume, t0 = performance.now(), f = () => { const k = (performance.now() - t0) / (seg * 1000); if (k >= 1) { a.pause(); sonando.delete(a); } else { a.volume = v * (1 - k); setTimeout(f, 30); } }; f(); },
+    // si el dibujo se atasca, la música vuelve a su sitio para que los golpes caigan donde toca
+    sigue(a, u) { if (a && !a.paused && a.readyState > 2 && Math.abs(a.currentTime - u) > .22) a.currentTime = u; },
     async cancion(k, { gain = .8, desde = 0 } = {}) { const a = await ctx.audio?.(k); if (!a || !ctx.isOpen()) return; a.volume = clamp(gain); try { a.currentTime = desde; } catch {} sonando.add(a); a.play?.().catch(() => {}); return a; },
     // rótulos de la retransmisión: se apartan mientras una escena roba el plano
     tele(v) { const r = document.querySelector('.nh'); if (r) { r.style.transition = 'opacity .2s'; r.style.opacity = v ? '' : '0'; } },

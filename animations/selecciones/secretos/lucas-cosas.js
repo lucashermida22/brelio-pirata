@@ -9,8 +9,10 @@ const letra = (g, t, x, y, px, col, ancho, peso = 800) => { g.font = `${peso} ${
 const mueve = (g, p, r = [0, 0, 0], s = 1) => transform(g, trs(m4(), p, r, s));
 export const corazon2D = (g, x, y, r) => { g.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 2, X = 16 * Math.sin(a) ** 3, Y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a); g[i ? 'lineTo' : 'moveTo'](x + X / 17 * r, y - Y / 17 * r); } g.closePath(); g.fill(); };
 // La foto se pinta tal cual, recortada al cuadrado; el óvalo o el círculo los hace el troquel. Sin foto, un emoji a lo grande
-export function cara(g, im, emoji, x, y, S, fondo = '#ffd23f') {
+// zona: [centro x, centro y, lado] del trozo de foto que se enseña, de 0 a 1
+export function cara(g, im, emoji, x, y, S, fondo = '#ffd23f', zona = null) {
   const w = im && (im.naturalWidth || im.width), h = im && (im.naturalHeight || im.height);
+  if (w && zona) { const k = zona[2] * Math.min(w, h); g.imageSmoothingQuality = 'high'; g.drawImage(im, zona[0] * w - k / 2, zona[1] * h - k / 2, k, k, x, y, S, S); return; }
   if (w) { const k = Math.min(w, h); g.imageSmoothingQuality = 'high'; g.drawImage(im, (w - k) / 2, (h - k) * .35, k, k, x, y, S, S); return; }
   g.fillStyle = fondo; g.fillRect(x, y, S, S); g.font = `${Math.round(S * .62)}px ${EMOJI}`; g.fillStyle = '#222'; g.fillText(emoji, x + S / 2, y + S * .53);
 }
@@ -22,11 +24,12 @@ export function casco() {
   return mueve(merge(L), [0, 1.768, .012], [-.13, 0, 0], [1, 1, 1.1]);
 }
 export function careta() {
-  const HX = .128, HY = .158, C = [0, 1.628, .178], R = .27, n = 52, m = 5, L = [];
+  const HX = .128, HY = .158, C = [0, 1.628, .178], R = .27, n = 52, m = 8, L = [];
   for (const dorso of [0, 1]) { const g = grid(n, m, (u, v) => { const a = u * Math.PI * 2, e = 2 / 2.35, x = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** e * HX * v, y = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** e * HY * v, b = x / R, r = R - dorso * .003; return [Math.sin(b) * r, y + C[1], C[2] - R + Math.cos(b) * r - y * y * .2]; }, { flip: !!dorso });
-    for (let i = 0; i < g.uv.length / 2; i++) { const a = g.uv[i * 2] * Math.PI * 2, v = g.uv[i * 2 + 1], e = 2 / 2.35, S = HY * 2.02; g.uv[i * 2] = .5 + Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** e * HX * v / S; g.uv[i * 2 + 1] = .5 - Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** e * HY * v / S; }
+    const color = new Uint8Array(g.uv.length * 2).fill(dorso ? 0 : 255);      // rojo: cara impresa; verde: del centro al borde, para el filo blanco del recorte
+    for (let i = 0; i < g.uv.length / 2; i++) { const a = g.uv[i * 2] * Math.PI * 2, v = g.uv[i * 2 + 1], e = 2 / 2.35, S = HY * 2.02; color[i * 4 + 1] = Math.round(v * 255); g.uv[i * 2] = .5 + Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** e * HX * v / S; g.uv[i * 2 + 1] = .5 - Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** e * HY * v / S; }
     const z = g.normal; let s = 0; for (let i = 2; i < z.length; i += 3) s += z[i]; if (dorso ? s > 0 : s < 0) { for (let i = 0; i < z.length; i++) z[i] *= -1; for (let i = 0; i < g.index.length; i += 3) { const t = g.index[i + 1]; g.index[i + 1] = g.index[i + 2]; g.index[i + 2] = t; } }
-    L.push({ ...g, color: new Uint8Array(g.position.length / 3 * 4).fill(dorso ? 0 : 255) }); }
+    L.push({ ...g, color }); }
   return merge(L);
 }
 // pega una pieza rígida a un hueso para que la mueva el mismo esqueleto
@@ -56,7 +59,7 @@ export const frontal = () => lienzo(1536, 768, (g, w, h) => {
 
 // ---- silueta de cartón de Paul, a tamaño real ----
 export const SILUETA = [.86, 1.86];
-export const silueta = (foto) => lienzo(592, 1280, (g, w, h) => {
+export const silueta = (foto, emoji = '😎', zona = null) => lienzo(592, 1280, (g, w, h) => {
   g.clearRect(0, 0, w, h); const cx = w / 2, cuerpo = (d, col) => { g.fillStyle = g.strokeStyle = col; g.lineJoin = g.lineCap = 'round'; g.lineWidth = d;
     const p = (P) => { g.beginPath(); P.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](cx + q[0], q[1])); g.closePath(); g.fill(); if (d) g.stroke(); };
     p([[-150, 360], [-60, 330], [60, 330], [150, 360], [240, 560], [176, 596], [136, 510], [128, 770], [-128, 770], [-136, 510], [-176, 596], [-240, 560]]); p([[-128, 760], [128, 760], [140, 950], [22, 950], [0, 860], [-22, 950], [-140, 950]]); p([[-122, 950], [-34, 950], [-44, 1232], [-108, 1232]]); p([[122, 950], [34, 950], [44, 1232], [108, 1232]]); g.beginPath(); g.ellipse(cx, 178, 142, 170, 0, 0, 7); g.fill(); if (d) g.stroke(); };
@@ -64,7 +67,7 @@ export const silueta = (foto) => lienzo(592, 1280, (g, w, h) => {
   p([[-48, 320], [48, 320], [56, 380], [-56, 380]], '#c98d66'); p([[-240, 560], [-176, 596], [-162, 566], [-222, 524]], '#c98d66'); p([[240, 560], [176, 596], [162, 566], [222, 524]], '#c98d66');
   p([[-150, 360], [-60, 338], [0, 372], [60, 338], [150, 360], [224, 526], [162, 566], [136, 510], [128, 770], [-128, 770], [-136, 510], [-162, 566], [-224, 526]], '#e8306d'); p([[-150, 360], [-122, 352], [-190, 548], [-224, 526]], '#ffffff'); p([[150, 360], [122, 352], [190, 548], [224, 526]], '#ffffff');
   p([[-128, 768], [128, 768], [140, 950], [22, 950], [0, 860], [-22, 950], [-140, 950]], '#1b2440'); for (const s of [-1, 1]) { p([[s * 122, 950], [s * 34, 950], [s * 38, 1010], [s * 118, 1010]], '#c98d66'); p([[s * 118, 1010], [s * 38, 1010], [s * 46, 1190], [s * 106, 1190]], '#ffffff'); p([[s * 108, 1186], [s * 40, 1186], [s * 40, 1232], [s * 124, 1232]], '#15171c'); }
-  letra(g, 'PAUL', cx, 468, 84, '#fff', 210); letra(g, '♥', cx, 610, 170, '#fff', 210); g.beginPath(); g.ellipse(cx, 178, 134, 162, 0, 0, 7); g.clip(); cara(g, foto, '😎', cx - 164, 14, 328, '#ffc6da'); g.restore(); });
+  letra(g, 'PAUL', cx, 468, 84, '#fff', 210); letra(g, '♥', cx, 610, 170, '#fff', 210); g.beginPath(); g.ellipse(cx, 178, 134, 162, 0, 0, 7); g.clip(); cara(g, foto, emoji, cx - 164, 14, 328, '#ffc6da', zona); g.restore(); });
 
 // ---- el túnel: un arco de radio R a cota Y0; distancia por el arco, lado y altura sobre el suelo ----
 export const R = 150, Y0 = -80, LARGO = 215;
