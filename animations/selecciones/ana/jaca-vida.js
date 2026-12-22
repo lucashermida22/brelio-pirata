@@ -1,7 +1,11 @@
 // La vida de Jaca: la manada de ciervos del foso, gente de paseo, coches, humo de chimenea, pájaros y la hierba del primer plano.
 // Los sitios donde hay césped, paseos, calles y aparcamiento salen de la foto aérea; dónde está cada ciervo, persona o coche es inventado.
 import { rng, lerp } from '../engine/math.js';
-import { box, cylinder, extrude, merge, at, normals, tube } from '../engine/shapes.js';
+import { ponCiervos } from './ciervo.js';
+import { box, cylinder, extrude, merge, at, normals } from '../engine/shapes.js';
+
+// la manada, en el fondo del foso y fuera del pasillo central: [x, z, rumbo, qué hace, escala, macho]
+const MANADA = [[-141, -207.5, .9, 'pace', 1], [-138.5, -206.2, 2.2, 'mira', .98], [-137.5, -207.9, 1.2, 'pace', .62], [-133, -205.6, -1.2, 'pace', 1.02], [-129, -206.3, 1.6, 'anda', .97], [-131.2, -206.8, 1.6, 'anda', .61], [-124, -204.4, 2.6, 'pace', 1], [-120.5, -205, -.6, 'mira', 1.12, 1], [-116, -203.2, .5, 'pace', 1], [-111, -202, 2.9, 'pace', .98], [-134, -190.5, -1.9, 'pace', 1], [-131, -189, .4, 'mira', .6], [-126, -188, 1.2, 'pace', 1.03], [-119, -186.5, -2.4, 'pace', 1.1, 1], [-112, -185.5, .2, 'pace', .98], [-104, -199, -1.4, 'mira', 1], [-99, -201, .8, 'pace', 1], [-163.5, -211.3, 1.7, 'pace', 1], [-171, -204.6, 1.1, 'pace', .97], [-174, -211.5, 2.4, 'mira', 1.1, 1]];
 
 // piel cerrada por anillos en el plano YZ: [y, z, medio ancho, medio alto]; pieza y peso van en las uv para que el sombreador la mueva
 function piel(C, pieza, { s = 10, x = 0, color = () => [.2, .13, .08], peso = (t) => t } = {}) {
@@ -13,29 +17,6 @@ function piel(C, pieza, { s = 10, x = 0, color = () => [.2, .13, .08], peso = (t
 }
 const viste = (g, pieza, peso, col) => { const n = g.position.length / 3, uv = new Float32Array(n * 2), c = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { uv[i * 2] = pieza; uv[i * 2 + 1] = peso; for (let k = 0; k < 3; k++) c[i * 4 + k] = Math.sqrt(col[k]) * 255; c[i * 4 + 3] = 255; } return { ...g, uv, uv2: undefined, color: c }; };
 const mezcla = (a, b, t) => a.map((v, i) => lerp(v, b[i], t < 0 ? 0 : t > 1 ? 1 : t));
-
-const PARDO = [.185, .115, .066], VIENTRE = [.33, .26, .18], OSCURO = [.075, .05, .035], ANCA = [.52, .42, .28], CUERNA = [.30, .22, .13];
-function ciervo(macho) {      // ciervo ibérico mirando a +Z, en metros
-  const k = macho ? 1.12 : 1, L = [];
-  L.push(piel([[1.0, -.80, .02, .02], [.99, -.77, .11, .13], [.985, -.66, .165, .195], [.965, -.45, .185, .215], [.935, -.15, .195, .215], [.92, .12, .2, .23], [.93, .34, .185, .25], [.97, .50, .145, .235], [1.02, .60, .10, .19], [1.05, .66, .02, .04]], 0, { s: 14, color: (t, v) => t < .16 ? mezcla(ANCA, PARDO, (v - .55) * 4) : mezcla(PARDO, VIENTRE, (-v - .45) * 1.8) }));
-  const g = macho ? 1.35 : 1;       // cuello y cabeza: van con el giro de pastar
-  L.push(piel([[1.0, .42, .11 * g, .17 * g], [1.14, .56, .088 * g, .135 * g], [1.29, .68, .068 * g, .10 * g], [1.44, .78, .058 * g, .08 * g], [1.52, .83, .05, .06]], 5, { color: (t, v) => mezcla(PARDO, macho ? OSCURO : VIENTRE, (-v - .2) * .9), peso: (t) => Math.min(1, t * 1.25) }));
-  L.push(piel([[1.555, .74, .01, .02], [1.555, .77, .055, .062], [1.545, .85, .066, .075], [1.51, .94, .052, .06], [1.475, 1.03, .036, .042], [1.45, 1.09, .032, .034], [1.44, 1.115, .008, .012]], 5, { peso: () => 1, color: (t) => t > .72 ? OSCURO : mezcla(PARDO, VIENTRE, t * .4) }));
-  for (const s of [-1, 1]) {
-    L.push(viste(piel([[1.59, .79, .012, .012], [1.63, .775, .035, .02], [1.68, .755, .03, .014], [1.725, .74, .004, .004]], 5, { s: 6, x: s * .07 }), 5, 1, [.24, .17, .11]));
-    if (macho) { const t = (P, r) => L.push(viste(tube(P.map(([x, y, z]) => [x * s, y, z]), r, 5), 5, 1, CUERNA)); t([[.035, 1.59, .80], [.12, 1.72, .70], [.25, 1.90, .60], [.33, 2.10, .60], [.31, 2.30, .68]], .02); t([[.06, 1.63, .78], [.10, 1.68, .92], [.12, 1.78, 1.0]], .013); t([[.13, 1.74, .69], [.20, 1.78, .82], [.22, 1.88, .88]], .012); t([[.31, 2.0, .59], [.36, 2.06, .72], [.36, 2.16, .77]], .012); t([[.33, 2.13, .61], [.40, 2.24, .56], [.42, 2.34, .58]], .011); }
-    L.push(piel([[.98, .40, .075, .11], [.80, .41, .058, .08], [.60, .42, .036, .045], [.52, .425, .033, .037], [.42, .42, .022, .026], [.14, .42, .018, .021], [.08, .435, .024, .028], [0, .455, .028, .036]], s < 0 ? 1 : 2, { s: 7, x: s * .10, color: (t) => mezcla(PARDO, OSCURO, t * 1.1 - .2) }));
-    L.push(piel([[1.0, -.56, .10, .17], [.82, -.54, .082, .13], [.66, -.55, .05, .075], [.52, -.66, .032, .042], [.44, -.665, .026, .032], [.15, -.60, .020, .024], [.08, -.585, .025, .029], [0, -.565, .028, .036]], s < 0 ? 3 : 4, { s: 7, x: s * .10, color: (t) => mezcla(PARDO, OSCURO, t * 1.1 - .2) }));
-  }
-  L.push(viste(piel([[1.08, -.78, .025, .02], [1.0, -.83, .03, .02], [.90, -.83, .008, .008]], 0, { s: 6 }), 0, 0, [.17, .11, .07])); const m = merge(L); for (let i = 0; i < m.position.length; i++) m.position[i] *= k; return m;
-}
-// iData: fase, modo (0 pasta, 1 anda, 2 mira), velocidad, tono
-const CIERVO_V = `uniform float uT; void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float f=iData.x*6.2832,m=iData.y,v=iData.z,k=uv.x; bool anda=m>.5&&m<1.5; float t=uT+f*3.;
-  if(k>.5&&k<4.5){ float fa=f+uT*v*4.6+(k<1.5?0.:k<2.5?3.14159:k<3.5?4.4:1.26); float a=anda?sin(fa)*.42*uv.y:0.,d=anda?max(0.,cos(fa))*.10*uv.y*uv.y:0.; float c=cos(a),s=sin(a); vec3 q=P-vec3(0.,1.,k<2.5?.40:-.56); P=vec3(q.x,q.y*c-q.z*s+d,q.y*s+q.z*c)+vec3(0.,1.,k<2.5?.40:-.56); N=vec3(N.x,N.y*c-N.z*s,N.y*s+N.z*c); }
-  if(k>4.5){ float g=m<.5?mix(1.95+.16*sin(t*1.7)+.05*sin(t*5.3),-.05,smoothstep(.80,.93,sin(t*.21))):anda?.30+.05*sin(f+uT*v*9.2):-.06+.03*sin(t*.9); g*=uv.y; float y=(m>1.5?.8*sin(t*.9):.28*sin(t*.37))*uv.y; vec3 o=vec3(0.,1.03,.46); vec3 q=P-o; float c=cos(g),s=sin(g); q=vec3(q.x,q.y*c-q.z*s,q.y*s+q.z*c); N=vec3(N.x,N.y*c-N.z*s,N.y*s+N.z*c); c=cos(y); s=sin(y); q=vec3(q.x*c+q.z*s,q.y,q.z*c-q.x*s); N=vec3(N.x*c+N.z*s,N.y,N.z*c-N.x*s); P=q+o; }
-  else if(k<.5&&P.z<-.79) P.x+=sin(t*7.)*.05*smoothstep(.6,.95,sin(t*.8));
-  if(anda){ P.z+=v*uT; P.y+=.012*sin(f+uT*v*9.2); } }`;
-const CIERVO_S = `void surf(inout Surface s){ vec3 n=normalize(vN),v=normalize(uCam-vWP); vec3 a=vCol.rgb*vCol.rgb*mix(.78,1.25,vInst.w); a*=.86+.28*vn(vOP.yz*vec2(38.,16.)+vOP.x*21.); vec3 c=pinta(a,n,vWP); float r=pow(1.-max(dot(n,v),0.),2.5); c+=a*uSolC*r*(.35+1.3*pow(max(dot(-v,uSolD),0.),3.))*luz(vWP,vec3(0.,1.,0.)).x; s.emissive=aire(c*mix(.55,1.,smoothstep(.0,.7,vOP.y)),vWP); s.albedo=vec3(0.); }`;
 
 function persona() {      // caminante a +Z; el color lo pone cada uno
   const L = [], T = [1, 0, 0], B = [0, 1, 0], P = [0, 0, 1], N = [0, 0, 0], put = (C, pz, col, o = {}) => L.push(viste(piel(C, pz, { s: 8, ...o }), pz, 0, col));
@@ -63,22 +44,21 @@ const HUMO_V = `uniform float uT; out float vV; void vert(inout vec3 P,inout vec
 const HUMO_S = `in float vV; void surf(inout Surface s){ vec2 q=vUV*2.-1.; float n=fbm(vUV*2.6+vInst.xy*17.+vV*1.4); float a=smoothstep(1.,.1,length(q)+(n-.5)*1.1)*smoothstep(0.,.06,vV)*(1.-vV)*(1.-vV)*.34; vec3 v=normalize(vWP-uCam); s.albedo=vec3(0.); s.emissive=aire(vec3(.62,.64,.68)*(.75+.5*n)+uSolC*(.07+.30*pow(max(dot(v,uSolD),0.),3.)),vWP); s.alpha=a; }`;
 const AVE_V = `uniform float uT; void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float f=iData.x*6.2832,a=f+uT*iData.y,R=iData.z; float al=sin(uT*(11.+3.*iData.w)+f*5.)*.75*smoothstep(-.5,.3,sin(uT*1.3+f*2.)); vec3 q=vec3(P.x,P.y+abs(P.x)*al,P.z)*(.8+.5*iData.w); float b=.35; q=vec3(q.x*cos(b)-q.y*sin(b),q.x*sin(b)+q.y*cos(b),q.z); vec3 t=vec3(-sin(a),0.,cos(a)),o=vec3(cos(a),0.,sin(a)); P=o*R+vec3(0.,sin(a*2.+f)*3.,0.)-o*q.x+vec3(0.,q.y,0.)+t*q.z; N=vec3(0.,1.,0.); }`;
 const AVE_S = `void surf(inout Surface s){ s.emissive=aire(vec3(.035,.034,.04)*(uSolC*.4+1.),vWP); s.albedo=vec3(0.); }`;
-// matas de tres briznas; solo se levantan cerca de la cámara
-const HIERBA_V = `uniform float uT; out vec3 vG; void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ vec3 c=(iMat*vec4(0.,0.,0.,1.)).xyz; float d=length(uCam-c),h=mix(.07,.25,iData.x*iData.x)*smoothstep(85.,55.,d),a=iData.y*6.2832; vec2 r=vec2(cos(a),sin(a)); float w=sin(uT*1.9+c.x*.35+c.z*.2)*.10+.05*sin(uT*4.3+iData.x*20.); P=vec3(r.x*aPos.x+(aPos.z*r.y+w)*aPos.y*aPos.y,0.,r.y*aPos.x-(aPos.z*r.x-w*.5)*aPos.y*aPos.y)*vec3(.05+h*.9)+vec3(0.,aPos.y*h,0.); N=normalize(vec3(r.y*.5,1.,-r.x*.5)); vG=vec3(aPos.y,iData.zw); }`;
+// matas de trece briznas; solo se levantan cerca de la cámara
+const HIERBA_V = `uniform float uT; out vec3 vG; void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ vec3 c=(iMat*vec4(0.,0.,0.,1.)).xyz; float d=length(uCam-c),h=mix(.045,min(.12+.13*smoothstep(3.6,5.5,abs((c.z+203.2)*.98-(c.x+147.)*.2)),.23),iData.x*iData.x)*smoothstep(85.,55.,d),a=iData.y*6.2832; vec2 r=vec2(cos(a),sin(a)); float w=sin(uT*1.9+c.x*.35+c.z*.2)*.10+.05*sin(uT*4.3+iData.x*20.); P=vec3(r.x*aPos.x+(aPos.z*r.y+w)*aPos.y*aPos.y,0.,r.y*aPos.x-(aPos.z*r.x-w*.5)*aPos.y*aPos.y)*vec3(.05+h*.9)+vec3(0.,aPos.y*h,0.); N=normalize(vec3(r.y*.5,1.,-r.x*.5)); vG=vec3(aPos.y,iData.zw); }`;
 const HIERBA_S = `in vec3 vG; void surf(inout Surface s){ vec3 v=normalize(uCam-vWP); vec3 a=verdeDe(vWP.xz)*mix(.70,1.12,vG.y)*vec3(.88,1.,.9); a=mix(a,vec3(.26,.21,.10),step(.95,vG.z)*.6); vec2 l=luz(vWP,vec3(0.,1.,0.)); vec3 c=pinta(a,normalize(vN),vWP)*mix(.55,1.15,vG.x)+a*uSolC*l.x*vG.x*(.16+.8*pow(max(dot(-v,uSolD),0.),4.)); s.emissive=aire(c,vWP); s.albedo=vec3(0.); }`;
 
 /** Añade la vida a la escena. alzada(x, z) da la altura de lo que haya debajo; chim, las bocas de chimenea [x, y, z]. Devuelve pon(segundos), que lo mueve todo. */
-export function ponVida(E, { root, mat, alzada, chim, hi }) {
+export async function ponVida(E, { root, mat, alzada, chim, hi, D }) {
   const uT = { v: 0 }, mats = [], M = (o) => { const m = mat({ ...o, uniforms: { ...(o.uniforms || {}), uT: 0 } }); mats.push(m); return m; }, R = rng(29);
   // matriz con rumbo a (0 = +Z) y cabeceo según la cuesta
   const pose = (A, x, y, z, a, e = 1, cuesta = 0) => { const c = Math.cos(a), s = Math.sin(a), l = Math.hypot(1, cuesta), h = cuesta / l, q = 1 / l; A.push(c * e, 0, -s * e, 0, -s * h * e, q * e, -c * h * e, 0, s * q * e, h * e, c * q * e, 0, x, y, z, 1); };
   const pone = (geo, A, I, name, vert, surf, { sombra, ...o } = {}) => { const g = E.geo(geo), uno = (m) => root.add(E.obj({ geo: g, mat: M(m), instances: new Float32Array(A), inst: new Float32Array(I), bounds: [0, 0, 0, 1e5], cull: false })); uno({ name, side: 'double', vert, surf, ...o }); if (sombra) uno({ name: name + '-sombra', side: 'double', vert: aplasta(vert), surf: SOMBRA_S(sombra > 1) }); };
 
-  // ciervos: el grueso de la manada en el foso norte, delante de la cámara; los demás, repartidos por el resto del foso
-  { const H = [[], []], I = [[], []], uno = (x, z, a, m, e, macho = 0) => { const v = m === 1 ? .75 + R() * .3 : 0, dx = Math.sin(a), dz = Math.cos(a); pose(H[macho], x, alzada(x, z) - .02, z, a, e, m === 1 ? (alzada(x + dx * 3, z + dz * 3) - alzada(x, z)) / 3 : 0); I[macho].push(R(), m, v / e, R()); };
-    for (const [x, z, a, m, e, k] of [[-158, -222, 1.2, 0, 1], [-154.5, -219.5, 2.4, 0, .97], [-151, -224, .4, 2, 1.02], [-151, -218.6, 1.35, 1, .62], [-147, -221.2, 1.5, 0, 1], [-163, -219, 1.5, 1, .98], [-165.5, -217.8, 1.5, 1, .6], [-168, -219.6, 1.55, 1, 1.03], [-143, -217.5, -1.9, 2, 1.04, 1], [-141, -223, 1.2, 1, 1], [-135, -219, -.8, 0, .98], [-133.5, -220.6, -.5, 2, .61], [-129, -216, 1.1, 0, 1.0], [-124, -221, -1.4, 1, 1], [-121, -219.5, -1.4, 1, .63], [-117, -216, .3, 0, 1], [-111, -220, 2.2, 0, 1.03, 1], [-104, -215, 1.7, 0, .97], [-99, -219, -2.2, 0, 1], [-90, -222, .8, 0, 1]]) uno(x, z, a, m, e, k ? 1 : 0);
-    for (const [x, z, k] of [[-216, -140, 5], [-226, -60, 4], [-60, -228, 5], [-150, -20, 5], [-30, 5, 4]]) for (let i = 0; i < k; i++) uno(x + (R() - .5) * 9, z + (R() - .5) * 9, R() * 6.28, R() < .8 ? 0 : 2, R() < .2 ? .62 : .95 + R() * .1, R() < .15 ? 1 : 0);
-    pone(ciervo(false), H[0], I[0], 'jaca-ciervas', CIERVO_V, CIERVO_S, { sombra: 2 }); pone(ciervo(true), H[1], I[1], 'jaca-ciervos', CIERVO_V, CIERVO_S, { sombra: 2 }); }
+  // ciervos: el del primer plano, la manada al fondo del foso norte y unos cuantos repartidos por el resto del foso
+  const L = [{ x: -152.5, z: -204.2, yaw: -2.61, modo: 'pace', macho: 1, escala: 1.08, fase: 0, tono: 0 }], uno = (x, z, yaw, modo, escala, macho = 0) => L.push({ x, z, yaw, modo, escala, macho, fase: R(), tono: R() * 2 - 1 });
+  for (const a of MANADA) uno(...a); for (const [x, z, k] of [[-198, -150, 4], [-222, -70, 4], [-50, -214, 4], [-60, 45, 3]]) for (let i = 0; i < k; i++) uno(x + (R() - .5) * 7, z + (R() - .5) * 7, R() * 6.28, R() < .8 ? 'pace' : 'mira', R() < .2 ? .62 : .95 + R() * .1, R() < .15 ? 1 : 0);
+  const ciervos = await ponCiervos(E, { root, mat, piso: alzada, D, lista: L, hi });
 
   // gente: por el paseo del glacis, el puente y la avenida
   { const A = [], I = [], anda = (x0, z0, x1, z1, n, ancho) => { const L = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / L, dz = (z1 - z0) / L; for (let i = 0; i < n; i++) { const t = (i + R()) / n * L, s = R() < .5 ? 1 : -1, o = (R() - .5) * ancho, v = R() < .14 ? 0 : 1.1 + R() * .4, pareja = R() < .45 ? 2 : 1; for (let k = 0; k < pareja; k++) { const x = x0 + dx * t - dz * (o + k * .65), z = z0 + dz * t + dx * (o + k * .65), y = alzada(x, z); pose(A, x, y, z, Math.atan2(dx * s, dz * s), R() < .12 ? .68 : .94 + R() * .12, v ? (alzada(x + dx * s * 4, z + dz * s * 4) - y) / 4 : 0); I.push(R(), v, R(), 0); } } };
@@ -98,8 +78,8 @@ export function ponVida(E, { root, mat, alzada, chim, hi }) {
     pone({ position: new Float32Array([0, 0, .16, 0, 0, -.18, .42, .03, -.06, -.42, .03, -.06, .20, .02, .08, -.20, .02, .08]), normal: new Float32Array(18), index: new Uint16Array([0, 1, 4, 1, 2, 4, 0, 5, 1, 1, 5, 3]) }, A, I, 'jaca-pajaros', AVE_V, AVE_S); }
 
   // hierba suelta en el foso y el glacis del primer plano
-  if (hi) { const A = [], I = [], p = [], ix = []; for (const [x, d] of [[-.8, -.5], [-.45, .35], [-.1, -.15], [.25, .55], [.6, -.35], [.9, .2]]) { const o = p.length / 3; p.push(x - .07, 0, d, x + .07, 0, d, x + d * .5, 1, d); ix.push(o, o + 1, o + 2); }
-    for (let i = 0; i < 42000; i++) { const x = -186 + R() * 70, z = -244 + R() * 42, y = alzada(x, z); if (Math.abs(alzada(x + .8, z) - y) > .5 || Math.abs(alzada(x, z + .8) - y) > .5) continue; A.push(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y - .02, z, 1); I.push(R(), R(), R(), R()); }
+  if (hi) { const A = [], I = [], p = [], ix = []; for (let k = 0; k < 13; k++) { const x = (k / 6 - 1) * 1.15 + (R() - .5) * .3, d = R() * 1.5 - .75; const o = p.length / 3; p.push(x - .042, 0, d, x + .042, 0, d, x + d * .6, .6 + R() * .4, d); ix.push(o, o + 1, o + 2); }
+    for (let i = 0; i < 42000; i++) { const u = R(), c = i & 1, x = c ? -158 + (u - .4) * (18 + 22 * u) : -178 + u * 72, z = c ? x * .2 - 173.5 + (R() - .5) * 11 : -217 + R() * 32, y = alzada(x, z); if (Math.abs(alzada(x + .8, z) - y) > .5 || Math.abs(alzada(x, z + .8) - y) > .5) continue; A.push(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y - .02, z, 1); I.push(R(), R(), R(), R()); }
     pone({ position: new Float32Array(p), normal: new Float32Array(p.length), index: new Uint16Array(ix) }, A, I, 'jaca-hierba', HIERBA_V, HIERBA_S); }
-  return (t) => { for (const m of mats) m.u.uT = t; };
+  return { ciervos, pon(t) { for (const m of mats) m.u.uT = t; ciervos.pon(t); } };
 }
