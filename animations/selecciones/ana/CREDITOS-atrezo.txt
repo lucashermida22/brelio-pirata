@@ -1,0 +1,6 @@
+Decorados y letras de oro de «Ana» (ana/atrezo.js, ana/oro.js)
+- Mallas (sala románica, mesa, cogulla, campana, cuna, caballito, chupete, playa, gorros, corona, letras): hechas para esta pieza con tools/ana_atrezo.py. La luz indirecta de la sala se calcula con Blender Cycles.
+- Suelo: textura «Stone Pavers» de Poly Haven (polyhaven.com), CC0.
+- Madera: textura «Wood Table Worn» de Poly Haven (polyhaven.com), CC0.
+- Muros: la misma piedra del castillo (assets/ana-sillar*.webp; ver CREDITOS-paisaje.txt).
+- Balón: el del partido (world/ball.js).

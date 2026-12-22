@@ -1,0 +1,7 @@
+Banda sonora del especial de Ana (media/selecciones/ana.mp3, tools/ana_musica.py)
+- Música: composición original para esta animación, escrita a nota en tools/ana_musica.py (tema y coda en forma de jota; la jota aragonesa es un género tradicional, la melodía es nuestra).
+- Instrumentos de orquesta: MuseScore General (© S. Christian Collins y otros, licencia MIT; partes en dominio público o CC0) y FluidR3 GM (© Frank Wen, licencia MIT), tocados con FluidSynth.
+  https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/
+- Bandurrias, laúd, guitarras, ukelele, castañuelas, palmas, silbido, cascos, relinchos, resoplidos, cuerno, espada, campana de Huesca, virote, manotazo, corona, olas, gaviotas y águila: síntesis propia con numpy.
+- Público, rugido, viento, silbato, balón, chapoteo, confeti y brillo: tomas ya hechas para «Noche de Selecciones» (ElevenLabs), las mismas del resto de la animación.
+- Narración: toma grabada para esta escena, sin estirar ni cortar, desde el segundo 5,40.
