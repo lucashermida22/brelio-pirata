@@ -5,7 +5,7 @@ const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), sm = (x) => { x = c
 const rnd = (i) => { const s = Math.sin(i * 91.17 + 7.3) * 43758.5453; return s - Math.floor(s); };
 
 // ---- pinceladas: cintas curvas en pantalla, núcleo blanco, borde azul y trazo seco ----
-export function makeStrokes(T, scene, n = 14) {
+export function makeStrokes(T, scene, n = 26) {
   const N = 110, P = [], I = []; for (let i = 0; i <= N; i++) for (let j = 0; j < 5; j++) { P.push(i / N, j / 2 - 1, 0); if (i < N && j < 4) { const a = i * 5 + j; I.push(a, a + 1, a + 5, a + 1, a + 6, a + 5); } }
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setIndex(I);
   const L = Array.from({ length: n }, () => { const u = { a: { value: new T.Vector2() }, b: { value: new T.Vector2() }, c: { value: new T.Vector2() }, uW: { value: .1 }, uAs: { value: 1 }, uR: { value: new T.Vector2(0, 1) }, uSd: { value: 0 }, uG: { value: 0 }, uA: { value: 1 } };
@@ -60,8 +60,6 @@ export function makeFinale({ T, scene, cam, g, W, F, q, wTeam, set, portrait, at
   // punto del brazo derecho: 0 muñeca, .5 codo, 1 hombro
   const arm = (s) => { const A = bp('haR'), B_ = bp('faR'), C = bp('uaR'); return s < .5 ? A.lerp(B_, s * 2) : B_.lerp(C, s * 2 - 1); };
   const UP = v3(0, 1, 0);
-  // ráfaga de trazos en pantalla: cambian doce veces por segundo
-  const flurry = (t, k, n = 3, w = 1) => { const st = Math.floor(t * 12); for (let j = 0; j < 2; j++) for (let i = 0; i < n; i++) { const s = (st - j) * 13.7 + i * 5.1, a = rnd(s) * 6.283, d = .5 + rnd(s + 1) * .5, o = [(rnd(s + 2) - .5) * .7, (rnd(s + 3) - .5) * .7], L = 1.15 + rnd(s + 4) * .5, c = (rnd(s + 5) - .5) * 1.5; const p = [o[0] - Math.cos(a) * L, o[1] - Math.sin(a) * L], z = [o[0] + Math.cos(a) * L, o[1] + Math.sin(a) * L], m = [o[0] - Math.sin(a) * c, o[1] + Math.cos(a) * c]; ST.add(p, m, z, (i === 0 && j === 0 ? .2 : .045 + d * .06) * w, t - (st - j) / 12 + .035, .19, { seed: s }); } };
 
   // ---- planos: [desde, hasta, función(k, t, a)] en compases; k = avance 0..1 y a = segundos desde que empieza ----
   const N_ = 19, SHOTS = [
@@ -114,10 +112,42 @@ export function makeFinale({ T, scene, cam, g, W, F, q, wTeam, set, portrait, at
     // cae la cabeza mientras llueve sangre
     [20.05, 20.9, (k, t, a) => { hide(); const sl = .98 + a; beast('fours', 'fours', 0, { sight: false, jaw: .7, w: .1, eye: v3(0, -20, 0), cut: sl }); const n = nape(); fount.m.visible = true; fount.t.value = .75 + a; fount.o.value.copy(n).add(v3(0, 1, 4)); fount.d.value.set(0, .75, .8); puff(mist, .3 + a, v3(0, -20, -92), 7); look(v3(lerp(-8, -4, k), 2.2, portrait() ? 22 : 9), v3(-2, lerp(5, 0, k), -84), 40, lerp(.05, 0, k)); S.lens = .3 * (1 - k); S.sh = .15 * (1 - k) + (a > .85 ? .5 * Math.exp(-(a - .85) * 4) : 0); if (a > .62) puff(dust, (a - .62) * .8, v3(0, -28, -78), 3); S.white = .97 * sm((k - .62) / .3); if (k > .95) W.beastHide(); }],
   ];
-  // la ráfaga: a oscuras, cortada con el rugido en rojo
-  { let c = 17; [[.26, 0], [.09, 1], [.26, 0], [.08, 1], [.3, 0], [.09, 1], [.52, 0]].forEach(([d, r], i) => { const a0 = c, z = c + d; c = z; SHOTS.push([a0, z, r ? (k, t) => { hide(); beast('fours', 'fours', 0, { sight: false, jaw: .95 + Math.sin(t * 90) * .04, w: .5, eye: v3(-30, -10, -40) }); look(hp([-.62, .5, -.3][i >> 1], -.02, [.35, .4, .62][i >> 1]), hp(0, -.02, .12), 46, [.12, -.15, .2][i >> 1]); S.red = .85; S.lines = .22; S.sh = .45; } : (k, t) => {
-      beast('fours', 'fours', 0, { sight: false, jaw: .4, w: .1, eye: v3(0, -20, 0) }); const n = nape(), st = Math.floor(t * 12); wTeam.forEach((b, j) => { const s = st * 3.1 + j * 17, e = rnd(s) - .5, p = n.clone().add(v3(e * 17, 3.5 + rnd(s + 1) * 7, -8 + rnd(s + 2) * 7)); put(b, p, v3(-e * 2, -.4, rnd(s + 3) - .3), v3(e * 1.4, .8, rnd(s + 4) - .5), ['spin', 'strike', 'cross', 'leap'][Math.floor(rnd(s + 5) * 4)], { spin: rnd(s + 6) * 6, look: .2, wind: 1, s: 1.7 }); });
-      look(n.clone().add(v3([-14, 13, -5, 3][i >> 1], [8, 5, 14, 7][i >> 1], -[19, 20, 17, 25][i >> 1] * wideK())), n.clone().add(v3(0, 2.5, 1)), 54, [-.2, .22, .1, -.06][i >> 1] + (rnd(st) - .5) * .05); S.dark = .86; flurry(t, k, i > 5 ? 4 : 3, i > 5 ? 1.15 : 1); S.sh = .45; const g_ = (t * 4) % 1; gore(i % 4, t, t - .06 - g_ * .26, n.clone().add(v3((rnd(st >> 1) - .5) * 9, 2, -4)), v3(rnd(st >> 1) - .5, .8, -.5), .8); }]); }); }
+  // ---- la danza alrededor del cuello ----
+  // Doce pasadas a compás, cada una con su jugador, su recorrido y su tajo: el capitán sube en zigzag por la nuca, la pareja
+  // se cruza en aspa y el equipo entero cierra un anillo en relevos justo por donde caerá el golpe final.
+  // f = ángulo alrededor del cuello (0 arriba), y = altura en el cuello, h = quién, w = medio recorrido en segundos
+  const two = wTeam.length > 1, PASS = [
+    { c: 17.1, f: [-1.3, 1.15], y: [1.3, 1.35], h: 0, w: .19 }, { c: 17.225, f: [1.2, -1.15], y: [1.35, 1.41], h: 0, w: .19 }, { c: 17.35, f: [-1.2, 1.25], y: [1.41, 1.47], h: 0, w: .19 },
+    { c: 17.62, f: [-1.25, 1.25], y: [1.29, 1.5], h: 0, w: .24, hit: 1 }, { c: two ? 17.62 : 17.7, f: [1.25, -1.25], y: [1.29, 1.5], h: 1, w: .24 }, { c: 17.81, f: [.95, -.75], y: [1.52, 1.24], h: two ? 2 : 0, w: .18 },
+    ...Array.from({ length: 6 }, (_, i) => ({ c: 18.03 + i * .085, f: [2.2 - i * .8, 2.2 - i * .8 - 1.05], y: [1.45, 1.45], h: i, w: .17, ring: 1 }))].map((o, i) => ({ ...o, i, h: o.h % wTeam.length, t: at_(o.c), d: Math.sign(o.f[1] - o.f[0]) }));
+  const LAST = at_(18.5), rest = (f, y, r) => bp('chest', Math.sin(f) * r, y - 1.24, -.02 - Math.cos(f) * r);
+  const along = (o, t) => { const x = (t - o.t) / o.w, s = Math.sin(cl(x, -1, 1) * 1.5708) * .62; return rest(lerp(o.f[0], o.f[1], .5 + s), lerp(o.y[0], o.y[1], .5 + s), .285 + .17 * Math.min(5, x * x)); };
+  const mine = wTeam.map((_, h) => PASS.filter((o) => o.h === h));
+  // trayectoria continua: cada pasada enlaza con la siguiente del mismo jugador
+  const danceAt = (h, t) => { const L = mine[h]; if (!L.length) return null; let i = 0; while (i < L.length - 1 && t > (L[i].t + L[i + 1].t) / 2) i++; const p = along(L[i], t), mix = (j, e) => { const A = L[Math.min(i, j)], Z = L[Math.max(i, j)], m = (A.t + Z.t) / 2, g_ = Math.min(.16, (Z.t - A.t) * .4), k = sm((t - m) / (2 * g_) + .5); if (e > 0 ? k > 0 : k < 1) p.lerp(along(L[j], t), e > 0 ? k : 1 - k); }; if (L[i + 1]) mix(i + 1, 1); if (L[i - 1]) mix(i - 1, -1); return [p, L[i]]; };
+  const jolt = (t, o) => { o.set(0, 0, 0); let r = 0, a0 = 0; PASS.forEach((q_) => { const a = t - q_.t; if (a < 0) return; const e = Math.exp(-a * (q_.ring ? 13 : 9)); o.x += q_.d * e * (q_.hit ? 2.2 : 1.3); o.y -= e * (q_.hit ? 1.6 : .5); r += q_.d * e; a0 = Math.max(a0, e); }); return [r, a0]; };
+  const jv = v3(), HP = v3();
+  const sway = (t) => { const [r, e] = jolt(t, jv); HP.copy(HOME).add(jv); beast('fours', 'fours', 0, { pos: HP, sight: false, jaw: .25 + e * .6, w: .22, eye: v3(r * 26, -24, 0), nod: -e * .12 }); return [r, e]; };
+  function dance(t, from, C, [r, e]) {
+    PASS.forEach((o) => { const a = t - o.t; if (a < -.09 || a > (o.ring ? 1.1 : .62) || o.c < from) return; const R = .238, half = Math.abs(o.f[1] - o.f[0]) / 2, m = (o.f[0] + o.f[1]) / 2, ym = (o.y[0] + o.y[1]) / 2; { const s0 = rest(m, ym, R), n0 = s0.clone().sub(rest(m, ym, 0)); if (n0.dot(C.clone().sub(s0)) < 0) return; } ST.add(rest(o.f[0], o.y[0], R), rest(m, ym, R * (2.12 - Math.cos(half))), rest(o.f[1], o.y[1], R), o.hit || (o.c === 17.62) ? .15 : o.ring ? .075 : .115, a + .09, o.ring ? 1.15 : .56, { seed: o.i * 3.7 + 1, stay: o.c > 17.5 ? 1 : 0 }); });
+    wTeam.forEach((b, h) => { const D_ = danceAt(h, t); if (!D_) { b.root.visible = false; return; } const [p, o] = D_, v = danceAt(h, t + .02)[0].sub(danceAt(h, t - .02)[0]), sp = v.length() / .04, c = rest(0, lerp(o.y[0], o.y[1], .5), 0), up = p.clone().sub(c).normalize(), x = (t - o.t) / o.w, ax = Math.abs(x); v.normalize();
+      if (t > LAST - .03 && D_) { const k = Math.max(0, t - LAST), n_ = wTeam.length, f = n_ > 1 ? lerp(-2.35, .7, h / (n_ - 1)) : -.8, c1 = rest(f, 1.45, 0), q1 = rest(f, 1.45, .3 + eo(k / .3, 2) * .3), u1 = q1.clone().sub(c1).normalize(); put(b, q1, u1.clone().multiplyScalar(-1).add(v3(0, .2, 0)), v3(0, 1, 0).addScaledVector(u1, .5), ['cross', 'leap', sm(k / .15)], { s: 3.1, look: .25, wind: 1 }); ST.add(rest(f, 1.45, .25), rest(f, 1.45, .28), q1, .035, .08, .22, { gas: 1, stay: 1, back: 1, seed: h }); return; }      // se cierra el anillo y salen todos despedidos hacia fuera
+      put(b, p, v.clone().addScaledVector(up, -.35), up, x < -.25 ? ['ready2', 'strike', sm((x + .8) / .5)] : ['strike', 'cross', sm((x - .15) / .7)], { spin: o.ring ? sm((x + .7) / 1.4) * 6.283 * o.d : sm((x - .1) / .8) * 6.283 * o.d, s: 3.1, look: .15, wind: 1 });
+      const q0 = danceAt(h, t - .07)[0], q1 = danceAt(h, t - .15)[0]; if (sp > 30 && t < LAST + .1) ST.add(q1, q0, p, .042, .08, .22, { gas: 1, stay: 1, back: 1, seed: h + Math.floor(t * 12) * .7 }); });
+    for (let j = 0; j < 6; j++) { const L = PASS.filter((o) => o.i % 6 === j && t >= o.t - .01), o = L[L.length - 1]; if (!o) continue; const k = .5 + .32, f = lerp(o.f[0], o.f[1], k), p = rest(f, lerp(o.y[0], o.y[1], k), .19), q_ = rest(f + .12 * o.d, lerp(o.y[0], o.y[1], k), .19), d = q_.sub(p).normalize().multiplyScalar(1.1).add(p.clone().sub(rest(f, ym_(o), 0)).normalize().multiplyScalar(.75)); if (!o.ring || Math.cos(f) > -.45) gore(j, t, o.t - .01, p, d, o.hit ? 1.15 : o.ring ? .5 : .75, { hold: 1.2 }); }
+    // golpe de cámara en la dirección de cada tajo
+    S.sh = .16 * e; S.dark = .3; PASS.forEach((o) => { const a = t - o.t; if (o.hit && a > .035 && a < .1) S.dark = .9; if (o.hit) flash(a, .035); }); return [r, e];
+  }
+  const ym_ = (o) => (o.y[0] + o.y[1]) / 2, focus = (h, t, k) => { const D_ = danceAt(h, t), c = rest(0, 1.4, .1); return D_ ? c.lerp(D_[0], k) : c; };
+  const scream = (x, y, z, f, r) => (k, t) => { hide(); const [e_] = jolt(t, jv); HP.copy(HOME).add(jv); beast('fours', 'fours', 0, { pos: HP, sight: false, jaw: .95 + Math.sin(t * 90) * .04, w: .5, eye: v3(x * 60 + e_ * 20, -10, -40) }); look(hp(x, y, z - k * .06), hp(0, -.02, .12), f, r); S.red = .85; S.lines = .22; S.sh = .45; };
+  SHOTS.push(
+    [17, 17.42, (k, t) => { const J_ = sway(t), c = rest(0, 1.4, .1), C = c.clone().add(v3(lerp(-9, 7, sm(k)), 15 - k * 2, -lerp(27, 23, k) * wideK())), [r] = dance(t, 17, C, J_); look(C, focus(0, t, .3).add(v3(r * 1.2, 0, 0)), 54, -r * .085); }],
+    [17.42, 17.5, scream(-.62, -.02, .35, 46, .12)],
+    [17.5, 17.9, (k, t) => { const J_ = sway(t), c = rest(0, 1.42, .1), C = c.clone().add(v3(lerp(5, -3, k), 27 - k * 3, -lerp(17, 13, k)).multiplyScalar(portrait() ? 1.35 : 1)), [r] = dance(t, 17.5, C, J_); look(C, c.add(v3(r * .8, 0, 1)), 52, lerp(.16, -.12, k) - r * .05); }],
+    [17.9, 17.97, scream(.5, -.02, .4, 46, -.15)],
+    [17.97, 18.6, (k, t) => { const J_ = sway(t), a = lerp(1.45, -1.45, sm(k * .95)), c = rest(0, 1.42, 0), z = t > LAST ? eo((t - LAST) / .17) : 0, D_ = (37 + z * 10) * wideK(), C = c.clone().add(v3(Math.sin(a) * D_, 8 + 22 * Math.pow(Math.cos(a), 2) + z * 3, -Math.cos(a) * D_ * .6 - 7)); dance(t, 17.97, C, J_); look(C, c.clone().add(v3(0, 1, 0)), 54, lerp(-.14, .08, k));
+      // el anillo de luz que van cerrando entre todos
+      const q_ = cl((t - PASS[6].t + .08) / (LAST - PASS[6].t + .02)), f0 = PASS[6].f[0], span = -6.4 * q_; if (q_ > .02) coil.set((x, o) => o.copy(rest(f0 + span * (1 - x), 1.45, .262 + z * .05)), cam, .5 + z * 1.1); if (t > LAST) { flash(t - LAST, .035); S.sh = .5 * Math.exp(-(t - LAST) * 7); } }]);
   SHOTS.sort((a, b) => a[0] - b[0]);
   function nape() { return bp('neck', 0, .06, -.12); }
   function back() { const c0 = bp('chest', 0, 0, 0), n = bp('chest', 0, 0, -1).sub(c0).normalize(), f = bp('chest', 0, 1, 0).sub(c0).normalize(), p = W.beastSkin(.0, 1.36, -.26, v3()).addScaledVector(n, .3); return [p, n, f]; }
@@ -125,6 +155,6 @@ export function makeFinale({ T, scene, cam, g, W, F, q, wTeam, set, portrait, at
     look(an.clone().add(v3(e * lerp(-3, -5.5, k), lerp(-1.3, -.8, k), lerp(19, 21, k) * wideK())), an.clone().add(v3(e * lerp(2.5, -2, k), 3.6, 0)), 56, e * lerp(-.16, .08, k)); ST.add(p.clone().add(v3(e * 14, 1, 1)), an.clone().add(v3(0, 6, 9)), an.clone().add(v3(-e * 15, .5, 4)), .2, s + .03, .22, { seed: 6 + e }); ST.add([e * 1.3, .1], [0, -.5], [-e * 1.35, .25], .11, s - .03, .24, { seed: 14 + e }); ST.add(p.clone().add(v3(e * 9, .5, 0)), p.clone().add(v3(e * 5, -1, 0)), p.clone().add(v3(e * .8, 0, 0)), .06, .06 + a * .2, .3, { gas: 1, stay: 1, back: 1, seed: Math.floor(t * 12) + 1 });
     if (s > 0) { gore(e > 0 ? 4 : 5, t, t - s, an.clone().add(v3(0, 1, 3)), v3(-e * .8, .6, .5), .75); flash(s, .04); S.dark = s > .04 && s < .12 ? .8 : 0; } S.sh = s > 0 ? .5 * Math.exp(-s * 8) : .04; S.lines = .3; }
 
-  return { S, on: (c) => c >= SHOTS[0][0] && c < 20.9, reset, cuts: SHOTS.map((s) => s[0]),
-    run(c, t) { reset(); const s = SHOTS.find((x) => c >= x[0] && c < x[1]) || SHOTS[SHOTS.length - 1]; s[2](cl((c - s[0]) / (s[1] - s[0])), t, (c - s[0]) * BAR); W.beastDim(S.dim); W.beastGlow(S.glow); } };
+  return { S, on: (c) => c >= SHOTS[0][0] && c < 20.9, reset, cuts: SHOTS.map((s) => s[0]), passes: PASS, close: LAST,
+    run(c, t) { reset(); PASS.forEach((o, i) => { const k = sm((t - o.t + .07) / .13); W.beastCut(i, o.f[0], lerp(o.f[0], o.f[1], k), o.y[0], lerp(o.y[0], o.y[1], k)); }); const s = SHOTS.find((x) => c >= x[0] && c < x[1]) || SHOTS[SHOTS.length - 1]; s[2](cl((c - s[0]) / (s[1] - s[0])), t, (c - s[0]) * BAR); W.beastDim(S.dim); W.beastGlow(S.glow); } };
 }
