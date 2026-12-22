@@ -39,7 +39,8 @@ const MORFO = `
 void gesto(inout vec3 P,inout vec3 N){ int y0=gl_VertexID>>11,x=gl_VertexID&2047; int f=int(uFilas); for(int k=0;k<4;k++){ float g=uGesto[k]; if(g<.004) continue; P+=g*texelFetch(uMorf,ivec2(x,y0+k*f),0).xyz; N+=g*texelFetch(uMorf,ivec2(x,y0+(k+4)*f),0).xyz; } N=normalize(N); }
 #endif
 `;
-const PIEL_V = `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ gesto(P,N); if(uNino>.5&&(aCol.r<.7||aCol.r>.9)){ float d=uOjo.y-P.y,b=smoothstep(.0,.09,d)*smoothstep(.20,.12,d); P.x*=1.-.13*b; P.y+=.16*min(max(d,0.),.11)*smoothstep(.24,.13,d); float nz=smoothstep(.034,.010,abs(P.x))*smoothstep(-.012,.018,d)*smoothstep(.085,.045,d); P.z-=.011*nz; P.x*=1.-.12*nz; P.z-=.006*b; } }`;
+const PIEL_V = `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ gesto(P,N); if(uNino>.5&&(aCol.r<.7||aCol.r>.9)){ float d=uOjo.y-P.y,b=smoothstep(.0,.09,d)*smoothstep(.20,.12,d); P.x*=1.-.13*b; P.y+=.16*min(max(d,0.),.11)*smoothstep(.24,.13,d); float nz=smoothstep(.034,.010,abs(P.x))*smoothstep(-.012,.018,d)*smoothstep(.085,.045,d); P.z-=.011*nz; P.x*=1.-.12*nz; P.z-=.006*b; P.x*=1.+.05*smoothstep(.02,.05,d)*smoothstep(.10,.06,d); }
+ if(uNino>.5){ vec2 e=vec2(abs(P.x)-abs(uOjo.x),P.y-uOjo.y); if(P.z>uOjo.z-.03) P.xy+=vec2(e.x*sign(P.x),e.y)*.24*smoothstep(.036,.014,length(e*vec2(.9,1.))); } }`;
 const PIEL_S = `void surf(inout Surface s){ float z=vCol.r*2.55; vec3 V=normalize(uCam-vWP);
  if(z>2.3){ float ce=step(.2,vUV.y); s.albedo=ce>.5?mix(vec3(.115,.058,.022),vec3(.36,.21,.085),vUV.x*.7+.5*(vUV.y-.5)):vec3(.030,.017,.010); s.rough=.5; s.sss=.4; s.ao=.75; return; }
  if(z>1.6){ vec2 q=(vUV-.5)*2.; float d=length(q),an=atan(q.y,q.x); float fib=noise(vec2(an*14.,d*9.))*.6+noise(vec2(an*37.,d*4.))*.4; vec3 iris=mix(vec3(.045,.066,.095),vec3(.145,.195,.245),fib)*(1.-.35*smoothstep(.20,.42,d)); iris=mix(iris,vec3(.26,.20,.10),smoothstep(.26,.15,d)*.6); iris*=1.-.80*smoothstep(.385,.435,d);
@@ -49,7 +50,7 @@ const PIEL_S = `void surf(inout Surface s){ float z=vCol.r*2.55; vec3 V=normaliz
  vec2 o=vec2(.22,.06)+vUV*.56; float bar=smoothstep(.350,.392,o.y)*smoothstep(.185,.15,abs(o.x-.4995));
  if(uNino>.5&&o.y>.345&&o.y<.545&&abs(o.x-.5)<.17){ vec3 b=texture(uCara,vec2(.25+(o.x-.325)/.35*.625,.75+(o.y-.34)/.21*.25)).rgb; a=mix(a,b,smoothstep(.345,.356,o.y)*smoothstep(.17,.15,abs(o.x-.5))); bar=0.; }
  vec3 tn=texture(uCaraN,vUV*vec2(1.,1./.75)).xyz*2.-1.; tn.y=-tn.y; tn.xy*=1.15; vec3 n=perturb(s.normal,vWP,vUV,tn); float pf=1.-smoothstep(.35,1.1,pie(vUV*620.)); if(pf>0.){ vec2 h=vUV*620.; float e=.6,p0=noise(h),px=noise(h+vec2(e,0.))-p0,py=noise(h+vec2(0.,e))-p0; n=perturb(n,vWP,vUV,vec3(-px*.30*pf,-py*.30*pf,1.)); }
- float gra=1.-smoothstep(.0,.075,abs(o.x-.4995)); float lab=exp(-pow(abs(o.x-.4995)/.036,4.)-pow(abs(o.y-.407)/.011,4.)); a=mix(vec3(lum(a)),a,.78)*1.16; s.albedo=a; s.rough=mix(mix(.50,.40,gra),.72,bar*(1.-lab))-.10*lab+.08*(noise(vUV*160.)-.5); s.sss=mix(.50,.25,bar); s.normal=n; s.ao=mix(1.,.62,bar*(1.-uNino)*(1.-lab)); s.clear=.10*(1.-bar)+.25*lab; }`;
+ float gra=1.-smoothstep(.0,.075,abs(o.x-.4995)); float lab=exp(-pow(abs(o.x-.4995)/.036,4.)-pow(abs(o.y-.407)/.011,4.)); a=mix(vec3(lum(a)),a,.78)*1.16; s.albedo=a; s.rough=mix(mix(.50,.40,gra),.72,bar*(1.-lab))-.10*lab+.08*(noise(vUV*160.)-.5); s.sss=mix(.50,.25,bar); if(uNino>.5){ float me=smoothstep(.055,.02,length((vec2(abs(o.x-.4995),o.y)-vec2(.075,.395))*vec2(1.,1.3))); vec3 pl=vec3(.66,.43,.33); s.albedo=mix(mix(s.albedo,pl*(.55+.75*lum(s.albedo)/.42),.55),vec3(.72,.33,.26),.32*me); n=normalize(mix(n,s.normal,.72)); s.sss=.6; } s.normal=n; s.ao=mix(1.,.62,bar*(1.-uNino)*(1.-lab)); s.clear=.10*(1.-bar)+.25*lab; }`;
 
 // Cota de malla 4 en 1: el eslabón más alto de los nueve vecinos; de lejos se funde con su valor medio
 const MALLA_S = `

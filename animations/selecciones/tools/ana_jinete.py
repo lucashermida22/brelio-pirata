@@ -3,7 +3,7 @@ uso (en este orden; X = carpeta de trabajo, RB = clon de Microsoft-Rocketbox con
   python ana_jinete_ext.py RB X            malla, huesos y gestos del avatar (MIT)
   python ana_jinete_tela.py X viste        patrón de la sobrevesta cosido sobre el cuerpo
   python ana_jinete_tela.py X quieto | galope | encabritado     simulación de sobrevesta, capa y melena en cada clip
-  ROCKETBOX=RB python ana_jinete.py X [tex]    mallas, resumen de las telas en superficies B-spline, textura y paquete
+  ROCKETBOX=RB ICT=IF python ana_jinete.py X [tex]    (IF = clon de ICT-VGL/ICT-FaceKit) cabeza, mallas, resumen de las telas en superficies B-spline, textura y paquete
 Animación: huesos (cuaternión y traslación de piel) y puntos de control de las telas, en enteros de 16 bits con diferencias entre fotogramas y bytes separados."""
 import bpy
 import numpy as np, os, sys, json
@@ -34,7 +34,8 @@ def main():
     H = Hombre(X); r, M = H.r, H.M; S = Me.Cosas(H); O, J = clips(r, X); q0 = O['quieto'][0]; Wq = q0.W[0]
     if 'tex' in sys.argv or not os.path.exists(f'{OUT}/ana-jinete-pelo.webp'): barb, zona = cara_tex(OUT); pelo_tex(OUT); np.savez_compressed(X + '/zona.npz', z=zona.astype(np.float16))
     zona = np.load(X + '/zona.npz')['z'].astype(np.float32); sim = {k: np.load(f'{X}/sim-{k}.npz') for k in ('quieto', 'galope', 'encabritado')}
-    red = {'quieto': lambda A: bucle(A, 180)[::6], 'galope': lambda A: bucle(A, 90)[::2], 'encabritado': lambda A: A[::4]}; info = {'quieto': (10, True), 'galope': (30, True), 'encabritado': (15, False)}
+    # al galope la capa tarda unos 4 s en desenredarse de la espada: el bucle sale de lo de después
+    red = {'quieto': lambda A: bucle(A, 180)[::6], 'galope': lambda A: bucle(A[240:], 90)[::2], 'encabritado': lambda A: A[::4]}; info = {'quieto': (10, True), 'galope': (30, True), 'encabritado': (15, False)}
     s0 = sim['quieto']; C_, R_, T_ = s0['vestC'], s0['vestR'], s0['vestT']; pn, ss, vv = C_[:, 0], C_[:, 1], C_[:, 2]
     # ---- mallas ----
     cara, mor = H.cara(); G = {'cara': cara}; hero = s0['vest'][0].astype(float); W0 = M.despega(hero, Wq, k=10); w = W0[1].copy(); k = np.clip((vv - VB + .16) / .15, 0, 1)[:, None]; pel = np.zeros_like(w); pel[:, IX['Pelvis']] = 1; w = w * (1 - k) + pel * k; Sk = Wq @ M.ib; A = np.einsum('vb,bij->vij', w, Sk); Pb = np.einsum('vij,vj->vi', np.linalg.inv(A[:, :3, :3]), hero - A[:, :3, 3])
