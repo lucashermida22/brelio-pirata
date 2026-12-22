@@ -4,15 +4,15 @@ const F = 'SairaSel,"Plus Jakarta Sans",system-ui,sans-serif', M = 'ui-monospace
 const cabe = (g, im, W, H, w, h, cubre) => { const k = (cubre ? Math.max : Math.min)(W / w, H / h); g.drawImage(im, (W - w * k) / 2, (H - h * k) / 2, w * k, h * k); };
 
 export function crearTele(E) {
-  const W = 1280, H = 720, [c, g] = lienzo(W, H), [f, fg] = lienzo(W, H), tx = E.tex(c, { wrap: 'clamp' }); let hoja = null, n = 16, cols = 4, w = 256, h = 144, modo = '', ult = -1;
+  const W = 1280, H = 720, [c, g] = lienzo(W, H), [f, fg] = lienzo(W, H), tx = E.tex(c, { wrap: 'clamp' }); let hoja = null, n = 16, cols = 4, w = 256, h = 144, modo = '', ult = -1, ancho = 1;
   const letras = (s, y, px, col, k = 1) => { g.save(); g.translate(W / 2, y); g.scale(k, k); g.font = `900 ${px}px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = px * .16; g.strokeStyle = 'rgba(4,8,24,.92)'; g.strokeText(s, 0, 0); g.fillStyle = col; g.fillText(s, 0, 0); g.restore(); };
   const vivo = (u) => { if (!hoja) return g.drawImage(f, 0, 0); const i = Math.floor(u * 10) % n; g.drawImage(hoja, (i % cols) * w, Math.floor(i / cols) * h, w, h, 0, 0, W, H); };
   return { c, tx,
-    congela(cv) { const cw = cv.width, ch = cv.height; fg.fillStyle = '#000'; fg.fillRect(0, 0, W, H); if (Math.abs(cw / ch - W / H) > .01) { fg.filter = 'blur(26px) brightness(.55)'; cabe(fg, cv, W, H, cw, ch, true); fg.filter = 'none'; } cabe(fg, cv, W, H, cw, ch, false); modo = ''; },
+    congela(cv) { const cw = cv.width, ch = cv.height; ancho = Math.min(1, cw / ch * H * .9 / 790); fg.fillStyle = '#000'; fg.fillRect(0, 0, W, H); if (Math.abs(cw / ch - W / H) > .01) { fg.filter = 'blur(26px) brightness(.55)'; cabe(fg, cv, W, H, cw, ch, true); fg.filter = 'none'; } cabe(fg, cv, W, H, cw, ch, false); modo = ''; },
     hoja(cv, o) { hoja = cv; ({ n, cols, w, h } = o); },
     pinta(m, u) {      // pausa · vivo · gol · fiesta · limpia
       const q = Math.floor(u * (m === 'pausa' || m === 'limpia' ? 0 : 15)); if (m === modo && q === ult) return; modo = m; ult = q; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1;
-      if (m === 'pausa' || m === 'limpia') { g.drawImage(f, 0, 0); if (m === 'pausa') { g.fillStyle = 'rgba(4,8,24,.45)'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.fillRect(W / 2 - 62, H / 2 - 92, 42, 130); g.fillRect(W / 2 + 20, H / 2 - 92, 42, 130); letras('EL PARTIDO, EN PAUSA', H / 2 + 104, 64, '#fff'); } }
+      if (m === 'pausa' || m === 'limpia') { g.drawImage(f, 0, 0); if (m === 'pausa') { g.fillStyle = 'rgba(4,8,24,.45)'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; g.fillRect(W / 2 - 62, H / 2 - 92, 42, 130); g.fillRect(W / 2 + 20, H / 2 - 92, 42, 130); letras('EL PARTIDO, EN PAUSA', H / 2 + 104, 64 * ancho, '#fff'); } }
       else if (m === 'vivo') { vivo(u); g.fillStyle = '#d3122a'; g.fillRect(48, 44, 168, 48); g.fillStyle = '#fff'; g.font = `800 32px ${F}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('DIRECTO', 132, 70); }
       else if (m === 'gol') { vivo(u); g.fillStyle = q % 2 ? 'rgba(255,210,58,.30)' : 'rgba(211,18,42,.30)'; g.fillRect(0, 0, W, H); letras('¡GOOOOL!', H / 2 - 20, 250, q % 2 ? '#ffd23a' : '#fff', 1 + .06 * Math.sin(u * 22)); letras('No sabemos de quién, pero gol', H - 120, 54, '#fff'); }
       else { vivo(u); g.globalCompositeOperation = 'overlay'; g.fillStyle = `hsl(${(u * 260) % 360} 95% 55%)`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over'; const t = ['ALEX', 'JACUZZI', 'CAFÉ', 'NO DUERMO', 'ALEX', 'TAILANDIA', 'OTRO CAFÉ', 'SAWASDEE'][Math.floor(u / .9375) % 8]; letras(t, H / 2, Math.min(250, 1500 / t.length), '#fff', 1 + .10 * Math.exp(-((u / .46875) % 1) * 5)); }
