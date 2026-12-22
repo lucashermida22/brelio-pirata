@@ -5,6 +5,7 @@ import { flagCanvas, COUNTRIES } from '../people/countries.js';
 import { crestCanvas, loadFont } from '../people/kits.js';
 import { COACHES, hash, buildPeople } from '../people/names.js';
 import { himnoDe, compas } from '../people/himnos.js';
+import { mark } from './marca.js';
 
 const h = (tag, cls, ...kids) => { const e = document.createElement(tag); if (cls) e.className = cls; for (const k of kids.flat()) if (k != null && k !== false) e.append(k); return e; };
 const luma = (hex) => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; };
@@ -13,8 +14,6 @@ const urlOfCanvas = (key, make) => { if (!urls.has(key)) urls.set(key, make().to
 const img = (src, cls) => { const i = h('img', cls); i.alt = ''; i.decoding = 'async'; i.src = src; return i; };
 const flag = (c, cls = '') => h('span', 'nh-flag ' + cls, img(urlOfCanvas('f' + c.id, () => flagCanvas(c, 192, 128))));
 const crest = (c, cls = '') => img(urlOfCanvas('c' + c.id, () => crestCanvas(c, 320)), 'nh-crest ' + cls);
-const MARK = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><g fill="none" stroke="currentColor"><circle r="45" stroke-width="7"/><path stroke-width="6" d="M0 -25.0L0 -43.0M23.8 -7.7L40.9 -13.3M14.7 20.2L25.3 34.8M-14.7 20.2L-25.3 34.8M-23.8 -7.7L-40.9 -13.3"/></g><path fill="currentColor" d="M0 -25.0L6.5 -8.9L23.8 -7.7L10.5 3.4L14.7 20.2L0 11.0L-14.7 20.2L-10.5 3.4L-23.8 -7.7L-6.5 -8.9z"/></svg>';   // balón con una estrella: igual que paintMark
-const mark = () => { const s = h('i', 'nh-mark'); s.innerHTML = MARK; return s; };
 const BALL = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="47" fill="#fff" stroke="#0a1030" stroke-width="5"/><path fill="#0a1030" d="M0-19 18-6 11 15H-11L-18-6z"/><path stroke="#0a1030" stroke-width="5" d="M0-19V-33M18-6 32-11M11 15 20 27M-11 15-20 27M-18-6-32-11"/><path fill="#0a1030" d="M-13-44 0-33 13-44Q0-49-13-44zM46 1 32-11 38-27Q47-14 46 1zM15 44 20 27 36 27Q28 39 15 44zM-15 44-20 27-36 27Q-28 39-15 44zM-46 1-32-11-38-27Q-47-14-46 1z"/></svg>';
 const letters = (text, cls) => h('span', 'nh-lt ' + (cls || ''), [...text].map((c, i) => { const s = h('span', '', h('b', '', c === ' ' ? '\u00a0' : c)); s.style.setProperty('--i', i); return s; }));
 const paint = (el, c) => {   // colores del país como variables

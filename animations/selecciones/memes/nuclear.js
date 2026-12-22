@@ -17,7 +17,7 @@ function boton(E) {
 // marcas de tiempo: alarma, encendido, vista aérea, espacio, picado, último segundo, impacto, órbita, resaca
 const AL = 2.7, EN = 6.3, CI = 9.0, ES = 11.6, PI = 15.6, UL = 17.5, IM = 18.9, OR = 24.6, RE = 30.2, FIN = 37.2, H = 760, VACIO = [];
 export const nuclear = [{
-  id: 'hongo', dur: FIN, ambos: true, sinFondo: true,
+  id: 'hongo', dur: FIN, ambos: true, sinFondo: true, corte: ['ruido', 'tele'],
   async monta(K) {
     const { E, M, S, X, au } = K, fuente = () => Promise.race([document.fonts?.load('400 104px Anton'), new Promise((r) => setTimeout(r, 1200))]).catch(() => {});
     const [A, Bo, Mo, Mi, Si, Es, Pa, Fg, Ho, Mu, Cu, Cu2, Ra, Ce, Ru, Pl, Hp, Lx, Ba] = await Promise.all([K.amigos(), K.pieza('boton', async () => { await fuente(); return boton(E); }), K.moto(), K.pieza('misil', async () => { await fuente(); return Z.createMisil(E); }), K.pieza('silo', () => Z.createSilo(E)), K.pieza('estela', () => Z.createEstela(E, { n: 150 })), K.polvo('despegue', { n: 70, r: 19, alto: 5, seed: 33, tint: [.80, .78, .76], amb: [.05, .05, .06] }), K.explosion('ciudad', { r: 210, n: 80, seed: 21 }), K.pieza('hongo ciudad', () => K.F.createHongo(E, { H, q: 1.25 })), K.polvo('ciudad', { n: 90, r: 980, alto: 60, seed: 8, tint: [.70, .56, .44] }), K.pieza('cúpula', () => Z.createCupula(E)), K.pieza('cúpula 2', () => Z.createCupula(E)), K.pieza('rayos', () => Z.createRayos(E, { H })), K.pieza('ceniza', () => Z.createCeniza(E)), K.pieza('ruinas', () => Z.createRuinas(E)), K.pieza('planeta', () => Z.createPlaneta(E)), K.pieza('hongo planeta', () => K.F.createHongo(E, { H: 430, q: 1, seed: 17 })), K.explosion('luna', { r: 95, n: 60, seed: 12 }), K.pieza('balón gigante', () => buildBall(E, { r: 62 }))]);

@@ -114,6 +114,13 @@ trozos funciona en desarrollo y falta en la web compilada, y el Worker no da un 
 
 El resto de opciones está en la cabecera de cada fichero. Van con gráficos por software, así que sirven para ver la imagen, no para medir la fluidez.
 
+## Qué selecciones juegan
+
+España siempre, y rivales distintos en cada reparto. Los reparte `rename` en `index.js`, que pone el nombre del país al equipo; de
+ese nombre salen después camisetas, himno y gradas, también en la repetición del ganador. La cola de rivales se guarda en
+`localStorage['selecciones-rivales']`: con dos equipos pasan más de diez partidos antes de repetir. Un país nuevo va en
+`people/countries.js` y en la lista de `index.js`.
+
 ## Versión corta y larga
 
 Se elige en la portada, debajo del selector de animación. Lo declara `index.js` con `modos` (vale para cualquier animación, ver el
@@ -139,6 +146,10 @@ espera y entra en cuanto estén en el campo.
 `dep`, `var`, `ola` y los nombres están en `play.js`. Las demás son ficheros sueltos que se descargan al teclearlas: para añadir una,
 una línea en `secretos/index.js`, que explica en la cabecera lo que tiene que devolver.
 
+El cambio entre el partido y una escena lo tapa una cortina (`hud/cortina.js`), a la ida y a la vuelta. Cada escena elige la suya con
+`corte: [entrada, salida]`: `tele` (barras con los colores de los equipos, la de siempre), `ruido`, `negro` o `corte`, para las que ya
+empalman solas con el partido.
+
 ## Cambiar la música
 
 Las canciones están en `media/selecciones/` y se cambian dejando otro mp3 **con el mismo nombre**. En producción, súbelo desde
@@ -149,6 +160,9 @@ Las canciones están en `media/selecciones/` y se cambian dejando otro mp3 **con
 | `himno.mp3` | entrada | el coro debe entrar en el segundo 16,667, a 72 pulsos por minuto |
 | `victoria.mp3` | ganador | pon en `ESTRIBILLO` (`audio/audio.js`) el segundo en que empieza el estribillo: caerá al levantar la copa |
 | `dep.mp3` | baile del ataúd | el golpe fuerte debe caer en el segundo 3,81 |
+
+Hoy `himno.mp3` y `victoria.mp3` llevan fragmentos de las dos canciones que aportó Joan. Al lado están las propias que sonaban antes,
+`himno-propio.mp3` y `victoria-propia.mp3`: la página no las descarga, y para volver a ellas basta con cambiarles el nombre.
 
 El volumen se iguala solo. `efectos.mp3` y `ambientes.mp3` no se cambian a mano: son tiras con muchos sonidos cortados por tiempo,
 y los rehace `tools/sonido.py`. La lista de sonidos está en [`audio/README.md`](../animations/selecciones/audio/README.md).

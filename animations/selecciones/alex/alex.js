@@ -137,7 +137,7 @@ export async function crear({ E, canvas, tele, foto, people = [], equipos = [], 
   }
   function sal() { R.pon(''); S.sal(); if (!antes) return; E.lights = antes.lights; E.points = antes.points; E.halos = antes.halos; Object.assign(E.fog, antes.fog); E.ambient = antes.ambient; E.envSpec = antes.envSpec; E.envDiff = antes.envDiff; E.env = antes.env; E.shadowFocus = antes.foco; Object.assign(E.post, antes.post); E.cam.near = antes.near; E.cam.far = antes.far; antes = null; E.cut?.(); }
   paso(0, 0, 0);
-  return { root, dur: T.dur, sinFondo: true, aparte: true, entra, paso, camara, sal, foto(im) { imprime(G.lienzos.alex, im, '😎'); }, dispose() { R.dispose(); S.dispose(); } };
+  return { root, dur: T.dur, sinFondo: true, aparte: true, corte: ['corte', 'corte'], entra, paso, camara, sal, foto(im) { imprime(G.lienzos.alex, im, '😎'); }, dispose() { R.dispose(); S.dispose(); } };
 }
 const tinta = (h) => [0, .667, .333].map((k) => clamp(Math.abs((((h + k) % 1 + 1) % 1) * 6 - 3) - 1));
 const carga = (u) => new Promise((r) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = () => r(null); i.src = u; });

@@ -1,0 +1,3 @@
+// La marca de la cadena: el balón de Lerelio Sport.
+const MARK = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><g fill="none" stroke="currentColor"><circle r="45" stroke-width="7"/><path stroke-width="6" d="M0 -25.0L0 -43.0M23.8 -7.7L40.9 -13.3M14.7 20.2L25.3 34.8M-14.7 20.2L-25.3 34.8M-23.8 -7.7L-40.9 -13.3"/></g><path fill="currentColor" d="M0 -25.0L6.5 -8.9L23.8 -7.7L10.5 3.4L14.7 20.2L0 11.0L-14.7 20.2L-10.5 3.4L-23.8 -7.7L-6.5 -8.9z"/></svg>';   // balón con una estrella: igual que paintMark
+export const mark = () => { const s = document.createElement('i'); s.className = 'nh-mark'; s.innerHTML = MARK; return s; };

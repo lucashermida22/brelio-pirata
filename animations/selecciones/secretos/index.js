@@ -5,6 +5,7 @@
 //     Con sinFondo: true no se mueve ni el estadio (la escena esconde y enseña lo que quiera de X y lo deja como estaba en sal()).
 //   · encima: true → la película sigue y la escena ocurre dentro del plano; camara(u, t) puede robar la cámara un rato (null = la de la película).
 //   · aparte: true (con sinFondo) → mundo propio: se esconde todo lo demás de E.scene y se devuelve al acabar. Las luces, niebla y revelado que cambies, repónlos en sal().
+//   · corte: [entrada, salida] → qué cortina tapa el cambio (hud/cortina.js): 'tele' (lo normal), 'ruido', 'negro' o 'corte' si la escena ya empalma sola con el partido.
 //   · vario: true en la línea de la lista → crear() se llama en cada tecleo con { k: tecla, t } y puede devolver cada vez una escena distinta (o null para nada).
 //   u = segundos desde que empieza la escena; t = segundo de la película. Se crea una vez y se reutiliza: entra() la rebobina.
 //   root: grupo de la escena; la dirección lo mete en E.scene y lo enseña y esconde. tele(): hoja de fotogramas del partido para una tele de dentro de la escena.
