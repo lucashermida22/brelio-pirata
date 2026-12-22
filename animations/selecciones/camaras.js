@@ -80,7 +80,7 @@ export function camAt(t, F) {
 // ---- repetición del ganador ----
 export const GOL = 1.9, PODIO = 2.6, ALZA = 5.9, W_DONE = 10;
 export function winCam(t, n = 5) {
-  if (t < PODIO) { const k = t / PODIO; return shake({ pos: [lerp(57.6, 56.9, k), lerp(.95, 1.15, k), lerp(-3.4, -2.7, k)], target: [lerp(44, 50, smooth(.4, 1.9, t)), lerp(1.1, 1.5, k), lerp(1.2, -1.2, smooth(.4, 1.9, t))], fov: lerp(36, 44, k), focus: lerp(12, 3.4, smooth(.8, 1.8, t)), aperture: .016, near: .08, far: 900, plano: 'gol' }, t, .04); }
+  if (t < PODIO) { const k = t / PODIO; return shake({ pos: [lerp(57.6, 56.9, k), lerp(.95, 1.15, k), lerp(-3.4, -2.7, k)], target: [lerp(44, 50, smooth(.9, 2, t)), lerp(1.15, 1.5, k), lerp(.7, -1.2, smooth(.9, 2, t))], fov: lerp(27, 44, smooth(.5, 1.9, t)), focus: lerp(13.6, 3.4, smooth(1.1, 1.85, t)), aperture: .02, near: .08, far: 900, plano: 'gol' }, t, .04); }
   if (t < ALZA - .15) { const k = seg(t, PODIO, ALZA - .15 - PODIO), e = easeInOut(k); return shake({ pos: [lerp(-3.2, 1.1, e), lerp(.7, 1.45, e), lerp(9.5, 6.1, e)], target: [0, lerp(2.2, 2, e), 0], fov: lerp(46, 33, e), focus: lerp(9.4, 6, e), aperture: .012, near: .1, far: 1200, plano: 'podio' }, t, .04); }
   const u = t - ALZA + .15, a = .18 + u * .11, r = lerp(5.4, 13 + n * .35, smooth(.6, 5, u)), y = lerp(1.05, 4.6, smooth(1.2, 6, u));
   return shake({ pos: [Math.sin(a) * r, y, Math.cos(a) * r], target: [0, lerp(2.55, 3.4, smooth(1, 5, u)), 0], fov: lerp(44, 50, smooth(0, 5, u)), focus: r, aperture: lerp(.014, .003, smooth(1, 4, u)), near: .1, far: 1500, plano: 'campeones' }, t, .06);

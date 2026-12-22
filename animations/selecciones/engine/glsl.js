@@ -45,7 +45,7 @@ void bone(float row,uint j,out vec4 q,out vec3 t){ int y=int(row); float f=row-f
   vec4 b=texelFetch(uBones,ivec2(x,y+1),0); vec3 tb=texelFetch(uBones,ivec2(x+1,y+1),0).xyz; if(dot(a,b)<0.) b=-b; q=normalize(mix(a,b,f)); t=mix(ta,tb,f); }
 vec3 qrot(vec4 q,vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
 void skin(inout vec3 P,inout vec3 N){ vec3 p=vec3(0.),n=vec3(0.);
-  for(int i=0;i<4;i++){ float w=aW[i]; if(w<=0.) continue; vec4 q; vec3 t; bone(iAnim.x,aJ[i],q,t); if(iAnim.z>0.){ vec4 q2; vec3 t2; bone(iAnim.y,aJ[i],q2,t2); if(dot(q,q2)<0.) q2=-q2; q=normalize(mix(q,q2,iAnim.z)); t=mix(t,t2,iAnim.z); } p+=w*(qrot(q,P)+t); n+=w*qrot(q,N); }
+  for(int i=0;i<4;i++){ float w=aW[i]; if(w<=0.) continue; vec4 q; vec3 t; bone(iAnim.x,aJ[i],q,t); if(iAnim.z>0.){ vec4 q2; vec3 t2; bone(iAnim.y,aJ[i],q2,t2); if(dot(q,q2)<0.) q2=-q2; vec3 c=texelFetch(uBones,ivec2(int(aJ[i])*2+1,textureSize(uBones,0).y-1),0).xyz,j=mix(qrot(q,c)+t,qrot(q2,c)+t2,iAnim.z); q=normalize(mix(q,q2,iAnim.z)); t=j-qrot(q,c); } p+=w*(qrot(q,P)+t); n+=w*qrot(q,N); }
   P=p; N=n; }
 #endif
 void main(){

@@ -14,7 +14,7 @@ const vite = await createServer({ root, logLevel: 'error', server: { port: 0, ho
 const b = await pw.chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] }); let code = 0;
 try {
   const p = await b.newPage({ viewport: { width: ARGS.size[0], height: ARGS.size[1] } }); const vistos = new Map(); p.on('console', (m) => { const s = m.text().slice(0, 4000); if (/\[vite\]|GPU stall|favicon/.test(s)) return; const k = s.replace(/0x\w+/g, ''), n = (vistos.get(k) || 0) + 1; vistos.set(k, n); if (n < 3) console.log(s); }); p.on('pageerror', (e) => console.log('ERROR ' + e.stack));
-  await p.addInitScript((x) => { window.ARGS = x; }, ARGS); await p.goto(`http://127.0.0.1:${port}/animations/selecciones/tools/shot.html`); await p.waitForFunction(() => window.RESULT, null, { timeout: 60000 });
+  await p.addInitScript((x) => { window.ARGS = x; }, ARGS); await p.goto(`http://127.0.0.1:${port}/animations/selecciones/tools/shot.html`); await p.waitForFunction(() => !!window.RESULT, null, { timeout: 60000 });
   const r = await p.evaluate(() => Promise.race([window.RESULT, new Promise((f) => setTimeout(() => f({ error: 'más de 170 s' }), 170000))])); if (r.error) { console.log(r.error); code = 1; }
   const out = a.out || '/tmp/foto.jpg'; (r.out || []).forEach((d, i) => { const f = r.out.length > 1 ? out.replace(/(\.\w+)$/, `-${i + 1}$1`) : out; fs.writeFileSync(f, Buffer.from(d.split(',')[1], 'base64')); console.log(f); }); if (r.errors?.length) code = 1;
 } finally { await b.close(); await vite.close(); } process.exit(code);

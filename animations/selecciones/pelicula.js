@@ -73,7 +73,7 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
       const s = F.slots[i], e = est0[i]; if (t < CORO) { e.pos = enTunel(s, F, t); e.yaw = dirWalk + Math.sin(i * 3.1) * .04; e.clip = tiene(i % 3 === 1 ? 'walk2' : 'walk', 'walk'); e.t = t * 1.35 / (J.info?.[e.clip]?.speed || 1.35) + i * .37; e.blend = 0; e.clip2 = null; }
       else {
         e.pos = [s.x, 0, s.z + Math.sin(i * 5.3) * .05]; e.yaw = Math.sin(i * 2.7) * .06; const anth = i % 3 !== 2; e.clip = tiene(anth ? 'anthem' : IDLE[i % 3], 'idle'); e.t = t + i * 1.13; e.clip2 = null; e.blend = 0;
-        const c = F.cards[i], u = t - c.a; if (u > -.1 && u < F.D + .5) { const g = [tiene('look', IDLE[1], 'idle'), tiene('wave', 'idle'), tiene('clap', 'idle')][i % 3]; e.clip2 = g; e.t2 = Math.max(0, u + .1); e.blend = smooth(-.1, .25, u) * (1 - smooth(F.D, F.D + .5, u)); }
+        const c = F.cards[i], u = t - c.a; if (u > -.1 && u < F.D + .5) { const esp = i % 4 === 3, g = esp ? 'idle' : [tiene('arms', 'clap'), tiene('wave', 'idle'), tiene('cheer1', 'clap')][(i + (i >> 2)) % 3]; e.clip2 = g; e.t2 = Math.max(0, u + .1); e.blend = smooth(-.1, .22, u) * (1 - smooth(F.D, F.D + .5, u)); if (!esp) e.yaw += (i % 2 ? -1 : 1) * (i % 4 === 1 ? .42 : .12) * smooth(-.1, .3, u); }
         if (t > F.tFinal) { e.clip2 = tiene(CHEER[i % CHEER.length], 'clap', 'idle'); e.t2 = t + i * .41; e.blend = smooth(F.tFinal + (i % 7) * .08, F.tFinal + .7 + (i % 7) * .08, t); }
       }
       J.set(i, e);
@@ -86,7 +86,7 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
     for (let i = 0; i < n; i++) {
       const e = est0[i];
       if (t < PODIO) {       // el que marca (capitán) y el resto llegando
-        const slow = S.tGol; if (i === cap) { e.pos = [37.2 + Math.min(0, slow - 1) * 3.2, 0, 2.2]; e.yaw = Math.PI / 2 + .12; e.clip = tiene('kick', 'run', 'idle'); e.t = slow; } else { const a = i * 1.7; e.pos = [33 - (i % 4) * 3.4 + slow * 1.5, 0, -7 + (i * 4.7) % 17]; e.yaw = Math.PI / 2; e.clip = tiene(slow > 1.45 ? CHEER[i % 4] : 'run', 'idle'); e.t = slow + a; }
+        const slow = S.tGol; if (i === cap) { e.pos = [43.4 + Math.min(0, slow - 1) * 3.2, 0, 1.2]; e.yaw = Math.PI / 2 + .12; e.clip = tiene('kick', 'run', 'idle'); e.t = slow; } else { const a = i * 1.7; e.pos = [39.5 - (i % 4) * 2.6 + slow * 1.8, 0, -6 + (i * 4.7) % 15]; e.yaw = Math.PI / 2; e.clip = tiene(slow > 1.45 ? CHEER[i % 4] : 'run', 'idle'); e.t = slow + a; }
         e.blend = 0; e.clip2 = null;
       } else {               // en el podio: el capitán en el centro y delante, los demás en dos filas
         const k = i === cap ? 0 : Math.ceil(i / 2) * (i % 2 ? 1 : -1), row = Math.abs(k) > 5 ? 1 : 0, kk = row ? Math.sign(k) * (Math.abs(k) - 5) : k; e.pos = [kk * .74, X.copa?.podium ?? .5, i === cap ? .42 : -.15 - row * .7]; e.yaw = -kk * .05;
@@ -117,7 +117,7 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
     // helicóptero y su foco
     if (X.heli && X.heli.root.visible) { const h = heliAt(t); X.heli.set?.(h); heliP.pos = h.pos; }
     // goles y balón
-    if (W && bal) { const u = S.tGol, k = seg(u, .72, .62), p = [lerp(37.9, 54.1, k), .11 + Math.sin(Math.min(1, k) * 2.2) * 2.15 * (k > 0 ? 1 : 0) * (1 - k * .18), lerp(2.35, -2.5, k) + Math.sin(k * Math.PI) * .8]; vis(bal, t < PODIO); bal.set?.(k >= 1 ? [54.1 - (u - 1.34) * .6, Math.max(.11, p[1] - (u - 1.34) ** 2 * 3), p[2]] : p, u * 14); if (!S.gol && X.campo?.goals) { S.gol = true; X.campo.goals[1]?.hit?.([54.2, 1.75, -2.5], GOL, { power: .9 }); } }
+    if (W && bal) { const u = S.tGol, k = seg(u, .72, .62), p = [lerp(44.1, 54.1, k), .11 + Math.sin(Math.min(1, k) * 2.2) * 2.15 * (k > 0 ? 1 : 0) * (1 - k * .18), lerp(1.35, -2.5, k) + Math.sin(k * Math.PI) * .8]; vis(bal, t < PODIO); bal.set?.(k >= 1 ? [54.1 - (u - 1.34) * .6, Math.max(.11, p[1] - (u - 1.34) ** 2 * 3), p[2]] : p, u * 14); if (!S.gol && X.campo?.goals) { S.gol = true; X.campo.goals[1]?.hit?.([54.2, 1.75, -2.5], GOL, { power: .9 }); } }
     if (copa) vis(copa, W && t >= PODIO);
     for (const m of upd) if (!m.root || m.root.visible) m.update(t, dt, S);
     jugadores(t, cam);
