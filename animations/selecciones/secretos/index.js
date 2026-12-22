@@ -14,4 +14,5 @@ export const SECRETOS = [
   { id: 'alex', teclas: ['alex'], cargar: () => import('../alex/alex.js') },
   { id: 'memes', teclas: TECLAS, vario: true, cargar: () => import('../memes/index.js') },
   { id: 'lucas', teclas: ['lucas'], cargar: () => import('./lucas.js') },            // el ingeniero aeroespacial del grupo monta un acelerador de balones
+  { id: 'ana', teclas: ['ana', 'nana'], cargar: () => import('../ana/ana.js') },          // documental de 82 s: Jaime I y la Corona de Aragón, para Ana
 ];

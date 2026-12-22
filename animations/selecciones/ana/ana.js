@@ -12,7 +12,7 @@ import { buildBurro, buildTeruel } from './memes-aragon.js';
 import { crearRotulos, pantalla } from './rotulos.js';
 
 export const T = { salto: 5.4, aerea: 7.9, castillo: 13, nobles: 16.4, campana: 20, petronila: 25.2, mesa: 28.8, cresta: 31.7, nino: 36.1, mapa: 40.1, flecha: 46.9, imperio: 53.6, pez: 57.2, galope: 59.8, ana: 65.6, corona: 67.25, final: 68.9, fin: 82 };
-const ESC = .94, REPISA = 1.62;      // escala del caballo: el rey tiene que imponer
+const ESC = .94;      // escala del caballo: el rey tiene que imponer
 
 export async function crear({ E, M, S, X, ctx, au, url }) {
   const son = url ? fetch(url('selecciones/ana.mp3')).then((r) => r.blob()).catch(() => null) : null; loadFont?.();
@@ -51,13 +51,14 @@ export async function crear({ E, M, S, X, ctx, au, url }) {
   function cabalga(x, y, z, yaw, pitch, c, j = {}, esc = 1) {
     v3[0] = x; v3[1] = y; v3[2] = z; r3[0] = r3[2] = 0; r3[1] = yaw; trs(mR, v3, r3, ESC); r3[0] = -pitch; r3[1] = 0; mulM(C.root.matrix, mR, trs(mP, CERO, r3, 1));
     pose.clip = c.clip; pose.t = c.t; pose.clip2 = c.clip2 || null; pose.t2 = c.t2 || 0; pose.blend = c.blend || 0; C.set(pose); const f = C.fase * .5, g = (k, t) => (k === 'galope' ? t + f : t);
-    poseJ.clip = j.clip || c.clip; poseJ.t = j.clip ? j.t : g(c.clip, c.t); poseJ.clip2 = c.clip2 || null; poseJ.t2 = c.clip2 ? g(c.clip2, c.t2 || 0) : 0; poseJ.blend = c.blend || 0; J.set(poseJ); C.monta(J, esc);
+    poseJ.clip = j.clip || c.clip; poseJ.t = j.clip ? j.t : g(c.clip, c.t); poseJ.clip2 = c.clip2 || null; poseJ.t2 = c.clip2 ? g(c.clip2, c.t2 || 0) : 0; poseJ.blend = c.blend || 0; J.set(poseJ); C.monta(J, esc); C.root.dirty = J.root.dirty = true;
   }
   // encabritarse desde quieto: t0 = segundo en que empieza; a los .9 s está arriba y a los 3,2 vuelve a estar en el suelo
   const est = {}; function encabrita(u, t0) { const w = u - t0; if (w < 0 || w > 3.2) { est.clip = 'quieto'; est.t = u; est.clip2 = null; est.blend = 0; } else { est.clip = 'encabritado'; est.t = w; est.clip2 = 'quieto'; est.t2 = u; est.blend = Math.max(1 - smooth(0, .18, w), smooth(2.85, 3.2, w)); } return est; }
 
   // ---- cámara ----
   const cam = { pos: [0, 0, 0], target: [0, 0, 0], fov: 35, roll: 0, focus: 0, aperture: 0, near: .1, far: 2000, up: [0, 1, 0] }; let ojo = cam;
+  const cabeza = new Float32Array(16), mira = [0, 0, 0];
   const pon = (px, py, pz, tx, ty, tz, fov, focus = 0, aperture = 0, roll = 0, near = .1, far = 2000) => { cam.pos[0] = px; cam.pos[1] = py; cam.pos[2] = pz; cam.target[0] = tx; cam.target[1] = ty; cam.target[2] = tz; cam.fov = fov; cam.focus = focus; cam.aperture = aperture; cam.roll = roll; cam.near = near; cam.far = far; return cam; };
   const tMapa = curve(40.1, 1.3, 41.2, 3.2, 42.6, 5.25, 43.4, 6.1, 45.1, 8.0, 46.9, 9.7), tImp = curve(53.6, .25, 54.5, 1.25, 55.4, 2.3, 56.2, 3.25, 56.7, 4.25, 57.2, 4.6), g0 = { pos: [0, 0, 0], yaw: 0, pitch: 0 }, bPri = [...P.spots.primer.pos];
   { const s = P.spots.galope(3.4, g0).pos, x = s[0] - 6, z = s[2] - 26; B.root.pos = [x, P.height(x, z) + .15, z]; B.root.rot = [0, .12, 0]; B.lado = 1; B.root.dirty = true; }
@@ -81,7 +82,8 @@ export async function crear({ E, M, S, X, ctx, au, url }) {
     [T.nino, 'monte', (u, v) => { const p = P.spots.primer.pos, k = v / 4; cabalga(p[0], p[1], p[2], P.spots.primer.yaw, 0, { clip: 'quieto', t: u }, {}, .46); P.cams.primer(v, 0); const a = lerp(.62, .36, k), r = lerp(6.4, 5.4, k); return pon(p[0] + Math.sin(a) * r, p[1] + lerp(1.25, 1.55, k), p[2] + Math.cos(a) * r, p[0], p[1] + lerp(1.45, 1.75, k), p[2] + .25, lerp(33, 27, k), r, .012, 0, .1, 60000); }],
     [T.mapa, 'mapa', (u) => { Ma.set('aragon', 1); Ma.set('mallorca', (u - 41.05) / .8); Ma.set('menorca', (u - 41.3) / .8); Ma.set('valencia', (u - 42.45) / .8); Ma.set('cataluna', (u - 44.95) / .9); const k = clamp((u - 43.5) / .55); Te.root.visible = k > 0; Te.set(k); Te.update(Math.max(0, u - 43.5)); return Ma.cams.jaime(tMapa(u)); }],
     // 46,9 la flecha: a galope, el prado pasa de largo
-    [T.flecha, 'monte', (u, v) => { const p = P.spots.primer, s = v * 6.5, y = p.yaw; p.pos[0] = bPri[0] - Math.sin(y) * (20 - s); p.pos[2] = bPri[2] - Math.cos(y) * (20 - s); p.pos[1] = P.height(p.pos[0], p.pos[2]); cabalga(p.pos[0], p.pos[1] - .12, p.pos[2], y, 0, { clip: 'galope', t: u }, { clip: 'flecha', t: u - 47 }); const c = P.cams.primer(v, v / 6.7); return c; }],
+    [T.flecha, 'monte', (u, v) => { const p = P.spots.primer, s = v * 6.5, y = p.yaw; p.pos[0] = bPri[0] - Math.sin(y) * (20 - s); p.pos[2] = bPri[2] - Math.cos(y) * (20 - s); p.pos[1] = P.height(p.pos[0], p.pos[2]); cabalga(p.pos[0], p.pos[1] - .12, p.pos[2], y, 0, { clip: 'galope', t: u }, { clip: 'flecha', t: u - 47 }); const c = P.cams.primer(v, v / 6.7), h = J.jointW('Head', cabeza), k = .7; mira[0] = h[12] - p.pos[0]; mira[1] = h[13] - p.pos[1]; mira[2] = h[14] - p.pos[2]; const dx = mira[0] * k, dy = (mira[1] + .1 - (c.target[1] - p.pos[1])) * k, dz = mira[2] * k;
+      c.pos[0] += dx; c.pos[1] += dy; c.pos[2] += dz; c.target[0] += dx + .3; c.target[1] += dy; c.target[2] += dz; c.focus = Math.hypot(h[12] - c.pos[0], h[13] + .1 - c.pos[1], h[14] - c.pos[2]); c.aperture = .022; return c; }],
     [T.imperio, 'mapa', (u) => { for (const n of ['aragon', 'mallorca', 'menorca', 'valencia', 'cataluna']) Ma.set(n, 1); Te.root.visible = false; Ma.barcos(0); Ma.set('cerdena', (u - 54.35) / .8); Ma.set('sicilia', (u - 55.25) / .8); Ma.set('napoles', (u - 56.05) / .8); Ma.set('atenas', (u - 56.55) / .7); return Ma.cams.imperio(tImp(u)); }],
     [T.pez, 'mapa', (u, v) => { Ma.pez(.06 + (u - 58) * .72 / 1.3); return Ma.cams.pez(v); }],
     // 59,8 casi mil años de reyes, castillos y batallas… y un burro que no se aparta
@@ -96,7 +98,7 @@ export async function crear({ E, M, S, X, ctx, au, url }) {
   function oro(u, v) { sitioOro(); gO.visible = true; rey.visible = false; O.update(u); O.letras((u - 65.45) / .9); O.corona((u - 67.41) / 1.2); O.banderas(0); O.confeti(0, 0); }
 
   // cortes: principio de cada plano y los de dentro
-  let plano = -1, trozo = -1, pista = null, pantallas = [], cual = -1; const nino = [T.nino, T.mapa];
+  let plano = -1, trozo = -1, pista = null, pantallas = [], cual = -1;
   const pone = (i) => { if (i === cual) return; cual = i; SC.forEach((s, j) => { s.mat.u.uMap = i < 0 ? pantallas[j] : pant[i]; }); };
   await Promise.race([son, new Promise((r) => setTimeout(r, 4000))]);
 
