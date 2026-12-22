@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Graba la película en la app de verdad, fotograma a fotograma (sin tarjeta gráfica) y con rótulos. Reparte los tramos entre varios navegadores.
-// node animations/selecciones/tools/grabar.mjs --de 0 --a 25 [--win 1] [--size 1280x720] [--fps 30] [--escala .75] [--hilos 3] [--teams 2x5] [--salto 1] --out /tmp/cine
+// node animations/selecciones/tools/grabar.mjs --de 0 --a 25 [--win 1] [--size 1280x720] [--fps 30] [--escala .75] [--hilos 3] [--teams 2x5] [--paises España,Argentina] [--salto 1] --out /tmp/cine
 // Deja NNNNN.jpg en la carpeta; si un fotograma ya existe, no lo repite. --salto 15: solo uno de cada 15.
 // --solo-sonido 1: no dibuja; apunta lo que la película pide al audio en cada instante y deja la mezcla en sonido.wav.
 // Después: ffmpeg -framerate 30 -i /tmp/cine/%05d.jpg -i /tmp/cine/sonido.wav -c:v libx264 -crf 20 -pix_fmt yuv420p -c:a aac -shortest cine.mp4
@@ -64,12 +64,12 @@ async function hilo(q) {
     const p = await b.newPage({ viewport: { width: w, height: h } }), vistos = new Set(); p.setDefaultTimeout(180000);
     p.on('console', (m) => { const s = m.text().slice(0, 500); if (m.type() !== 'error' && m.type() !== 'warning' || /GPU stall|Failed to load resource/.test(s) || vistos.has(s)) return; vistos.add(s); console.log(`[${q}] ${s}`); }); p.on('pageerror', (e) => console.log(`[${q}] ERROR ${e.stack.slice(0, 900)}`));
     await p.addInitScript(preparaPagina); await p.goto(url); await p.waitForTimeout(500);
-    await p.evaluate(async ([win, nt, np]) => {
+    await p.evaluate(async ([win, nt, np, paises]) => {
       const R = await import('/app/versus/runtime.js'); if (!Object.keys(R.registry).length) await R.loadAnimations();
       const NN = ['Joan', 'Lucas', 'Mati', 'Álvaro', 'Pau', 'Marc', 'Jorge', 'Dani', 'Carlos', 'Sergio', 'Marta', 'Iker', 'Laia', 'Nico', 'Hugo', 'Ana', 'Raúl', 'Bruno', 'Víctor', 'Óscar']; let k = 0;
       const all = Array.from({ length: nt }, (_, i) => ({ name: 'Equipo ' + (i + 1), bar: '#c33', members: Array.from({ length: np }, () => ({ name: NN[k++ % NN.length] })) }));
-      if (win) R.registry.selecciones.rename?.(all); R.play(win ? [all[0]] : all, () => {}, { anim: 'selecciones', win, all, winIdx: 0 });
-    }, [!!a.win, nt, np]);
+      R.registry.selecciones.rename = (L) => L.forEach((x, i) => { x.name = paises[i % paises.length] + (i >= paises.length ? ' B' : ''); }); R.registry.selecciones.rename(all); R.play(win ? [all[0]] : all, () => {}, { anim: 'selecciones', win, all, winIdx: 0 });
+    }, [!!a.win, nt, np, (a.paises || 'España,Argentina,Brasil,Francia,Portugal,Italia').split(',')]);
     await p.waitForFunction(() => window.__lista && window.__sel, null, { timeout: 180000 });
     await p.addStyleTag({ content: '#vsSkip{display:none!important}' });   // el botón de salir no pinta nada en un vídeo
     await p.evaluate(async (escala) => { await window.__sel.M.completa(); await document.fonts.ready; window.__sel.M.E.setScale(escala); window.__cine.empieza(); }, +(a.escala || 1));
