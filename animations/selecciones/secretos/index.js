@@ -8,6 +8,8 @@
 //   · vario: true en la línea de la lista → crear() se llama en cada tecleo con { k: tecla, t } y puede devolver cada vez una escena distinta (o null para nada).
 //   u = segundos desde que empieza la escena; t = segundo de la película. Se crea una vez y se reutiliza: entra() la rebobina.
 //   root: grupo de la escena; la dirección lo mete en E.scene y lo enseña y esconde. tele(): hoja de fotogramas del partido para una tele de dentro de la escena.
+import { TECLAS } from '../memes/teclas.js';
 export const SECRETOS = [
   { id: 'alex', teclas: ['alex'], cargar: () => import('../alex/alex.js') },
+  { id: 'memes', teclas: TECLAS, vario: true, cargar: () => import('../memes/index.js') },
 ];

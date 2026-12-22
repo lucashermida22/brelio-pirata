@@ -1,0 +1,6 @@
+# Créditos de los memes (memes/)
+
+- `memes-tiburon.pack` y `memes-moto.pack`: modelos propios, esculpidos por código (`tools/memes_tiburon.py`, `tools/memes_moto.py`).
+- `memes-*.mp3`: efectos de sonido generados con ElevenLabs para este proyecto.
+- Los cuerpos de Mati y Álvaro son los de los jugadores (ver `CREDITS.md`) con otra ropa. Sus imágenes son las que ya estaban en `media/mati` y `media/alvaro`, sin tocar.
+- Las canciones son las que ya había en `media/` (furious, perreo, titanes, tinder, bruh, kawaii).
