@@ -1,0 +1,11 @@
+JACA DESDE EL AIRE (ana/jaca.js, assets/ana-jaca*)
+Generadores, en este orden: tools/ana_jaca_datos.py, _fotos.py, _relieve.py, _malla.py y _arbol.py
+
+- Foto aérea: PNOA máxima actualidad, vuelo de agosto de 2024 (25 cm). CC BY 4.0 scne.es (Instituto Geográfico Nacional). Aclaradas las sombras.
+- Relieve: MDT del PNOA. CC BY 4.0 scne.es.
+- Alturas de tejados, murallas, catedral y árboles: LiDAR PNOA 3.ª cobertura, 2023, hojas 700-4717 y 701-4717. CC BY 4.0 scne.es.
+  El LiDAR llega hasta la catedral; más al sur, la altura sale de las plantas que indica OpenStreetMap y el tejado se calcula.
+- Plantas de edificios: © colaboradores de OpenStreetMap, ODbL, a través de Overture Maps. assets/ana-jaca.bin contiene datos derivados y se ofrece también bajo ODbL.
+- Árboles: «Tree Small 02» y «Jacaranda Tree», Poly Haven, CC0, horneados como carta con la luz de la escena.
+- Cielo: el de CREDITOS-paisaje.txt.
+- Inventado o supuesto: ventanas, balcones y colores de fachada, garitas, puente y ciervos (los del foso existen; su sitio, no).
