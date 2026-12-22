@@ -1,6 +1,7 @@
 // Alto Aragón a última hora de la tarde: relieve real de Ordesa y Monte Perdido, prado con espolón, castillo románico y cielo.
 // Metros, X = este, Z = sur, Y arriba (relieve × 1,25), origen en el prado, al borde del cañón. Lo hornean tools/ana_paisaje.py, ana_castillo.py y ana_abeto.py
-import { SILLAR, camCastillo } from './castillo.js';
+import { MATA_S, MATA_V, SILLAR, camCastillo, matas } from './castillo.js';
+import { arbol } from './arbol.js';
 import { clamp, lerp, rng, m4, trs, wobble } from '../engine/math.js';
 import { sphere, smoothNormals } from '../engine/shapes.js';
 
@@ -152,6 +153,7 @@ export async function buildPaisaje(E, { q = 1 } = {}) {
 
   // ---- castillo y señera ----
   const cast = E.group({ pos: K }); root.add(cast); cast.add(E.obj({ geo: PC.geo.pena, mat: mat({ name: 'ana-pena', glsl: SUELO_G, surf: SUELO }) })); cast.add(E.obj({ geo: PC.geo.castillo, mat: mat({ name: 'ana-castillo', glsl: SUELO_G, uniforms: { uSillar: tSillar, uSillarN: tSillarN }, surf: SILLAR }) }));
+  root.add(E.obj({ geo: E.geo(arbol({ cartas: hi ? 170 : 80, tronco: false })), mat: mat({ name: 'ana-matas', side: 'double', glsl: SUELO_G, vert: MATA_V, surf: MATA_S }), ...matas(rng(41), K, height) }));
   { const [mx, my, mz] = PC.extras.mastil, p = [], u = [], ix = [], a = 30, b = 14; for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++) { p.push(i / a * 7.2, -j / b * 4.8, 0); u.push(i / a, j / b); } for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const k = j * (a + 1) + i; ix.push(k, k + a + 1, k + 1, k + 1, k + a + 1, k + a + 2); }
     cast.add(E.obj({ geo: E.geo({ position: new Float32Array(p), uv: new Float32Array(u), index: new Uint16Array(ix) }), mat: mat({ name: 'ana-senera', side: 'double', glsl: SUELO_G, vert: BANDERA_V, surf: BANDERA_S }), pos: [mx, my, mz], rot: [0, -.55, 0], bounds: [3.6, -2.5, 0, 7] })); }
 
