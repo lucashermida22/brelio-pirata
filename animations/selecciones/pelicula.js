@@ -8,7 +8,7 @@ import { buildPeople } from './people/names.js';
 
 const MODS = import.meta.glob(['./world/*.js', './people/{kits,players}.js', './dep/dep.js']);
 const mod = async (k) => { try { return MODS[k] ? await MODS[k]() : null; } catch (e) { console.error('[selecciones] ' + k, e); return null; } };
-export const precarga = () => Promise.all(Object.keys(MODS).map(mod));
+export const precarga = () => Promise.all([...Object.keys(MODS).map(mod), mod('./world/fx.js').then((m) => m?.precargaFx?.())]);
 
 const VACIO = [];
 export async function crearPelicula({ canvas, teams, all = teams, win = false, photoFor = () => null, emojiFor = () => '⚽', quality = 'high', preserve = false, larga = false, rnd = Math.random, tick = () => new Promise((r) => setTimeout(r)), size }) {
@@ -31,7 +31,7 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
   const K = await mod('./people/kits.js'); if (K) await K.loadFont?.();
   const elenco = win ? gente.filter((p) => p.team === wi) : gente;
   await build('./people/players.js', 'createPlayers', { people: elenco, paintKit: K?.paintKit, kits: K }, 'jug');
-  if (win) { const LC = paises[wi].led.map((c) => hex(c)); await build('./world/trophy.js', 'buildTrophy', {}, 'copa'); X.copa?.setColors?.(LC[0], LC[1]); await build('./world/ball.js', 'buildBall', {}, 'balon'); await build('./world/trophy.js', 'buildPodium', { w: Math.max(6.5, Math.min(elenco.length, 11) * .74 + 2.6), text: 'CAMPEONES · ' + paises[wi].name.toUpperCase(), colors: LC }, 'podio'); }
+  if (win) { const LC = paises[wi].led.map((c) => hex(c)); await build('./world/trophy.js', 'buildTrophy', { colors: LC, podium: { w: Math.max(6.5, Math.min(elenco.length, 11) * .74 + 2.6), text: 'CAMPEONES · ' + paises[wi].name.toUpperCase() } }, 'copa'); await build('./world/ball.js', 'buildBall', {}, 'balon'); }
   await build('./world/gags.js', 'buildGags', { people: elenco, F, larga, rnd }, 'gags');
   const fx = await mod('./world/fx.js'); X.fx = {};
   const mkfx = async (n, o = {}) => { if (!fx?.[n]) return; try { const r = fx[n](E, { q, S, led: LED, ...o }); X.fx[n] = r; if (r.root) E.scene.add(r.root); else if (r.world) E.scene.add(r); } catch (e) { console.error('[selecciones] fx ' + n, e); } await tick(); };
@@ -74,17 +74,17 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
       const s = F.slots[i], e = est0[i]; if (t < CORO) { e.pos = enTunel(s, F, t); e.yaw = dirWalk + Math.sin(i * 3.1) * .04; e.clip = tiene(i % 3 === 1 ? 'walk2' : 'walk', 'walk'); e.t = t * 1.35 / (J.info?.[e.clip]?.speed || 1.35) + i * .37; e.blend = 0; e.clip2 = null; }
       else if (F.himnos.length && t < F.himnos[F.himnos.length - 1].b && t >= T_FILA) {      // himnos: la selección que canta, abrazada; las demás, firmes
         const h = F.himnos.find((q) => t < q.b), suya = h.team === s.team, k = s.j - (s.n - 1) / 2, L0 = F.slots.find((q) => q.team === s.team), m = L0.x + (s.n - 1) / 2 * F.gap;
-        e.pos = suya ? [m + k * ABRAZO, 0, s.z] : [s.x, 0, s.z]; e.yaw = suya ? 0 : Math.sin(i * 2.7) * .05; e.clip = suya ? tiene('arms', 'anthem', 'idle') : IDLE[i % 3]; e.t = suya ? t + s.team * 1.7 : t + i * 1.13; e.clip2 = null; e.blend = 0;
+        e.pos = suya ? [m + k * ABRAZO, 0, s.z] : [s.x, 0, s.z]; e.yaw = suya ? 0 : Math.sin(i * 2.7) * .05; e.clip = suya ? (s.n === 1 ? tiene('anthem', 'idle') : tiene(s.j === 0 ? 'armsL' : s.j === s.n - 1 ? 'armsR' : 'arms', 'arms', 'anthem', 'idle')) : IDLE[i % 3]; e.t = suya ? t + s.team * 1.7 : t + i * 1.13; e.clip2 = null; e.blend = 0;
       } else {
         e.pos = [s.x, 0, s.z + Math.sin(i * 5.3) * .05]; e.yaw = Math.sin(i * 2.7) * .06; const anth = i % 3 !== 2; e.clip = tiene(anth ? 'anthem' : IDLE[i % 3], 'idle'); e.t = t + i * 1.13; e.clip2 = null; e.blend = 0;
-        const c = F.cards[i], u = t - c.a; if (u > -.1 && u < F.D + .5) { const esp = i % 4 === 3, g = esp ? 'idle' : [tiene('arms', 'clap'), tiene('wave', 'idle'), tiene('cheer1', 'clap')][(i + (i >> 2)) % 3]; e.clip2 = g; e.t2 = Math.max(0, u + .1); e.blend = smooth(-.1, .22, u) * (1 - smooth(F.D, F.D + .5, u)); if (!esp) e.yaw += (i % 2 ? -1 : 1) * (i % 4 === 1 ? .42 : .12) * smooth(-.1, .3, u); }
+        const c = F.cards[i], u = t - c.a; if (u > -.1 && u < F.D + .5) { const esp = i % 4 === 3, g = esp ? 'idle' : [tiene('crossed', 'clap'), tiene('wave', 'idle'), tiene('badge', 'clap'), tiene('cheer1', 'clap')][(i + (i >> 2)) % 4]; e.clip2 = g; e.t2 = Math.max(0, u + .1); e.blend = smooth(-.1, .22, u) * (1 - smooth(F.D, F.D + .5, u)); if (!esp) e.yaw += (i % 2 ? -1 : 1) * (i % 4 === 1 ? .42 : .12) * smooth(-.1, .3, u); }
         if (t > F.tFinal) { e.clip2 = tiene(CHEER[i % CHEER.length], 'clap', 'idle'); e.t2 = t + i * .41; e.blend = smooth(F.tFinal + (i % 7) * .08, F.tFinal + .7 + (i % 7) * .08, t); }
       }
       J.set(i, e);
     }
     J.flush?.();
   }
-  const cap = 0, SAQUE = [44.1, .11, 1.35], TARIMA = X.podio?.h ?? 0;
+  const cap = 0, SAQUE = [44.1, .11, 1.35], TARIMA = X.copa?.podium || 0;
   function ganadores(t) {
     const W = n, R = rng(5);
     for (let i = 0; i < n; i++) {
@@ -116,7 +116,7 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
     if (z === 'tunel') { const k = easeIn(seg(t, 15.5, 1.16)); ex *= 1 + k * 1.6; fl = Math.pow(k, 4) * .9; }
     if (!W && t >= CORO && t < CORO + 1.4) { fl = .9 * Math.exp(-(t - CORO) * 5); ex *= 1 + 1.2 * Math.exp(-(t - CORO) * 2.6); }
     if (W) { S.tGol = t < .5 ? t * 1.5 : t < 1.8 ? .75 + (t - .5) * .42 : 1.296 + (t - 1.8) * .55; S.hype = t < GOL ? .5 : 1; fl = Math.max(fl, .8 * Math.exp(-Math.abs(t - PODIO) * 9)); }
-    po.flash[3] = fl; po.exposure = ex; po.black = captura ? 0 : W ? 1 - smooth(0, .25, t) : 1 - smooth(0, .7, t); po.shutter = .5;
+    po.flash[3] = fl; po.exposure = ex; po.black = captura ? 0 : W ? 1 - smooth(0, .25, t) : 1 - smooth(0, .7, t); po.shutter = dt > 0 ? clamp(.0095 / dt, .04, .6) : .5;
     if (z === 'campo') { const pc = cam.plano === 'salida' || cam.plano === 'final' || cam.plano === 'campeones' || cam.plano === 'gag'; E.shadowFocus.r = pc ? 30 : cam.plano === 'gol' ? 12 : cam.plano === 'podio' ? 8 : 6; E.shadowFocus.c = cam.plano === 'gol' ? [47, .8, 0] : W ? [0, 1, 0] : pc ? [0, .5, 6] : [cam.target[0], 1, 8]; }
     if (z === 'tunel') E.shadowFocus.c = [0, 1, E.cam.pos[2] - 5];
     aplica({ zona: z }, lv);
@@ -124,7 +124,7 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
     if (X.heli && X.heli.root.visible) { const h = heliAt(t); X.heli.set?.(h); heliP.pos = h.pos; }
     // goles y balón
     if (W && bal) { const u = S.tGol, k = seg(u, .72, .62), p = [lerp(SAQUE[0], 54.1, k), .11 + Math.sin(Math.min(1, k) * 2.2) * 2.15 * (k > 0 ? 1 : 0) * (1 - k * .18), lerp(SAQUE[2], -2.5, k) + Math.sin(k * Math.PI) * .8]; vis(bal, t < PODIO); bal.spin?.(k >= 1 ? [54.1 - (u - 1.34) * .6, Math.max(.11, p[1] - (u - 1.34) ** 2 * 3), p[2]] : p, [.3, .25, -1], Math.max(0, u - .72) * 16); if (!S.gol && X.campo?.goals) { S.gol = true; X.campo.goals[1]?.hit?.([54.2, 1.75, -2.5], GOL, { power: .9 }); } }
-    if (copa) vis(copa, W && t >= PODIO); if (X.podio) vis(X.podio, W && t >= PODIO);
+    if (copa) vis(copa, W && t >= PODIO);
     for (const m of upd) if (!m.root || m.root.visible) m.update(t, dt, S);
     jugadores(t, cam);
     // pirotecnia
@@ -144,7 +144,7 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
     if (J?.root.visible) { if (S.mode === 'win') ganadores(Math.max(t, ALZA + 2)); else for (let i = 0; i < n; i++) { const s = F.slots[i], e = est0[i]; e.pos = [s.x, 0, s.z]; e.yaw = 0; e.clip = tiene(i === estrella ? 'cheer1' : IDLE[i % 3], 'idle'); e.t = t + i * 1.13; e.blend = 0; e.clip2 = null; J.set(i, e); } J.flush?.(); }
     E.lights = key; E.points = VACIO; E.halos = halos;
   }
-  const descongela = () => { zonaAct = planoAct = ''; S.lights = 1; vis(X.jug, true); E.cut(); };
+  const descongela = () => { Object.assign(E.fog, fogBase, { color: [...fogBase.color] }); zonaAct = planoAct = ''; S.lights = 1; vis(X.jug, true); E.cut(); };
   await tick(); reflejos(); await E.compile(); await tick();
   const M = { E, S, X, gente, elenco, paises, wi, win, paso, reflejos, congela, fondo, descongela, frame(t, dt, antes) { const c = paso(t, dt); antes?.(); E.frame(t); return c; }, get F() { return F; },
     alarga(v) { larga = v; F = formacion(all, { larga: v }); X.gags?.plan?.(F, v); M.tEnd = F.tDone; return F; }, still(t, k = 6) { const c = paso(Math.max(0, t - 1 / 60), 1 / 60); paso(t, 1 / 60); E.still(t, k); return c; }, tEnd: win ? 10 : F.tDone, dispose() { E.dispose(); K?.clearKitCache?.(); } }; return M;

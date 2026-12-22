@@ -34,15 +34,15 @@ export async function play(ctx) {
     interruptor(); if (t < .5) return; if (t < 3) return rotulo('intro', () => hud.intro(true));
     if (t < 4.6) return rotulo('nada0', () => hud.clear()); if (t < 8.2) return rotulo('titulo', () => hud.title(true));
     if (t < 9) return rotulo('nada1', () => hud.clear()); if (t < 12.3) return rotulo('lugar', () => hud.place(true));
-    if (t < 17.4) return rotulo('nada2', () => hud.clear()); if (t < 20.7) return rotulo('versus', () => { hud.versus(true); hud.bug(true); });
-    if (t < T_FILA) return rotulo('nada3', () => { hud.versus(false); });
+    if (t < 19.1) return rotulo('nada2', () => hud.clear()); if (t < 21.1) return rotulo('versus', () => { hud.versus(true); hud.bug(true); });
+    if (rot === 'versus' || rot === null) hud.versus(false);
     const hm = F.himnos.find((q) => t >= q.a && t < q.b); if (hm) { if (t > hm.b - 2.4 && X.gags?.titular) return rotulo('gag' + hm.team, () => { hud.anthem(null); hud.breaking(X.gags.titular(t) || 'Hay alguien en el campo que no es de ningún equipo'); pantalla('gag'); }); return rotulo('him' + hm.team, () => { hud.breaking(null); hud.versus(false); hud.anthem(hm.team, { dur: F.H }); pantalla('himno', hm.team); }); }
     if (t < F.tFinal) { if (F.himnos.length && t < F.bloques[0].a + .2) return rotulo('trasHimno', () => { hud.anthem(null); hud.breaking(null); }); const it = F.intros.find((q) => t >= q.a && t < q.b); if (it) return rotulo('eq' + it.team, () => { hud.player(null); hud.lineup(it.team); pantalla('equipo', it.team); }); const i = F.cards.findIndex((q) => t < q.b); return rotulo('j' + i, () => { const p = gente[F.cards[i].i]; hud.player(p); au.play('carta'); pantalla('jugador', p); }); }
     rotulo('final', () => { hud.player(null); hud.final(true); pantalla('todos'); });
   }
   function rotulosWin(t) {
     if (t < GOL) return rotulo('nada', () => { hud.clear(); X.est?.boards?.show?.('gol'); }); if (t < PODIO + .5) return rotulo('gol', () => { hud.goal(true, capitan); pantalla('gol', capitan); });
-    if (t < ALZA + .25) return rotulo('podio', () => { hud.goal(false); X.est?.boards?.show?.('campeones'); pantalla('equipo', M.wi); }); rotulo('camp', () => { hud.champions(M.wi); pantalla('campeones', M.wi); });
+    if (t < ALZA + .25) return rotulo('podio', () => { hud.goal(false); X.est?.boards?.show?.('campeones'); pantalla('equipo', M.wi); }); if (t < ALZA + 1.9) return rotulo('alza', () => { hud.goal(false); pantalla('campeones', M.wi); }); rotulo('camp', () => { hud.champions(M.wi); });
   }
   // ---- videomarcadores ----
   const SC = X.est?.screens || [], pint = PAN.pintar, cvs = document.createElement('canvas'); cvs.width = 1024; cvs.height = 576; let scTex = null; const scBase = SC.map((s) => s.mat.u.uMap);
@@ -64,13 +64,13 @@ export async function play(ctx) {
   // vídeo corto del partido para una tele dentro de otra escena: hoja de n fotogramas de los últimos segundos (cols por fila)
   const tele = ({ n = 16, w = 256, h = 144, cols = 4, paso = .1 } = {}) => { const c = document.createElement('canvas'); c.width = w * cols; c.height = h * Math.ceil(n / cols); const g = c.getContext('2d'); for (let i = 0; i < n; i++) { M.frame(Math.max(0, t - (n - i) * paso), paso); g.drawImage(canvas, (i % cols) * w, Math.floor(i / cols) * h, w, h); } return c; };
   const hechas = new Map(), encima = []; let ocupado = false;
-  async function secreto(d) {
+  async function secreto(d, k = d.teclas[0]) {
     if (modo || ocupado || encima.some((x) => x.d === d)) return; ocupado = true; let e = hechas.get(d);
-    try { if (!e) { const m = await d.cargar(); if (!ctx.isOpen()) return; e = await m.crear({ E, M, S, X, ctx, hud, au, people: gente, equipos, win, wi: M.wi, url: ctx.url, foto: photoFor, pantalla, tele }); if (e.root) { E.scene.add(e.root); e.root.visible = false; await E.compile(e.root); } hechas.set(d, e); } } catch (x) { console.error('[selecciones] ' + d.id, x); return; } finally { ocupado = false; }
+    try { if (!e) { const m = await d.cargar(); if (!ctx.isOpen()) return; e = await m.crear({ k, t, E, M, S, X, ctx, hud, au, people: gente, equipos, win, wi: M.wi, url: ctx.url, foto: photoFor, pantalla, tele, canvas }); if (e.root) { E.scene.add(e.root); e.root.visible = false; await E.compile(e.root); } if (!d.vario) hechas.set(d, e); } if (!e) return; } catch (x) { console.error('[selecciones] ' + d.id, x); return; } finally { ocupado = false; }
     if (!ctx.isOpen() || modo) return; if (e.root) e.root.visible = true;
-    if (e.encima) { e.entra?.(t); encima.push({ d, e, u: 0 }); return; }
-    hud.clear(); au.stopAll(.15); if (!e.sinFondo) M.congela('campo'); e.entra?.(t);
-    modo = { t: 0, dur: e.dur, paso(u, dt) { if (!e.sinFondo) M.fondo(t + u, dt); e.paso(u, dt, t); const c = e.camara?.(u, t); if (c) Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0, up: undefined }, c); E.cam.up = E.cam.up || [0, 1, 0]; E.frame(t + u); }, fin() { e.sal?.(); if (e.root) e.root.visible = false; hud.clear(); au.stopAll(.4); M.descongela(); E.cam.up = [0, 1, 0]; } };
+    if (e.encima) { e.entra?.(t, k); encima.push({ d, e, u: 0 }); return; }
+    hud.clear(); au.stopAll(.15); if (!e.sinFondo) M.congela('campo'); const antes = e.aparte ? E.scene.children.filter((o) => o !== e.root && o.visible) : []; for (const o of antes) o.visible = false; e.entra?.(t, k);
+    modo = { t: 0, dur: e.dur, paso(u, dt) { if (!e.sinFondo) M.fondo(t + u, dt); e.paso(u, dt, t); const c = e.camara?.(u, t); if (c) Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0, up: undefined }, c); E.cam.up = E.cam.up || [0, 1, 0]; E.frame(t + u); }, fin() { e.sal?.(); if (e.root) e.root.visible = false; for (const o of antes) o.visible = true; hud.clear(); au.stopAll(.4); X.est?.boards?.show?.(win ? 'campeones' : null); M.descongela(); E.cam.up = [0, 1, 0]; } };
   }
   // las que ocurren dentro de la película: se mueven después de colocar todo y antes de dibujar
   const pasoEncima = (dt) => { for (let i = encima.length - 1; i >= 0; i--) { const x = encima[i]; x.u += dt; x.e.paso(x.u, dt, t); const c = x.e.camara?.(x.u, t); if (c && !x.cam) E.cut(); if (c) Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0 }, c); else if (x.cam) E.cut(); x.cam = !!c; if (x.u >= x.e.dur) { x.e.sal?.(); if (x.e.root) x.e.root.visible = false; if (x.cam) E.cut(); encima.splice(i, 1); } } };
@@ -93,12 +93,12 @@ export async function play(ctx) {
   }
   // escribe el nombre de cualquiera y la realización le hace un primer plano
   function primerPlano(p) { if (modo || !X.jug || t < T_FILA) return; const i = M.elenco.indexOf(p); if (i < 0) return; hud.final(false); hud.player(p); au.play('grafico2'); M.congela('campo'); const h = [0, 0, 0]; modo = { t: 0, dur: 3.2, paso(u, dt) { M.fondo(t + u, dt, { estrella: i }); X.jug.headPos?.(i, h); const a = -.5 + u * .28, r = 2.3 - u * .16; Object.assign(E.cam, { pos: [h[0] + Math.sin(a) * r, h[1] - .25, h[2] + Math.cos(a) * r], target: [h[0], h[1] - .12, h[2]], fov: 34, focus: r, aperture: .03, near: .08, roll: 0 }); E.frame(t + u); }, fin() { hud.player(null); M.descongela(); } }; }
-  const teclas = new Set(['dep', 'var', 'ola']); for (const d of SECRETOS) for (const k of d.teclas) { teclas.add(k); ctx.onType(k, () => secreto(d)); }
+  const teclas = new Set(['dep', 'var', 'ola']); for (const d of SECRETOS) for (const k of d.teclas) { teclas.add(k); ctx.onType(k, () => secreto(d, k)); }
   ctx.onType('dep', dep); ctx.onType('var', varr); ctx.onType('ola', () => { S.ola = S.t; au.play('publico_uh'); au.play('palmas', { delay: 1.2 }); });
   const limpio = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-zñ]/g, ''); for (const p of M.elenco) { const k = limpio(p.name.split(' ')[0]); if (k.length >= 3 && !teclas.has(k)) ctx.onType(k, () => primerPlano(p)); }
 
   const tam = () => E.resize(); addEventListener('resize', tam); let ro = null; if (globalThis.ResizeObserver) { ro = new ResizeObserver(tam); ro.observe(canvas); }
-  const alto = () => { if (!vivo) return; vivo = false; cancelAnimationFrame(raf); removeEventListener('resize', tam); ro?.disconnect(); au.stopAll(0); au.close(); hud.dispose(); M.dispose(); }; ctx.onClosing(() => au.stopAll(.4)); ctx.setStop(alto); ctx.onClose(alto);
+  const alto = () => { if (!vivo) return; vivo = false; cancelAnimationFrame(raf); removeEventListener('resize', tam); ro?.disconnect(); au.stopAll(0); for (const e of hechas.values()) e.dispose?.(); au.close(); hud.dispose(); M.dispose(); }; ctx.onClosing(() => au.stopAll(.4)); ctx.setStop(alto); ctx.onClose(alto);
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (vivo && ctx.isOpen()) { alto(); ctx.close(); } });
   // primer fotograma: fuera la pantalla de carga
   M.frame(0, 0); requestAnimationFrame(() => { if (!vivo) return; ctx.stage.classList.remove('loading'); vs.onReady?.(); raf = requestAnimationFrame(cuadro); });
