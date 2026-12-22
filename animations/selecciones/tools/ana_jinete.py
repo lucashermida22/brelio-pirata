@@ -86,7 +86,9 @@ def main():
         for f_ in range(1, len(Qt)): Qt[f_][(Qt[f_] * Qt[f_ - 1]).sum(-1) < 0] *= -1
         a_ = codifica(Qt.reshape(len(Qt), -1), 1 / 16384); b_ = codifica(Sm[..., :3, 3].reshape(len(Qt), -1), 1 / 4096); Z[c] = dict(fps=fps / rc[c], n=len(Qt), loop=lp, q=o, t=o + len(a_)); o += len(a_) + len(b_); blob += [a_, b_]
         g_ = np.asarray(J[c])[::rc[c]]; Z[c]['g'] = np.round(g_, 3).ravel().tolist()
-    for c in sim: A = np.concatenate(ctrl[c], 1); a_ = codifica(A.reshape(len(A), -1), 1 / 2048); Z[c]['tela'] = dict(o=o, n=len(A), fps=info[c][0], loop=info[c][1]); o += len(a_); blob.append(a_)
+    # la simulación no sale igual dos veces: telas-buenas.npz guarda los puntos de control de las tomas ya elegidas (parado y encabritado)
+    ok_ = np.load(X + '/telas-buenas.npz') if os.path.exists(X + '/telas-buenas.npz') else {}
+    for c in sim: A = ok_[c] if c in ok_ else np.concatenate(ctrl[c], 1); a_ = codifica(A.reshape(len(A), -1), 1 / 2048); Z[c]['tela'] = dict(o=o, n=len(A), fps=info[c][0], loop=info[c][1]); o += len(a_); blob.append(a_)
     parches = []; b = 0
     for nm, nu, nv in (('faldaI', 13, 10), ('faldaD', 13, 10), ('capa', 17, 16), ('pelo', 12, 8)): parches.append(dict(n=nm, o=b, nu=nu, nv=nv, s=giros[len(parches)])); b += nu * nv
     # ---- mallas ----
