@@ -246,10 +246,11 @@ export function boxerGeometry(T, hi = true, kind = 'boxer') {
         const ao = max(m === 1 ? .55 : .25, 1 - a * .62); if (kind === 'titan' && m === 0) {                                        // fibras: vetas claras a lo largo de cada músculo
           const arm = abs(x) > .2 && y > 1.25, v = arm ? Math.atan2(z, y - 1.4) * 11 + x * 6 : y < .92 ? Math.atan2(z, abs(x) - .11) * 11 + y * 5 : Math.atan2(z, x) * 26 + y * 11 * Math.sign(x || 1), f = Math.pow(.5 + .5 * Math.sin(v), 3);
           C.push(ao * (.62 + f * .5), ao * (.2 + f * .62), ao * (.15 + f * .5));
-        } else if (kind === 'titan') { const h = abs(x), e = max(0, 1 - hypot((h - .058) / .046, (y - HEAD[1] - .032) / .038)), k = ao * ao * (z > .1 ? 1 - min(1, e * 2.2) * .93 : 1); C.push(k, k * .97, k * .9); }   // cuencas negras
+        } else if (kind === 'titan') { const h = abs(x), e = max(0, 1 - hypot((h - .058) / .046, (y - HEAD[1] - .032) / .038)), k = ao * ao * (z > .1 ? 1 - min(1, e * 2.2) * .93 : 1); const mu = min(1, max(0, (-.005 - z + (y - 1.7) * .12) / .035)), f = .45 + .55 * Math.pow(.5 + .5 * Math.sin(Math.atan2(x, y - 1.5) * 30), 2); C.push(k * (1 - mu * .3), k * (.97 - mu * (.97 - f * .3)), k * (.9 - mu * (.9 - f * .22))); }   // cuencas negras
         else C.push(ao, ao, ao);
         U.push((Math.atan2(z, abs(x) - .11) / (Math.PI * 2) + 1) % 1, (y - .6) / .45);
         const w = weights(x, y, z, fix ? fix(x, y, z) : null);
+        if (kind === 'titan' && m === 0) w.forEach((e) => { if (e[0] === 4) e[0] = 3; });       // el cuello no tira de la cabeza
         for (let c = 0; c < 4; c++) { SI.push(w[c] ? w[c][0] : 0); SW.push(w[c] ? w[c][1] : 0); }
       }
       g.I.forEach((v) => I.push(v + o));
@@ -302,6 +303,8 @@ export const POSE = {
   land: V(0, 1, [.5, 0, 0], [.4, 0, 0], [.3, 0, 0], [.75, -.1, -.6, .35, .1, -.9], [-.2, -.85, .5, .0, -1, .2], [.45, -.05, .9, .1, -.95, -.1], [-.4, -.78, .4, -.1, -.3, -.95], [0, .9]),
   fly: V(0, 0, [.12, 0, 0], [-.05, 0, 0], [-.22, 0, 0], [.5, -.62, -.42, .12, -.62, .72], [-.5, -.62, -.42, -.12, -.62, .72], [.18, -.5, .82, .04, -.55, -.85], [-.2, -.95, -.3, -.05, -.62, -.8], [.6, .8]),
   perch: V(0, 1, [.42, 0, 0], [.2, 0, 0], [.05, 0, 0], [.42, -.85, .1, -.1, -.5, .85], [-.42, -.85, .1, .1, -.5, .85], [.3, -.62, .72, .04, -.82, -.55], [-.32, -.8, .35, -.05, -.72, -.66], [.05, .5]),
+  sword: V(0, 1, [.22, 0, 0], [.1, 0, 0], [0, 0, 0], [.72, -.66, -.05, .5, -.55, .6], [-.72, -.66, -.05, -.5, -.55, .6], [.32, -.9, .3, .06, -.95, -.2], [-.32, -.92, -.1, -.06, -.9, -.35], [0, .2]),
+  spin: V(0, 0, [0, 0, 0], [-.05, 0, 0], [-.1, 0, 0], [1, .1, .1, 1, .05, .3], [-1, .1, .1, -1, .05, .3], [.1, -1, -.05, .02, -1, -.25], [-.1, -1, .05, -.02, -.95, -.35], [.9, .9]),
   walkL: V(0, 1, [.12, .1, 0], [.12, 0, 0], [.1, -.15, 0], [.3, -.95, -.35, .05, -.9, .3], [-.3, -.95, .35, -.05, -.8, .6], [.08, -.86, .5, .02, -1, -.05], [-.08, -.95, -.28, -.02, -.85, -.5], [0, .3]),
   walkR: V(0, 1, [.12, -.1, 0], [.12, 0, 0], [.1, .15, 0], [.3, -.95, .35, .05, -.8, .6], [-.3, -.95, -.35, -.05, -.9, .3], [.08, -.95, -.28, .02, -.85, -.5], [-.08, -.86, .5, -.02, -1, -.05], [.3, 0]),
   win0: V(0, 1, [-.06, 0, 0], [-.08, 0, 0], [-.14, 0, 0], [.7, .7, .05, .05, 1, .05], [-.7, .7, .05, -.05, 1, .05], [.24, -.97, .05, .1, -1, -.03], [-.24, -.97, .05, -.1, -1, -.03]),
@@ -330,7 +333,7 @@ export function makeBoxer(T, geo, mats, faceMat, faceGeo) {     // sin faceMat (
   };
   const hq = new T.Quaternion(), cq = new T.Quaternion(), hp = new T.Vector3(), fw = new T.Vector3(), M = new T.Matrix4(), up = new T.Vector3(), O = new T.Vector3(), pq = new T.Quaternion();
   return {
-    root, pivot, bones: B, mesh: m, face,
+    root, pivot, inner, bones: B, mesh: m, face,
     pose(p) {
       const eul = (b, i) => b.quaternion.setFromEuler(e.set(p[i], p[i + 1], p[i + 2]));
       const nY = (i) => p[i + 1] / hypot(p[i], p[i + 1], p[i + 2]);

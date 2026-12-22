@@ -68,12 +68,12 @@ export function buildWorld(g, U) {
   const teeth = [0xe2d2b4, 0xd0a988].map((c, r) => new T.MeshStandardMaterial({ vertexColors: true, color: c, emissive: r ? 0x5a2412 : 0x2c1408, roughness: .6, fog: false, transparent: true }));
   rows.forEach(([z, n, sc], r) => { for (let i = 0; i < n; i++) {
     const m = new T.MeshStandardMaterial({ vertexColors: true, color: r ? 0xa84a34 : 0x9a3220, emissive: r ? 0x5e2010 : 0x2a0a05, roughness: .55, fog: false, transparent: true });
-    const b = makeBoxer(T, geo, [m, m, m, teeth[r], m], null, null); b.mesh.castShadow = b.mesh.receiveShadow = false; b.mesh.renderOrder = 3 - r; b.root.scale.setScalar(sc * (.92 + rnd(i + r * 9) * .2));
+    const b = makeBoxer(T, geo, [m, m, m, teeth[r].clone(), m], null, null); b.mesh.castShadow = b.mesh.receiveShadow = false; b.mesh.renderOrder = 3 - r; b.root.scale.setScalar(sc * (.92 + rnd(i + r * 9) * .2));
     const x = (i - (n - 1) / 2) * (r ? 27 : 25) + (rnd(i * 3 + r) - .5) * 7; b.root.position.set(x, GROUND - 3, z - rnd(i + 40) * 8); scene.add(b.root);
     const eg = new T.BufferGeometry(); eg.setAttribute('position', new T.Float32BufferAttribute([-.058, .035, .148, .058, .035, .148], 3));
     const e = new T.Points(eg, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uP: U.px }, vertexShader: 'uniform float uP; void main(){ vec4 v=modelViewMatrix*vec4(position,1.); gl_PointSize=uP*1.7/-v.z; gl_Position=projectionMatrix*v; }', fragmentShader: 'void main(){ float d=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4(vec3(1.,.5,.12)*(pow(max(1e-4,1.-d),3.)*2.4),1.); }' }));
     e.renderOrder = 4; e.position.y = .15; b.bones.head.add(e);
-    giants.push({ ...b, ph: (i + r) % 2, x, buf: new Float32Array(POSE.walkL.length), z0: b.root.position.z, id: i + r * 10 });
+    giants.push({ ...b, eyes: e, row: r, sc: b.root.scale.x, mats: [m, b.mesh.material[3]], hy: b.bones.head.position.y, ph: (i + r) % 2, x, buf: new Float32Array(POSE.walkL.length), z0: b.root.position.z, id: i + r * 10 });
   } });
   // vapor a sus pies y en la cima
   const ns = q.mob ? 26 : 60, sp = new Float32Array(ns * 3), ss = new Float32Array(ns); for (let i = 0; i < ns; i++) { sp.set([(rnd(i) - .5) * 210, GROUND + rnd(i + 5) * 34, -44 - rnd(i + 9) * 46], i * 3); ss[i] = rnd(i + 60); }
@@ -89,9 +89,18 @@ export function buildWorld(g, U) {
     fragmentShader: 'varying float vA; void main(){ float d=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4(vec3(1.,.42,.12)*(pow(max(1e-4,1.-d),1.5)*max(0.,vA)*2.4),1.); }' })); ash.frustumCulled = false; ash.renderOrder = 6; scene.add(ash);
 
   const far = new T.Vector3(0, -8, 60);
-  return { giants, sky, march(t, bar) {      // un paso por compás, con el peso cayendo en el pulso
+  const tilt = new T.Quaternion(), ax = new T.Vector3(.35, 0, 1).normalize();
+  return { giants, sky,
+  // titán abatido: la cabeza resbala, el cuerpo se arrodilla y todo se evapora (a = segundos desde el tajo)
+  slain(b, a) {
+    const H = b.bones.head; b.eyes.visible = a < 0; H.position.set(0, b.hy, 0); b.pivot.rotation.set(0, 0, 0); b.mats.forEach((m) => { m.opacity = 1; }); b.root.visible = a < 3.2; if (a < 0) return;
+    const d = b.id % 2 ? 1 : -1, k = Math.min(1, a / 2.8), e = k * k * (3 - 2 * k); mixPose(b.buf, POSE.land, e * .8, b.buf); b.pose(b.buf);
+    b.root.position.y -= e * 20; b.pivot.rotation.set(-.3 * e, 0, d * .22 * e);
+    H.position.set(d * Math.min(.42, a * .3), b.hy - Math.max(0, a - .25) ** 2 * .22, Math.min(.2, a * .12)); H.quaternion.multiply(tilt.setFromAxisAngle(ax, -d * Math.min(1.9, a * .75)));
+    const o = 1 - Math.max(0, Math.min(1, (a - .7) / 2.2)); b.mats.forEach((m) => { m.opacity = o * o * (3 - 2 * o); });
+  }, march(t, bar, eye) {      // un paso por compás, con el peso cayendo en el pulso
     giants.forEach((b) => { const p = t / bar + b.ph + (b.id % 3) * .04, i = Math.floor(p), f = p - i, k = f < .62 ? 0 : (f - .62) / .38, e = k * k * (3 - 2 * k), A = i % 2 ? POSE.walkL : POSE.walkR, Z = i % 2 ? POSE.walkR : POSE.walkL;
-      mixPose(A, Z, e, b.buf); b.pose(b.buf); b.root.position.z = b.z0 + Math.min(14, t * .35); b.root.position.y = GROUND - 3 + Math.sin(e * Math.PI) * .7; b.look(far, .15, .12); });
+      mixPose(A, Z, e, b.buf); b.pose(b.buf); b.root.position.z = b.z0 + Math.min(14, t * .35); b.root.position.y = GROUND - 3 + Math.sin(e * Math.PI) * .7; eye ? b.look(eye, .55, .05) : b.look(far, .15, .12); });
   } };
 }
 
@@ -159,3 +168,20 @@ export const capeTexture = (col) => cv(512, 512, (g) => {
   g.translate(256, 235); g.strokeStyle = g.fillStyle = '#efe6d2'; g.lineWidth = 13; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-112, -112); g.lineTo(112, -112); g.lineTo(112, 25); g.quadraticCurveTo(105, 100, 0, 145); g.quadraticCurveTo(-105, 100, -112, 25); g.closePath(); g.stroke();   // escudo con balón
   g.beginPath(); g.arc(0, -4, 68, 0, 7); g.fill(); g.fillStyle = col; const pent = (x, y, r, a) => { g.beginPath(); for (let i = 0; i < 5; i++) g.lineTo(x + Math.cos(a + i * 1.2566) * r, y + Math.sin(a + i * 1.2566) * r); g.fill(); }; pent(0, -4, 25, -1.57); for (let i = 0; i < 5; i++) { const a = -1.57 + i * 1.2566; pent(Math.cos(a) * 60, -4 + Math.sin(a) * 60, 17, a + Math.PI); g.strokeStyle = col; g.lineWidth = 6; g.beginPath(); g.moveTo(Math.cos(a) * 22, -4 + Math.sin(a) * 22); g.lineTo(Math.cos(a) * 46, -4 + Math.sin(a) * 46); g.stroke(); }
 });
+
+// cuchillas: una por mano, desmontables a tramos como un cúter
+export function bladeGeometry(T) {
+  const sh = new T.Shape(); sh.moveTo(-.024, 0); sh.lineTo(.03, 0); sh.lineTo(.03, 1.02); sh.lineTo(-.024, 1.16); sh.closePath();
+  const bl = new T.ExtrudeGeometry(sh, { depth: .008, bevelEnabled: true, bevelThickness: .004, bevelSize: .007, bevelSegments: 1 }); bl.rotateX(Math.PI / 2); bl.scale(1, -1, 1); bl.rotateX(Math.PI); bl.translate(0, .004, .12);
+  const L = [bl.index ? bl.toNonIndexed() : bl]; const add = (g, y, z, rx = 0) => { const n = g.index ? g.toNonIndexed() : g; n.rotateX(rx); n.translate(0, y, z); L.push(n); };
+  add(new T.BoxGeometry(.07, .05, .06), 0, .1); add(new T.CylinderGeometry(.02, .022, .2, 10), 0, 0, Math.PI / 2); add(new T.BoxGeometry(.025, .09, .03), -.045, .07);
+  L.forEach((g) => { Object.keys(g.attributes).forEach((k) => { if (!['position', 'normal'].includes(k)) g.deleteAttribute(k); }); }); const G = T.mergeGeometries(L);
+  if (!G.attributes.normal) G.computeVertexNormals(); return G;
+}
+// tajo: una media luna de luz que rodea el cuello
+export function makeSlash(T, scene) {
+  const u = { uK: { value: -1 }, uD: { value: 1 } }, m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, blending: T.AdditiveBlending, uniforms: u, vertexShader: 'varying vec2 p; void main(){ p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader: `uniform float uK,uD; varying vec2 p; void main(){ if(uK<0.||uK>1.) discard; float r=length(p), a=(atan(p.y,p.x*uD)+3.14159)/6.28318; float head=min(1.,uK*4.)*.92; float t=(head-a)/.75; float in_=step(0.,t)*step(t,1.); float w=.012+.1*sin(clamp(1.-t,0.,1.)*3.14159)*(1.-uK*.7); float b=exp(-(r-.84)*(r-.84)/(w*w)); float core=exp(-(r-.86)*(r-.86)/(w*w*.12));
+      float f=(1.-uK)*(1.-uK); gl_FragColor=vec4((vec3(1.,.62,.2)*b*1.4+vec3(1.,.97,.86)*core*4.)*in_*max(1e-4,1.-t*.7)*f,1.); }` }));
+  m.renderOrder = 27; m.frustumCulled = false; m.visible = false; scene.add(m); return { m, k: u.uK, d: u.uD };
+}

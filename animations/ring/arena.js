@@ -160,13 +160,13 @@ export function buildFx(g, U) {
     m.renderOrder = 28; m.frustumCulled = false; scene.add(m); return { m, k: u.uK, c: u.uC }; };
 
   // estallido de partículas: chispas, polvo o sudor (la posición sale del tiempo, sin simular)
-  const burst = (n, { color, speed = 6, up = 0, grav = 0, drag = 2, size = .06, flat = 0, add = true, life = 1.4, cone = 0 }) => {
+  const burst = (n, { color, speed = 6, up = 0, grav = 0, drag = 2, size = .06, flat = 0, add = true, life = 1.4, cone = 0, floor = .03 }) => {
     const d = new Float32Array(n * 3), s = new Float32Array(n);
     for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, r = Math.sqrt(1 - y * y), a = i * PHI; d.set([Math.cos(a) * r, y * (1 - flat), Math.sin(a) * r], i * 3); s[i] = rnd(i + 13); }
     const ge = new T.BufferGeometry(); ge.setAttribute('position', new T.BufferAttribute(d, 3)); ge.setAttribute('s', new T.BufferAttribute(s, 1));
     const u = { uT: { value: -1 }, uO: { value: new T.Vector3() }, uD: { value: new T.Vector3() }, uCone: { value: cone }, uC: { value: new T.Color(color) }, uV: { value: new T.Vector4(speed, up, grav, drag) }, uS: { value: size }, uL: { value: life }, uP: U.px };
     const m = new T.Points(ge, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending, uniforms: u,
-      vertexShader: 'attribute float s; uniform float uT,uS,uL,uP,uCone; uniform vec3 uO,uD; uniform vec4 uV; varying float vA; void main(){ float l=uL*(.5+.5*s); float k=uT/l; vA=(k<0.||k>1.)?0.:pow(max(1e-4,1.-k),1.3)*smoothstep(0.,.04,k); vec3 d=normalize(mix(position,uD,uCone)+position*.001); float dr=(1.-exp(-uV.w*uT))/uV.w; vec3 p=uO+d*uV.x*(.25+1.1*s*s)*dr; p.y+=uV.y*s*dr-uV.z*uT*uT*.5; p.y=max(p.y,.03); vec4 v=modelViewMatrix*vec4(p,1.); gl_PointSize=clamp(uP*uS*(.5+s)/max(.4,-v.z),1.,220.); gl_Position=projectionMatrix*v; if(vA<=0.) gl_Position=vec4(2.,2.,2.,1.); }',
+      vertexShader: `attribute float s; uniform float uT,uS,uL,uP,uCone; uniform vec3 uO,uD; uniform vec4 uV; varying float vA; void main(){ float l=uL*(.5+.5*s); float k=uT/l; vA=(k<0.||k>1.)?0.:pow(max(1e-4,1.-k),1.3)*smoothstep(0.,.04,k); vec3 d=normalize(mix(position,uD,uCone)+position*.001); float dr=(1.-exp(-uV.w*uT))/uV.w; vec3 p=uO+d*uV.x*(.25+1.1*s*s)*dr; p.y+=uV.y*s*dr-uV.z*uT*uT*.5; p.y=max(p.y,${floor.toFixed(2)}); vec4 v=modelViewMatrix*vec4(p,1.); gl_PointSize=clamp(uP*uS*(.5+s)/max(.4,-v.z),1.,420.); gl_Position=projectionMatrix*v; if(vA<=0.) gl_Position=vec4(2.,2.,2.,1.); }`,
       fragmentShader: `uniform vec3 uC; varying float vA; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=pow(max(1e-4,1.-d),${add ? '1.5' : '1.1'})*vA; gl_FragColor=${add ? 'vec4(uC*a*2.6,1.)' : 'vec4(uC,a*.42)'}; }` }));
     m.frustumCulled = false; m.renderOrder = 20; scene.add(m); return { t: u.uT, o: u.uO, d: u.uD, m };
   };
@@ -184,7 +184,7 @@ export function buildFx(g, U) {
 }
 
 // estela de luz detrás de cada puño: cinta con memoria de sus últimas posiciones
-export function makeTrail(T, scene, color, N = 18) {
+export function makeTrail(T, scene, color, N = 18, W = .075) {
   const g = new T.BufferGeometry(), P = new Float32Array(N * 6), A = new Float32Array(N * 2), I = [];
   for (let i = 0; i < N; i++) { A[i * 2] = i / (N - 1); A[i * 2 + 1] = -i / (N - 1) - 1e-4; if (i < N - 1) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
   const at = new T.BufferAttribute(P, 3); at.setUsage(T.DynamicDrawUsage); g.setAttribute('position', at); g.setAttribute('k', new T.BufferAttribute(A, 1)); g.setIndex(I);
@@ -194,10 +194,11 @@ export function makeTrail(T, scene, color, N = 18) {
     fragmentShader: 'uniform vec3 uC; uniform float uA; varying float v,e; void main(){ float w=1.-e*e; float a=pow(max(1e-4,1.-v),1.5)*uA; gl_FragColor=vec4(mix(uC,vec3(1.),pow(max(1e-4,1.-v),4.)*w)*a*w*1.1,1.); }' }));
   m.frustumCulled = false; m.renderOrder = 22; scene.add(m);
   const H = Array.from({ length: N }, () => new T.Vector3()), d = new T.Vector3(), s = new T.Vector3(), c = new T.Vector3(); let init = false;
-  return { a: u.uA, m, push(p, cam) {
+  return { a: u.uA, m, path(fn, cam, wide) { for (let i = 1; i < N; i++) fn(i, H[i]); fn(0, H[0]); init = true; this.push(H[0], cam, wide, true); },   // recorrido exacto en vez de memoria
+  push(p, cam, wide, exact) {
     if (!init) { H.forEach((h) => h.copy(p)); init = true; }
-    if (H[1].distanceTo(p) > .035) H.unshift(H.pop().copy(p)); else H[0].copy(p);
-    for (let i = 0; i < N; i++) { const a = H[Math.max(0, i - 1)], b = H[Math.min(N - 1, i + 1)]; d.subVectors(a, b); c.subVectors(cam, H[i]); s.crossVectors(d, c); const l = s.length(); l > 1e-6 ? s.multiplyScalar(.075 * (1 - i / N * .8) / l) : s.set(0, 0, 0);
+    if (!exact) if (H[1].distanceTo(p) > .035) H.unshift(H.pop().copy(p)); else H[0].copy(p);
+    for (let i = 0; i < N; i++) { const a = H[Math.max(0, i - 1)], b = H[Math.min(N - 1, i + 1)]; d.subVectors(a, b); c.subVectors(cam, H[i]); s.crossVectors(d, c); const l = s.length(); l > 1e-6 ? s.multiplyScalar((wide || W) * (1 - i / N * .8) / l) : s.set(0, 0, 0);
       P.set([H[i].x + s.x, H[i].y + s.y, H[i].z + s.z, H[i].x - s.x, H[i].y - s.y, H[i].z - s.z], i * 6); }
     at.needsUpdate = true;
   }, reset() { init = false; } };
