@@ -166,7 +166,7 @@ void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ P=bf(aPos); N=normalize(cros
     clm = E.mat({ name: 'lona', map: E.tex(clothCanvas(), { srgb: true, mips: true, wrap: 'clamp', aniso: 8 }), side: 'double', roughness: .42, cast: true, receive: true, uniforms: { uR: 6.2, uShake: [1, 1] }, vert: CLOTH_VERT, surf: 'void surf(inout Surface s){ s.sheen=.5; s.albedo*=.9; s.emissive=s.albedo*.03; }' });
     flagCentre.add(E.obj({ geo: E.geo({ position: new Float32Array(p), normal: new Float32Array(p.length), uv: new Float32Array(u), index: new Uint16Array(ix) }), mat: clm, bounds: [0, .8, 0, 6.6] }));
     const V = Array.from({ length: 28 }, (_, i) => { const a = i / 28 * TAU; return { pos: [Math.sin(a) * 6.42, 0, Math.cos(a) * 6.42], yaw: a + Math.PI, seed: i * 2311 + 5 }; });
-    flagCentre.add(await buildPeople(E, V, { pose: 2, tint: hex('#1a5ddc'), q })); root.add(flagCentre);
+    flagCentre.add(await buildPeople(E, V, { pose: 2, tint: hex('#1a5ddc'), q, cast: true })); root.add(flagCentre);
   }
   // fotógrafos tras las vallas y personal de pista con chaleco
   if (extras) {

@@ -117,9 +117,9 @@ function shadeOf(y) {
  * Personas sueltas con el mismo sistema (voluntarios de la lona, fotógrafos…).
  * list: [{ pos:[x,y,z], yaw, seed? }] · pose fija (0 sentado, 1 de pie, 2-3 palmas, 8 alterna, 4-5 brazos arriba, 6 bufanda, 7 móvil) · tint: [r,g,b] de la ropa
  */
-export async function buildPeople(E, list, { pose = 1, tint = null, q = 1 } = {}) {
+export async function buildPeople(E, list, { pose = 1, tint = null, q = 1, cast = false } = {}) {
   const tx = await crowdTextures(E, q), ct = colorTex(E, [tint ? [tint, tint, tint] : FALLBACK[0].map((x) => hex(x))]);
-  const mat = E.mat({ name: 'gente', roughness: .8, alphaTest: .45, side: 'double', cast: false, receive: true,
+  const mat = E.mat({ name: 'gente', roughness: .8, alphaTest: .45, side: 'double', cast, receive: true,
     uniforms: { uAtlas: tx.a, uNorm: tx.n, uTeams: ct.tex, uNTeams: 1, uTeam: 0, uHype: 0, uScarf: 0, uBeat: 2, uForce: pose, uWave: [0, 0], uFill: [.03, .035, .045], uGlow: [0, 0, 0, 0] },
     glsl: PEOPLE_GLSL, vert: PEOPLE_VERT, surf: PEOPLE_SURF });
   const d = new Float32Array(list.length * 4);
