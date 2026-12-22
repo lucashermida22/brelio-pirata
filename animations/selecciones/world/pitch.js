@@ -3,7 +3,7 @@
 import { rng, hex } from '../engine/math.js';
 import { cylinder, sphere, box, merge, transform, tube } from '../engine/shapes.js';
 import { m4, trs } from '../engine/math.js';
-import { loadBitmap, buildPeople } from './crowd.js';
+import { loadBitmap, buildPeople, paintBall } from './crowd.js';
 
 const URL_A = new URL('../assets/grass_a.webp', import.meta.url).href, URL_N = new URL('../assets/grass_n.webp', import.meta.url).href;
 const TAU = Math.PI * 2, at = (g, p, r = [0, 0, 0], s = 1) => transform(g, trs(m4(), p, r, s));
@@ -100,9 +100,9 @@ function clothCanvas() {
   const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'), B = '#1a5ddc'; x.translate(512, 512);
   x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, 520, 0, TAU); x.fill(); x.fillStyle = B; x.beginPath(); x.arc(0, 0, 512, 0, TAU); x.arc(0, 0, 432, 0, TAU, true); x.fill();
   for (let i = 0; i < 12; i++) { x.save(); x.rotate(i / 12 * TAU); x.fillStyle = i % 2 ? '#e7eefb' : '#d6e2fa'; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, 432, -TAU / 24, TAU / 24); x.fill(); x.restore(); }
-  x.fillStyle = '#e01e37'; const r = 26, cross = (w, l) => { x.beginPath(); x.roundRect(-w / 2, -l / 2, w, l, r); x.roundRect(-l / 2, -w / 2, l, w, r); x.fill(); }; x.save(); x.translate(0, -120); cross(112, 330); x.restore();
-  x.fillStyle = '#18181b'; x.textAlign = 'center'; x.font = '800 178px "Plus Jakarta Sans", system-ui, sans-serif'; x.fillText('lerelio', 0, 200, 700); x.font = '700 44px "Plus Jakarta Sans", system-ui, sans-serif'; x.fillStyle = B; x.fillText('CLÍNICA OFICIAL DE LA PACHANGA', 0, 268, 640);
-  x.fillStyle = '#fff'; x.font = '800 50px "Plus Jakarta Sans", system-ui, sans-serif'; const s = 'NOCHE DE SELECCIONES  ✚  NOCHE DE SELECCIONES  ✚  NOCHE DE SELECCIONES  ✚  '; for (let i = 0; i < s.length; i++) { x.save(); x.rotate(i / s.length * TAU); x.fillText(s[i], 0, -455); x.restore(); }
+  paintBall(x, 0, -135, 165);
+  x.fillStyle = '#18181b'; x.textAlign = 'center'; x.font = '800 178px "Plus Jakarta Sans", system-ui, sans-serif'; x.fillText('lerelio', 0, 200, 700); x.font = '700 44px "Plus Jakarta Sans", system-ui, sans-serif'; x.fillStyle = B; x.fillText('MUNDIAL DE PACHANGAS 2026', 0, 268, 640);
+  x.fillStyle = '#fff'; x.font = '800 50px "Plus Jakarta Sans", system-ui, sans-serif'; const s = 'NOCHE DE SELECCIONES  ★  NOCHE DE SELECCIONES  ★  NOCHE DE SELECCIONES  ★  '; for (let i = 0; i < s.length; i++) { x.save(); x.rotate(i / s.length * TAU); x.fillText(s[i], 0, -455); x.restore(); }
   return c;
 }
 const CLOTH_VERT = `

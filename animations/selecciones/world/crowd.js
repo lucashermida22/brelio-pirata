@@ -180,12 +180,29 @@ vec3 tif(vec2 a){ // a.x 0..1 izquierda-derecha · a.y 0 abajo … 1 arriba (se 
   return vec3(x+noise(vec2(d*.7,t*.6))*.12,tierY(d)+1.72+hands*mix(.4,1.,edge)+roll,-(42.+d)); }
 void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ vec2 a=vec2(aUV.x,1.-aUV.y); P=tif(a); vec3 X=tif(a+vec2(.004,0.))-P,Y=tif(a+vec2(0.,.008))-P; N=normalize(cross(X,Y)); uv=vec2(aUV.x,aUV.y); }`;
 
-function defaultTifo() {
+/** Balón clásico de pentágonos: icosaedro truncado proyectado sobre el lienzo. */
+export function paintBall(x, cx, cy, r) {
+  const F = (1 + Math.sqrt(5)) / 2, N = Math.hypot(1, F), V = [], turn = (a, b, t) => [a * Math.cos(t) - b * Math.sin(t), a * Math.sin(t) + b * Math.cos(t)];
+  for (const a of [-1, 1]) for (const b of [-F, F]) V.push([0, a, b], [a, b, 0], [b, 0, a]);
+  const P = V.map(([a, b, c]) => { [b, c] = turn(b / N, c / N, Math.atan2(1, F) + .2); [a, c] = turn(a / N, c, .16); return [a, b, c]; });
+  const flat = (p) => { const l = Math.hypot(...p), h = Math.hypot(p[0], p[1]), k = p[2] < 0 ? 1.02 / h : 1 / l; return [cx + p[0] * k * r, cy - p[1] * k * r]; }, at = (p, q, t) => p.map((v, i) => v + (q[i] - v) * t);
+  x.save(); x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fillStyle = '#fff'; x.fill(); x.clip(); x.fillStyle = x.strokeStyle = '#15161c'; x.lineWidth = r * .035; x.lineJoin = 'round';
+  P.forEach((p, i) => {
+    const near = P.filter((q, j) => j !== i && Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1.2);
+    for (const q of near) if (p[2] + q[2] > 0) { x.beginPath(); x.moveTo(...flat(p)); x.lineTo(...flat(q)); x.stroke(); }
+    if (p[2] < -.3) return; const c = flat(p), k = near.map((q) => flat(at(p, q, .36))).sort((m, n) => Math.atan2(m[1] - c[1], m[0] - c[0]) - Math.atan2(n[1] - c[1], n[0] - c[0]));
+    x.beginPath(); k.forEach((m) => x.lineTo(...m)); x.closePath(); x.fill();
+  });
+  const g = x.createRadialGradient(cx - r * .35, cy - r * .4, r * .2, cx, cy, r); g.addColorStop(0, 'rgba(20,30,70,0)'); g.addColorStop(1, 'rgba(20,30,70,.34)'); x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2); x.restore();
+  x.lineWidth = r * .05; x.strokeStyle = '#15161c'; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.stroke();
+}
+
+function defaultTifo() {    // la ley de toda pachanga; la segunda línea sale al desplegarlo del todo
   const c = document.createElement('canvas'); c.width = 1536; c.height = 768; const x = c.getContext('2d');
-  x.fillStyle = '#0a3fb8'; x.fillRect(0, 0, 1536, 768); x.fillStyle = '#ffd21f'; for (let i = 0; i < 24; i++) { x.save(); x.translate(768, 470); x.rotate(i / 24 * TAU); x.beginPath(); x.moveTo(0, 0); x.lineTo(1300, -85); x.lineTo(1300, 85); x.fill(); x.restore(); }
-  x.fillStyle = '#fff'; x.beginPath(); x.arc(768, 400, 215, 0, TAU); x.fill(); x.fillStyle = '#d3122a'; x.fillRect(708, 250, 120, 300); x.fillRect(618, 340, 300, 120);
-  x.textAlign = 'center'; x.lineJoin = 'round'; x.font = '900 150px system-ui, sans-serif'; x.lineWidth = 30; x.strokeStyle = '#07184a'; x.fillStyle = '#fff';
-  for (const [s, y] of [['HASTA EL DIAGNÓSTICO', 150], ['FINAL', 730]]) { x.strokeText(s, 768, y, 1460); x.fillText(s, 768, y, 1460); }
+  x.fillStyle = '#0a3fb8'; x.fillRect(0, 0, 1536, 768); x.fillStyle = '#ffd21f'; for (let i = 0; i < 24; i++) { x.save(); x.translate(768, 395); x.rotate(i / 24 * TAU); x.beginPath(); x.moveTo(0, 0); x.lineTo(1300, -85); x.lineTo(1300, 85); x.fill(); x.restore(); }
+  paintBall(x, 768, 395, 180);
+  x.textAlign = 'center'; x.lineJoin = 'round'; x.font = '900 165px system-ui, sans-serif'; x.lineWidth = 32; x.strokeStyle = '#07184a'; x.fillStyle = '#fff';
+  for (const [s, y] of [['EL QUE LA TIRA', 180], ['VA A POR ELLA', 720]]) { x.strokeText(s, 768, y, 1440); x.fillText(s, 768, y, 1440); }
   return c;
 }
 
