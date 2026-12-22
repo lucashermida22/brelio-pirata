@@ -110,7 +110,8 @@ const packW = (yaw, seed) => { let y = Math.round((yaw / TAU - Math.floor(yaw / 
 function shadeOf(y) {
   if (!SEATS.seatShade) return 255;
   const t = TIERS[y < 11 ? 0 : y < 23 ? 1 : 2]; let k = 0; while (k < t.rows - 1 && rowY(t, k) < y - .05) k++;
-  return Math.round(255 * Math.max(0, Math.min(1, SEATS.seatShade(t, t.d0 + k * ROW))));
+  let v; try { v = SEATS.seatShade(t, t.d0 + k * ROW); } catch { v = SEATS.seatShade(t.id, t.d0 + k * ROW); }
+  return v >= 0 ? Math.round(255 * Math.min(1, v)) : 255;
 }
 
 /**
