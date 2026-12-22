@@ -142,7 +142,11 @@ def orto():
         cy = max(c[1], float(bicub(Y, np.array([c[0]]), np.array([c[2]]), x0, z0, st)[0]) + 2); bl = np.zeros(d.shape, bool)
         for t in np.concatenate([np.linspace(.02, .9, 46), np.linspace(.91, .985, 14)]): bl |= bicub(Y, c[0] + (gx_ - c[0]) * t, c[2] + (gz_ - c[2]) * t, x0, z0, st, 1) > cy + (y + 14 - cy) * t + 2
         ve |= ~bl
-    d *= ve; d *= ~((np.abs(gx_ - 10) < 236) & (np.abs(gz_) < 128)); d[d < .12] = 0; print('árboles', int(d.sum())); a = (np.round(np.clip(d, 0, 1) * 7) * 36).astype(np.uint8); Image.fromarray(a).save(TMP + '/bosque.png'); Image.fromarray(a).convert('RGB').save(os.path.join(OUT, 'ana-bosque.webp'), lossless=True, quality=100, method=6); print('ana-bosque.webp', os.path.getsize(os.path.join(OUT, 'ana-bosque.webp')) // 1024, 'KB')
+    # el satélite solo ve el bosque cerrado: el arbolado suelto y el matorral se reparten por donde hay verde y se puede arraigar
+    v = bicub(nd.gaussian_filter(ndvi, .8), gx_, gz_, x0, z0, st, 1); pe = np.hypot(px, py); n = fbm(gx_, gz_, 170, 4, 61); n2 = fbm(gx_, gz_, 60, 3, 62); di = np.hypot(gx_, gz_); fuera = ~((np.abs(gx_ - 10) < 236) & (np.abs(gz_) < 128))
+    suelto = paso(.22, .42, v) * (1 - paso(.8, 1.35, pe)) * (1 - paso(120, 520, y + 260 * n)) * paso(-.12, .22, n + .5 * n2) * .75; d = np.maximum(d, suelto) * ve * fuera; d[d < .1] = 0
+    mat = paso(.14, .34, v) * (1 - paso(.9, 1.5, pe)) * (1 - paso(420, 950, y + 200 * n)) * paso(-.35, .15, n2 + .3 * n) * (1 - paso(1500, 2300, di)) * (1 - .6 * d) * ve * fuera; mat[mat < .1] = 0; print('árboles', int(d.sum()), 'matas', int(mat.sum()))
+    a = np.stack([(np.round(np.clip(c, 0, 1) * 7) * 36).astype(np.uint8) for c in (d, mat, d * 0)], -1); p = os.path.join(OUT, 'ana-bosque.webp'); Image.fromarray(a).save(p, lossless=True, quality=100, method=6); print('ana-bosque.webp', os.path.getsize(p) // 1024, 'KB')
 
 BOSQUE = (-3200., -4400., 10., 640, 500)            # rejilla del arbolado: x0, z0, paso, nx, nz (la misma en paisaje.js)
 CAMS = [(-5, 7, -26), (-60, 40, 90), (0, 60, 40), (60, 90, 0), (120, 120, -60), (0, 6, -20), (-10, 8, -30), (100, 60, 90), (200, 60, 80), (240, 60, 20), (60, 50, 60), (-150, 4, 60), (-60, 4, 60), (10, 4, 70), (-100, 3, 30), (30, 140, -160)]
