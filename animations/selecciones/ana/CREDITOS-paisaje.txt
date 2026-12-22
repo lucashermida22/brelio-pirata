@@ -7,4 +7,6 @@ Cielo: Poly Haven, «evening_road_01_puresky» (CC0): https://polyhaven.com/a/ev
 Texturas de Poly Haven (CC0), https://polyhaven.com:
   rock_boulder_dry · marble_cliff_03 · aerial_grass_rock · sandstone_blocks_05
 Abetos: imágenes propias a partir del modelo «fir_tree_01» de Poly Haven (CC0): https://polyhaven.com/a/fir_tree_01
-Castillo y señera: modelado propio con tools/ana_castillo.py, inspirado en el castillo de Loarre (Huesca). No reproduce ningún modelo ajeno.
+Castillo de Loarre (Huesca): modelado propio con tools/ana_castillo.py. La planta está calcada de la ortofoto PNOA de máxima actualidad,
+  CC BY 4.0 scne.es (Instituto Geográfico Nacional): https://www.ign.es/wms-inspire/pnoa-ma . Las alturas son estimaciones hechas sobre fotografías.
+  Girado y apoyado en el terreno de la escena; no reproduce ningún modelo 3D ajeno. Señera: modelado propio.
