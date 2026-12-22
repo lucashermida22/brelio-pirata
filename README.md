@@ -12,6 +12,7 @@ Generador de equipos aleatorios para pachangas, en clave de parodia de software 
 - Página «Recursos»: arrastra canciones, fotos, gifs o vídeos, elige carpeta, y copia su clave.
 
 La arquitectura (Worker + R2 + D1) está en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
+El motor 3D propio de «Noche de Selecciones» está en [`docs/MOTOR-SELECCIONES.md`](docs/MOTOR-SELECCIONES.md).
 
 ## Empezar
 

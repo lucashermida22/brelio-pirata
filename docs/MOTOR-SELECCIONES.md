@@ -1,0 +1,135 @@
+# Motor de «Noche de Selecciones» (WebGL2 propio, sin librerías)
+
+La animación `animations/selecciones/` no usa three.js: se dibuja en tiempo real con un motor propio. Las demás escenas 3D siguen con el
+motor común de three.js, explicado en [`MOTOR-3D.md`](MOTOR-3D.md). Blender y Python solo se usan antes, para fabricar modelos y texturas; no hacen falta para la web.
+
+## Qué hace cada fichero
+
+| Fichero | Qué hace |
+|---|---|
+| `index.js` | ficha de la animación para el selector (título, nombres de país) |
+| `play.js` | lo que toca la página: reloj, rótulos, sonido, videomarcadores, teclas secretas, calidad |
+| `pelicula.js` | monta todas las piezas y dibuja el instante `t`; aquí están los ajustes de luz por zona (`LOOK`) |
+| `camaras.js` | planos, recorrido del helicóptero y reparto de tiempos, en función de `t` |
+| `rig.js` | las cuatro torres de focos con sombra, la niebla base y los halos |
+| `engine/` | `index.js` (motor), `glsl.js` (shaders), `math.js`, `shapes.js` (formas básicas) |
+| `world/` · `people/` · `dep/` · `hud/` · `audio/` | escenario y efectos · jugadores, países y camisetas · baile del ataúd · rótulos · mezclador |
+| `assets/` · `tools/` | recursos ya horneados · scripts que los generan y pruebas |
+
+## Un fotograma, por orden
+
+1. **Sombras**: hasta 4 focos (2 en móvil), en mapas de 2048 px (1024 en móvil).
+2. **Opacos**: color HDR lineal y, a la vez, la velocidad de cada píxel.
+3. **Profundidad y oclusión ambiental**, a media resolución. En móvil no hay oclusión.
+4. **Niebla y halos** de los focos.
+5. **Transparencias**, de lejos a cerca. `soft(m)` las funde con lo que tienen detrás.
+6. **TAA con reescalado**: junta los fotogramas anteriores, suaviza bordes y sube a la resolución final.
+7. **Profundidad de campo** (solo si el plano la pide) y **desenfoque de movimiento**.
+8. **Bloom** y destellos horizontales.
+9. **Revelado**: exposición, tono ACES, contraste, viñeta y grano.
+
+Los reflejos salen de la propia escena: al cargar se fotografía el entorno desde cuatro puntos (aire, calle, túnel y campo; en la
+repetición del ganador, solo campo) y se filtra según la rugosidad.
+
+**Calidad automática.** `play.js` mide lo que tarda cada fotograma. Si la media pasa de 19 ms baja la resolución interna, y si baja de
+13,5 ms la recupera. Lo hace en los cortes de plano, para que no se note, o al momento si pasa de 30 ms.
+
+## Cómo está hecho cada elemento
+
+- **Público** (`world/crowd.js`): cada persona es una carta que mira a la cámara, con una foto horneada (15 personas × 8 posturas × 4 vistas).
+  La foto lleva normales y máscara de camiseta, así que los focos la iluminan de verdad y la ropa se tiñe del color del equipo.
+  `S.hype` (0–1) decide si están sentados, dan palmas o saltan. Todo se anima en la GPU.
+- **Césped** (`world/pitch.js`): una loseta horneada más siega, líneas y desgaste en el shader. Las briznas 3D solo aparecen
+  cuando la cámara baja de 2,6 m, y se van recolocando alrededor de ella.
+- **Jugadores** (`people/players.js`): los movimientos están guardados en una textura y la GPU mueve los huesos. Todos los cuerpos
+  salen en una sola llamada de dibujo, y cada camiseta es una capa de una textura (`people/kits.js` la pinta en un lienzo).
+- **Ciudad y palcos**: las habitaciones tras las ventanas son falsas, calculadas en el shader.
+- **Haces de luz** (`world/beams.js`): conos que suman luz a lo largo del rayo de la cámara, cortados por lo que haya delante.
+- **Efectos**: `assets/fx-*.webp` son simulaciones de humo y fuego ya calculadas (64 fotogramas en 8×8), hechas con `tools/fx.py`.
+- **Luces**: como mucho 8 focos, 8 puntos y 6 halos a la vez. El color de un foco es su luz a 100 m.
+
+## De qué papers sale y qué hemos simplificado
+
+| Parte | Referencia | En qué nos quedamos cortos |
+|---|---|---|
+| Materiales y tela | [Filament](https://google.github.io/filament/Filament.md.html) (GGX, Smith, «Charlie») | la tela usa un brillo de ancho fijo |
+| Reflejo del entorno | [Karis, sombreado para móvil](https://www.unrealengine.com/en-US/blog/physically-based-shading-on-mobile) | ninguna: es su fórmula aproximada, sin tabla |
+| Sombras suaves | [PCSS, Fernando 2005](https://developer.download.nvidia.com/shaderlibrary/docs/shadow_PCSS.pdf) | 4 muestras para buscar el obstáculo y 8 para filtrar; el ruido lo limpia el TAA |
+| Oclusión | [GTAO, Jimenez 2016](https://www.iryoku.com/downloads/Practical-Realtime-Strategies-for-Accurate-Indirect-Occlusion.pdf) | solo la idea de los horizontes: 3 direcciones y 4 pasos, sin su integral exacta ni el rebote de color |
+| Halos en la niebla | [Sun 2005](https://cave.cs.columbia.edu/old/publications/pdfs/Sun_TOG05.pdf) | fórmula cerrada sin absorción ni sombras |
+| TAA | [Salvi 2016](https://developer.download.nvidia.com/gameworks/events/GDC2016/msalvi_temporal_supersampling.pdf) y Karis 2014 | recorte por varianza; sin máscara para transparencias, que pueden dejar algo de estela |
+| Bloom | [Jimenez 2014](https://www.iryoku.com/next-generation-post-processing-in-call-of-duty-advanced-warfare/) | hasta 6 niveles; los destellos horizontales son añadido nuestro |
+| Profundidad de campo | [Gustafsson 2018](https://blog.voxagon.se/2018/05/04/bokeh-depth-of-field-in-single-pass.html) | una pasada a media resolución, 40 muestras como máximo (22 en móvil) |
+| Desenfoque de movimiento | [Guertin 2013](https://research.nvidia.com/sites/default/files/pubs/2013-11_A-Fast-and/Guertin2013MotionBlur-small.pdf) | versión simple: cada píxel usa su propia velocidad, así que lo que se mueve no se difumina fuera de su silueta |
+| Personajes | [GPU Gems 3, cap. 2](https://developer.nvidia.com/gpugems/GPUGems3/gpugems3_ch02.html) | mezcla de dos movimientos por personaje, sin niveles de detalle |
+| Público | [impostores](https://www.cs.ucy.ac.cy/~yiorgos/publications/crowd_CG&A02_draft.pdf) | 4 vistas por persona y sin versión 3D de cerca |
+| Césped | [Jahrmann 2017](https://www.cg.tuwien.ac.at/research/publications/2017/JAHRMANN-2017-RRTG/JAHRMANN-2017-RRTG-draft.pdf) | solo la inspiración: WebGL2 no tiene los shaders que usa, así que son briznas instanciadas |
+| Habitaciones falsas | [Interior mapping, van Dongen](https://joostdevblog.blogspot.com/2018/09/interior-mapping-real-rooms-without.html) | una caja por ventana |
+
+La piel no sigue un paper: es un truco que deja pasar algo de luz roja en el borde de la sombra. Los haces de luz usan pasos
+regulares con ruido, no el muestreo equiangular de los papers.
+
+## Añadir una pieza
+
+1. Crea `world/mi-pieza.js`:
+
+```js
+export async function buildMiPieza(E, { q, teams, S }) {     // q: 1 en ordenador, .45 en móvil
+  const root = E.group();
+  root.add(E.obj({ geo: E.geo(box(1, 1, 1)), mat: E.mat({ name: 'pieza', color: [.8, .1, .1], roughness: .5 }) }));
+  return { root, update(t, dt, S) {}, lights: [], points: [], halos: [] };   // solo root es obligatorio
+}
+```
+
+   `box` viene de `../engine/shapes.js`. Unidades en metros, Y hacia arriba, centro del campo en el origen. Los colores son lineales: usa `hex('#c60b1e')`.
+2. En `crearPelicula` (`pelicula.js`), añade `await build('./world/mi-pieza.js', 'buildMiPieza', {}, 'miPieza');` junto a las demás.
+3. Si solo debe verse en algunas zonas, añádela a `ponZona`.
+4. No toques `E.lights`, `E.fog` ni `E.post` desde la pieza: devuelve tus luces y la película las suma mientras se vea.
+5. En `update` no crees objetos ni arrays: se llama en cada fotograma.
+
+Para un material propio, `E.mat` acepta `vert` (mueve vértices) y `surf` (rellena la superficie); el motor pone la luz, la niebla y el revelado.
+Para un país nuevo, añádelo en `people/countries.js` y en la lista `PAISES` de `index.js`, en el mismo orden.
+
+## Probar sin tarjeta gráfica
+
+Hace falta Playwright con Chromium (`npm i -g playwright && npx playwright install chromium`).
+
+```sh
+# una pieza suelta: cámara «posición>objetivo@ángulo»
+node animations/selecciones/tools/shot.mjs --mod world/stadium.js --fn buildStadium --cam "0,60,190>0,20,0@35" --lights 1 --out /tmp/pieza.jpg
+# la película en varios segundos; con --win 1, la repetición del ganador
+node animations/selecciones/tools/shot.mjs --film "1,5,17.5" --teams 2x5 --out /tmp/peli.jpg
+# la web de verdad, con rótulos; --keys teclea un secreto en el último instante
+node animations/selecciones/tools/app.mjs --t 6,24 --keys dep --out /tmp/app.jpg
+```
+
+El resto de opciones está en la cabecera de cada fichero. Van con gráficos por software, así que sirven para ver la imagen, no para medir la fluidez.
+
+## Teclas secretas
+
+Se teclean con la animación abierta:
+
+| Teclas | Qué pasa |
+|---|---|
+| `dep` | se apagan los focos y los portadores bailan con el ataúd |
+| `var` | revisión del VAR en los videomarcadores, con un vídeo al azar de `media/approved/` |
+| `ola` | el público hace la ola |
+| nombre de un jugador | primer plano suyo; desde el segundo 21, con nombres de 3 letras o más |
+
+Se registran en `play.js` con `ctx.onType(...)`.
+
+## Cambiar la música
+
+Las canciones están en `media/selecciones/` y se cambian dejando otro mp3 **con el mismo nombre**. En producción, súbelo desde
+«Recursos» con esa clave o con `npm run upload-media -- selecciones`.
+
+| Fichero | Cuándo suena | Para que cuadre |
+|---|---|---|
+| `himno.mp3` | entrada | el coro debe entrar en el segundo 16,667, a 72 pulsos por minuto |
+| `victoria.mp3` | ganador | pon en `ESTRIBILLO` (`audio/audio.js`) el segundo en que empieza el estribillo: caerá al levantar la copa |
+| `dep.mp3` | baile del ataúd | el golpe fuerte debe caer en el segundo 3,81 |
+
+El volumen se iguala solo. `efectos.mp3` y `ambientes.mp3` no se cambian a mano: son tiras con muchos sonidos cortados por tiempo,
+y los rehace `tools/sonido.py`. La lista de sonidos está en [`audio/README.md`](../animations/selecciones/audio/README.md).
+
+Las licencias de modelos, texturas y tipografías están en [`assets/CREDITS.md`](../animations/selecciones/assets/CREDITS.md).

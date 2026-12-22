@@ -13,3 +13,6 @@
 ## Huevo «dep» (`dep.pack`, `dep-*.webp`)
 - Portadores: avatares `Business_Male_01`, `Business_Male_03` y `Business_Male_05` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (© Microsoft Corporation, licencia MIT), retocados con `tools/dep_people.py`. Son personajes genéricos, no retratan a nadie.
 - Sombreros, gafas, flor, ataúd, placa, bastón, pétalos y coreografía: propios, generados por código.
+
+## Efectos (`fx-*.webp`)
+- Humo, llamarada, vaho y fuegos artificiales: simulación propia con `tools/fx.py`, sin material ajeno.
