@@ -203,6 +203,8 @@ export function createEngine(canvas, opts = {}) {
   const smp = (cmp) => { const s = gl.createSampler(); for (const p of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.samplerParameteri(s, p, gl.CLAMP_TO_EDGE); const f = cmp ? gl.LINEAR : gl.NEAREST; gl.samplerParameteri(s, gl.TEXTURE_MIN_FILTER, f); gl.samplerParameteri(s, gl.TEXTURE_MAG_FILTER, f); if (cmp) { gl.samplerParameteri(s, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.samplerParameteri(s, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); } return s; };
   const S0 = smp(true), S1 = smp(false);
 
+  const conSombras = (on) => { gl.bindSampler(0, on ? S0 : null); gl.bindSampler(1, on ? S1 : null); if (on) for (const u of [gl.TEXTURE0, gl.TEXTURE1]) { gl.activeTexture(u); gl.bindTexture(gl.TEXTURE_2D_ARRAY, sh.tex); } };
+
   // ---- entorno ----
   const cube = (n, mips) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_CUBE_MAP, t); gl.texStorage2D(gl.TEXTURE_CUBE_MAP, mips, H, n, n); gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, mips > 1 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return { tex: t, tg: gl.TEXTURE_CUBE_MAP, n, mips }; };
   const EN = 128, EM = 6, srcCube = cube(EN, 8), cubeFbo = gl.createFramebuffer(), envs = new Map();
@@ -225,14 +227,14 @@ export function createEngine(canvas, opts = {}) {
     const c0 = E.cam, old = E.env, keep = [...lists.op], keepT = [...lists.tr]; if (!E.env) E.env = presetEnv('night');
     if (!capDepth) { capDepth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, capDepth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, EN, EN); }
     const v = m4(), p = persp(m4(), Math.PI / 2, 1, .3, 3000), L = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], U = [[0, -1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, -1, 0]];
-    collect(); prepLights(); E._capture = true;
+    collect(); prepLights(); E._capture = true; conSombras(true);
     for (let f = 0; f < 6; f++) {
       lookAt(v, pos, [pos[0] + L[f][0], pos[1] + L[f][1], pos[2] + L[f][2]], 0, U[f]); mulM(VP, p, v); VPn.set(VP); VPp.set(VP); camPos[0] = pos[0]; camPos[1] = pos[1]; camPos[2] = pos[2]; setPlanes(VP); newPass();
       gl.bindFramebuffer(gl.FRAMEBUFFER, cubeFbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, srcCube.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, capDepth); gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
       gl.viewport(0, 0, EN, EN); gl.depthMask(true); gl.clearColor(...E.clear, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); raster(true, true); drawList(lists.op, false, [EN, EN]);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, cubeFbo); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null);
-    E._capture = false; const e = filterEnv(); const o = envs.get(name); if (o) { gl.deleteTexture(o.env.tex); gl.deleteTexture(o.irr.tex); } envs.set(name, e); E.env = old || e; lists.op = keep; lists.tr = keepT; histOk = false; return e;
+    E._capture = false; conSombras(false); const e = filterEnv(); const o = envs.get(name); if (o) { gl.deleteTexture(o.env.tex); gl.deleteTexture(o.irr.tex); } envs.set(name, e); E.env = old || e; lists.op = keep; lists.tr = keepT; histOk = false; return e;
   }
 
   // ---- luces ----
@@ -315,10 +317,10 @@ export function createEngine(canvas, opts = {}) {
     collect(); prepLights(); gl.bindVertexArray(null);
     // sombras
     if (shadowed.length && still !== 2) { const keep = m4(); keep.set(VP); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); raster(true, true); gl.depthMask(true); for (const { s } of shadowed) { gl.bindFramebuffer(gl.FRAMEBUFFER, sh.fbo[s]); gl.viewport(0, 0, SN, SN); gl.clear(gl.DEPTH_BUFFER_BIT); VP.set(SV[s]); setPlanes(VP); newPass(); drawList(lists.op, true); } gl.disable(gl.POLYGON_OFFSET_FILL); VP.set(keep); }
-    gl.bindSampler(0, S0); gl.bindSampler(1, S1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, sh.tex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, sh.tex);
+    conSombras(true);
     // opacos
     setPlanes(VPn); newPass(); gl.bindFramebuffer(gl.FRAMEBUFFER, R.main); gl.viewport(0, 0, R.w, R.h); gl.depthMask(true); gl.clearBufferfv(gl.COLOR, 0, [...E.clear, 1]); gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]); gl.clearBufferfv(gl.DEPTH, 0, [1]); raster(true, true); drawList(lists.op, false, [R.w, R.h]);
-    gl.bindSampler(0, null); gl.bindSampler(1, null);
+    conSombras(false);
     // profundidad lineal, oclusión y niebla
     raster(false, false); const po = E.post, ty = Math.tan(c.fov * Math.PI / 360), tx = ty * R.w / R.h, dep = { ...R.dep, tg: gl.TEXTURE_2D };
     full(P.linz, R.z.fbo, R.z.w, R.z.h, { uDepth: dep, uNF: [c.near, c.far] });
@@ -327,9 +329,9 @@ export function createEngine(canvas, opts = {}) {
     // transparencias
     if (lists.tr.length) {
       for (const o of lists.tr) { const s = sphereOf(o); o.vz = o.order * 1e7 - dist2(s, c.pos) ** .5; } lists.tr.sort((a, b) => a.vz - b.vz);
-      gl.bindFramebuffer(gl.FRAMEBUFFER, R.trans); gl.viewport(0, 0, R.w, R.h); raster(true, true); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); newPass(); cullOn = null; gl.bindSampler(0, S0); gl.bindSampler(1, S1); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, sh.tex); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, sh.tex);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, R.trans); gl.viewport(0, 0, R.w, R.h); raster(true, true); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); newPass(); cullOn = null; conSombras(true);
       for (const o of lists.tr) { if (o.cull && !inside(o.ws)) continue; gl.depthMask(!!o.mat.depthWrite); if (o.mat.depthTest === false) gl.disable(gl.DEPTH_TEST); drawOne(o, false, [R.w, R.h]); if (o.mat.depthTest === false) gl.enable(gl.DEPTH_TEST); }
-      gl.depthMask(true); gl.disable(gl.BLEND); gl.bindSampler(0, null); gl.bindSampler(1, null);
+      gl.depthMask(true); gl.disable(gl.BLEND); conSombras(false);
     }
     raster(false, false); return dep;
   }

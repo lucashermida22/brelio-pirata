@@ -27,4 +27,13 @@ const run = async () => {
   const s = E.stats; console.log(`[foto] ${s.draws} dibujos · ${s.shadowDraws} en sombras · ${Math.round(s.tris / 1000)}k triángulos (con sombras) · ${s.programs} programas · ${Math.round(performance.now() - t0)} ms`);
   const e = E.gl.getError(); if (e) console.error('[foto] error de GL ' + e); return { out, errors: E.errors, ms: performance.now() - t0 };
 };
-window.RESULT = run().catch((e) => ({ error: String(e && e.stack || e) }));
+// --film "0,2.5,8": fotogramas de la película completa con equipos inventados (--teams 2x5, --win 1)
+const film = async () => {
+  const { crearPelicula } = await import('../pelicula.js'), { COUNTRIES } = await import('../people/countries.js'), c = document.getElementById('c'), [w, h] = A.size; c.style.width = w + 'px'; c.style.height = h + 'px';
+  const NN = ['Joan', 'Lucas', 'Mati', 'Álvaro', 'Pau', 'Marc', 'Jorge', 'Dani', 'Carlos', 'Sergio', 'Marta', 'Iker', 'Laia', 'Nico', 'Hugo', 'Ana', 'Raúl', 'Bruno', 'Víctor', 'Óscar'], [nt, np] = (A.teams || '2x5').split('x').map(Number); let k = 0;
+  const all = Array.from({ length: nt }, (_, i) => ({ name: COUNTRIES[i % COUNTRIES.length].name, members: Array.from({ length: np }, () => ({ name: NN[k++ % NN.length] })) }));
+  const t0 = performance.now(), M = await crearPelicula({ canvas: c, teams: A.win ? [all[0]] : all, all, win: A.win, quality: A.quality || 'high', preserve: true, size: [w, h, 1] }); window.M = M; console.log(`[film] montaje ${Math.round(performance.now() - t0)} ms · fin ${M.tEnd.toFixed(1)} s`); const out = [];
+  for (const t of A.film) { const t1 = performance.now(); if (A.motion) { M.frame(t - .033, .016); M.frame(t - .016, .016); M.frame(t, .016); } else M.still(t, A.n || 6); const s = M.E.stats; console.log(`[film] t=${t} ${M.S.cut} · ${s.draws}+${s.shadowDraws} dibujos · ${Math.round(s.tris / 1000)}k tri · ${Math.round(performance.now() - t1)} ms`); out.push(c.toDataURL('image/jpeg', .9)); }
+  const e = M.E.gl.getError(); if (e) console.error('[film] error de GL ' + e); return { out, errors: M.E.errors };
+};
+window.RESULT = (A.film ? film() : run()).catch((e) => ({ error: String(e && e.stack || e) }));
