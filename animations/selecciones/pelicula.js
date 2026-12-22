@@ -105,6 +105,8 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
     Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0 }, cam); if (captura) E.cam.focus = 0; const po = E.post, L = LOOK[z];
     // luz por momentos: los focos suben al salir del túnel, el coro lo enciende todo
     let lv = 1, ex = L.exposure, fl = 0; S.hype = W ? .9 : z === 'aire' ? .5 : z === 'tunel' ? .6 : t < T_FILA ? 1 : t < F.tFinal ? .45 : 1;
+    S.scarf = !W && t >= T_FILA && t < F.tFinal ? .75 : 0; S.wave = S.ola ? smooth(0, .8, t - S.ola) * (1 - smooth(9, 11, t - S.ola)) : 0; if (X.publico?.tifo) X.publico.tifo.open = W ? 0 : smooth(CORO + .3, CORO + 3.4, t);
+    if (X.campo?.flagCentre) X.campo.flagCentre.visible = !W && t < T_FILA;
     if (z === 'tunel') { const k = easeIn(seg(t, 15.5, 1.16)); ex *= 1 + k * 1.6; fl = Math.pow(k, 4) * .9; }
     if (!W && t >= CORO && t < CORO + 1.4) { fl = .9 * Math.exp(-(t - CORO) * 5); ex *= 1 + 1.2 * Math.exp(-(t - CORO) * 2.6); }
     if (W) { S.tGol = t < .5 ? t * 1.5 : t < 1.8 ? .75 + (t - .5) * .42 : 1.296 + (t - 1.8) * .55; S.hype = t < GOL ? .5 : 1; fl = Math.max(fl, .8 * Math.exp(-Math.abs(t - PODIO) * 9)); }
@@ -115,7 +117,7 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
     // helicóptero y su foco
     if (X.heli && X.heli.root.visible) { const h = heliAt(t); X.heli.set?.(h); heliP.pos = h.pos; const l = heliP.light; l.pos = h.pos; l.target = h.search.target || [0, 0, 0]; l.on = z === 'calle' ? (h.search.on || 0) : 0; l.color = [1.6, 1.7, 1.9]; }
     // goles y balón
-    if (W && bal) { const u = S.tGol, k = seg(u, .72, .62), p = [lerp(37.9, 54.1, k), .11 + Math.sin(Math.min(1, k) * 2.2) * 2.15 * (k > 0 ? 1 : 0) * (1 - k * .18), lerp(2.35, -2.5, k) + Math.sin(k * Math.PI) * .8]; vis(bal, t < PODIO); bal.set?.(k >= 1 ? [54.1 - (u - 1.34) * .6, Math.max(.11, p[1] - (u - 1.34) ** 2 * 3), p[2]] : p, u * 14); if (!S.gol && X.campo?.goals) { S.gol = true; const g = X.campo.goals.find((x) => !x.pos || (x.pos[0] ?? 1) > 0) || X.campo.goals[1]; g?.hit?.([54.3, 1.75, -2.5], GOL); } }
+    if (W && bal) { const u = S.tGol, k = seg(u, .72, .62), p = [lerp(37.9, 54.1, k), .11 + Math.sin(Math.min(1, k) * 2.2) * 2.15 * (k > 0 ? 1 : 0) * (1 - k * .18), lerp(2.35, -2.5, k) + Math.sin(k * Math.PI) * .8]; vis(bal, t < PODIO); bal.set?.(k >= 1 ? [54.1 - (u - 1.34) * .6, Math.max(.11, p[1] - (u - 1.34) ** 2 * 3), p[2]] : p, u * 14); if (!S.gol && X.campo?.goals) { S.gol = true; X.campo.goals[1]?.hit?.([54.2, 1.75, -2.5], GOL, { power: .9 }); } }
     if (copa) vis(copa, W && t >= PODIO);
     for (const m of upd) if (!m.root || m.root.visible) m.update(t, dt, S);
     jugadores(t, cam);
@@ -128,7 +130,16 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
     E.lights = extraL.length ? [...key, ...extraL].slice(0, 8) : key; E.points = extraP; E.halos = nh; if (fw?.flash) { const a = typeof fw.flash === 'function' ? fw.flash() : fw.flash; E.ambient = [L.amb[0] + (a[0] || 0) * .06, L.amb[1] + (a[1] || 0) * .06, L.amb[2] + (a[2] || 0) * .06]; } else E.ambient = L.amb;
     return cam;
   }
+  // escenas secretas: la película se queda quieta en el campo y otro lleva la cámara
+  const congela = (z) => { ponZona(z); planoAct = ''; E.cut(); };
+  function fondo(t, dt, { estrella = -1 } = {}) {
+    S.t = t; const L = LOOK.campo; Object.assign(E.post, { exposure: L.exposure, black: 0 }); E.post.flash[3] = 0; aplica({ zona: 'campo' }, S.lights); E.shadowFocus.c = [0, 1, 6]; E.shadowFocus.r = 16;
+    if (X.heli?.root.visible) X.heli.set?.(heliAt(Math.max(t, 20))); for (const m of upd) if (!m.root || m.root.visible) m.update(t, dt, S); for (const k in X.fx) vis(X.fx[k], false);
+    if (J?.root.visible) { if (S.mode === 'win') ganadores(Math.max(t, ALZA + 2)); else for (let i = 0; i < n; i++) { const s = F.slots[i], e = est0[i]; e.pos = [s.x, 0, s.z]; e.yaw = 0; e.clip = tiene(i === estrella ? 'cheer1' : IDLE[i % 3], 'idle'); e.t = t + i * 1.13; e.blend = 0; e.clip2 = null; J.set(i, e); } J.flush?.(); }
+    E.lights = key; E.points = VACIO; E.halos = halos;
+  }
+  const descongela = () => { zonaAct = planoAct = ''; S.lights = 1; vis(X.jug, true); E.cut(); };
   await tick(); reflejos(); await E.compile(); await tick();
-  return { E, S, X, F, gente, elenco, paises, wi, win, paso, reflejos, frame(t, dt) { const c = paso(t, dt); E.frame(t); return c; }, still(t, k = 6) { const c = paso(Math.max(0, t - 1 / 60), 1 / 60); paso(t, 1 / 60); E.still(t, k); return c; }, tEnd: win ? 10 : F.tDone, dispose() { E.dispose(); K?.clearKitCache?.(); } };
+  return { E, S, X, F, gente, elenco, paises, wi, win, paso, reflejos, congela, fondo, descongela, frame(t, dt) { const c = paso(t, dt); E.frame(t); return c; }, still(t, k = 6) { const c = paso(Math.max(0, t - 1 / 60), 1 / 60); paso(t, 1 / 60); E.still(t, k); return c; }, tEnd: win ? 10 : F.tDone, dispose() { E.dispose(); K?.clearKitCache?.(); } };
 }
 const img = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
