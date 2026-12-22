@@ -52,6 +52,7 @@ export async function play(ctx) {
   // ---- reloj ----
   let t = 0, last = 0, raf = 0, vivo = true, hecho = false, modo = null, media = 16, nf = 0; const corte = { id: '' };
   function heliSonido() { if (win || t > 13.2 || !X.heli) return au.heli(null); const h = heliAt(t), c = E.cam, d = sub(h.pos, c.pos), l = len(d), z = norm(sub(c.target, c.pos)), x = cross(z, [0, 1, 0]); au.heli({ dist: l, pan: clamp(dot(d, x) / l, -1, 1), vel: -dot(h.vel, d) / l }); }
+  const suenan = (L, a, b) => { for (const [s, name, o] of L) if (s > a && s <= b) au.play(name, o); };
   const sonidosGag = (a, b) => { const L = X.gags?.sfx; if (L) for (const s of L) if (s.t > a && s.t <= b) au.play(s.name, { pan: s.pan, gain: s.gain }); };
   let aMano = 0;      // paso fijo para grabar vídeo fotograma a fotograma (solo en desarrollo)
   function cuadro(now) {
@@ -88,31 +89,34 @@ export async function play(ctx) {
   // las que ocurren dentro de la película: se mueven después de colocar todo y antes de dibujar
   const pasoEncima = (dt) => { for (let i = encima.length - 1; i >= 0; i--) { const x = encima[i]; x.u += dt; x.e.paso(x.u, dt, t); const c = x.e.camara?.(x.u, t); if (c && !x.cam) E.cut(); if (c) Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0 }, c); else if (x.cam) E.cut(); x.cam = !!c; if (x.u >= x.e.dur) { x.e.sal?.(); if (x.e.root) x.e.root.visible = false; if (x.cam) E.cut(); encima.splice(i, 1); } } };
   let D = null;
+  // encima del tema: los zapatos en el césped, la caja que se cae y se levanta, y la despedida del narrador
+  const SON_DEP = [[2.38, 'paso', {}], [2.86, 'paso', { pan: .2 }], [3.33, 'paso', { pan: -.2 }], [10.9, 'ataud', {}], [11.05, 'publico_ooh', { gain: .5 }], [14.7, 'publico_uh', { gain: .6 }], [15.4, 'voz_dep', {}], [17, 'palmas', { gain: .5 }]];
   async function dep() {
     if (!libre()) return; ocupado = true;
     try { await espera(async () => { await M.completa(); if (D) return; const m = await import('./dep/dep.js'); D = await m.createDep(E, { teams: equipos, people: gente, stadium: X.est, pitch: X.campo, loser: win && all.length > 1 ? equipos[(M.wi + 1) % all.length] : undefined }); E.scene.add(D.root); if (D.compile) await D.compile(); else await E.compile(D.root); }); } catch (e) { console.error('[selecciones] dep', e); ocupado = false; return; }
     ocupado = false; if (ctx.isOpen() && !modo) corta('negro', entierro);
   }
   function entierro() {
-    M.congela('campo'); D.enter(); if (X.jug) X.jug.root.visible = false; au.music('dep'); const pais = D.loser?.country || equipos[0].country;
-    modo = { t: 0, dur: D.dur, sale: 'negro', paso(u, dt) { if (u > 4.3 && !this.r) { this.r = 1; hud.dep(pais); } S.t = t; M.fondo(t + u, dt); D.update(u, dt, S); Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0, up: undefined }, D.camera(u)); E.cam.up = E.cam.up || [0, 1, 0]; E.frame(t + u); }, fin() { D.leave(); hud.clear(); au.stopAll(.4); X.est?.boards?.show?.(win ? 'campeones' : null); M.descongela(); E.cam.up = [0, 1, 0]; } };
+    M.congela('campo'); D.enter(); if (X.jug) X.jug.root.visible = false; au.music('dep'); au.loop('publico_murmullo', .22, .6); const pais = D.loser?.country || equipos[0].country;
+    modo = { t: 0, dur: D.dur, sale: 'negro', paso(u, dt) { suenan(SON_DEP, u - dt, u); if (u > 4.3 && !this.r) { this.r = 1; hud.dep(pais); } S.t = t; M.fondo(t + u, dt); D.update(u, dt, S); Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0, up: undefined }, D.camera(u)); E.cam.up = E.cam.up || [0, 1, 0]; E.frame(t + u); }, fin() { D.leave(); hud.clear(); au.stopAll(.4); X.est?.boards?.show?.(win ? 'campeones' : null); M.descongela(); E.cam.up = [0, 1, 0]; } };
   }
   const CLIPS = [['aprobado', 5, 'GOL LEGAL', 'Aprobado por Knuckles'], ['ilegal', 2, 'ANULADO', 'Knuckles dice que es ilegal'], ['rechazado', 2, 'RECHAZADO', 'Y no se hable más'], ['dudoso', 1, 'MUY DUDOSO', 'Se decide a piedra, papel o tijera'], ['desterrado', 1, 'EXPULSADO', 'Desterrado de la pachanga'], ['sinconsecuencias', 1, 'SIGAN, SIGAN', 'Sin consecuencias']];
   async function varr() {
     if (!libre() || !SC.length) return; ocupado = true; const [k, n, tit, sub_] = CLIPS[Math.floor(Math.random() * CLIPS.length)], v = document.createElement('video'); v.src = ctx.url(`approved/${k}-${1 + Math.floor(Math.random() * n)}.mp4`); v.playsInline = true; v.crossOrigin = 'anonymous'; v.preload = 'auto';
-    await new Promise((r) => { v.oncanplay = r; v.onerror = r; setTimeout(r, 2500); }); await M.completa(); ocupado = false; if (!ctx.isOpen() || modo) return; hud.clear(); au.stopAll(.3); au.play('silbato'); telon.corta('tele', () => { if (ctx.isOpen()) revisa(v, k, tit, sub_); });
+    await new Promise((r) => { v.oncanplay = r; v.onerror = r; setTimeout(r, 2500); }); await M.completa(); ocupado = false; if (!ctx.isOpen() || modo) return; hud.clear(); au.stopAll(.3); au.loop('publico_murmullo', .45, .3); au.play('silbato'); telon.corta('tele', () => { if (ctx.isOpen()) revisa(v, k, tit, sub_); });
   }
   function revisa(v, k, tit, sub_) {
-    const tx = E.tex(v, { mips: false, wrap: 'clamp', aniso: 1 }), dv = Math.min(9, v.duration || 5), s = SC[0], w = s.pos || (s.root || s).pos, P = s.center || w || [-40, 28, -50]; hud.vareview({ state: 'check' }); au.play('var', { delay: .3 }); X.est?.boards?.show?.('var'); M.congela('campo'); SC.forEach((x) => { x.mat.u.uMap = tx; }); let on = false, ver = false;
-    modo = { t: 0, dur: 2 + dv + 3, sale: 'tele', paso(u, dt) {
-      if (u > 1.4 && !on) { on = true; v.volume = .9; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } if (on && v.readyState >= 2 && !v.paused) tx.update(v); if (u > 1.6 + dv && !ver) { ver = true; hud.vareview({ state: 'done', verdict: tit, note: sub_ }); au.play(k === 'aprobado' ? 'publico_gol' : 'publico_uh'); }
+    const tx = E.tex(v, { mips: false, wrap: 'clamp', aniso: 1 }), dv = Math.min(9, v.duration || 5), s = SC[0], w = s.pos || (s.root || s).pos, P = s.center || w || [-40, 28, -50]; hud.vareview({ state: 'check' }); au.play('var', { delay: .35 }); au.play('voz_var', { delay: .5 }); X.est?.boards?.show?.('var'); M.congela('campo'); SC.forEach((x) => { x.mat.u.uMap = tx; }); let on = false, ver = false;
+    const V0 = 2.7, fallo = V0 + .2 + dv, tension = au.play('var_tension', { loop: true, fade: .3, delay: .3 });      // V0: el vídeo entra cuando acaba de hablar el narrador
+    modo = { t: 0, dur: fallo + 3.4, sale: 'tele', paso(u, dt) {
+      if (u > V0 && !on) { on = true; tension?.gain(.4, .4); v.volume = .9; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } if (on && v.readyState >= 2 && !v.paused) tx.update(v); if (u > fallo && !ver) { ver = true; tension?.stop(.12); au.play(k === 'aprobado' ? 'var_bien' : 'var_mal'); hud.vareview({ state: 'done', verdict: tit, note: sub_ }); au.play(k === 'aprobado' ? 'publico_gol' : 'publico_uh', { delay: .25, gain: .8 }); }
       const z = smooth(.2, 2.2, u), d = norm(sub([0, 12, 14], P)), D0 = 62 - z * 30 - u * .7; M.fondo(t + u, dt); Object.assign(E.cam, { pos: [P[0] + d[0] * D0, P[1] + d[1] * D0 + 2, P[2] + d[2] * D0], target: [P[0], P[1] + wobble(u) * .2, P[2]], fov: 34, roll: wobble(u * .6, 4) * .01, focus: 0, aperture: 0, near: .3 }); E.frame(t + u);
-    }, fin() { v.pause(); v.removeAttribute('src'); tx.dispose(); SC.forEach((x, i) => { x.mat.u.uMap = scTex || scBase[i]; }); enFila = false; hud.clear(); X.est?.boards?.show?.(win ? 'campeones' : null); M.descongela(); } };
+    }, fin() { v.pause(); v.removeAttribute('src'); tx.dispose(); SC.forEach((x, i) => { x.mat.u.uMap = scTex || scBase[i]; }); enFila = false; hud.clear(); au.stopAll(.4); X.est?.boards?.show?.(win ? 'campeones' : null); M.descongela(); } };
   }
   // escribe el nombre de cualquiera y la realización le hace un primer plano
-  function primerPlano(p) { if (!libre() || !X.jug || t < T_FILA) return; const i = M.elenco.indexOf(p); if (i < 0) return; hud.final(false); hud.player(p); au.play('grafico2'); M.congela('campo'); const h = [0, 0, 0]; modo = { t: 0, dur: 3.2, paso(u, dt) { M.fondo(t + u, dt, { estrella: i }); X.jug.headPos?.(i, h); const a = -.5 + u * .28, r = 2.3 - u * .16; Object.assign(E.cam, { pos: [h[0] + Math.sin(a) * r, h[1] - .25, h[2] + Math.cos(a) * r], target: [h[0], h[1] - .12, h[2]], fov: 34, focus: r, aperture: .03, near: .08, roll: 0 }); E.frame(t + u); }, fin() { hud.player(null); M.descongela(); } }; }
+  function primerPlano(p) { if (!libre() || !X.jug || t < T_FILA) return; const i = M.elenco.indexOf(p); if (i < 0) return; hud.final(false); hud.player(p); au.play('grafico2'); au.play('estrella' + (1 + i % 2)); au.play('publico_uh', { gain: .5, delay: .75 }); au.play('flashes', { gain: .7, delay: .9 }); M.congela('campo'); const h = [0, 0, 0]; modo = { t: 0, dur: 3.2, paso(u, dt) { M.fondo(t + u, dt, { estrella: i }); X.jug.headPos?.(i, h); const a = -.5 + u * .28, r = 2.3 - u * .16; Object.assign(E.cam, { pos: [h[0] + Math.sin(a) * r, h[1] - .25, h[2] + Math.cos(a) * r], target: [h[0], h[1] - .12, h[2]], fov: 34, focus: r, aperture: .03, near: .08, roll: 0 }); E.frame(t + u); }, fin() { hud.player(null); M.descongela(); } }; }
   const teclas = new Set(['dep', 'var', 'ola']); for (const d of SECRETOS) for (const k of d.teclas) { teclas.add(k); ctx.onType(k, () => secreto(d, k)); }
-  ctx.onType('dep', dep); ctx.onType('var', varr); ctx.onType('ola', () => { S.ola = S.t; au.play('publico_uh'); au.play('palmas', { delay: 1.2 }); });
+  ctx.onType('dep', dep); ctx.onType('var', varr); ctx.onType('ola', () => { S.ola = S.t; au.play('ola'); });
   const limpio = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-zñ]/g, ''); for (const p of M.elenco) { const k = limpio(p.name.split(' ')[0]); if (k.length >= 3 && !teclas.has(k)) ctx.onType(k, () => primerPlano(p)); }
 
   const tam = () => E.resize(); addEventListener('resize', tam); let ro = null; if (globalThis.ResizeObserver) { ro = new ResizeObserver(tam); ro.observe(canvas); }

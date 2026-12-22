@@ -14,6 +14,9 @@
 // falte se salta: sigue el himno de la noche o, si gana, suena victoria.mp3.
 import { trackGain } from '../../../app/volume.js';
 import { MAPA } from './mapa.js';
+import { SINTONIAS } from './mapa-sintonias.js';
+
+MAPA.tiras.sintonias = 1; Object.assign(MAPA.sonidos, SINTONIAS);
 
 const CORO = 16.667, T_FILA = 21, ADELANTO = .18, PULSO = 60 / 72;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -188,7 +191,7 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
     despierta();
     const musica = !win ? trae('himno') : SALIDA ? trae(SALIDA).then((b) => b || trae('victoria')) : trae('victoria');
     return Promise.all([...['ambientes', 'efectos', 'narrador'].map(trae), musica]).then(() => {      // lo de cada selección no hace falta hasta la fila: llega detrás
-      const p = traeTrozos(); if (offline) return p; p.then(() => trae('dep'));
+      const p = traeTrozos(); if (offline) return p; p.then(() => trae('sintonias')).then(() => trae('dep'));
     });
   };
 
@@ -232,6 +235,7 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
     };
     vivos.add(h); s.onended = () => { vivos.delete(h); g.disconnect(); sale.disconnect(); };
     if (m.tira === 'narrador' && !loop) bajoVoz(w, dur / rate);
+    if (m.baja && !loop) agacha(m.baja, w, dur / rate - .3);
     return h;
   }
   const play = (name, o = {}) => {
@@ -319,9 +323,8 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
   }
 
   // ---------- mezcla ----------
-  const duck = (cuanto = .5, seg = .6) => {
-    const n = ac.currentTime, p = busDuck.gain; p.cancelScheduledValues(n); p.setTargetAtTime(1 - clamp(cuanto), n, .02); p.setTargetAtTime(1, n + seg, .18);
-  };
+  const agacha = (cuanto, n, seg) => { const p = busDuck.gain; p.cancelScheduledValues(n); p.setTargetAtTime(1 - clamp(cuanto), n, .02); p.setTargetAtTime(1, n + seg, .18); };
+  const duck = (cuanto = .5, seg = .6) => agacha(cuanto, ac.currentTime, seg);
   let sordo = 0, sordoManual = false;
   function pon(v, tau) {
     if (Math.abs(v - sordo) < .003) return; sordo = v; const n = ac.currentTime;
@@ -332,7 +335,7 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
 
   // ---------- línea de tiempo ----------
   const INTRO = { guion: ENTRADA, camas: CAMA, sordo: TUNEL, musica: ponHimno }, VICTORIA = { guion: ganador(OTRA), camas: CAMA_G, sordo: LENTO_G, musica: ponVictoria };
-  let T0 = null, sig = 0, puestoEn = -9, acto = null;
+  let T0 = null, sig = 0, puestoEn = -9, tirones = 0, acto = null;
   const at = (t) => marcha(INTRO, t), gana = (t) => marcha(VICTORIA, t);
   function marcha(A, t) {
     if (cerrado) return;
@@ -344,8 +347,9 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
     const GUION = A.guion;
     const n = ac.currentTime;
     if (!offline && ac.state !== 'running') { T0 = null; despierta(); return; }
-    if (T0 === null || (Math.abs(n - T0 - t) > .12 && n - puestoEn > .5)) {        // arranque, salto o tirón: se recoloca todo
-      const primera = T0 === null; T0 = n - t; puestoEn = n; sig = 0;
+    // arranque, salto o tirón: se recoloca todo. Si el ordenador no llega y va a tirones, se aguanta más desfase: mejor eso que la música a trocitos
+    if (T0 === null || (Math.abs(n - T0 - t) > (tirones > 2 ? 1.5 : .12) && n - puestoEn > .5)) {
+      const primera = T0 === null; tirones = !primera && n - puestoEn < 8 ? tirones + 1 : 0; T0 = n - t; puestoEn = n; sig = 0;
       while (sig < GUION.length && GUION[sig][0] < t - (primera ? .25 : 0)) sig++;
       sinTrozo(.08); if (!manual) A.musica(t, primera ? .03 : .12);
     }

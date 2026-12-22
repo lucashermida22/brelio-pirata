@@ -59,6 +59,12 @@ nivelados con `tools/canciones.sh`. Los originales no están en el repositorio. 
 **Para volver a las nuestras:** `cp himno-propio.mp3 himno.mp3` y `cp victoria-propia.mp3 victoria.mp3` en `media/selecciones/`. No hay que tocar
 código: `audio.js` sabe por la duración cuál está puesta.
 
+### Las sintonías de las escenas secretas
+
+`media/selecciones/sintonias.mp3` es una sola tira con piezas cortas y originales: la tensión, el «sí» y el «no» del VAR (`var_tension`, `var_bien`, `var_mal`), la ola (`ola`), dos entradas para los primeros planos (`estrella1`, `estrella2`) y una por cada sorpresa de fondo (`g_` y el id de la sorpresa), que en la versión larga corta el himno justo cuando la cámara la enseña. Los segundos y lo que baja la música mientras suenan están en `mapa-sintonias.js`. Las dos cosas las escribe `tools/sintonias.py`: para cambiar una, se toca su partitura ahí y se vuelve a ejecutar.
+
+En `play.js`, `SON_DEP` pone los pasos, la caja y la despedida encima de `dep.mp3`, y `revisa()` lleva el VAR. `alex.mp3` y `lucas.mp3` ya vienen mezclados de su escena.
+
 ## Sonidos
 
 <!-- tabla:inicio -->
