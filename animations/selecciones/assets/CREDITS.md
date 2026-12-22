@@ -16,3 +16,9 @@
 
 ## Efectos (`fx-*.webp`)
 - Humo, llamarada, vaho y fuegos artificiales: simulación propia con `tools/fx.py`, sin material ajeno.
+
+## Sonido (`media/selecciones/*.mp3`, `audio/`)
+- Efectos, ambientes, narrador (voz sintética, no imita a nadie) y canción de victoria: generados para este proyecto con ElevenLabs; letra propia.
+- `himno.mp3`: arreglo propio a la manera de «Zadok the Priest» de G. F. Händel (1727, dominio público), escrito a nota en `tools/musica.py`. `dep.mp3`: tema original.
+- Instrumentos de lo escrito a nota: [MuseScore General](https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/) (licencia MIT) y FluidR3 GM (© Frank Wen, licencia MIT), con FluidSynth.
+- No hay ninguna grabación comercial.

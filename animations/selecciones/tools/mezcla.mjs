@@ -8,6 +8,7 @@ import fs from 'node:fs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
 const acto = arg('acto', 'at'), seg = +arg('seg', 30), out = arg('out', '/tmp/mezcla.wav');
 let chromium; try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { ({ chromium } = createRequire('/opt/')('playwright')); }
+process.chdir(new URL('../../..', import.meta.url).pathname);
 const srv = await createServer({ server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' }); await srv.listen();
 const url = srv.resolvedUrls.local[0], nav = await chromium.launch(), pag = await nav.newPage();
 pag.on('console', (m) => console.log('[página]', m.text())); pag.on('pageerror', (e) => console.log('[error]', e.message));

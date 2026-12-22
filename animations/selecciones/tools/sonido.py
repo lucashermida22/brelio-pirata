@@ -390,9 +390,10 @@ def prepara(nombre):
         x = recorta(x, -38, .01, -40); x = pb(x, 95); x = x + pbanda(x, 2200, 5200, 1) * .35; x = np.tanh(x / np.abs(x).max() * 1.6)      # voz de radio: presencia y algo de saturación
     elif nombre == 'subida': x = x[-n(seg):]
     elif nombre != 'heli_pasada': x = recorta(x, -34, .002)
+    if nombre == 'publico_gol' and real: x = x[n(.55):]             # la toma tarda en arrancar y el gol no espera
     if seg: x = x[:n(seg)]
     x = bordes(x, .002 if nombre != 'heli_pasada' else .15, .01 if nombre == 'subida' else min(.4, len(x) / SR * .3))
-    return limita(x * db(vol - momento(x)), -1.0), real
+    return limita(x * db(vol - momento(x)), -1.8), real
 
 def codifica(x, ruta, calidad):
     os.makedirs(os.path.dirname(ruta), exist_ok=True)
@@ -414,16 +415,32 @@ def haz(k):
 
 # ---------- músicas ----------
 # bucle: tramo que se repite al llegar al final. El himno es periódico cada 8 compases (26,667 s)
-MUSICA = {'himno': dict(lufs=-14, bucle=[46.6667, 73.3333]), 'victoria': dict(lufs=-13, bucle=None), 'dep': dict(lufs=-13, bucle=[11.4286, 19.0476])}
+MUSICA = {'himno': dict(lufs=-14, bucle=[46.6667, 73.3333], kbps=112), 'victoria': dict(lufs=-13, bucle=None, kbps=112, techo=-2.6), 'dep': dict(lufs=-13, bucle=[11.4286, 19.0476], kbps=128)}
+
+def monta_victoria(x):
+    """La toma cantada empieza en el estribillo: le pone delante los dos compases de subida escritos a nota (el estribillo
+    cae en 3,75 s), acorta el instrumental a 4 compases, repite el estribillo y remata con un golpe tras «gritad otro gol»."""
+    C, UNO, y = 60 / 128 * 4, .5677, np.zeros((n(43.6), 2)); x = nivela(x, -13); sub = nivela(leer('victoria_nota'), -13)[:n(3.75)]
+    c = lambda k: UNO + k * C                                        # segundo de la toma donde empieza el compás k
+    def pon(de, a, en, ent=.004, sal=.004):                          # tramo [de, a) de la toma con su compás en el segundo `en`
+        mete(y, bordes(x[n(de):n(a)], ent, sal), en)
+    mete(y, bordes(sub, .01, .35), 0, .7)
+    pon(.2, c(9), 3.75 - UNO + .2, .03); pon(c(13), c(16), 3.75 + 9 * C); pon(c(0), c(7.75), 3.75 + 12 * C); fin = 3.75 + 20 * C
+    cola = reverb(bordes(x[n(c(7.2)):n(c(7.75))], .05, .3), 2.2, .5)[n(.55 * C):]; mete(y, cola, 3.75 + 19.75 * C, .8)
+    platos = pb(ruido(2.3), 3200) * np.exp(-tt(2.3) / .6)[:, None]; mete(y, est(platos), fin, .3)
+    mete(y, est(tono_re()[:n(2.2)]) / 3, fin, .8); mete(y, bordes(x[n(c(0)):n(c(.24))], .001, .12), fin, .8)
+    return bordes(y, .005, .8)
+MONTAJE = {'victoria': monta_victoria}
 
 def musica(k):
-    """toma grabada ya colocada (<k>.wav) o, si no hay, la escrita a nota (<k>_nota.wav)"""
-    x = leer(k); real = x is not None
-    if not real: x = leer(k + '_nota')
+    """por orden: <k>.* ya colocada, <k>_toma.* (la coloca MONTAJE) o la escrita a nota, <k>_nota.wav"""
+    siembra(k); x = leer(k); real = x is not None
+    if not real and k in MONTAJE and (x := leer(k + '_toma')) is not None: x, real = MONTAJE[k](x), True
+    if x is None: x = leer(k + '_nota')
     if x is None: return k, None, False
-    x = nivela(x, MUSICA[k]['lufs'], -2.2)
-    if MUSICA[k]['bucle']: cierra(x, *MUSICA[k]['bucle'])
-    codifica(x, os.path.join(MEDIA, k + '.mp3'), ['-b:a', '128k']); return k, x, real
+    m = MUSICA[k]; x = nivela(x, m['lufs'], m.get('techo', -2.2))
+    if m['bucle']: cierra(x, *m['bucle'])
+    codifica(x, os.path.join(MEDIA, k + '.mp3'), ['-b:a', f"{m['kbps']}k"]); return k, x, real
 
 def medir(ruta):
     r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', ruta, '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr.split('Summary:')[-1]
@@ -453,7 +470,7 @@ def main():
                 mapa['musica'][k] = dict(dur=round(len(x) / SR, 4), desde=0, bucle=MUSICA[k]['bucle']); print('música', k, 'toma' if real else 'a nota')
         if a.solo != 'musica':
             hechos = {k: (x, r) for k, x, r in ex.map(haz, [*AMBIENTES, *EFECTOS, *NARRADOR])}; mapa['sonidos'] = {}; inf = {}
-            inf.update(tira('ambientes', AMBIENTES, hechos, ['-q:a', '7'], mapa)); inf.update(tira('efectos', EFECTOS, hechos, ['-q:a', '6.5'], mapa))
+            inf.update(tira('ambientes', AMBIENTES, hechos, ['-q:a', '7'], mapa)); inf.update(tira('efectos', EFECTOS, hechos, ['-q:a', '7'], mapa))
             if any(hechos[k][0] is not None for k in NARRADOR): inf.update(tira('narrador', NARRADOR, hechos, ['-q:a', '5'], mapa))
             leeme(inf, mapa)
             for k, (r, l, p) in inf.items(): print(f"{k:18s} {mapa['sonidos'][k]['dur']:6.2f} s  {l:6.1f} LUFS  {p:5.1f} dB  {'toma' if r else 'síntesis'}")

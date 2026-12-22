@@ -78,15 +78,15 @@ const GANADOR = [
   [COPA + 1 * P, 'petardo3', { gain: .6, pan: -.5 }],
   [COPA + 2.5 * P, 'voz_campeones', {}],
   [COPA + 4 * P, 'petardo2', { gain: .6, pan: -.3 }],
-  [COPA + 8 * P, 'petardo4', { gain: .55, pan: .6 }],
-  [COPA + 9 * P, 'crepitar', { gain: .4 }],
-  [COPA + 16 * P, 'campeones', { gain: .5 }],
-  [COPA + 24 * P, 'petardo2', { gain: .5, pan: .5 }],
-  [COPA + 32 * P, 'petardo1', { gain: .5, pan: -.5 }],
-  [COPA + 48 * P, 'campeones', { gain: .5 }],
-  [COPA + 56 * P, 'petardo3', { gain: .5, pan: .2 }],
-  [COPA + 72 * P, 'petardo4', { gain: .6, pan: -.4 }],
-  [COPA + 72 * P, 'publico_gol', { gain: .6 }],
+  [COPA + 16 * P, 'petardo4', { gain: .5, pan: .6 }],
+  [COPA + 16 * P, 'crepitar', { gain: .4 }],
+  [COPA + 32 * P, 'petardo1', { gain: .55, pan: -.5 }],        // instrumental de la canción: canta la grada
+  [COPA + 32 * P, 'campeones', { gain: .55 }],
+  [COPA + 48 * P, 'petardo3', { gain: .55, pan: .3 }],         // vuelve el estribillo
+  [COPA + 48 * P, 'confeti', { gain: .7, pan: -.5 }],
+  [COPA + 64 * P, 'petardo2', { gain: .5, pan: .5 }],
+  [COPA + 80 * P, 'petardo4', { gain: .7, pan: -.4 }],         // golpe final
+  [COPA + 80 * P, 'publico_gol', { gain: .7 }],
 ];
 const CAMA_G = {
   latido: [[0, .9], [RED - .1, 1], [RED, 0]],

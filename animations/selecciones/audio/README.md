@@ -33,57 +33,64 @@ estribillo: caerá clavado al levantar la copa.
 <!-- tabla:inicio -->
 | Nombre | Tira | Segundos | Sonoridad máx. (LUFS, 400 ms) | Pico (dB) | Origen |
 |---|---|--:|--:|--:|---|
-| `heli_cerca` | ambientes | 4.00 | -15.0 | -4.0 | síntesis |
-| `heli_lejos` | ambientes | 4.00 | -19.0 | -10.8 | síntesis |
-| `viento` | ambientes | 7.00 | -21.0 | -11.2 | síntesis |
-| `ciudad` | ambientes | 8.00 | -22.0 | -12.3 | síntesis |
-| `publico_murmullo` | ambientes | 9.00 | -19.0 | -8.1 | síntesis |
-| `publico_rugido` | ambientes | 9.00 | -15.0 | -4.7 | síntesis |
-| `tunel` | ambientes | 6.00 | -19.0 | -9.1 | síntesis |
-| `tacos` | ambientes | 5.00 | -21.0 | -1.0 | síntesis |
-| `zumbido` | ambientes | 2.00 | -28.0 | -23.5 | síntesis |
-| `latido` | ambientes | 0.83 | -17.0 | -7.2 | síntesis |
-| `respiracion` | ambientes | 2.72 | -25.0 | -14.8 | síntesis |
-| `heli_pasada` | efectos | 5.00 | -13.0 | -3.5 | síntesis |
-| `publico_uh` | efectos | 3.00 | -15.0 | -7.2 | síntesis |
-| `publico_gol` | efectos | 6.50 | -12.0 | -1.3 | síntesis |
-| `campeones` | efectos | 7.50 | -14.0 | -6.3 | síntesis |
-| `palmas` | efectos | 3.50 | -18.1 | -1.0 | síntesis |
-| `bocina` | efectos | 2.80 | -15.0 | -8.4 | síntesis |
-| `silbato` | efectos | 0.70 | -16.0 | -9.0 | síntesis |
-| `silbato_largo` | efectos | 1.80 | -16.0 | -9.3 | síntesis |
-| `silbato_final` | efectos | 3.20 | -16.0 | -9.3 | síntesis |
-| `balon` | efectos | 0.50 | -13.1 | -1.0 | síntesis |
-| `red` | efectos | 1.20 | -15.0 | -1.0 | síntesis |
-| `flashes` | efectos | 2.64 | -21.0 | -1.0 | síntesis |
-| `llama` | efectos | 2.40 | -13.0 | -1.0 | síntesis |
-| `cohete` | efectos | 1.70 | -18.0 | -6.2 | síntesis |
-| `petardo1` | efectos | 3.00 | -12.0 | -1.4 | síntesis |
-| `petardo2` | efectos | 3.00 | -12.0 | -1.4 | síntesis |
-| `petardo3` | efectos | 3.00 | -12.0 | -1.3 | síntesis |
-| `petardo4` | efectos | 3.00 | -13.0 | -3.1 | síntesis |
-| `crepitar` | efectos | 3.00 | -20.0 | -1.5 | síntesis |
-| `confeti` | efectos | 2.00 | -15.1 | -1.0 | síntesis |
-| `grafico1` | efectos | 0.96 | -17.0 | -2.6 | síntesis |
-| `grafico2` | efectos | 1.34 | -18.0 | -9.3 | síntesis |
-| `grafico3` | efectos | 0.64 | -14.0 | -1.1 | síntesis |
-| `carta` | efectos | 2.40 | -11.8 | -1.0 | síntesis |
-| `focos_off` | efectos | 3.40 | -13.0 | -1.0 | síntesis |
-| `ataud` | efectos | 1.10 | -14.0 | -1.4 | síntesis |
-| `paso` | efectos | 0.45 | -19.0 | -3.2 | síntesis |
-| `var` | efectos | 1.30 | -17.0 | -12.2 | síntesis |
-| `copa` | efectos | 1.60 | -17.0 | -7.6 | síntesis |
-| `brillo` | efectos | 2.40 | -20.0 | -10.5 | síntesis |
-| `bajon` | efectos | 2.40 | -13.0 | -9.9 | síntesis |
+| `heli_cerca` | ambientes | 4.00 | -15.0 | -4.6 | toma |
+| `heli_lejos` | ambientes | 4.00 | -19.0 | -11.7 | toma |
+| `viento` | ambientes | 7.00 | -21.0 | -10.2 | toma |
+| `ciudad` | ambientes | 7.00 | -22.0 | -11.6 | toma |
+| `publico_murmullo` | ambientes | 9.00 | -19.0 | -9.2 | toma |
+| `publico_rugido` | ambientes | 9.00 | -15.0 | -5.7 | toma |
+| `tunel` | ambientes | 6.00 | -19.0 | -9.0 | toma |
+| `tacos` | ambientes | 5.00 | -21.6 | -1.0 | toma |
+| `zumbido` | ambientes | 2.00 | -28.0 | -23.2 | síntesis |
+| `latido` | ambientes | 0.83 | -17.0 | -6.9 | síntesis |
+| `respiracion` | ambientes | 3.20 | -25.0 | -13.6 | toma |
+| `heli_pasada` | efectos | 5.00 | -13.2 | -1.8 | toma |
+| `publico_uh` | efectos | 3.00 | -15.0 | -3.5 | toma |
+| `publico_gol` | efectos | 6.33 | -12.0 | -3.6 | toma |
+| `campeones` | efectos | 7.50 | -14.0 | -3.0 | toma |
+| `palmas` | efectos | 3.50 | -18.0 | -8.1 | toma |
+| `bocina` | efectos | 2.80 | -15.0 | -4.4 | toma |
+| `silbato` | efectos | 0.70 | -16.0 | -8.7 | toma |
+| `silbato_largo` | efectos | 1.70 | -16.0 | -10.4 | toma |
+| `silbato_final` | efectos | 3.20 | -16.0 | -8.7 | toma |
+| `balon` | efectos | 0.60 | -16.8 | -1.8 | toma |
+| `red` | efectos | 1.20 | -15.5 | -1.8 | toma |
+| `flashes` | efectos | 3.00 | -21.0 | -2.5 | toma |
+| `llama` | efectos | 2.36 | -13.0 | -3.0 | toma |
+| `cohete` | efectos | 1.70 | -18.0 | -3.6 | toma |
+| `petardo1` | efectos | 3.00 | -19.3 | -1.8 | toma |
+| `petardo2` | efectos | 3.00 | -15.7 | -1.8 | toma |
+| `petardo3` | efectos | 3.00 | -15.0 | -1.8 | toma |
+| `petardo4` | efectos | 2.48 | -14.8 | -1.8 | toma |
+| `crepitar` | efectos | 3.00 | -20.6 | -1.8 | toma |
+| `confeti` | efectos | 2.00 | -18.3 | -1.8 | toma |
+| `grafico1` | efectos | 1.20 | -17.0 | -5.1 | toma |
+| `grafico2` | efectos | 0.93 | -18.0 | -6.4 | toma |
+| `grafico3` | efectos | 1.80 | -14.0 | -4.3 | toma |
+| `carta` | efectos | 2.40 | -11.3 | -1.8 | toma |
+| `focos_off` | efectos | 3.26 | -13.0 | -2.0 | toma |
+| `ataud` | efectos | 1.10 | -15.3 | -1.8 | toma |
+| `paso` | efectos | 0.45 | -19.0 | -1.8 | toma |
+| `var` | efectos | 1.30 | -17.0 | -12.3 | síntesis |
+| `copa` | efectos | 1.56 | -18.1 | -1.8 | toma |
+| `brillo` | efectos | 2.32 | -20.0 | -8.3 | toma |
+| `bajon` | efectos | 2.40 | -13.0 | -10.0 | síntesis |
 | `subida` | efectos | 3.33 | -15.0 | -2.2 | síntesis |
+| `voz_bienvenida` | narrador | 2.61 | -11.0 | -3.4 | toma |
+| `voz_saltan` | narrador | 2.45 | -11.1 | -1.8 | toma |
+| `voz_gol` | narrador | 3.63 | -11.0 | -7.8 | toma |
+| `voz_campeones` | narrador | 3.02 | -11.8 | -1.8 | toma |
+| `voz_var` | narrador | 2.31 | -11.2 | -1.8 | toma |
+| `voz_dep` | narrador | 2.28 | -11.1 | -1.8 | toma |
 
 | Fichero | Segundos | LUFS integrados | Pico real (dBTP) | KB |
 |---|--:|--:|--:|--:|
-| `ambientes.mp3` | 60.71 | -19.3 | -1.1 | 527 |
+| `ambientes.mp3` | 60.19 | -20.5 | -0.9 | 601 |
 | `dep.mp3` | 20.04 | -13.7 | -1.1 | 314 |
-| `efectos.mp3` | 84.90 | -16.9 | -0.7 | 939 |
-| `himno.mp3` | 75.05 | -14.4 | -2.5 | 1173 |
-| `victoria.mp3` | 40.15 | -13.6 | -1.0 | 628 |
+| `efectos.mp3` | 85.26 | -16.9 | -1.0 | 760 |
+| `himno.mp3` | 75.05 | -14.4 | -2.5 | 1026 |
+| `narrador.mp3` | 17.32 | -12.7 | -1.3 | 162 |
+| `victoria.mp3` | 43.65 | -13.4 | -0.2 | 597 |
 <!-- tabla:fin -->
 
 Se escuchan juntos con `node animations/selecciones/tools/mezcla.mjs --acto at|win|dep --seg 30 --out /tmp/mezcla.wav`.
