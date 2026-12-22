@@ -4,7 +4,7 @@
 
 ```js
 import { createAudio } from './audio/audio.js';
-const au = createAudio(ctx);
+const au = createAudio(ctx, { F, paises, larga, win });   // F: formacion() · paises: ['es', 'ar'…] en el orden de los equipos; con win, [quien gana]
 await au.load();                       // no falla nunca: lo que no esté, simplemente no suena
 au.at(t);                              // entrada: llamar cada fotograma con el segundo de la línea de tiempo
 au.win(t);                             // repetición del ganador, igual (gol en 1,9 · podio 2,6 · copa y estribillo en 5,9)
@@ -13,7 +13,8 @@ au.play('carta', { gain, rate, pan, delay, loop, reverb });   // devuelve { stop
 au.loop('publico_rugido', .8, .4);     // ambiente en bucle a un volumen; 0 lo apaga
 au.music('dep', { at, gain, fade });   // cambia de música (music(null) la quita)
 au.duck(.5, .8); au.muffle(1);         // agachar la música · filtro de túnel a mano (null = lo lleva la línea de tiempo)
-au.stopAll(.15); au.close();
+au.start(); au.volume(.8);             // reintentar tras un gesto del usuario · volumen general
+au.stopAll(.15); au.close();           // dispose() es lo mismo que close()
 ```
 
 `at()` y `win()` se recolocan solos si el tiempo salta, y llevan himno, ambientes, túnel, pirotecnia y narrador.
@@ -22,9 +23,26 @@ Huevo «dep»: dejar de llamar a `at()` y hacer `au.stopAll(.15); au.play('focos
 
 Compases del himno (72 ppm): 0 · 3,333 · 6,667 · 10 · 13,333 · **16,667 (coro)** · 20 … cada tiempo son 0,8333 s.
 
+## La música de cada selección
+
+| Fichero | Cuándo suena | Qué es |
+|---|---|---|
+| `entrada-xx.mp3` | en `F.bloques`: plano de equipo y fichas; el tema cae con la primera ficha | melodía original a la manera del país, 6,667 s en bucle |
+| `himno-xx.mp3` | en `F.himnos`, solo en la versión larga | himno en 10 s, charanga desafinada y grada que canta peor |
+| `salida-xx.mp3` | desde que se levanta la copa, si gana | el tema de entrada en fiesta, 13,333 s en bucle |
+
+`xx` es el código de `people/countries.js`. Solo se cargan los de las selecciones que salen. Mientras suenan, el himno de la noche
+se calla pero sigue corriendo, así que vuelve a compás. Si falta un fichero no pasa nada: sigue el himno de la noche, o `victoria.mp3`
+si es una salida. España no trae `salida-es.mp3` a propósito: gana con `victoria.mp3`.
+
+Los escribe `tools/paises.py` (un minuto los 53; `paises.py br --solo salida` rehace uno). Himnos con su melodía de verdad: es fr en de it
+nl hr mx jp pl br no; en br y no el ritmo está puesto de memoria. Escocia lleva «Scotland the Brave», porque «Flower of Scotland» tiene derechos.
+**Inventados, no son el himno del país:** ar, pt, uy y co (no encontramos la partitura en una fuente que pudiéramos leer) y ma (tiene derechos).
+
 ## Cambiar una canción
 
-Deja otro mp3 con el mismo nombre en `media/selecciones/` (`himno.mp3`, `victoria.mp3`, `dep.mp3`) o súbelo con esa clave.
+Deja otro mp3 con el mismo nombre en `media/selecciones/` (`himno.mp3`, `victoria.mp3`, `dep.mp3`, `entrada-br.mp3`, `himno-ar.mp3`, `salida-es.mp3`…) o súbelo con esa clave.
+Las de selección empiezan por el segundo 0 del fichero: recórtalas para que arranquen en lo bueno.
 El volumen se iguala solo. Para la de victoria, pon en `ESTRIBILLO` (en `audio.js`) el segundo de la canción en el que empieza el
 estribillo: caerá clavado al levantar la copa.
 
@@ -41,8 +59,8 @@ estribillo: caerá clavado al levantar la copa.
 | `publico_rugido` | ambientes | 9.00 | -15.0 | -5.7 | toma |
 | `tunel` | ambientes | 6.00 | -19.0 | -9.0 | toma |
 | `tacos` | ambientes | 5.00 | -21.6 | -1.0 | toma |
-| `zumbido` | ambientes | 2.00 | -28.0 | -23.2 | síntesis |
-| `latido` | ambientes | 0.83 | -17.0 | -6.9 | síntesis |
+| `zumbido` | ambientes | 2.00 | -28.0 | -22.0 | síntesis |
+| `latido` | ambientes | 0.83 | -17.0 | -7.2 | síntesis |
 | `respiracion` | ambientes | 3.20 | -25.0 | -13.6 | toma |
 | `heli_pasada` | efectos | 5.00 | -13.2 | -1.8 | toma |
 | `publico_uh` | efectos | 3.00 | -15.0 | -3.5 | toma |
@@ -71,11 +89,17 @@ estribillo: caerá clavado al levantar la copa.
 | `focos_off` | efectos | 3.26 | -13.0 | -2.0 | toma |
 | `ataud` | efectos | 1.10 | -15.3 | -1.8 | toma |
 | `paso` | efectos | 0.45 | -19.0 | -1.8 | toma |
-| `var` | efectos | 1.30 | -17.0 | -12.3 | síntesis |
+| `var` | efectos | 1.30 | -17.0 | -12.4 | síntesis |
 | `copa` | efectos | 1.56 | -18.1 | -1.8 | toma |
 | `brillo` | efectos | 2.32 | -20.0 | -8.3 | toma |
 | `bajon` | efectos | 2.40 | -13.0 | -10.0 | síntesis |
 | `subida` | efectos | 3.33 | -15.0 | -2.2 | síntesis |
+| `silbato_seguridad` | efectos | 2.60 | -17.0 | -9.3 | síntesis |
+| `chapoteo` | efectos | 1.80 | -15.1 | -1.8 | síntesis |
+| `pato` | efectos | 0.90 | -16.0 | -9.7 | síntesis |
+| `tropezon` | efectos | 1.58 | -14.2 | -1.8 | síntesis |
+| `publico_ooh` | efectos | 3.20 | -14.0 | -4.6 | síntesis |
+| `publico_risa` | efectos | 4.00 | -14.0 | -4.5 | síntesis |
 | `voz_bienvenida` | narrador | 2.61 | -11.0 | -3.4 | toma |
 | `voz_saltan` | narrador | 2.45 | -11.1 | -1.8 | toma |
 | `voz_gol` | narrador | 3.63 | -11.0 | -7.8 | toma |
@@ -85,12 +109,12 @@ estribillo: caerá clavado al levantar la copa.
 
 | Fichero | Segundos | LUFS integrados | Pico real (dBTP) | KB |
 |---|--:|--:|--:|--:|
-| `ambientes.mp3` | 60.19 | -20.5 | -0.9 | 601 |
+| `ambientes.mp3` | 60.19 | -20.5 | -0.9 | 602 |
 | `dep.mp3` | 20.04 | -13.7 | -1.1 | 314 |
-| `efectos.mp3` | 85.26 | -16.9 | -1.0 | 760 |
+| `efectos.mp3` | 100.08 | -16.9 | -0.9 | 877 |
 | `himno.mp3` | 75.05 | -14.4 | -2.5 | 1026 |
 | `narrador.mp3` | 17.32 | -12.7 | -1.3 | 162 |
-| `victoria.mp3` | 43.65 | -13.4 | -0.2 | 597 |
+| `victoria.mp3` | 43.65 | -13.5 | -1.1 | 597 |
 <!-- tabla:fin -->
 
 Se escuchan juntos con `node animations/selecciones/tools/mezcla.mjs --acto at|win|dep --seg 30 --out /tmp/mezcla.wav`.

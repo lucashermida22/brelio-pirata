@@ -21,6 +21,8 @@
 - Efectos, ambientes, narrador (voz sintética, no imita a nadie) y canción de victoria: generados para este proyecto con ElevenLabs; letra propia.
 - `himno.mp3`: arreglo propio a la manera de «Zadok the Priest» de G. F. Händel (1727, dominio público), escrito a nota en `tools/musica.py`. `dep.mp3`: tema original.
 - Instrumentos de lo escrito a nota: [MuseScore General](https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/) (licencia MIT) y FluidR3 GM (© Frank Wen, licencia MIT), con FluidSynth.
+- `entrada-xx.mp3` y `salida-xx.mp3`: temas originales, escritos a nota en `tools/paises.py`. No citan canciones de ningún Mundial.
+- `himno-xx.mp3`: arreglo y grabación propios sobre melodías de dominio público. Las notas de es fr en de it nl hr mx jp pl se leyeron del paquete npm [anthem-scores](https://www.npmjs.com/package/anthem-scores) 0.1.1 (MIT; partituras de Wikipedia y Wikisource, CC BY-SA 4.0, y la de Croacia, de Rabanus Flavus, CC0); br (F. M. da Silva, 1831) y no (R. Nordraak, 1864), de tablaturas públicas; sc es «Scotland the Brave», tradicional. ar, pt, uy, co y ma son piezas inventadas, no sus himnos.
 - No hay ninguna grabación comercial.
 
 ## Afición del plano de calle (`gente.pack`, `gente_c.webp`, `gente_n.webp`)

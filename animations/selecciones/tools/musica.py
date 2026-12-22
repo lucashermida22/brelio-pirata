@@ -10,7 +10,7 @@
 
 Orquesta con FluidSynth (MuseScore General, licencia MIT; FluidR3, MIT) por familias sueltas y mezclada aquí; sintes y batería, numpy.
 """
-import argparse, os, subprocess, tempfile
+import argparse, ctypes, ctypes.util, io, os, threading
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np, mido, soundfile as sf
 from scipy import signal
@@ -18,6 +18,23 @@ import sonido as S
 from sonido import SR, n, tt, est, mete, paneo, pa, pb, pbanda, reverb, db
 
 SF = {'ms': '/usr/share/sounds/sf3/MuseScore_General_Full.sf3', 'fl': '/usr/share/sounds/sf2/FluidR3_GM.sf2'}
+
+class Sinte:
+    """libfluidsynth sin tarjeta de sonido; cada hilo guarda sus bancos abiertos, que cargarlos cuesta más que tocarlos"""
+    def __init__(self):
+        L = self.L = ctypes.CDLL(ctypes.util.find_library('fluidsynth')); self.t = threading.local(); V, I, D = ctypes.c_void_p, ctypes.c_int, ctypes.c_double
+        for f, r, a in (('new_fluid_settings', V, []), ('fluid_settings_setnum', I, [V, ctypes.c_char_p, D]), ('fluid_settings_setint', I, [V, ctypes.c_char_p, I]), ('new_fluid_synth', V, [V]), ('fluid_synth_sfload', I, [V, ctypes.c_char_p, I]), ('fluid_synth_system_reset', I, [V]),
+                        ('new_fluid_player', V, [V]), ('fluid_player_add_mem', I, [V, ctypes.c_char_p, ctypes.c_size_t]), ('fluid_player_play', I, [V]), ('fluid_player_stop', I, [V]), ('delete_fluid_player', None, [V]), ('fluid_synth_write_float', I, [V, I, V, I, I, V, I, I])): g = getattr(L, f); g.restype = r; g.argtypes = a
+    def __call__(self, banco, midi, seg):
+        L = self.L; s = getattr(self.t, banco, None)
+        if s is None:
+            c = L.new_fluid_settings(); L.fluid_settings_setnum(c, b'synth.sample-rate', SR); L.fluid_settings_setnum(c, b'synth.gain', .35)
+            for k in (b'synth.reverb.active', b'synth.chorus.active'): L.fluid_settings_setint(c, k, 0)
+            s = L.new_fluid_synth(c); assert L.fluid_synth_sfload(s, SF[banco].encode(), 1) >= 0, SF[banco]; setattr(self.t, banco, s)
+        L.fluid_synth_system_reset(s); p = L.new_fluid_player(s); L.fluid_player_add_mem(p, midi, len(midi)); L.fluid_player_play(p); N = n(seg); x = np.zeros((N, 2), np.float32)
+        for i in range(0, N, 64): d = x.ctypes.data + i * 8; L.fluid_synth_write_float(s, min(64, N - i), d, 0, 2, d, 1, 2)
+        L.fluid_player_stop(p); L.delete_fluid_player(p); return x
+SINTE = Sinte()
 
 def toca(notas, prog, bpm, seg, banco='ms', bat=False, expr=None, azar=0., desafina=0, semilla=1):
     """notas: [(tiempo, dur, midi, vel)] en negras → estéreo. expr: [(tiempo, 0..127)] (CC11)"""
@@ -31,9 +48,7 @@ def toca(notas, prog, bpm, seg, banco='ms', bat=False, expr=None, azar=0., desaf
     ev.sort(key=lambda e: (e[0], e[1])); mf = mido.MidiFile(ticks_per_beat=T); tr = mido.MidiTrack(); mf.tracks.append(tr)
     tr.append(mido.MetaMessage('set_tempo', tempo=mido.bpm2tempo(bpm))); u = 0
     for t, _, m in ev: tr.append(m.copy(time=t - u)); u = t
-    with tempfile.TemporaryDirectory() as d:
-        mf.save(d + '/a.mid'); subprocess.run(['fluidsynth', '-ni', '-q', '-R', '0', '-C', '0', '-g', '.35', '-r', str(SR), '-O', 'float', '-T', 'wav', '-F', d + '/a.wav', SF[banco], d + '/a.mid'], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        x, _ = sf.read(d + '/a.wav', always_2d=True)
+    b = io.BytesIO(); mf.save(file=b); x = SINTE(banco, b.getvalue(), seg)
     N = n(seg); x = x[:N]; return np.pad(x, ((0, N - len(x)), (0, 0)))
 
 def sala(x, seg, mz, semilla=3, grave=130, agudo=7500, pre=.02):

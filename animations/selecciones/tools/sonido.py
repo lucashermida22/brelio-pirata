@@ -258,6 +258,37 @@ def r_palmas():
 def r_respira():
     y = np.zeros((n(3.4), 2)); t = np.linspace(0, 1, n(1.3)); e = np.sin(np.pi * t) ** 1.4
     mete(y, pbanda(ruido(1.3), 900, 4200) * e[:, None], .05, .8); mete(y, pbanda(ruido(1.3), 350, 2400) * e[:, None], 1.65, 1.1); return y
+def r_seguridad():
+    """los de seguridad corriendo detrás de alguien: pitidos cortos y nerviosos de dos silbatos"""
+    y = np.zeros((n(3), 2))
+    for t, d, p, g in ((0, .12, -.2, 1), (.19, .12, -.2, 1), (.38, .55, -.2, 1), (.62, .1, .6, .45), (.78, .1, .6, .45), (1.12, .13, -.1, .9), (1.3, .5, -.1, .9), (1.5, .3, .6, .45)): mete(y, paneo(pito(d), p), t, g)
+    return y[:n(2.6)]
+def r_chapoteo():
+    t = tt(1.8); y = pbanda(ruido(1.8), 350, 6500) * (np.exp(-t / .1) + .35 * np.exp(-((t - .28) / .12) ** 2) + .12 * np.exp(-t / .6))[:, None]
+    for _ in range(46):                                            # gotas y burbujas
+        d = rng.uniform(.03, .09); x = tt(d); f = rng.uniform(350, 1500); s = np.sin(2 * np.pi * np.cumsum(f * (1 + rng.uniform(.3, 1.2) * x / d)) / SR) * np.sin(np.pi * x / d) ** 2; mete(y, paneo(s, rng.uniform(-.8, .8)), rng.gamma(2, .22), rng.uniform(.05, .32))
+    mete(y, est(barrido(140, 55, .3, .06) * np.exp(-tt(.3) / .07)), 0, .9); return y
+def r_pato():
+    y = np.zeros((n(.9), 2))
+    for t0, d, a, b, g in ((0, .17, 820, 1330, 1), (.2, .26, 1250, 640, .85)):
+        t = tt(d); f = a + (b - a) * (t / d) ** .7; s = signal.sawtooth(2 * np.pi * np.cumsum(f * (1 + .03 * np.sin(2 * np.pi * 70 * t))) / SR); s = pbanda(s, 900, 1700) + pbanda(s, 2400, 4200) * .8 + pbanda(rng.standard_normal(len(t)), 1500, 6000) * .12; mete(y, est(s * np.sin(np.pi * t / d) ** .5), t0, g)
+    return y
+def r_tropezon():
+    """arrastra el pie, manotea y al suelo"""
+    y = np.zeros((n(1.6), 2)); t = tt(.22); mete(y, pbanda(ruido(.22), 500, 3500) * (np.sin(np.pi * t / .22) ** 2)[:, None], 0, .6)
+    t = tt(.34); mete(y, est(np.sin(2 * np.pi * np.cumsum(300 + 620 * (t / .34)) / SR) * np.sin(np.pi * t / .34)), .14, .3)
+    for t0, g in ((.52, 1), (.66, .45)): t = tt(.3); mete(y, est(barrido(150, 48, .3, .03) * np.exp(-t / .07)) * 1.6 + pbanda(ruido(.3), 200, 1800) * np.exp(-t / .03)[:, None], t0, g)
+    t = tt(.5); mete(y, pbanda(ruido(.5), 700, 5000) * np.exp(-t / .16)[:, None], .7, .35); return y
+def r_ooh():
+    t = tt(3.2); y = voces(3.2, 240, (130, 340), ((420, 1), (820, .6), (2400, .12)), (1.1, 2.0), .16, .06)[:n(3.2)]; return y + bandas_vivas(3.2, GRADA) * .12 * np.exp(-t / 1.4)[:, None] * y.std() * 3
+def r_risa():
+    y = np.zeros((n(4.2), 2)); o = np.zeros_like(y)
+    for _ in range(85):                                            # cada uno con su «ja, ja, ja»: ritmo, tono y aguante
+        f = np.exp(rng.uniform(np.log(130), np.log(420))); v = rng.uniform(4.3, 6.4); t0 = abs(rng.normal(.1, .35)); p = rng.uniform(-1, 1); g = rng.uniform(.2, 1) ** 2; k = int(rng.uniform(5, 15))
+        for i in range(k):
+            d = rng.uniform(.075, .11); t = tt(d); s = signal.sawtooth(2 * np.pi * np.cumsum(f * (1.12 - .25 * t / d) * (1 - .3 * i / k)) / SR) + rng.standard_normal(len(t)) * .7 * np.exp(-t / .02); mete(y, paneo(s * np.sin(np.pi * t / d), p), min(4, t0 + i / v), g * (1 - .6 * i / k))
+    for q, a in ((760, 1), (1300, .75), (2700, .3)): o += pbanda(y, q * .82, q * 1.2) * a
+    return o
 def r_bocina():
     t = tt(2.6); y = sum(signal.sawtooth(2 * np.pi * f * t + i) * a for i, (f, a) in enumerate(((233, 1), (311, .8), (466, .4), (235, .7)))); y = pa(y, 2600) * np.minimum(1, t / .03) * np.minimum(1, (2.6 - t) / 1.0) ** 1.5
     return reverb(np.tanh(y * .8), 2.4, .4)[:n(3)]
@@ -328,6 +359,7 @@ RESERVA = {
     'crepitar': lambda: chasquidos(3, 240) * np.interp(tt(3), [0, .3, 1.5, 3], [.1, 1, .8, 0])[:, None], 'confeti': r_confeti,
     'grafico1': lambda: soplido(1.1, 300, 5000, .45), 'grafico2': lambda: soplido(1.4, 4500, 220, .5), 'grafico3': lambda: soplido(1.0, 200, 7000, .9)[:n(.95)], 'impacto': lambda: estallido(2.6, 45, .4, 0, .4),
     'focos_off': r_focos, 'ataud': r_ataud, 'paso': r_paso, 'subida': r_subida,
+    'silbato_seguridad': r_seguridad, 'chapoteo': r_chapoteo, 'pato': r_pato, 'tropezon': r_tropezon, 'publico_ooh': r_ooh, 'publico_risa': r_risa,
     'copa': lambda: campana(((1318, 1, .5), (2637, .6, .4), (3520, .5, .3), (5274, .4, .25), (7040, .25, .15)), 1.8), 'brillo': r_brillo,
 }
 
@@ -346,6 +378,8 @@ EFECTOS = {
     'confeti': ('mundo', .2, -14, 2), 'grafico1': ('directo', 0, -17, 1.2), 'grafico2': ('directo', 0, -18, 1.4), 'grafico3': ('directo', .1, -14, 1.8), 'carta': ('directo', .12, -11, 2.4),
     'focos_off': ('directo', .35, -13, 3.4), 'ataud': ('directo', .15, -14, 1.1), 'paso': ('directo', .1, -19, .45), 'var': ('directo', .1, -17, 1.3),
     'copa': ('directo', .25, -17, 1.6), 'brillo': ('directo', .2, -20, 2.4), 'bajon': ('directo', 0, -13, 2.4), 'subida': ('directo', 0, -15, 3.333),
+    # lo que pasa por detrás: alguien invade el campo, el flotador de pato, un batacazo y lo que opina la grada
+    'silbato_seguridad': ('mundo', .3, -17, 2.6), 'chapoteo': ('mundo', .12, -15, 1.8), 'pato': ('directo', .15, -16, .9), 'tropezon': ('mundo', .12, -14, 1.6), 'publico_ooh': ('mundo', .1, -14, 3.2), 'publico_risa': ('mundo', .1, -14, 4),
 }
 NARRADOR = {k: ('voz', .22, -11, None) for k in ('voz_bienvenida', 'voz_saltan', 'voz_gol', 'voz_campeones', 'voz_var', 'voz_dep')}
 MONO = {'heli_cerca', 'heli_lejos', 'latido', 'balon', 'silbato', 'silbato_largo', 'silbato_final', 'paso', 'ataud'}
@@ -453,7 +487,7 @@ def leeme(inf, mapa):
     f = ['| Nombre | Tira | Segundos | Sonoridad máx. (LUFS, 400 ms) | Pico (dB) | Origen |', '|---|---|--:|--:|--:|---|']
     for k, (r, l, q) in inf.items(): m = mapa['sonidos'][k]; f.append(f"| `{k}` | {m['tira']} | {m['dur']:.2f} | {l:.1f} | {q:.1f} | {'toma' if r else 'síntesis'} |")
     f += ['', '| Fichero | Segundos | LUFS integrados | Pico real (dBTP) | KB |', '|---|--:|--:|--:|--:|']
-    for x in sorted(os.listdir(MEDIA)): m = medir(os.path.join(MEDIA, x)); f.append(f"| `{x}` | {m['dur']:.2f} | {m['lufs']:.1f} | {m['pico']:.1f} | {m['kb']:.0f} |")
+    for x in sorted(q for q in os.listdir(MEDIA) if q.endswith('.mp3') and '-' not in q): m = medir(os.path.join(MEDIA, x)); f.append(f"| `{x}` | {m['dur']:.2f} | {m['lufs']:.1f} | {m['pico']:.1f} | {m['kb']:.0f} |")
     open(p, 'w').write(s[:a] + '<!-- tabla:inicio -->\n' + '\n'.join(f) + '\n' + s[b:])
 
 def main():
@@ -478,6 +512,6 @@ def main():
     cab = {k: v for k, v in mapa.items() if k != 'sonidos'}
     open(MAPA, 'w').write('// Índice de sonidos. Lo escribe tools/sonido.py: no lo edites a mano.\n// «desde»: segundo donde empieza a sonar una música (útil si cambias el mp3 y quieres entrar en el estribillo)\n'
         + 'export const MAPA = ' + json.dumps(cab, ensure_ascii=False)[:-1] + ', "sonidos": {\n' + lineas + '\n}};\n')
-    for f in sorted(os.listdir(MEDIA)): print(f, {k: round(v, 2) for k, v in medir(os.path.join(MEDIA, f)).items()})
+    for f in sorted(q for q in os.listdir(MEDIA) if q.endswith('.mp3') and '-' not in q): print(f, {k: round(v, 2) for k, v in medir(os.path.join(MEDIA, f)).items()})
 
 if __name__ == '__main__': main()

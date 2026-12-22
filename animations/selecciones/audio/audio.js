@@ -1,17 +1,23 @@
 // Sonido de «Noche de Selecciones»: música, ambientes, efectos y narrador en un solo AudioContext.
 //
-//   const au = createAudio(ctx); await au.load();
+//   const au = createAudio(ctx, { F, paises, larga, win }); await au.load();
+//     F: lo que devuelve formacion() · paises: códigos en el orden de los equipos (con win, el primero es quien gana)
 //   au.at(t)            cada fotograma, con el segundo de la entrada: himno, ambientes, túnel y golpes fijos
 //   au.win(t)           lo mismo para la repetición del ganador: gol, canción de victoria y fiesta
 //   au.play('carta')    un efecto suelto · au.heli({ dist, pan, vel })  helicóptero continuo con doppler
 //
 // Los nombres, duraciones y puntos de bucle están en mapa.js (lo escribe tools/sonido.py). Las músicas son ficheros
-// sueltos: para cambiar una basta con dejar otro mp3 con el mismo nombre.
+// sueltos: para cambiar una basta con dejar otro mp3 con el mismo nombre. Cada selección tiene las suyas, con su código
+// (es, ar, br…): entrada-es.mp3 suena con sus fichas, himno-es.mp3 en la versión larga y salida-es.mp3 si gana. La que
+// falte se salta: sigue el himno de la noche o, si gana, suena victoria.mp3.
 import { trackGain } from '../../../app/volume.js';
 import { MAPA } from './mapa.js';
 
 const CORO = 16.667, ADELANTO = .18, PULSO = 60 / 72;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+// Músicas de cada selección (tools/paises.py): todas miden lo mismo. 144 por minuto, así que caen en los cortes del himno.
+const PAIS = { entrada: { dur: 6.8667, desde: .1, bucle: [.1, 6.76667] }, himno: { dur: 11.2, desde: 0, gain: 1.2 }, salida: { dur: 13.5333, desde: .1, bucle: [.1, 13.43333], gain: 1.12 } };
+const ALIAS = { gol: 'publico_gol', uuuh: 'publico_uh' };
 
 // ---- guion de la entrada: [segundo, efecto, opciones] ----
 const ENTRADA = [
@@ -55,10 +61,10 @@ const CAMA = {
 const TUNEL = [[12.35, 0], [12.6, 1], [16.6, 1], [16.667, 0]];
 
 // ---- guion de la repetición del ganador: gol a cámara lenta, podio en 2,6 y copa arriba en 5,9 ----
-const RED = 1.9, COPA = 5.9, P = 60 / 128;
+const RED = 1.9, COPA = 5.9;
 // Segundo de victoria.mp3 donde arranca el estribillo: cae clavado al levantar la copa. Si cambias la canción, cambia solo esto.
 const ESTRIBILLO = 3.75;
-const GANADOR = [
+const ganador = (P) => [                                          // P: un pulso de la canción
   [0, 'silbato', { gain: .22, rate: .6, reverb: .7 }],
   [.4, 'balon', { gain: 1, rate: .7, reverb: .4 }],
   [.42, 'bajon', { gain: .5 }],
@@ -101,8 +107,8 @@ function curva(k, t) {
   return k[k.length - 1][1];
 }
 
-export function createAudio(ctx, { ac: propio = null } = {}) {
-  const win = !!ctx.win, offline = !!propio;
+export function createAudio(ctx, { ac: propio = null, F = null, paises = [], larga = !!F?.larga, win = !!ctx.win } = {}) {
+  const offline = !!propio, cod = paises.map((p) => String(p?.code || p || '').toLowerCase()), SALIDA = win && cod[0] ? 'salida-' + cod[0] : null;
   let ac = propio;
   if (!ac) {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -121,6 +127,7 @@ export function createAudio(ctx, { ac: propio = null } = {}) {
   const lpMusica = paso(), lpMundo = paso(); lpMusica.connect(mezcla); lpMundo.connect(mezcla);
   const busDuck = nodo(), busVozDuck = nodo(); busDuck.connect(busVozDuck).connect(lpMusica);
   const busMusica = nodo(.8); busMusica.connect(busDuck);
+  const cede = nodo(); cede.connect(busMusica);                         // el himno de la noche se calla mientras suena el de una selección
   const mundoVoz = nodo(), busMundo = nodo(); busMundo.connect(mundoVoz).connect(lpMundo);
   const busDirecto = nodo(); busDirecto.connect(mezcla);               // golpes y grafismo: sin filtro de túnel
   const busVoz = nodo(1.05); busVoz.connect(mezcla);
@@ -146,6 +153,9 @@ export function createAudio(ctx, { ac: propio = null } = {}) {
   // ---------- carga ----------
   const buf = {}, pend = {};                                           // fichero → AudioBuffer / promesa
   let desfase = {}, cerrado = false;
+  // qué música de selección suena en cada rato de la entrada. ana: anacrusa, para que el tema caiga con la primera ficha y no con el plano de equipo
+  const TROZOS = win || !F ? [] : [...(larga ? F.himnos || [] : []).map((q) => ({ ...q, k: 'himno' })), ...(F.bloques || []).map((q) => ({ ...q, k: 'entrada' }))]
+    .filter((q) => cod[q.team]).map((q) => ({ a: q.a, b: q.b, name: q.k + '-' + cod[q.team], ana: q.k === 'entrada' ? (F.intros?.find((i) => i.a === q.a)?.b ?? q.a) - q.a : 0 })).sort((x, y) => x.a - y.a);
   const trae = (f) => pend[f] || (pend[f] = (async () => {
     try {
       const r = await fetch(ctx.url('selecciones/' + f + '.mp3'));
@@ -163,7 +173,10 @@ export function createAudio(ctx, { ac: propio = null } = {}) {
   }
   const load = () => {
     despierta();
-    return Promise.all(['ambientes', 'efectos', 'narrador', win ? 'victoria' : 'himno'].map(trae)).then(() => { if (!offline) trae('dep'); });
+    const musica = !win ? trae('himno') : SALIDA ? trae(SALIDA).then((b) => b || trae('victoria')) : trae('victoria');
+    return Promise.all([...['ambientes', 'efectos', 'narrador'].map(trae), musica]).then(() => {      // lo de cada selección no hace falta hasta la fila: llega detrás
+      const p = Promise.all([...new Set(TROZOS.map((q) => q.name))].map(trae)); if (offline) return p; p.then(() => trae('dep'));
+    });
   };
 
   // ---------- autoplay ----------
@@ -183,6 +196,7 @@ export function createAudio(ctx, { ac: propio = null } = {}) {
   // ---------- efectos ----------
   const vivos = new Set(), BUS = { mundo: busMundo, directo: busDirecto, voz: busVoz };
   function lanza(name, o = {}, cuando = ac.currentTime) {
+    name = ALIAS[name] || name;
     const m = MAPA.sonidos[name], b = m && buf[m.tira];
     if (!b || cerrado) return null;
     if (vivos.size > 56 && !o.loop) return null;
@@ -256,18 +270,34 @@ export function createAudio(ctx, { ac: propio = null } = {}) {
     if (!name) return null;
     const b = buf[name], w = ac.currentTime + delay;
     if (!b) { trae(name).then((x) => { if (x && !cerrado && !pista) music(name, { at: desde, gain, fade: Math.max(.2, fade) }, _auto); }); return null; }
-    const m = MAPA.musica[name] || {}, nuestra = m.dur && Math.abs(b.duration - m.dur) < .15;
-    const s = ac.createBufferSource(), g = nodo(0); s.buffer = b; s.connect(g).connect(busMusica);
+    const h = suena(name, b, desde, gain, fade, w, cede); if (!h) return null;
+    h.s.onended = () => { h.g.disconnect(); if (pista === h) pista = null; };
+    return (pista = h);
+  }
+  function suena(name, b, desde, gain, fade, w, destino, ana = 0) {
+    const m = MAPA.musica[name] || PAIS[name.split('-')[0]] || {}, nuestra = m.dur && Math.abs(b.duration - m.dur) < .15;
+    const s = ac.createBufferSource(), g = nodo(0); s.buffer = b; s.connect(g).connect(destino);
+    if (nuestra) gain *= m.gain || 1;
     if (nuestra && m.bucle) { s.loop = true; [s.loopStart, s.loopEnd] = m.bucle; }
     else if (!nuestra) { gain *= igualar(b); s.loop = name !== 'dep'; }  // canción cambiada: se iguala el volumen y se repite entera
-    let off = desde + (m.desde || 0); if (s.loop && off >= s.loopEnd && s.loopEnd) off = s.loopStart + (off - s.loopStart) % (s.loopEnd - s.loopStart);
+    const fin = s.loopEnd || b.duration; let off = desde + (nuestra && m.desde || 0) + (nuestra && ana ? fin - s.loopStart - ana : 0); if (s.loop && off >= fin) off = s.loopStart + (off - s.loopStart) % (fin - s.loopStart);
     if (off >= b.duration) return null;
     g.gain.setValueAtTime(0, w); g.gain.linearRampToValueAtTime(gain, w + Math.max(.005, fade));
     s.start(w, Math.max(0, off));
-    const h = { s, g, name, stop(f = .3) { const n = ac.currentTime; g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, f / 4 + .001); try { s.stop(n + f + .05); } catch (e) { /* ya parada */ } } };
-    s.onended = () => { g.disconnect(); if (pista === h) pista = null; };
-    return (pista = h);
+    return { s, g, name, stop(f = .3, n = ac.currentTime) { g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, f / 4 + .001); try { s.stop(n + f + .05); } catch (e) { /* ya parada */ } } };
   }
+
+  // La música de cada selección entra clavada en su corte y calla al himno de la noche, que sigue corriendo por debajo y vuelve a compás.
+  let trozo = null, callado = false;
+  function selecciones(t) {
+    if (!TROZOS.length) return;
+    const u = t + ADELANTO, q = manual ? null : TROZOS.find((x) => u >= x.a && u < x.b) || null; if (q === (trozo ? trozo.q : null)) return;
+    const w = T0 + (trozo && !manual && t < trozo.q.b ? trozo.q.b : q ? Math.max(q.a, t) : t), b = q && buf[q.name];
+    if (trozo) { trozo.h.stop(.6, Math.max(ac.currentTime, w)); trozo = null; }
+    if (b) { const x = Math.max(q.a, w - T0), h = suena(q.name, b, x - q.a, 1, x > q.a + .02 ? .15 : .012, w, busMusica, q.ana); if (h) trozo = { q, h }; h && (h.s.onended = () => h.g.disconnect()); }
+    if (callado !== !!trozo) { callado = !!trozo; cede.gain.setTargetAtTime(callado ? 0 : 1, Math.max(ac.currentTime, w - (callado ? .03 : .06)), callado ? .025 : .12); }
+  }
+  function sinTrozo(f = .1) { if (trozo) trozo.h.stop(f); trozo = null; callado = false; cede.gain.cancelScheduledValues(ac.currentTime); cede.gain.setTargetAtTime(1, ac.currentTime, .03); }
   function igualar(b) {                                                // sonoridad aproximada → la de nuestras pistas
     const d = b.getChannelData(0); let e = 0, c = 0; for (let i = 0; i < d.length; i += 7) { e += d[i] * d[i]; c++; }
     return clamp(MAPA.rms / (Math.sqrt(e / c) || 1), .3, 1.4);
@@ -286,29 +316,36 @@ export function createAudio(ctx, { ac: propio = null } = {}) {
   const muffle = (v) => { sordoManual = v != null; pon(clamp(v ?? 0), .05); };
 
   // ---------- línea de tiempo ----------
-  const INTRO = { guion: ENTRADA, camas: CAMA, sordo: TUNEL, musica: ponHimno }, VICTORIA = { guion: GANADOR, camas: CAMA_G, sordo: LENTO_G, musica: ponVictoria };
+  const INTRO = { guion: ENTRADA, camas: CAMA, sordo: TUNEL, musica: ponHimno }, VICTORIA = { guion: ganador(60 / 128), camas: CAMA_G, sordo: LENTO_G, musica: ponVictoria };
   let T0 = null, sig = 0, puestoEn = -9, acto = null;
   const at = (t) => marcha(INTRO, t), gana = (t) => marcha(VICTORIA, t);
   function marcha(A, t) {
     if (cerrado) return;
-    if (acto !== A) { if (acto) stopAll(.12); acto = A; }
+    if (acto !== A) {
+      if (acto) stopAll(.12); acto = A;
+      if (A === VICTORIA && SALIDA && buf[SALIDA]) A.guion = [...ganador(60 / 144), [COPA - 3.3, 'subida', { gain: .8, fin: COPA }]].sort((x, y) => x[0] - y[0]);
+    }
     const GUION = A.guion;
     const n = ac.currentTime;
     if (!offline && ac.state !== 'running') { T0 = null; despierta(); return; }
     if (T0 === null || (Math.abs(n - T0 - t) > .12 && n - puestoEn > .5)) {        // arranque, salto o tirón: se recoloca todo
       const primera = T0 === null; T0 = n - t; puestoEn = n; sig = 0;
       while (sig < GUION.length && GUION[sig][0] < t - (primera ? .25 : 0)) sig++;
-      if (!manual) A.musica(t, primera ? .03 : .12);
+      sinTrozo(.08); if (!manual) A.musica(t, primera ? .03 : .12);
     }
     while (sig < GUION.length && GUION[sig][0] <= t + ADELANTO) {
       const [c, name, o] = GUION[sig++]; lanza(name, o.fin != null ? { ...o, fin: T0 + o.fin } : o, T0 + c);
     }
+    if (A === INTRO) selecciones(t);
     for (const k in A.camas) cama(k, curva(A.camas[k], t));
     if (!sordoManual) pon(curva(A.sordo, t), .02);
     if (hel && n - hel.visto > .5) heli(null);
   }
   function ponHimno(t, fade) { music('himno', { at: Math.max(0, t), delay: Math.max(0, -t), fade }, true); }
   function ponVictoria(t, fade) {                                      // entra bajo el grito de gol, con el estribillo clavado en la copa
+    if (SALIDA && buf[SALIDA]) {                                        // o la fiesta de quien gana, que entra de golpe con la copa
+      const x = Math.max(t, COPA); return void music(SALIDA, { at: x - COPA, delay: x - t, fade: x > t ? .01 : fade }, true);
+    }
     const E = Math.max(RED + .25, COPA - ESTRIBILLO), x = Math.max(t, E);
     music('victoria', { at: ESTRIBILLO + x - COPA, delay: x - t, fade: x > t ? .5 : fade }, true);
   }
@@ -316,7 +353,7 @@ export function createAudio(ctx, { ac: propio = null } = {}) {
   function stopAll(fade = .25) {
     vivos.forEach((h) => h.stop(fade)); for (const k in camas) delete camas[k];
     if (hel) hel = null; if (pista) { pista.stop(fade); pista = null; }
-    T0 = null; acto = null; manual = false; sordoManual = false; pon(0, .02);
+    sinTrozo(fade); T0 = null; acto = null; manual = false; sordoManual = false; pon(0, .02);
     for (const b of [busVozDuck, mundoVoz, busDuck]) { b.gain.cancelScheduledValues(ac.currentTime); b.gain.setTargetAtTime(1, ac.currentTime, .05); }
   }
   function close(fade = .35) {
@@ -324,11 +361,13 @@ export function createAudio(ctx, { ac: propio = null } = {}) {
     if (!offline) setTimeout(() => { ac.close().catch(() => {}); }, fade * 1000 + 150);
   }
 
-  return { load, at, win: gana, play, loop, heli, music, duck, muffle, stopAll, close, ac, CORO, PULSO, get t0() { return T0; }, nombres: Object.keys(MAPA.sonidos) };
+  const volume = (v = 1) => mezcla.gain.setTargetAtTime(clamp(v, 0, 1.5), ac.currentTime, .05);
+
+  return { start: despierta, dispose: close, volume, load, at, win: gana, play, loop, heli, music, duck, muffle, stopAll, close, ac, CORO, PULSO, get t0() { return T0; }, nombres: Object.keys(MAPA.sonidos) };
 }
 
 // sin Web Audio: misma interfaz, en silencio
 function mudo() {
   const nada = () => null;
-  return { load: async () => {}, at: nada, win: nada, play: nada, loop: nada, heli: nada, music: nada, duck: nada, muffle: nada, stopAll: nada, close: nada, ac: null, CORO, PULSO, t0: null, nombres: [] };
+  return { start: nada, dispose: nada, volume: nada, load: async () => {}, at: nada, win: nada, play: nada, loop: nada, heli: nada, music: nada, duck: nada, muffle: nada, stopAll: nada, close: nada, ac: null, CORO, PULSO, t0: null, nombres: [] };
 }
