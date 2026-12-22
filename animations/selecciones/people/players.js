@@ -95,13 +95,20 @@ export async function createPlayers(E, { people = [], paintKit = KITS.paintKit, 
     flush() { bodies.flush(); for (const c of crews) c.flush(); if (trophyOn !== null && trophy) placeTrophy(); },
     headPos(i, out = [0, 0, 0]) { bodies.joint(i, 'Head', tmp); out[0] = tmp[12]; out[1] = tmp[13] + .1; out[2] = tmp[14]; return out; },
     joint: (i, name, out) => bodies.joint(i, name, out),
-    // punto medio entre las manos, vertical según el cuerpo: donde va la copa
-    grip(i, out = m4()) { bodies.joint(i, 'L Hand', a); bodies.joint(i, 'R Hand', b); const y = bodies.state[i].yaw, dx = a[12] - b[12], dy = a[13] - b[13], dz = a[14] - b[14], l = Math.hypot(dx, dy, dz) || 1; const X = [dx / l, dy / l, dz / l], F = [Math.sin(y), 0, Math.cos(y)]; let U = [F[1] * X[2] - F[2] * X[1], F[2] * X[0] - F[0] * X[2], F[0] * X[1] - F[1] * X[0]]; const m = Math.hypot(...U) || 1; U = U.map((v) => v / m); const Z = [X[1] * U[2] - X[2] * U[1], X[2] * U[0] - X[0] * U[2], X[0] * U[1] - X[1] * U[0]]; out.set([...X, 0, ...U, 0, ...Z, 0, (a[12] + b[12]) / 2, (a[13] + b[13]) / 2, (a[14] + b[14]) / 2, 1]); return out; },
+    // entre las palmas, vertical según el cuerpo: donde se agarra la copa (por la peana)
+    grip(i, out = m4()) {
+      const L = palm(i, 'L', [0, 0, 0]), Q = palm(i, 'R', [0, 0, 0]), y = bodies.state[i].yaw, X = unit(L.map((v, k) => v - Q[k])), F = [Math.sin(y), 0, Math.cos(y)], U = unit(cross(F, X)), Z = cross(X, U);
+      out.set([...X, 0, ...U, 0, ...Z, 0, (L[0] + Q[0]) / 2, (L[1] + Q[1]) / 2, (L[2] + Q[2]) / 2, 1]); return out;
+    },
+    // dónde poner al que chuta para que en t = marks.kick.contact la bota toque un balón que está en `ball` = [x, y, z]
+    kickPos(ball, yaw = 0, scale = 1) { const [bx, , bz] = api.marks.kick.ball, c = Math.cos(yaw), s = Math.sin(yaw); return [ball[0] - (bx * c + bz * s) * scale, ball[1] - .11, ball[2] - (bz * c - bx * s) * scale]; },
     setTrophy(i, node) { trophyOn = i; if (node) trophy = node.cup || node.trophy || node; },
     repaint(i, p) { paintKit(kg, p.country, { name: p.shirt || p.name, number: p.number, captain: !!p.captain }, size); tx.kits.layer(i, kc, true); printMask(fc, p); tx.fotos.layer(i, fc, true); },
     update() {},
   };
-  function placeTrophy() { const o = trophy.setMatrix || trophy.matrix !== undefined || trophy.isObj ? trophy : trophy.root || trophy; const M4 = api.grip(trophyOn, inv); if (trophy.set && !trophy.world) trophy.set(M4); else { o.matrix = M4; o.dirty = true; } }
+  const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); }, cross = (p, r) => [p[1] * r[2] - p[2] * r[1], p[2] * r[0] - p[0] * r[2], p[0] * r[1] - p[1] * r[0]];
+  function palm(i, S, out) { bodies.joint(i, S + ' Hand', a); bodies.joint(i, S + ' Finger2', b); for (let k = 0; k < 3; k++) out[k] = a[12 + k] * .35 + b[12 + k] * .65; return out; }
+  function placeTrophy() { const o = trophy.root || trophy, M4 = api.grip(trophyOn, inv), g = trophy.grip ? trophy.grip[2][1] + .012 : 0; for (let k = 0; k < 3; k++) M4[12 + k] -= M4[4 + k] * g; o.matrix = M4; o.dirty = true; }
   for (let i = 0; i < n; i++) api.set(i, { pos: [(i - (n - 1) / 2) * SPACING, 0, 0], yaw: 0, clip: 'idle', t: R() * 9 }); api.flush();
   return api;
 }
