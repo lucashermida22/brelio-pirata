@@ -35,21 +35,34 @@ const golpe = (u, t, k = 1) => (u < t ? 0 : k * Math.exp(-(u - t) * 7) * Math.si
 const sacude = (g, d = 1) => { c.target[1] += g * d; c.target[0] += g * d * .6; c.roll += g * .5; return c; };
 const lejosDe = (q) => Math.hypot(q[0] - c.pos[0], q[1] - c.pos[1], q[2] - c.pos[2]);
 
-// ---- el meme y el salto, en el campo. Ana está en ANA, de cara a +z ----
-export const ANA = [10, 0, 0];
+// ---- el foso de Jaca. Todo va en metros de Ana: ella en el origen, de cara a +z (hacia el objetivo), +x a la derecha de la imagen, y = 0 el suelo. sitio = Jc.sitio { pos, yaw } ----
 const S0 = T.salto, SD = T.hierba - T.salto;
-// por detrás de Ana a 13 m/s, y el salto a una quinta parte de la velocidad
-export function reyCampo(u, o) {
-  const v = u - S0, k = clamp(v / SD), z = v < 0 ? -3.4 + v * 13 : lerp(-3.4, 3.3, k), t = v < 0 ? v : v * .19;
-  o.pos[0] = ANA[0] + .1; o.pos[1] = v < 0 ? 0 : 2.25 * Math.sin(Math.PI * clamp(.03 + k * .80)) ** .9; o.pos[2] = z; o.yaw = 0; o.pitch = v < 0 ? 0 : .32 * Math.cos(Math.PI * clamp(k * .95)); o.t = u < S0 ? 10 + t : 10 + t; o.ve = u > T.foco; return o;
+export const CIERVO = [.05, 0, 6.05];      // el del primer plano
+// Muy de cerca con tele: el ciervo tapa a Ana. Levanta la cabeza, la cámara sube con él un pelo tarde y se corre a la derecha: Ana sale de detrás y se lleva el foco
+const LADO = curve(0, -.12, 2.6, .0, 4.3, .66, T.jaca, .74), CAB = curve(0, .42, 3.0, .46, 3.75, 1.22, T.jaca, 1.27), GIRO = curve(0, 0, 3.0, 0, 4.0, 1, T.jaca, 1.05);
+function detalle(v, { hocico, cabeza } = {}) {
+  const m = .012 * wobble(v * .7, 3), g = GIRO(v), h = hocico || [CIERVO[0] + .1, lerp(.35, 1.25, smooth(3, 3.4, v)), CIERVO[2] + .35], a = cabeza || [0, 1.6, 0]; pon(LADO(v) + m, .45 + .1 * g, 9 - .05 * v, lerp(CIERVO[0] + .02, -.12, g), lerp(CAB(v), 1.18, g), lerp(CIERVO[2], 0, g), lerp(17, 15, g), 0, lerp(.035, .03, g), .004 * wobble(v * .5, 7), .1);
+  const e = smooth(3.35, 3.95, v); c.focus = 1 / lerp(1 / lejosDe(h), 1 / lejosDe(a), e); return c;
 }
-// un plano de tele sin gracia, con dos zooms de meme; tiembla cuando llega el caballo
-export function meme(u) { const z = smooth(1.1, 1.22, u) * .5 + smooth(1.42, 1.54, u) * .5, t = smooth(4.3, 4.7, u) * .012; return pon(ANA[0] - .25, 1.45, 7.6, ANA[0], lerp(1.02, 1.32, z) + t * Math.sin(u * 71), 0, lerp(30, 17, z), 0, 0, t * Math.sin(u * 57), .1, 2000); }
-// foco de Ana (cabeza) al rey
-export function foco(u, { cabeza, rey }) { const k = clamp((u - T.foco) / (S0 - T.foco)), t = .010 * k * k; pon(ANA[0] - .95, .62, 6.1, ANA[0] - .12, 1.42 + t * Math.sin(u * 67), 0, lerp(21, 25, suave(k)), 0, .045, t * Math.sin(u * 49), .1, 2000); const a = lejosDe(cabeza || [ANA[0], 1.6, 0]), b = lejosDe(rey); c.focus = 1 / lerp(1 / a, 1 / b, smooth(T.foco + .55, T.foco + 1.15, u)); return c; }
-export function salto(u, { rey }) {
-  const k = clamp((u - S0) / SD), h = suave(clamp(k * 1.04)), y = rey[1] + lerp(1.7, 1.15, h); pon(ANA[0] + lerp(.85, .35, h), .34, lerp(3.5, 3.1, h), ANA[0] + .1, y, Math.min(rey[2] + lerp(.2, .55, h), 2.45), lerp(40, 62, Math.sin(Math.PI * Math.min(k, .6) / 1.2) ** 2), 3.4, .006, lerp(-.02, .09, k), .05, 2000); return c;
+export const ciervo = (u, sitio, k) => enSitio(detalle(u, k), sitio);
+// el mismo plano se levanta: primero recto por encima de la muralla y luego hacia atrás, hasta la vista de Jaca. Se queda flotando mientras no haya corte
+const SUBE = curve(T.jaca, 0, T.jaca + .5, .5, 6.1, 3.2, 6.5, 8.5, 7.1, 32, 7.8, 74, 8.6, 104, T.foco, 113, T.foco + 1.2, 117), ATRAS = curve(T.jaca, 0, 6.2, 0, 6.8, .10, 7.8, .62, 8.6, .92, T.foco, 1, T.foco + 1.2, 1.03), MIRA = curve(T.jaca, 0, 5.7, .02, 6.5, .30, 7.4, .92, 8.2, 1, T.foco + 1.2, 1);
+export function jaca(u, sitio, k) {
+  enSitio(detalle(T.jaca, k), sitio); const p = c.pos, t = c.target, a = ATRAS(u), y = p[1], d = lejosDe(t); p[0] = lerp(p[0], -275, a); p[2] = lerp(p[2], -372, a); p[1] = y + SUBE(u);
+  // se gira por ángulos, no por puntos: así el horizonte no da tumbos
+  const w = MIRA(u), az = (q) => Math.atan2(q[0] - p[0], q[2] - p[2]), D = [60, 0, 60]; const A0 = sitio.yaw + Math.PI, A1 = az(D), dA = Math.atan2(Math.sin(A1 - A0), Math.cos(A1 - A0)), e0 = lerp(.07, -.05, smooth(5.4, 6.4, u)), e1 = Math.atan2(D[1] - p[1], Math.hypot(D[0] - p[0], D[2] - p[2])), A = A0 + dA * w, e = lerp(e0, e1, w);
+  t[0] = p[0] + Math.sin(A) * Math.cos(e) * d; t[1] = p[1] + Math.sin(e) * d; t[2] = p[2] + Math.cos(A) * Math.cos(e) * d; c.fov = lerp(15, 46, smooth(T.jaca + .1, 7.2, u)); c.focus = d; c.aperture = .03 * (1 - smooth(T.jaca, T.jaca + .9, u)); if (c.aperture < .0005) c.focus = c.aperture = 0; c.roll = .05 * Math.sin(Math.PI * clamp((u - 6.2) / 2.2)); c.near = lerp(.1, 2, smooth(6.6, 7.6, u)); return c;
 }
+// el rey: por detrás de Ana a 13 m/s, y el salto a una quinta parte de la velocidad
+export function reyFoso(u, o, { pos, yaw }) {
+  const v = u - S0, k = clamp(v / SD), z = v < 0 ? -3.4 + v * 13 : lerp(-3.4, 3.3, k), x = .1, s = Math.sin(yaw), q = Math.cos(yaw);
+  o.pos[0] = pos[0] + x * q + z * s; o.pos[1] = pos[1] + (v < 0 ? 0 : 2.25 * Math.sin(Math.PI * clamp(.03 + k * .80)) ** .9); o.pos[2] = pos[2] - x * s + z * q; o.yaw = yaw; o.pitch = v < 0 ? 0 : .32 * Math.cos(Math.PI * clamp(k * .95)); o.t = 10 + (v < 0 ? v : v * .19); o.alto = o.pos[1] - pos[1]; o.z = z; o.ve = u > T.foco && z > -31; return o;
+}
+// foco de Ana (cabeza, en metros de Ana) al rey, con el suelo temblando cada vez más
+export function foco(u, sitio, { cabeza, rey }) { const k = clamp((u - T.foco) / (S0 - T.foco)), t = .010 * k * k; pon(-.95, .62, 6.1, -.12, 1.42 + t * Math.sin(u * 67), 0, lerp(21, 25, suave(k)), 0, .045, t * Math.sin(u * 49), .1); const a = lejosDe(cabeza || [0, 1.6, 0]), b = lejosDe([.1, 1.6, rey.z]); c.focus = 1 / lerp(1 / a, 1 / b, smooth(T.foco + .55, T.foco + 1.15, u)); return enSitio(c, sitio); }
+export function salto(u, sitio, { rey }) { const k = clamp((u - S0) / SD), h = suave(clamp(k * 1.04)); pon(lerp(.85, .35, h), .34, lerp(3.5, 3.1, h), .1, rey.alto + lerp(1.7, 1.15, h), Math.min(rey.z + lerp(.2, .55, h), 2.45), lerp(40, 62, Math.sin(Math.PI * Math.min(k, .6) / 1.2) ** 2), 3.4, .006, lerp(-.02, .09, k), .05); return enSitio(c, sitio); }
+// la vuelta: el encuadre en el que se quedó antes de que llegara nadie; el foco va al ciervo con el papelito y vuelve
+export function foso(u, sitio, k = {}) { detalle(T.jaca - .6, k); const v = u - T.foso, a = c.focus, b = lejosDe(k.hocico || [CIERVO[0], 1.2, CIERVO[2]]), e = smooth(2.0, 2.4, v) * (1 - smooth(3.0, 3.5, v)); c.pos[2] -= v * .04; c.focus = 1 / lerp(1 / a, 1 / b, e); return enSitio(c, sitio); }
 
 // ---- Pirineo ----
 // la grúa sube por detrás de la muralla; al llegar al castillo ya va por el camino de siempre
