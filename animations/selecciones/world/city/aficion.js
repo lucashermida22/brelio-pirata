@@ -36,7 +36,7 @@ export async function aficion(E, { teams = [], people = [] } = {}) {
       if(k==1.&&vInst.y>.5){ float L=lum(s.albedo)/uRopa[int(vUV.x*4.)]; vec3 c=texture(uTrapos,f+vec2(.44/8.,vInst.y>1.5?.012:.05)).rgb; s.albedo=c*clamp(L,.15,1.6); }
       if(k==3.){ s.normal=n0; vec2 w=vUV; float u=fract(w.x*.8); vec3 c=texture(uTrapos,f+vec2(u*.88/8.,(.08+.84*u)*.1)).rgb; float punto=abs(fract(w.x*46.+abs(fract(w.y*18.)-.5))-.5)*2.; s.albedo=c*(.55+.5*punto); s.rough=.95; s.sheen=.5; }
       if(k==4.){ s.normal=n0; vec2 w=clamp(vUV,.004,.996); s.albedo=texture(uTrapos,(vec2(mod(lema,2.),floor(lema/2.))*vec2(512.,384.)+w*vec2(512.,384.))/vec2(1024.,1280.)).rgb*(.9+.1*sin(vUV.y*900.)*sin(vUV.x*1100.)); s.rough=.62; s.sheen=.35; }
-      if(k==0.) s.rough=.52; if(k==2.) s.rough=.85;
+      if(k==0.){ s.rough=.52; s.albedo*=1.45; } if(k==2.) s.rough=.85;
       vec3 l=cLuzVol(vWP,s.normal); float tras=k==4.?.35*max(dot(-n0.xz,-normalize(vWP.xz)),0.):0.; vec2 p=vWP.xz; vec3 V=normalize(uCam-vWP); float borde=pow(1.-abs(dot(V,s.normal)),3.);
       s.emissive=s.albedo*(l*1.5+cEstadio(p)*(.2+tras)+mix(cSodio,cLed,.35)*(.34+.5*max(dot(s.normal,normalize(vec3(.55,.5,.67))),0.)))*uBrillo+cEstadio(p)*borde*.07*max(.3-dot(n0.xz,normalize(p)),0.); }` });
   const g = E.group(), N = [0, 1, 2, 3], crews = N.map(k => { const L = REPARTO.filter(r => r[0] === k); return E.crew(PK, { meshes: [{ geo: 'g' + k, mat }], count: L.length, bounds: [28, 1, 198, 45] }); });
