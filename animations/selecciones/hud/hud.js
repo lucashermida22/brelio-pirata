@@ -50,7 +50,7 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
   const title = () => h('div', 'nh-title', h('div', 'k', h('i'), h('span', '', 'Noche de'), h('i')), h('h1', '', letters('SELECCIONES')), h('div', 'flare'),
     h('div', 'fl', cs.slice(0, 10).map((c) => flag(c))), h('p', '', 'Mundial de Pachangas 2026', h('em', '', cs.length > 2 ? 'Grupo de la muerte (súbita)' : 'La final. O lo que aguanten')));
 
-  const place = (o) => h('div', 'nh-place', h('i', 'bar'), h('div', '', h('h2', '', h('span', '', o?.name || 'Lerelio Arena')), h('p', '', h('span', '', o?.sub || '60.000 pacientes')), h('small', '', h('span', '', o?.extra || 'Césped: natural · Rodillas: artificiales · 38,5 °C'))));
+  const place = (o) => h('div', 'nh-place', h('i', 'bar'), h('div', '', fitted(h('h2', '', h('span', '', o?.name || 'Lerelio Arena'))), h('p', '', h('span', '', o?.sub || '60.000 pacientes')), h('small', '', h('span', '', o?.extra || 'Césped: natural · Rodillas: artificiales · 38,5 °C'))));
 
   function lineup(ti) {
     const c = cs[ti], t = teams[ti], n = squads[ti].length;
@@ -80,7 +80,8 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
     let best = null; const gap = Math.max(8, Math.min(W, H) * 0.014);
     for (let tc = 1; tc <= n; tc++) for (let ic = 1; ic <= 4; ic++) {
       const rows = Math.ceil(n / tc), cw = (W - gap * (tc - 1)) / tc, ch = (H - gap * (rows - 1)) / rows, k = Math.ceil(most / ic), r = Math.min(ch / (k * 1.08 + 1.55), (cw / ic) / 5.1, cw / 6.4);
-      if (!best || r > best.r * 1.02) best = { r, tc, ic, gap };
+      const v = r * (0.7 + 0.3 * Math.min(1, (r * (k * 1.08 + 1.55) * rows + gap * (rows - 1)) / H));   // a igualdad de letra, la que llena la pantalla
+      if (!best || v > best.v * 1.01) best = { r, v, tc, ic, gap };
     }
     return best;
   }

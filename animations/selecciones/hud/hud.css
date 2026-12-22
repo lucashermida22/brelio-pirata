@@ -48,12 +48,12 @@
 .nh-title.out{animation:nhOut .4s ease both}
 
 /* ---- lugar ---- */
-.nh-place{position:absolute;left:calc(var(--u)*5);bottom:calc(var(--u)*5.5);display:flex;gap:calc(var(--u)*1.2);isolation:isolate}
+.nh-place{position:absolute;left:calc(var(--u)*5);bottom:calc(var(--u)*5.5);display:flex;gap:calc(var(--u)*1.2);max-width:calc(100% - var(--u)*10);isolation:isolate}.nh-place>div{min-width:0}
 .nh-place::before{content:"";position:absolute;z-index:-1;inset:calc(var(--u)*-7) calc(var(--u)*-14) calc(var(--u)*-6) calc(var(--u)*-6);background:radial-gradient(closest-side,rgba(4,7,24,.66),rgba(4,7,24,.4) 45%,rgba(4,7,24,0));animation:nhIn .5s ease both}
 .nh-place .bar{width:calc(var(--u)*.5);background:linear-gradient(#fff,#7f9bff);transform-origin:50% 100%;animation:nhGrowY .5s cubic-bezier(.16,1,.3,1) both}
 .nh-place h2,.nh-place p,.nh-place small{display:block;overflow:hidden}
 .nh-place span{display:block;animation:nhUp .6s cubic-bezier(.16,1,.3,1) .15s both}
-.nh-place h2{font-size:calc(var(--u)*5);font-weight:800;padding-bottom:.08em}
+.nh-place h2{white-space:nowrap;font-size:calc(var(--u)*5);font-weight:800;padding-bottom:.08em}
 .nh-place p{font-size:calc(var(--u)*2.3);font-weight:600;color:#fff;margin-top:calc(var(--u)*.4);padding-bottom:.12em}.nh-place p span{animation-delay:.24s}
 .nh-place small{font-size:calc(var(--u)*1.55);font-weight:500;color:var(--sil);margin-top:calc(var(--u)*.5);padding-bottom:.15em}.nh-place small span{animation-delay:.33s}
 
@@ -107,7 +107,7 @@
 .nh-vs{position:absolute;inset:0;display:grid;place-content:center;animation:nhIn .2s ease both}
 .nh-vs .sd{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center}
 .nh-vs .bg{position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,color-mix(in srgb,var(--c1) 88%,transparent),color-mix(in srgb,var(--c1) 35%,rgba(6,9,30,.96)) 78%)}
-.nh-vs h2{padding:.12em 0 .1em;max-width:100%;font-weight:900;white-space:nowrap;overflow:hidden;text-shadow:0 .04em .2em rgba(0,0,0,.4)}
+.nh-vs h2{padding:.12em 0 .24em;margin-bottom:-.14em;max-width:100%;font-weight:900;white-space:nowrap;overflow:hidden;text-shadow:0 .04em .2em rgba(0,0,0,.4)}
 .nh-vs p{font-weight:600;color:#fff;opacity:.92}
 .nh-vs.n2{grid-template-columns:50% 50%;align-content:stretch}
 .nh-vs.n2 .sd{height:100%;isolation:isolate}
@@ -118,7 +118,7 @@
 .nh-vs .x{position:absolute;left:50%;top:50%;translate:-50% -50%}
 .nh-vs .x b{display:grid;place-items:center;width:calc(var(--u)*12);height:calc(var(--u)*12);border-radius:50%;background:#fff;color:#0a1030;font-size:calc(var(--u)*6.4);font-weight:900;letter-spacing:-.02em;box-shadow:0 0 0 calc(var(--u)*.7) rgba(255,255,255,.22),0 0 calc(var(--u)*6) rgba(255,255,255,.5);animation:nhSlam .5s cubic-bezier(.2,1.2,.3,1) .32s both}
 @keyframes nhSlam{from{transform:scale(3.2);opacity:0}}
-.nh-vs.nx{grid-template-columns:repeat(var(--n),auto);gap:calc(var(--u)*1);align-content:center;padding-top:calc(var(--u)*6)}
+.nh-vs.nx{display:flex;flex-wrap:wrap;gap:calc(var(--u)*1);justify-content:center;align-content:center;padding:calc(var(--u)*6) max(0px,calc(50% - var(--n)*var(--u)*9)) 0}
 .nh-vs.nx .sd{width:calc(var(--u)*17);height:calc(var(--u)*17);padding:calc(var(--u)*1) calc(var(--u)*.8);isolation:isolate;animation:nhPop .45s cubic-bezier(.2,1.1,.3,1) calc(var(--i)*.055s) both}
 .nh-vs.nx .nh-crest{width:calc(var(--u)*10)}.nh-vs.nx h2{width:100%;font-size:calc(var(--u)*2.9);margin-top:calc(var(--u)*.3)}.nh-vs.nx p{display:none}
 .nh-vs.nx .sd .nh-flag{position:absolute;top:calc(var(--u)*.8);right:calc(var(--u)*.8);font-size:calc(var(--u)*1.7)}
@@ -175,7 +175,7 @@
 .nh-ch .ls b{margin-top:calc(var(--u)*.7);font-size:max(12px,calc(var(--f)*.25));font-weight:700;padding-bottom:.1em}.nh-ch .ls div>span:last-child{margin-top:.2em;font-size:max(9.5px,calc(var(--f)*.17));color:var(--gold);font-weight:600}
 
 /* ---- VAR ---- */
-.nh-var{position:absolute;left:50%;top:calc(var(--u)*4);translate:-50% 0;display:flex;animation:nhDrop .45s cubic-bezier(.16,1,.3,1) both;filter:drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.2) rgba(0,0,0,.5))}
+.nh-var{position:absolute;left:50%;top:calc(var(--u)*7.4);translate:-50% 0;display:flex;animation:nhDrop .45s cubic-bezier(.16,1,.3,1) both;filter:drop-shadow(0 calc(var(--u)*.6) calc(var(--u)*1.2) rgba(0,0,0,.5))}
 @keyframes nhDrop{from{transform:translateY(calc(var(--u)*-14))}}
 .nh-var>b{display:grid;place-items:center;padding:0 .4em;background:#ffe14a;color:#0a1030;font-size:calc(var(--u)*5);font-weight:900}
 .nh-var>div{min-width:calc(var(--u)*34);padding:calc(var(--u)*1.2) calc(var(--u)*2);background:rgba(9,14,40,.96)}
@@ -208,7 +208,7 @@
   .nh-title{bottom:calc(var(--u)*13)}.nh-title::before{bottom:calc(var(--u)*-14)}.nh-title h1{font-size:calc(var(--u)*8.4);font-stretch:75%}.nh-title .k{font-size:calc(var(--u)*3.4)}.nh-title .k i{width:calc(var(--u)*8)}
   .nh-title .fl{flex-wrap:wrap;font-size:calc(var(--u)*2.7);padding:0 calc(var(--u)*4)}.nh-title p{font-size:calc(var(--u)*2.3)}.nh-title p em{display:block;margin:.5em 0 0}
   .nh-intro{bottom:calc(var(--u)*16)}.nh-intro p{font-size:calc(var(--u)*1.75)}
-  .nh-place{left:calc(var(--u)*3);bottom:calc(var(--u)*12)}.nh-place small{font-size:calc(var(--u)*1.75)}
+  .nh-place{left:calc(var(--u)*3);bottom:calc(var(--u)*12);max-width:calc(100% - var(--u)*6)}.nh-place small{font-size:calc(var(--u)*1.75)}
   .nh-line{left:calc(var(--u)*2);right:calc(var(--u)*2);bottom:calc(var(--u)*10);height:calc(var(--u)*14.4)}.nh-line .fg{display:none}.nh-line .mn{flex:1;min-width:0;border-left:calc(var(--u)*.8) solid var(--c1)}.nh-line h2{font-size:calc(var(--u)*5)}
   .nh-line .mt{flex-direction:column;gap:.35em;margin-top:calc(var(--u)*.4);font-size:calc(var(--u)*1.55)}.nh-line .mt span{overflow:hidden;text-overflow:ellipsis}
   .nh-pl{left:calc(var(--u)*2);right:calc(var(--u)*2);bottom:calc(var(--u)*9);display:block}
@@ -218,7 +218,7 @@
   .nh-pl .ps{height:auto;flex-direction:column;align-items:flex-start;gap:.3em;padding-top:calc(var(--u)*.8);padding-bottom:calc(var(--u)*.8)}.nh-pl .ps span{font-size:calc(var(--u)*2.1)}.nh-pl .ps em{font-size:calc(var(--u)*1.65);max-width:100%}
   .nh-pl .st{gap:calc(var(--u)*1.4)}.nh-pl .st span{font-size:calc(var(--u)*1.55)}.nh-pl .tk{flex-direction:column;gap:.45em;font-size:calc(var(--u)*1.65)}
   .nh-vs.n2{grid-template-columns:100%;grid-template-rows:50% 50%}.nh-vs.n2 .nh-crest{width:calc(var(--u)*17)}.nh-vs.n2 h2{font-size:calc(var(--u)*6)}.nh-vs.n2 .nh-flag{margin-top:calc(var(--u)*1.2);font-size:calc(var(--u)*3)}
-  .nh-vs.nx{grid-template-columns:repeat(2,auto)}.nh-vs.nx .sd{width:calc(var(--u)*21);height:calc(var(--u)*12)}.nh-vs.nx .nh-crest{width:calc(var(--u)*7)}.nh-vs.nx h2{font-size:calc(var(--u)*2.6)}
+  .nh-vs.nx{padding-inline:calc(50% - var(--u)*22)}.nh-vs.nx .sd{width:calc(var(--u)*21);height:calc(var(--u)*12)}.nh-vs.nx .nh-crest{width:calc(var(--u)*7)}.nh-vs.nx h2{font-size:calc(var(--u)*2.6)}
   .nh-goal .w{font-size:calc(var(--u)*11.5)}.nh-goal .a{top:36%;height:10%}.nh-goal .b{top:45.8%;height:13%}.nh-goal .c{top:58.6%;height:10%}.nh-goal p{bottom:calc(var(--u)*14);font-size:calc(var(--u)*1.75)}
   .nh-fin .hd{padding:calc(var(--u)*2.4) calc(var(--u)*2) calc(var(--u)*1.6)}.nh-fin .gr{padding:0 calc(var(--u)*2)}
   .nh-ch .tp{top:calc(var(--u)*6)}.nh-ch small{font-size:calc(var(--u)*2.2)}.nh-ch h1{font-size:calc(var(--u)*8.6);font-stretch:75%}

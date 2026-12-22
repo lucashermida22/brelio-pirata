@@ -52,7 +52,7 @@ export const screenPainter = {
     stage(g, w, h); g.fillStyle = shade(g, '#5a3c06', INK); g.fillRect(0, 0, W, H); text(g, 'CAMPEONES', 512, 116, 190, { w: 900, c: '#f4d27a', max: 960 }); g.drawImage(crestCanvas(c, 320), 60, 210, 300, 300); text(g, c.name, 400, 300, 126, { w: 900, a: 'left', max: 580 });
     text(g, people.map((p) => p.name).join(' · '), 402, 410, 42, { w: 600, a: 'left', c: '#f0cc74', max: 580 }); g.drawImage(flagCanvas(c, 192, 128), 402, 452, 114, 76);
   },
-  dep(g, { country: c }, w = W, h = H) { stage(g, w, h); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.strokeStyle = '#d6d8e0'; g.lineWidth = 4; g.strokeRect(26, 26, W - 52, H - 52); g.fillStyle = '#fff'; g.fillRect(505, 62, 14, 84); g.fillRect(480, 86, 64, 14); text(g, 'D.E.P.', 512, 262, 200, { w: 300, st: 'expanded', max: 900 }); text(g, c.name, 512, 404, 84, { w: 700, max: 880 }); text(g, 'Tras una larga pachanga', 512, 486, 44, { w: 400, c: '#c9ccd6' }); },
+  dep(g, { country: c }, w = W, h = H) { stage(g, w, h); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.strokeStyle = '#d6d8e0'; g.lineWidth = 4; g.strokeRect(26, 26, W - 52, H - 52); g.fillStyle = '#fff'; g.fillRect(505, 46, 14, 80); g.fillRect(481, 68, 62, 14); text(g, 'D.E.P.', 512, 272, 200, { w: 300, st: 'expanded', max: 900 }); text(g, c.name, 512, 404, 84, { w: 700, max: 880 }); text(g, 'Tras una larga pachanga', 512, 486, 44, { w: 400, c: '#c9ccd6' }); },
 };
 
 // ---- vallas LED -----------------------------------------------------------------
