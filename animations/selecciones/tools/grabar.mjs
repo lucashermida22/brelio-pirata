@@ -17,7 +17,7 @@ const fichero = (i) => path.join(out, String(i).padStart(5, '0') + '.jpg');
 let pw; try { pw = await import('playwright'); } catch { const g = execSync('npm root -g').toString().trim(); pw = await import(pathToFileURL(createRequire(g + '/x.js').resolve('playwright')).href); } pw = pw.chromium ? pw : pw.default;
 const base = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers'; let exe; try { exe = fs.readdirSync(base).filter((d) => /^chromium-/.test(d)).map((d) => ['chrome-linux64/chrome', 'chrome-linux/chrome'].map((x) => path.join(base, d, x)).find(fs.existsSync)).find(Boolean); } catch {}
 // audio.js, con un apuntador delante que guarda cada llamada y su instante
-const apuntador = { name: 'apuntador', transform(c, id) { if (id.split('?')[0].endsWith('/selecciones/audio/audio.js')) return c.replace('export function createAudio(', 'export function createAudio(...x) { const r = createAudio0(...x); return new Proxy(r, { get: (o, k) => typeof o[k] === "function" ? (...y) => { if (k !== "load") (window.__son ||= []).push([window.__vt || 0, k, y]); return o[k](...y); } : o[k] }); }\nfunction createAudio0('); } };
+const apuntador = { name: 'apuntador', transform(c, id) { if (id.split('?')[0].endsWith('/selecciones/audio/audio.js')) return c.replace('export function createAudio(', 'export function createAudio(...x) { const r = createAudio0(...x), { F, paises, larga, win, gana } = x[0]; window.__pide = { F, paises, larga, win, gana }; return new Proxy(r, { get: (o, k) => typeof o[k] === "function" ? (...y) => { if (k !== "load") (window.__son ||= []).push([window.__vt || 0, k, y]); return o[k](...y); } : o[k] }); }\nfunction createAudio0('); } };
 // nombres y dorsales salen de un azar aparte: así todos los navegadores sacan los mismos aunque carguen en otro orden
 const reparto = { name: 'reparto', transform(c, id) { if (id.split('?')[0].endsWith('/selecciones/pelicula.js')) { if (!c.includes('rnd = Math.random')) throw new Error('pelicula.js ya no recibe rnd: revisa grabar.mjs'); return c.replace('rnd = Math.random', 'rnd = window.__reparto'); } } };
 const vite = await createServer({ root, logLevel: 'error', plugins: [apuntador, reparto], server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } }); await vite.listen();
@@ -45,10 +45,10 @@ function preparaPagina() {
 }
 
 // Repite las llamadas apuntadas sobre un audio sin tiempo real. La página ya tiene el reloj a mano, así que se usa un marco limpio.
-async function mezcla([son, seg, win]) {
+async function mezcla([son, seg, pide]) {
   const m = document.createElement('iframe'); m.src = '/robots.txt'; document.body.append(m); await new Promise((r) => { m.onload = r; }); const W = m.contentWindow;
   W.eval('window.__trae = () => import("/animations/selecciones/audio/audio.js?limpio")'); const { createAudio } = await W.__trae();
-  const SR = 44100, ac = new W.OfflineAudioContext(2, Math.round(seg * SR), SR), au = createAudio({ url: (k) => '/media/' + k, win }, { ac }); await au.load();
+  const SR = 44100, ac = new W.OfflineAudioContext(2, Math.round(seg * SR), SR), au = createAudio({ url: (k) => '/media/' + k, ...pide }, { ac }); await au.load();
   const por = new Map(); for (const x of son) { const i = Math.max(1, Math.round(x[0] * 30)); por.has(i) ? por.get(i).push(x) : por.set(i, [x]); }
   for (const [i, L] of por) if (i / 30 < seg) ac.suspend(i / 30).then(() => { for (const [, k, y] of L) au[k]?.(...y); ac.resume(); });
   const b = await ac.startRendering(), I = b.getChannelData(0), D = b.getChannelData(1), o = new Int16Array(I.length * 2), q = (v) => Math.max(-1, Math.min(1, v)) * 32767; for (let i = 0; i < I.length; i++) { o[2 * i] = q(I[i]); o[2 * i + 1] = q(D[i]); }
@@ -73,7 +73,7 @@ async function hilo(q) {
     await p.waitForFunction(() => window.__lista && window.__sel, null, { timeout: 180000 });
     await p.addStyleTag({ content: '#vsSkip{display:none!important}' });   // el botón de salir no pinta nada en un vídeo
     await p.evaluate(async (escala) => { await window.__sel.M.completa(); await document.fonts.ready; window.__sel.M.E.setScale(escala); window.__cine.empieza(); }, +(a.escala || 1));
-    if (mudo) { await p.evaluate(([n, dt]) => window.__cine.salta(n, dt), [hasta, 1 / fps]); const son = await p.evaluate(() => window.__son); fs.writeFileSync(path.join(out, 'sonido.json'), JSON.stringify(son)); fs.writeFileSync(path.join(out, 'sonido.wav'), wav(await p.evaluate(mezcla, [son, hasta / fps, !!a.win]))); return; }
+    if (mudo) { await p.evaluate(([n, dt]) => window.__cine.salta(n, dt), [hasta, 1 / fps]); const [son, pide] = await p.evaluate(() => [window.__son, window.__pide]); fs.writeFileSync(path.join(out, 'sonido.json'), JSON.stringify(son)); fs.writeFileSync(path.join(out, 'sonido.wav'), wav(await p.evaluate(mezcla, [son, hasta / fps, pide]))); return; }
     const quien = await p.evaluate(() => JSON.stringify(window.__sel.M.gente.map((g) => [g.alias || g.shirt || g.name, g.num ?? g.number ?? g.dorsal]))); elenco ||= quien; if (quien !== elenco) throw new Error('este navegador ha sorteado otros nombres'); if (!q) console.log(quien);
     console.log(`[${q}] lista en ${((Date.now() - T0) / 1000).toFixed(0)} s`);
     let hecho = 0;                                                                                                            // pasos dados; el fotograma i enseña t = (i + 1) / fps
