@@ -31,3 +31,7 @@
 ## Figurantes del fondo (`gags.pack`, `gags-*.webp`)
 - Avatares `Security_Male_01`, `Medical_Male_03`, `Gardener_Male_01`, `Sports_Male_03` y `Male_Adult_08` y sus clips `m_*` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (© Microsoft Corporation, licencia MIT), retocados con `tools/gags_build.py`. Personajes genéricos, ninguna persona real.
 - Atrezo (`world/gags-cosas.js`): propio, generado por código.
+
+## Huevo «alex» (`alex-*.pack`, `alex-*.webp`)
+- Avatares genéricos y clips `m_*` y `f_*` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (© Microsoft Corporation, licencia MIT), retocados con `tools/alex_people.py`: ninguno retrata a nadie. La foto de Alex, si la hay, sale tal cual en una careta plana.
+- Jacuzzi, villa, islotes, mar, cafetera, elefante, láseres y pantallas: propios, generados por código.

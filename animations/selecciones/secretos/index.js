@@ -9,4 +9,5 @@
 //   u = segundos desde que empieza la escena; t = segundo de la película. Se crea una vez y se reutiliza: entra() la rebobina.
 //   root: grupo de la escena; la dirección lo mete en E.scene y lo enseña y esconde. tele(): hoja de fotogramas del partido para una tele de dentro de la escena.
 export const SECRETOS = [
+  { id: 'alex', teclas: ['alex'], cargar: () => import('../alex/alex.js') },
 ];
