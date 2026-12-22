@@ -27,12 +27,11 @@ void surf(inout Surface s){ vec3 p=vOP,n=normalize(vN); float tipo=vCol.r,tono=v
   if(tipo>.25&&tipo<.75){ float v=m.y/.42+vn(m*1.2)*.4,j=floor(v),f=v-j,i=floor(m.x/.55+hash21(vec2(j,3.))*5.); float h=hash21(vec2(i,j)); a=mix(vec3(.285,.245,.195),vec3(.44,.375,.285),h)*(.62+.45*smoothstep(0.,.22,f))*(.65+.4*gr); a=mix(a,vec3(.25,.21,.09),smoothstep(.55,.8,vn(p.xz/2.3))*.4); tn=vec3((vec2(h,hash21(vec2(j,i)))-.5)*.5,1.); }
   if(tipo>.75){ a=vec3(.012,.010,.009); tn=vec3(0.,0.,1.); oc*=.3; }
   s.normal=perturb(n,vWP,m,normalize(tn)); float k=comp(vWP); s.albedo=max(a,vec3(.004))*k; s.rough=.92; s.ao=oc*(1.-junta*.5*cer)/k; s.emissive=a*oc*vec3(.17,.125,.08); }`;
-
-// matas de boj y erizón que trepan por el cerro: p.x, p.y, p.z, alto
-export const MATA_V = `out vec4 vH; void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ P=aPos; P.x+=sin(uTime*1.6+aPos.y*3.+iData.z*20.)*.03*aPos.y; vH=vec4(iData.x,iData.y,aCol.g,0.); }`;
-export const MATA_S = `in vec4 vH; void surf(inout Surface s){ vec2 q=vUV*4.,i=floor(q),f=fract(q)-.5; float r=hash21(i+vH.x*31.); vec2 o=(hash22(i+vH.x*17.)-.5)*.5; if(length((f-o)*vec2(1.,1.6))>.44*(.55+.65*r)||length(vUV-.5)>.5) discard;
+// bojes y erizones que trepan por el cerro: p.x, p.y, p.z, alto
+export const BOJ_V = `out vec4 vH; void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ P=aPos; P.x+=sin(uTime*1.6+aPos.y*3.+iData.z*20.)*.03*aPos.y; vH=vec4(iData.x,iData.y,aCol.g,0.); }`;
+export const BOJ_S = `in vec4 vH; void surf(inout Surface s){ vec2 q=vUV*4.,i=floor(q),f=fract(q)-.5; float r=hash21(i+vH.x*31.); vec2 o=(hash22(i+vH.x*17.)-.5)*.5; if(length((f-o)*vec2(1.,1.6))>.44*(.55+.65*r)||length(vUV-.5)>.5) discard;
   vec3 a=mix(vec3(.060,.075,.024),vec3(.175,.170,.060),r*.6+vH.x*.4); a=mix(a,vec3(.30,.235,.105),step(.62,vH.y)*.65); float k=comp(vWP),ao=mix(.2,1.,vH.z); s.albedo=a*k; s.normal=normalize(vN); s.rough=.85; s.ao=ao/k; s.sss=.4; s.emissive=a*ao*vec3(.16,.14,.10); }`;
-export function matas(R, K, height) {
+export function bojes(R, K, height) {
   const M = [], D = [], pon = (x, z, h) => { const a = R() * 6.283, w = h * (1.1 + R() * .9), c = Math.cos(a) * w, s = Math.sin(a) * w; M.push(c, 0, -s, 0, 0, h, 0, 0, s, 0, c, 0, x, height(x, z) - h * .22, z, 1); D.push(R(), R(), R(), 0); };
   for (let i = 0; i < 125; i++) { const a = R() * 6.283, d = 26 + R() * 40, x = K[0] + Math.cos(a) * d, z = K[2] + Math.sin(a) * d; for (let k = 2 + R() * 6 | 0; k--;) pon(x + (R() - .5) * 6, z + (R() - .5) * 6, .7 + R() ** 2 * 2.4); }
   return { instances: new Float32Array(M), inst: new Float32Array(D) };
