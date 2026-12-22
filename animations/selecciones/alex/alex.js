@@ -18,8 +18,8 @@ const esAlex = (n) => /^(alex|aleix|alejandro|alexandre|coqui)/.test(normal(n).t
 export async function crear({ E, canvas, tele, foto, people = [], equipos = [], X = {}, ctx, au, M }) {
   const root = E.group(), comun = { uBola: [BOLA[0], BOLA[1], BOLA[2], 0], uRit: [0, 0, 0, 0], uSol: SOL };
   const todos = [...people, ...equipos.flatMap((q) => q.members || [])], yo = todos.find((p) => esAlex(p.name)), nombre = yo?.name || 'Alex'; let cara = null; for (const n of [yo?.name, 'Alex', 'Álex', 'Coquicho'].filter(Boolean)) { try { const f = await foto?.(n); if (f) { cara = typeof f === 'string' ? await carga(f) : f.decode ? (await f.decode().catch(() => {}), f) : f; if (cara) break; } } catch {} }
-  const D = buildDecorado(E, comun), W = buildAgua(E, comun), TV = crearTele(E), PC = crearPortatil(E), G = await buildGente(E, comun, { foto: cara, emoji: yo?.emoji || '😎' });
-  const L = buildPortatil(E, D.mat, PC.tx, tapa(E)), C = buildCafetera(E, D.mat, comun, letrero(E)), FU = buildFuegos(E, comun), B = buildBeams(E, { count: 4, steps: 7, name: 'haces de Alex' }), Z = buildLaser(E, 18), S = crearSonido({ ctx, au });
+  const S = crearSonido({ ctx }), D = buildDecorado(E, comun), W = buildAgua(E, comun), TV = crearTele(E), PC = crearPortatil(E), G = await buildGente(E, comun, { foto: cara, emoji: yo?.emoji || '😎' });
+  const L = buildPortatil(E, D.mat, PC.tx, tapa(E)), C = buildCafetera(E, D.mat, comun, letrero(E)), FU = buildFuegos(E, comun), B = buildBeams(E, { count: 4, steps: 7, name: 'haces de Alex' }), Z = buildLaser(E, 18);
   D.pant.u.uTx = TV.tx; const ele = E.obj({ geo: elefante(), mat: D.mat, pos: [3.55, 0, -2.2], rot: [0, -.75, 0], static: false }), pato = E.obj({ geo: patito(), mat: D.mat, static: false }); root.add(D.root, W.root, G.root, L.root, C.root, C.pajita, FU.obj, B.root, Z.obj, ele, pato);
   const R = crearRotulos(ctx?.fx || ctx?.stage);
 
@@ -81,14 +81,14 @@ export async function crear({ E, canvas, tele, foto, people = [], equipos = [], 
 
   // ---- cámaras ----
   const cam = { pos: [0, 0, 0], target: [0, 0, 0], fov: 40, roll: 0, focus: 0, aperture: 0, near: .05, up: [0, 1, 0] }, pon = (px, py, pz, tx, ty, tz, fov, roll = 0) => { cam.pos[0] = px; cam.pos[1] = py; cam.pos[2] = pz; cam.target[0] = tx; cam.target[1] = ty; cam.target[2] = tz; cam.fov = fov; cam.roll = roll; cam.focus = 0; cam.aperture = 0; cam.near = .05; cam.far = 9000; cam.up[0] = 0; cam.up[1] = 1; cam.up[2] = 0; };
-  const nitido = (ap, x = cab) => { cam.focus = len(sub(cam.pos, x)); cam.aperture = ap; }, alta = () => Math.max(1, 1.5 / (canvas.width / canvas.height));   // en vertical, la cámara se aparta
+  const nitido = (ap, x = cab) => { cam.focus = len(sub(cam.pos, x)); cam.aperture = ap; }, vert = () => Math.max(1, 1.5 * canvas.height / canvas.width), alta = () => Math.min(1.22, vert()), abre = (f, r) => 2 * Math.atan(Math.tan(f * Math.PI / 360) * r) * 180 / Math.PI;   // en vertical la cámara se aparta un poco (sin salirse de la piscina) y el resto lo pone el objetivo
   const FT = 38, lejos = () => { const a = canvas.width / canvas.height; return (a >= 16 / 9 ? TELE.w / a : TELE.h) / 2 / Math.tan(FT * Math.PI / 360); };   // distancia a la que el partido llena justo el encuadre
   const via = spline([[0, 0, 0], [.12, 1.72, .6], [.72, 1.25, -2.6], [2.4, 2.6, -8.0], [4.4, 5.6, -15.5]]), mir = spline([[0, 1.9, 4.86], [0, 1.75, 4.86], [.05, 1.35, 4.4], [.0, 1.2, 2.5], [-.2, 2.1, 3.4]]);
   const PLANOS = [
     [0, () => { const d = lejos(); pon(0, TELE.c[1], TELE.c[2] - d, 0, TELE.c[1], TELE.c[2], FT); }],
     [T.sale, (u, k) => { const d = lejos(), s = .10 * k * k * k + .90 * easeInOut(k), q = clamp(s), a = via(.0001 + q), t = mir(q), w = smooth(0, .22, q); const z0 = TELE.c[2] - d - q * 6; pon(lerp(0, a[0], w), lerp(TELE.c[1], a[1], w), lerp(z0, a[2], w), lerp(0, t[0], w), lerp(TELE.c[1], t[1], w), lerp(TELE.c[2], t[2], w), lerp(FT, 46, q)); }],
     [T.alex, (u, k) => { const z = alta(); pon(lerp(-.72, -.42, k), lerp(.72, .82, k), -1.35 + lerp(2.75, 2.05, easeInOut(k)) * z, .06, .56, -1.35, 36, lerp(-.015, .01, k)); nitido(.010); }],
-    [T.codigo, (u, k) => { const z = alta(); pon(lerp(.07, .02, k), lerp(.535, .50, k), lerp(-1.045, -1.03, k), lerp(.02, .0, k), lerp(.135, .150, k), -.845, 2 * Math.atan(Math.tan(lerp(24, 20.5, easeInOut(k)) * Math.PI / 180) * z) * 180 / Math.PI, lerp(.05, .0, k)); cam.near = .02; cam.focus = .42; cam.aperture = .003; }],
+    [T.codigo, (u, k) => { pon(lerp(.07, .02, k), lerp(.535, .50, k), lerp(-1.045, -1.03, k), lerp(.02, .0, k), lerp(.135, .150, k), -.845, abre(lerp(48, 41, easeInOut(k)), vert()), lerp(.05, .0, k)); cam.near = .02; cam.focus = .42; cam.aperture = .003; }],
     [T.gol, (u, k) => { const z = lerp(4.6, 3.3, easeOut(k)) * alta(); pon(.35 * (1 - k), 1.35, TELE.c[2] - z, 0, 1.95, TELE.c[2], 36, .02 * Math.sin(u * 23)); }],
     [T.salto, (u, k) => { const z = alta(); pon(lerp(.9, .55, k), .28, -1.1 + 2.5 * z, 0, lerp(.55, .98, smooth(0, .3, k)), -1.1, 42, .06); }],
     [T.cafe, (u, k) => { const z = alta(), q = easeInOut(seg(u, T.cafe, 1.25)); pon(lerp(2.35, 1.5, q) * z, lerp(1.25, 1.05, q), -1.2 + lerp(3.5, 2.7, q) * z, lerp(-1.35, -.95, q), lerp(1.45, 1.2, q), lerp(-1.75, -1.35, q), 40, -.02); }],
@@ -107,7 +107,7 @@ export async function crear({ E, canvas, tele, foto, people = [], equipos = [], 
   ];
   const plano = (u) => { let i = 0; while (i < PLANOS.length - 1 && u >= PLANOS[i + 1][0]) i++; return i; }; let ahora = -1;
   function camara(u) {
-    const i = plano(u), a = PLANOS[i][0], z = PLANOS[i + 1]?.[0] ?? T.dur; PLANOS[i][1](u, clamp((u - a) / (z - a)), u - a);
+    const i = plano(u), a = PLANOS[i][0], z = PLANOS[i + 1]?.[0] ?? T.dur; PLANOS[i][1](u, clamp((u - a) / (z - a)), u - a); if (a >= T.alex && a !== T.codigo && a < T.vuelve) cam.fov = abre(cam.fov, Math.pow(vert() / alta(), .75));
     const f = u >= T.fiesta && u < T.freno, mano = i < 1 || u >= T.vuelve ? 0 : f ? .022 : .006, golpe = f ? Math.exp(-(((u - T.fiesta) / PULSO) % 1) * 6) * .025 : 0; cam.pos[0] += wobble(u * 1.1, 1) * mano; cam.pos[1] += wobble(u * 1.3, 2) * mano - golpe; cam.target[0] += wobble(u * .9, 3) * mano; cam.target[1] += wobble(u * 1.2, 4) * mano - golpe * .6; if (u > T.salto && u < T.salto + .5) cam.pos[1] += .02 * Math.sin(u * 60) * (1 - (u - T.salto) * 2);
     if (cam.pos[1] < .06 && Math.hypot(cam.pos[0], cam.pos[2]) < 2.6) cam.pos[1] = .06; return cam;
   }
@@ -121,7 +121,7 @@ export async function crear({ E, canvas, tele, foto, people = [], equipos = [], 
     TV.pinta(u < .62 ? 'limpia' : u < T.sale + .5 ? 'pausa' : u < T.gol ? 'vivo' : u < T.salto + .6 ? 'gol' : u < T.fiesta ? 'vivo' : u < T.freno ? 'fiesta' : u < T.vuelve + .8 ? 'pausa' : 'limpia', u - (u >= T.fiesta ? T.fiesta : 0)); const e = D.pant.u; e.uGl = Math.max(smooth(.30, .55, u) * (1 - smooth(T.sale + .1, T.sale + .8, u)), (u > T.vuelve + .55 ? 1 - smooth(T.vuelve + .7, T.vuelve + .95, u) : 0) * .8, u > T.gol && u < T.gol + .2 ? .7 : 0); e.uK = u < T.sale + .4 || u > T.vuelve + .6 ? 1 : .8; if (u >= T.codigo - .4 && u < T.gol + .1) PC.pinta(u - T.codigo - .1); else if (u < T.codigo - .4) PC.pinta(-.5); else PC.pinta(9);
     // revelado: en los dos empalmes con el partido, sin viñeta ni grano ni halo; la foto ya los trae
     const E1 = Math.max(1 - smooth(T.sale, T.sale + .5, u), smooth(T.vuelve + .7, T.dur - .25, u)), p = E.post; p.exposure = lerp(MIRA.exposure, 1, E1); p.vignette *= 1 - E1; p.grain *= 1 - E1; p.bloom *= 1 - E1; p.streak *= 1 - E1; p.ca *= 1 - E1; p.sharpen *= 1 - E1; e.uRev[0] = p.exposure; e.uRev[1] = p.contrast; e.uRev[2] = p.sat; p.flash = p.flash || [1, 1, 1, 0]; const fl = u >= T.fiesta ? Math.exp(-(u - T.fiesta) * 7) * .9 : 0; DEST[3] = fl; p.flash = DEST; p.tint = MIRA.tint;
-    R.pon(...(u > 1.7 && u < T.alex - .15 ? ['tai', 'centro', 'Mientras tanto, en Tailandia…', `Allí son las ${hora()}. ${dif()[0].toUpperCase() + dif().slice(1)} horas más y ninguna prisa por volver.`] : u > T.alex + .25 && u < T.codigo - .1 ? ['yo', 'lado', nombre, 'Trabaja en remoto. Muy en remoto.'] : u > T.cafe + .15 && u < T.fiesta - .1 ? ['cafe', 'centro', 'Café en vena', 'Bueno, en pajita. Pero los cuarenta litros.'] : u > T.freno + .12 && u < T.vuelve + .55 ? ['para', 'centro', '¡Que sigue el partido!', 'Alex ya si eso vuelve en primavera.'] : ['']));
+    R.pon(...(u > 1.7 && u < T.alex - .15 ? ['tai', 'centro', 'Mientras tanto, en Tailandia…', `Allí son las ${hora()}. ${dif()[0].toUpperCase() + dif().slice(1)} horas más y ninguna prisa por volver.`] : u > T.alex + .25 && u < T.codigo - .1 ? ['yo', 'lado', nombre, 'Trabaja en remoto. Muy en remoto.'] : u > T.cafe + .15 && u < T.fiesta - .1 ? ['cafe', 'lado', 'Café en vena', 'Bueno, en pajita. Pero los cuarenta litros.'] : u > T.freno + .12 && u < T.vuelve + .55 ? ['para', 'centro', '¡Que sigue el partido!', 'Alex ya si eso vuelve en primavera.'] : ['']));
     S.paso(u); const i = plano(u); if (i !== ahora) { if (!(ahora === 0 && i === 1)) E.cut?.(); ahora = i; }
   }
   const DEST = [1, .93, .86, 0];

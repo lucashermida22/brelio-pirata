@@ -41,6 +41,7 @@
 ## Huevo «alex» (`alex-*.pack`, `alex-*.webp`)
 - Avatares genéricos y clips `m_*` y `f_*` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (© Microsoft Corporation, licencia MIT), retocados con `tools/alex_people.py`: ninguno retrata a nadie. La foto de Alex, si la hay, sale tal cual en una careta plana.
 - Jacuzzi, villa, islotes, mar, cafetera, elefante, láseres y pantallas: propios, generados por código.
+- `media/selecciones/alex.mp3`: música, efectos y voces sintéticas (no imitan a nadie) generados para este proyecto con ElevenLabs y mezclados con `tools/alex_sonido.py`.
 
 ## Huevo «lucas» (`lucas.pack`, `lucas-*.webp`, `media/selecciones/lucas.mp3`)
 - Cuerpo genérico: avatar `Medical_Male_03` y clips `m_*` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (© Microsoft Corporation, licencia MIT), retocado con `tools/lucas_build.py`: no retrata a nadie. Las caras son las fotos de la app, planas y sin tocar.

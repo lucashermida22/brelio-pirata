@@ -43,7 +43,7 @@ const mide = (g, text, px, k, f) => { g.font = f; let w = 0, t = ''; for (const 
 // Acabado del dorsal: (g, x0, y0, ancho, alto, color base, segundo color, tercero). Se pinta solo dentro de la cifra
 const FX = {
   perf(g, x, y, w, h, a) { g.fillStyle = luma(a) > 0.5 ? 'rgba(0,0,0,.22)' : 'rgba(255,255,255,.22)'; for (let q = y + h * 0.52, j = 0; q < y + h; q += 5.2, j++) for (let p = x + (j % 2 ? 3 : 0); p < x + w; p += 6) { g.beginPath(); g.arc(p, q, 0.5 + 1.35 * ((q - y - h * 0.52) / (h * 0.48)), 0, TAU); g.fill(); } },
-  rayas(g, x, y, w, h, a, b) { g.fillStyle = b; for (let q = y + h * 0.3, t = 1.2; q < y + h; q += h * 0.075, t += h * 0.0052) g.fillRect(x, q, w, t); },
+  rayas(g, x, y, w, h, a, b) { g.fillStyle = b; for (let q = y + h * 0.58, t = h * 0.012; q < y + h; q += h * 0.082, t += h * 0.007) g.fillRect(x, q, w, t); },   // empieza bajo la mitad: el 4-4-2 tiene que seguir leyéndose
   degradado(g, x, y, w, h, a, b) { const q = g.createLinearGradient(0, y + h * 0.15, 0, y + h); q.addColorStop(0, alpha(b, 0)); q.addColorStop(1, b); g.fillStyle = q; g.fillRect(x, y, w, h); },
   mitad(g, x, y, w, h, a, b) { g.fillStyle = b; g.beginPath(); g.moveTo(x, y + h * 0.62); g.lineTo(x + w, y + h * 0.4); g.lineTo(x + w, y + h); g.lineTo(x, y + h); g.fill(); },
   marmol(g, x, y, w, h, a, b) { const r = rnd(476); for (let i = 0; i < 16; i++) { g.strokeStyle = alpha(i % 4 ? '#8d97ad' : b, 0.2 + r() * 0.45); g.lineWidth = 0.6 + r() * 2.4; let p = x + r() * w, q = y - 8; g.beginPath(); g.moveTo(p, q); while (q < y + h) { p += (r() - 0.35) * 26; q += 8 + r() * 18; g.lineTo(p, q); } g.stroke(); } },
