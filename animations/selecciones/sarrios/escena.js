@@ -109,15 +109,16 @@ export async function crear({ E, X, hud, ctx }) {
   let frente = null; const golpe = (i, s, ya) => { if (frente) return frente; const q = { ...M.L[i] }; quieto(i, s, ya, 'cabezazo', D.cabezazo * .5); const m = M.hueso(i, 'cabeza', m4()); Object.assign(M.L[i], q); return (frente = [m[12] + Math.sin(ya) * .20, m[13] + .08, m[14] + Math.cos(ya) * .20]); };
   let tAbs = 0;
   const cual = (u) => (u < T.manada ? 'uno' : u < T.carrera ? 'manada' : u < T.salto ? 'carrera' : u < T.larguero ? 'salto' : u < T.cabeza ? 'larguero' : u < T.gol ? 'cabeza' : u < T.quietos ? 'gol' : 'quietos');
-  let gags = false;
+  let gags = false, obt = .5;
   return {
     root, dur: T.dur, corte: ['corte', 'tele'], T,
-    entra() { fila = null; frente = null; plano = ''; hechos = {}; bola.root.visible = false; gags = X.gags?.root?.visible; if (X.gags?.root) X.gags.root.visible = false; hud.clear(); X.est?.boards?.show?.(null); son.entra(); },
+    entra() { fila = null; frente = null; plano = ''; hechos = {}; bola.root.visible = false; obt = E.post.shutter; gags = X.gags?.root?.visible; if (X.gags?.root) X.gags.root.visible = false; hud.clear(); X.est?.boards?.show?.(null); son.entra(); },
     paso(u, dt, t) {
       if (!fila) planea(); tAbs = t + u; if (X.gags?.root) X.gags.root.visible = false; son.paso(u); const p = cual(u); if (p !== plano) { plano = p; E.cut(); bola.root.visible = false; if (p === 'carrera') hud.breaking(null); if (p === 'quietos') { hud.goal(false); X.est?.boards?.show?.(null); } }
+      E.post.shutter = dt > 0 ? clamp((p === 'carrera' ? .0028 : .0095) / dt, .02, .6) : obt;      // en la carrera la cámara va con ellos: con el barrido normal saldrían borrosos
       M.vacia(); PLANOS[p](u); M.manda(E.cam);
     },
-    sal() { son.sal(); if (X.gags?.root) X.gags.root.visible = gags; X.campo?.goals?.[1]?.reset?.(); },
+    sal() { son.sal(); E.post.shutter = obt; if (X.gags?.root) X.gags.root.visible = gags; X.campo?.goals?.[1]?.reset?.(); },
     dispose() { son.dispose(); },
   };
 }
