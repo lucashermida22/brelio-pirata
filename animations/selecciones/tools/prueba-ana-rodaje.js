@@ -1,6 +1,6 @@
 // Planos de ana/camaras.js sin el partido ni el resto del especial: solo el Pirineo y el rey. --t es el segundo del reloj nuevo
 // node animations/selecciones/tools/shot.mjs --mod tools/prueba-ana-rodaje.js --fn rodaje --t 9.5 --size 960x540 --n 4 --out /tmp/r.jpg
-// en vídeo: --opts '{"video":[9.4,19.6,15]}' con tools/rodar.mjs
+// en vídeo: node animations/selecciones/tools/rodar.mjs --mod tools/prueba-ana-rodaje.js --fn rodaje --de 14.1 --a 24.3 --out /tmp/r
 import { m4, trs, mulM } from '../engine/math.js';
 import { buildPaisaje } from '../ana/paisaje.js';
 import { buildJinete } from '../ana/jinete.js';
