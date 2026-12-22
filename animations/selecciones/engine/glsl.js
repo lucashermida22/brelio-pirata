@@ -214,10 +214,10 @@ vec3 hist(vec2 u){ vec2 S=uOut,p=u*S-.5,f=fract(p),c=floor(p)+.5; vec2 w0=f*(-.5
 void main(){ vec2 p=uv*uIn; ivec2 ip=ivec2(p),mx=ivec2(uIn)-1; vec3 m1=vec3(0.),m2=vec3(0.),c=vec3(0.); float ws=0.,bd=2.; ivec2 bq=ip;
  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ ivec2 q=clamp(ip+ivec2(x,y),ivec2(0),mx); vec3 s=yc(w(texelFetch(uC,q,0).rgb)); vec2 d=vec2(q)+.5-uJit-p; float k=exp(-2.6*dot(d,d)); c+=s*k; ws+=k; m1+=s; m2+=s*s; float z=texelFetch(uDepth,q,0).r; if(z<bd){ bd=z; bq=q; } }
  c/=ws; m1/=9.; m2=sqrt(max(m2/9.-m1*m1,vec3(0.))); vec2 v=texelFetch(uV,bq,0).xy,hu=uv-v; float sp=length(v*uOut);
- if(uBlend>=1.||any(lessThan(hu,vec2(0.)))||any(greaterThan(hu,vec2(1.)))){ o=vec4(iw(iy(c)),1.); return; }
- vec3 h=yc(hist(hu)); if(uBlend<0.){ h=yc(w(texelFetch(uH,ivec2(gl_FragCoord.xy),0).rgb)); o=vec4(iw(clamp(iy(mix(h,c,-uBlend)),vec3(0.),vec3(.9999))),1.); return; }
+ if(uBlend>=1.||any(lessThan(hu,vec2(0.)))||any(greaterThan(hu,vec2(1.)))){ o=vec4(iw(clamp(iy(c),vec3(0.),vec3(.985))),1.); return; }
+ vec3 h=yc(hist(hu)); if(uBlend<0.){ h=yc(w(texelFetch(uH,ivec2(gl_FragCoord.xy),0).rgb)); o=vec4(iw(clamp(iy(mix(h,c,-uBlend)),vec3(0.),vec3(.985))),1.); return; }
  float g=mix(1.35,.85,clamp(sp/12.,0.,1.)); vec3 lo=m1-m2*g,hi=m1+m2*g; vec3 ce=.5*(lo+hi),ex=.5*(hi-lo)+1e-4,dv=h-ce,ts=abs(dv/ex); float mt=max(ts.x,max(ts.y,ts.z)); if(mt>1.) h=ce+dv/mt;
- float a=mix(uBlend,.22,clamp(sp/40.,0.,1.)); o=vec4(iw(clamp(iy(mix(h,c,a)),vec3(0.),vec3(.9999))),1.); }`);
+ float a=mix(uBlend,.22,clamp(sp/40.,0.,1.)); o=vec4(iw(clamp(iy(mix(h,c,a)),vec3(0.),vec3(.985))),1.); }`);
 // profundidad de campo en una pasada (espiral áurea, Gustafsson)
 export const DOF = F(`uniform sampler2D uC,uZ; uniform vec4 uD; /*foco, apertura, max px, aspecto*/ uniform vec2 uPx; uniform float uFrame;
 float coc(float z){ return clamp(abs(uD.y*(z-uD.x)/z),0.,uD.z); }

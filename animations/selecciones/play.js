@@ -30,12 +30,14 @@ export async function play(ctx) {
 
   // ---- rótulos: un estado por tramo, solo se llama al cambiar ----
   let rot = null; const rotulo = (k, fn) => { if (rot === k) return; rot = k; fn(); };
+  let enFila = false;
   function rotulosIntro(t) {
+    if (t < T_FILA) enFila = false;
     interruptor(); if (t < .5) return; if (t < 3) return rotulo('intro', () => hud.intro(true));
     if (t < 4.6) return rotulo('nada0', () => hud.clear()); if (t < 8.2) return rotulo('titulo', () => hud.title(true));
     if (t < 9) return rotulo('nada1', () => hud.clear()); if (t < 12.3) return rotulo('lugar', () => hud.place(true));
     if (t < 19.1) return rotulo('nada2', () => hud.clear()); if (t < 21.1) return rotulo('versus', () => { hud.versus(true); hud.bug(true); });
-    if (rot === 'versus' || rot === null) hud.versus(false);
+    if (!enFila) { enFila = true; hud.clear(); hud.bug(true); }
     const hm = F.himnos.find((q) => t >= q.a && t < q.b); if (hm) { if (t > hm.b - 2.4 && X.gags?.titular) return rotulo('gag' + hm.team, () => { hud.anthem(null); hud.breaking(X.gags.titular(t) || 'Hay alguien en el campo que no es de ningún equipo'); pantalla('gag'); }); return rotulo('him' + hm.team, () => { hud.breaking(null); hud.versus(false); hud.anthem(hm.team, { dur: F.H }); pantalla('himno', hm.team); }); }
     if (t < F.tFinal) { if (F.himnos.length && t < F.bloques[0].a + .2) return rotulo('trasHimno', () => { hud.anthem(null); hud.breaking(null); }); const it = F.intros.find((q) => t >= q.a && t < q.b); if (it) return rotulo('eq' + it.team, () => { hud.player(null); hud.lineup(it.team); pantalla('equipo', it.team); }); const i = F.cards.findIndex((q) => t < q.b); return rotulo('j' + i, () => { const p = gente[F.cards[i].i]; hud.player(p); au.play('carta'); pantalla('jugador', p); }); }
     rotulo('final', () => { hud.player(null); hud.final(true); pantalla('todos'); });
@@ -51,16 +53,18 @@ export async function play(ctx) {
   // ---- reloj ----
   let t = 0, last = 0, raf = 0, vivo = true, hecho = false, modo = null, media = 16, nf = 0; const corte = { id: '' };
   function heliSonido() { if (win || t > 13.2 || !X.heli) return au.heli(null); const h = heliAt(t), c = E.cam, d = sub(h.pos, c.pos), l = len(d), z = norm(sub(c.target, c.pos)), x = cross(z, [0, 1, 0]); au.heli({ dist: l, pan: clamp(dot(d, x) / l, -1, 1), vel: -dot(h.vel, d) / l }); }
+  const sonidosGag = (a, b) => { const L = X.gags?.sfx; if (L) for (const s of L) if (s.t > a && s.t <= b) au.play(s.name, { pan: s.pan, gain: s.gain }); };
+  let aMano = 0;      // paso fijo para grabar vídeo fotograma a fotograma (solo en desarrollo)
   function cuadro(now) {
-    if (!vivo) return; raf = requestAnimationFrame(cuadro); const real = last ? now - last : 16; last = now; const dt = Math.min(.1, real / 1000);
+    if (!vivo) return; if (!aMano) raf = requestAnimationFrame(cuadro); const real = last ? now - last : 16; last = now; const dt = aMano || Math.min(.1, real / 1000);
     // calidad según lo que tarde este ordenador: solo se toca en los cortes, donde no se nota (o enseguida si va muy mal)
     if (real < 200) { media += (real - media) * .06; nf++; } const mal = nf > 40 && media > 30; if (corte.id !== S.cut || mal) { corte.id = S.cut; if (nf > 25) { if (media > 19) { E.setScale(E.scale * (media > 28 ? .72 : .86)); nf = 0; } else if (media < 13.5 && E.scale < 1) { E.setScale(E.scale * 1.1); nf = 0; } } }
     if (modo) { modo.t += dt; const m = modo; m.paso(m.t, dt); if (m.t >= m.dur) finModo(); return; }
-    if (!(t > 12.3 && t < 13 && !M.listo())) t += dt; M.frame(t, dt, encima.length ? () => pasoEncima(dt) : null); if (win) { rotulosWin(t); au.win(t); } else { rotulosIntro(t); au.at(t); heliSonido(); }
+    if (!(t > 12.3 && t < 13 && !M.listo())) t += dt; M.frame(t, dt, encima.length ? () => pasoEncima(dt) : null); sonidosGag(t - dt, t); if (win) { rotulosWin(t); au.win(t); } else { rotulosIntro(t); au.at(t); heliSonido(); }
     if (!hecho && t >= M.tEnd - .5) { hecho = true; ctx.done(); }
   }
   // ---- escenas secretas ----
-  function finModo() { const m = modo; if (!m) return; modo = null; m.fin?.(); rot = null; E.cut(); last = 0; }
+  function finModo() { const m = modo; if (!m) return; modo = null; m.fin?.(); rot = null; enFila = false; E.cut(); last = 0; }
   // vídeo corto del partido para una tele dentro de otra escena: hoja de n fotogramas de los últimos segundos (cols por fila)
   const tele = ({ n = 16, w = 256, h = 144, cols = 4, paso = .1 } = {}) => { const c = document.createElement('canvas'); c.width = w * cols; c.height = h * Math.ceil(n / cols); const g = c.getContext('2d'); for (let i = 0; i < n; i++) { M.frame(Math.max(0, t - (n - i) * paso), paso); g.drawImage(canvas, (i % cols) * w, Math.floor(i / cols) * h, w, h); } return c; };
   const hechas = new Map(), encima = []; let ocupado = false;
@@ -89,7 +93,7 @@ export async function play(ctx) {
     modo = { t: 0, dur: 2 + dv + 3, paso(u, dt) {
       if (u > 1.4 && !on) { on = true; v.volume = .9; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } if (on && v.readyState >= 2 && !v.paused) tx.update(v); if (u > 1.6 + dv && !ver) { ver = true; hud.vareview({ state: 'done', verdict: tit, note: sub_ }); au.play(k === 'aprobado' ? 'publico_gol' : 'publico_uh'); }
       const z = smooth(.2, 2.2, u), d = norm(sub([0, 12, 14], P)), D0 = 62 - z * 30 - u * .7; M.fondo(t + u, dt); Object.assign(E.cam, { pos: [P[0] + d[0] * D0, P[1] + d[1] * D0 + 2, P[2] + d[2] * D0], target: [P[0], P[1] + wobble(u) * .2, P[2]], fov: 34, roll: wobble(u * .6, 4) * .01, focus: 0, aperture: 0, near: .3 }); E.frame(t + u);
-    }, fin() { v.pause(); v.removeAttribute('src'); tx.dispose(); SC.forEach((x, i) => { x.mat.u.uMap = scTex || scBase[i]; }); hud.clear(); X.est?.boards?.show?.(win ? 'campeones' : null); M.descongela(); } };
+    }, fin() { v.pause(); v.removeAttribute('src'); tx.dispose(); SC.forEach((x, i) => { x.mat.u.uMap = scTex || scBase[i]; }); enFila = false; hud.clear(); X.est?.boards?.show?.(win ? 'campeones' : null); M.descongela(); } };
   }
   // escribe el nombre de cualquiera y la realización le hace un primer plano
   function primerPlano(p) { if (modo || !X.jug || t < T_FILA) return; const i = M.elenco.indexOf(p); if (i < 0) return; hud.final(false); hud.player(p); au.play('grafico2'); M.congela('campo'); const h = [0, 0, 0]; modo = { t: 0, dur: 3.2, paso(u, dt) { M.fondo(t + u, dt, { estrella: i }); X.jug.headPos?.(i, h); const a = -.5 + u * .28, r = 2.3 - u * .16; Object.assign(E.cam, { pos: [h[0] + Math.sin(a) * r, h[1] - .25, h[2] + Math.cos(a) * r], target: [h[0], h[1] - .12, h[2]], fov: 34, focus: r, aperture: .03, near: .08, roll: 0 }); E.frame(t + u); }, fin() { hud.player(null); M.descongela(); } }; }
@@ -102,5 +106,5 @@ export async function play(ctx) {
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (vivo && ctx.isOpen()) { alto(); ctx.close(); } });
   // primer fotograma: fuera la pantalla de carga
   M.frame(0, 0); requestAnimationFrame(() => { if (!vivo) return; ctx.stage.classList.remove('loading'); vs.onReady?.(); raf = requestAnimationFrame(cuadro); });
-  if (import.meta.env.DEV) window.__sel = { M, get t() { return t; }, set t(v) { M.completa().then(() => { t = v; E.cut(); }); }, dep, var: varr, secreto: (id) => secreto(SECRETOS.find((d) => d.id === id)), larga: cambia };
+  if (import.meta.env.DEV) window.__sel = { M, para() { aMano = 1 / 30; }, avanza(dt = 1 / 30) { aMano = dt; cuadro(performance.now()); return t; }, get t() { return t; }, set t(v) { M.completa().then(() => { t = v; E.cut(); }); }, dep, var: varr, secreto: (id) => secreto(SECRETOS.find((d) => d.id === id)), larga: cambia };
 }
