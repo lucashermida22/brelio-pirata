@@ -13,10 +13,18 @@ RB, EX = sys.argv[1] + '/Assets/Avatars', sys.argv[2]; OUT = os.path.join(os.pat
 WHO = {'alex': ('Professions/Sports_Male_01', 'm021', 0), 'col1': ('Adults/Male_Adult_01', 'm002', 1), 'col2': ('Professions/Sports_Male_04', 'm026', 0), 'chi1': ('Adults/Female_Party_01', 'f010', 1), 'chi2': ('Adults/Female_Party_02', 'f022', 1)}
 FPS, tau = 24, 2 * np.pi
 
+def banador(A):
+    """El pantalón caqui de col1 parecía piel dentro del agua: se tiñe de rojo, como un bañador."""
+    for x0, x1 in ((0, 314), (710, 1024)):
+        c = np.asarray(A.crop((x0, 0, x1, 257)).convert('L'), np.float32)[..., None] / 128
+        A.paste(Image.fromarray(np.clip(c * (196, 30, 38), 0, 255).astype(np.uint8)), (x0, 0))
+
+
 def textures(k):
     d, t, op = WHO[k]; g = lambda n: Image.open(f'{RB}/{d}/Textures/{t}_{n}.tga')
     A = Image.new('RGBA', (1536, 1024), (0, 0, 0, 255)); A.paste(g('body_color').convert('RGB').resize((1024, 1024), Image.LANCZOS), (0, 0)); A.paste(g('head_color').convert('RGB').resize((512, 512), Image.LANCZOS), (1024, 0))
     if op: A.paste(g('opacity_color').convert('RGBA').resize((512, 512), Image.LANCZOS), (1024, 512))
+    if k == 'col1': banador(A)
     A.save(f'{OUT}/alex-{k}-c.webp', quality=80, method=6)
     B = Image.new('RGB', (1536, 1024), (128, 128, 255)); B.paste(g('body_normal').convert('RGB').resize((1024, 1024), Image.LANCZOS), (0, 0)); B.paste(g('head_normal').convert('RGB').resize((512, 512), Image.LANCZOS), (1024, 0)); B.resize((768, 512), Image.LANCZOS).save(f'{OUT}/alex-{k}-n.webp', quality=78, method=6)
 
