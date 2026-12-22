@@ -39,7 +39,8 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
   [...new Set(people.map((p) => p.photoUrl).filter(Boolean))].forEach((u) => { const i = new Image(); i.src = u; i.decode?.().catch(() => {}); });   // que ninguna foto llegue tarde a su rótulo
 
   const root = h('div', 'nh'), open = new Map(); (ctx.fx || document.body).append(root);
-  function show(key, el) { hide(key); root.append(el); open.set(key, el); el.querySelectorAll('[data-fit]').forEach((e) => fit(e)); return el; }
+  // Al relevar un rótulo, el texto viejo se corta en seco; si es del mismo tipo, su fondo aguanta debajo hasta que el nuevo lo tapa
+  function show(key, el) { open.get(key)?.classList.add('swap', open.get(key).classList[0] === el.classList[0] ? 'same' : 'other'); hide(key); root.append(el); open.set(key, el); el.querySelectorAll('[data-fit]').forEach((e) => fit(e)); return el; }
   function hide(key) { const el = open.get(key); if (!el) return; open.delete(key); el.classList.add('out'); later(() => el.remove(), 480); }
   const toggle = (key, on, make) => { if (on === false || on == null) hide(key); else if (!open.has(key) || on !== true) show(key, make(on)); };
   const apodo = (i) => (teams[i].name && teams[i].name.toLowerCase() !== cs[i].name.toLowerCase() ? teams[i].name : '');   // el equipo puede llamarse como su país

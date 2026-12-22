@@ -11,6 +11,6 @@ const src={ES:C+'ES.svg',AR:C+'AR.svg',BR:C+'BR.svg',PT:C+'PT.svg',GB:C+'GB.svg'
 await p.addScriptTag({content:`window.GI=${JSON.stringify(GI)};window.NO=${JSON.stringify(NO)};`+fs.readFileSync(AQUI+'piezas.js','utf8').replace(/^const /gm,'var ').replace(/^let /gm,'var ')+'\n'+js.replace(/^const /gm,'var ')});
 const ids=await p.evaluate(()=>Object.keys(CRESTS));fs.mkdirSync(A+'out',{recursive:true});
 for(const id of ids){if(only&&!only.includes(id))continue;const S=(await p.evaluate(i=>CRESTS[i].src||[],id));for(const s of S)await p.evaluate(([c,t])=>{if(!SRC[c])loadSrc(c,t)},[s,fs.readFileSync(src[s],'utf8')]);
- const svg=await p.evaluate(i=>{const h=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 400">${DEFS}${CRESTS[i].draw()}</svg>`;return h},id);
+ const svg=await p.evaluate(i=>{const h=`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-15 -15 430 430">${DEFS}${CRESTS[i].draw()}</svg>`;return h},id);
  const q=await b.newPage({viewport:{width:px,height:px}});await q.setContent(`<style>${css} html,body{margin:0;background:transparent}svg{width:${px}px;height:${px}px;display:block}</style>${svg}`);await q.evaluate(()=>document.fonts.ready.then(()=>Promise.all([...document.fonts].map(f=>f.load()))));await q.screenshot({path:`${A}out/${id}.png`,omitBackground:true});await q.close()}
 await b.close()})();
