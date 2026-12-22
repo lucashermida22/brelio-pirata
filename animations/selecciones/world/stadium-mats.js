@@ -12,8 +12,9 @@ vec3 bump(vec3 n,float h,float k){ vec3 dx=dFdx(vWP),dy=dFdy(vWP); vec3 r1=cross
 `;
 
 export const STRUCT = FRAG + `
-float crest(vec2 p){ // escudo de la Clínica Lerelio: cruz dentro de un rombo, en trama
-  vec2 q=abs(p); float fw=fwidth(p.x)+fwidth(p.y)+1e-4; float ring=clamp((.03-abs(q.x+q.y-.62))/fw+.5,0.,1.); return max(ring,clamp(-max(min(q.x,q.y)-.085,max(q.x,q.y)-.27)/fw+.5,0.,1.)); }
+float estrella(vec2 p,float r){ const vec2 k1=vec2(.809017,-.587785),k2=vec2(-k1.x,k1.y); p.x=abs(p.x); p-=2.*max(dot(k1,p),0.)*k1; p-=2.*max(dot(k2,p),0.)*k2; p.x=abs(p.x); p.y-=r; vec2 ba=.45*vec2(-k1.y,k1.x)-vec2(0.,1.); float h=clamp(dot(p,ba)/dot(ba,ba),0.,r); return length(p-ba*h)*sign(p.y*ba.x-p.x*ba.y); }
+float crest(vec2 p){ // trama del túnel: estrella dentro de un rombo
+  vec2 q=abs(p); float fw=fwidth(p.x)+fwidth(p.y)+1e-4; float ring=clamp((.03-abs(q.x+q.y-.62))/fw+.5,0.,1.); return max(ring,clamp(-estrella(p,.3)/fw+.5,0.,1.)); }
 // recorta la distancia al óvalo de la fachada (0 en el pórtico, crece hacia fuera)
 float oval(vec2 p){ return length(max(abs(p)-vec2(47.,28.),0.))-90.; }
 void base(inout Surface s){
@@ -158,7 +159,7 @@ void surf(inout Surface s){
   int kind=int(vUV2.y+.5); float x=kind==2?vUV.x:-vUV.x, y=clamp(vUV.y,0.,1.); float W=9.6, t=uTime; float H=kind==0?.9:.94;
   float slot=kind==0?7.:9.; float n=floor(t/slot), f=fract(t/slot)*slot; float cell=floor(x/W); 
   float wipe=step(fract(cell*.137)*.55+fract(x/W)*.45,f); // barrido que cambia el anuncio panel a panel
-  float base=kind==2?16.:0., cnt=kind==2?4.:13.; float k=mod((wipe>.5?n:n-1.)+(kind==1?cell*3.:kind==2?cell:floor(cell/6.)*5.),cnt)+base;
+  float base=kind==2?16.:0., cnt=kind==2?4.:15.; float k=mod((wipe>.5?n:n-1.)+(kind==1?cell*4.:kind==2?cell:floor(cell/6.)*7.),cnt)+base; if(kind<2&&k>12.5) k+=9.;
   if(kind==1&&mod(cell+n,4.)<1.) k=15.; if(uForce>=0.&&kind<2) k=uForce;
   float sx=kind==2?x+t*1.6:x; if(kind==2){ cell=floor(sx/W); k=mod(cell,cnt)+base; } if(uForce>=0.) sx=x-t*2.4;
   vec2 uv=vec2(fract(sx/W),(k+clamp(y,.03,.97))/24.); vec2 px=vec2(sx,y*H)*1024./W; vec2 gx=vec2(dFdx(x),dFdy(x))/W, gy=vec2(dFdx(vUV.y),dFdy(vUV.y))/24.;
@@ -211,7 +212,8 @@ void surf(inout Surface s){ float a=texture(uText,vec2(vUV.x,vUV.y*.5)).r; float
   s.albedo=vec3(.3); s.metal=.7; s.rough=.35; s.emissive=lay>.5?vec3(1.,.975,.93)*uSignK*(1.-.35*edge):vec3(1.,.9,.8)*(.05+.05*lay); s.ao=1.; }`;
 
 export const FLAG = PAL + `
-void surf(inout Surface s){ float id=vInst.x; vec3 c=pal(id); vec2 q=vUV; if(vInst.y>.5){ vec2 p=abs(q-vec2(.5))*vec2(2.7,1.75); float cr=step(max(min(p.x,p.y)-.14,max(p.x,p.y)-.5),0.); c=mix(vec3(.75),vec3(.65,.02,.03),cr); } else if(vInst.y<-.5){ c=mix(c,pal(id+1.),step(.5,q.y)); }
+float estrella(vec2 p,float r){ const vec2 k1=vec2(.809017,-.587785),k2=vec2(-k1.x,k1.y); p.x=abs(p.x); p-=2.*max(dot(k1,p),0.)*k1; p-=2.*max(dot(k2,p),0.)*k2; p.x=abs(p.x); p.y-=r; vec2 ba=.45*vec2(-k1.y,k1.x)-vec2(0.,1.); float h=clamp(dot(p,ba)/dot(ba,ba),0.,r); return length(p-ba*h)*sign(p.y*ba.x-p.x*ba.y); }
+void surf(inout Surface s){ float id=vInst.x; vec3 c=pal(id); vec2 q=vUV; if(vInst.y>.5){ vec2 p=(vec2(.5)-q)*vec2(2.7,1.75); c=mix(vec3(.75),pal(id+1.),step(estrella(p,.55),0.)); } else if(vInst.y<-.5){ c=mix(c,pal(id+1.),step(.5,q.y)); }
   s.albedo=c*.75+.02; s.rough=.7; s.sheen=.5; s.sss=.3; s.emissive=c*.10; s.ao=1.; }`;
 export const FLAGV = `
 void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float a=uv.x, t=uTime*(5.2+iData.z)+iData.w*40.; float w=sin(P.x*3.1-t)*.30+sin(P.x*5.3-t*1.37+P.y)*.13; P.z+=w*a; P.y-=a*a*(.32+.1*sin(t*.31)); P.x*=.94; float dz=(cos(P.x*3.1-t)*.93+cos(P.x*5.3-t*1.37+P.y)*.7)*a; N=normalize(vec3(-dz,0.,1.)); }`;

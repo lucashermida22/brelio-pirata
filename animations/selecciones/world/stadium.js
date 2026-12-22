@@ -42,7 +42,7 @@ export function stadiumParts({ q = 1 } = {}) {
   put('tunnel', 'tunel-rotulos', sm, 'sign');
   const dg = G.dugout(), du = [1, -1].map(s => uOfS(s * 15, 0)); put('int', 'banquillos', dg.m, 'structT', { instances: frames(du) }); put('int', 'banquillos-cristal', dg.clear, 'glass', { instances: frames(du), order: 6 });
   const cam = new Float32Array(48); [[8.4, 40.6, 0.1], [-8.4, 40.9, Math.PI - 0.15], [-24.6, 40.6, 0.05]].forEach(([x, z, a], i) => { const c = Math.cos(a), s = Math.sin(a); cam.set([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, x, 0, z, 1], i * 16); });
-  put('int', 'camillas', G.stretcher(), 'structT', { instances: cam });
+  put('int', 'coches-choque', G.bumperCar(), 'structT', { instances: cam });
   // ── exterior ──
   const or = G.outerRings(), gates = gateUs(); put('ext', 'podio', or.m, 'struct'); put('ext', 'cinta-exterior', or.led, 'led'); put('ext', 'vestibulo', or.glass, 'rooms');
   put('ext', 'fachada', G.cushions(q), 'facade');
@@ -51,7 +51,7 @@ export function stadiumParts({ q = 1 } = {}) {
   put('ext', 'barandillas', G.stairRail(), 'struct', { instances: frames(every(88, 0.5)) });
   put('ext', 'mastiles', G.mast(), 'struct', { instances: frames([0.125, 0.375, 0.625, 0.875].flatMap(u => [u - 0.028, u + 0.028])) });
   put('ext', 'entrada', G.mainGate(), 'struct');
-  put('ext', 'rodilla', G.statue(), 'struct', { instances: new Float32Array([0.94, 0, -0.34, 0, 0, 1, 0, 0, 0.34, 0, 0.94, 0, 31, 1.2, 127, 1]) });
+  const pedestal = new Float32Array([0.94, 0, -0.34, 0, 0, 1, 0, 0, 0.34, 0, 0.94, 0, 31, 1.2, 127, 1]); put('ext', 'espinilla', G.statue(), 'struct', { instances: pedestal });
   const fu = every(72, 0.5).filter(u => Math.min(u, 1 - u) > 0.03), fi = new Float32Array(fu.length * 4), fm = frames(fu, 85.6, 0, i => Math.sin(i * 2.4) * 0.25);
   fu.forEach((u, i) => fi.set([i % 4, i % 5 === 2 ? 1 : i % 2 ? -1 : 0, Math.sin(i * 7.3), (i * 0.618) % 1], i * 4));
   put('ext', 'astas', G.flagPole(), 'struct', { instances: fm }); put('ext', 'banderas', G.flagCloth(), 'flag', { instances: fm, inst: fi });
@@ -60,6 +60,7 @@ export function stadiumParts({ q = 1 } = {}) {
   for (let i = 0; i < N; i++) { li.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 9, 131.35 + i * 0.07, 1], i * 16); ld[i * 4] = i === N - 1 ? 1 : 0; }
   put('ext', 'letras', lp, 'letters', { instances: li, inst: ld });
   const gm = new G.Mesh(); gates.forEach((u, i) => { const r = Art.signRect('gate' + i % 8); gm.add(new G.Mesh().quad([-0.62, 5.53, 70.1], [0.62, 5.53, 70.1], [0.62, 6.15, 70.1], [-0.62, 6.15, 70.1], { id: 0, k: 2.6, uv: [r[0], r[3], r[2], r[1]] }), frame(u)); });
+  const pr = Art.signRect('placa'); gm.add(new G.Mesh().quad([-1.3, 0.78, 1.012], [1.3, 0.78, 1.012], [1.3, 1.93, 1.012], [-1.3, 1.93, 1.012], { id: 0, k: 1.3, uv: [pr[0], pr[3], pr[2], pr[1]] }), pedestal);
   put('ext', 'puertas-numeros', gm, 'sign');
   return L;
 }

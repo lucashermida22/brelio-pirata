@@ -474,18 +474,23 @@ export function mainGate() {
   return m;
 }
 
-/** Monumento a la Rodilla Desconocida: pierna de bronce con vendaje, balón y pedestal. */
+/** Monumento al Gol de Espinilla: bota y espinillera de bronce, y el balón pegado donde no tocaba. */
 export function statue() {
-  const m = new Mesh(), br = { id: K.METAL, k: 0.62, col: [0.62, 0.36, 0.13] }, cl = { id: K.RUBBER, col: [0.75, 0.74, 0.7] }, Y = 2.3;
+  const m = new Mesh(), br = { id: K.METAL, k: 0.62, col: [0.62, 0.36, 0.13] }, dk = { id: K.METAL, k: 0.5, col: [0.16, 0.085, 0.03] }, Y = 2.3;
   m.box(-1.9, 0, -1.3, 1.9, 0.35, 1.3, { id: K.CONC, col: [0.2, 0.2, 0.2] }, 'y-'); m.box(-1.6, 0.35, -1, 1.6, Y, 1, { id: K.PANEL, col: [0.05, 0.05, 0.055] }, 'y-');
   const P = (x, y, r, rz) => [[x, Y + y, 0], r, rz];
-  // de la espinilla al muslo: tobillo, gemelo, rodilla flexionada y corte del muslo
-  m.limb([P(-0.52, 0.2, 0.02), P(-0.52, 0.22, 0.2, 0.19), P(-0.5, 0.45, 0.2, 0.18), P(-0.44, 0.75, 0.24, 0.22), P(-0.37, 1.1, 0.35, 0.31), P(-0.27, 1.5, 0.39, 0.35), P(-0.14, 1.9, 0.33, 0.31), P(0.0, 2.25, 0.31, 0.31), P(0.15, 2.52, 0.36, 0.35), P(0.33, 2.8, 0.38, 0.37), P(0.42, 3.05, 0.35, 0.36), P(0.26, 3.32, 0.4, 0.4), P(-0.05, 3.6, 0.45, 0.45), P(-0.42, 3.95, 0.51, 0.5), P(-0.8, 4.3, 0.55, 0.54), P(-1.1, 4.6, 0.56, 0.55), P(-1.13, 4.63, 0.03)], 22, br);
-  m.limb([P(-0.95, 0.12, 0.02), P(-0.94, 0.13, 0.12, 0.14), P(-0.75, 0.17, 0.17, 0.19), P(-0.4, 0.22, 0.21, 0.2), P(0.0, 0.18, 0.18, 0.23), P(0.35, 0.13, 0.13, 0.25), P(0.6, 0.11, 0.1, 0.2), P(0.72, 0.1, 0.02)], 16, br);
-  // vendaje y cruz
-  for (const [x, y, r] of [[0.1, 2.46, 0.385], [0.235, 2.65, 0.405], [0.36, 2.84, 0.415], [0.42, 3.04, 0.405], [0.33, 3.22, 0.43]]) m.limb([P(x - 0.02, y - 0.1, r - 0.03), P(x, y - 0.07, r), P(x + 0.03, y + 0.07, r), P(x + 0.05, y + 0.1, r - 0.03)], 20, cl);
-  const red = { id: K.RUBBER, col: [0.6, 0.01, 0.02] }; m.box(0.12, Y + 2.78, 0.4, 0.5, Y + 2.9, 0.435, red); m.box(0.25, Y + 2.65, 0.4, 0.37, Y + 3.03, 0.435, red);
-  const ball = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI; ball.push([[1.05, Y + 0.34 - Math.cos(a) * 0.34, 0], Math.max(0.01, Math.sin(a) * 0.34)]); } m.limb(ball, 18, br);
+  // media: del tobillo a la vuelta de arriba, hueca
+  m.limb([P(-0.78, 0.4, 0.02), P(-0.78, 0.42, 0.3, 0.27), P(-0.76, 0.75, 0.29, 0.26), P(-0.7, 1.15, 0.33, 0.3), P(-0.6, 1.65, 0.45, 0.4), P(-0.5, 2.15, 0.52, 0.47), P(-0.42, 2.6, 0.49, 0.46), P(-0.37, 2.9, 0.47, 0.45), P(-0.36, 2.94, 0.55, 0.53), P(-0.31, 3.2, 0.56, 0.54), P(-0.3, 3.24, 0.5, 0.48)], 26, br);
+  m.disc([-0.302, Y + 3.225, 0], [0.12, 1, 0], 0.49, 26, dk); for (const y of [2.72, 2.8]) m.limb([P(-0.43 + (y - 2.6) * 0.17, y - 0.02, 0.47), P(-0.43 + (y - 2.6) * 0.17, y, 0.5, 0.48), P(-0.42 + (y - 2.6) * 0.17, y + 0.03, 0.47)], 26, dk);
+  // bota: empeine, puntera, suela, tacos y cordones
+  m.limb([P(-1.22, 0.34, 0.02), P(-1.2, 0.35, 0.2, 0.2), P(-1.02, 0.4, 0.3, 0.3), P(-0.7, 0.43, 0.33, 0.32), P(-0.3, 0.38, 0.28, 0.33), P(0.15, 0.31, 0.21, 0.36), P(0.55, 0.27, 0.17, 0.35), P(0.85, 0.25, 0.14, 0.26), P(0.98, 0.24, 0.02)], 22, br);
+  m.limb([P(-1.24, 0.14, 0.02), P(-1.22, 0.14, 0.05, 0.2), P(-0.95, 0.14, 0.06, 0.29), P(-0.4, 0.14, 0.06, 0.27), P(0.2, 0.14, 0.06, 0.37), P(0.65, 0.14, 0.06, 0.34), P(1.0, 0.15, 0.05, 0.2), P(1.03, 0.15, 0.01)], 16, dk);
+  for (const [x, z] of [[-1.05, 0.15], [-1.05, -0.15], [-0.7, 0.17], [-0.7, -0.17], [0.1, 0.24], [0.1, -0.24], [0.45, 0.25], [0.45, -0.25], [0.8, 0]]) m.bar([x, Y, z], [x, Y + 0.13, z], 0.045, 8, dk, 0.07);
+  for (let i = 0; i < 5; i++) { const x = -0.36 + i * 0.12, y = Y + 0.7 - i * 0.045; m.path([[x - 0.03, y - 0.06, -0.2], [x, y + 0.005, -0.07], [x + 0.02, y + 0.01, 0.07], [x + 0.05, y - 0.05, 0.2]], 0.022, 6, dk); }
+  // balón de veinte paneles sostenido por tres estelas
+  const c = [0.5, Y + 1.95, 0], R = 0.56, ball = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI; ball.push([[c[0], c[1] - Math.cos(a) * R, 0], Math.max(0.01, Math.sin(a) * R)]); } m.limb(ball, 26, br);
+  const g = (1 + Math.sqrt(5)) / 2; for (const a of [-1, 1]) for (const b of [-g, g]) for (const v of [[0, a, b], [a, b, 0], [b, 0, a]]) { const l = Math.hypot(...v), n = v.map(q => q / l); m.disc(c.map((q, k) => q + n[k] * R * 0.965), n, 0.19, 5, dk); }
+  for (const [z, x1] of [[-0.3, 1.5], [0, 1.62], [0.3, 1.5]]) { const p = []; for (let i = 0; i <= 12; i++) { const t = i / 12; p.push([c[0] + 0.3 + (x1 - 0.8) * Math.sin(t * 1.9) * 1.06 + t * t * 0.1, c[1] - 0.1 - t * t * 1.85, z * (1 + t * 0.9)]); } m.path(p, 0.05, 7, br); }
   for (const [x, z] of [[-1.75, 1.15], [1.75, 1.15], [-1.75, -1.15], [1.75, -1.15]]) m.disc([x, 0.36, z], [0, 1, 0], 0.1, 8, { id: K.GLOW, k: 18, col: [1, 0.8, 0.52] });
   return m;
 }
@@ -524,17 +529,17 @@ export function tunnelMesh() {
   // rótulos (material de carteles; uv = trozo del atlas, lo rellena stadium.js)
   const slots = [
     { name: 'tunnel', a: [4.2, H + 0.05, A - 0.125], b: [-4.2, H + 0.05, A - 0.125], h: 0.78, k: 3 },
-    { name: 'silencio', a: [1.28, 2.12, 49.16], b: [3.18, 2.12, 49.16], h: 0.7, k: 1.9, back: true },
+    { name: 'zawarudo', a: [1.28, 2.12, 49.16], b: [3.18, 2.12, 49.16], h: 0.7, k: 1.9, back: true },
     { name: 'vestuarios', a: [1.5, 2.5, B - 0.02], b: [-1.5, 2.5, B - 0.02], h: 0.5, k: 2.4 },
-    { name: 'fisio', a: [3.32, 1.05, 46.9], b: [3.32, 1.05, 48.3], h: 1.05, k: 1 },
+    { name: 'ataque', a: [3.32, 1.05, 46.9], b: [3.32, 1.05, 48.3], h: 1.05, k: 1 },
     { name: 'norma', a: [-3.32, 1.05, 54.7], b: [-3.32, 1.05, 53.3], h: 1.05, k: 1 },
-    { name: 'calienta', a: [3.32, 1.05, 59.7], b: [3.32, 1.05, 61.1], h: 1.05, k: 1 },
+    { name: 'opones', a: [3.32, 1.05, 59.7], b: [3.32, 1.05, 61.1], h: 1.05, k: 1 },
     { name: 'foto', a: [-3.32, 1.05, 64.3], b: [-3.32, 1.05, 62.9], h: 1.05, k: 1 },
   ];
   m.box(1.23, 2.08, 49.06, 3.23, 2.86, 49.14, { id: K.METAL, k: 0.4, col: DARK }); for (const s of [1.5, 2.95]) m.bar([s, 2.86, 49.1], [s, 3.4, 49.1], 0.02, 5, {});
-  // trastos: camilla aparcada, cajas de material, extintor, cables, balones y bidones
+  // trastos: coche de choque aparcado, cajas de material, extintor, cables, balones y bidones
   const T4 = (x, y, z, a = 0) => { const c = Math.cos(a), q = Math.sin(a); return [c, 0, -q, 0, 0, 1, 0, 0, q, 0, c, 0, x, y, z, 1]; };
-  m.add(stretcher(), T4(2.86, 0.012, 46.3, Math.PI / 2 + 0.04));
+  m.add(bumperCar(), T4(2.72, 0.012, 46.3, Math.PI / 2 + 0.08));
   const flight = (x, y, z, w, h, d, a) => { const b = new Mesh(), e = { id: K.METAL, k: 0.8, col: [0.55, 0.56, 0.58] }; b.box(-w / 2, 0, -d / 2, w / 2, h, d / 2, { id: K.RUBBER, col: [0.02, 0.022, 0.028] }); for (const p of [-1, 1]) for (const r of [-1, 1]) { b.bar([p * w / 2, 0, r * d / 2], [p * w / 2, h, r * d / 2], 0.016, 5, e); b.bar([-w / 2, r > 0 ? h : 0, p * d / 2], [w / 2, r > 0 ? h : 0, p * d / 2], 0.016, 5, e); b.bar([p * w / 2, r > 0 ? h : 0, -d / 2], [p * w / 2, r > 0 ? h : 0, d / 2], 0.016, 5, e); } m.add(b, T4(x, y, z, a)); };
   flight(-3.02, 0.012, 51.2, 0.7, 0.62, 1.1, 0.03); flight(-3.05, 0.64, 51.05, 0.6, 0.4, 0.8, -0.08); flight(-3.05, 0.012, 60.6, 0.7, 0.8, 1.2, 0.02);
   for (const [x, z] of [[3.22, 51.7], [-3.22, 45.1]]) { m.bar([x, 0.5, z], [x, 0.98, z], 0.085, 12, { id: K.RUBBER, col: [0.55, 0.012, 0.01] }); m.bar([x, 0.98, z], [x, 1.1, z], 0.03, 8, { col: DARK, k: 0.4 }, 0.02); m.path([[x, 1.06, z], [x, 0.98, z - 0.13], [x, 0.62, z - 0.12]], 0.014, 5, { id: K.RUBBER, col: BLACK }); }
@@ -553,7 +558,7 @@ function bucket(col) {
 }
 export function dugout() { // centrado en x=0; z = d; se mete en la grada
   const m = new Mesh(), clear = new Mesh(), w = 6.05, back = 3.6, tr = (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
-  m.quad([-w, 0.02, back], [w, 0.02, back], [w, 0.02, -0.6], [-w, 0.02, -0.6], { id: K.RUBBER, col: [0.03, 0.032, 0.036], ao: 0.8 });
+  m.quad([-w, 0.02, back], [w, 0.02, back], [w, 0.02, -0.6], [-w, 0.02, -0.6], { id: K.CONC, col: [0.06, 0.063, 0.07], ao: 0.7 });
   m.box(-w, 0.02, 1.9, w, 0.3, back, { id: K.PANEL, col: [0.05, 0.052, 0.06] }, 'y- z+');
   m.quad([w, 0, back], [-w, 0, back], [-w, 2.3, back], [w, 2.3, back], { id: K.PANEL, col: [0.02, 0.03, 0.08], ao: 0.7 });
   const S = bucket([0.03, 0.09, 0.4]); for (let i = 0; i < 14; i++) m.add(S, tr((i - 6.5) * 0.8, 0.3, 2.75)); for (let i = 0; i < 10; i++) m.add(S, tr((i - 4.5) * 0.8, 0.02, 1.25));
@@ -568,14 +573,36 @@ export function dugout() { // centrado en x=0; z = d; se mete en la grada
   for (let i = 0; i < 8; i++) m.bar([w - 1 + (i % 4) * 0.12, 0.02, -0.2 + (i >> 2) * 0.12], [w - 1 + (i % 4) * 0.12, 0.24, -0.2 + (i >> 2) * 0.12], 0.036, 7, { col: [0.1, 0.35, 0.75], k: 0 });
   return { m, clear };
 }
-/** Camilla de la Clínica Lerelio. */
-export function stretcher() {
-  const m = new Mesh(), s = { col: STEEL, k: 0.85 }, or = { id: K.RUBBER, col: [0.8, 0.2, 0.01] };
-  m.box(-0.95, 0.78, -0.27, 0.62, 0.88, 0.27, or);
-  const h = new Mesh().box(0, 0, -0.27, 0.62, 0.1, 0.27, or), a = 0.6; m.add(h, [Math.cos(a), Math.sin(a), 0, 0, -Math.sin(a), Math.cos(a), 0, 0, 0, 0, 1, 0, 0.6, 0.78, 0, 1]);
-  m.box(-0.5, 0.881, -0.275, -0.42, 0.9, 0.275, { id: K.RUBBER, col: BLACK }); m.box(0.15, 0.881, -0.275, 0.23, 0.9, 0.275, { id: K.RUBBER, col: BLACK });
-  for (const z of [-0.29, 0.29]) { m.bar([-1.1, 0.76, z], [1.1, 0.76, z], 0.02, 6, s); m.bar([-0.8, 0.12, z], [0.7, 0.74, z], 0.018, 5, s); m.bar([0.8, 0.12, z], [-0.7, 0.74, z], 0.018, 5, s); for (const x of [-0.8, 0.8]) { m.bar([x, 0.09, z - 0.02], [x, 0.09, z + 0.02], 0.09, 10, { id: K.RUBBER, col: BLACK }); m.disc([x, 0.09, z + 0.021], [0, 0, 1], 0.09, 10, { id: K.RUBBER, col: BLACK }); m.disc([x, 0.09, z - 0.021], [0, 0, -1], 0.09, 10, { id: K.RUBBER, col: BLACK }); } }
-  m.bar([-0.9, 0.86, 0.3], [-0.9, 1.75, 0.3], 0.012, 5, s); m.box(-0.96, 1.45, 0.26, -0.84, 1.68, 0.34, { id: K.METAL, k: 0, col: [0.7, 0.75, 0.78] });
+/** Une anillos de puntos (mismo número en cada uno) con normales suaves. */
+function loft(m, rings, { id = K.RUBBER, k = 0, col = GREY, ao = 1 } = {}) {
+  const R = rings.length, N = rings[0].length, s = m.count, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  for (let r = 0; r < R; r++) for (let i = 0; i <= N; i++) {
+    const p = rings[r][i % N], t = sub(rings[r][(i + 1) % N], rings[r][(i + N - 1) % N]), v = sub(rings[Math.min(R - 1, r + 1)][i % N], rings[Math.max(0, r - 1)][i % N]);
+    const n = [v[1] * t[2] - v[2] * t[1], v[2] * t[0] - v[0] * t[2], v[0] * t[1] - v[1] * t[0]], l = Math.hypot(...n) || 1; m.vert(...p, n[0] / l, n[1] / l, n[2] / l, i / N, r / R, id, k, col, ao);
+  }
+  for (let r = 0; r + 1 < R; r++) for (let i = 0; i < N; i++) { const a = s + r * (N + 1) + i, b = a + N + 1; m.i.push(a, b + 1, a + 1, a, b, b + 1); }
+}
+/** Coche de choque de La Feria, el carrito de las asistencias (morro hacia +x). */
+export function bumperCar() {
+  const m = new Mesh(), N = 36, paint = { id: K.RUBBER, col: [0.72, 0.012, 0.02] }, black = { id: K.RUBBER, col: [0.016, 0.016, 0.018] }, chrome = { id: K.METAL, k: 0.95, col: [0.75, 0.76, 0.78] };
+  const sp = (c, e) => Math.sign(c) * Math.abs(c) ** e, ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // borde de arriba: morro alto, costados bajos y respaldo
+  const top = x => 0.13 * ss(0.05, 0.5, x) - 0.1 * ss(0.72, 0.95, x) + 0.3 * ss(-0.35, -0.68, x);
+  const ring = (y, a, b, up = 0, cx = 0) => Array.from({ length: N }, (_, i) => { const t = i / N * Math.PI * 2, x = cx + a * sp(Math.cos(t), 0.72), z = b * sp(Math.sin(t), 0.72); return [x, y + up * top(x), z]; });
+  loft(m, [ring(0.05, 0.84, 0.44), ring(0.14, 0.9, 0.5), ring(0.34, 0.9, 0.5, 0.2), ring(0.48, 0.85, 0.47, 0.7), ring(0.55, 0.78, 0.43, 1), ring(0.57, 0.72, 0.39, 1)], paint);
+  loft(m, [ring(0.57, 0.72, 0.39, 1), ring(0.52, 0.66, 0.355, 0.9), ring(0.3, 0.62, 0.33), ring(0.29, 0.02, 0.02)], black);
+  const hood = []; for (let j = 0; j <= 6; j++) { const x = 0.16 + j * 0.09, w = 0.37 * Math.sqrt(Math.max(0.05, 1 - ((x - 0.1) / 0.66) ** 4)); hood.push([x, w]); } // capó
+  for (let j = 0; j < 6; j++) { const [x0, w0] = hood[j], [x1, w1] = hood[j + 1], y = x => 0.57 + top(x) + 0.004; for (const s of [-1, 1]) { const a = [x0, y(x0) + 0.05, 0], b = [x0, y(x0), s * w0], c = [x1, y(x1), s * w1], d = [x1, y(x1) + 0.05, 0]; s > 0 ? m.quad(a, b, c, d, paint) : m.quad(a, d, c, b, paint); } }
+  for (const z of [-0.075, 0.075]) for (let j = 0; j < 6; j++) { const [x0] = hood[j], [x1] = hood[j + 1], h = x => 0.57 + top(x) + 0.047; m.quad([x0, h(x0), z + 0.03], [x1, h(x1), z + 0.03], [x1, h(x1), z - 0.03], [x0, h(x0), z - 0.03], { id: K.RUBBER, col: [0.9, 0.62, 0.02] }); }
+  // goma de los golpes, cromado y tira de neón
+  const loop = (y, a, b, r, o, seg = 8) => { const p = ring(y, a, b); p.push(p[0]); m.path(p, r, seg, o); };
+  loft(m, Array.from({ length: 13 }, (_, i) => { const q = i / 12 * Math.PI * 2 - Math.PI / 2; return ring(0.23 + Math.sin(q) * 0.095, 0.95 + Math.cos(q) * 0.095, 0.55 + Math.cos(q) * 0.095); }), black); loop(0.345, 0.905, 0.505, 0.014, chrome, 6); loop(0.1, 0.9, 0.5, 0.014, { id: K.TEAM, k: 7 }, 5);
+  // asiento, volante, faros, número y barra de la corriente con su banderín
+  m.box(-0.56, 0.29, -0.31, -0.12, 0.42, 0.31, { id: K.RUBBER, col: [0.75, 0.74, 0.7] }); m.box(-0.64, 0.4, -0.3, -0.55, 0.8, 0.3, { id: K.RUBBER, col: [0.75, 0.74, 0.7] });
+  m.bar([0.2, 0.56, 0], [-0.02, 0.72, 0], 0.018, 6, chrome); const w = []; for (let i = 0; i <= 14; i++) { const t = i / 14 * Math.PI * 2; w.push([-0.03 + Math.sin(t) * 0.075, 0.73 + Math.sin(t) * 0.1, Math.cos(t) * 0.14]); } m.path(w, 0.016, 6, black); m.bar([-0.03, 0.73, -0.13], [-0.03, 0.73, 0.13], 0.012, 5, chrome);
+  for (const s of [-1, 1]) { m.bar([0.72, 0.5, s * 0.24], [0.85, 0.5, s * 0.24], 0.075, 12, chrome); m.disc([0.853, 0.5, s * 0.24], [1, 0, 0], 0.066, 12, { id: K.GLOW, k: 5, col: [1, 0.93, 0.75] }); }
+  m.bar([-0.78, 0.45, 0], [-0.8, 2.55, 0], 0.018, 7, chrome); m.path([[-0.8, 2.55, 0], [-0.84, 2.66, 0], [-0.95, 2.7, 0], [-1.05, 2.66, 0]], 0.014, 6, chrome);
+  for (const s of [0, 1]) { const a = [-0.81, 2.4, 0], b = [-0.81, 2.12, 0], c = [-1.2, 2.26, 0.05]; s ? m.quad(a, b, c, c, { id: K.TEAM, k: 1.2 }) : m.quad(b, a, c, c, { id: K.TEAM, k: 1.2 }); }
   return m;
 }
 export { SECTIONS, AISLE, HOLES, aisleU };
