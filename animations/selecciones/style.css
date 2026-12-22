@@ -1,0 +1,6 @@
+#vsLayer[data-anim="selecciones"]{background:#02040a}
+#vsLayer[data-anim="selecciones"] #vsArena,#vsLayer[data-anim="selecciones"] #vsHero,#vsLayer[data-anim="selecciones"] #vsTitle,#vsLayer[data-anim="selecciones"] #vsSub{display:none!important}
+#vsLayer[data-anim="selecciones"] #vsLoad{background:radial-gradient(ellipse at 50% 60%,#0d2a52 0%,#030711 70%)}
+.sel-cv{position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .3s}
+#vsLayer.loading .sel-cv{opacity:0}
+.sel-hud{position:absolute;inset:0;z-index:5;pointer-events:none}

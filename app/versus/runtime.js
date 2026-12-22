@@ -26,6 +26,7 @@ export async function loadAnimations() {
 }
 export const animIds = () => order;
 export const animLabel = (id) => registry[id]?.label || id;
+export const animModos = (id) => registry[id]?.modos;
 export const winMessage = (id, info) => registry[id]?.winMessage?.(info);
 
 export function pickAnim(pref, last) {
@@ -55,7 +56,7 @@ export function warmAll(first) {
   const start = () => {
     if (first) prefetch(first);
     const m = first && registry[first];
-    if (webglOK() && (!first || m?.needsWebGL || m?.gl) && !kit.quality().mob) kit.loadThree().catch(() => {});
+    if (webglOK() && (!first || ((m?.needsWebGL || m?.gl) && m.three !== false)) && !kit.quality().mob) kit.loadThree().catch(() => {});
   };
   requestAnimationFrame(() => idle(start, { timeout: 4000 }));
 }

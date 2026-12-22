@@ -1,0 +1,20 @@
+Letras de los dorsales y nombres. Todas SIL Open Font License 1.1 (texto completo en ../OFL.txt) salvo mx (Ultra), Apache 2.0 (LICENSE-Ultra.txt).
+Recortadas y renombradas «Dorsal xx» con tools/letras.py porque varias reservan su nombre.
+
+es · Copyright (c) 2011 by LatinoType Limitada (info@latinotype.com), with Reserved Font Names "Fugaz" and "Fugaz One"
+ar · Copyright (c) 2011, Eduardo Tunni (http://www.tipo.net.ar edu@tipo.net.ar), with Reserved Font Name "Changa" ChangaOne-Italic.ttf: Copyright (c) 2011, Eduardo Tunni (http://www.tipo.net.ar edu@tipo.net.ar), with Reserved Font Name "Changa"
+br · Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (astigma@astigmatic.com), with Reserved Font Name "Righteous"
+fr · Copyright (c) 2010 by Sorkin Type Co (eben@eyebytes.com) with Reserved Font Name Limelight. This Font Software is licensed under the SIL Open Font License, Version 1.1. This license is available with a FAQ at: http://scripts.sil.org/OFL
+pt · Copyright (c) 2011, Sorkin Type Co (www.sorkintype.com eben@eyebytes.com) with Reserved Font Names "Poller" and "Poller One".
+en · Copyright (c) 2011, Copyright (c) 2011, TypeTogether (www.type-together.com info@type-together.com), with Reserved Font Names "Abril" and "Abril Fatface"
+de · Copyright (c) 2011 by John Vargas Beltran (john.vargasbeltran@gmail.com), with Reserved Font Name "Germania One"
+it · Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel)
+nl · Copyright 2023 The Bungee Project Authors (https://github.com/djrrb/Bungee)
+hr · Copyright (c) 2011-2012, Jovanny Lemonad (lemonad@jovanny.ru), with Reserved Font Name "Russo"
+uy · Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
+jp · Copyright 2020 The Dela Gothic Project Authors (https://github.com/syakuzen/DelaGothic)
+ma · Copyright 2015-2022 The Reem Kufi Project Authors (https://github.com/aliftype/reem-kufi).
+co · Copyright (c) 2011 Juan Montoreano (juan@remolacha.biz), with Reserved Font Names "Lilita One"
+sc · Copyright (c) 2012 by Font Diner, Inc DBA Neapolitan (diner@fontdiner.com) with Reseved Font Name "Skranji" Skranji-Bold.ttf: Copyright (c) 2012 by Font Diner, Inc DBA Neapolitan (diner@fontdiner.com) with Reseved Font Name "Skranji Bold"
+no · Copyright (c) 2011 by Open Window (dathanboardman@gmail.com) with Reseved Font Name "Caesar Dressing"
+pl · Copyright 2018 The Staatliches Project Authors (https://github.com/googlefonts/staatliches)

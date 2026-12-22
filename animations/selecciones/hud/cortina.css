@@ -1,0 +1,12 @@
+/* Cortinas entre el partido y las escenas secretas (cortina.js mueve las capas) */
+.nh-cort{--u:min(1vw,1.7778vh);position:absolute;inset:0;z-index:9;overflow:hidden;pointer-events:none;contain:strict;color:#fff;font-family:SairaSel,"Plus Jakarta Sans",system-ui,sans-serif;font-stretch:75%;font-weight:800}
+.nh-cort[hidden]{display:none}
+.nh-cort>*{position:absolute;inset:0;display:none}
+.nh-cort>i{inset:0 -30%;will-change:transform}
+.nh-cort[data-clase=tele]>:is(.a,.b,.c,.d){display:grid;place-items:center;transform:translateX(-135%) skewX(-16deg)}
+.nh-cort .a{background:var(--c1)}.nh-cort .b{background:#fff}.nh-cort .c{background:var(--c2)}
+.nh-cort .d{background:linear-gradient(100deg,#0a1238,#16255f 46%,#22388c 50%,#16255f 54%,#0a1238)}
+.nh-cort b{display:flex;align-items:center;gap:.42em;transform:skewX(16deg);font-size:calc(var(--u)*5.4);line-height:1;letter-spacing:.01em;white-space:nowrap}
+.nh-cort .nh-mark{width:1.75em}
+.nh-cort[data-clase=ruido]>canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
+.nh-cort[data-clase=negro]>.n{display:block;background:#000}
