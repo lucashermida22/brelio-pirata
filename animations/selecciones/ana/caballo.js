@@ -5,7 +5,7 @@
 //   C.monta(J, escala = 1)                 después de set() y de poner la matriz: sienta al jinete de ana/jinete.js, y si ya tiene pose le da las riendas
 //   C.fase                                 a sumar (× .5 s) al tiempo del galope del jinete para que bote con la silla · C.hueso(nombre, out) matriz de un hueso en el mundo
 import { m4, mulM } from '../engine/math.js';
-import { PARCHE, RUIDO, HEBRAS, peloS, sol } from './jinete.js';
+import { PARCHE, RUIDO, peloS, sol } from './jinete.js';
 
 const URLS = { pack: new URL('../assets/ana-caballo.pack', import.meta.url).href, n: new URL('../assets/ana-caballo-n.webp', import.meta.url).href, pelo: new URL('../assets/ana-jinete-pelo.webp', import.meta.url).href };
 const bmp = async (u) => createImageBitmap(await (await fetch(u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
@@ -52,7 +52,7 @@ const PANO_S = `void surf(inout Surface s){ vec2 u=vUV; float v=vUV2.y,lejos=pie
  s.normal=n; s.albedo=max(c,vec3(0.)); s.rough=mix(.78,.42,s.metal); s.sheen=.38; s.sss=.35; s.ao=1.-.45*dentro; }`;
 
 const COLA_V = `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ vec3 a,b; float lado=P.z,v=aUV2.y; parche(uQ,aUV2,P,a,b); a=normalize(a); b=normalize(b); vec3 n=normalize(cross(a,b)); float g=(aCol.r*2.-1.)*(.35+.65*aCol.g),cu=sin(min(v*3.6,1.5708))*mix(1.,.55,smoothstep(.5,1.,v)); P+=n*g*.085*cu; vec3 l=normalize(a*aCol.r+n*.35*sign(g+.001)); float s=lado*2.-1.,on=sin(v*11.+aCol.b*40.+uTime*3.); P+=a*(s*.052*(.55+.45*cu)+.012*on*v)+n*.012*v*cos(v*9.+aCol.b*30.); N=normalize(n*(g>0.?1.:-1.)+a*s*.6); }`;
-const GRIS = peloS('vec3(.095,.088,.084)', 'vec3(.56,.53,.49)', 'vec3(.80,.77,.72)');
+const GRIS = peloS('vec3(.045,.041,.039)', 'vec3(.36,.335,.31)', 'vec3(1.,.95,.88)');
 // Crin: aUV2 = metros desde la raíz y sitio en la hebra. uCae es hacia dónde cae ahora (peso y aire) y uCae0 hacia dónde caía al peinarla, los dos en el marco del cuello
 const CRIN_V = `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float v=aUV2.y,m=aUV2.x*smoothstep(0.,.55,v),w=length(uCae-uCae0),fa=aCol.r*6.2832+aCol.g*23.; vec3 l=normalize(cross(N,vec3(0.,1.,0.))+1e-4); float on=sin(uTime*uRitmo-v*4.5+fa),o2=cos(uTime*uRitmo*.73-v*3.1+fa*1.7); P+=m*(uCae-uCae0)*(.80+.22*on)+N*m*.16*w+(l*on+N*.6*o2)*m*(.035+.10*w); }`;
 
@@ -65,15 +65,15 @@ export async function buildCaballo(E) {
   root.matrix = m4();
   // ---- cuerpo: clips empaquetados ----
   const H = X.cabeza, mCuerpo = E.mat({ name: 'caballo', side: 'double', glsl: RUIDO, uniforms: { uN: E.tex(iN, { srgb: false }), uO: H.o, uM: H.m, uF: H.f, uU: H.up, uL: H.largo, uOjo: new Float32Array(X.ojos.flatMap((p) => [...p, 0])), uMira: new Float32Array(X.mira.flatMap((p) => [...p, 0])), uNar: new Float32Array([.14, 2.655, .862, 0, .222, 2.588, .832, 0]) }, surf: CUERPO_S });
-  const solD = [0, 1, 0], solC = [0, 0, 0], cae = [...X.cae], tPelo = E.tex(iP, { srgb: false, wrap: 'clamp' }), hebra = { uPelo: tPelo, uClaro: 0, uSolD: solD, uSolC: solC };
-  const mCrin = E.mat({ name: 'crin', side: 'double', alphaTest: .5, glsl: RUIDO + HEBRAS, uniforms: { ...hebra, uCae: cae, uCae0: X.cae, uRitmo: 1.7 }, vert: CRIN_V, surf: GRIS });
+  const solD = [0, 1, 0], solC = [0, 0, 0], cae = [...X.cae], tPelo = E.tex(iP, { srgb: false, wrap: 'clamp' }), hebra = { uPelo: tPelo, uSolD: solD, uSolC: solC };
+  const mCrin = E.mat({ name: 'crin', side: 'double', alphaTest: .5, glsl: RUIDO, uniforms: { ...hebra, uCae: cae, uCae0: X.cae, uRitmo: 1.7 }, vert: CRIN_V, surf: GRIS });
   const cuerpo = E.crew(P, { count: 1, bounds: [0, 1.5, .4, 2.6], meshes: [{ geo: 'cuerpo', mat: mCuerpo }, { geo: 'crin', mat: mCrin }] }); root.add(cuerpo);
   // ---- telas y cola: puntos de control en la textura de huesos (hueso 0 = quieto) ----
   const b_ = P.data.datos.index, B = new Uint8Array(b_.buffer, b_.byteOffset, b_.byteLength), T = {};
   for (const k in X.tela) { const c = X.tela[k], n = nc * 3, L = c.n * n, A = new Float32Array(L); for (let i = 0; i < n; i++) { let v = 0; for (let f = 0; f < c.n; f++) { const j = f * n + i, u = B[c.o + j] | (B[c.o + L + j] << 8); v += (u >>> 1) ^ -(u & 1); A[j] = v * X.paso; } } T[k] = { ...c, A }; }
   const names = Array.from({ length: nb }, (_, i) => 'c' + i), bind = new Float32Array(nb * 16); for (let i = 0; i < nb; i++) for (const k of [0, 5, 10, 15]) bind[i * 16 + k] = 1;
   const q = X.parches.map((p) => [2 + p.o, p.nu, p.nv, p.s]), pano = (n, i) => ({ geo: P.geo[n], mat: E.mat({ name: 'gualdrapa ' + n, side: 'double', alphaTest: .5, glsl: PARCHE + RUIDO, uniforms: { uQ: q[i], uCuello: i }, vert: PANO_V, surf: PANO_S }) });
-  const telas = E.crew({ skel: { names, bind, index: {} }, clips: {}, geo: P.geo }, { live: true, count: 1, bounds: [0, 1.3, .3, 2.6], meshes: [pano('grupa', 0), pano('pecho', 1), { geo: P.geo.cola, mat: E.mat({ name: 'cola', side: 'double', alphaTest: .5, glsl: PARCHE + RUIDO + HEBRAS, uniforms: { uQ: [2 + nc, 4, NA, 1], ...hebra }, vert: COLA_V, surf: GRIS }) }] }); root.add(telas);
+  const telas = E.crew({ skel: { names, bind, index: {} }, clips: {}, geo: P.geo }, { live: true, count: 1, bounds: [0, 1.3, .3, 2.6], meshes: [pano('grupa', 0), pano('pecho', 1), { geo: P.geo.cola, mat: E.mat({ name: 'cola', side: 'double', alphaTest: .5, glsl: PARCHE + RUIDO, uniforms: { uQ: [2 + nc, 4, NA, 1], ...hebra }, vert: COLA_V, surf: GRIS }) }] }); root.add(telas);
   const pose = telas.pose(0), K = new Float32Array(nc * 3), K2 = new Float32Array(nc * 3);
   // ---- riendas ----
   const ns = 28, nl = 6, rp = [], ri = []; for (let l = 0; l < 2; l++) for (let i = 0; i <= ns; i++) for (let j = 0; j <= nl; j++) rp.push(i / ns, j / nl, l); for (let l = 0; l < 2; l++) for (let i = 0; i < ns; i++) for (let j = 0; j < nl; j++) { const a = (l * (ns + 1) + i) * (nl + 1) + j, b = a + nl + 1; ri.push(a, b, a + 1, a + 1, b, b + 1); }

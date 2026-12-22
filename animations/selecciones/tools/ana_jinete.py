@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pack import write_pack, mat2quat
 from ana_jinete_mini import comprime, planos
 from ana_jinete_malla import *
+from ana_pelo import atlas
 from ana_jinete_tela import normales, bucle, cuello, capa_patron, sobrevesta, tau
 import ana_jinete_metal as Me
 X = sys.argv[1]; OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets'); VB, LA = .56, 1.26
@@ -32,7 +33,7 @@ def codifica(A, paso_):                        # (F, n) → bytes: diferencias e
 
 def main():
     H = Hombre(X); r, M = H.r, H.M; S = Me.Cosas(H); O, J = clips(r, X); q0 = O['quieto'][0]; Wq = q0.W[0]
-    if 'tex' in sys.argv or not os.path.exists(f'{OUT}/ana-jinete-pelo.webp'): barb, zona = cara_tex(OUT); pelo_tex(OUT); np.savez_compressed(X + '/zona.npz', z=zona.astype(np.float16))
+    if 'tex' in sys.argv or not os.path.exists(f'{OUT}/ana-jinete-pelo.webp'): barb, zona = cara_tex(OUT); atlas(OUT); np.savez_compressed(X + '/zona.npz', z=zona.astype(np.float16))
     zona = np.load(X + '/zona.npz')['z'].astype(np.float32); sim = {k: np.load(f'{X}/sim-{k}.npz') for k in ('quieto', 'galope', 'encabritado')}
     # al galope la capa tarda unos 4 s en desenredarse de la espada: el bucle sale de lo de después
     red = {'quieto': lambda A: bucle(A, 180)[::6], 'galope': lambda A: bucle(A[240:], 90)[::2], 'encabritado': lambda A: A[::4]}; info = {'quieto': (10, True), 'galope': (30, True), 'encabritado': (15, False)}
