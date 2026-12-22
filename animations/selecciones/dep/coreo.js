@@ -159,11 +159,11 @@ export function createCoreo(skel) {
     S.cr = -wt * 3 * rad; S.cp = 2 * rad; S.cy = -S.py * .8; S.hr = 0; S.hp = 0; S.hy = 0; S.y = kPel(b);
     if (!lead) {
       const keep = wS; S.cr = S.cr * (1 - keep * .75) - s * keep * 3.5 * rad; S.cy *= 1 - keep * .7;
-      S.pp += (cat * 14 + cr * 8 + lo * 22 - hi * 4) * rad; S.cp += (cat * 20 + cr * (15 + 5 * p1) + lo * (30 + 5 * p2) - hi * 5) * rad; S.y -= cr * .05 * p1 + lo * .03 * p2 + hi * .055 * p1;
+      S.pp += (cat * 14 + cr * 8 + lo * 22 - hi * 4) * rad; S.cp += (cat * 20 + cr * (15 + 5 * p1) + lo * (30 + 5 * p2) - hi * 5) * rad; S.y -= cr * .05 * p1 + lo * .03 * p2 - hi * (.05 - .035 * p1);
       S.hr = -s * keep * 8 * rad + gr * 5 * rad * Math.sin(bb * Math.PI) * (1 - .5 * keep); S.hp = (5 * walk + gr * 9 * p1 + sp * 5 * p2 - lo * 6 - hi * 14 + cr * 6 * p1 - cat * 4) * rad;
       S.hy = -s * (sp * 12 + cr * 10) * rad + gr * 16 * rad * smooth(-.4, .4, Math.sin((bb - 8) * Math.PI / 2 + r * .7)) * (r === 1 ? -1 : 1) + s * lo * 25 * rad * Math.sin(bb * Math.PI / 2) - s * end * 14 * rad;
     } else {
-      const lw = win(b, 24.2, 30.3), up = win(b, 31.3, 36.2); S.y = .865 - walk * .0 - gr * .1 * p1 - sp * .08 * p1 - win(b, 22.6, 24.2, .25) * .2 - lw * (.17 + .05 * p1) - win(b, 30, 31, .25) * .16 - up * .08 * p1 - end * .02 - win(b, 7.3, 7.9, .25) * .16;
+      const lw = win(b, 24.2, 30.3), up = win(b, 31.3, 36.2); S.y = .865 - gr * .1 * p1 - sp * .08 * p1 - win(b, 22.6, 24.2, .25) * .2 - lw * (.17 + .05 * p1) - win(b, 30, 31, .25) * .16 - up * .08 * p1 - end * .02 - win(b, 7.3, 7.9, .25) * .16;
       S.cr = -wt * 7 * rad * (1 - walk) + gr * 7 * rad * Math.sin(bb * Math.PI); S.cp = (2 + gr * 7 * p1 + lw * 16 + win(b, 22.6, 24.2, .25) * 18 - up * 6 + win(b, 7.2, 8, .2) * 16 - win(b, 8.1, 9, .25) * 14) * rad; S.pp = (3 + lw * 8) * rad; S.cy = -S.py + gr * 9 * rad * Math.cos(bb * Math.PI); S.sx *= 1.7;
       S.hr = gr * 7 * rad * Math.sin(bb * Math.PI + .6) + sp * 8 * rad * Math.sin(bb * Math.PI); S.hp = (6 * walk + 11 * p1 * (1 - walk) - lw * 14 - up * 8 - win(b, 16, 22) * 8 + end * 10) * rad; S.hy = end * -.1;
     }
@@ -217,7 +217,7 @@ export function createCoreo(skel) {
       } else {
         // maestro de ceremonias (bastón en la derecha)
         const R = k === 1, open = win(b, 8, 9, .22), roll = win(b, 9.1, 13.8, .3), tw = win(b, 14.1, 16, .3), pt = win(b, 16.4, 22.2, .3), dr = win(b, 22.6, 24.3, .25), cl = win(b, 24.6, 27, .3), dk = win(b, 27.3, 30.3, .3), rf = win(b, 31, 36.2, .3);
-        const w = [walk * (1 - open), open, roll, tw, pt, dr, cl, dk, rf, end]; let sum = 0; for (const q of w) sum += q; const kk = 1 / Math.max(sum, .2);
+        const w = [walk * (1 - open), open, roll, tw, pt, dr, cl, dk, rf, end]; let sum = 0; for (const q of w) sum += q; w[0] += Math.max(0, 1 - sum); const kk = 1 / Math.max(1, sum);
         if (R) { const u = pul(b / 2, .8); mv.x = .16; mv.y = -.36 + .04 * u; mv.z = .24 + .05 * Math.sin(b * Math.PI); mv.c = 1.4; mv.px = .6; mv.py = -.4; mv.pz = -1; mv.t = 0; } else { mv.x = -.1; mv.y = -.17; mv.z = .2; mv.c = .5; mv.px = 1; mv.py = -.5; mv.pz = -.2; mv.t = .3; }
         put(h, w[0] * kk, sg);
         mv.x = .44; mv.y = .26; mv.z = .08; mv.c = R ? 1.4 : .05; mv.px = .2; mv.py = -1; mv.pz = -.4; mv.t = 1.8; put(h, w[1] * kk, sg);
