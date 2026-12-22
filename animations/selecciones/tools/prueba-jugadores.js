@@ -4,11 +4,11 @@ const FOTO = (i) => { const c = document.createElement('canvas'); c.width = 400;
 export async function fila(E, o) {
   const n = o.n || 8, N = ['Joan', 'Lucas', 'Mati', 'Pepe', 'José Luis', 'Ana', 'Carlos', 'Dani', 'Marta', 'Iker', 'Álex', 'Sergio'], teams = [{ name: 'A', members: [] }, { name: 'B', members: [] }]; for (let i = 0; i < n; i++) teams[i < n / 2 ? 0 : 1].members.push({ name: N[i % 12] });
   const people = o.ref ? referees() : buildPeople(teams, o.c ? o.c.map((i) => COUNTRIES[i]) : COUNTRIES, { emoji: (x) => ['🐸', '😎', '🤡', '🦁'][x.length % 4] }); people.forEach((p, i) => { p.photo = i % 2 ? null : FOTO(i); if (o.head != null) p.head = o.head; });
-  const J = await createPlayers(E, { people, masks: !o.nomask }), g = o.gap || .66, cl = [].concat(o.clip || 'idle');
+  const J = await createPlayers(E, { people, masks: !o.nomask, q: o.q ?? 1 }), g = o.gap || .66, cl = [].concat(o.clip || 'idle');
   J.root.add(E.obj({ geo: plane(60, 60, 1, 1), mat: E.mat({ name: 'suelo', color: [.05, .13, .03], roughness: .85, surf: 'void surf(inout Surface s){ s.albedo*=.6+.7*noise(vWP.xz*60.); }' }) }));
   // copa: índice de quien la lleva · balon: todos chutan el mismo gesto en instantes seguidos, cada uno con su balón
   const at = (i) => [(i - (people.length - 1) / 2) * g, 0, 0], yaw = (i) => (o.yaw || 0) + (o.spin ? i * o.spin : 0), balls = [];
-  if (o.copa != null) { const c = buildTrophy(E); J.root.add(c.root); J.setTrophy(o.copa, c); }
+  if (o.copa != null) { const c = buildTrophy(E, { podium: false }); J.root.add(c.root); J.setTrophy(o.copa, c); }
   if (o.balon) for (let i = 0; i < people.length; i++) { const b = buildBall(E); J.root.add(b.root); b.root.pos = [at(i)[0], .11, 0]; b.root.dirty = true; balls.push(b); }
   return { root: J.root, update(t) { if (o.t != null) t = o.t; for (let i = 0; i < people.length; i++) J.set(i, { pos: o.balon ? J.kickPos([at(i)[0], .11, 0], yaw(i), 1) : at(i), scale: o.balon ? 1 : undefined, yaw: yaw(i), clip: cl[i % cl.length], t: t + (o.sync ? 0 : i * .37) + (o.step ? i * o.step : 0) }); J.flush(); } };
 }
