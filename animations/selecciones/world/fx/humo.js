@@ -20,9 +20,9 @@ export function puffs(E, L, { name = 'humo', wind = [.5, .02, .15], amb = [.13, 
 export function smoke(E, { S, q = 1, win, shells } = {}) {
   const W = esWin(S, win), R = rng(23), L = [], m = (a, b) => a + R() * (b - a);
   const co2 = W ? [-7.4, -6.6, 6.6, 7.4].map((x) => [x, .1, -1]) : [-1, 1].flatMap((s) => [36, 27, 18].map((z) => [s * 6.5, .1, z]));
-  for (const t0 of W ? [0, 3.6] : [0, 1.7]) for (const p of co2) for (let i = 0; i < (q < 1 ? 5 : 9); i++) L.push({ pos: [p[0], .3, p[2]], t: t0 + i * .07, life: m(1.6, 2.3), vel: [m(-.5, .5), m(8, 11) - i * .35, m(-.5, .5)], r0: .22, r1: m(1.3, 2), a: .62, tint: [5.2, 5.4, 5.7], f0: 3 });
+  for (const t0 of W ? [0, 3.6] : [0, 1.7]) for (const p of co2) for (let i = 0; i < (q < 1 ? 5 : 9); i++) L.push({ pos: [p[0], .3, p[2]], t: t0 + i * .07, life: m(1.6, 2.3), vel: [m(-.5, .5), m(8, 11) - i * .35, m(-.5, .5)], r0: .22, r1: m(1.3, 2), a: W ? .4 : .62, tint: W ? [2, 2.08, 2.2] : [5.2, 5.4, 5.7], f0: 3 });
   const low = q < 1 ? 12 : 26; for (let i = 0; i < low; i++) { const a = i / low * Math.PI * 2, x = W ? Math.cos(a) * m(5.4, 7.5) : (i % 2 ? 1 : -1) * m(9, 24), z = W ? Math.sin(a) * m(2.6, 4.6) - .5 : m(-30, 34); L.push({ pos: [x, .5, z], t: m(-9, 5), life: m(11, 16), vel: [Math.cos(a) * .25, .05, Math.sin(a) * .2], r0: m(.9, 1.5), r1: m(2.4, 3.8), a: W ? .17 : .12, tint: [2.4, 2.45, 2.6], f0: 14 }); }
-  if (shells) for (const s of shells) { const k = s.type === 7 ? .22 : .42; for (let i = 0; i < (s.type === 7 ? 1 : 3); i++) L.push({ pos: [s.pos[0] + m(-.2, .2) * s.r, s.pos[1] + (s.type === 7 ? s.r * .35 : m(-.2, .2) * s.r), s.pos[2] + m(-.2, .2) * s.r], t: s.t + .02, life: m(5, 8), vel: [m(-.6, .6), m(-.3, .2), 0], r0: s.r * .22, r1: s.r * k * 2.1, a: .27, tint: [.8, .8, .85], f0: 12 }); }
+  if (shells) for (const s of shells) { const k = s.type === 7 ? .22 : .42; for (let i = 0; i < (s.type === 7 ? 1 : 3); i++) L.push({ pos: [s.pos[0] + m(-.2, .2) * s.r, s.pos[1] + (s.type === 7 ? s.r * .35 : m(-.2, .2) * s.r), s.pos[2] + m(-.2, .2) * s.r], t: s.t + .02, life: m(5, 8), vel: [m(-.6, .6), m(-.3, .2), 0], r0: s.r * .22, r1: s.r * k * 2.1, a: W ? .18 : .27, tint: W ? [.45, .45, .48] : [.8, .8, .85], f0: 12 }); }
   L.sort((a, b) => a.pos[2] - b.pos[2]); return puffs(E, L);
 }
 

@@ -38,7 +38,7 @@ export async function play(ctx) {
     if (!enFila) { enFila = true; hud.clear(); hud.bug(true); }
     const hm = F.himnos.find((q) => t >= q.a && t < q.b); if (hm) { if (t > hm.b - 2.4 && X.gags?.titular) return rotulo('gag' + hm.team, () => { hud.anthem(null); hud.breaking(X.gags.titular(t) || 'Hay alguien en el campo que no es de ningún equipo'); pantalla('gag'); }); return rotulo('him' + hm.team, () => { hud.breaking(null); hud.versus(false); hud.anthem(hm.team, { dur: F.H }); pantalla('himno', hm.team); }); }
     if (t < F.tFinal) { if (F.himnos.length && t < F.bloques[0].a + .2) return rotulo('trasHimno', () => { hud.anthem(null); hud.breaking(null); }); const it = F.intros.find((q) => t >= q.a && t < q.b); if (it) return rotulo('eq' + it.team, () => { hud.player(null); hud.lineup(it.team); pantalla('equipo', it.team); }); const i = F.cards.findIndex((q) => t < q.b); return rotulo('j' + i, () => { const p = gente[F.cards[i].i]; hud.player(p); au.play('carta'); pantalla('jugador', p); }); }
-    rotulo('final', () => { hud.player(null); hud.final(true); pantalla('todos'); });
+    rotulo('final', () => { hud.player(null); hud.bug(false); hud.final(true); pantalla('todos'); });
   }
   function rotulosWin(t) {
     if (t < GOL) return rotulo('nada', () => { hud.clear(); X.est?.boards?.show?.('gol'); }); if (t < PODIO + .5) return rotulo('gol', () => { hud.goal(true, capitan); pantalla('gol', capitan); });
