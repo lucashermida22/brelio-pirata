@@ -1,0 +1,270 @@
+// =====================================================================
+//  Boxeadores: el cuerpo se esculpe con una función de distancia (músculos
+//  fundidos entre sí), se malla una sola vez y se anima con esqueleto.
+//  Todos comparten geometría; cada uno tiene sus huesos, colores y cara.
+// =====================================================================
+const { sqrt, abs, min, max, hypot, exp } = Math;
+const smin = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * .25; };
+const smax = (a, b, k) => -smin(-a, -b, k);
+const ell = (x, y, z, cx, cy, cz, rx, ry, rz) => {
+  x -= cx; y -= cy; z -= cz;
+  const k0 = hypot(x / rx, y / ry, z / rz), k1 = hypot(x / (rx * rx), y / (ry * ry), z / (rz * rz));
+  return k1 < 1e-6 ? -min(rx, ry, rz) : k0 * (k0 - 1) / k1;
+};
+const cone = (x, y, z, ax, ay, az, bx, by, bz, ra, rb) => {   // cápsula de radio variable
+  const dx = bx - ax, dy = by - ay, dz = bz - az;
+  const t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / (dx * dx + dy * dy + dz * dz)));
+  return hypot(x - ax - dx * t, y - ay - dy * t, z - az - dz * t) - ra - (rb - ra) * t;
+};
+
+const HEAD = [0, 1.725, .015];
+function body(X, y, z) {
+  const x = abs(X);
+  let d = 9;
+  if (y > .72) {
+    d = ell(x, y, z, 0, .96, 0, .15, .13, .11);
+    d = smin(d, ell(x, y, z, 0, 1.12, 0, .132, .17, .096), .07);
+    d = smin(d, ell(x, y, z, 0, 1.285, -.005, .18, .175, .12), .06);
+    d = smin(d, ell(x, y, z, .125, 1.24, -.035, .075, .15, .08), .05);          // dorsal
+    d = smin(d, ell(x, y, z, .086, 1.335, .078, .094, .066, .05), .022);        // pectoral
+    d = smin(d, cone(x, y, z, .03, 1.5, -.03, .17, 1.435, -.02, .05, .045), .05); // trapecio
+    d = smin(d, cone(x, y, z, 0, 1.43, -.01, 0, 1.6, .005, .07, .066), .04);
+    if (z > 0) {
+      for (let i = 0; i < 3; i++) d = smin(d, ell(x, y, z, .04, 1.205 - i * .066, .086 + (i === 0 ? .008 : 0), .034, .028, .024), .012);
+      d = smin(d, cone(x, y, z, .125, 1.2, .05, .1, 1.03, .075, .024, .022), .03); // oblicuo
+    }
+    d = smin(d, ell(x, y, z, .215, 1.408, 0, .088, .08, .083), .035);             // deltoides
+    if (x > .15) {
+      d = smin(d, cone(x, y, z, .2, 1.4, 0, .47, 1.4, 0, .054, .043), .03);
+      d = smin(d, ell(x, y, z, .34, 1.412, .026, .1, .046, .044), .02);           // bíceps
+      d = smin(d, ell(x, y, z, .33, 1.394, -.03, .11, .044, .042), .02);          // tríceps
+      d = smin(d, cone(x, y, z, .47, 1.4, 0, .74, 1.4, 0, .046, .034), .025);
+      d = smin(d, ell(x, y, z, .55, 1.405, .004, .1, .053, .05), .025);
+    }
+    d = smin(d, ell(x, y, z, HEAD[0], HEAD[1], HEAD[2] - .01, .165, .19, .165), .03);
+  }
+  if (y < 1.12) {
+    let l = cone(x, y, z, .095, .9, 0, .112, .5, .005, .092, .056);
+    l = smin(l, ell(x, y, z, .125, .72, .032, .066, .16, .058), .03);
+    l = smin(l, ell(x, y, z, .08, .72, .03, .05, .13, .055), .03);
+    l = smin(l, ell(x, y, z, .085, .93, -.06, .09, .09, .085), .05);
+    l = smin(l, ell(x, y, z, .112, .5, .018, .05, .055, .048), .025);
+    l = smin(l, cone(x, y, z, .112, .47, 0, .112, .1, -.01, .048, .038), .03);
+    l = smin(l, ell(x, y, z, .122, .36, -.028, .045, .11, .046), .025);
+    l = smin(l, ell(x, y, z, .095, .36, -.028, .036, .1, .042), .025);
+    d = smin(d, l, .03);
+  }
+  return d;
+}
+function shorts(X, y, z) {
+  const x = abs(X), fold = Math.sin(Math.atan2(z, x - .11) * 7 + y * 9) * .0045 * max(0, min(1, (.95 - y) * 5));
+  let leg = cone(x, y, z, .1, .94, 0, .135, .6, .004, .125, .15) + fold;
+  let d = smin(ell(x, y, z, 0, .97, 0, .178, .15, .142), leg, .04);
+  d = smax(d, y - 1.015, .015); d = smax(d, .63 - y, .012);
+  return y < .86 ? smax(d, min(.014 - x, .8 - y + .06), .012) : d;     // perneras separadas
+}
+const belt = (X, y, z) => { const q = ell(X, 1.0, z, 0, 1.0, 0, .17, .5, .132); return hypot(max(abs(q) - .014, 0), max(abs(y - 1.015) - .03, 0)) - .006; };
+function boots(X, y, z) {
+  const x = abs(X);
+  let d = cone(x, y, z, .112, .3, -.012, .112, .09, -.012, .062, .052);
+  d = smax(d, y - .31, .01);
+  d = smin(d, cone(x, y, z, .112, .062, -.03, .118, .05, .125, .056, .048), .03);
+  return smax(d, .004 - y, .01);
+}
+const sole = (X, y, z) => { const x = abs(X), q = cone(x, 0, z, .112, 0, -.03, .118, 0, .125, .066, .058); return smax(q, abs(y - .016) - .014, .006); };
+const cuffT = (X, y, z) => { const x = abs(X); return hypot(max(abs(hypot(y - 1.4, z) - .05) - .01, 0), max(abs(x - .69) - .032, 0)) - .006; };
+function glove(X, y, z) {
+  const x = abs(X);
+  let d = ell(x, y, z, .835, 1.402, .004, .118, .092, .098);
+  d = smin(d, ell(x, y, z, .87, 1.375, .03, .085, .07, .078), .03);
+  d = smin(d, cone(x, y, z, .775, 1.42, .075, .86, 1.425, .098, .036, .034), .022);   // pulgar
+  return smin(d, cone(x, y, z, .7, 1.4, 0, .77, 1.4, 0, .058, .072), .025);
+}
+function helmet(X, y, z) {
+  const x = abs(X), qy = y - HEAD[1], qz = z - HEAD[2];
+  let d = ell(x, qy, qz, 0, .008, -.012, .212, .232, .222);
+  d = smin(d, ell(x, qy, qz, 0, .165, .115, .15, .05, .075), .025);      // frente
+  d = smin(d, ell(x, qy, qz, .165, -.075, .085, .048, .1, .08), .025);   // pómulos
+  d = smin(d, ell(x, qy, qz, .195, .0, -.02, .038, .06, .055), .02);     // orejeras
+  const o = (hypot(x / .172, (qy + .012) / .19) - 1) * .172;
+  return smax(d, -max(o, .02 - qz), .034);
+}
+
+// ---- mallado (surface nets) con descarte por bloques y normales analíticas ----
+function mesh(f, lo, hi, h) {
+  const n = lo.map((l, i) => Math.ceil((hi[i] - l) / h) + 1), [nx, ny, nz] = n, B = 6;
+  const V = new Float32Array(nx * ny * nz).fill(1), at = (i, j, k) => i + nx * (j + ny * k);
+  for (let bk = 0; bk < nz; bk += B) for (let bj = 0; bj < ny; bj += B) for (let bi = 0; bi < nx; bi += B) {
+    const c = (B * .5) * h, dc = f(lo[0] + bi * h + c, lo[1] + bj * h + c, lo[2] + bk * h + c);
+    if (abs(dc) > B * h * 1.35) { if (dc < 0) for (let k = bk; k < min(nz, bk + B); k++) for (let j = bj; j < min(ny, bj + B); j++) for (let i = bi; i < min(nx, bi + B); i++) V[at(i, j, k)] = -1; continue; }
+    for (let k = bk; k < min(nz, bk + B); k++) for (let j = bj; j < min(ny, bj + B); j++) for (let i = bi; i < min(nx, bi + B); i++) V[at(i, j, k)] = f(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h);
+  }
+  const id = new Int32Array(nx * ny * nz).fill(-1), P = [], N = [], I = [];
+  const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+  const cv = new Float32Array(8);
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    let m = 0; for (let c = 0; c < 8; c++) { cv[c] = V[at(i + (c & 1), j + (c >> 1 & 1), k + (c >> 2))]; if (cv[c] < 0) m |= 1 << c; }
+    if (m === 0 || m === 255) continue;
+    let sx = 0, sy = 0, sz = 0, q = 0;
+    for (const [a, b] of E) { if ((cv[a] < 0) === (cv[b] < 0)) continue; const t = cv[a] / (cv[a] - cv[b]);
+      sx += (a & 1) + ((b & 1) - (a & 1)) * t; sy += (a >> 1 & 1) + ((b >> 1 & 1) - (a >> 1 & 1)) * t; sz += (a >> 2) + ((b >> 2) - (a >> 2)) * t; q++; }
+    let x = lo[0] + (i + sx / q) * h, y = lo[1] + (j + sy / q) * h, z = lo[2] + (k + sz / q) * h, gx, gy, gz; const e = h * .35;
+    for (let it = 0; it < 2; it++) {
+      gx = f(x + e, y, z) - f(x - e, y, z); gy = f(x, y + e, z) - f(x, y - e, z); gz = f(x, y, z + e) - f(x, y, z - e);
+      const l = hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l;
+      if (!it) { const d = max(-h * .5, min(h * .5, f(x, y, z))); x -= gx * d; y -= gy * d; z -= gz * d; }
+    }
+    id[at(i, j, k)] = P.length / 3; P.push(x, y, z); N.push(gx, gy, gz);
+  }
+  const quad = (a, b, c, d) => {
+    const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2], vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];
+    const s = (uy * vz - uz * vy) * N[a * 3] + (uz * vx - ux * vz) * N[a * 3 + 1] + (ux * vy - uy * vx) * N[a * 3 + 2];
+    s >= 0 ? I.push(a, b, c, a, c, d) : I.push(a, c, b, a, d, c);
+  };
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const s = V[at(i, j, k)] < 0;
+    if (s !== V[at(i + 1, j, k)] < 0) quad(id[at(i, j, k)], id[at(i, j - 1, k)], id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)]);
+    if (s !== V[at(i, j + 1, k)] < 0) quad(id[at(i, j, k)], id[at(i - 1, j, k)], id[at(i - 1, j, k - 1)], id[at(i, j, k - 1)]);
+    if (s !== V[at(i, j, k + 1)] < 0) quad(id[at(i, j, k)], id[at(i - 1, j, k)], id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)]);
+  }
+  return { P, N, I };
+}
+
+// ---- esqueleto (posición de reposo: brazos en cruz) ----
+const J = [['hips', -1, 0, .95, 0], ['spine', 0, 0, 1.08, 0], ['chest', 1, 0, 1.24, 0], ['neck', 2, 0, 1.47, 0], ['head', 3, 0, 1.58, 0],
+  ['uaL', 2, .19, 1.4, 0], ['faL', 5, .47, 1.4, 0], ['haL', 6, .73, 1.4, 0], ['uaR', 2, -.19, 1.4, 0], ['faR', 8, -.47, 1.4, 0], ['haR', 9, -.73, 1.4, 0],
+  ['thL', 0, .1, .9, 0], ['shL', 11, .112, .48, 0], ['ftL', 12, .112, .09, 0], ['thR', 0, -.1, .9, 0], ['shR', 14, -.112, .48, 0], ['ftR', 15, -.112, .09, 0]];
+const SEG = [[0, .9, 0, 0, 1.0, 0], [0, 1.05, 0, 0, 1.18, 0], [0, 1.22, 0, 0, 1.4, 0], [0, 1.47, 0, 0, 1.55, 0], [0, 1.62, 0, 0, 1.8, 0],
+  [.245, 1.4, 0, .45, 1.4, 0], [.49, 1.4, 0, .74, 1.4, 0], null, [-.245, 1.4, 0, -.45, 1.4, 0], [-.49, 1.4, 0, -.74, 1.4, 0], null,
+  [.1, .84, 0, .11, .52, 0], [.112, .46, 0, .112, .1, 0], null, [-.1, .84, 0, -.11, .52, 0], [-.112, .46, 0, -.112, .1, 0], null];
+function weights(x, y, z, fix) {
+  if (fix != null) return [[fix, 1]];
+  const w = [];
+  SEG.forEach((s, b) => {
+    if (!s || (b >= 5 && s[0] * x < 0 && abs(x) > .02) || (b >= 5 && b <= 10 && y < 1.22) || (b >= 11 && y > 1.05) || (b < 5 && b > 0 && y < .86)) return;
+    let d = max(.004, cone(x, y, z, ...s, 0, 0));
+    if (b === 2) d = min(d, max(.004, cone(x, y, z, -.13, 1.35, 0, .13, 1.35, 0, 0, 0)));
+    w.push([b, 1 / (d * d * d * d)]);
+  });
+  w.sort((a, b) => b[1] - a[1]); w.length = min(4, w.length);
+  const s = w.reduce((a, b) => a + b[1], 0); w.forEach((e) => { e[1] /= s; });
+  return w;
+}
+
+let cache = null;
+// Geometría única con 4 grupos de material: 0 piel · 1 color del equipo · 2 negro · 3 blanco · 4 calzón
+export function boxerGeometry(T, hi = true) {
+  if (cache) return cache;
+  const h = hi ? .0145 : .02, parts = [
+    [0, mesh(body, [-.8, .05, -.2], [.8, 1.95, .22], h)],
+    [1, mesh(helmet, [-.27, 1.44, -.27], [.27, 2.0, .27], hi ? .0105 : .016), () => 4],
+    [1, mesh(glove, [.6, 1.24, -.15], [1.0, 1.55, .18], hi ? .0125 : .018), () => 7],
+    [1, mesh(glove, [-1.0, 1.24, -.15], [-.6, 1.55, .18], hi ? .0125 : .018), () => 10],
+    [2, mesh(boots, [-.24, -.03, -.14], [.24, .36, .22], h), (x, y) => (y > .13 ? (x > 0 ? 12 : 15) : (x > 0 ? 13 : 16))],
+    [3, mesh(sole, [-.24, -.03, -.14], [.24, .06, .22], .011), (x) => (x > 0 ? 13 : 16)],
+    [3, mesh(cuffT, [.62, 1.3, -.1], [.76, 1.5, .1], .0125), () => 7],
+    [3, mesh(cuffT, [-.76, 1.3, -.1], [-.62, 1.5, .1], .0125), () => 10],
+    [3, mesh(belt, [-.22, .94, -.18], [.22, 1.09, .18], .0125), () => 0],
+    [4, mesh(shorts, [-.32, .55, -.2], [.32, 1.06, .2], h)],
+  ];
+  const full = (x, y, z) => min(body(x, y, z), helmet(x, y, z), glove(x, y, z), y < 1.1 ? min(shorts(x, y, z), boots(x, y, z)) : 9);
+  const P = [], N = [], C = [], U = [], SI = [], SW = [], I = [], geo = new T.BufferGeometry();
+  for (let m = 0; m < 5; m++) {
+    const start = I.length;
+    parts.filter((p) => p[0] === m).forEach(([, g, fix]) => {
+      const o = P.length / 3;
+      for (let i = 0; i < g.P.length; i += 3) {
+        const x = g.P[i], y = g.P[i + 1], z = g.P[i + 2], nx = g.N[i], ny = g.N[i + 1], nz = g.N[i + 2];
+        P.push(x, y, z); N.push(nx, ny, nz);
+        let a = 0; for (let s = 1; s <= 4; s++) { const r = s * .017; a += max(0, r - full(x + nx * r, y + ny * r, z + nz * r)) / r / s; }   // oclusión ambiental esculpida en los vértices
+        const ao = max(m === 1 ? .55 : .25, 1 - a * .62); C.push(ao, ao, ao);
+        U.push((Math.atan2(z, abs(x) - .11) / (Math.PI * 2) + 1) % 1, (y - .6) / .45);
+        const w = weights(x, y, z, fix ? fix(x, y, z) : null);
+        for (let c = 0; c < 4; c++) { SI.push(w[c] ? w[c][0] : 0); SW.push(w[c] ? w[c][1] : 0); }
+      }
+      g.I.forEach((v) => I.push(v + o));
+    });
+    geo.addGroup(start, I.length - start, m);
+  }
+  geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(N, 3));
+  geo.setAttribute('color', new T.Float32BufferAttribute(C, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
+  geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); geo.setAttribute('skinWeight', new T.Float32BufferAttribute(SW, 4));
+  geo.setIndex(I);
+  return (cache = geo);
+}
+
+// cara: casquete suave con la foto, encajado en el hueco del casco
+export function faceGeometry(T) {
+  const g = new T.CircleGeometry(.186, 48, 0, Math.PI * 2), rg = new T.RingGeometry(0, .186, 48, 8); g.dispose();
+  const p = rg.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXYZ(i, x, y * 1.06, .172 - (x * x * 2.3 + y * y * .9)); }
+  rg.computeVertexNormals(); return rg;
+}
+
+// ---- poses. Direcciones en el espacio del personaje: mira a +z, su izquierda es +x ----
+// [altura, pegado al suelo, cadera(3), tronco(3), pecho(3), brazoIzq(6), brazoDcho(6), piernaIzq(6), piernaDcha(6), pies(2)]
+const V = (y, g, hip, sp, ch, aL, aR, lL, lR, ft = [0, 0]) => Float32Array.from([y, g, ...hip, ...sp, ...ch, ...aL, ...aR, ...lL, ...lR, ...ft]);
+export const POSE = {
+  sit: V(-.425, 0, [.12, 0, 0], [.3, 0, 0], [.3, 0, 0], [.3, -.72, .62, -.28, -.42, .86], [-.3, -.72, .62, .28, -.42, .86], [.3, .02, 1, .02, -1, .02], [-.3, .02, 1, -.02, -1, .02]),
+  ready: V(-.425, 0, [.05, 0, 0], [.14, 0, 0], [.1, 0, 0], [.34, -.86, .4, -.42, .3, .85], [-.34, -.86, .4, .42, .3, .85], [.34, .02, 1, .04, -1, .04], [-.34, .02, 1, -.04, -1, .04]),
+  guard: V(0, 1, [.06, -.3, 0], [.08, -.1, 0], [.1, -.1, 0], [.25, -.75, .55, -.25, .85, .5], [-.3, -.85, .3, .2, .9, .42], [.12, -.95, .32, .02, -1, -.12], [-.2, -.95, -.1, -.08, -.95, -.32]),
+  crouch: V(0, 1, [.55, 0, 0], [.3, 0, 0], [.15, 0, 0], [.4, -.45, -.8, .15, -.5, -.85], [-.4, -.45, -.8, -.15, -.5, -.85], [.25, -.45, .86, .05, -.75, -.66], [-.25, -.62, .72, -.05, -.6, -.8], [.1, .5]),
+  leap: V(0, 0, [-.05, -.35, .06], [-.12, -.35, 0], [-.18, -.45, 0], [.12, .12, 1, -.05, .3, .95], [-.72, .3, -.62, .1, .62, -.45], [.12, .12, 1, .02, -.86, -.5], [-.2, -.72, -.68, -.05, -.25, -.97], [.5, .9]),
+  freeze: V(0, 0, [.05, -.12, .04], [0, -.15, 0], [0, -.28, 0], [.25, -.1, .95, -.25, .55, .8], [-.86, -.1, -.3, .3, .12, .95], [.12, 0, 1, .02, -.8, -.6], [-.2, -.72, -.68, -.05, -.25, -.97], [.5, .9]),
+  strike: V(0, 0, [.18, .4, 0], [.15, .3, 0], [.1, .38, 0], [.55, -.6, -.35, -.1, .5, .8], [-.05, .02, 1, .12, .0, 1], [.15, -.45, .85, .02, -.75, -.7], [-.15, -.8, -.6, -.03, -.2, -.98], [.4, .9]),
+  hit: V(0, 0, [-.25, .2, .1], [-.35, .3, 0], [-.4, .35, .1], [.75, .25, .55, .35, .55, .7], [-.8, .1, .5, -.4, .4, .75], [.2, -.25, .95, .05, -.55, .8], [-.22, -.5, .82, -.05, -.45, .85], [.4, .4]),
+  down: V(0, 0, [0, 0, 0], [.12, .1, 0], [.15, .1, 0], [.95, -.1, -.12, .8, .3, -.1], [-.9, .25, -.12, -.6, .7, -.1], [.3, -.85, .42, .05, -.85, -.5], [-.25, -1, .05, -.1, -1, .05], [.5, .5]),
+  land: V(0, 1, [.5, 0, 0], [.4, 0, 0], [.3, 0, 0], [.75, -.1, -.6, .35, .1, -.9], [-.2, -.85, .5, .0, -1, .2], [.45, -.05, .9, .1, -.95, -.1], [-.4, -.78, .4, -.1, -.3, -.95], [0, .9]),
+  win0: V(0, 1, [-.06, 0, 0], [-.08, 0, 0], [-.14, 0, 0], [.7, .7, .05, .05, 1, .05], [-.7, .7, .05, -.05, 1, .05], [.24, -.97, .05, .1, -1, -.03], [-.24, -.97, .05, -.1, -1, -.03]),
+  win1: V(0, 1, [-.04, .15, .05], [-.06, 0, .05], [-.1, 0, .08], [.55, -.8, .2, -.6, -.55, .4], [-.32, .95, .05, .02, 1, .02], [.22, -.97, .1, .1, -1, -.05], [-.24, -.97, -.03, -.1, -1, -.05]),
+  win2: V(0, 1, [0, 0, 0], [-.05, 0, 0], [-.1, 0, 0], [1, .12, .05, -.25, 1, .15], [-1, .12, .05, .25, 1, .15], [.24, -.97, .05, .1, -1, -.03], [-.24, -.97, .05, -.1, -1, -.03]),
+};
+export const mixPose = (a, b, k, out = new Float32Array(a.length)) => { for (let i = 0; i < a.length; i++) out[i] = a[i] + (b[i] - a[i]) * k; return out; };
+
+// ---- un boxeador ----
+export function makeBoxer(T, geo, mats, faceMat, faceGeo) {
+  const root = new T.Group(), pivot = new T.Group();     // pivot: gira a la altura de la cadera (volteretas y caídas)
+  root.add(pivot); pivot.position.y = .95; pivot.rotation.order = 'YXZ';
+  const inner = new T.Group(); inner.position.y = -.95; pivot.add(inner);
+  const bones = J.map(([name, par, x, y, z]) => { const b = new T.Bone(); b.name = name; const q = par < 0 ? [0, 0, 0, 0, 0] : J[par]; b.position.set(x - q[2], y - q[3], z - q[4]); return b; });
+  J.forEach(([, par], i) => (par < 0 ? inner : bones[par]).add(bones[i]));
+  const m = new T.SkinnedMesh(geo, mats); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; inner.add(m);
+  root.updateMatrixWorld(true); m.bind(new T.Skeleton(bones));
+  const face = new T.Mesh(faceGeo, faceMat); face.position.set(0, HEAD[1] - 1.58 - .008, HEAD[2]); bones[4].add(face);
+  const B = Object.fromEntries(J.map(([n], i) => [n, bones[i]]));
+  const e = new T.Euler(0, 0, 0, 'YXZ'), qs = {}, d = new T.Vector3(), q = new T.Quaternion(), qi = new T.Quaternion(), qc = new T.Quaternion();
+  const bind = { L: new T.Vector3(1, 0, 0), R: new T.Vector3(-1, 0, 0), D: new T.Vector3(0, -1, 0) };
+  const limb = (a, b, p, i, b0, parentQ) => {   // dos segmentos orientados por dirección
+    q.setFromUnitVectors(b0, d.set(p[i], p[i + 1], p[i + 2]).normalize().applyQuaternion(qi.copy(parentQ).invert())); a.quaternion.copy(q);
+    qc.copy(parentQ).multiply(q);
+    b.quaternion.setFromUnitVectors(b0, d.set(p[i + 3], p[i + 4], p[i + 5]).normalize().applyQuaternion(qi.copy(qc).invert()));
+  };
+  const hq = new T.Quaternion(), cq = new T.Quaternion(), hp = new T.Vector3(), fw = new T.Vector3(), M = new T.Matrix4(), up = new T.Vector3(), O = new T.Vector3(), pq = new T.Quaternion();
+  return {
+    root, pivot, bones: B, mesh: m, face,
+    pose(p) {
+      const eul = (b, i) => b.quaternion.setFromEuler(e.set(p[i], p[i + 1], p[i + 2]));
+      const nY = (i) => p[i + 1] / hypot(p[i], p[i + 1], p[i + 2]);
+      const foot = min(.42 * nY(23) + .39 * nY(26), .42 * nY(29) + .39 * nY(32));
+      B.hips.position.y = .95 + p[0] * (1 - p[1]) + (-.81 - foot) * p[1];
+      eul(B.hips, 2); eul(B.spine, 5); eul(B.chest, 8);
+      hq.copy(B.hips.quaternion); cq.copy(hq).multiply(B.spine.quaternion).multiply(B.chest.quaternion);
+      limb(B.uaL, B.faL, p, 11, bind.L, cq); limb(B.uaR, B.faR, p, 17, bind.R, cq);
+      limb(B.thL, B.shL, p, 23, bind.D, hq); B.ftL.quaternion.setFromEuler(e.set(p[35], 0, 0));
+      limb(B.thR, B.shR, p, 29, bind.D, hq); B.ftR.quaternion.setFromEuler(e.set(p[36], 0, 0));
+    },
+    // la cabeza mira hacia delante, pero girada hacia la cámara lo justo para que se reconozca la cara
+    look(camPos, w, nod = 0) {
+      root.updateMatrixWorld(true);
+      B.neck.getWorldPosition(hp); B.neck.getWorldQuaternion(pq);
+      pivot.getWorldQuaternion(qc); fw.set(0, -nod, 1).normalize().applyQuaternion(qc); up.set(0, 1, 0).applyQuaternion(qc);
+      d.copy(camPos).sub(hp).normalize(); const ang = fw.angleTo(d);
+      fw.lerp(d, min(1, w * (ang > 2.6 ? max(0, (3.14 - ang) / .54) : 1))).normalize();
+      M.lookAt(fw, O.set(0, 0, 0), up); q.setFromRotationMatrix(M);
+      B.head.quaternion.copy(pq.invert().multiply(q));
+      B.head.updateMatrixWorld(true);
+    },
+    fist: (side, out) => B[side > 0 ? 'haL' : 'haR'].localToWorld(out.set(side * .12, 0, 0)),
+    headPos: (out) => B.head.localToWorld(out.set(0, .14, 0)),
+  };
+}

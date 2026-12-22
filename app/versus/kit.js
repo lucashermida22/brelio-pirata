@@ -103,6 +103,23 @@ export function synth(){
       const g2 = ctx.createGain(); g2.gain.setValueAtTime(.0001, now()); g2.gain.exponentialRampToValueAtTime(.08, now() + .06); g2.gain.exponentialRampToValueAtTime(.0001, now() + .5);
       o2.connect(g2).connect(out); o2.start(); o2.stop(now() + .55);
     },
+    bell(times = 1){   // campana de ring
+      for (let r = 0; r < times; r++) [[523, 1], [1046, .5], [1410, .42], [2093, .25], [2790, .16]].forEach(([fq, a]) => {
+        const t = now() + r * .32, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = fq;
+        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.3 * a, t + .004); g.gain.exponentialRampToValueAtTime(.0001, t + 1.9 * (.4 + a));
+        o.connect(g).connect(out); o.start(t); o.stop(t + 3); });
+    },
+    punch(v = 1){   // guantazo: chasquido seco + cuerpo grave
+      const s = ctx.createBufferSource(); s.buffer = nb; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = .8; f.frequency.setValueAtTime(2600, now()); f.frequency.exponentialRampToValueAtTime(320, now() + .09);
+      const g = ctx.createGain(); env(g, .002, .95 * v, .14); s.connect(f).connect(g).connect(out); s.start(); s.stop(now() + .2);
+      const o = ctx.createOscillator(); o.frequency.setValueAtTime(190, now()); o.frequency.exponentialRampToValueAtTime(42, now() + .16); const og = ctx.createGain(); env(og, .002, v, .3); o.connect(og).connect(out); o.start(); o.stop(now() + .35);
+    },
+    whoosh(){ const s = ctx.createBufferSource(); s.buffer = nb; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(300, now()); f.frequency.exponentialRampToValueAtTime(2400, now() + .22); f.frequency.exponentialRampToValueAtTime(260, now() + .6);
+      const g = ctx.createGain(); env(g, .2, .5, .65); s.connect(f).connect(g).connect(out); s.start(); s.stop(now() + .7); },
+    clunk(){ const o = ctx.createOscillator(); o.type = 'square'; o.frequency.setValueAtTime(120, now()); o.frequency.exponentialRampToValueAtTime(45, now() + .1); const g = ctx.createGain(); env(g, .002, .35, .22); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900; o.connect(f).connect(g).connect(out); o.start(); o.stop(now() + .3); },
+    heart(){ [0, .2].forEach((d, i) => { const t = now() + d, o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(78, t); o.frequency.exponentialRampToValueAtTime(38, t + .14); g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(i ? .55 : .85, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + .24); o.connect(g).connect(out); o.start(t); o.stop(t + .3); }); },
+    crowd(dur){ [600, 1100, 1900].forEach((fq, i) => { const s = ctx.createBufferSource(); s.buffer = nb; s.loop = true; s.playbackRate.value = .6 + i * .17; const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.value = fq;
+      const g = ctx.createGain(); g.gain.setValueAtTime(.0001, now()); g.gain.exponentialRampToValueAtTime(.13, now() + dur * .22); g.gain.exponentialRampToValueAtTime(.0001, now() + dur); s.connect(f).connect(g).connect(out); s.start(); s.stop(now() + dur + .05); }); },
     drone(){
       [55, 82.41, 110, 164.8].forEach((fq, i) => {
         const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fq; o.detune.value = (i - 1.5) * 7;

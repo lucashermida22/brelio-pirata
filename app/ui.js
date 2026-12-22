@@ -113,7 +113,7 @@ function pickWinner(e) {
   play([t], () => {
     showTeams(teams);
     toast(winMessage(teams.anim, { team: t, matchWin }) || `🏆 ${t.name} gana la pachanga`);
-  }, { win: true, anim: teams.anim, matchWin });
+  }, { win: true, anim: teams.anim, matchWin, all: teams, winIdx: idx });
 }
 
 // precarga la canción de lo siguiente que va a salir
