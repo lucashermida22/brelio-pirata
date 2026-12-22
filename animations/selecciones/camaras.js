@@ -80,9 +80,9 @@ export function camAt(t, F) {
       else c = { pos: [q.x + s * lerp(-.55, .35, easeInOut(k)), 1.62, 8 - lerp(1.95, 1.75, k)], target: [q.x, 1.33, 8.1], fov: 36, focus: 1.8, aperture: .026 };      // espalda: nombre y dorsal con el público detrás
       c.plano = ['retrato', 'escorzo', 'espalda'][kind]; c.near = .08; c.far = 900; c.card = i; shake(c, t * 1.4, .02);
     }
-  } else {      // despedida: grúa que se eleva con todos los equipos en la fila y el estadio entero detrás
-    const u = t - F.tFinal, k = easeOut(u / 7), w = Math.max(7, F.W + 3), a = Math.sin(u * .13) * .25;
-    c = shake({ pos: [Math.sin(a) * 18 + lerp(-2, 0, k), lerp(1.3, 5.2 + w * .05, k), 8 + lerp(w * .62, w * .72 + 5, k)], target: [0, lerp(1.6, 5.4, k), -4], fov: lerp(46, 52, k), near: .1, far: 1500, plano: 'final' }, t, .08);
+  } else {      // despedida: contrapicado con todas las selecciones en la fila; la cámara retrocede a ras de césped y levanta la vista hacia los fuegos
+    const u = t - F.tFinal, k = easeOut(u / 7), w = Math.max(7, F.W + 3), a = .22 - u * .05, d = lerp(w * .55, w * .66 + 3.2, k), up = lerp(.02, .30, smooth(1.3, 4.4, u)), P = [Math.sin(a) * d, lerp(1.5, .95, k), 8 + Math.cos(a) * d];
+    c = shake({ pos: P, target: [P[0] * .1, P[1] + Math.tan(up) * (d + 6), 2], fov: lerp(44, 62, smooth(.6, 4.4, u)), near: .1, far: 1500, plano: 'final' }, t, .06);
   }
   c.roll = c.roll || 0; c.focus = c.focus || 0; c.aperture = c.aperture || 0; return c;
 }

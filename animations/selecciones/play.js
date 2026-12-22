@@ -22,7 +22,7 @@ export async function play(ctx) {
   const { E, S, X, gente } = M; E.setScale(Math.min(1, Math.sqrt((Q.mob ? 1280 * 720 : 1920 * 1080) / (canvas.width * canvas.height))));      // el motor reconstruye la nitidez con los fotogramas anteriores
   let F = M.F; const equipos = S.teams, capitan = gente.find((p) => p.team === M.wi && p.captain) || gente[0];
   const seguro = (o, n) => new Proxy({}, { get: (_, k) => (...a) => { try { return typeof o?.[k] === 'function' ? o[k](...a) : undefined; } catch (e) { console.error(`[selecciones] ${n}.${String(k)}`, e); } } });
-  const hud = seguro(createHud?.(ctx, { teams: equipos, people: gente, win: win ? M.wi : null }), 'rótulos'), au = seguro(createAudio?.(ctx, { F, paises: M.paises, larga, win }), 'sonido');
+  const hud = seguro(createHud?.(ctx, { teams: equipos, people: gente, win: win ? M.wi : null }), 'rótulos'), au = seguro(createAudio?.(ctx, { F, paises: M.paises, larga, win, gana: M.wi }), 'sonido');
   await Promise.race([au.load() || 0, new Promise((r) => setTimeout(r, 6000))]); if (!ctx.isOpen()) return M.dispose(); hito('sonido listo');
 
   // corta o larga: se elige durante la entrada (hasta que saltan al campo) y se recuerda
