@@ -130,16 +130,18 @@ const titanBody = (X, y, z) => smax(body(X, y, z), y - 1.56, .02);
 const inHead = (f) => (X, y, z) => f(abs(X), y - HEAD[1], z - HEAD[2], X);
 const eyeHoles = (d, x, y, z, ex, ey, r) => smax(d, -ell(x, y, z, ex, ey, .15, r, r * .92, .05), .01);
 const gaps = (v, n) => (abs(((v * n + 50) % 1) - .5) - .43) * .03;      // huecos entre dientes
+// oreja: pabellón echado hacia atrás, con su hueco
+const ear = (d, x, y, z, ex, ey) => smax(smin(d, cone(x, y, z, ex + .012, ey + .034, -.03, ex + .004, ey - .036, -.006, .026, .014), .008), -cone(x, y, z, ex + .042, ey + .03, -.016, ex + .034, ey - .012, -.002, .022, .014), .008);
 const TITAN = [
   { raw: 1, head: titanHead, bone: titanTeeth },
   { // sonriente: carne pálida, ojos saltones, melena lacia y una sonrisa de oreja a oreja
-    head: inHead((x, y, z) => { let d = ell(x, y, z, 0, .03, -.015, .135, .185, .158); d = smin(d, ell(x, y, z, 0, -.105, .03, .108, .095, .108), .05); d = smin(d, cone(x, y, z, 0, .045, .14, 0, -.03, .19, .017, .034), .022); d = smin(d, ell(x, y, z, .148, .0, -.01, .016, .04, .03), .012); d = smin(d, ell(x, y, z, .055, .088, .125, .05, .014, .03), .02);
+    head: inHead((x, y, z) => { let d = ell(x, y, z, 0, .03, -.015, .135, .185, .158); d = smin(d, ell(x, y, z, 0, -.105, .03, .108, .095, .108), .05); d = smin(d, cone(x, y, z, 0, .045, .14, 0, -.03, .19, .017, .034), .022); d = ear(d, x, y, z, .136, .0); d = smin(d, ell(x, y, z, .055, .088, .125, .05, .014, .03), .02);
       d = eyeHoles(d, x, y, z, .056, .036, .036); return smax(smax(d, -max(abs(y + .088 - x * x * 3.4) - .036 + x * .1, x - .128, .02 - z), .008), -.2 - y, .02); }),
     bone: inHead((x, y, z, X) => max(ell(x, y, z, 0, -.085, .02, .123, .1, .125), abs(y + .088 - x * x * 3.4) - .042, .03 - z, gaps(X, 34), .003 - abs(y + .088 - x * x * 3.4))),
     hair: inHead((x, y, z, X) => { const st = Math.sin(X * 90) * .005 + Math.sin(X * 41 + 2) * .006; let d = ell(x, y, z, 0, .045, -.03, .158, .19, .172) + st; d = smax(d, -max(ell(x, y, z, 0, -.06, .15, .118, .19, .16), -9), .01); return smax(d, -.13 - y + st * 4, .01); }), eye: [.056, .036, .118, .031],
     body: (d) => d + .012 },
   { // gordo: cabeza redonda, mofletes, ojillos y una barriga enorme
-    head: inHead((x, y, z) => { let d = ell(x, y, z, 0, .0, -.005, .172, .17, .165); d = smin(d, ell(x, y, z, .085, -.06, .1, .062, .052, .052), .03); d = smin(d, ell(x, y, z, 0, -.14, .07, .09, .05, .07), .04); d = smin(d, ell(x, y, z, 0, -.005, .165, .024, .02, .022), .016); d = smin(d, ell(x, y, z, .172, -.01, -.01, .02, .035, .03), .014);
+    head: inHead((x, y, z) => { let d = ell(x, y, z, 0, .0, -.005, .172, .17, .165); d = smin(d, ell(x, y, z, .085, -.06, .1, .062, .052, .052), .03); d = smin(d, ell(x, y, z, 0, -.14, .07, .09, .05, .07), .04); d = smin(d, ell(x, y, z, 0, -.005, .165, .024, .02, .022), .016); d = ear(d, x, y, z, .17, -.01);
       d = eyeHoles(d, x, y, z, .056, .042, .023); return smax(smax(d, -ell(x, y, z, 0, -.078, .16, .05, .026, .06), .012), -.2 - y, .02); }),
     bone: inHead((x, y, z, X) => max(ell(x, y, z, 0, -.07, .05, .06, .05, .095), abs(y + .078) - .02, .1 - z, gaps(X, 48), .003 - abs(y + .078))),
     hair: inHead((x, y, z, X) => smax(ell(x, y, z, 0, .055, -.02, .165, .14, .165) + Math.sin(X * 120) * .003, max(.115 - y - z * .12, 0) + (.1 - y), .01)), eye: [.056, .042, .132, .021],
@@ -149,8 +151,35 @@ const TITAN = [
     bone: inHead((x, y, z) => { const t = abs(((y * 34 + 50) % 1) - .5) * 2, w = .036 * (1 - Math.pow(abs(y + .02) / .15, 2)); return max(ell(x, y, z, 0, .02, -.01, .115, .2, .148), abs(y + .02) - .142, .05 - z, (w * (.12 + t * .75) - x) * .6, x - w - .012); }),
     body: (d, x, y, z) => { if (z < -.05 && y > .95) d = smin(d, max(ell(x, (y * 14 % 1) / 14 + .5, z, 0, .536, -.115, .022, .024, .03), y - 1.5), .02); return d + .016; } },
   { raw: 1, dark: 1, head: titanHead, bone: (X, y, z) => min(titanTeeth(X, y, z), horns(X, y, z, 0), plates(X, y, z)) },
-  { raw: 1, dark: 1, head: titanHead, bone: (X, y, z) => min(titanTeeth(X, y, z), horns(X, y, z, 1), plates(X, y, z), ribs(X, y, z)) },
+  { beast: 1, head: inHead(beastHead), bone: inHead(beastHorns), claws: 1,
+    body: (d, x, y, z) => { d = smin(d, ell(x, y, z, 0, 1.41, -.085, .235, .15, .165), .08); d = smin(d, cone(x, y, z, 0, 1.4, -.03, 0, 1.6, .02, .15, .115), .05); d = smin(d, ell(x, y, z, .24, 1.41, 0, .115, .105, .11), .04); d = smin(d, ell(x, y, z, .6, 1.4, 0, .17, .072, .07), .04); d = smin(d, ell(x, y, z, .12, .78, .01, .1, .19, .105), .04); return d - .008; } },
 ];
+function beastHead(x, y, z) {
+  let d = ell(x, y, z, 0, .035, -.03, .13, .135, .16);
+  d = smin(d, cone(x, y, z, 0, .02, .08, 0, -.03, .315, .092, .05), .05);              // hocico
+  d = smin(d, ell(x, y, z, 0, -.02, .335, .036, .03, .03), .02); d = smin(d, cone(x, y, z, .035, .1, .13, .115, .06, .06, .03, .034), .025);      // trufa y arco de la ceja
+  d = smin(d, cone(x, y, z, .06, -.02, .16, .12, -.035, .02, .032, .04), .03);
+  d = smax(d, -ell(x, y, z, .066, .05, .132, .031, .019, .036), .012); d = smax(d, -ell(x, y, z, .019, -.014, .366, .0095, .013, .018), .005);      // cuencas rasgadas y ollares
+  return smax(smax(d, z > .02 ? -.068 - y : -.2 - y, .012), -.2 - y, .02);
+}
+function beastHorns(x, y, z) {      // cuernos en caracol y colmillos de arriba
+  let d = x > .02 && y > .02 ? cone(x, y, z, .05, .07, -.05, .1, .187, .018, .062, .05) : 9;
+  if (x > .06 && y > -.2) for (let i = 0; i < 13; i++) { const f = (q) => { const a = 1.9 - q * 5.4, R = .15 - q * .075; return [.1 + .13 * Math.pow(q, .8) + .03 * q, .045 + Math.sin(a) * R, -.03 + -Math.cos(a) * R]; }, a = f(i / 13), b = f((i + 1) / 13), r = .05 * (1 - i / 13 * .84), r2 = .05 * (1 - (i + 1) / 13 * .84); d = min(d, cone(x, y, z, ...a, ...b, r * (i % 2 ? 1 : .93), r2 * (i % 2 ? .93 : 1))); }
+  for (let i = 0; i < 6; i++) { const q = i / 5, tz = .325 - q * .2, tx = .024 + q * .044, L = i === 1 ? .075 : .036 - q * .008; d = min(d, cone(x, y, z, tx, -.055, tz, tx * 1.02, -.07 - L, tz + .004, .0125, .002)); }
+  return d;
+}
+const fingers = (x, y, z, tip) => { let d = 9; for (let i = 0; i < 5; i++) { const th = i === 4, k = i - 1.5, b = th ? [.795, 1.392, .06] : [.862, 1.4, k * .037], m = th ? [.835, 1.372, .112] : [.93, 1.408 - abs(k) * .004, k * .052], e = th ? [.872, 1.335, .135] : [.982, 1.372, k * .06], c = th ? [.905, 1.29, .14] : [1.022, 1.305, k * .062];
+  if (tip) d = min(d, cone(x, y, z, ...e, ...c, .0135, .002)); else { d = min(d, smin(cone(x, y, z, ...b, ...m, .0225, .019), cone(x, y, z, ...m, ...e, .02, .014), .008)); d = smin(d, ell(x, y, z, ...m, .022, .021, .02), .006); } } return d; };
+const clawHand = (X, y, z) => { const x = abs(X); return smin(smin(ell(x, y, z, .81, 1.4, .0, .07, .034, .076), fingers(x, y, z, false), .018), cone(x, y, z, .68, 1.4, 0, .78, 1.4, 0, .05, .045), .03); };
+const clawTips = (X, y, z) => fingers(abs(X), y, z, true);
+const beastFur = (X, y, z, m) => { const x = abs(X), c = (v) => max(0, min(1, v)); if (m === 3) return c((.05 - z) / .07) * (.75 + .55 * c((y - 1.6) * 6)) + .5 * c((.12 - z) / .06) * c((1.7 - y) * 12) ; return max(.0, (1 + 1.5 * c((y - 1.22) / .16) * c((.12 - z) / .1) * c((.34 - x) / .1)) * c((.78 - x) / .08) * c((y - .06) / .08) * (z > .07 && y > 1 && y < 1.36 ? .55 : 1)); };
+// mandíbula suelta, para que pueda abrir la boca: el origen es la bisagra
+export function beastJaw(T) {
+  const jaw = (X, y, z) => { const x = abs(X); let d = cone(x, y, z, .055, -.02, .0, .03, -.045, .26, .034, .024); d = smin(d, cone(x, y, z, 0, -.055, .1, 0, -.055, .27, .045, .034), .03); return smax(d, y + .022 - z * .02, .008); };
+  const tongue = (X, y, z) => smin(ell(abs(X), y, z, 0, -.03, .12, .034, .018, .12), ell(abs(X), y, z, 0, -.018, .2, .028, .012, .05), .02), teeth = (X, y, z) => { const x = abs(X); let d = 9; for (let i = 0; i < 6; i++) { const q = i / 5, tz = .265 - q * .19, tx = .022 + q * .034, L = i === 1 ? .062 : .032; d = min(d, cone(x, y, z, tx, -.03, tz, tx, -.02 + L, tz + .006, .011, .002)); } return d; };
+  const P = [], N = [], C = [], I = []; [[jaw, .009, (n, y) => (n > .6 ? [.2, .03, .03] : [.8, .74, .62])], [tongue, .009, () => [.42, .06, .06]], [teeth, .0065, () => [1, .95, .82]]].forEach(([f, h, col]) => { const g = mesh(f, [-.12, -.13, -.06], [.12, .08, .33], h), o = P.length / 3; for (let i = 0; i < g.P.length; i += 3) { P.push(g.P[i], g.P[i + 1], g.P[i + 2]); N.push(g.N[i], g.N[i + 1], g.N[i + 2]); C.push(...col(g.N[i + 1], g.P[i + 1])); } g.I.forEach((v) => I.push(v + o)); });
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(N, 3)); g.setAttribute('color', new T.Float32BufferAttribute(C, 3)); g.setIndex(I); return g;
+}
 function horns(X, y, z, crown) {
   const x = abs(X), qy = y - HEAD[1], qz = z - HEAD[2]; if (qy < -.16) return 9;
   let d = smin(cone(x, qy, qz, .1, .12, .02, .2, .2, .0, .04, .031), cone(x, qy, qz, .2, .2, .0, .235, .33, .07, .031, .006), .02);
@@ -257,9 +286,9 @@ const cache = {};
 export function boxerGeometry(T, hi = true, kind = 'boxer') {
   if (cache[kind]) return cache[kind];
   const h = hi ? .0145 : .02, small = hi ? .0095 : .014, isT = kind.startsWith('titan'), Q = isT ? TITAN[+kind[5] || 0] : null, bodyV = Q && Q.body ? (X, y, z) => smax(smax(Q.body(body(X, y, z), abs(X), y, z), y - 1.56, .02), .09 - y, .01) : titanBody, L = isT ? [
-    [0, mesh(bodyV, [-.8, .05, -.24], [.8, 1.62, .32], .026)], [3, mesh(Q.head, [-.24, 1.48, -.27], [.24, 1.98, .27], .0135), () => 4], [1, mesh(Q.bone, [-.42, .4, -.3], [.42, 2.14, .3], Q.dark ? .0115 : .0085), (x, y) => (y > 1.545 && abs(x) < .3 && !(abs(x) > .235 && y < 1.62) ? 4 : y > 1.38 && abs(x) > .13 ? (x > 0 ? 5 : 8) : y > .9 ? 2 : x > 0 ? 12 : 15)],
+    [0, mesh(bodyV, [-.8, .05, -.3], [.8, 1.62, .32], Q.beast ? .0215 : .026)], [3, mesh(Q.head, [-.24, 1.48, -.27], [.24, 1.98, Q.beast ? .42 : .27], Q.beast ? .0105 : .0135), () => 4], [1, mesh(Q.bone, [-.42, Q.beast ? 1.5 : .4, -.3], [.42, 2.14, Q.beast ? .4 : .3], Q.beast ? .009 : Q.dark ? .0115 : .0085), (x, y) => (Q.beast ? 4 : y > 1.545 && abs(x) < .3 && !(abs(x) > .235 && y < 1.62) ? 4 : y > 1.38 && abs(x) > .13 ? (x > 0 ? 5 : 8) : y > .9 ? 2 : x > 0 ? 12 : 15)],
     ...(Q.hair ? [[2, mesh(Q.hair, [-.22, 1.5, -.27], [.22, 1.99, .24], .011), () => 4]] : []), ...(Q.eye ? [-1, 1].map((e) => [1, mesh((x, y, z) => hypot(x - e * Q.eye[0], y - HEAD[1] - Q.eye[1], z - HEAD[2] - Q.eye[2]) - Q.eye[3], [e * Q.eye[0] - .05, HEAD[1] + Q.eye[1] - .05, HEAD[2] + Q.eye[2] - .05], [e * Q.eye[0] + .05, HEAD[1] + Q.eye[1] + .05, HEAD[2] + Q.eye[2] + .05], .0045), () => 4, 'eye']) : []),
-    [0, mesh(fist, [.6, 1.3, -.12], [.95, 1.5, .12], .02), () => 7], [0, mesh(fist, [-.95, 1.3, -.12], [-.6, 1.5, .12], .02), () => 10],
+    ...(Q.beast ? [...[1, -1].flatMap((e) => { const q = e > 0 ? 7 : 10, lo = (a, b) => (e > 0 ? a : -b); return [[0, mesh(clawHand, [lo(.62, 1.06), 1.24, -.15], [lo(1.06, .62), 1.5, .2], .0095), () => q], [1, mesh(clawTips, [lo(.84, 1.06), 1.26, -.14], [lo(1.06, .84), 1.4, .18], .0065), () => q]]; })] : [[0, mesh(fist, [.6, 1.3, -.12], [.95, 1.5, .12], .02), () => 7], [0, mesh(fist, [-.95, 1.3, -.12], [-.6, 1.5, .12], .02), () => 10]]),
     [0, mesh(titanFoot, [-.24, -.03, -.14], [.24, .4, .22], .014), (x, y) => (y > .13 ? (x > 0 ? 12 : 15) : (x > 0 ? 13 : 16))],
   ] : kind === 'scout' ? [
     [0, mesh(headS, [-.2, 1.42, -.2], [.2, 1.95, .22], h)],
@@ -281,7 +310,7 @@ export function boxerGeometry(T, hi = true, kind = 'boxer') {
   ];
   const full = isT ? (x, y, z) => min(bodyV(x, y, z), y > 1.45 ? Q.head(x, y, z) : 9) : kind === 'scout' ? (x, y, z) => min(y > 1.05 ? jacket(x, y, z) : slacks(x, y, z), y > 1.36 ? min(hood(x, y, z), cowl(x, y, z), fist(x, y, z)) : 9, y < .55 ? bootsT(x, y, z) : 9)
     : (x, y, z) => min(body(x, y, z), helmet(x, y, z), glove(x, y, z), y < 1.1 ? min(shorts(x, y, z), boots(x, y, z)) : 9);
-  const P = [], N = [], C = [], U = [], SI = [], SW = [], I = [], geo = new T.BufferGeometry();
+  const P = [], N = [], C = [], U = [], SI = [], SW = [], I = [], FU = [], geo = new T.BufferGeometry();
   for (let m = 0; m < 5; m++) {
     const start = I.length;
     parts.filter((p) => p[0] === m).forEach(([, g, fix, tag]) => {
@@ -290,7 +319,8 @@ export function boxerGeometry(T, hi = true, kind = 'boxer') {
         const x = g.P[i], y = g.P[i + 1], z = g.P[i + 2], nx = g.N[i], ny = g.N[i + 1], nz = g.N[i + 2];
         P.push(x, y, z); N.push(nx, ny, nz);
         let a = 0; for (let s = 1; s <= 4; s++) { const r = s * .017; a += max(0, r - full(x + nx * r, y + ny * r, z + nz * r)) / r / s; }   // oclusión ambiental esculpida en los vértices
-        const ao = max(m === 1 ? .55 : .25, 1 - a * .62); if (tag === 'eye') { const r = nz > 0 ? hypot(nx, ny) : 1, e = (a, b) => max(0, min(1, (r - a) / (b - a))), q = e(.2, .3), w = e(.46, .56); C.push(.02 + q * (.42 + w * .8), .02 + q * (.26 + w * .94), .02 + q * (.1 + w * 1.05)); } else if (isT && !Q.raw && m !== 1 && !(m === 0 && y > 1.545 && abs(x) < .1)) { const k = ao * (.9 + .1 * Math.sin(x * 31 + y * 23) * Math.sin(z * 27 - y * 17)), rd = max(0, Math.sin(y * 19 + x * 5)) * .1; C.push(k, k * (.94 - rd), k * (.9 - rd)); }      // piel: manchas y rojeces
+        const ao = max(m === 1 ? .55 : .25, 1 - a * .62); if (tag === 'eye') { const r = nz > 0 ? hypot(nx, ny) : 1, e = (a, b) => max(0, min(1, (r - a) / (b - a))), q = e(.2, .3), w = e(.46, .56); C.push(.02 + q * (.42 + w * .8), .02 + q * (.26 + w * .94), .02 + q * (.1 + w * 1.05)); } else if (isT && Q.beast && m !== 1 && !(m === 0 && y > 1.545 && abs(x) < .12)) { const fu = beastFur(x, y, z, m), q = min(1, fu * 2), in_ = m === 3 && ny < -.55 && z > .06 && y < 1.68, ex = m === 3 ? max(0, 1 - hypot((abs(x) - .072) / .05, (y - 1.775) / .032)) : 0, k = ao * ao * (z > .1 ? 1 - min(1, ex * 2) * .94 : 1); FU.push(fu); in_ ? C.push(.2 * k, .025 * k, .03 * k) : C.push(k * (1 - q * .95), k * (.96 - q * .915), k * (.88 - q * .84)); }
+        else if (isT && !Q.raw && m !== 1 && !(m === 0 && y > 1.545 && abs(x) < .1)) { const k = ao * (.9 + .1 * Math.sin(x * 31 + y * 23) * Math.sin(z * 27 - y * 17)), rd = max(0, Math.sin(y * 19 + x * 5)) * .1; C.push(k, k * (.94 - rd), k * (.9 - rd)); }      // piel: manchas y rojeces
         else if (isT && m === 1) { const k = max(.3, ao); C.push(k, k * .95, k * .86); }
         else if (isT && m === 0) {                                        // fibras: vetas claras a lo largo de cada músculo
           if (y > 1.545 && abs(x) < .1) { const bone = hypot(x, z + .01) < .02; C.push(...(bone ? [1.3, 1.6, 1.5] : [.5, .02, .03])); } else {
@@ -298,6 +328,7 @@ export function boxerGeometry(T, hi = true, kind = 'boxer') {
           C.push(ao * (.62 + f * .5), ao * (.2 + f * .62), ao * (.15 + f * .5)); }
         } else if (isT) { const h = abs(x), e = max(0, 1 - hypot((h - .058) / .046, (y - HEAD[1] - .032) / .038)), k = ao * ao * (z > .1 ? 1 - min(1, e * 2.2) * .93 : 1); const mu = min(1, max(0, (-.005 - z + (y - 1.7) * .12) / .035)), f = .45 + .55 * Math.pow(.5 + .5 * Math.sin(Math.atan2(x, y - 1.5) * 30), 2); C.push(k * (1 - mu * .3), k * (.97 - mu * (.97 - f * .3)), k * (.9 - mu * (.9 - f * .22))); }   // cuencas negras
         else C.push(ao, ao, ao);
+        if (FU.length < C.length / 3) FU.push(0);
         U.push((Math.atan2(z, abs(x) - .11) / (Math.PI * 2) + 1) % 1, (y - .6) / .45);
         const w = weights(x, y, z, fix ? fix(x, y, z) : null);
         if (isT && m === 0) w.forEach((e) => { if (e[0] === 4) e[0] = 3; });       // el cuello no tira de la cabeza
@@ -310,7 +341,7 @@ export function boxerGeometry(T, hi = true, kind = 'boxer') {
   geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setAttribute('normal', new T.Float32BufferAttribute(N, 3));
   geo.setAttribute('color', new T.Float32BufferAttribute(C, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
   geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); geo.setAttribute('skinWeight', new T.Float32BufferAttribute(SW, 4));
-  geo.setIndex(I);
+  geo.setIndex(I); if (Q && Q.beast) geo.setAttribute('fur', new T.Float32BufferAttribute(FU, 1));
   return (cache[kind] = geo);
 }
 
@@ -359,6 +390,13 @@ export const POSE = {
   swatB: V(0, 1, [.25, .4, 0], [.15, .35, 0], [.1, .5, 0], [.5, -.8, -.3, .2, -.8, .5], [.25, .05, .95, .75, .05, .6], [.2, -.9, .4, .02, -1, -.1], [-.2, -.95, -.2, -.04, -.9, -.4], [0, .3]),
   roar: V(0, 1, [-.1, 0, 0], [-.12, 0, 0], [-.2, 0, 0], [.85, -.35, .25, .45, .55, .7], [-.85, -.35, .25, -.45, .55, .7], [.3, -.95, .15, .08, -1, -.05], [-.3, -.95, .15, -.08, -1, -.05]),
   kneel: V(0, 1, [.28, 0, 0], [.2, 0, 0], [.15, 0, 0], [.6, -.8, .2, .1, -.75, .7], [-.6, -.8, .2, -.1, -.75, .7], [.25, -.9, .4, .06, -.12, -1], [-.25, -.9, .4, -.06, -.12, -1], [.8, .8]),
+  reach: V(0, 1, [.3, .35, 0], [.15, .3, 0], [.1, .45, 0], [.8, -.6, -.2, .5, -.75, .45], [-.12, -.02, 1, .03, .06, 1], [.35, -.88, .5, .1, -1, -.15], [-.38, -.85, -.35, -.1, -.85, -.55], [0, .4]),
+  howl: V(0, 1, [.12, 0, 0], [-.05, 0, 0], [-.22, 0, 0], [.86, -.5, .1, .62, -.45, .65], [-.86, -.5, .1, -.62, -.45, .65], [.42, -.88, .35, .12, -1, -.2], [-.42, -.88, .35, -.12, -1, -.2]),
+  hand: V(0, 1, [.25, -.2, 0], [.1, -.2, 0], [.05, -.3, 0], [.75, -.7, .2, .4, -.7, .6], [-.62, -.1, .75, .35, .75, .55], [.4, -.88, .4, .12, -1, -.2], [-.4, -.9, .2, -.12, -1, -.25]),
+  slam: V(0, 1, [.75, -.15, 0], [.25, -.1, 0], [.2, -.2, 0], [.7, -.75, .1, .3, -.8, .5], [-.3, -.35, .9, .02, -.32, .95], [.4, -.88, .4, .12, -1, -.2], [-.4, -.9, .2, -.12, -1, -.25]),
+  fours: V(-.3, 0, [1.0, 0, 0], [.18, 0, 0], [.1, 0, 0], [.42, -.85, .35, .12, -.95, .25], [-.42, -.85, .35, -.12, -.95, .25], [.28, -.72, .62, .05, -.35, -.95], [-.28, -.72, .62, -.05, -.35, -.95], [.7, .7]),
+  cross: V(0, 0, [.1, .5, 0], [.1, .35, 0], [.05, .45, 0], [-.25, -.1, .95, -.75, .1, .65], [.35, -.35, .85, .85, -.2, .5], [.35, -.75, .6, .1, -.9, -.45], [-.4, -.8, -.45, -.12, -.6, -.8], [.1, .5]),
+  ready2: V(0, 1, [.3, -.4, 0], [.15, -.25, 0], [.1, -.4, 0], [.35, .55, .75, -.55, .75, .35], [-.75, -.45, -.5, -.5, -.3, -.82], [.55, -.68, .5, .15, -1, -.12], [-.62, -.62, -.3, -.35, -.75, -.6], [0, .35]),
   walkL: V(0, 1, [.12, .1, 0], [.12, 0, 0], [.1, -.15, 0], [.3, -.95, -.35, .05, -.9, .3], [-.3, -.95, .35, -.05, -.8, .6], [.08, -.86, .5, .02, -1, -.05], [-.08, -.95, -.28, -.02, -.85, -.5], [0, .3]),
   walkR: V(0, 1, [.12, -.1, 0], [.12, 0, 0], [.1, .15, 0], [.3, -.95, .35, .05, -.8, .6], [-.3, -.95, -.35, -.05, -.9, .3], [.08, -.95, -.28, .02, -.85, -.5], [-.08, -.86, .5, -.02, -1, -.05], [.3, 0]),
   win0: V(0, 1, [-.06, 0, 0], [-.08, 0, 0], [-.14, 0, 0], [.7, .7, .05, .05, 1, .05], [-.7, .7, .05, -.05, 1, .05], [.24, -.97, .05, .1, -1, -.03], [-.24, -.97, .05, -.1, -1, -.03]),
