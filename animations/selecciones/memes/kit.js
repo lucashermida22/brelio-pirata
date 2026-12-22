@@ -26,6 +26,8 @@ export function createKit(o) {
     // sonidos propios (assets/memes-*.mp3) y canciones del repo; todo se corta al terminar la escena
     suena(k, { gain = .9, desde = 0 } = {}) { if (!SON[k]) return; const a = new Audio(SON[k]); a.volume = clamp(gain); a.currentTime = desde; sonando.add(a); a.play?.().catch(() => {}); a.onended = () => sonando.delete(a); return a; },
     async cancion(k, { gain = .8, desde = 0 } = {}) { const a = await ctx.audio?.(k); if (!a || !ctx.isOpen()) return; a.volume = clamp(gain); try { a.currentTime = desde; } catch {} sonando.add(a); a.play?.().catch(() => {}); return a; },
+    // rótulos de la retransmisión: se apartan mientras una escena roba el plano
+    tele(v) { const r = document.querySelector('.nh'); if (r) { r.style.transition = 'opacity .2s'; r.style.opacity = v ? '' : '0'; } },
     // jugadores
     n: M.elenco.length, jug(i, s) { const q = X.jug?.bodies.state[i]; if (!q) return; const r = { ...s }; if (!r.matrix) { const p = r.pos || q.pos, k = r.scale ?? q.scale ?? 1; r.matrix = C.coloca(m4(), p, r.yaw ?? q.yaw, 0, 0, [0, 0, 0], k); } X.jug.set(i, r); }, flush() { X.jug?.flush(); }, sitio: (i) => { if (K.win && K.base?.[i]) return [...K.base[i].pos]; const s = M.F.slots?.[i]; return s ? [s.x, 0, s.z] : [(i - (M.elenco.length - 1) / 2) * .66, 0, 8]; },
     // plano fijo de frente en el que caben todos los jugadores
