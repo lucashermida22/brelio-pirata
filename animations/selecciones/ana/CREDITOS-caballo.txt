@@ -1,0 +1,6 @@
+Caballo de Jaime I (assets/ana-caballo.pack, ana-caballo-n.webp), generado con tools/ana_caballo.py, ana_caballo_tela.py y ana_caballo_pack.py
+
+- Cuerpo y cabeza: «Horse Statue 01», Poly Haven (https://polyhaven.com/a/horse_statue_01), licencia CC0. Sin peana ni cola, con esqueleto, un cuarto trasero espejado y el pelaje rehecho.
+- Ritmo del galope: ángulos de las articulaciones del caballo «Horse» de Mirada para «3 Dreams of Black» (ROME), Google, licencia Apache 2.0 (incluido en los ejemplos de three.js). No se usa su malla.
+- Mechones de la cola: ana-jinete-pelo.webp (ver CREDITOS-jinete.txt).
+- Gualdrapa, cabezada, riendas, cola y materiales: hechos aquí.

@@ -19,7 +19,7 @@ const bmp = async (u) => createImageBitmap(await (await fetch(u)).blob(), { colo
 
 // ---- GLSL ----
 // Telas: superficies B-spline cúbicas; sus puntos de control viajan en la textura de huesos, detrás del esqueleto
-const PARCHE = `
+export const PARCHE = `
 #ifdef VERTEX
 #ifdef SKIN
 vec4 bsp(float t,out vec4 d){ float a=1.-t; d=vec4(-a*a,3.*t*t-4.*t,-3.*t*t+2.*t+1.,t*t)*.5; return vec4(a*a*a,3.*t*t*t-6.*t*t+4.,-3.*t*t*t+3.*t*t+3.*t+1.,t*t*t)/6.; }
@@ -28,7 +28,7 @@ void parche(vec4 q,vec2 u,out vec3 P,out vec3 Tu,out vec3 Tv){ int o=int(q.x),nu
 #endif
 #endif
 `;
-const RUIDO = `
+export const RUIDO = `
 #ifdef FRAG
 float pie(vec2 p){ return max(length(dFdx(p)),length(dFdy(p))); }
 vec3 bulto(vec3 n,vec3 p,float e){ float a=noise(p),b=noise(p+vec3(17.3,0.,5.1)),c=noise(p+vec3(3.7,29.1,0.)); return normalize(n+e*(vec3(a,b,c)-.5)); }
