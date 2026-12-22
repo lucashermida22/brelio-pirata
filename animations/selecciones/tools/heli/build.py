@@ -6,7 +6,7 @@ import numpy as np
 from interior import *
 OUTD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets')
 
-SEAT = {'piloto': (np.array([-.37, FL + .47, 1.36]), 0), 'camara': (np.array([.50, FL + .15, .66]), 90), 'fisio': (np.array([-.50, FL + .15, .80]), -90)}
+SEAT = {'piloto': (np.array([-.37, FL + .47, 1.36]), 0), 'camara': (np.array([.50, FL + .15, .66]), 90), 'productora': (np.array([-.50, FL + .15, .80]), -90)}
 
 def crew(path):
     z = np.load(path); body, extra = Mesh(), Mesh(); helmet, cam = gear()
@@ -14,7 +14,7 @@ def crew(path):
         P, N, U, I = [z[f'{n}_{k}'] for k in 'PNUI']; hd = z[n + '_head']; M = T(*p) @ R('y', a)
         up = (P[:, 1] > hd[1] + .12) & (np.hypot(P[:, 0] - hd[0], P[:, 2] - hd[2]) < .17); I = I[~up[I].any(1)]             # gorra y pelo: van dentro del casco
         fl = P.copy(); u, inv = np.unique(I, return_inverse=True); q = P[u] @ M[:3, :3].T + M[:3, 3]; nn = N[u] @ M[:3, :3].T; body.add(q, nn, inv.reshape(-1, 3), rm=(1, 0), uv=U[u])
-        hs = R('x', 4) @ T(0, 0, 0); extra.join(helmet('#e9edf0' if n != 'fisio' else '#d3172a', '#0f4fae' if n != 'fisio' else '#ffffff'), M @ T(hd[0], hd[1] + .085, hd[2] + .025) @ hs @ S(.98))
+        hs = R('x', 4) @ T(0, 0, 0); extra.join(helmet('#e9edf0' if n != 'productora' else '#d3172a', '#0f4fae' if n != 'productora' else '#ffffff'), M @ T(hd[0], hd[1] + .085, hd[2] + .025) @ hs @ S(.98))
         if n == 'camara': extra.join(cam, M @ T(hd[0] - .10, hd[1] + .035, hd[2] + .17) @ R('y', -3))
         if n != 'piloto':                                # arnés y línea de vida
             extra.join(tube(spline([M[:3, :3] @ np.array(v) + M[:3, 3] for v in ((0, .30, -.13), (0, .34, -.32), (.05, .15, -.50), (-.25, .60, -.30), (-.35, 1.24, -.10))], 24), .007, 6, col='#e3a21a', rm=(.7, 0)))

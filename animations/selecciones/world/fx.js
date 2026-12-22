@@ -5,7 +5,8 @@ import * as humo from './fx/humo.js';
 import * as aire from './fx/aire.js';
 import { precargaFx } from './fx/base.js';
 
-export { precargaFx };                                    // descarga los atlas de humo y fuego antes de tiempo
+precargaFx();                                              // los atlas de humo y fuego empiezan a bajar al cargar el módulo
+export { precargaFx };
 export const fireworks = fuegos.fireworks;                // flash [r,g,b] y points: luz de cada explosión
 export const flames = fuegos.flames;                      // points: luz de las llamas
 export const sparks = fuegos.sparks;

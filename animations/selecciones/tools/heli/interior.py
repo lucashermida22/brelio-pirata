@@ -1,4 +1,4 @@
-"""Interior del helicóptero: suelo, asientos, cuadro con pantallas, camilla con el balón vendado. (y lo que brilla, aparte)"""
+"""Interior del helicóptero: suelo, asientos, cuadro con pantallas y material de la tele. (y lo que brilla, aparte)"""
 from model import *
 
 FL = -.655
@@ -41,18 +41,21 @@ def interior():
     # techo de cabina: tiras de luz y asideros
     for sg in (1, -1): quad(T(sg * .34, .815, .1) @ R('x', 90), .018, .62, '#cfe2ff', 5.0, (6, 0, 7, 1)); m.join(rbox(.035, .012, .66, .01, col='#9aa0a7', rm=PLAST), T(sg * .34, .828, .1)); m.join(tube(spline([(sg * .60, .70, .8), (sg * .60, .62, .7), (sg * .60, .62, -.2), (sg * .60, .70, -.3)], 14), .013, 6, col='#e3c21a', rm=PLAST))
     quad(T(0, -.38, -1.49), .11, .055, '#ffffff', 2.0, (4, 0, 5, 1)); 
-    # camilla con el balón lesionado
-    cz = -.62; m.join(rbox(.27, .03, .80, .02, col='#9aa0a7', rm=SATIN), T(0, -.36, cz)); m.join(rbox(.255, .05, .78, .045, 3, col='#e07a18', rm=(.7, 0)), T(0, -.29, cz)); m.join(rbox(.20, .05, .16, .048, 4, col='#eef1f4', rm=(.8, 0)), T(0, -.21, cz + .56))
-    for sg in (1, -1):
-        for z in (-.6, .6): m.join(tube([(sg * .24, -.38, cz + z), (sg * .2, FL + .02, cz + z * .8)], .016, 8, col='#9aa0a7', rm=METAL))
-        m.join(tube(spline([(sg * .285, -.32, cz - .5), (sg * .29, -.16, cz - .45), (sg * .29, -.16, cz + .25), (sg * .285, -.32, cz + .30)], 14), .011, 8, col='#c9ced3', rm=METAL))
-    bl = rbox(.262, .075, .46, .07, 4, col='#d9dde2', rm=(.9, 0)).data(); p = bl['P']; p[:, 1] += .012 * np.sin(p[:, 2] * 17 + p[:, 0] * 5) * (p[:, 1] > 0) + .008 * np.sin(p[:, 0] * 31) * (p[:, 1] > 0); m.join(Mesh().add(p, None, bl['I'], np.where((np.abs(p[:, 2] - .36) < .05)[:, None], srgb('#0f4fae'), srgb('#dfe3e7')), (.9, 0)), T(0, -.235, cz - .16))
-    B = np.array([0, -.075, cz + .54]); s = sphere(.155, 30, 20).data(); d = s['N']; ph = (1 + 5 ** .5) / 2; V = np.array([(0, a, b * ph) for a in (1, -1) for b in (1, -1)] + [(a, b * ph, 0) for a in (1, -1) for b in (1, -1)] + [(b * ph, 0, a) for a in (1, -1) for b in (1, -1)]) / np.hypot(1, ph); dt = (d @ (V @ R('x', 20)[:3, :3].T).T).max(1); col = np.where((dt > .93)[:, None], srgb('#16181b'), srgb('#e8eaec'))
-    m.add(s['P'] + B, d, s['I'], col, (.45, 0)); q = np.linspace(0, 2 * np.pi, 48)
-    for tilt, w in ((24, .034), (31, .03), (-12, .026)):        # vueltas de venda
-        a = np.linspace(-w, w, 5); ring = np.stack([np.stack([np.cos(q) * np.cos(t / .158 * 1), np.full(48, np.sin(t / .158)), np.sin(q) * np.cos(t / .158)], 1) * (.1595 + .001 * np.sin(q * 9)[:, None]) for t in a]); m.add((ring.reshape(-1, 3) @ R('z', tilt)[:3, :3].T @ R('x', tilt * .6)[:3, :3].T) + B + [0, .02, 0], None, (lambda I: I if ((vnormals(ring.reshape(-1, 3), I) * ring.reshape(-1, 3)).sum() > 0) else I[:, ::-1])(grid_idx(5, 48)), '#f4efe2', (.92, 0))
-    # gotero
-    m.join(tube([(.33, -.36, cz + .1), (.33, .52, cz + .1), (.24, .55, cz + .1)], .008, 8, col='#c9ced3', rm=METAL)); m.join(rbox(.05, .08, .016, .015, 3, col='#bfe3f2', rm=(.1, 0)), T(.24, .44, cz + .1)); m.join(tube(spline([(.24, .36, cz + .1), (.22, .12, cz + .2), (.17, -.05, cz + .42), (.10, .02, cz + .52)], 16), .0035, 5, col='#dfeaf0', rm=(.2, 0)))
+    # trastero de la tele: cajas de material con cantoneras, monitores, nevera, pértiga de sonido y un balón en su red
+    def case(M, w, h, d, col):
+        m.join(rbox(w, h, d, .012, 2, col=col, rm=(.55, .05)), M)
+        for sx in (1, -1):
+            for sy in (1, -1): m.join(rbox(.012, .012, d + .003, .005, col='#b9bfc5', rm=METAL), M @ T(sx * (w - .006), sy * (h - .006), 0))
+            for sz in (1, -1): m.join(rbox(.012, h + .003, .012, .005, col='#b9bfc5', rm=METAL), M @ T(sx * (w - .006), 0, sz * (d - .006))); [m.join(sphere(.021, 10, 8, col='#d5d9dd', rm=METAL), M @ T(sx * (w - .012), sy * (h - .012), sz * (d - .012))) for sy in (1, -1)]
+            m.join(rbox(.004, .024, .05, .003, col='#8d949b', rm=METAL), M @ T(sx * (w + .003), h * .35, 0))
+    case(T(.02, -.435, -.98), .42, .215, .30, '#17191d'); case(T(-.10, -.07, -1.02), .28, .145, .25, '#1f3f86'); case(T(.30, -.115, -1.05), .10, .10, .20, '#17191d')
+    m.join(rbox(.17, .115, .02, .012, col='#0b0c0e', rm=(.4, .2)), T(-.10, .20, -.86) @ R('x', -8)); quad(T(-.10, .20, -.836) @ R('x', -8), .152, .098, '#ffffff', 2.4, (3, 0, 4, 1)); m.join(rbox(.06, .03, .05, .01, col='#2a2d32', rm=PLAST), T(-.10, .085, -.88))
+    # nevera de playa: azul, tapa blanca y asa
+    N0 = T(.16, -.50, -.34) @ R('y', 8); m.join(rbox(.20, .135, .14, .03, 3, col='#1668c7', rm=(.35, 0)), N0); m.join(rbox(.208, .035, .148, .022, 3, col='#eef1f4', rm=(.35, 0)), N0 @ T(0, .150, 0)); m.join(tube(spline([(-.205, .07, 0), (-.215, .22, 0), (0, .235, 0), (.215, .22, 0), (.205, .07, 0)], 18), .010, 8, col='#eef1f4', rm=PLAST), N0); m.join(rbox(.10, .045, .004, .003, col='#f2c230', rm=(.4, 0)), N0 @ T(0, 0, .141))
+    # pértiga con el micro de peluche
+    m.join(tube([(-.44, -.60, -1.30), (-.36, .34, -.30)], .009, 8, col='#17191d', rm=(.4, .3))); f = sphere(1, 26, 18).data(); q = f['P'] * [.050, .050, .125]; q *= (1 + .10 * np.sin(q[:, :1] * 260) * np.cos(q[:, 1:2] * 240 + q[:, 2:] * 170)); m.join(Mesh().add(q, None, f['I'], '#6d7076', (1, 0)), T(-.345, .40, -.22) @ R('x', -20))
+    # balón de pachanga
+    B = np.array([-.26, -.50, -.30]); s = sphere(.112, 34, 22).data(); d = s['N']; ph = (1 + 5 ** .5) / 2; V = np.array([(0, a, b * ph) for a in (1, -1) for b in (1, -1)] + [(a, b * ph, 0) for a in (1, -1) for b in (1, -1)] + [(b * ph, 0, a) for a in (1, -1) for b in (1, -1)]) / np.hypot(1, ph); dt = (d @ (V @ R('x', 20)[:3, :3].T).T).max(1); m.add(s['P'] + B, d, s['I'], np.where((dt > .93)[:, None], srgb('#16181b'), srgb('#e8eaec')), (.45, 0))
     return m, g
 
 def gear():

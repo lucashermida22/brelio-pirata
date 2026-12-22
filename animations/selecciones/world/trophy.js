@@ -1,5 +1,5 @@
-// Copa Lerelio: dos muletas cruzadas y una rótula sujetan una copa de dos asas sobre un aro de malaquita. Diseño propio.
-// Mide 0,60 m. buildTrophy trae la copa («cup») y el podio con frontal de LED («stage»); podium es la altura de la tarima.
+// Copa Lerelio: dos banderines de córner cruzados y un balón sujetan una copa de dos asas sobre un aro de malaquita. Diseño propio.
+// Mide 0,60 m. El podio con frontal de LED va aparte (buildPodium), o dentro con podium: true (queda en «stage»).
 import { grid, sphere, sweep, merge, transform, box, tube, plane, card } from '../engine/shapes.js';
 import { trs, m4, hex, clamp } from '../engine/math.js';
 
@@ -19,9 +19,9 @@ const turn = (prof, seg, lobes) => { const g = grid(seg, prof.length - 1, (u, v)
 function engraving() {
   const W = 2048, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H); g.fillStyle = g.strokeStyle = '#000'; g.textAlign = 'center'; g.textBaseline = 'middle';
   const text = (s, x, y, z, w) => { g.font = `700 ${z}px Georgia, "Times New Roman", "Liberation Serif", serif`; g.fillText(s, x, y, w); };
-  const plaster = (x, y, r, a) => { g.save(); g.translate(x, y); g.rotate(a); g.lineWidth = 3; g.beginPath(); g.roundRect(-r, -r * .36, r * 2, r * .72, r * .36); g.stroke(); g.fillRect(-r * .33, -r * .24, r * .66, r * .48); for (const q of [-.72, -.5, .5, .72]) for (const w of [-.14, .14]) { g.beginPath(); g.arc(q * r, w * r, r * .055, 0, 7); g.fill(); } g.restore(); };
+  const bola = (x, y, r) => { const P = (a, u) => [x + Math.sin(a) * r * u, y - Math.cos(a) * r * u], poly = (L) => { g.beginPath(); L.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...p)); g.closePath(); g.fill(); }; g.lineWidth = 4; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); poly([0, 1, 2, 3, 4].map((i) => P(i * TAU / 5, .36))); for (let i = 0; i < 5; i++) { const a = i * TAU / 5; g.beginPath(); g.moveTo(...P(a, .36)); g.lineTo(...P(a, .7)); g.stroke(); poly([P(a, .68), P(a + .28, .8), P(a + .2, .98), P(a - .2, .98), P(a - .28, .8)]); } };
   const leaf = (x, y, a, l) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(l * .5, -l * .32, l, 0); g.quadraticCurveTo(l * .5, l * .32, 0, 0); g.fill(); g.restore(); };
-  for (let k = 0; k < 2; k++) { const x = k * W / 2; text('CAMPEONES DE LA PACHANGA', x + W / 4 + 28, 64, 50, 740); plaster(x + 34, 64, 42, .785); plaster(x + 34, 64, 42, -.785); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) for (const w of [-1, 1]) leaf(x + 34 + s * (52 + i * 15), 64 + w * 4, (s > 0 ? 0 : Math.PI) + w * .8 * s, 24); }
+  for (let k = 0; k < 2; k++) { const x = k * W / 2; text('CAMPEONES DE LA PACHANGA', x + W / 4 + 28, 64, 50, 740); bola(x + 34, 64, 33); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) for (const w of [-1, 1]) leaf(x + 34 + s * (52 + i * 15), 64 + w * 4, (s > 0 ? 0 : Math.PI) + w * .8 * s, 24); }
   g.lineWidth = 4; for (const y of [9, 119]) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); } for (let i = 0; i < 128; i++) { g.beginPath(); g.arc(i * 16 + 8, 18, 3, 0, 7); g.arc(i * 16 + 8, 110, 3, 0, 7); g.fill(); }
   for (let k = 0; k < 4; k++) { text('COPA LERELIO', (k + .5) * W / 4, 193, 74, 420); leaf(k * W / 4 + 4, 193, 0, 22); leaf(k * W / 4 - 4, 193, Math.PI, 22); }
   const s = g.getImageData(0, 0, W, H).data, h = new Float32Array(W * H), b = new Float32Array(W * H); for (let i = 0; i < W * H; i++) h[i] = s[i * 4] / 255;
@@ -30,15 +30,12 @@ function engraving() {
   return { width: W, height: H, data: d, format: 'rgba8' };
 }
 
-function crutch() {      // muleta de las de toda la vida, 25 cm, en pie sobre su taco
-  const rod = (P, r, n = 18) => tube(smoothPath(P, n), r, 10), L = [];
-  for (const s of [-1, 1]) L.push(rod([[s * .0035, .075, 0], [s * .010, .115, 0], [s * .0195, .165, 0], [s * .0225, .205, 0], [s * .021, .243, 0]], .0036, 22));
-  L.push(rod([[0, .012, 0], [0, .06, 0], [0, .112, 0]], .0048, 5), transform(sphere(1, 20, 12), M([0, .010, 0], [0, 0, 0], [.0085, .010, .0085])), rod([[-.021, .178, 0], [-.007, .1785, 0], [.007, .1785, 0], [.021, .178, 0]], .0058, 8));
-  L.push(transform(sphere(1, 28, 14), M([0, .248, 0], [0, 0, 0], [.031, .0085, .0088]))); for (const y of [.085, .098, .110]) L.push(transform(sphere(1, 12, 8), M([0, y, .0045], [0, 0, 0], [.0028, .0028, .0022])));
-  return merge(L);
+function flag(D) {      // banderín de córner: palo, remate y tela al viento, 25 cm
+  const W = .066, H = .056, y0 = .176, cara = (o, f) => grid(16, 10, (u, v) => { const t = 1 - u * .62, w = u * W; return [D * (.0036 + w), y0 + H / 2 + (v - .5) * H * t + Math.sin(u * 5.2) * .0022, Math.sin(u * 6.6 + .4) * .0052 * u + o]; }, { flip: f !== D < 0 });
+  return merge([tube([[0, .012, 0], [0, .12, 0], [0, .240, 0]], .0040, 12), transform(sphere(1, 16, 10), M([0, .246, 0], [0, 0, 0], .0072)), transform(sphere(1, 20, 12), M([0, .010, 0], [0, 0, 0], [.0085, .010, .0085])), cara(.0011, false), cara(-.0011, true), ...[y0 + .004, y0 + H - .004].map((y) => transform(sphere(1, 12, 8), M([0, y, 0], [0, 0, 0], [.0058, .0034, .0058])))]);
 }
 
-export function buildTrophy(E, { S, podium = true, colors = S?.led } = {}) {
+export function buildTrophy(E, { S, podium = false, colors = S?.led } = {}) {
   const G = [], gold = (g) => G.push(kind(g, 0));
   gold(turn(smoothPath([[0, .0005], [.086, .0005], [.0925, .002], [.0935, .006], [.0900, .0095], [.0872, .0105]], 18), 72));
   G.push(kind(turn(smoothPath([[.0872, .0105], [.0885, .016], [.0865, .034], [.0825, .050], [.0800, .0535]], 14), 72), 1));
@@ -51,13 +48,10 @@ export function buildTrophy(E, { S, podium = true, colors = S?.led } = {}) {
   gold(turn(smoothPath([[.0998, .5160], [.1030, .5178], [.1030, .5218], [.1005, .5240], [.1025, .545], [.1085, .568], [.1190, .5855], [.1250, .5915], [.1262, .5965], [.1225, .5995], [.1165, .5950], [.1055, .568], [.0985, .530], [.0945, .450], [.0880, .390], [.066, .345], [.03, .330], [0, .328]], 72), 96));
   // rosetas del cáliz y tapa bajo la copa
   for (let i = 0; i < 10; i++) { const a = (i + .5) / 10 * TAU; gold(transform(sphere(1, 10, 6), M([Math.sin(a) * .0985, .5198, Math.cos(a) * .0985], [0, a, 0], [.0052, .0036, .0035]))); }
-  // muletas cruzadas, por delante y por detrás del fuste
-  const cr = crutch(); for (const s of [-1, 1]) for (const f of [0, 1]) gold(transform(cr, M([s * .0745, .0795, (f ? -1 : 1) * (.0225 + (s > 0 ? .0062 : 0))], [0, f ? Math.PI : 0, (f ? -1 : 1) * s * .575])));
-  // la rótula: abombada, con su cresta, y una tirita en cruz por cada lado
-  for (const f of [1, -1]) {
-    gold(transform(grid(40, 26, (u, v) => { const a = u * TAU, b = v * Math.PI, sb = Math.sin(b), x = sb * Math.sin(a), y = Math.cos(b), z = sb * Math.cos(a), k = 1 + .10 * Math.max(0, -y) * (1 - Math.abs(x)) + .05 * Math.cos(a * 2); return [x * .0325 * k * (1 + .10 * y), y * .0355 * (y < 0 ? 1.16 : .96), z * .0140 * (1 + .10 * Math.exp(-x * x * 30))]; }, { flip: true }), M([0, .2015, f * .0335])));
-    for (const q of [-1, 1]) G.push(kind(transform(grid(16, 8, (u, v) => { const x = (u - .5) * 2, y = (v - .5) * 2, r = Math.hypot(x * .024, y * .0062); const e = Math.pow(Math.max(Math.abs(x), 0), 6), w = y * .0066 * Math.sqrt(Math.max(0, 1 - e * .9)); return [x * .0215, w, .0156 * Math.sqrt(Math.max(0, 1 - x * x * .44 - y * y * .03)) - .0148 + (q > 0 ? .0007 : 0)]; }, { flip: false }), M([0, .2025, f * .0492], [0, f > 0 ? 0 : Math.PI, q * .785])), 4));
-  }
+  // banderines de córner cruzados, por delante y por detrás del fuste, con la tela hacia fuera
+  for (const s of [-1, 1]) { const cr = flag(-s); for (const f of [-1, 1]) gold(transform(cr, M([s * .0665, .0795, f * (.0355 + (s > 0 ? .0080 : 0))], [0, 0, s * .525]))); }
+  // y en el cruce, un balón clásico con los pentágonos de malaquita
+  G.push(kind(transform(sphere(1, 56, 36), M([0, .2005, 0], [.32, .2, 0], .0335)), 4));
   // asas: suben desde la panza, se abren y rematan en voluta
   const P = smoothPath([[.0850, .358, 0], [.108, .352, 0], [.142, .371, 0], [.168, .415, 0], [.178, .468, 0], [.166, .517, 0], [.138, .541, 0], [.112, .532, 0], [.1035, .512, 0], [.113, .497, 0], [.1245, .5025, 0], [.1245, .5125, 0], [.1185, .5145, 0]], 90), oval = Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU; return [Math.cos(a) * .0092, Math.sin(a) * .0066]; });
   const hnd = sweep(oval, P, { closed: true, scale: (t) => (.72 + .55 * Math.sin(Math.PI * clamp(t * 1.25))) * (1 - .62 * clamp((t - .72) / .28)) }); for (let i = 0; i < hnd.normal.length; i += 3) { const l = Math.hypot(hnd.normal[i], hnd.normal[i + 1], hnd.normal[i + 2]) || 1; hnd.normal[i] /= l; hnd.normal[i + 1] /= l; hnd.normal[i + 2] /= l; }
@@ -74,7 +68,8 @@ export function buildTrophy(E, { S, podium = true, colors = S?.led } = {}) {
   n+=(vec3(noise(q*31.),noise(q*31.+5.),noise(q*31.+11.))-.5)*.020;      // martillado a mano, casi imperceptible
   s.rough=.085+.10*smudge+.05*sc*fine; float dk=0.;
   if(k==2||k==3){ vec2 uv=k==2?vec2(vUV.x+.2637,(1.-vUV.y)*.5):vec2(vUV.x+.125,.5+(1.-vUV.y)*.5); vec4 t=texture(uEng,uv); vec3 tn=t.xyz*2.-1.; n=perturb(normalize(n),vWP,uv,vec3(tn.xy*1.3,tn.z)); dk=1.-smoothstep(.25,.9,t.a); s.rough=mix(s.rough,.42,dk); s.ao=mix(1.,.45,dk); }
-  if(k==4){ float pad=smoothstep(.17,.155,abs(vUV.x-.5)); vec2 hh=fract(vec2(vUV.x*22.,vUV.y*5.))-.5; s.albedo=mix(vec3(.50,.010,.018),vec3(.80,.74,.66),pad); s.albedo*=1.-.6*smoothstep(.2,.1,length(hh))*(1.-pad); s.albedo=mix(vec3(1.,.66,.25),s.albedo,smoothstep(.0,.10,min(vUV.y,1.-vUV.y))); s.metal=1.-smoothstep(.06,.10,min(vUV.y,1.-vUV.y)); s.rough=.2; s.clear=1.; s.normal=normalize(n); return; }
+  if(k==4){ vec3 d=normalize(vOP-vec3(0.,.2005,0.)); float cg=cos(.32),sg=sin(.32); d=vec3(d.x,d.y*cg+d.z*sg,d.z*cg-d.y*sg); vec3 a=abs(d); const float A=.52573,B=.85065; float m=-1.,m2=-1.,m3=-1.,m4=-1.; for(int i=0;i<12;i++){ vec3 v=i<4?vec3(0.,A,B):i<8?vec3(A,B,0.):vec3(B,0.,A); int q2=i-(i/4)*4; vec2 g=vec2(q2-(q2/2)*2==0?1.:-1.,q2<2?1.:-1.); v=i<4?vec3(0.,v.y*g.x,v.z*g.y):i<8?vec3(v.x*g.x,v.y*g.y,0.):vec3(v.x*g.x,0.,v.z*g.y); float c=dot(d,v); if(c>m){ m4=m3; m3=m2; m2=m; m=c; } else if(c>m2){ m4=m3; m3=m2; m2=c; } else if(c>m3){ m4=m3; m3=c; } else if(c>m4) m4=c; }
+    float w5=m2+m3, pe=1.-smoothstep(1.258,1.266,w5), bo=smoothstep(1.225,1.233,w5), co=max((1.-smoothstep(.006,.018,m3-m4))*(1.-pe),1.-smoothstep(.0,.010,abs(w5-1.272))); float f=fbm(q*70.); s.albedo=mix(vec3(1.,.62,.205),mix(vec3(.004,.07,.04),vec3(.04,.40,.21),f),pe*(1.-bo)); s.metal=1.-pe*(1.-bo); s.rough=.12+.25*co; s.clear=pe; s.ao=1.-.55*co; s.albedo*=1.-.6*co; s.normal=normalize(n); return; }
   s.normal=normalize(n); s.albedo=mix(vec3(1.,.62,.205),vec3(.36,.20,.06),dk*.75); s.albedo*=mix(1.,.90,smudge); s.metal=1.;
   vec3 R=reflect(normalize(vWP-uCam),s.normal); float az=atan(R.x,R.z), wd=.012+s.rough*.10; float ring=smoothstep(wd,0.,abs(R.y-.42)-.035)*smoothstep(.10,.22,abs(fract(az*3.8197)-.5)+.12)+.6*smoothstep(wd*1.6,0.,abs(R.y-.12)-.02)+.35*smoothstep(-.1,-.9,R.y);
   s.emissive+=s.albedo*ring*uFoco*(1.-dk)*s.ao; }`,
@@ -103,7 +98,7 @@ export function buildPodium(E, { w = 9, d = 3, h = .62, text = 'CAMPEONES', colo
   for (const [y, z, l] of [[h - .056, d / 2 - .062, w - .1], [h * .5 - .056, d / 2 + .562, w * .62 - .08]]) K(transform(box(l, .012, .012), M([0, y, z])), 2);
   const top = E.mat({ name: 'podio', color: [.012, .013, .016], roughness: .12, uniforms: { uCol: hex('#ffcf5a') }, surf: `void surf(inout Surface s){ int k=int(vUV2.x+.5); if(k==2){ s.albedo=vec3(0.); s.emissive=uCol*7.; return; }
     if(k==1){ s.albedo=vec3(.010); s.rough=.55; vec2 q=vec2(vOP.x+vOP.z,vOP.y)*vec2(3.3,1.); s.rough+=.1*noise(q*40.); return; }
-    float a=atan(vOP.x,vOP.z+.2),rr=length(vOP.xz+vec2(0.,.2)); float ray=smoothstep(.48,.5,abs(fract(a*16./6.28318)-.5)*1.); float g=smoothstep(.004,0.,abs(rr-1.15)-.012)+smoothstep(.004,0.,abs(rr-.55)-.02); if(s.normal.y>.7){ s.albedo=mix(vec3(.010,.011,.014),vec3(.85,.55,.18),clamp(g,0.,1.)); s.metal=clamp(g,0.,1.); s.rough=mix(.09+.16*smoothstep(.4,.8,fbm(vOP.xz*5.)),.25,s.metal); s.clear=1.; } else { s.albedo=vec3(.55,.36,.12); s.metal=1.; s.rough=.28; } }` });
+    float a=atan(vOP.x,vOP.z+.2),rr=length(vOP.xz+vec2(0.,.2)); float ray=smoothstep(.48,.5,abs(fract(a*16./6.28318)-.5)*1.); float g=smoothstep(.004,0.,abs(rr-1.15)-.012)+smoothstep(.004,0.,abs(rr-.55)-.02); if(s.normal.y>.7){ s.albedo=mix(vec3(.010,.011,.014),vec3(.85,.55,.18),clamp(g,0.,1.)); s.metal=clamp(g,0.,1.); s.rough=mix(.22+.16*smoothstep(.4,.8,fbm(vOP.xz*5.)),.25,s.metal); s.ao=mix(.45,1.,s.metal); } else { s.albedo=vec3(.55,.36,.12); s.metal=1.; s.rough=.28; } }` });
   root.add(E.obj({ geo: merge(geos), mat: top }));
   const c = document.createElement('canvas'); c.width = 2048; c.height = 128; const g = c.getContext('2d'), lh = h * .5 - .09; let cols = colors || [hex('#0d2f8c'), hex('#1b63d6')];
   const paint = (s) => { const css = (v) => `rgb(${v.map((x) => Math.round(255 * Math.pow(clamp(x), 1 / 2.2))).join(',')})`; const q = g.createLinearGradient(0, 0, 2048, 0); q.addColorStop(0, css(cols[0])); q.addColorStop(.5, css(cols[1] || cols[0])); q.addColorStop(1, css(cols[0])); g.fillStyle = q; g.fillRect(0, 0, 2048, 128); g.fillStyle = '#fff'; g.font = '400 104px Anton, "Arial Narrow", Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const u = s + '  ★  '; for (let i = 0; i < 4; i++) { g.save(); g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 10; g.fillText(u, 256 + i * 512, 70, 500); g.restore(); } };

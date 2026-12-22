@@ -1,4 +1,4 @@
-// EC-LOL, la ambulancia deportiva aérea de Lerelio. El modelo sale de tools/heli/ (geometría, pintura y tripulación).
+// EC-LOL, el helicóptero de la tele de Lerelio Sport. El modelo sale de tools/heli/ (geometría, pintura y tripulación).
 // Morro a +Z, arriba +Y, origen en el eje del rotor a media cabina. Patines a y=-1,55; rotor de 10,4 m de diámetro.
 import { buildBeams } from './beams.js';
 import { hex } from '../engine/math.js';
@@ -18,13 +18,13 @@ vec3 cabinLight(vec3 p,vec3 n){ vec3 e=vec3(0.);
   e*=.50*smoothstep(1.75,.9,p.z); vec3 q=vec3(clamp(p.x,-.45,.45),-.10,2.2)-p; float d2=dot(q,q)+.03; e+=vec3(.30,.55,1.)*(.2+.8*max(dot(n,q)/sqrt(d2),0.))*.10/(d2+.05)*smoothstep(.3,1.0,p.z); return e; }`;
 const VC = `s.albedo=s2l(vCol.rgb);`;
 
-function screens() {      // pantallas del cuadro, tubo de luz y monitor del paciente (7 casillas)
+function screens() {      // pantallas del cuadro, tubo de luz y monitor de realización (7 casillas)
   const c = document.createElement('canvas'); c.width = 896; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#02060a'; g.fillRect(0, 0, 896, 160);
   const T = (s, x, y, z, k = '#9ff', a = 'left') => { g.fillStyle = k; g.font = `700 ${z}px "JetBrains Mono", ui-monospace, monospace`; g.textAlign = a; g.fillText(s, x, y); };
   for (const o of [0, 512]) { g.save(); g.beginPath(); g.rect(o, 0, 128, 160); g.clip(); g.translate(o + 64, 74); g.rotate(-.12); g.fillStyle = '#1e78d8'; g.fillRect(-140, -200, 280, 200); g.fillStyle = '#7a4a1c'; g.fillRect(-140, 0, 280, 200); g.strokeStyle = '#fff'; g.lineWidth = 2; for (let i = -3; i < 4; i++) { g.beginPath(); g.moveTo(-18 - (i % 2 ? 0 : 12), i * 16); g.lineTo(18 + (i % 2 ? 0 : 12), i * 16); g.stroke(); } g.restore(); g.strokeStyle = '#ffd400'; g.lineWidth = 4; g.beginPath(); g.moveTo(o + 30, 76); g.lineTo(o + 52, 76); g.moveTo(o + 76, 76); g.lineTo(o + 98, 76); g.stroke(); T('124', o + 4, 80, 15, '#0f0'); T('0450', o + 124, 80, 13, '#0f0', 'right'); }
   g.save(); g.translate(128, 0); g.fillStyle = '#04140c'; g.fillRect(0, 0, 128, 160); g.strokeStyle = '#1f7a4a'; g.lineWidth = 1; for (let i = 0; i < 9; i++) { g.beginPath(); g.moveTo(i * 18, 0); g.lineTo(i * 18 - 30, 160); g.moveTo(0, i * 20); g.lineTo(128, i * 20 + 12); g.stroke(); } g.strokeStyle = '#f3f'; g.lineWidth = 3; g.beginPath(); g.moveTo(64, 150); g.lineTo(60, 90); g.lineTo(88, 40); g.stroke(); g.strokeStyle = '#fff'; g.beginPath(); g.ellipse(90, 34, 15, 10, .2, 0, 7); g.stroke(); T('PACHANGA', 64, 18, 13, '#fff', 'center'); g.restore();
   g.save(); g.translate(256, 0); ['#0f0', '#0f0', '#fc0', '#0f0', '#f33'].forEach((k, i) => { g.fillStyle = '#123'; g.fillRect(12 + i * 22, 20, 14, 90); g.fillStyle = k; const h = [60, 66, 78, 52, 86][i]; g.fillRect(12 + i * 22, 110 - h, 14, h); }); T('EGO 99%', 64, 136, 15, '#f55', 'center'); T('N1  TOT  TQ', 64, 154, 11, '#8cf', 'center'); g.restore();
-  g.save(); g.translate(384, 0); g.fillStyle = '#0b0f16'; g.fillRect(0, 0, 128, 160); g.fillStyle = '#1d6b2c'; g.fillRect(8, 24, 112, 70); g.strokeStyle = '#dfe'; g.lineWidth = 1.5; g.strokeRect(14, 30, 100, 58); g.beginPath(); g.moveTo(64, 30); g.lineTo(64, 88); g.arc(64, 59, 13, -1.57, 4.72); g.stroke(); T('FLIR · REC', 8, 16, 11, '#f44'); T('RODILLA 112 KM/H', 64, 116, 10, '#fff', 'center'); T('RIP', 64, 146, 20, '#5cf', 'center'); g.restore();
+  g.save(); g.translate(384, 0); g.fillStyle = '#0b0f16'; g.fillRect(0, 0, 128, 160); g.fillStyle = '#1d6b2c'; g.fillRect(8, 24, 112, 70); g.strokeStyle = '#dfe'; g.lineWidth = 1.5; g.strokeRect(14, 30, 100, 58); g.beginPath(); g.moveTo(64, 30); g.lineTo(64, 88); g.arc(64, 59, 13, -1.57, 4.72); g.stroke(); T('FLIR · REC', 8, 16, 11, '#f44'); T('CHUT 112 KM/H', 64, 116, 10, '#fff', 'center'); T('EN DIRECTO', 64, 142, 16, '#5cf', 'center'); g.restore();
   g.save(); g.translate(640, 0); g.fillStyle = '#0a1a10'; g.fillRect(0, 0, 128, 160); T('112.40', 64, 70, 28, '#4f9', 'center'); T('121.50', 64, 120, 28, '#4f9', 'center'); g.restore(); g.fillStyle = '#fff'; g.fillRect(768, 0, 128, 160);
   return c;
 }

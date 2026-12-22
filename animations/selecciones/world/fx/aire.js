@@ -19,7 +19,9 @@ void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float id=aPos.z; vec3 h=hash
   float x=min(t,tl),q=clamp((tl-t)*2.5,0.,1.),fl=2.2+2.6*f.y,sway=.12+.30*f.z; vec3 p=vuelo(o,v,w,k,x); float ph=h.z*6.28; float ak=smoothstep(.25,1.4,x); p+=vec3(sin(x*fl+ph),.18*sin(x*fl*2.+ph),cos(x*fl*.83+ph))*sway*ak*(.25+.75*q); p.y=max(p.y,suelo);
   float a1=x*(5.+13.*f.x)*(f.y>.5?1.:-1.)+ph,a2=x*(1.+3.*g.y)+ph*2.,a3=h.y*6.28+x*.8*(g.z-.5); a1=mix(1.5708+(h.x-.5)*.55,a1,step(t,tl)); a2=t<tl?a2:(h.y-.5)*.4;      // en el suelo queda plano, con las esquinas algo levantadas
   vec2 sz=(g.z>.22?vec2(.0085,.0265):vec2(.0155,.0165))*(.85+.4*f.z); vec3 l=vec3(aPos.x*sz.x,aPos.y*sz.y,0.),m=vec3(0.,0.,1.); l.z+=(abs(aPos.y)-.5)*sz.y*.25; m=normalize(vec3(0.,-aPos.y*.35,1.)); float c1=cos(a1),s1=sin(a1),c2=cos(a2),s2=sin(a2),c3=cos(a3),s3=sin(a3);
-  mat3 M=mat3(c3,0.,-s3,0.,1.,0.,s3,0.,c3)*mat3(c2,s2,0.,-s2,c2,0.,0.,0.,1.)*mat3(1.,0.,0.,0.,c1,s1,0.,-s1,c1); float gr=max(1.,px(p)*.9/sz.x); P=p+M*l*gr; N=M*m; int ci=g.x<.36?0:g.x<.64?1:g.x<.88?2:3; fC=vec4(uC[ci].rgb,ci==0||f.x>.5?1.:0.); fS=f.z; }`.replaceAll('uN*', n.toFixed(1) + '*'),
+  mat3 M=mat3(c3,0.,-s3,0.,1.,0.,s3,0.,c3)*mat3(c2,s2,0.,-s2,c2,0.,0.,0.,1.)*mat3(1.,0.,0.,0.,c1,s1,0.,-s1,c1); float gr=max(1.,px(p)*.9/sz.x);
+  vec3 eje=uCen+vec3(0.,2.,0.)-uCam,pc=p-uCam; float de=length(eje),dp=length(pc),la=length(cross(eje/de,pc))*de/max(dp,.1); if(fract(id*.618034)>.12) gr*=max(smoothstep(2.6,5.2,la),smoothstep(de-2.,de,dp));      // claro delante de los campeones: el confeti no tapa las caras
+  P=p+M*l*gr; N=M*m; int ci=g.x<.36?0:g.x<.64?1:g.x<.88?2:3; fC=vec4(uC[ci].rgb,ci==0||f.x>.5?1.:0.); fS=f.z; }`.replaceAll('uN*', n.toFixed(1) + '*'),
     surf: `void surf(inout Surface s){ s.albedo=fC.rgb*(.85+.3*fS); s.metal=fC.a; s.rough=mix(.5,.20+.12*fS,fC.a); vec3 V=normalize(uCam-vWP),R=reflect(-V,s.normal); float az=atan(R.x,R.z); float foco=smoothstep(.12,.0,abs(R.y-.55))*smoothstep(.2,.42,abs(fract(az*1.9099)-.5)); s.emissive=s.albedo*(foco*(fC.a>.5?7.:.6)+.05); }`,
   });
   return { root: E.obj({ geo: quads(n), mat, order: 3, cull: false }), mat, update(t) { mat.u.uT = t; } };
@@ -63,7 +65,7 @@ export function beams(E, { S, q = 1, led, win, count = 28, lamps } = {}) {
       if (own.has(i)) continue; const h = H[i], k = col[(i + Math.floor(t / (10 / 3))) % Math.min(col.length, 3)], bl = i % 3 === 0 ? .85 : .25; let x, y, z;
       if (h.up) { const con = W ? smooth(2.7, 4.6, t) * (1 - smooth(6, 7.2, t)) : 0, r = 20 + 9 * Math.sin(t * .7 + h.a * 2); x = lerp(Math.cos(h.a + Math.sin(t * .55) * .9) * r, 0, con); z = lerp(Math.sin(h.a + Math.sin(t * .55) * .9) * r * .7, 0, con); y = lerp(0, 2.3, con); }
       else { const f = Math.sin(t * 1.15 + h.j * .55); x = h.pos[0] + h.s * (9 + 16 * f * f + h.j * 4); y = 40; z = h.pos[2] - 14 + 12 * Math.sin(t * .8 + h.j); }
-      d[0] = x - h.pos[0]; d[1] = y - h.pos[1]; d[2] = z - h.pos[2]; for (let j = 0; j < 3; j++) c[j] = lerp(Math.min(1, k[j] * 1.1 + .04), 1, bl); o.pos = h.pos; o.dir = d; o.color = c; o.angle = h.up ? 1.5 : 1.25; o.len = h.up ? 74 : 60; o.r0 = .16; o.gain = (h.up ? 2.6 : 3.4) * show * (1 + 2.4 * hit); set.call(B, i, o); }
+      d[0] = x - h.pos[0]; d[1] = y - h.pos[1]; d[2] = z - h.pos[2]; for (let j = 0; j < 3; j++) c[j] = lerp(Math.min(1, k[j] * 1.1 + .04), 1, bl); o.pos = h.pos; o.dir = d; o.color = c; o.angle = h.up ? .8 : .7; o.len = h.up ? 74 : 60; o.r0 = .24; o.gain = (h.up ? 46 : 40) * show * (1 + 2.4 * hit); set.call(B, i, o); }
     up.call(B);
   };
   return B;

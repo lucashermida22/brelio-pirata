@@ -26,18 +26,17 @@ def side_art(sg):
             for c in s: dd.text((x, px * .75), c, font=ft, fill=255, anchor='lm'); x += ft.getlength(c) + sp * px
         else: dd.text((x, px * .75), s, font=ft, fill=255, anchor='lm')
         t = t.resize((w // 2, t.height // 2), Image.LANCZOS); im.paste(Image.new('RGB', t.size, col), (int(X(z) - (t.width / 2 if anchor == 'mm' else 0)), int(Y(y) - t.height / 2)), t)
-    text('LERELIO', .31, -.41, .245, 'InterDisplay-BlackItalic', (255, 255, 255)); text('AMBULANCIA DEPORTIVA', -4.78, .545, .125, 'InterDisplay-ExtraBold', (255, 255, 255), sp=.03)
+    text('LERELIO', .31, -.41, .245, 'InterDisplay-BlackItalic', (255, 255, 255)); text('LERELIO SPORT · EN DIRECTO', -4.22, .535, .092, 'InterDisplay-ExtraBold', (255, 255, 255), sp=.03)
     text('EC-LOL', -.46, 1.10, .155, 'InterDisplay-Black', CDB, sp=.02); text('EC-LOL', -7.72, 2.30, .062, 'InterDisplay-Bold', (255, 255, 255))
-    text('HUESOS · TENDONES · EGOS', -.96, -.50 if False else -.655, .026, 'Inter-SemiBold', CDB); text('LESIONES 24 H', 2.02, -.655, .034, 'Inter-Bold', CDB)
-    for s, a, b, c in (('NO PISAR', -2.2, .74, CR), ('NO PISAR', -5.95, .72, CR), ('RESCATE', 1.52, -.275 + .0, (90, 96, 104)), ('QUEROSENO (Y RÉFLEX)', -2.02, .285, (90, 96, 104)), ('AQUÍ DUELE', -1.82, .50, CR), ('PELIGRO · ROTOR DE COLA', -6.22, .70, CR)): text(s, a, b, .020, 'Inter-SemiBold', c)
-    # emblema: dos tiritas cruzadas en rojo
+    text('GOLES · POLÉMICA · PIPAS', -.96, -.655, .026, 'Inter-SemiBold', CDB); text('FÚTBOL 24 H', 2.02, -.655, .034, 'Inter-Bold', CDB)
+    for s, a, b, c in (('NO PISAR', -2.2, .74, CR), ('NO PISAR', -5.95, .72, CR), ('RESCATE', 1.52, -.275 + .0, (90, 96, 104)), ('QUEROSENO (SIN GASEOSA)', -2.02, .285, (90, 96, 104)), ('TIBURÓN DE MONTAÑA A BORDO', -1.72, .60, CR), ('PELIGRO · ROTOR DE COLA', -6.22, .70, CR)): text(s, a, b, .020, 'Inter-SemiBold', c)
+    # emblema: un balón clásico con aro rojo
     def mark(z, y, r):
-        k = 4; R = int(r * SX * k); t = Image.new('RGBA', (2 * R, 2 * R), (0, 0, 0, 0)); q = ImageDraw.Draw(t); q.ellipse((0, 0, 2 * R - 1, 2 * R - 1), fill=(255, 255, 255, 255)); q.ellipse((R * .07, R * .07, R * 1.93, R * 1.93), outline=CR + (255,), width=int(R * .05))
-        for a in (45, -45):
-            b = Image.new('RGBA', t.size, (0, 0, 0, 0)); q = ImageDraw.Draw(b); q.rounded_rectangle((R * .24, R * .73, R * 1.76, R * 1.27), R * .27, fill=CR + (255,), outline=(255, 255, 255, 255), width=int(R * .03)); q.rectangle((R * .74, R * .755, R * 1.26, R * 1.245), fill=(240, 92, 96, 255))
-            for i in (-1, 0, 1):
-                for x in (.42, .56, 1.44, 1.58): q.ellipse((R * (x - .022), R * (1 + i * .13 - .022), R * (x + .022), R * (1 + i * .13 + .022)), fill=(255, 255, 255, 255))
-            t.alpha_composite(b.rotate(a, Image.BICUBIC))
+        k = 4; R = int(r * SX * k); t = Image.new('RGBA', (2 * R, 2 * R), (0, 0, 0, 0)); q = ImageDraw.Draw(t); q.ellipse((0, 0, 2 * R - 1, 2 * R - 1), fill=(255, 255, 255, 255)); q.ellipse((R * .05, R * .05, R * 1.95, R * 1.95), outline=CR + (255,), width=int(R * .09))
+        b = Image.new('RGBA', t.size, (0, 0, 0, 0)); q = ImageDraw.Draw(b); C = lambda a, u: (R + R * u * np.sin(a), R - R * u * np.cos(a)); A = [2 * np.pi * i / 5 for i in range(5)]; navy = CDB + (255,); q.polygon([C(a, .30) for a in A], fill=navy)
+        for a in A:
+            q.line([C(a, .30), C(a, .56)], fill=navy, width=int(R * .055)); q.polygon([C(a, .56), C(a + .30, .66), C(a + .22, .95), C(a - .22, .95), C(a - .30, .66)], fill=navy); q.line([C(a + .30, .66), C(a + np.pi / 5, .60), C(a + 2 * np.pi / 5 - .30, .66)], fill=navy, width=int(R * .05)); q.line([C(a + np.pi / 5, .60), C(a + np.pi / 5, .60)], fill=navy, width=1)
+        m = Image.new('L', t.size, 0); ImageDraw.Draw(m).ellipse((R * .20, R * .20, R * 1.80, R * 1.80), fill=255); t.paste(b, (0, 0), Image.fromarray(np.minimum(np.asarray(m), np.asarray(b)[..., 3]))); ImageDraw.Draw(t).ellipse((R * .19, R * .19, R * 1.81, R * 1.81), outline=navy, width=int(R * .045))
         t = t.resize((2 * R // k, 2 * R // k), Image.LANCZOS); im.paste(t, (int(X(z) - R / k), int(Y(y) - R / k)), t)
     mark(2.02, -.42, .205); mark(-7.63, 1.80, .19)
     return np.asarray(im)

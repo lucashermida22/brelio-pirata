@@ -1,10 +1,10 @@
-// Balón «Rodilla Pro»: 20 paneles curvos (un icosaedro retorcido), costura termosellada, micrograbado, rozaduras y humedad.
+// Balón «Pachanga 3000»: 20 paneles curvos (un icosaedro retorcido), costura termosellada, micrograbado, rozaduras y humedad.
 import { sphere } from '../engine/shapes.js';
 
 function decal() {
   const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const g = c.getContext('2d'); g.clearRect(0, 0, 1024, 512); g.fillStyle = '#0b1d4d'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = 'italic 900 150px "Plus Jakarta Sans", Inter, "Arial Black", Arial, sans-serif'; g.fillText('LERELIO', 512, 225, 860); g.font = '700 44px "Plus Jakarta Sans", Inter, Arial, sans-serif'; g.fillText('RODILLA PRO · BALÓN OFICIAL', 512, 335, 700); g.font = '600 26px "Plus Jakarta Sans", Inter, Arial, sans-serif'; g.fillText('INFLAR 0,8 BAR · NO DAR DE CABEZA CON EL ESGUINCE', 512, 385, 640);
-  g.save(); g.translate(512, 95); for (const a of [.785, -.785]) { g.save(); g.rotate(a); g.fillStyle = '#d3172a'; g.beginPath(); g.roundRect(-62, -21, 124, 42, 21); g.fill(); g.fillStyle = '#f7a9a9'; g.fillRect(-19, -17, 38, 34); g.restore(); } g.restore(); return c;
+  g.font = 'italic 900 150px "Plus Jakarta Sans", Inter, "Arial Black", Arial, sans-serif'; g.fillText('PACHANGA', 512, 225, 880); g.font = '700 44px "Plus Jakarta Sans", Inter, Arial, sans-serif'; g.fillText('3000 · BALÓN OFICIAL DEL BARRIO', 512, 335, 700); g.font = '600 26px "Plus Jakarta Sans", Inter, Arial, sans-serif'; g.fillText('SI SE EMBARCA, VA A POR ÉL EL QUE HA CHUTADO', 512, 385, 640);
+g.fillStyle = '#d3172a'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5, q = i % 2 ? 25 : 62; g[i ? 'lineTo' : 'moveTo'](512 + Math.sin(a) * q, 98 - Math.cos(a) * q); } g.closePath(); g.fill(); return c;
 }
 
 export function buildBall(E, { r = .11, detail = 1 } = {}) {
