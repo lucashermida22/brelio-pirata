@@ -33,14 +33,17 @@ const p3 = K(8.33, [44, 1.7, 207], 12.6, [27, 1.95, 199]), g3 = K(8.33, [8, 13, 
 const p5 = K(16.667, [0, 1.75, 42.5], 17.5, [0, 3.1, 36], 18.6, [6, 13, 26], 19.8, [-15, 21, 27], 21.1, [-33, 12, 31]), g5 = K(16.667, [0, 7.5, -30], 17.6, [0, 13, -50], 18.8, [-6, 14, -60], 20, [6, 3, -14], 21.1, [2, 1.5, 4]), f5 = K(16.667, 66, 18.4, 60, 21.1, 46);
 
 // ---- fila de jugadores ----
-// teams: [{members:[…]}]. Devuelve sitios {x, z, team, i, j} y el reparto de tiempos de la presentación
-export function formacion(teams) {
+// teams: [{members:[…]}]. Devuelve sitios {x, z, team, i, j} y el reparto de tiempos de la presentación.
+// larga: antes de las fichas cada selección canta su himno (himnos). huecos: ratos en los que puede pasar algo raro por detrás.
+export function formacion(teams, { larga = false } = {}) {
   const counts = teams.map((t) => t.members.length), P = counts.reduce((a, b) => a + b, 0), gap = P > 26 ? .7 : .8, tg = teams.length > 1 ? (P > 26 ? 1.1 : 1.7) : 0, W = (P - teams.length) * gap + (teams.length - 1) * tg; let x = -W / 2, i = 0; const L = [];
   teams.forEach((t, k) => { t.members.forEach((m, j) => { L.push({ x: x + j * gap, z: 8, team: k, i: i++, j, n: t.members.length }); }); x += (t.members.length - 1) * gap + tg; });
   const D = P <= 13 ? 2 * BEAT : P <= 20 ? 1.5 * BEAT : P <= 34 ? BEAT : Math.max(.5, 26 / P), T0 = 1.5 * BEAT;      // T0: plano de equipo antes de cada selección
-  let t = T_FILA; const cards = [], intros = [];
-  teams.forEach((tm, k) => { intros.push({ team: k, a: t, b: t + T0 }); t += T0; for (const s of L.filter((q) => q.team === k)) { cards.push({ ...s, a: t, b: t + D }); t += D; } });
-  return { slots: L, gap, W, D, cards, intros, tFinal: t, tDone: t + 6 };
+  let t = T_FILA; const cards = [], intros = [], himnos = [], bloques = [], huecos = [], H = teams.length <= 4 ? 3 * BAR : teams.length <= 6 ? 2 * BAR : 1.5 * BAR;
+  if (larga) teams.forEach((tm, k) => { himnos.push({ team: k, a: t, b: t + H }); huecos.push({ kind: 'himno', team: k, a: t, b: t + H }); t += H; });
+  teams.forEach((tm, k) => { const a = t; intros.push({ team: k, a: t, b: t + T0 }); t += T0; for (const s of L.filter((q) => q.team === k)) { cards.push({ ...s, a: t, b: t + D }); t += D; } bloques.push({ team: k, a, b: t }); });
+  if (!larga) huecos.push({ kind: 'ficha', team: teams.length - 1, a: bloques[teams.length - 1].a, b: t }); huecos.push({ kind: 'final', team: -1, a: t, b: t + 6 });
+  return { slots: L, gap, W, D, H, larga, cards, intros, himnos, bloques, huecos, tFinal: t, tDone: t + 6 };
 }
 // entrada por el túnel: dos columnas (o más) con el capitán delante; camina hacia -Z
 export function enTunel(slot, F, t) {
@@ -48,7 +51,7 @@ export function enTunel(slot, F, t) {
   return [(c - (cols - 1) / 2) * cw + Math.sin(slot.i * 7.3) * .07, 0, 50.6 + row * 1.12 + (c % 2) * .3 + Math.cos(slot.i * 4.1) * .08 - (t - 12.5) * WALK];
 }
 
-const LENS = (fov) => fov;
+export const ABRAZO = .66;      // separación con los brazos por los hombros
 export function camAt(t, F) {
   let c;
   if (t < BAR) { const h = heliAt(t), p = rel(h, c1.f(t), c1.r(t), c1.u(t)); c = shake({ pos: p, target: entre(p, add(h.pos, [0, -.2, 0]), [0, 30, 0], c1.k(t)), fov: c1.fov(t), near: .5, far: 9000, plano: 'cielo' }, t * 1.6, .3); }
@@ -58,7 +61,14 @@ export function camAt(t, F) {
     const u = t - 12.5, k = easeIn(seg(t, 15.1, 1.567)), z = 57.4 - u * WALK * .8 - k * 9; const p = [lerp(.95, 0, smooth(12.6, 15.6, t)), lerp(1.52, 2.42, smooth(14.4, 15.9, t)), z];
     c = shake({ pos: p, target: [lerp(-.5, 0, smooth(12.5, 15, t)), lerp(1.42, 1.9, smooth(14.6, 16, t)), z - 6], fov: lerp(38, 62, k), focus: lerp(2.6, 14, smooth(14, 15.6, t)), aperture: lerp(.02, .004, smooth(14, 15.6, t)), near: .1, far: 400, plano: 'tunel' }, t * 1.8, .045);
   } else if (t < T_FILA) c = shake({ pos: p5(t), target: g5(t), fov: f5(t), roll: Math.sin((t - 16.6) * 1.1) * .06, near: .15, far: 1500, plano: 'salida' }, t, .12);
-  else if (t < F.tFinal) {
+  else if (F.himnos.length && t < F.himnos[F.himnos.length - 1].b) {
+    // himno: general bajo con el fondo a la vista · la pasada de lado por las caras · y al final la realización pincha lo que pase por detrás (o la fila entera)
+    const h = F.himnos.find((q) => t < q.b), L = F.slots.filter((s) => s.team === h.team), m = (L[0].x + L[L.length - 1].x) / 2, w = (L.length - 1) * ABRAZO, u = (t - h.a) / F.H, s = h.team % 2 ? -1 : 1;
+    if (u < .36) { const k = easeInOut(u / .36), d = Math.min(12, 2.6 + w * .78); c = { pos: [m + s * lerp(-1.1, .5, k), lerp(.72, 1.25, k), 8 + d * lerp(1.1, .95, k)], target: [m, lerp(1.5, 1.42, k), 8], fov: 42, focus: d, aperture: .005, plano: 'himno' }; }
+    else if (u < .76) { const k = (u - .36) / .4, x = m + s * lerp(-w / 2 - .5, w / 2 + .25, k); c = { pos: [x - s * .78, 1.56, 8 + 1.12], target: [x + s * .32, 1.5, 8.02], fov: 37, focus: 1.42, aperture: .03, plano: 'himno-caras' }; }
+    else { const k = (u - .76) / .24; c = { pos: [m + s * lerp(w * .5 + 3.6, w * .5 + 2.6, easeOut(k)), lerp(2.1, 2.6, k), 8 + 5.4 + w * .3], target: [m - s * .6, 1.5, 6], fov: 36, focus: 6 + w * .4, aperture: .004, plano: 'himno-lado' }; }
+    c.near = .1; c.far = 900; c.team = h.team; shake(c, t * 1.2, .025);
+  } else if (t < F.tFinal) {
     const it = F.intros.find((q) => t >= q.a && t < q.b);
     if (it) {       // plano de equipo: travelling bajo y rápido por delante de su mitad de la fila
       const S = F.slots.filter((s) => s.team === it.team), x0 = S[0].x, x1 = S[S.length - 1].x, m = (x0 + x1) / 2, w = Math.max(2.4, x1 - x0 + 1.4), k = easeOut((t - it.a) / (it.b - it.a)), d = Math.min(13, 1.6 + w * .82), s = it.team % 2 ? -1 : 1;
