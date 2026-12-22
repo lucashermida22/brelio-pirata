@@ -1,0 +1,5 @@
+Mapa de la Corona de Aragón (ana/mapa.js, assets/ana-mapa-*.webp, tools/ana_mapa.py)
+- Alturas y fondos marinos: Terrain Tiles (formato Terrarium), Mapzen / Registry of Open Data on AWS. Fuentes que piden mención: SRTM y GMTED2010 (USGS, dominio público), ETOPO1 (NOAA, dominio público),
+  EU-DEM (producido con fondos de la Unión Europea, programa Copernicus). https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+- Formas de provincias y regiones, retocadas a mano: Natural Earth, dominio público. https://www.naturalearthdata.com
+- Modelos (chincheta, galera, peces, velas) y materiales: hechos por código para esta animación.
