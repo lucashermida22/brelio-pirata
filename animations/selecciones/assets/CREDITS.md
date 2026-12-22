@@ -1,0 +1,2 @@
+- `crowd_a.webp`, `crowd_n.webp`: impostores del público horneados con `tools/bake_crowd.py` a partir de los avatares y animaciones de Microsoft Rocketbox (© Microsoft, licencia MIT, https://github.com/microsoft/Microsoft-Rocketbox).
+- `grass_a.webp`, `grass_n.webp`: césped propio, generado y horneado con `tools/bake_grass.py`.
