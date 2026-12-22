@@ -13,7 +13,7 @@ const urlOfCanvas = (key, make) => { if (!urls.has(key)) urls.set(key, make().to
 const img = (src, cls) => { const i = h('img', cls); i.alt = ''; i.decoding = 'async'; i.src = src; return i; };
 const flag = (c, cls = '') => h('span', 'nh-flag ' + cls, img(urlOfCanvas('f' + c.id, () => flagCanvas(c, 192, 128))));
 const crest = (c, cls = '') => img(urlOfCanvas('c' + c.id, () => crestCanvas(c, 320)), 'nh-crest ' + cls);
-const MARK = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><g fill="none" stroke="currentColor"><circle r="45" stroke-width="7"/><path stroke-width="6" d="M16 16l16 16M-16 16l-16 16M16-16l16-16M-16-16l-16-16"/></g><path fill="currentColor" d="M-8-23H8V-8H23V8H8V23H-8V8H-23V-8H-8z"/></svg>';
+const MARK = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><g fill="none" stroke="currentColor"><circle r="45" stroke-width="7"/><path stroke-width="6" d="M0 -25.0L0 -43.0M23.8 -7.7L40.9 -13.3M14.7 20.2L25.3 34.8M-14.7 20.2L-25.3 34.8M-23.8 -7.7L-40.9 -13.3"/></g><path fill="currentColor" d="M0 -25.0L6.5 -8.9L23.8 -7.7L10.5 3.4L14.7 20.2L0 11.0L-14.7 20.2L-10.5 3.4L-23.8 -7.7L-6.5 -8.9z"/></svg>';   // balón con una estrella: igual que paintMark
 const mark = () => { const s = h('i', 'nh-mark'); s.innerHTML = MARK; return s; };
 const BALL = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="47" fill="#fff" stroke="#0a1030" stroke-width="5"/><path fill="#0a1030" d="M0-19 18-6 11 15H-11L-18-6z"/><path stroke="#0a1030" stroke-width="5" d="M0-19V-33M18-6 32-11M11 15 20 27M-11 15-20 27M-18-6-32-11"/><path fill="#0a1030" d="M-13-44 0-33 13-44Q0-49-13-44zM46 1 32-11 38-27Q47-14 46 1zM15 44 20 27 36 27Q28 39 15 44zM-15 44-20 27-36 27Q-28 39-15 44zM-46 1-32-11-38-27Q-47-14-46 1z"/></svg>';
 const letters = (text, cls) => h('span', 'nh-lt ' + (cls || ''), [...text].map((c, i) => { const s = h('span', '', h('b', '', c === ' ' ? '\u00a0' : c)); s.style.setProperty('--i', i); return s; }));
@@ -48,12 +48,12 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
   const idx = (t) => (typeof t === 'number' ? t : Math.max(0, teams.indexOf(t)));
 
   // ---- piezas ----
-  const intro = () => h('div', 'nh-intro', mark(), h('div', '', letters('LERELIO SPORT'), h('p', '', 'presenta, con el visto bueno del fisio')));
+  const intro = () => h('div', 'nh-intro', mark(), h('div', '', letters('LERELIO SPORT'), h('p', '', 'presenta, con sello de APROBADO')));
 
   const title = () => h('div', 'nh-title', h('div', 'k', h('i'), h('span', '', 'Noche de'), h('i')), h('h1', '', letters('SELECCIONES')), h('div', 'flare'),
     h('div', 'fl', cs.slice(0, 10).map((c) => flag(c))), h('p', '', 'Mundial de Pachangas 2026', h('em', '', cs.length > 2 ? 'Grupo de la muerte (súbita)' : 'La final. O lo que aguanten')));
 
-  const place = (o) => h('div', 'nh-place', h('i', 'bar'), h('div', '', fitted(h('h2', '', h('span', '', o?.name || 'Lerelio Arena'))), h('p', '', h('span', '', o?.sub || '60.000 pacientes')), h('small', '', h('span', '', o?.extra || 'Césped: natural · Rodillas: artificiales · 38,5 °C'))));
+  const place = (o) => h('div', 'nh-place', h('i', 'bar'), h('div', '', fitted(h('h2', '', h('span', '', o?.name || 'Lerelio Arena'))), h('p', '', h('span', '', o?.sub || '60.000 gargantas')), h('small', '', h('span', '', o?.extra || 'Césped: natural · Talento: artificial · Neveras: llenas'))));
 
   function lineup(ti) {
     const c = cs[ti], t = teams[ti], n = squads[ti].length;
@@ -65,10 +65,10 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
     el.append(
       h('div', 'ph', crest(c, 'wm'), face(p), p.captain && h('i', 'c', 'C')),
       h('div', 'bd',
-        h('div', 'nm', h('div', 'glint'), h('b', 'no' + (p.number.length > 2 ? ' s' : ''), p.number), h('div', 'tx', fitted(h('h3', '', p.shirt)), h('p', '', flag(c), h('b', '', p.name), h('span', '', '«' + p.nick + '»')))),
-        h('div', 'ps', h('span', '', p.pos), h('em', '', p.numberJoke || p.minutes)),
+        h('div', 'nm', h('div', 'glint'), h('b', 'no' + (p.number.length > 4 ? ' s xs' : p.number.length > 2 ? ' s' : ''), p.number), h('div', 'tx', fitted(h('h3', '', p.shirt)), h('p', '', flag(c), h('b', '', p.name), h('span', '', '«' + p.nick + '»')))),
+        h('div', 'ps', h('span', '', p.pos), h('em', '', p.numberJoke ? [h('b', '', p.number), p.numberJoke] : p.minutes)),
         h('div', 'st', p.stats.map((s) => { const e = h('div', '', h('span', '', s.label), h('b', '', String(s.value)), h('i', '', h('i'))); e.style.setProperty('--v', s.value / 100); return e; })),
-        h('div', 'tk', h('span', '', h('b', '', 'Parte médico'), p.injury), h('span', '', h('b', '', 'Valor'), p.value))));
+        h('div', 'tk', h('span', '', h('b', '', 'Excusa'), p.excusa), h('span', '', h('b', '', 'Valor'), p.value))));
     return el;
   }
 
@@ -110,7 +110,7 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
     addEventListener('resize', size); ctx.onClose?.(() => removeEventListener('resize', size)); return el;
   }
 
-  const goal = (on, p) => { const c = p?.country || cs[typeof on === 'number' ? on : win ?? 0], w = '¡GOOOOOL!'; return paint(h('div', 'nh-goal', h('i', 'a'), h('i', 'b'), h('i', 'c'), h('div', 'w', letters(w)), h('p', '', flag(c), 'Marca ' + (p?.shirt || c.name) + '. El portero, en la sala de espera')), c); };
+  const goal = (on, p) => { const c = p?.country || cs[typeof on === 'number' ? on : win ?? 0], w = '¡GOOOOOL!'; return paint(h('div', 'nh-goal', h('i', 'a'), h('i', 'b'), h('i', 'c'), h('div', 'w', letters(w)), h('p', '', flag(c), 'Marca ' + (p?.shirt || c.name) + '. El portero aún la está buscando')), c); };
 
   function champions(t) {
     const ti = idx(t), c = cs[ti], sq = squads[ti], n = sq.length;
@@ -121,7 +121,7 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
 
   const VAR = {
     check: ['Comprobando', 'Posible pachanga en posición antirreglamentaria', ''], screen: ['Revisión en el monitor', 'El árbitro busca las gafas', ''],
-    ok: ['Sí es pachanga', 'Todo legal. Más o menos', 'ok'], no: ['Gol anulado', 'Rodilla adelantada. Y vendada', 'no'], penalty: ['Penalti', 'Lo tira el que trajo el balón', 'ok'],
+    ok: ['Sí es pachanga', 'Todo legal. Más o menos', 'ok'], no: ['Gol anulado', 'Flequillo adelantado. Por dos pelos', 'no'], penalty: ['Penalti', 'Lo tira el que trajo el balón', 'ok'],
   };
   const tono = (v) => (/anul|rechaz|expuls|ilegal/i.test(v) ? 'no' : /legal|aprob|sig[au]/i.test(v) ? 'ok' : 'duda');
   const vareview = (s) => {

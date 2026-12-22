@@ -38,12 +38,12 @@ export const screenPainter = {
     stage(g, w, h); const c = p.country, col = main(c); g.fillStyle = shade(g, col, INK, 0, 0, 900, 700); g.fillRect(0, 0, W, H); g.globalAlpha = 0.16; g.drawImage(crestCanvas(c, 320), 520, -60, 640, 640); g.globalAlpha = 1;
     g.fillStyle = '#e6ebfa'; g.fillRect(44, 44, 400, 488); if (photo) cover(g, photo, 44, 44, 400, 488); else { g.font = '270px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(p.emoji, 244, 304); }
     text(g, p.number, 492, 160, 230, { w: 900, a: 'left', max: 330 }); g.drawImage(flagCanvas(c, 192, 128), 838, 78, 138, 92);
-    text(g, p.shirt, 492, 332, 96, { w: 800, a: 'left', max: 488 }); text(g, p.name, 494, 410, 50, { w: 700, a: 'left', c: '#f0cc74', max: 480 }); text(g, p.pos, 494, 480, 38, { w: 500, a: 'left', max: 480 });
+    text(g, p.shirt, 492, 320, 96, { w: 800, a: 'left', max: 488 }); text(g, p.name, 494, 394, 50, { w: 700, a: 'left', c: '#f0cc74', max: 480 }); text(g, p.pos, 494, 452, 38, { w: 600, a: 'left', max: 480 }); if (p.numberJoke) text(g, p.numberJoke, 494, 508, 34, { w: 500, a: 'left', c: '#c9d2ee', max: 480 });
   },
   goal(g, { country: c }, w = W, h = H) { stage(g, w, h); const a = main(c), b = a === c.led[0] ? c.led[1] : c.led[0]; g.fillStyle = a; g.fillRect(0, 0, W, H); g.save(); g.transform(1, -0.1, 0, 1, 0, 50); g.fillStyle = '#fff'; g.fillRect(0, 134, W, 306); g.fillStyle = b; g.fillRect(0, 440, W, 40); text(g, '¡GOOOL!', 512, 300, 300, { w: 900, c: '#0a1030', max: 960 }); g.restore(); },
   // state: 'check' | 'screen' | 'ok' | 'no' | 'penalty' o { title, sub, kind }. Con frame (vídeo o imagen) lo enseña de fondo
   vareview(g, { state = 'check', frame = null } = {}, w = W, h = H) {
-    stage(g, w, h); const [t, s, k] = typeof state === 'object' ? [state.title, state.sub, state.kind] : { check: ['Comprobando…', 'Posible pachanga antirreglamentaria'], screen: ['Revisión', 'El árbitro busca las gafas'], ok: ['Sí es pachanga', 'Todo legal. Más o menos', 'ok'], no: ['Gol anulado', 'Rodilla adelantada. Y vendada', 'no'], penalty: ['Penalti', 'Lo tira el que trajo el balón', 'ok'] }[state];
+    stage(g, w, h); const [t, s, k] = typeof state === 'object' ? [state.title, state.sub, state.kind] : { check: ['Comprobando…', 'Posible pachanga antirreglamentaria'], screen: ['Revisión', 'El árbitro busca las gafas'], ok: ['Sí es pachanga', 'Todo legal. Más o menos', 'ok'], no: ['Gol anulado', 'Flequillo adelantado. Por dos pelos', 'no'], penalty: ['Penalti', 'Lo tira el que trajo el balón', 'ok'] }[state];
     if (frame) cover(g, frame, 0, 0, W, 430); else { g.fillStyle = shade(g, '#16225c', INK); g.fillRect(0, 0, W, H); text(g, 'VAR', 512, 218, 330, { w: 900, c: '#ffe14a' }); }
     g.fillStyle = k === 'ok' ? '#0b7a45' : k === 'no' ? '#b3122a' : '#0b1130'; g.fillRect(0, 412, W, 164); g.fillStyle = '#ffe14a'; g.fillRect(0, 412, frame ? 210 : 16, 164); if (frame) text(g, 'VAR', 105, 497, 112, { w: 900, c: '#0a1030' });
     const x = frame ? 240 : 48; text(g, t, x, 466, 76, { w: 800, a: 'left', max: W - x - 30 }); text(g, s, x, 534, 40, { w: 500, a: 'left', max: W - x - 30 });
@@ -88,12 +88,12 @@ export function pintar(g, tipo, dato, { teams = [], people = [], t = 0 } = {}) {
 }
 
 // ---- vallas LED -----------------------------------------------------------------
-// Patrocinadores de clínica: [texto, fondo, tinta, coletilla]
+// Patrocinadores de la casa: [texto, fondo, tinta, coletilla]
 export const SPONSORS = [
-  ['IBUPROMENO', '#e11d2e', '#ffffff', '600 mg de fútbol'], ['Muletas Paco', '#ffcf1a', '#14182b', 'Apóyate en nosotros'], ['LERELIO', '#1a5ddc', '#ffffff', 'Tu clínica de confianza (poca)'], ['Seguros La Caída', '#0b7a45', '#ffffff', 'Te vas a caer igual'],
-  ['REFLEXOL', '#0a1030', '#6fe3ff', 'Huele a vestuario'], ['Funeraria El Descuento', '#111111', '#e8c566', 'Del 90 no pasas'], ['TIRITAS MARI', '#f3b98a', '#3a1d0a', 'Pupa fuera'], ['Fisio 24 h', '#7a2be0', '#ffffff', 'Abrimos cuando crujes'],
-  ['Autoescuela Tacón', '#ff6a13', '#ffffff', 'Frenada de tobillo'], ['Enantiyum', '#ffffff', '#d3122e', 'El verdadero 10'], ['Rodilleras Loli', '#ff4fa0', '#ffffff', 'De aquí a Lourdes'], ['Bar El Tercer Tiempo', '#3a1d0a', '#ffd36b', 'Aquí sí corres'],
-  ['Clínica Cruje', '#14b8a6', '#06201d', '¿Eso ha sido la rodilla?'], ['CROQUETAS UCI', '#c98a2b', '#1f1302', 'Críticamente ricas'], ['Yesos Manolo', '#eef1f8', '#1b2f86', 'Fírmame aquí'], ['Taxi al Hospital', '#ffffff', '#14182b', 'Tarifa plana'],
+  ['Bar El Tercer Tiempo', '#3a1d0a', '#ffd36b', 'Aquí sí corres'], ['Neveras Paco', '#ffcf1a', '#14182b', 'El verdadero capitán'], ['LERELIO', '#1a5ddc', '#ffffff', 'Haciendo equipos desde ayer'], ['Seguros La Caída', '#0b7a45', '#ffffff', 'Te vas a caer igual'],
+  ['Pinturas VAR', '#0a1030', '#6fe3ff', 'Líneas a mano alzada'], ['Funeraria El Descuento', '#111111', '#e8c566', 'Del 90 no pasas'], ['CROQUETAS MARI', '#c98a2b', '#1f1302', 'De diez en diez'], ['Excusas 24 h', '#7a2be0', '#ffffff', 'El sol, el césped, tu primo'],
+  ['Autoescuela Tacón', '#ff6a13', '#ffffff', 'Se frena con la suela'], ['Bizum Pendiente', '#ffffff', '#d3122e', 'Luego te lo hago'], ['Bodas Me Opongo', '#ff4fa0', '#ffffff', 'Hable ahora'], ['Coches de choque Toni', '#14b8a6', '#06201d', '¡MEEEC!'],
+  ['Motos La Llama', '#e11d2e', '#ffffff', 'Para la pachanga'], ['Peluquería El Flequillo', '#f3b98a', '#3a1d0a', 'Siempre en línea'], ['Sofás Suplencia', '#eef1f8', '#1b2f86', 'Ni te levantas'], ['Taxi al Bar', '#ffffff', '#14182b', 'Tarifa plana'],
 ];
 // Una tira de 2048×64 que casa consigo misma por los lados (para desplazarla con wrap:'repeat'). from = por qué anunciante empieza
 export function ledStrip(g, { from = 0, w = 2048, h = 64, n = 4 } = {}) {
