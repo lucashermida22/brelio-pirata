@@ -1,0 +1,7 @@
+El Pilar de Zaragoza (ana/pilar.js, assets/ana-pilar.pack)
+
+- Planta de la basílica, orillas del Ebro, paseo, puente de Piedra y edificios vecinos: calcados de la ortofoto PNOA de 25 cm del Instituto Geográfico Nacional. PNOA CC BY 4.0 scne.es
+- Medida general contrastada: 130 x 67 m. Las alturas (torres de unos 95 m) son estimaciones, no una medición.
+- Malla, materiales y agua: propios. No se ha usado ningún modelo 3D de terceros.
+- Cielo: assets/ana-cielo.webp, el mismo del paisaje (ver CREDITOS-paisaje.txt).
+- Licencias: el sol entra más al norte de lo que puede, para dorar la fachada del río; el caserío lejano es inventado.
