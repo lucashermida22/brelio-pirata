@@ -227,14 +227,14 @@ export function createEngine(canvas, opts = {}) {
     const c0 = E.cam, old = E.env, keep = [...lists.op], keepT = [...lists.tr]; if (!E.env) E.env = presetEnv('night');
     if (!capDepth) { capDepth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, capDepth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, EN, EN); }
     const v = m4(), p = persp(m4(), Math.PI / 2, 1, .3, 3000), L = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], U = [[0, -1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, -1, 0]];
-    collect(); prepLights(); conSombras(true);
+    collect(); prepLights(); E._capture = true; conSombras(true);
     for (let f = 0; f < 6; f++) {
       lookAt(v, pos, [pos[0] + L[f][0], pos[1] + L[f][1], pos[2] + L[f][2]], 0, U[f]); mulM(VP, p, v); VPn.set(VP); VPp.set(VP); camPos[0] = pos[0]; camPos[1] = pos[1]; camPos[2] = pos[2]; setPlanes(VP); newPass();
       gl.bindFramebuffer(gl.FRAMEBUFFER, cubeFbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, srcCube.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, capDepth); gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
       gl.viewport(0, 0, EN, EN); gl.depthMask(true); gl.clearColor(...E.clear, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); raster(true, true); drawList(lists.op, false, [EN, EN]);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, cubeFbo); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null);
-    conSombras(false); const e = filterEnv(); const o = envs.get(name); if (o) { gl.deleteTexture(o.env.tex); gl.deleteTexture(o.irr.tex); } envs.set(name, e); E.env = old || e; lists.op = keep; lists.tr = keepT; histOk = false; return e;
+    E._capture = false; conSombras(false); const e = filterEnv(); const o = envs.get(name); if (o) { gl.deleteTexture(o.env.tex); gl.deleteTexture(o.irr.tex); } envs.set(name, e); E.env = old || e; lists.op = keep; lists.tr = keepT; histOk = false; return e;
   }
 
   // ---- luces ----
