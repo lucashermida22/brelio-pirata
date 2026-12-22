@@ -2,12 +2,12 @@
 // buildGags(E, { F, larga, rnd }) → { root, update(t), cam(t), titular(t), plan(F, larga), sfx, ids, trigger(id, t0) }   (qué hay y por qué: SECRETOS.md, fuera del repositorio)
 // Cada gag es una función del segundo u de su hueco (0–10): de 0 a 5 cruza el fondo, y de 7,6 a 10 pasa lo gordo, que es cuando lo pincha la realización.
 import { clamp, lerp, smooth, hex, m4, trs, mulM, invert, qAxis, qMul, quatM, wobble } from '../engine/math.js';
-import { plane, card } from '../engine/shapes.js';
+import { plane, card, transform } from '../engine/shapes.js';
 import * as C from './gags-cosas.js';
 
 const URLS = { pack: new URL('../assets/gags.pack', import.meta.url).href, c: new URL('../assets/gags-c.webp', import.meta.url).href, n: new URL('../assets/gags-n.webp', import.meta.url).href };
 const bmp = async (u) => createImageBitmap(await (await fetch(u)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' });
-const TAU = Math.PI * 2, DER = Math.PI / 2, REPARTO = { segur: 4, medico: 2, jardin: 1, sport: 1, fan: 2 };
+const ZANCADA = .12, TAU = Math.PI * 2, DER = Math.PI / 2, REPARTO = { segur: 4, medico: 2, jardin: 1, sport: 1, fan: 2 };
 
 // ropa: zonas del atlas de cada avatar (celda local, v hacia abajo) recoloreadas según el papel (vInst.x)
 const GENTE = `
@@ -26,9 +26,10 @@ void surf(inout Surface s){
       if(pant&&c.y<.15||(torso&&vOP.y<.985)){ s.albedo=vec3(.80,.06,.30)*t; piel=false; } if(media) s.albedo=mix(vec3(.75),vec3(.02,.06,.4),step(.5,fract(c.y*22.)))*t; }
     if(o==2){ if(torso) s.albedo=vec3(.72,.86,.03)*t; else if(pant||media) s.albedo=vec3(.012)*t; }
   }
+  if(k==3&&o==3){ s.albedo=vec3(.62,.50,.34)*(.9+.15*noise(vOP*60.)); piel=false; }
   if(k==4&&!cab){ bool ropa=!piel;
     if(o==1&&ropa){ if((x<.2||c.y>.42)&&c.y<.92) s.albedo=mix(vec3(.72,.70,.66),vec3(.62,.015,.03),step(.5,fract(vOP.y*11.)))*clamp(L/.40,.6,1.2); }
-    if(o==3&&ropa) s.albedo=vec3(.018,.02,.028)*clamp(L/.12,.6,1.4); }
+    if(o==3){ if(vOP.y<.085){ s.albedo=vec3(.42,.20,.12); piel=true; } else if(ropa) s.albedo=vec3(.022,.026,.045)*clamp(L/.12,.6,1.4); } }
   if(k==4&&o==2){ float f=noise(vOP*150.)*.6+noise(vOP*420.)*.4; s.albedo=mix(vec3(.030,.014,.006),vec3(.10,.050,.022),f); s.rough=.95; s.sheen=.5; piel=false; s.normal=normalize(s.normal+.5*(vec3(noise(vOP*190.),noise(vOP*190.+7.),noise(vOP*190.+13.))-.5)); }
   if(k==4&&o==4&&!piel){ float r=smoothstep(.42,.5,abs(fract(atan(vOP.x,vOP.z+.02)*7.)-.5)); s.albedo=mix(vec3(.30,.47,.70),vec3(.80,.82,.86),r)*clamp(L/.40,.65,1.2); }
   if(piel){ s.sss=.5; s.rough=.5; s.sheen=0.; }
@@ -58,7 +59,12 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
 
   const pixel = () => ({ geo: card(1, 1), mat: E.mat({ name: 'mosaico', blend: 'alpha', side: 'double', unlit: true, cast: false, uniforms: { uT: 0 }, surf: `void surf(inout Surface s){ vec2 n=vec2(8.,5.),i=floor(vUV*n); float h=hash21(i+floor(uT*9.)*3.),w=hash21(i*1.7+floor(uT*9.)); vec3 c=mix(vec3(.55,.24,.13),vec3(.85,.10,.33),step(.5,h)); c=mix(c,vec3(.86,.48,.33),step(.72,w)); s.albedo=c*(.55+.5*w)*.55; s.alpha=.97; }` }), order: 3 });
   const cebra = () => ({ geo: plane(14, 4.2), mat: E.mat({ name: 'paso de cebra', blend: 'alpha', cast: false, roughness: .85, surf: `void surf(inout Surface s){ float b=step(fract(vUV.x*11.+.25),.5); float d=fbm(vWP.xz*2.3)*.7+noise(vWP.xz*60.)*.5; s.albedo=vec3(.72); s.alpha=b*smoothstep(.12,.5,d)*.93; }` }), order: 1 });
-  const cartel = () => { const k = document.createElement('canvas'); k.width = 512; k.height = 320; const c = k.getContext('2d'); c.fillStyle = '#b98a55'; c.fillRect(0, 0, 512, 320); c.fillStyle = 'rgba(90,55,20,.18)'; for (let i = 0; i < 40; i++) c.fillRect(0, i * 8, 512, 2); c.fillStyle = '#1b120b'; c.textAlign = 'center'; c.font = '900 62px system-ui, sans-serif'; ['¿CUÁNTOS', 'PASES HAS', 'CONTADO?'].forEach((s, i) => c.fillText(s, 256, 96 + i * 78)); return { geo: card(.56, .35), mat: E.mat({ name: 'cartel', map: E.tex(k, { wrap: 'clamp' }), roughness: .85, side: 'double' }) }; };
+  const cartel = () => { const k = document.createElement('canvas'); k.width = 512; k.height = 400; const c = k.getContext('2d'); c.fillStyle = '#c29a63'; c.fillRect(0, 0, 512, 400); c.fillStyle = 'rgba(90,55,20,.16)'; for (let i = 0; i < 50; i++) c.fillRect(0, i * 8, 512, 2); c.fillStyle = '#1b120b'; c.textAlign = 'center'; c.font = '900 92px system-ui, sans-serif'; ['¿HABÍAS', 'VISTO', 'AL OSO?'].forEach((s, i) => c.fillText(s, 256, 118 + i * 104, 480)); return { geo: transform(card(.66, .52), trs(m4(), [0, 1.14, .255], [0, 0, 0], 1)), mat: E.mat({ name: 'cartel', map: E.tex(k, { wrap: 'clamp' }), roughness: .85, side: 'double' }) }; };
+  const siega = () => ({ geo: plane(1, 1), mat: E.mat({ name: 'franja segada', blend: 'alpha', cast: false, roughness: .9, uniforms: { uL: 1 }, surf: `void surf(inout Surface s){ float n=noise(vWP.xz*vec2(5.,70.)); s.albedo=mix(vec3(.075,.17,.028),vec3(.12,.24,.045),n); s.alpha=.62*smoothstep(0.,.05,vUV.y)*smoothstep(1.,.95,vUV.y)*(.75+.35*n); }` }), order: 1 });
+  const brizna = () => ({ geo: C.briznas(), mat: E.mat({ name: 'briznas al vuelo', side: 'double', cast: false, roughness: .8, uniforms: { uE: [0, 0, 1, 0] }, vert: `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float T=1.15,a=fract(uE.w/T+uv.x),e=a*T,b=uv.x*40.,g=uv.y*6.283; vec2 c=mat2(cos(g+e*9.),-sin(g+e*9.),sin(g+e*9.),cos(g+e*9.))*P.xy; vec3 v=vec3((fract(b)-.5)*2.2-uE.z*.6,1.6+2.4*fract(b*1.7),2.2+4.2*fract(b*2.3)); P=vec3(uE.x-uE.z*uE.y*e,.16,.45)+v*e*vec3(1.,1.,exp(-e*.7))-vec3(0.,4.6*e*e,0.)+vec3(c.x*cos(g),c.y,c.x*sin(g)); P.y=max(P.y,.012); }`, surf: 'void surf(inout Surface s){ s.albedo=mix(vec3(.05,.15,.015),vec3(.13,.28,.03),vUV.y); s.sss=.3; }' }) });
+  const ganso = () => ({ geo: C.oca(), mat: E.mat({ name: 'oca', side: 'double', roughness: .7, uniforms: { uG: [0, 0, 0] }, vert: `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ if(uv.x!=0.){ float r=max(0.,abs(P.x)-.10),a=uG.x*(.5+r); P.x=sign(P.x)*(.10+r*cos(a)*mix(.22,1.,uG.z)); P.y+=r*sin(a); P.z-=r*(1.-uG.z)*.7; } if(uv.y!=0.){ float k=.32-P.y; P.z+=k*.55*sin(uG.y+uv.y*1.5708); P.y+=max(0.,cos(uG.y+uv.y*1.5708))*.07*step(P.y,.12); } }`, surf: COSAS.replace('s.ao=1.;', 's.ao=1.; if(vUV.x!=0.) s.normal=normalize(vec3(0.,.55,.8));') }) });
+  /** El de rayas: está en todos los gags, junto a las vallas del fondo; encontrarlo es cosa del que mira */
+  const rayas = (u, h) => { const sem = Math.abs(Math.sin(h.a * 12.9898 + 4.1) * 43758.5) % 1, x = lerp(-11, 11, sem); R.fan.usados |= 2; R.fan.set(1, { pos: [T.x * .4 + x, 0, -33.4], yaw: 0, clip: sem > .5 ? 'saluda' : 'mira', t: u, blend: 0, matrix: null, visible: true, scale: 1, data: [1, 0, 0, 0] }); lleva('fan', 1, 'Head', 'gorroWally'); };
 
   // ---- los gags ----
   const G = {
@@ -105,6 +111,76 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
           pon('segur', j, xs, (j - 1) * .9, s * DER, c ? 'arrastra' : 'huye', c ? u : pasos('huye', Math.abs(xs)) + j * .2, { data: [0, 0, 0, 0], ...(c ? { scale: [1 + .35 * chafado, lerp(1, .38, chafado), 1 + .12 * chafado] } : null) }); }
       },
       cam: (u) => ({ pos: [lerp(-4.5, -5.4, smooth(7.6, 10, u)), .7, 10.5], target: [lerp(18 - 5.2 * (Math.min(u, 9) - 5) - 1.6, -1.9, smooth(8.4, 9.3, u)), 1.75, 0], fov: lerp(42, 38, smooth(8.8, 10, u)) }) },
+    // cuatro cruzan en fila un paso de cebra que nadie había pintado: blanco, negro, descalzo y con el paso cambiado, vaquero. No se mira a otro lado
+    abbey: { corto: 4, final: 1, fijo: 1, z: -5, sfx: [[9.05, 'flashes', .5]], titular: 'Prohibido cruzar el campo. Menos por aquí.',
+      paso(u) {
+        const v = 1.25, q = Math.min(u, 9.05), x = -11.3 + v * q + .02, fila = [['jardin', 0, -1.95, 0, 1], ['fan', 0, -.68, .5, 3], ['segur', 0, .62, 0, 1], ['medico', 0, 1.92, 0, 1]], paso = V.anda.dur;
+        obj('cebra', cebra); coloca('cebra', [X(0), .014, Z(0)]); for (const [k, i, dx, fase, o] of fila) pon(k, i, x + dx, 0, DER, 'anda', (q - 9.05) * v / V.anda.v + paso * (ZANCADA + fase) + paso * 20, { data: [o, 0, 0, 0] });
+      },
+      cam: (u) => ({ pos: [.1, 1.45, lerp(7.2, 6.6, smooth(7.6, 9.2, u))], target: [.05, .92, 0], fov: 33 }) },
+
+    // hay un oso haciendo el paso lunar y casi nadie lo ve
+    oso: { corto: 4.4, final: 1, z: -7, sfx: [[8.7, 'publico_uh', .5]], titular: 'Cuente los pases. ¿Ha visto algo raro?',
+      paso(u) {
+        const v = 1.15, q = Math.min(u, 8.45), x = 9.6 - v * q, g = smooth(8.35, 8.75, u), y = lerp(DER, 0, g); pon('fan', 0, x, 0, y, 'anda', u * 1.15, { data: [2, 0, 0, 0], clip2: 'idle', t2: u, blend: g });
+        lleva('fan', 0, 'Head', 'oso'); obj('cartel', cartel); lleva('fan', 0, 'Spine2', 'cartel');
+      },
+      cam: (u) => { const x = 9.6 - 1.15 * Math.min(u, 8.45); return { pos: [x * .5 - .6, 1.35, lerp(6.2, 4.9, smooth(8.5, 9.6, u))], target: [x - .1 * (1 - smooth(8.3, 8.8, u)), 1.12, 0], fov: lerp(36, 32, smooth(8.6, 9.8, u)) }; } },
+
+    // el jardinero tiene tajo y no piensa parar por un himno; eso sí, lo siega con respeto
+    cesped: { corto: 5.4, final: 1, z: -7.5, sfx: [[0, 'zumbido', .5], [2, 'zumbido', .5], [4, 'zumbido', .5], [6, 'zumbido', .6], [8, 'zumbido', .8]], titular: 'El césped no se corta solo',
+      paso(u) {
+        const v = 2.3, B = u > 5, x = B ? -9.6 + v * (u - 5) : 9 - v * u, s = B ? 1 : -1, x0 = B ? -22 : 22, z = B ? 1.5 : 0, tr = .012 * Math.sin(u * 41), y = .13 + tr; coloca('cortacesped', [X(x), tr * .5, Z(z)], s * DER, 0, .012 * Math.sin(u * 33));
+        pon('jardin', 0, x - s * .42, z, s * DER, 'volante', u * .5, { y, clip2: 'patria', t2: u, blend: smooth(6.6, 7.4, u), data: [0, 0, 0, 0] });
+        { const h = smooth(6.6, 7.4, u); if (h < .45) lleva('jardin', 0, 'Head', 'sombreroPaja'); else { R.jardin.joint(0, 'R Hand', J); const o = obj('sombreroPaja'), S = T.d * s; mete(o, mulM(m4(), trs(m4(), [J[12] + S * .11, J[13] - .02, J[14]], [0, S * DER, 0], 1), trs(m4(), [0, 0, -1.70], [DER, 0, 0], 1))); } }
+        for (const [n, a, b, zz] of [['siega', x0, x, z], ...(B ? [['siega2', 22, -22, 0]] : [])]) mete(obj(n, siega), trs(Q, [X((a + b) / 2), .011, Z(zz)], [0, 0, 0], [Math.abs(b - a), 1, 1.02]));
+        const g = mete(obj('briznas', brizna), trs(Q, [T.x, 0, Z(z)], [0, 0, 0], 1)); g.mat.u.uE = [T.d * x, v, T.d * s, u];
+      },
+      cam: (u) => { const x = -9.6 + 2.3 * (u - 5); return { pos: [lerp(-1.6, 1.9, smooth(7.4, 10, u)), lerp(.62, .95, smooth(8, 10, u)), 5.6], target: [x + .15, .95, 1.5], fov: 38 }; } },
+
+    // la mascota, una croqueta, hace lo que hacen las croquetas
+    croqueta: { corto: 5.2, final: 1, z: -7, sfx: [[8.05, 'balon', .5], [8.2, 'publico_uh', .8], [9.2, 'palmas', .6]], titular: 'La croqueta hace la croqueta',
+      paso(u) {
+        const B = u > 5, x = B ? -4.2 : -14 + 3.5 * u, cae = 7.95, w = u - cae;
+        const tumba = (px, y, z, a, r) => { const m = m4(), k = m4(), t = m4(); quatM(k, qMul(qAxis([0, 0, 1], T.d * a), qAxis([0, 1, 0], T.d * r)), [X(px), y, Z(z)]); t[13] = -(y > .3 && r ? 1.44 : 0); return mulM(m, k, t); }, rod = Math.max(0, w - .5), dz = 1.9 * rod + .9 * rod * rod;
+        if (w < .5) pon('sport', 0, x, 0, B ? 0 : DER, B ? 'baila' : 'tonto', B ? u : pasos('tonto', 3.5 * u), { data: [3, 0, 0, 0], ...(w > 0 ? { clip2: 'idle', t2: 1, blend: smooth(0, .15, w), matrix: tumba(x, .42 * (w / .5) ** 2, 0, -DER * (w / .5) ** 2, 0) } : null) });
+        else pon('sport', 0, x, 0, 0, 'idle', 1, { data: [3, 0, 0, 0], matrix: tumba(x + 1.44, .42 + .03 * Math.abs(Math.sin(dz * 3.7)), dz, -DER, dz / .42 + 1e-4) });
+        lleva('sport', 0, 'Spine2', 'croqueta');
+        if (!B) { for (const [j, det] of [[0, 1.6], [1, 2.9]]) pon('segur', j, x - 4 - det, j * .8 - .5, DER, 'corre', pasos('corre', Math.abs(x - 4 - det)), { data: [0, 0, 0, 0] }); }
+        else for (const [j, det, y0] of [[0, 0, 7.4], [1, -1.1, 7.7]]) { const q = Math.max(0, u - y0) * 4, L = 4.6, g = smooth(L - .9, L + .2, q), avz = Math.max(0, q - L) * .62; if (q > 0) pon('segur', j, x + 1.0 + det - L + Math.min(q, L), -1.3 - j * .5 + avz, lerp(DER, 0, g), 'corre', pasos('corre', q), { data: [0, 0, 0, 0] }); }
+      },
+      cam: (u) => { const r = Math.max(0, u - 8.45), d = 1.9 * r + .9 * r * r; return { pos: [-3.0, lerp(1.25, .62, smooth(8.2, 9, u)), 7.4], target: [lerp(-4.0, -3.2, smooth(8, 8.6, u)), lerp(1.15, .7, smooth(8, 8.6, u)), Math.min(4, d * .8)], fov: 36 }; } },
+
+    // una oca persigue al árbitro. Él hace lo que sabe: sacarle la roja. Ella recurre
+    oca: { corto: 5.4, final: 1, z: -7.5, sfx: [[1.5, 'bocina', .3], [8.35, 'silbato', .8], [9.15, 'bocina', .8], [9.3, 'publico_uh', .7]], titular: 'Roja directa a una oca. La oca va a recurrir.',
+      paso(u) {
+        const v = 5, B = u > 5, p0 = 8.0, p1 = 9.35, s = B ? -1 : 1, freno = (t) => (t < p0 ? v * (t - 5) : v * (p0 - 5) + v * .16 * (1 - Math.exp(-(t - p0) / .16))) + Math.max(0, t - p1) * 5.6, x = B ? 15 - freno(u) : -15 + v * u, g = B ? smooth(8.05, 8.35, u) * (1 - smooth(9.3, 9.5, u)) : 0;
+        const y = B ? lerp(-DER, DER * .82, g) : DER; pon('sport', 0, x, 0, y, 'huye', pasos('huye', B ? freno(u) * 1.0 : v * u), { data: [2, 0, 0, 0], clip2: 'selfi', t2: 1 + u * .2, blend: g });
+        if (g > .4) { const m = lleva('sport', 0, 'Head', 'tarjeta'); R.sport.joint(0, 'R Hand', J); mulM(Q, J, trs(m4(), [.13, .02, .03], [0, 0, DER], 1)); m.matrix.set(Q); m.dirty = true; }
+        const det = B ? lerp(1.5, 1.25, smooth(8.2, 8.6, u)) : 1.9, xo = B && u > p0 ? 15 - freno(p0) + v * 0 + det + .25 - (u > 9.2 ? 4.8 * (u - 9.2) : 0) - .55 * smooth(8, 8.4, u) : x - s * det, quieta = B ? smooth(8.0, 8.3, u) * (1 - smooth(9.15, 9.25, u)) : 0;
+        const o = mete(obj('ganso', ganso), trs(Q, [X(xo), .10 * Math.abs(Math.sin(u * 14)) * (1 - quieta), Z(.05)], [0, T.d * s * DER, 0], 1.45)); o.mat.u.uG = [.25 + .85 * Math.sin(u * lerp(26, 15, quieta)), u * 24 * (1 - quieta), 1];
+      },
+      cam: (u) => { const x = u < 8 ? 15 - 5 * (u - 5) : lerp(0, -1.2, smooth(9.3, 10, u)); return { pos: [lerp(1.8, .2, smooth(7.6, 9, u)), 1.0, lerp(6.6, 5.4, smooth(8, 9, u))], target: [x - .25, lerp(1.0, .98, smooth(8, 8.6, u)), 0], fov: 36 }; } },
+
+    // aterriza en el estadio que no era y el viento se lo lleva
+    parapente: { corto: 5, final: 1, z: -10, sfx: [[.5, 'viento', .6], [6, 'viento', .7], [8.3, 'balon', .5], [8.7, 'publico_uh', .8]], titular: '«Perdonen, ¿esto es Benidorm?»',
+      paso(u) {
+        const B = u > 5.2, toca = 8.25, w = u - toca, x = B ? -13 + 4.1 * (Math.min(u, toca) - 5.2) : -17 + 5 * u, y = B ? 9 * (1 - (Math.min(u, toca) - 5.2) / (toca - 5.2)) ** 1.35 : 10.5 - .55 * u, ba = .10 * Math.sin(u * 1.9), rumbo = lerp(.75, DER, smooth(7.6, 8.5, u));
+        if (w < 0) { pon('fan', 0, x, 0, rumbo, 'cuelga', u, { data: [0, 0, 0, 0], y, matrix: volcado(x, y + .95, 0, rumbo, -.10 + ba * .5, .95) }); coloca('parapente', [X(x), y + .95, Z(0)], rumbo, -.12 + ba * .5, ba); return; }
+        const cor = .55, k = smooth(.15, .7, w), d = 4.1 * Math.min(w, cor) + Math.max(0, w - cor) * 1.2 + 2.2 * Math.max(0, w - cor) ** 2, sue = smooth(cor, cor + .22, w), xx = x + d;
+        pon('fan', 0, xx, 0, rumbo, w < cor + .12 ? 'corre' : 'arrastra', w < cor + .12 ? pasos('corre', d) * 1.3 : u, { data: [0, 0, 0, 0], ...(w < cor + .12 ? { matrix: volcado(xx, .9 - .35 * sue, 0, rumbo, .9 * sue, .9) } : { y: .02 * Math.abs(Math.sin(u * 19)) }) });
+        coloca('parapente', [X(xx), lerp(.95, .30, sue), Z(0)], rumbo + .06 * Math.sin(u * 5), lerp(-.12, 1.22, k), .10 * Math.sin(u * 6.5));
+      },
+      cam: (u) => { const x = u < 8.25 ? -13 + 4.1 * (u - 5.2) : -.5 + 2.6 * (u - 8.25), y = 9 * Math.max(0, 1 - (u - 5.2) / 3.05) ** 1.35; return { pos: [lerp(-1.5, 2.6, smooth(8.2, 10, u)), 1.2, 11.5], target: [x + lerp(.4, 1.8, smooth(8.3, 9, u)), lerp(y + 3.4, 1.8, smooth(8.2, 8.8, u)), 0], fov: lerp(56, 42, smooth(8.2, 9, u)) }; } },
+
+    // el de rayas se cuela a hacerse la foto con las estrellas; la seguridad llega a tiempo… de salir en ella
+    selfi: { corto: 5, final: 0, z: 5.1, sfx: [[8.1, 'flashes', .5], [9.35, 'flashes', .8], [9.45, 'palmas', .4]], titular: 'Ya sabemos dónde estaba',
+      paso(u) {
+        const x = u < 6.4 ? -7.4 + 1.12 * Math.min(u, 6.4) : -.24, g = smooth(6.6, 7.1, u); pon('fan', 0, x, 0, lerp(DER, Math.PI, g), 'chulo', pasos('chulo', x + 8), { data: [1, 0, 0, 0], clip2: 'selfi', t2: 1.2 + .3 * Math.sin(u), blend: g }); lleva('fan', 0, 'Head', 'gorroWally');
+        R.fan.joint(0, 'R Hand', J); const m = obj('movil'); mete(m, trs(Q, [J[12] + J[0] * .10, J[13] + J[1] * .10 + .05, J[14] + J[2] * .10], [-.2, Math.PI, .08], 1.1)); m.visible = g > .3;
+        for (const [j, det, y0] of [[0, .78, 8.05], [1, -.86, 8.35]]) { const s = det > 0 ? -1 : 1, q = Math.min(u, y0 + .75), xs = det - s * 4.2 * (y0 + .75 - q), k = smooth(y0 + .62, y0 + .95, u); if (u > y0 - 1.4) pon('segur', j, xs, .30, lerp(s * DER, Math.PI + det * .25, k), 'corre', pasos('corre', Math.abs(xs)), { data: [0, 0, 0, 0], clip2: j ? 'selfi' : 'viva', t2: u, blend: k }); }
+      }, solo: 1,
+      cam: (u) => ({ pos: [lerp(.5, .1, smooth(7.6, 9.5, u)), 1.62, lerp(-2.3, -2.9, smooth(8, 9.2, u))], target: [-.05, 1.36, 1.2], fov: 38 }) },
   };
 
   // ---- programación: un gag por hueco. Los himnos duran 10, 6,7 o 5 s según las selecciones que haya: el gag se cuadra por el final, que es cuando sale en pantalla ----
@@ -117,12 +193,12 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
     agenda.forEach(suena); return agenda;
   }
   plan(F);
-  const activo = (t) => agenda.findLast((h) => t >= h.i && t < h.b), pos = (h) => { T.x = h.x; T.d = h.d; T.z = G[h.id].z; };
+  const activo = (t) => agenda.findLast((h) => t >= h.i && t < h.b), pos = (h) => { T.x = h.x; T.d = G[h.id].fijo ? 1 : h.d; T.z = G[h.id].z; };
 
   function update(t) {
     const h = activo(t); if (!h) { g.visible = false; return; }
     g.visible = true; pos(h); for (const k in R) R[k].usados = 0; for (const o of props) o.visible = false;
-    G[h.id].paso(t - h.a, t);
+    G[h.id].paso(t - h.a, t); if (!G[h.id].solo) rayas(t - h.a, h);
     for (const k in R) { const c = R[k]; c.visible = c.usados > 0; if (!c.visible) continue; for (let i = 0; i < c.count; i++) if (!(c.usados >> i & 1)) c.set(i, { visible: false }); c.flush(); }
   }
   /** Plano de la realización para el gag en marcha (o null) */

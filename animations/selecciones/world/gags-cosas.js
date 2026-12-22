@@ -52,7 +52,8 @@ export function oca() {
   const cu = [[0, .44, .24], [0, .53, .36], [0, .58, .50], [0, .575, .64], [0, .57, .76]]; L.push(zona(pieza(tube(cu, .042, 10), bl), 0, 0), zona(bola(.06, bl, [0, .575, .80], MATE, [.85, .9, 1.2], 14), 0, 0));
   L.push(zona(pieza(cylinder(.032, .012, .10, 10), na, GOMA, [0, .592, .90], [Math.PI / 2 - .22, 0, 0]), 0, 0), zona(pieza(cylinder(.028, .010, .09, 10), na, GOMA, [0, .548, .885], [Math.PI / 2 + .32, 0, 0]), 0, 0), zona(bola(.03, na, [0, .628, .855], GOMA, 1, 10), 0, 0));
   for (const s of [-1, 1]) {
-    L.push(zona(bola(.011, '#0b0b0b', [s * .046, .60, .83], GOMA, 1, 8), 0, 0)); L.push(zona(pieza(grid(10, 6, (u, v) => [s * (.10 + u * .62), .50 - u * .02 + .02 * Math.sin(v * Math.PI), lerp(.16, -.20 - .10 * Math.sin(u * 2.6), v) - u * u * .12], { flip: s > 0 }), '#f7f4ee'), s, 0), zona(pieza(grid(10, 6, (u, v) => [s * (.10 + u * .62), .485 - u * .02, lerp(.16, -.20 - .10 * Math.sin(u * 2.6), v) - u * u * .12], { flip: s < 0 }), '#cfcac0'), s, 0));
+    L.push(zona(bola(.011, '#0b0b0b', [s * .046, .60, .83], GOMA, 1, 8), 0, 0)); const ala = (y) => (u, v) => { const c = (1 - .62 * u * u) * (1 + .07 * Math.sin(u * 28) * v); return [s * (.10 + u * .52), y - u * .02 + .02 * Math.sin(v * Math.PI), .16 - .06 * u - v * .40 * c - u * u * .10]; };
+    L.push(zona(pieza(grid(16, 6, ala(.50), { flip: s > 0 }), '#f7f4ee'), s, 0), zona(pieza(grid(16, 6, ala(.488), { flip: s < 0 }), '#ded9ce'), s, 0));
     L.push(zona(pieza(tube([[s * .07, .30, -.02], [s * .075, .02, .0]], .013, 6), na, GOMA), 0, s), zona(pieza(box(.085, .012, .12), na, GOMA, [s * .075, .008, .04]), 0, s));
   }
   return merge(L);
@@ -61,7 +62,7 @@ export function parapente() {                                   // vela, cordino
   const L = [], C = ['#ff4b2b', '#ffd23a', '#14a7e0'], arco = (u, y0 = 5.6) => { const a = (u - .5) * 1.9; return [Math.sin(a) * 4.4, y0 + Math.cos(a) * 1.9 - 1.9]; };
   for (let c = 0; c < 18; c++) { const f = (lo) => (u, v) => { const q = (c + u) / 18, [x, y] = arco(q), h = 2.05 * Math.sqrt(Math.max(.03, 1 - (2 * q - 1) ** 2 * .96)), al = lo ? 0 : .30 * Math.sqrt(v) * (1 - v) * 2.4, pan = .06 * Math.sin(u * Math.PI); return [x, y + al + (lo ? -pan : pan), (.5 - v) * h + .2]; };
     const col = C[(c / 3 | 0) % 3]; L.push(pieza(grid(3, 8, f(0), { flip: false }), col, MATE), pieza(grid(3, 8, f(1), { flip: true }), col, MATE)); }
-  for (let c = 0; c <= 18; c += 2) { const [x, y] = arco(c / 18); for (const z of [.55, -.35]) L.push(pieza(tube([[Math.sign(x || 1) * .20, .62, 0], [x, y, z]], .006, 3), '#e8e8ee')); }
+  for (let c = 0; c <= 18; c += 2) { const [x, y] = arco(c / 18); for (const z of [.55, -.35]) L.push(pieza(tube([[Math.sign(x || 1) * .20, .62, 0], [x, y, z]], .009, 3), '#e8e8ee')); }
   L.push(pieza(sphere(.30, 18, 12), '#1b1e26', MATE, [0, -.04, -.10], [.3, 0, 0], [.85, .75, 1.0])); return merge(L);
 }
 export function croqueta() {                                    // la mascota: una croqueta con cara, brazos y piernas del que va dentro; en postura de reposo
@@ -76,6 +77,12 @@ export function oso() {                                         // cabeza de oso
   return merge(L);
 }
 export function gorroWally() { const r = '#d3122a'; return merge([pieza(lathe([[.104, 1.735], [.109, 1.755], [.108, 1.775]], 24), r), pieza(lathe([[.107, 1.775], [.100, 1.81], [.072, 1.85], [.03, 1.868], [.002, 1.872]], 24), '#f4f1ea'), bola(.032, r, [0, 1.895, 0], MATE, 1, 12), ...[-1, 1].map((s) => pieza(torus(.026, .0035, 18, 6), '#15120f', GOMA, [s * .034, 1.684, .128], [Math.PI / 2, 0, 0]))]); }
-export const sombreroPaja = () => pieza(lathe([[.20, 1.755], [.215, 1.760], [.115, 1.772], [.103, 1.79], [.098, 1.86], [.07, 1.885], [.002, 1.89]], 28), '#d8b565');
-export const tarjeta = (c) => pieza(box(.075, .105, .003), c, MATE);
+export const sombreroPaja = () => pieza(lathe([[.20, 1.712], [.215, 1.718], [.120, 1.732], [.112, 1.75], [.104, 1.825], [.074, 1.852], [.002, 1.858]], 28), '#d8b565');
+export const tarjeta = (c = '#e0101c') => pieza(box(.075, .105, .003), c, MATE);
 export function movil() { return merge([pieza(box(.075, .152, .008), '#111318', GOMA), pieza(box(.069, .143, .001), '#cfe2ff', LUZ, [0, 0, -.0048])]); }
+/** Paso de peatones, estela segada y briznas: planos y papelillos que el gag mueve con uniforms */
+export function briznas(n = 900) {                              // n briznas de césped: esquina en position, semillas en uv
+  const p = [], u = [], N = [], I = [], sem = (i, k) => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
+  for (let i = 0; i < n; i++) { const l = .012 + .02 * sem(i, 3), w = .0025 + .002 * sem(i, 4), b = i * 4; for (const [x, y] of [[-w, -l], [w, -l], [w, l], [-w, l]]) { p.push(x, y, 0); N.push(0, .7, .7); u.push(sem(i, 1), sem(i, 2)); } I.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+  return { position: new Float32Array(p), normal: new Float32Array(N), uv: new Float32Array(u), index: new Uint32Array(I) };
+}
