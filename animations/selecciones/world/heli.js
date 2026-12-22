@@ -3,8 +3,9 @@
 import { buildBeams } from './beams.js';
 import { hex } from '../engine/math.js';
 
-const url = (f) => new URL('../assets/' + f, import.meta.url).href;
-const img = async (f) => createImageBitmap(await (await fetch(url(f))).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+// rutas enteras y literales: es la única forma de que Vite las copie al compilar
+const PACK = new URL('../assets/heli.pack', import.meta.url).href, IMG = [new URL('../assets/heli_color.webp', import.meta.url).href, new URL('../assets/heli_normal.webp', import.meta.url).href, new URL('../assets/heli_orm.webp', import.meta.url).href, new URL('../assets/heli_crew.webp', import.meta.url).href];
+const img = async (u) => createImageBitmap(await (await fetch(u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 
 // luz de la cabina: dos tiras frías en el techo y el resplandor de las pantallas en el morro
 const CABIN = `
@@ -30,7 +31,7 @@ function screens() {      // pantallas del cuadro, tubo de luz y monitor de real
 }
 
 export async function buildHeli(E, { q = 'hi' } = {}) {
-  const [P, color, normal, orm, crewI] = await Promise.all([E.pack(url('heli.pack')), img('heli_color.webp'), img('heli_normal.webp'), img('heli_orm.webp'), img('heli_crew.webp')]);
+  const [P, color, normal, orm, crewI] = await Promise.all([E.pack(PACK), ...IMG.map(img)]);
   const X = P.extras, hero = q !== 'far', root = E.group(), body = E.group(), near = E.group(), far = E.group(); root.add(body); body.add(near, far);
   const tx = { map: E.tex(color, { srgb: true, aniso: 16, wrap: 'clamp' }), normalMap: E.tex(normal, { srgb: false, aniso: 16, wrap: 'clamp' }), orm: E.tex(orm, { srgb: false, wrap: 'clamp' }) };
   // --- materiales

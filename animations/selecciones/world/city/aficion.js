@@ -3,8 +3,9 @@ import { GLSL, GLSL_PLAZA, U_PLAZA } from './plano.js';
 import { azar } from './malla.js';
 import { COUNTRIES } from '../../people/countries.js';
 
-const url = f => new URL('../../assets/' + f, import.meta.url).href;
-const img = async f => { const i = new Image(); i.src = url(f); await i.decode(); return i; };
+// rutas enteras y literales: es la única forma de que Vite las copie al compilar
+const PACK = new URL('../../assets/gente.pack', import.meta.url).href, COLOR = new URL('../../assets/gente_c.webp', import.meta.url).href, NORMAL = new URL('../../assets/gente_n.webp', import.meta.url).href;
+const img = async u => { const i = new Image(); i.src = u; await i.decode(); return i; };
 // lo que llevan escrito en la capa: %s es el nombre de camiseta de alguien de la convocatoria
 const LEMAS = ['%s, TU|MADRE TE VE', 'YO VI A %s|CALENTAR', '%s, DEVUÉLVEME|LOS 20 €', 'VENGO POR|EL BOCADILLO', '%s: MÍNIMO|CORRE', 'SOY EL PRIMO|DE %s'];
 
@@ -25,7 +26,7 @@ const REPARTO = [
   [2, 28.0, 194.0, 28, 1, 1, 0, 1], [3, 24.2, 200.4, 52, 1, 1, 0, 1.03], [1, 20.0, 190.0, 20, 1, 1, 0, .97], [0, 17.6, 193.0, 26, 1, 0, 1, .95], [1, 37.2, 190.6, 205, 0, 0, 1, 1], [2, 35.0, 189.6, 170, 0, 0, 1, 1], [2, 14.0, 199.0, 60, 1, 0, 1, 1], [3, 9.0, 192.0, 35, 1, 1, 0, .93],
 ];
 export async function aficion(E, { teams = [], people = [] } = {}) {
-  const [PK, ic, inn] = await Promise.all([E.pack(url('gente.pack')), img('gente_c.webp'), img('gente_n.webp')]), I = PK.extras, R = azar(5);
+  const [PK, ic, inn] = await Promise.all([E.pack(PACK), img(COLOR), img(NORMAL)]), I = PK.extras, R = azar(5);
   const paises = [...new Set(teams.map(t => t.country).filter(c => typeof c?.flag === 'function'))]; if (!paises.length) paises.push(COUNTRIES[0], COUNTRIES[1]);
   const mat = E.mat({ name: 'aficion', map: E.tex(ic, { srgb: true, wrap: 'clamp', aniso: 8 }), normalMap: E.tex(inn, { srgb: false, wrap: 'clamp', aniso: 4 }), roughness: .7, side: 'double', glsl: 'uniform vec4 uRopa; uniform sampler2D uTrapos;' + GLSL + GLSL_PLAZA,
     uniforms: { ...U_PLAZA(), uTrapos: E.tex(atlas(paises, people), { srgb: true, wrap: 'clamp', aniso: 8 }), uRopa: I.ropa },
