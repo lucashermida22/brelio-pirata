@@ -159,7 +159,7 @@ export async function crear({ E, S, X, hud, au, people = [], foto = () => null, 
 
       // --- rótulos ---
       if (u > 16.4) una('houston', () => hud?.place({ name: 'Houston…', sub: '…tenemos un Paul', extra: 'En órbita sobre el centro del campo' })); if (u > 19.3) una('corto', () => hud?.place(false));
-      if (u > .5) una('nombre', () => hud?.place({ name: 'Lucas', sub: 'Ingeniero aeroespacial. En órbita por Paul.', extra: 'De Galicia al CERN · Del CERN a Ámsterdam · Siempre en bici' })); if (u > 4.2) una('fuera', () => hud?.place(false)); const cartel = en ? 1 : u > 1 ? 0 : -1; if (cartel !== puesto) { puesto = cartel; if (cartel >= 0) pantallas(cartel); }
+      if (u > .5) una('nombre', () => hud?.place({ name: 'Lucas', sub: 'Ingeniero aeroespacial. Y de Paul.', extra: 'De Galicia al CERN · Del CERN a Ámsterdam · Siempre en bici' })); if (u > 4.2) una('fuera', () => hud?.place(false)); const cartel = en ? 1 : u > 1 ? 0 : -1; if (cartel !== puesto) { puesto = cartel; if (cartel >= 0) pantallas(cartel); }
       if (u > T.tunel + 1.45) una('c', () => hud?.place({ name: '99,9999991 %', sub: 'de la velocidad de la luz', extra: 'El resto es culpa de la vaca' })); if (u > T.anillo - .1) una('c2', () => hud?.place(false)); if (u > T.hombros + .15) una('ultima', () => hud?.breaking('Paul no ha querido hacer declaraciones'));
     },
     camara(u) {
