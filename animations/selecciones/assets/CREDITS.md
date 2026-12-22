@@ -7,7 +7,13 @@
 
 ## Rótulos y camisetas (`hud/fonts/saira*.woff2`)
 - Tipografía [Saira](https://github.com/Omnibus-Type/Saira) (Omnibus-Type), licencia SIL OFL 1.1 (`hud/fonts/OFL.txt`), recortada a los caracteres que se usan.
-- Camisetas, escudos, banderas y rótulos: dibujo propio en canvas, sin escudos de federación ni marcas.
+- Una letra por selección para nombres y dorsales (`hud/fonts/pais/`): Fugaz One, Changa One, Righteous, Limelight, Poller One, Abril Fatface, Germania One, Cinzel, Bungee, Russo One, Anton, Dela Gothic One, Reem Kufi, Lilita One, Skranji, Caesar Dressing y Staatliches (SIL OFL 1.1) y Ultra (Apache 2.0). Autores en `hud/fonts/pais/LICENCIAS.txt`; recortadas y renombradas con `tools/letras.py`.
+- Camisetas, marcas, parches, banderas y rótulos: dibujo propio en canvas. Las marcas de ropa son inventadas.
+
+## Escudos (`escudos.webp`)
+- Montaje propio con un guiño por país (`tools/escudos/`). No son los escudos de las federaciones: parten de la heráldica de cada Estado.
+- Piezas heráldicas: paquete [coat-of-arms](https://www.npmjs.com/package/coat-of-arms) 6.5.0 (licencia MIT del paquete). Sus SVG salen en su mayoría de Wikimedia Commons, cada uno con su propia licencia, que no hemos comprobado uno a uno. Los leones ingleses, de [flag-icons](https://github.com/lipis/flag-icons) 7.9.0 (MIT).
+- Gallo, laureles y silbato: [game-icons.net](https://game-icons.net) (CC BY 3.0), recoloreados. Jarra, pretzel, mano, queso, tulipán, pierogi y pepinillo: [Noto Emoji](https://github.com/googlefonts/noto-emoji) (© Google, Apache 2.0), retocados.
 - **players.pack, players-*.webp** — cuerpos, cabezas y movimientos de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (licencia MIT, © Microsoft Corporation): Sports_Male_02/03/04, Male_Adult_01/12/16 y clips `m_idle_*`, `m_walk_*`, `m_run_*`, `m_cheer_*`, `m_claphands_*`, `m_dancing_*`, `m_wave_*`. Marcas originales eliminadas; UV de la equipación, pliegues, oclusión y poses a mano con `tools/players_*.py`.
 
 ## Huevo «dep» (`dep.pack`, `dep-*.webp`)
