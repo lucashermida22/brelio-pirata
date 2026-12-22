@@ -20,7 +20,6 @@ const ESC = .94;      // escala del caballo: el rey tiene que imponer
 export async function crear({ E, M, S, X, ctx, au, url }) {
   const son = url ? fetch(url('selecciones/ana.mp3')).then((r) => r.blob()).catch(() => null) : null; loadFont?.();
   const [P, Ma, A, O, J, C, B, Te, Jc, Pi] = await Promise.all([buildPaisaje(E, { q: 1 }), buildMapa(E, { q: 1 }), buildAtrezo(E, { q: 1 }), buildOro(E, { q: 1 }), buildJinete(E), buildCaballo(E), buildBurro(E), buildTeruel(E), buildJaca(E, { q: 1 }), buildPilar(E)]), L = await buildLocuras(E, { P, A, C, J, q: 1 });
-  TL.castillo[0] = TL.castillo[1] = 99;      // las piernas del castillo, hasta que calcen con Loarre
   const root = E.group(), gO = E.group(), rey = E.group(); gO.add(O.root); rey.add(C.root, J.root); root.add(P.root, Ma.root, A.root, Jc.root, Pi.root, L.campo, gO, rey); P.root.add(B.root); Te.root.scale = 1.25; Te.asienta(Ma); Ma.root.add(Te.root);
   const R = crearRotulos(ctx.fx || ctx.stage), pant = ['senyera', 'marcador'].map((k) => E.tex(pantalla(k), { wrap: 'clamp', aniso: 1 })), SC = X.est?.screens || [];
 
@@ -37,11 +36,23 @@ export async function crear({ E, M, S, X, ctx, au, url }) {
     if (n === 'estadio') { repon(); M.congela('campo'); fuera(); for (const r of estadio()) r.visible = true; if (X.campo?.flagCentre) X.campo.flagCentre.visible = false; }
     else { luces(MUNDO[n][1]); E.setEnv(MUNDO[n][2]); }
   }
-  // reflejos de cada mundo: se toman una vez, bajo la cortina de entrada
-  function refleja() {
-    if (reflejos) return; reflejos = true; const v = [gO, rey, B.root, Te.root].map((o) => o.visible); gO.visible = rey.visible = B.root.visible = Te.root.visible = L.monte.visible = L.sala.visible = false;
-    ve('monte'); E.setEnv('studio'); P.cams.cresta(0, 0); E.captureEnv(P.look.capture, 'ana-monte'); const q = [0, 0, 0]; sitioOro(); enOro(O.capture, q); E.captureEnv(q, 'ana-oro');
-    ve('sala'); E.setEnv('studio'); A.set('nobles'); A.update(0); E.captureEnv(A.look.capture, 'ana-sala'); ve('mapa'); E.setEnv('studio'); Ma.set('aragon', 1); Ma.cams.jaime(0); E.captureEnv(Ma.look.capture, 'ana-mapa'); ve('pilar'); E.setEnv('studio'); Pi.cams.rio(0, 0); E.captureEnv(Pi.look.capture, 'ana-pilar'); L.monte.visible = L.sala.visible = true; [gO, rey, B.root, Te.root].forEach((o, i) => { o.visible = v[i]; }); mundo = '';
+  // reflejos de cada mundo, uno por toma
+  const q3 = [0, 0, 0], TOMAS = [
+    () => { ve('monte'); E.setEnv('studio'); P.cams.cresta(0, 0); E.captureEnv(P.look.capture, 'ana-monte'); },
+    () => { ve('monte'); E.setEnv('studio'); P.cams.cresta(0, 0); sitioOro(); enOro(O.capture, q3); E.captureEnv(q3, 'ana-oro'); },
+    () => { ve('sala'); E.setEnv('studio'); A.set('nobles'); A.update(0); E.captureEnv(A.look.capture, 'ana-sala'); },
+    () => { ve('mapa'); E.setEnv('studio'); Ma.set('aragon', 1); Ma.cams.jaime(0); E.captureEnv(Ma.look.capture, 'ana-mapa'); },
+    () => { ve('pilar'); E.setEnv('studio'); Pi.cams.rio(0, 0); E.captureEnv(Pi.look.capture, 'ana-pilar'); },
+  ];
+  function toma(f) { const v = [gO, rey, B.root, Te.root, L.monte, L.sala].map((o) => [o, o.visible]); for (const [o] of v) o.visible = false; f(); for (const [o, x] of v) o.visible = x; mundo = ''; }
+  function refleja() { if (reflejos) return; reflejos = true; TOMAS.forEach(toma); }
+  // Ensayo con el partido aún en pantalla: se estrena todo en la tarjeta y se toman los reflejos, uno por fotograma, para que al levantar la cortina no haya parón.
+  // Cada toma apaga el partido, dibuja en sus propios destinos y lo deja todo como estaba.
+  async function ensaya() {
+    const sigue = () => !ctx.isOpen || ctx.isOpen(), foto = () => new Promise((r) => { const id = setTimeout(r, 50); requestAnimationFrame(() => { clearTimeout(id); r(); }); });
+    root.visible = false; E.scene.add(root); const c = await E.calienta(root); if (c) console.debug('[selecciones] ana: ensayo', JSON.stringify(c));
+    for (const f of TOMAS) { await foto(); if (!sigue()) return; const v = [...new Set([...E.scene.children, ...Object.values(X), ...Object.values(X.fx || {})].map((o) => o?.root || o).filter((o) => o && 'visible' in o))].map((o) => [o, o.visible]); guarda(); for (const o of E.scene.children) o.visible = o === root; toma(f); repon(); for (const [o, x] of v) o.visible = x; }
+    reflejos = true;
   }
 
   // ---- el oro, en la cresta o en el círculo central ----
@@ -112,7 +123,7 @@ export async function crear({ E, M, S, X, ctx, au, url }) {
   // cortes: principio de cada plano y los de dentro
   let plano = -1, trozo = -1, loco = '', pista = null, pantallas = [], cual = -1;
   const pone = (i) => { if (i === cual) return; cual = i; SC.forEach((s, j) => { s.mat.u.uMap = i < 0 ? pantallas[j] : pant[i]; }); };
-  await Promise.race([son, new Promise((r) => setTimeout(r, 4000))]);
+  await Promise.all([Promise.race([son, new Promise((r) => setTimeout(r, 4000))]), ensaya()]); root.remove(); root.visible = true;
 
   return {
     root, dur: T.fin, sinFondo: true, aparte: true, corte: ['ruido', 'tele'],

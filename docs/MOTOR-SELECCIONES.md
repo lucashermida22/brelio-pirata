@@ -34,6 +34,10 @@ repetición del ganador, solo campo) y se filtra según la rugosidad.
 **Calidad automática.** `play.js` mide lo que tarda cada fotograma. Si la media pasa de 19 ms baja la resolución interna, y si baja de
 13,5 ms la recupera. Lo hace en los cortes de plano, para que no se note, o al momento si pasa de 30 ms.
 
+**Estreno sin parón.** Compilar no basta: la tarjeta remata cada material la primera vez que lo dibuja, y en una escena grande eso congela
+la imagen. `await E.calienta(root)` lo hace antes, con el partido en marcha: dibuja cada objeto en un píxel de los destinos internos, un par de
+materiales por fotograma, sin tocar el lienzo. De momento solo lo usa el especial de Ana, que además toma ahí sus reflejos.
+
 ## Cómo está hecho cada elemento
 
 - **Público** (`world/crowd.js`): cada persona es una carta que mira a la cámara, con una foto horneada (15 personas × 8 posturas × 4 vistas).
