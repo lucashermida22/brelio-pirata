@@ -60,7 +60,7 @@ export async function play(ctx) {
     if (!vivo) return; if (!aMano) raf = requestAnimationFrame(cuadro); const real = last ? now - last : 16; last = now; const dt = aMano || Math.min(.1, real / 1000);
     // calidad según lo que tarde este ordenador: solo se toca en los cortes, donde no se nota (o enseguida si va muy mal)
     if (real < 200) { media += (real - media) * .06; nf++; } const mal = nf > 40 && media > 30; if (corte.id !== S.cut || mal) { corte.id = S.cut; if (nf > 25) { if (media > 19) { if (E.scale <= .5 && media > 26) E.recorta(.6); else E.setScale(E.scale * (media > 28 ? .72 : .86)); nf = 0; media = Math.min(media, 24); } else if (media < 13.5 && E.scale < 1) { E.setScale(E.scale * 1.1); nf = 0; } } }
-    if (modo) { modo.t += dt; const m = modo; m.paso(m.t, dt); if (m.t >= m.dur) finModo(); return; }
+    if (modo) { if (chip) { chip = false; hud.version(null); } modo.t += dt; const m = modo; m.paso(m.t, dt); if (m.t >= m.dur) finModo(); return; }
     if (!(t > 12.3 && t < 13 && !M.listo())) t += dt; M.frame(t, dt, encima.length ? () => pasoEncima(dt) : null); sonidosGag(t - dt, t); if (win) { rotulosWin(t); au.win(t); } else { rotulosIntro(t); au.at(t); heliSonido(); }
     if (luego && t > T_FILA + .6 && !ocupado) { const l = luego; luego = null; secreto(l.d, l.k); }
     if (!hecho && t >= M.tEnd - .5) { hecho = true; ctx.done(); }
