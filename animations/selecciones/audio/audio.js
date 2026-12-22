@@ -109,7 +109,7 @@ function curva(k, t) {
 }
 
 export function createAudio(ctx, { ac: propio = null, F = null, paises = [], larga = !!F?.larga, win = !!ctx.win, gana: indice = ctx.opts?.winIdx ?? 0 } = {}) {
-  const offline = !!propio, cod = paises.map((p) => String(p?.code || p || '').toLowerCase()), SALIDA = win && cod[indice] ? 'salida-' + cod[indice] : null;
+  const offline = !!propio, cod = paises.map((p) => String(p?.code || p || '').toLowerCase()), SALIDA = win && cod[indice] && cod[indice] !== 'es' ? 'salida-' + cod[indice] : null;      // España sale con victoria.mp3
   let ac = propio;
   if (!ac) {
     const AC = window.AudioContext || window.webkitAudioContext;
