@@ -1,0 +1,7 @@
+Locuras de «Ana» (ana/locuras.js, tools/ana_locuras.py, tools/ana_locuras_sonido.py)
+- Busto del coloso: «Marble Bust 01» de Poly Haven (polyhaven.com), CC0. El cachirulo es nuestro.
+- Sillas: «Plastic Monobloc Chair 01» de Poly Haven, CC0.
+- Conde de Barcelona: «Garden Gnome» de Poly Haven, CC0.
+- Microondas: «Vintage Microwave» de Poly Haven, CC0. El hueco y la luz de dentro son nuestros.
+- Piernas de baturro, cepo, señal y multa: hechos para esta pieza.
+- Sonidos (media/selecciones/ana-locuras.mp3): síntesis propia con numpy, sin tomas grabadas.

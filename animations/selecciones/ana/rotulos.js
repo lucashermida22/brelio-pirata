@@ -40,7 +40,7 @@ function subtitulos() {
 // Título de documental. lado: '' centrado abajo · izq · der · tercio (faldón con las barras delante)
 function titulo(a, b, lado, tit, sub, nota, extra) {
   const T = h('h2', ...[tit].flat()), L = h('i.an-l'), S = h('p', ...[sub].flat()), N = nota && h('small', nota), e = h('.an-t ' + lado, h('.an-c', T, L, S, ...(N ? [N] : [])));
-  return [a, b, e, (t, r, u) => { op(e, Math.min(lim(t / .35), lim(r / .28))); mueve(T, `translateY(${f2((1 - sale(t / .6)) * .5)}em)`); mueve(L, `scale${lado === 'tercio' ? 'Y' : 'X'}(${f2(sale(t / .7))})`); op(S, lim((t - .3) / .35)); if (N) op(N, lim((t - .95) / .35)); extra?.(t, r, u); }];
+  return [a, b, e, (t, r, u) => { op(e, Math.min(lim(t / .35), lim(r / .28))); mueve(T, `translateY(${f2((1 - sale(t / .6)) * .5)}em)`); mueve(L, `scale${lado.startsWith('tercio') ? 'Y' : 'X'}(${f2(sale(t / .7))})`); op(S, lim((t - .3) / .35)); if (N) op(N, lim((t - .95) / .35)); extra?.(t, r, u); }];
 }
 const letras = (txt, L) => txt.split(' ').flatMap((p, i) => [i ? ' ' : '', h('span.an-pal', ...[...p].map((c) => { const s = h('b', c); L.push(s); return s; }))]);
 
@@ -103,7 +103,7 @@ function plazas() {
 function nombre() { const b = h('b', 'Ana.'), e = h('.an-an', b); return [66, 68.75, e, (t, r) => { op(e, Math.min(suave(t / .4), lim(r / .25))); mueve(b, `scale(${(.96 + .04 * sale(t / 1.6)).toFixed(4)})`); }]; }
 function marcador() {
   const uno = h('b', '1'), G = h('.an-go', h('i.an-se'), h('span', 'Gol: '), h('b', 'Ana'), h('span', ' (minuto 90 y toda la vida)')), F = h('.an-fa', h('.an-eq', h('i.an-se'), h('span', 'CORONA DE ARAGÓN')), h('.an-nu', uno, h('i', '–'), h('b', '0')), h('.an-eq', h('span', 'RESTO DEL MUNDO'), svg('an-mu', '-12 -12 24 24', 'M0-11A11 11 0 1 0 0 11 11 11 0 1 0 0-11zM-11 0H11M0-11V11M0-11C-7-5-7 5 0 11 7 5 7-5 0-11M-9.5-5.500H9.500M-9.5 5.500H9.5'))), T = h('.an-fn', 'FINAL'), e = h('.an-ma', T, F, G);
-  return [70, 81.7, e, (t, r) => { op(e, lim(r / .7)); mueve(F, `scaleX(${f2(sale((t - .1) / .5))})`); op(F, lim(t / .15)); op(T, lim((t - .3) / .2)); mueve(T, `translateY(${f2(60 * (1 - sale((t - .3) / .35)))}%)`); mueve(uno, `scale(${f2(1 + 1.4 * Math.exp(-6 * Math.max(0, t - .5)) * lim(t / .5))})`); op(G, lim((t - 1.2) / .3)); mueve(G, `translateY(${f2(-70 * (1 - sale((t - 1.2) / .45)))}%)`); }];
+  return [70, 75.1, e, (t) => { op(e, 1); mueve(F, `scaleX(${f2(sale((t - .1) / .5))})`); op(F, lim(t / .15)); op(T, lim((t - .3) / .2)); mueve(T, `translateY(${f2(60 * (1 - sale((t - .3) / .35)))}%)`); mueve(uno, `scale(${f2(1 + 1.4 * Math.exp(-6 * Math.max(0, t - .5)) * lim(t / .5))})`); op(G, lim((t - 1.2) / .3)); mueve(G, `translateY(${f2(-70 * (1 - sale((t - 1.2) / .45)))}%)`); }];
 }
 function paraAna() {
   const T = h('h2', 'Para Ana'), L = h('i.an-l'), K = corazon(), e = h('.an-t final', h('.an-c', T, L, K));
@@ -117,7 +117,7 @@ export function crearRotulos(host) {
     titulo(13.1, 16.36, 'izq cifra', '1035', 'Ramiro I, primer rey de Aragón', 'Reino a estrenar. Exterior. Muy buenas vistas.'),
     titulo(16.6, 19.95, 'tercio', 'RAMIRO II, EL MONJE', 'Quería paz. Le tocaron doce nobles.'), titulo(22.75, 25.15, 'izq', 'HUESCA', 'La reunión más puntual de la historia'),
     titulo(25.4, 28.76, 'izq', 'PETRONILA', '1 año. Un reino y cuatro dientes.'), etiqueta(29.9, 'iz', 'Aragón', 'la corona'), etiqueta(31.02, 'de', 'Barcelona', 'la playa'),
-    jaime(), monzon(), tareas(), clonc(), titulo(50.4, 52.15, 'tercio', 'PARTE DEL REY', 'Está bien. Que no llaméis.'), plazas(), nombre(), marcador(), paraAna(),
+    jaime(), monzon(), tareas(), clonc(), titulo(50.4, 52.15, 'tercio', 'PARTE DEL REY', 'Está bien. Que no llaméis.'), plazas(), titulo(62.55, 65.5, 'izq', 'JACA', 'Primera capital del Reino de Aragón', 'Lo mejor de Aragón sale de aquí.'), nombre(), titulo(75.2, 77.15, 'tercio libre', 'ZARAGOZA', 'Ya se han enterado.'), marcador(), paraAna(),
   ];
   for (const p of P) p[2].hidden = true; root.append(...P.map((p) => p[2]), up, down, sub); host?.append(root); let antes = NaN;
   return {
