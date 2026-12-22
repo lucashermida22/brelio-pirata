@@ -2,6 +2,7 @@
 // Metros, Y arriba, origen en el centro de la basílica: x = eje largo hacia la Seo, z = hacia la plaza (el río queda en -z). Alturas estimadas.
 import { clamp, lerp, rng, wobble } from '../engine/math.js';
 import { sphere } from '../engine/shapes.js';
+import { arbol } from './arbol.js';
 
 const URL_ = { pilar: new URL('../assets/ana-pilar.pack', import.meta.url).href, cielo: new URL('../assets/ana-cielo.webp', import.meta.url).href };
 const bitmap = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error('falta ' + u); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
@@ -62,7 +63,7 @@ void surf(inout Surface s){ vec3 p=punto(),n=normalV(); float t=floor(vCol.r*10.
   if(t<.5){ a=h<.35?vec3(.56,.40,.26):h<.6?vec3(.66,.56,.42):h<.8?vec3(.50,.30,.19):vec3(.62,.52,.36); a*=.85+.3*man; vec2 c=vec2(3.1,3.5),i=floor(m/c),f=(fract(m/c)-.5)*c; float r=hash21(i+h*91.); a*=mix(1.,.93+.14*noise(m*vec2(.9,.35)+h*50.),1.)*mix(.72,1.,smoothstep(0.,3.2,m.y)); float v=step(abs(f.x),.55)*step(abs(f.y+.1),1.05)*step(.4,i.y+.5),b=step(abs(f.x),.85)*step(abs(f.y+.1),1.3)*(1.-v); a=mix(a,a*1.22,b*q); a=mix(a,r>.55?vec3(.17,.12,.075):vec3(.03,.032,.036),v*mix(.55,1.,q)); a*=1.-.3*step(abs(f.y+1.35),.09)*q; rug=mix(.9,.35,v*q); }
   else if(t<1.5){ float u=fract(m.x/.26),k=smoothstep(.22,.05,px); a=mix(vec3(.36,.19,.105),vec3(.52,.315,.19),fbm(p.xz/3.)*.8+h*.3)*mix(1.,.55+.6*sin(u*3.14159),k); }
   else if(t<2.5){ a=vec3(.40,.35,.29)*(.8+.4*man); float d=p.z; a*=.9+.2*noise(p.xz*1.7); }
-  else if(t<3.5){ float j=floor(m.y/.55); vec2 f=vec2(fract(m.x/1.3+.5*mod(j,2.))*1.3,fract(m.y/.55)*.55); float e=min(min(f.x,1.3-f.x),min(f.y,.55-f.y)); a=mix(vec3(.46,.37,.27),vec3(.58,.48,.35),hash21(vec2(floor(m.x/1.3+.5*mod(j,2.)),j)))*(.75+.4*man); a*=1.-.4*smoothstep(.05,.01,e)*q; a=mix(a,vec3(.12,.13,.07),smoothstep(-4.,-7.2,p.y)*.6); }
+  else if(t<3.5){ float j=floor(m.y/.55); vec2 f=vec2(fract(m.x/1.3+.5*mod(j,2.))*1.3,fract(m.y/.55)*.55); float e=min(min(f.x,1.3-f.x),min(f.y,.55-f.y)); a=mix(vec3(.46,.37,.27),vec3(.58,.48,.35),hash21(vec2(floor(m.x/1.3+.5*mod(j,2.)),j)))*(.75+.4*man); a*=1.-.4*smoothstep(.05,.01,e)*q; a*=1.-.38*smoothstep(.45,.8,noise(vec2(m.x*.8,m.y*.10+3.))); a=mix(a,vec3(.12,.13,.07),smoothstep(-4.,-7.2,p.y)*.6); }
   else if(t<4.5){ a=mix(vec3(.075,.095,.030),vec3(.24,.20,.095),fbm(p.xz/2.3)); a*=.6+.8*noise(p.xz*2.3); a=mix(a,vec3(.33,.28,.20),smoothstep(-6.2,-7.1,p.y)*.7); }
   else if(t<5.5){ a=vec3(.60,.50,.36)*(.85+.3*man); }
   else if(t<6.5){ a=vec3(.13,.22,.18)*(.8+.4*man); }
@@ -102,7 +103,9 @@ function entorno() {
     tira(mas(n, -14), -4, n, AGUA - .3, 4, 14, UP); tira(mas(n, -50), 0, mas(n, -14), -4, 4, 36, UP); tira([-1500, -1500], 0, mas(n, -50), 0, 2, 50, UP); }
   // ---- edificios que rodean la basílica, por su planta en la foto ----
   casa([[-200, 18], [-90, -20], [-84, 40], [-190, 42]], 0, 15.4, .2); casa(rect(80, -22, 152, 40), 0, 23, .1, { tejado: 5 }); casa(rect(170, 2, 212, 34), 0, 19, .1, { tejado: 5 }); casa(rect(228, -26, 340, 34), 0, 20, .7); casa(rect(262, 40, 320, 96), 0, 24, .1, { tejado: 6 }); casa([[345, -30], [400, -34], [402, 0], [350, 22]], 0, 17, .5); casa([[410, -34], [470, -40], [474, 0], [412, 12]], 0, 18, .9);
-  const torre = (x, z, w, h, t) => { let y = 0; for (const [k, H] of [[1, .42], [.88, .2], [.74, .16]]) { const a = w * k / 2; casa(rect(x - a, z - a, x + a, z + a), y, y + h * H, t, { tipo: 5, tejado: .6, cub: 5 }); y += h * H; cara([x - a * .4, y - h * .12, z - a - .06], [x + a * .4, y - h * .12, z - a - .06], [x + a * .4, y - h * .03, z - a - .06], [x - a * .4, y - h * .03, z - a - .06], 9, 0, null, undefined, [0, 0, -1]); cara([x - a - .06, y - h * .12, z - a * .4], [x - a - .06, y - h * .12, z + a * .4], [x - a - .06, y - h * .03, z + a * .4], [x - a - .06, y - h * .03, z - a * .4], 9, 0, null, undefined, [-1, 0, 0]); } const a = w * .3; casa(rect(x - a, z - a, x + a, z + a), y, y + h * .06, t, { tipo: 5, tejado: h * .16, cub: 6 }); };
+  const torre = (x, z, w, h, t) => { let y = 0; for (const [k, H] of [[1, .42], [.88, .2], [.74, .16]]) { const a = w * k / 2; casa(rect(x - a, z - a, x + a, z + a), y, y + h * H, t, { tipo: 5, tejado: .6, cub: 5 }); y += h * H; cara([x - a * .4, y - h * .12, z - a - .06], [x + a * .4, y - h * .12, z - a - .06], [x + a * .4, y - h * .03, z - a - .06], [x - a * .4, y - h * .03, z - a - .06], 9, 0, null, undefined, [0, 0, -1]); cara([x - a - .06, y - h * .12, z - a * .4], [x - a - .06, y - h * .12, z + a * .4], [x - a - .06, y - h * .03, z + a * .4], [x - a - .06, y - h * .03, z - a * .4], 9, 0, null, undefined, [-1, 0, 0]); } // remate: tambor octogonal, bulbo de cobre y aguja
+    const oct = (r0, y0, r1, y1, tipo) => { for (let i = 0; i < 8; i++) { const a = (i + .5) * Math.PI / 4, b = a + Math.PI / 4, p = (g, r, Y) => [x + Math.sin(g) * r, y + Y * h, z + Math.cos(g) * r], m = (a + b) / 2; cara(p(a, r0, y0), p(b, r0, y0), p(b, r1, y1), p(a, r1, y1), tipo, t, null, undefined, [Math.sin(m), r0 > r1 ? .3 : -.1, Math.cos(m)]); } }, k = w * .5;
+    for (const [r0, y0, r1, y1, tipo] of [[k * .74, 0, k * .74, .012, 5], [k * .52, .01, k * .52, .075, 5], [k * .62, .07, k * .62, .085, 5], [k * .60, .085, k * .50, .115, 6], [k * .50, .115, k * .26, .15, 6], [k * .22, .15, k * .22, .175, 5], [k * .27, .175, k * .15, .20, 6], [k * .10, .20, .04, .29, 6]]) oct(r0, y0, r1, y1, tipo); };
   torre(262, 58, 12, 88, .5); torre(-420, 260, 11, 66, .4); torre(430, 330, 10, 58, .4); torre(-60, 420, 10, 62, .4);
   for (let z = 88; z < 620; z += 44) for (let x = -760; x < 820; ) { const w = 22 + R() * 30, d = 26 + R() * 12; if (z > en(MURO, x) + 30 && z > en(MURO, x + w) + 30) casa(rect(x, z, x + w, z + d), 0, 15 + R() * 9 + (z > 300 ? R() * 14 : 0), R(), { tejado: 2.5 + R() * 2 }); x += w + (R() < .3 ? 8 : .6); }
   for (let x = 480; x < 860; x += 40) casa(rect(x, en(MURO, x) + 24, x + 36, en(MURO, x) + 60), 0, 16 + R() * 10, R());
@@ -115,12 +118,6 @@ function entorno() {
   for (const s of [-3, L + 3]) for (const l of [-6.5, 6.5]) { const [x, , z] = pt(s, 0, l); casa(rect(x - .8, z - .8, x + .8, z + .8), 0, 7, .5, { tipo: 5, tejado: 1.6, cub: 5 }); }
   return T.geo();
 }
-// un árbol de cartas: copa de hojas y tronco; mide 1 de alto
-function arbol() { const R = rng(3), P = [], N = [], U = [], C = [], I = []; const carta = (c, a, b, n, k, luz = 1) => { const o = P.length / 3; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(c[0] + a[0] * i + b[0] * j, c[1] + a[1] * i + b[1] * j, c[2] + a[2] * i + b[2] * j); N.push(...n); U.push(i * .5 + .5, j * .5 + .5); C.push(k, luz * 255, 0, 255); } I.push(o, o + 1, o + 2, o, o + 2, o + 3); };
-  const lob = Array.from({ length: 7 }, (_, i) => { const a = i * 2.4, r = i ? .15 + R() * .10 : 0; return [Math.cos(a) * r, .50 + (i ? R() * .30 : .1), Math.sin(a) * r, i ? .15 + R() * .07 : .26]; });
-  for (let i = 0; i < 230; i++) { const q = lob[i % 7], y = R() * 2 - 1, f = R() * 6.283, s = Math.sqrt(1 - y * y), d = [Math.cos(f) * s, y, Math.sin(f) * s], r = q[3] * (.6 + .4 * Math.sqrt(R())), c = [q[0] + d[0] * r, q[1] + d[1] * r, q[2] + d[2] * r], e = [c[0], c[1] - .6, c[2]], l = Math.hypot(...e) || 1, n = d.map((v, k) => v * .6 + e[k] / l * .5), g = R() * 6.283, v = [Math.cos(g), R() - .5, Math.sin(g)], w = [-v[0] * v[1], 1, -v[2] * v[1]], t = .055 + R() * .045; carta(c, v.map((x) => x * t), w.map((x) => x * t), n, 0, clamp((l - .08) / .28 + (c[1] - .6) * .8, 0, 1)); }
-  carta([0, .2, 0], [.018, 0, 0], [0, .22, 0], [0, 0, -1], 255); carta([0, .2, 0], [0, 0, .018], [0, .22, 0], [-1, 0, 0], 255); return { position: new Float32Array(P), normal: new Float32Array(N), uv: new Float32Array(U), color: new Uint8Array(C), index: new Uint16Array(I) }; }
-
 export async function buildPilar(E) {
   const [PK, bc] = await Promise.all([E.pack(URL_.pilar), bitmap(URL_.cielo)]), root = E.group(), tc = E.tex(bc, { srgb: false }); bc.close?.();
   const solP = DS.map((v) => v * D0), U = { uCielo: tc, uSolD: DS, uSolC: SOL, uSolP: solP }, mat = (o) => E.mat({ ...o, uniforms: U, glsl: COMUN });
@@ -128,7 +125,7 @@ export async function buildPilar(E) {
   const pon = (nombre, geo, o, ex = {}) => { root.add(E.obj({ geo, mat: mat({ name: nombre, ...o }), ...ex })); root.add(E.obj({ geo, mat: mat({ name: nombre + '-reflejo', ...o, vert: o.vert || ONDA, unlit: true, cast: false, receive: false, side: 'double', defines: { ESPEJO: 1 } }), ...ex, pos: [0, 2 * AGUA, 0], scale: [1, -1, 1], order: 1 })); };
   pon('pilar', PK.geo.pilar, { surf: BASILICA }); pon('pilar-ciudad', E.geo(entorno()), { surf: CIUDAD });
   { const R = rng(9), M = [], D = [], p = (x, y, z, h, k = 1) => { const a = R() * 6.283, c = Math.cos(a), s = Math.sin(a), w = h * k * (.8 + R() * .5); M.push(c * w, 0, -s * w, 0, 0, h, 0, 0, s * w, 0, c * w, 0, x, y, z, 1); D.push(R(), R(), R(), 0); };
-    for (let x = -300; x < 440; x += 8.5) if (Math.abs(x - 214) > 9) p(x + R() * 1.5, 0, en(MURO, x) + 3.4, 6.5 + R() * 2.5);
+    for (let x = -300; x < 440; x += 8.5) if (Math.abs(x - 214) > 9) p(x + R() * 1.5, 0, en(MURO, x) + 3.4, 8 + R() * 3.5);
     for (let x = -260; x < 700; x += 2.1) { const a = en(SUR, x), b = en(MURO, x), k = R(); if (Math.abs(x - 214) < 10 || (x < 60 && x > -45 && R() < .3)) continue; p(x, lerp(AGUA, -4.6, k) - .6, lerp(a, b, k * .9), (x > 105 ? 6 : 3.2) * (.6 + R() * .7), 1.5); }
     for (let x = -860; x < -290; x += 9) p(x, -2, en(MURO, x) - 6 + R() * 5, 8 + R() * 6, 1.2); for (let x = 60; x < 860; x += 4.5) { p(x, -5.5, en(NORTE, x) - 5 - R() * 14, 8 + R() * 6, 1.2); }
     for (let i = 0; i < 9; i++) p(168 + R() * 44, 0, -34 + R() * 16, 13 + R() * 4);
@@ -146,7 +143,7 @@ export async function buildPilar(E) {
   const look = { lights: [sol], points: [], halos: [], fog: { color: [.95, .72, .52], density: .00026, falloff: .008, base: 0 }, ambient: [.02, .025, .035], envSpec: .8, envDiff: .75, clear: [.4, .45, .55], capture: [-60, 20, -130], shadowFocus: sol.focus,
     post: { exposure: .82, bloom: .06, streak: 0, vignette: .36, contrast: .22, sat: 1.08, tint: [1.03, 1, .97], lift: [.004, .005, .010], grain: .022 } };
   const c = { pos: [0, 0, 0], target: [0, 0, 0], fov: 36, roll: 0, focus: 0, aperture: 0, near: .5, far: 60000 }, ease = (k) => k * k * (3 - 2 * k);
-  // dron a ras de río que se acerca y sube
-  const cams = { rio(u, k) { const e = k * .8 + ease(k) * .2; c.pos[0] = lerp(-215, -165, e); c.pos[1] = lerp(-3.4, 12, e) + wobble(u * .5, 2) * .25; c.pos[2] = lerp(-160, -166, e); c.target[0] = lerp(8, 10, e); c.target[1] = lerp(33, 38, e); c.target[2] = lerp(-26, -18, e); c.fov = lerp(37, 41, e); return c; } };
+  // dron a ras de río que se acerca y sube; en el especial dura 2,1 s, así que recorre poco
+  const cams = { rio(u, k) { const e = k * .8 + ease(k) * .2; c.pos[0] = lerp(-196, -172, e); c.pos[1] = lerp(1.5, 8.5, e) + wobble(u * .5, 2) * .25; c.pos[2] = lerp(-163, -166, e); c.target[0] = lerp(8, 10, e); c.target[1] = lerp(34, 37, e); c.target[2] = lerp(-26, -18, e); c.fov = lerp(38.5, 40.5, e); return c; } };
   return { root, look, cams, sol, torres: PK.extras.torres, update() {} };
 }
