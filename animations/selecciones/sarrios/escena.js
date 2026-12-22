@@ -14,6 +14,8 @@ const PI = Math.PI, CUERO = .11, LARGUERO = 2.5, V = 6.25, G = 9.8, rumbo = (dx,
 export async function crear({ E, M: peli, S, X, hud, ctx }) {
   const low = E.quality === 'low', N = low ? 150 : 420, EX = 18, son = crearSonido({ ctx }), [M] = await Promise.all([buildSarrios(E, { cerca: low ? 4 : 7, total: N + EX }), Promise.race([son.listo, new Promise((r) => setTimeout(r, 2500))])]);
   const root = E.group(), bola = buildBall(E), planeta = await createPlaneta(E), manto = X.ciudad ? null : createManto(E), D = M.dur, x = M.X; root.add(M.root, bola.root, planeta.root); if (manto) root.add(manto.root);
+  // estreno sin parón: si el motor sabe ensayar, se dibuja todo una vez con el partido aún en pantalla
+  if (E.calienta) { root.visible = false; E.scene.add(root); const c = await E.calienta(root); root.remove(); root.visible = true; if (c) console.debug('[selecciones] sarrio: ensayo', JSON.stringify(c)); }
   let fila = null, H = [], testa = null, plano = '', hechos = {};
   const vez = (k, f) => { if (!hechos[k]) { hechos[k] = 1; f(); } };
 
