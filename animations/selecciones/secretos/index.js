@@ -14,4 +14,5 @@ export const SECRETOS = [
   { id: 'alex', teclas: ['alex'], cargar: () => import('../alex/alex.js') },
   { id: 'memes', teclas: TECLAS, vario: true, cargar: () => import('../memes/index.js') },
   { id: 'lucas', teclas: ['lucas'], cargar: () => import('./lucas.js') },            // el ingeniero aeroespacial del grupo monta un acelerador de balones
+  { id: 'sarrio', teclas: ['sarrio'], cargar: () => import('../sarrios/escena.js') },            // una manada de sarrios toma el campo
 ];

@@ -138,7 +138,7 @@ Se teclean con la animación abierta:
 | `ola` | el público hace la ola |
 | nombre de un jugador | primer plano suyo; desde el segundo 21, con nombres de 3 letras o más |
 | `mati`, `alvaro`, `nuclear` | las mismas palabras que en el resto de la app, llevadas al estadio |
-| `alex`, `lucas` | la película se para y entra su escena |
+| `alex`, `lucas`, `sarrio` | la película se para y entra su escena |
 
 Hay más, en `memes/teclas.js`, y ahí se quedan: la gracia es descubrirlas. Si se teclea antes de que salgan los equipos, la palabra
 espera y entra en cuanto estén en el campo.
