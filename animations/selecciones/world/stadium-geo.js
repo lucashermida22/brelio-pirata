@@ -495,8 +495,7 @@ const Z0 = 42; // en mundo
 export function tunnelMesh() {
   const m = new Mesh(), out = new Mesh(), W = 3.5, H = 3.4, A = Z0, B = 72, x = W, up = 2.86;
   // suelo: vinilo negro con pasillo central de césped artificial
-  m.quad([-W, 0.012, B], [W, 0.012, B], [W, 0.012, A], [-W, 0.012, A], { id: K.VINYL, uv: [-W, B, W, A] });
-  out.quad([-W, 0.012, A], [W, 0.012, A], [W, 0.012, A - 1.2], [-W, 0.012, A - 1.2], { id: K.VINYL, uv: [-W, A, W, A - 1.2] });
+  m.quad([-W, 0.012, B], [W, 0.012, B], [W, 0.012, A - 1.2], [-W, 0.012, A - 1.2], { id: K.VINYL, uv: [-W, B, W, A - 1.2] });
   // paredes: zócalo, tira de equipo, paneles retroiluminados con costillas
   for (const s of [-1, 1]) {
     const f = (y0, y1, dx0, dx1, o) => { const a = [s * (x - dx0), y0, A], b = [s * (x - dx0), y0, B], c = [s * (x - dx1), y1, B], d = [s * (x - dx1), y1, A]; s > 0 ? m.quad(a, b, c, d, { ...o, uv: [A, y0, B, y1] }) : m.quad(b, a, d, c, { ...o, uv: [B, y0, A, y1] }); };
