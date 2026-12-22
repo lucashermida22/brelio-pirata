@@ -138,6 +138,7 @@ export async function play(teams, onDone, opts = {}) {
       at = pos;
       if (A.beat) { const b = A.beat / 1000; at = (A.soundAt || 0) + Math.ceil((at - (A.soundAt || 0)) / b) * b; }
     }
+    if (win && A.winAt != null) at = A.winAt;      // o entra siempre en el mismo punto (p. ej. para clavar el golpe)
     song.volume = 1; song.playbackRate = 1;
     try { song.currentTime = at; } catch (e) { /* aún sin metadatos */ }
     if (song.readyState < 1) song.addEventListener('loadedmetadata', () => { try { song.currentTime = at; } catch (e) { /* nada */ } }, { once: true });

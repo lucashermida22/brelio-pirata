@@ -1,0 +1,46 @@
+#vsLayer[data-anim="titanes"]{background:#1a0806}
+#vsLayer[data-anim="titanes"] #vsArena,#vsLayer[data-anim="titanes"] #vsHero,#vsLayer[data-anim="titanes"] #vsTitle,#vsLayer[data-anim="titanes"] #vsSub{display:none!important}
+#vsLayer[data-anim="titanes"] #vsFx::before,#vsLayer[data-anim="titanes"] #vsFx::after{content:"";position:absolute;left:0;right:0;height:9vh;background:#000;z-index:4;transition:transform .45s cubic-bezier(.7,0,.2,1);pointer-events:none}
+#vsLayer[data-anim="titanes"] #vsFx::before{top:0;transform:translateY(-101%)}
+#vsLayer[data-anim="titanes"] #vsFx::after{bottom:0;transform:translateY(101%)}
+#vsLayer[data-anim="titanes"].tt-bars #vsFx::before,#vsLayer[data-anim="titanes"].tt-bars #vsFx::after{transform:none}
+.tt-white{position:absolute;inset:0;z-index:12;background:#fff6dc;opacity:0;pointer-events:none}
+.tt-open,.tt-lower,.tt-roster,.tt-champ{position:absolute;z-index:8;pointer-events:none;color:#fff3df;font-family:Cinzel,Georgia,serif;font-weight:800}
+.tt-open small,.tt-champ small{display:block;font:700 clamp(12px,1.4vw,18px)/1.2 Cinzel,Georgia,serif;letter-spacing:.06em;color:#ffcf8a;text-shadow:0 2px 12px #000}
+.tt-open{inset:0;display:grid;place-content:center;gap:14px;padding:0 5vw;text-align:center;opacity:0;transition:opacity .35s}
+.tt-open.on{opacity:1}
+.tt-open b{font-size:clamp(34px,7.6vw,112px);line-height:1;letter-spacing:-.01em;text-shadow:0 6px 50px rgba(0,0,0,.85)}
+.tt-open.on b{animation:ttZoom 3.3s linear both}
+@keyframes ttZoom{from{transform:scale(1.14)}to{transform:none}}
+.tt-lower{left:5vw;bottom:13vh;max-width:88vw;opacity:0;transform:translateX(-50px);transition:opacity .2s,transform .45s cubic-bezier(.2,.9,.2,1)}
+.tt-lower.r{left:auto;right:5vw;text-align:right;transform:translateX(50px)}
+.tt-lower.on{opacity:1;transform:none}
+.tt-lower b{display:block;margin-bottom:10px;font-size:clamp(28px,5vw,70px);line-height:1;text-shadow:0 4px 26px #000}
+.tt-lower ul{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.tt-lower.r ul{justify-content:flex-end}
+.tt-lower li{padding:7px 12px;background:var(--c);font:700 clamp(12px,1.3vw,16px)/1 "Plus Jakarta Sans",system-ui,sans-serif}
+.tt-roster{inset:0;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:6vh 3vw 5vh;opacity:0;transition:opacity .3s}
+.tt-roster.on{opacity:1}
+.tt-roster section{display:grid;gap:6px;justify-items:start;max-width:36vw}
+.tt-roster .r{justify-items:end;text-align:right}
+.tt-roster .two{grid-template-columns:auto auto}.tt-roster .two h3{grid-column:1/-1}
+.tt-roster h3{margin:0 0 6px;font-weight:800;font-size:clamp(18px,2.4vw,36px);line-height:1.05;text-shadow:0 2px 18px #000}
+.tt-roster p,.tt-champ p{display:flex;align-items:center;gap:10px;margin:0;padding:5px 14px 5px 5px;background:rgba(22,8,5,.82);border-bottom:3px solid var(--c)}
+.tt-roster .r p{flex-direction:row-reverse;padding:5px 5px 5px 14px}
+.tt-roster p{opacity:0;transform:translateX(-60px)}.tt-roster .r p{transform:translateX(60px)}
+.tt-roster.on p{opacity:1;transform:none;transition:opacity .3s calc(var(--i)*70ms + .1s),transform .5s cubic-bezier(.2,1.2,.4,1) calc(var(--i)*70ms + .1s)}
+.tt-roster i,.tt-champ i{flex:none;width:clamp(28px,3vw,40px);aspect-ratio:1;overflow:hidden;display:grid;place-items:center;background:#fff;font-style:normal;font-size:clamp(18px,2vw,26px);line-height:1}
+.tt-roster i img,.tt-champ i img{width:100%;height:100%;object-fit:cover}
+.tt-roster span,.tt-champ span{font:700 clamp(12px,1.25vw,17px)/1.1 "Plus Jakarta Sans",system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tt-champ{inset:0;padding-top:5vh;text-align:center;opacity:0;transition:opacity .35s}
+.tt-champ.on{opacity:1}
+.tt-champ b{display:block;margin-top:8px;font-size:clamp(34px,6.6vw,96px);line-height:1;text-shadow:0 4px 40px #000}
+.tt-champ.on b{animation:ttUp .8s cubic-bezier(.2,.9,.2,1) both}
+@keyframes ttUp{from{transform:translateY(-30px) scale(1.12)}}
+.tt-champ div{position:absolute;left:0;right:0;bottom:11vh;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 4vw}
+@media (max-width:640px){
+  .tt-roster{gap:10px;padding:0 12px 11vh}
+  .tt-roster section{flex:1;min-width:0;max-width:none;gap:4px}
+  .tt-roster p{padding-right:8px;gap:7px}.tt-roster .r p{padding-left:8px}
+  .tt-champ{padding-top:8vh}
+}

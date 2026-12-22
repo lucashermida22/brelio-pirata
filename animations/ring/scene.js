@@ -1,5 +1,5 @@
-import { $, esc, faceInner, loadImg, photoFor, emojiFor, quality } from '@kit';
-import { boxerGeometry, faceGeometry, makeBoxer, mixPose, POSE } from './boxer.js';
+import { $, esc, faceInner, loadImg, photoFor, quality } from '@kit';
+import { boxerGeometry, faceGeometry, faceTexture, makeBoxer, mixPose, POSE } from './boxer.js';
 import { buildArena, buildFx, makeTrail } from './arena.js';
 
 // Tiempos (s). Todo sale de `t`, sin simulación: se puede pausar, rebobinar o atar a la canción.
@@ -15,20 +15,6 @@ const seg = (t, a, d) => cl((t - a) / d);
 const sm = (x) => x * x * (3 - 2 * x), eo = (x) => 1 - Math.pow(1 - x, 3), ei = (x) => x * x * x, lerp = (a, b, k) => a + (b - a) * k;
 const rnd = (i) => { const s = Math.sin(i * 78.233 + 4.1) * 43758.5453; return s - Math.floor(s); };
 
-function faceTexture(name, img, tex) {
-  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
-  g.fillStyle = '#e9b890'; g.fillRect(0, 0, 512, 512);
-  let skin = '#d9a077';
-  if (img) {
-    const s = Math.min(img.width, img.height); g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 512, 512);
-    try {                                          // el cuerpo toma el tono de la piel de la foto (si parece piel)
-      const d = g.getImageData(176, 230, 160, 110).data, a = [0, 0, 0]; for (let i = 0; i < d.length; i += 16) { a[0] += d[i]; a[1] += d[i + 1]; a[2] += d[i + 2]; }
-      const [r, gg, b] = a.map((v) => v / (d.length / 16)); if (r > gg * 1.06 && gg > b * 1.02 && r > 60 && r < b * 3) skin = `rgb(${r * .85 + 22 | 0},${gg * .85 + 16 | 0},${b * .85 + 12 | 0})`;
-    } catch (e) { /* lienzo no legible */ }
-  } else { g.font = '390px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(emojiFor(name), 256, 284); }
-  const v = g.createRadialGradient(256, 256, 170, 256, 256, 262); v.addColorStop(0, 'rgba(20,6,4,0)'); v.addColorStop(1, 'rgba(20,6,4,.6)'); g.fillStyle = v; g.fillRect(0, 0, 512, 512);   // sombra del casco
-  return { map: tex(c), skin };
-}
 function shortsTexture(col, tex) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d');
   g.fillStyle = col; g.fillRect(0, 0, 512, 256); g.fillStyle = '#f4efe4';

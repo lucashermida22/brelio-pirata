@@ -3,6 +3,7 @@
 //  fundidos entre sí), se malla una sola vez y se anima con esqueleto.
 //  Todos comparten geometría; cada uno tiene sus huesos, colores y cara.
 // =====================================================================
+import { emojiFor } from '@kit';
 const { sqrt, abs, min, max, hypot, exp } = Math;
 const smin = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * .25; };
 const smax = (a, b, k) => -smin(-a, -b, k);
@@ -90,6 +91,58 @@ function helmet(X, y, z) {
   return smax(d, -max(o, .02 - qz), .034);
 }
 
+// ---- vestuario de explorador: capucha, cazadora, botas altas, correajes y puños desnudos ----
+function hood(X, y, z) {
+  const x = abs(X), qy = y - HEAD[1], qz = z - HEAD[2];
+  let d = ell(x, qy, qz, 0, .012, -.02, .208, .236, .222);
+  d = smin(d, ell(x, qy, qz, 0, .06, -.17, .12, .13, .12), .09);         // pico trasero
+  d = smin(d, ell(x, qy, qz, 0, -.2, -.06, .15, .09, .14), .06);
+  const o = (hypot(x / .174, (qy + .012) / .192) - 1) * .174;
+  return smax(d, -max(o, .02 - qz), .03);
+}
+const cowl = (X, y, z) => smin(ell(X, y, z, 0, 1.475, -.015, .2, .062, .135), ell(abs(X), y, z, .15, 1.45, -.02, .1, .05, .1), .05);
+const jacket = (X, y, z) => smax(smax(smax(body(X, y, z) - .017, y - 1.5, .012), 1.08 - y, .01), abs(X) - .705, .008);
+const slacks = (X, y, z) => smax(smax(body(X, y, z) - .004, y - 1.2, .01), abs(X) - .3, .01);
+const headS = (X, y, z) => smax(body(X, y, z), 1.44 - y, .01);
+// titán: cuerpo desollado (fibras de músculo) y calavera de hueso con dientes
+const grin = (x, y, z) => { const q = y + .078 - x * x * 1.2; return max(abs(q) - .036 + x * .12, x - .115, .05 - z); };
+function titanHead(X, y, z) {
+  const x = abs(X), qy = y - HEAD[1], qz = z - HEAD[2];
+  let d = ell(x, qy, qz, 0, .045, -.02, .152, .165, .175);
+  d = smin(d, ell(x, qy, qz, 0, -.1, .04, .1, .1, .11), .03);
+  d = smin(d, ell(x, qy, qz, .055, .075, .125, .062, .022, .032), .02);
+  d = smin(d, cone(x, qy, qz, .07, -.012, .13, .145, .005, .03, .026, .02), .02);          // pómulo
+  d = smax(d, -ell(x, qy, qz, .058, .032, .155, .042, .034, .06), .012);
+  d = smax(d, -cone(x, qy, qz, 0, .0, .17, .014, -.03, .165, .008, .019), .008);           // hueco de la nariz
+  d = smax(d, -ell(x, qy, qz, .135, -.06, .05, .03, .05, .05), .02);
+  d = smax(d, -grin(x, qy, qz), .008);
+  return smax(d, 1.52 - y, .02);
+}
+const titanTeeth = (X, y, z) => { const x = abs(X), qy = y - HEAD[1], qz = z - HEAD[2]; const f = abs(((X * 30 + 50) % 1) - .5); return max(ell(x, qy, qz, 0, -.09, .03, .118, .1, .118), abs(qy + .075 - x * x * 1.6) - .04, .055 - qz, (f - .43) * .03, .004 - abs(qy + .075 - x * x * 1.6)); };
+const titanBody = (X, y, z) => smax(body(X, y, z), y - 1.56, .02);
+function bootsT(X, y, z) {
+  const x = abs(X);
+  let d = cone(x, y, z, .112, .45, -.004, .112, .09, -.012, .074, .054);
+  d = smin(d, ell(x, y, z, .112, .47, .004, .083, .04, .08), .02);
+  d = smax(d, y - .5, .01);
+  d = smin(d, cone(x, y, z, .112, .062, -.03, .118, .05, .125, .056, .048), .03);
+  return smax(d, .004 - y, .01);
+}
+function straps(X, y, z) {
+  const x = abs(X), b = body(X, y, z), sh = (d) => abs(d) - .007, slab = (v, c, w) => abs(v - c) - w;
+  let d = max(sh(b - .012), min(slab(y, .6, .013), slab(y, .73, .013)));                 // muslos
+  if (y > 1.0) d = min(max(sh(b - .024), max(1.02 - y, min(slab(x, .095, .014), slab(y, 1.23, .014)), y - 1.43, x - .19)), d);
+  d = min(d, max(sh(b - .02), slab(y, 1.03, .028)));                                        // cinturón
+  return max(d, x - .3) - .003;
+}
+function fist(X, y, z) {
+  const x = abs(X);
+  let d = ell(x, y, z, .815, 1.4, .004, .066, .056, .064);
+  for (let i = 0; i < 4; i++) d = smin(d, ell(x, y, z, .862, 1.4 + .008, -.044 + i * .031, .024, .03, .019), .012);   // nudillos
+  d = smin(d, cone(x, y, z, .79, 1.375, .058, .845, 1.372, .05, .021, .019), .014);       // pulgar
+  return smin(d, cone(x, y, z, .68, 1.4, 0, .77, 1.4, 0, .036, .042), .02);
+}
+
 // ---- mallado (surface nets) con descarte por bloques y normales analíticas ----
 function mesh(f, lo, hi, h) {
   const n = lo.map((l, i) => Math.ceil((hi[i] - l) / h) + 1), [nx, ny, nz] = n, B = 6;
@@ -114,6 +167,7 @@ function mesh(f, lo, hi, h) {
       const l = hypot(gx, gy, gz) || 1; gx /= l; gy /= l; gz /= l;
       if (!it) { const d = max(-h * .5, min(h * .5, f(x, y, z))); x -= gx * d; y -= gy * d; z -= gz * d; }
     }
+    if (!(gx * gx + gy * gy + gz * gz > .5)) { gx = gy = 0; gz = 1; }     // sin gradiente (piezas finísimas): normal de relleno
     id[at(i, j, k)] = P.length / 3; P.push(x, y, z); N.push(gx, gy, gz);
   }
   const quad = (a, b, c, d) => {
@@ -151,11 +205,22 @@ function weights(x, y, z, fix) {
   return w;
 }
 
-let cache = null;
-// Geometría única con 4 grupos de material: 0 piel · 1 color del equipo · 2 negro · 3 blanco · 4 calzón
-export function boxerGeometry(T, hi = true) {
-  if (cache) return cache;
-  const h = hi ? .0145 : .02, parts = [
+const cache = {};
+// Geometría única con 5 grupos de material. Boxeador: piel · equipo · negro · blanco · calzón.
+// Explorador: piel · equipo (capucha) · cuero · pantalón y camisa · cazadora. Titán: solo cuerpo.
+export function boxerGeometry(T, hi = true, kind = 'boxer') {
+  if (cache[kind]) return cache[kind];
+  const h = hi ? .0145 : .02, small = hi ? .0095 : .014, L = kind === 'titan' ? [
+    [0, mesh(titanBody, [-.8, .05, -.2], [.8, 1.62, .22], .026)], [3, mesh(titanHead, [-.24, 1.48, -.27], [.24, 1.98, .26], .0125), () => 4], [3, mesh(titanTeeth, [-.14, 1.56, .03], [.14, 1.74, .2], .008), () => 4],
+    [0, mesh(fist, [.6, 1.3, -.12], [.95, 1.5, .12], .02), () => 7], [0, mesh(fist, [-.95, 1.3, -.12], [-.6, 1.5, .12], .02), () => 10],
+    [0, mesh(boots, [-.24, -.03, -.14], [.24, .36, .22], .026), (x, y) => (y > .13 ? (x > 0 ? 12 : 15) : (x > 0 ? 13 : 16))],
+  ] : kind === 'scout' ? [
+    [0, mesh(headS, [-.2, 1.42, -.2], [.2, 1.95, .22], h)],
+    [0, mesh(fist, [.66, 1.3, -.1], [.92, 1.48, .1], small), () => 7], [0, mesh(fist, [-.92, 1.3, -.1], [-.66, 1.48, .1], small), () => 10],
+    [1, mesh(hood, [-.25, 1.4, -.34], [.25, 2.0, .25], hi ? .011 : .016), () => 4], [1, mesh(cowl, [-.28, 1.37, -.18], [.28, 1.57, .15], h), () => 2],
+    [2, mesh(bootsT, [-.24, -.03, -.14], [.24, .54, .22], h), (x, y) => (y > .13 ? (x > 0 ? 12 : 15) : (x > 0 ? 13 : 16))], [2, mesh(straps, [-.3, .56, -.2], [.3, 1.46, .2], small)],
+    [3, mesh(slacks, [-.32, .4, -.2], [.32, 1.23, .2], h)], [4, mesh(jacket, [-.74, 1.04, -.2], [.74, 1.53, .2], h)],
+  ] : null, parts = L || [
     [0, mesh(body, [-.8, .05, -.2], [.8, 1.95, .22], h)],
     [1, mesh(helmet, [-.27, 1.44, -.27], [.27, 2.0, .27], hi ? .0105 : .016), () => 4],
     [1, mesh(glove, [.6, 1.24, -.15], [1.0, 1.55, .18], hi ? .0125 : .018), () => 7],
@@ -167,7 +232,8 @@ export function boxerGeometry(T, hi = true) {
     [3, mesh(belt, [-.22, .94, -.18], [.22, 1.09, .18], .0125), () => 0],
     [4, mesh(shorts, [-.32, .55, -.2], [.32, 1.06, .2], h)],
   ];
-  const full = (x, y, z) => min(body(x, y, z), helmet(x, y, z), glove(x, y, z), y < 1.1 ? min(shorts(x, y, z), boots(x, y, z)) : 9);
+  const full = kind === 'titan' ? (x, y, z) => min(titanBody(x, y, z), titanHead(x, y, z)) : kind === 'scout' ? (x, y, z) => min(y > 1.05 ? jacket(x, y, z) : slacks(x, y, z), y > 1.36 ? min(hood(x, y, z), cowl(x, y, z), fist(x, y, z)) : 9, y < .55 ? bootsT(x, y, z) : 9)
+    : (x, y, z) => min(body(x, y, z), helmet(x, y, z), glove(x, y, z), y < 1.1 ? min(shorts(x, y, z), boots(x, y, z)) : 9);
   const P = [], N = [], C = [], U = [], SI = [], SW = [], I = [], geo = new T.BufferGeometry();
   for (let m = 0; m < 5; m++) {
     const start = I.length;
@@ -177,7 +243,11 @@ export function boxerGeometry(T, hi = true) {
         const x = g.P[i], y = g.P[i + 1], z = g.P[i + 2], nx = g.N[i], ny = g.N[i + 1], nz = g.N[i + 2];
         P.push(x, y, z); N.push(nx, ny, nz);
         let a = 0; for (let s = 1; s <= 4; s++) { const r = s * .017; a += max(0, r - full(x + nx * r, y + ny * r, z + nz * r)) / r / s; }   // oclusión ambiental esculpida en los vértices
-        const ao = max(m === 1 ? .55 : .25, 1 - a * .62); C.push(ao, ao, ao);
+        const ao = max(m === 1 ? .55 : .25, 1 - a * .62); if (kind === 'titan' && m === 0) {                                        // fibras: vetas claras a lo largo de cada músculo
+          const arm = abs(x) > .2 && y > 1.25, v = arm ? Math.atan2(z, y - 1.4) * 11 + x * 6 : y < .92 ? Math.atan2(z, abs(x) - .11) * 11 + y * 5 : Math.atan2(z, x) * 26 + y * 11 * Math.sign(x || 1), f = Math.pow(.5 + .5 * Math.sin(v), 3);
+          C.push(ao * (.62 + f * .5), ao * (.2 + f * .62), ao * (.15 + f * .5));
+        } else if (kind === 'titan') { const h = abs(x), e = max(0, 1 - hypot((h - .058) / .046, (y - HEAD[1] - .032) / .038)), k = ao * ao * (z > .1 ? 1 - min(1, e * 2.2) * .93 : 1); C.push(k, k * .97, k * .9); }   // cuencas negras
+        else C.push(ao, ao, ao);
         U.push((Math.atan2(z, abs(x) - .11) / (Math.PI * 2) + 1) % 1, (y - .6) / .45);
         const w = weights(x, y, z, fix ? fix(x, y, z) : null);
         for (let c = 0; c < 4; c++) { SI.push(w[c] ? w[c][0] : 0); SW.push(w[c] ? w[c][1] : 0); }
@@ -190,7 +260,7 @@ export function boxerGeometry(T, hi = true) {
   geo.setAttribute('color', new T.Float32BufferAttribute(C, 3)); geo.setAttribute('uv', new T.Float32BufferAttribute(U, 2));
   geo.setAttribute('skinIndex', new T.Uint16BufferAttribute(SI, 4)); geo.setAttribute('skinWeight', new T.Float32BufferAttribute(SW, 4));
   geo.setIndex(I);
-  return (cache = geo);
+  return (cache[kind] = geo);
 }
 
 // cara: casquete suave con la foto, encajado en el hueco del casco
@@ -199,6 +269,21 @@ export function faceGeometry(T) {
   const p = rg.attributes.position;
   for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setXYZ(i, x, y * 1.06, .172 - (x * x * 2.3 + y * y * .9)); }
   rg.computeVertexNormals(); return rg;
+}
+
+export function faceTexture(name, img, tex) {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+  g.fillStyle = '#e9b890'; g.fillRect(0, 0, 512, 512);
+  let skin = '#d9a077';
+  if (img) {
+    const s = Math.min(img.width, img.height); g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, 512, 512);
+    try {                                          // el cuerpo toma el tono de la piel de la foto (si parece piel)
+      const d = g.getImageData(176, 230, 160, 110).data, a = [0, 0, 0]; for (let i = 0; i < d.length; i += 16) { a[0] += d[i]; a[1] += d[i + 1]; a[2] += d[i + 2]; }
+      const [r, gg, b] = a.map((v) => v / (d.length / 16)); if (r > gg * 1.06 && gg > b * 1.02 && r > 60 && r < b * 3) skin = `rgb(${r * .85 + 22 | 0},${gg * .85 + 16 | 0},${b * .85 + 12 | 0})`;
+    } catch (e) { /* lienzo no legible */ }
+  } else { g.font = '390px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(emojiFor(name), 256, 284); }
+  const v = g.createRadialGradient(256, 256, 170, 256, 256, 262); v.addColorStop(0, 'rgba(20,6,4,0)'); v.addColorStop(1, 'rgba(20,6,4,.6)'); g.fillStyle = v; g.fillRect(0, 0, 512, 512);   // sombra del casco
+  return { map: tex(c), skin };
 }
 
 // ---- poses. Direcciones en el espacio del personaje: mira a +z, su izquierda es +x ----
@@ -215,6 +300,10 @@ export const POSE = {
   hit: V(0, 0, [-.25, .2, .1], [-.35, .3, 0], [-.4, .35, .1], [.75, .25, .55, .35, .55, .7], [-.8, .1, .5, -.4, .4, .75], [.2, -.25, .95, .05, -.55, .8], [-.22, -.5, .82, -.05, -.45, .85], [.4, .4]),
   down: V(0, 0, [0, 0, 0], [.12, .1, 0], [.15, .1, 0], [.95, -.1, -.12, .8, .3, -.1], [-.9, .25, -.12, -.6, .7, -.1], [.3, -.85, .42, .05, -.85, -.5], [-.25, -1, .05, -.1, -1, .05], [.5, .5]),
   land: V(0, 1, [.5, 0, 0], [.4, 0, 0], [.3, 0, 0], [.75, -.1, -.6, .35, .1, -.9], [-.2, -.85, .5, .0, -1, .2], [.45, -.05, .9, .1, -.95, -.1], [-.4, -.78, .4, -.1, -.3, -.95], [0, .9]),
+  fly: V(0, 0, [.12, 0, 0], [-.05, 0, 0], [-.22, 0, 0], [.5, -.62, -.42, .12, -.62, .72], [-.5, -.62, -.42, -.12, -.62, .72], [.18, -.5, .82, .04, -.55, -.85], [-.2, -.95, -.3, -.05, -.62, -.8], [.6, .8]),
+  perch: V(0, 1, [.42, 0, 0], [.2, 0, 0], [.05, 0, 0], [.42, -.85, .1, -.1, -.5, .85], [-.42, -.85, .1, .1, -.5, .85], [.3, -.62, .72, .04, -.82, -.55], [-.32, -.8, .35, -.05, -.72, -.66], [.05, .5]),
+  walkL: V(0, 1, [.12, .1, 0], [.12, 0, 0], [.1, -.15, 0], [.3, -.95, -.35, .05, -.9, .3], [-.3, -.95, .35, -.05, -.8, .6], [.08, -.86, .5, .02, -1, -.05], [-.08, -.95, -.28, -.02, -.85, -.5], [0, .3]),
+  walkR: V(0, 1, [.12, -.1, 0], [.12, 0, 0], [.1, .15, 0], [.3, -.95, .35, .05, -.8, .6], [-.3, -.95, -.35, -.05, -.9, .3], [.08, -.95, -.28, .02, -.85, -.5], [-.08, -.86, .5, -.02, -1, -.05], [.3, 0]),
   win0: V(0, 1, [-.06, 0, 0], [-.08, 0, 0], [-.14, 0, 0], [.7, .7, .05, .05, 1, .05], [-.7, .7, .05, -.05, 1, .05], [.24, -.97, .05, .1, -1, -.03], [-.24, -.97, .05, -.1, -1, -.03]),
   win1: V(0, 1, [-.04, .15, .05], [-.06, 0, .05], [-.1, 0, .08], [.55, -.8, .2, -.6, -.55, .4], [-.32, .95, .05, .02, 1, .02], [.22, -.97, .1, .1, -1, -.05], [-.24, -.97, -.03, -.1, -1, -.05]),
   win2: V(0, 1, [0, 0, 0], [-.05, 0, 0], [-.1, 0, 0], [1, .12, .05, -.25, 1, .15], [-1, .12, .05, .25, 1, .15], [.24, -.97, .05, .1, -1, -.03], [-.24, -.97, .05, -.1, -1, -.03]),
@@ -222,7 +311,7 @@ export const POSE = {
 export const mixPose = (a, b, k, out = new Float32Array(a.length)) => { for (let i = 0; i < a.length; i++) out[i] = a[i] + (b[i] - a[i]) * k; return out; };
 
 // ---- un boxeador ----
-export function makeBoxer(T, geo, mats, faceMat, faceGeo) {
+export function makeBoxer(T, geo, mats, faceMat, faceGeo) {     // sin faceMat (titanes) va sin cara
   const root = new T.Group(), pivot = new T.Group();     // pivot: gira a la altura de la cadera (volteretas y caídas)
   root.add(pivot); pivot.position.y = .95; pivot.rotation.order = 'YXZ';
   const inner = new T.Group(); inner.position.y = -.95; pivot.add(inner);
@@ -230,7 +319,7 @@ export function makeBoxer(T, geo, mats, faceMat, faceGeo) {
   J.forEach(([, par], i) => (par < 0 ? inner : bones[par]).add(bones[i]));
   const m = new T.SkinnedMesh(geo, mats); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; inner.add(m);
   root.updateMatrixWorld(true); m.bind(new T.Skeleton(bones));
-  const face = new T.Mesh(faceGeo, faceMat); face.position.set(0, HEAD[1] - 1.58 - .008, HEAD[2]); bones[4].add(face);
+  const face = faceMat ? new T.Mesh(faceGeo, faceMat) : new T.Object3D(); face.position.set(0, HEAD[1] - 1.58 - .008, HEAD[2]); bones[4].add(face);
   const B = Object.fromEntries(J.map(([n], i) => [n, bones[i]]));
   const e = new T.Euler(0, 0, 0, 'YXZ'), qs = {}, d = new T.Vector3(), q = new T.Quaternion(), qi = new T.Quaternion(), qc = new T.Quaternion();
   const bind = { L: new T.Vector3(1, 0, 0), R: new T.Vector3(-1, 0, 0), D: new T.Vector3(0, -1, 0) };
