@@ -18,12 +18,14 @@ let pw; try { pw = await import('playwright'); } catch { const g = execSync('npm
 const base = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers'; let exe; try { exe = fs.readdirSync(base).filter((d) => /^chromium-/.test(d)).map((d) => ['chrome-linux64/chrome', 'chrome-linux/chrome'].map((x) => path.join(base, d, x)).find(fs.existsSync)).find(Boolean); } catch {}
 // audio.js, con un apuntador delante que guarda cada llamada y su instante
 const apuntador = { name: 'apuntador', transform(c, id) { if (id.split('?')[0].endsWith('/selecciones/audio/audio.js')) return c.replace('export function createAudio(', 'export function createAudio(...x) { const r = createAudio0(...x); return new Proxy(r, { get: (o, k) => typeof o[k] === "function" ? (...y) => { if (k !== "load") (window.__son ||= []).push([window.__vt || 0, k, y]); return o[k](...y); } : o[k] }); }\nfunction createAudio0('); } };
-const vite = await createServer({ root, logLevel: 'error', plugins: [apuntador], server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } }); await vite.listen();
+// nombres y dorsales salen de un azar aparte: así todos los navegadores sacan los mismos aunque carguen en otro orden
+const reparto = { name: 'reparto', transform(c, id) { if (id.split('?')[0].endsWith('/selecciones/pelicula.js')) { if (!c.includes('rnd = Math.random')) throw new Error('pelicula.js ya no recibe rnd: revisa grabar.mjs'); return c.replace('rnd = Math.random', 'rnd = window.__reparto'); } } };
+const vite = await createServer({ root, logLevel: 'error', plugins: [apuntador, reparto], server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } }); await vite.listen();
 const url = `http://127.0.0.1:${vite.httpServer.address().port}/`;
 
 // Se ejecuta antes que la página: azar repetible, y reloj propio para requestAnimationFrame, setTimeout y las animaciones CSS.
 function preparaPagina() {
-  let s = 20261222; Math.random = () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const azar = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; Math.random = azar(20261222); window.__reparto = azar(7);
   const raf = window.requestAnimationFrame.bind(window), st = window.setTimeout.bind(window), ct = window.clearTimeout.bind(window);
   let mano = false, vt = 0, id = 1e6, cuadros = [], relojes = []; const inicio = new WeakMap();
   window.requestAnimationFrame = (f) => { if (f.name === 'cuadro') { window.__lista = true; return 0; } if (!mano) return raf(f); cuadros.push(f); return ++id; };
@@ -55,7 +57,7 @@ async function mezcla([son, seg, win]) {
 function wav(b64) { const d = Buffer.from(b64, 'base64'), c = Buffer.alloc(44); c.write('RIFF', 0); c.writeUInt32LE(36 + d.length, 4); c.write('WAVEfmt ', 8); c.writeUInt32LE(16, 16); c.writeUInt16LE(1, 20); c.writeUInt16LE(2, 22); c.writeUInt32LE(44100, 24); c.writeUInt32LE(176400, 28); c.writeUInt16LE(4, 32); c.writeUInt16LE(16, 34); c.write('data', 36); c.writeUInt32LE(d.length, 40); return Buffer.concat([c, d]); }
 
 const trozos = []; for (let i = de; i < hasta; i += TROZO) { const L = []; for (let k = i; k < Math.min(hasta, i + TROZO); k++) if (k % salto === 0 && !fs.existsSync(fichero(k))) L.push(k); if (L.length) trozos.push(L); }
-const total = trozos.reduce((n, L) => n + L.length, 0), T0 = Date.now(); let hechos = 0;
+const total = trozos.reduce((n, L) => n + L.length, 0), T0 = Date.now(); let hechos = 0, elenco = '';
 async function hilo(q) {
   const b = await pw.chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
   try {
@@ -69,8 +71,10 @@ async function hilo(q) {
       if (win) R.registry.selecciones.rename?.(all); R.play(win ? [all[0]] : all, () => {}, { anim: 'selecciones', win, all, winIdx: 0 });
     }, [!!a.win, nt, np]);
     await p.waitForFunction(() => window.__lista && window.__sel, null, { timeout: 180000 });
+    await p.addStyleTag({ content: '#vsSkip{display:none!important}' });   // el botón de salir no pinta nada en un vídeo
     await p.evaluate(async (escala) => { await window.__sel.M.completa(); await document.fonts.ready; window.__sel.M.E.setScale(escala); window.__cine.empieza(); }, +(a.escala || 1));
     if (mudo) { await p.evaluate(([n, dt]) => window.__cine.salta(n, dt), [hasta, 1 / fps]); const son = await p.evaluate(() => window.__son); fs.writeFileSync(path.join(out, 'sonido.json'), JSON.stringify(son)); fs.writeFileSync(path.join(out, 'sonido.wav'), wav(await p.evaluate(mezcla, [son, hasta / fps, !!a.win]))); return; }
+    const quien = await p.evaluate(() => JSON.stringify(window.__sel.M.gente.map((g) => [g.alias || g.shirt || g.name, g.num ?? g.number ?? g.dorsal]))); elenco ||= quien; if (quien !== elenco) throw new Error('este navegador ha sorteado otros nombres'); if (!q) console.log(quien);
     console.log(`[${q}] lista en ${((Date.now() - T0) / 1000).toFixed(0)} s`);
     let hecho = 0;                                                                                                            // pasos dados; el fotograma i enseña t = (i + 1) / fps
     for (let L; (L = trozos.shift());) for (const i of L) {
