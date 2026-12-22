@@ -20,6 +20,7 @@ const ESC = .94;      // escala del caballo: el rey tiene que imponer
 export async function crear({ E, M, S, X, ctx, au, url }) {
   const son = url ? fetch(url('selecciones/ana.mp3')).then((r) => r.blob()).catch(() => null) : null; loadFont?.();
   const [P, Ma, A, O, J, C, B, Te, Jc, Pi] = await Promise.all([buildPaisaje(E, { q: 1 }), buildMapa(E, { q: 1 }), buildAtrezo(E, { q: 1 }), buildOro(E, { q: 1 }), buildJinete(E), buildCaballo(E), buildBurro(E), buildTeruel(E), buildJaca(E, { q: 1 }), buildPilar(E)]), L = await buildLocuras(E, { P, A, C, J, q: 1 });
+  TL.castillo[0] = TL.castillo[1] = 99;      // las piernas del castillo, hasta que calcen con Loarre
   const root = E.group(), gO = E.group(), rey = E.group(); gO.add(O.root); rey.add(C.root, J.root); root.add(P.root, Ma.root, A.root, Jc.root, Pi.root, L.campo, gO, rey); P.root.add(B.root); Te.root.scale = 1.25; Te.asienta(Ma); Ma.root.add(Te.root);
   const R = crearRotulos(ctx.fx || ctx.stage), pant = ['senyera', 'marcador'].map((k) => E.tex(pantalla(k), { wrap: 'clamp', aniso: 1 })), SC = X.est?.screens || [];
 
@@ -64,7 +65,7 @@ export async function crear({ E, M, S, X, ctx, au, url }) {
   const cabeza = new Float32Array(16), mira = [0, 0, 0];
   const pon = (px, py, pz, tx, ty, tz, fov, focus = 0, aperture = 0, roll = 0, near = .1, far = 2000) => { cam.pos[0] = px; cam.pos[1] = py; cam.pos[2] = pz; cam.target[0] = tx; cam.target[1] = ty; cam.target[2] = tz; cam.fov = fov; cam.focus = focus; cam.aperture = aperture; cam.roll = roll; cam.near = near; cam.far = far; return cam; };
   const tMapa = curve(40.1, 1.3, 41.2, 3.2, 42.6, 5.25, 43.4, 6.1, 45.1, 8.0, 46.9, 9.7), tImp = curve(53.6, .25, 54.5, 1.25, 55.4, 2.3, 56.2, 3.25, 56.7, 4.25, 57.2, 4.6), g0 = { pos: [0, 0, 0], yaw: 0, pitch: 0 }, bPri = [...P.spots.primer.pos];
-  { const s = P.spots.galope(2.05, g0).pos, x = s[0] - 6, z = s[2] - 26; B.root.pos = [x, P.height(x, z) + .15, z]; B.root.rot = [0, .12, 0]; B.lado = 1; B.root.dirty = true; }
+  { const s = P.spots.galope(1.1, g0).pos, x = s[0] - 6, z = s[2] - 26; B.root.pos = [x, P.height(x, z) + .15, z]; B.root.rot = [0, .12, 0]; B.lado = 1; B.root.dirty = true; }
 
   const XC = 10, PLANOS = [
     // 0–5,4 el partido se para: al fondo, un caballo
@@ -90,7 +91,7 @@ export async function crear({ E, M, S, X, ctx, au, url }) {
     [T.imperio, 'mapa', (u) => { for (const n of ['aragon', 'mallorca', 'menorca', 'valencia', 'cataluna']) Ma.set(n, 1); Te.root.visible = false; Ma.barcos(0); Ma.set('cerdena', (u - 54.35) / .8); Ma.set('sicilia', (u - 55.25) / .8); Ma.set('napoles', (u - 56.05) / .8); Ma.set('atenas', (u - 56.55) / .7); return Ma.cams.imperio(tImp(u)); }],
     [T.pez, 'mapa', (u, v) => { Ma.pez(.06 + (u - 58) * .72 / 1.3); return Ma.cams.pez(v); }],
     // 59,8 casi mil años de reyes, castillos y batallas… y un burro que no se aparta
-    [T.galope, 'monte', (u, v) => { B.root.visible = true; B.update(u, v + 1.35); const g = P.spots.galope(v, g0); cabalga(g.pos[0], g.pos[1], g.pos[2], g.yaw, g.pitch, { clip: 'galope', t: u }); return P.cams.galope(v, v / 7); }],
+    [T.galope, 'monte', (u, v) => { B.root.visible = true; B.update(u, v + 2.3); const g = P.spots.galope(v, g0); cabalga(g.pos[0], g.pos[1], g.pos[2], g.yaw, g.pitch, { clip: 'galope', t: u }); return P.cams.galope(v, v / 7); }],
     // 62,4 todo… para llegar a Jaca
     [T.jaca, 'jaca', (u, v) => { Jc.update(u); return Jc.cams.vuelo(u, v / 3.2); }],
     // 65,6 Ana
@@ -104,7 +105,7 @@ export async function crear({ E, M, S, X, ctx, au, url }) {
   // el césped al final: letras, corona, confeti y el rey; antes de Zaragoza dos planos, después la subida
   function campo(u) { const v = u - T.final; S.lights = 1; S.hype = 1; oroCampo(); gO.visible = true; O.update(u); O.letras(1); O.corona(1); O.banderas((u - 69.4) / 1.2); O.confeti(u - 70, u > 69.8 ? 1 : 0); const t0 = u < 75 ? 71.1 : 78.9; cabalga(7.2, 0, 2.6, .30, 0, encabrita(u, t0));
     if (v < 2.6) return O.cams.lejos(v, v / 5); if (v < 6.2) { const k = (v - 2.6) / 3.6; return pon(lerp(4.4, 5.3, k), lerp(.9, 1.25, k), lerp(10.4, 9.4, k), lerp(6.0, 6.7, k), 2.15, 2.2, 36, 7.4, .008, -.01); }
-    const k = easeInOut((u - T.vuelta) / 4.7); return pon(lerp(-2, 3, k), lerp(1.6, 13, k), lerp(17, 34, k), lerp(1.6, 1, k), lerp(3.4, 5.5, k), 0, lerp(40, 44, k), 0, 0, 0);
+    const k = easeInOut((u - T.vuelta) / 4.7); return pon(lerp(-2, 3, k), lerp(1.6, 13, k), lerp(17, 34, k), lerp(1.6, 1, k), lerp(2.4, 4.4, k), 0, lerp(42, 45, k), 0, 0, 0);
   }
   function oro(u, v) { sitioOro(); gO.visible = true; rey.visible = false; O.update(u); O.letras((u - 65.45) / .9); O.corona((u - 67.41) / 1.2); O.banderas(0); O.confeti(0, 0); }
 
