@@ -44,3 +44,10 @@
   .tt-roster p{padding-right:8px;gap:7px}.tt-roster .r p{padding-left:8px}
   .tt-champ{padding-top:8vh}
 }
+/* sangre en el objetivo */
+.tt-blood{position:absolute;inset:0;z-index:3;opacity:0;pointer-events:none}
+.tt-blood canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tt-blood canvas:last-child,.tt-blood.b canvas:first-child{display:none}
+.tt-blood.b canvas:last-child{display:block}
+/* placa roja: tiñe de rojo los planos detalle y los fotogramas de impacto */
+.tt-red{position:absolute;inset:0;z-index:2;opacity:0;background:#d8000c;mix-blend-mode:multiply;pointer-events:none}
