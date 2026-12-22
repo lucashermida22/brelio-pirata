@@ -53,10 +53,27 @@ export const screenPainter = {
     text(g, people.map((p) => p.name).join(' · '), 402, 410, 42, { w: 600, a: 'left', c: '#f0cc74', max: 580 }); g.drawImage(flagCanvas(c, 192, 128), 402, 452, 114, 76);
   },
   dep(g, { country: c }, w = W, h = H) { stage(g, w, h); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.strokeStyle = '#d6d8e0'; g.lineWidth = 4; g.strokeRect(26, 26, W - 52, H - 52); g.fillStyle = '#fff'; g.fillRect(505, 46, 14, 80); g.fillRect(481, 68, 62, 14); text(g, 'D.E.P.', 512, 272, 200, { w: 300, st: 'expanded', max: 900 }); text(g, c.name, 512, 404, 84, { w: 700, max: 880 }); text(g, 'Tras una larga pachanga', 512, 486, 44, { w: 400, c: '#c9ccd6' }); },
+  // himno: la bandera ondeando a pantalla llena y el nombre. t (segundos) mueve la tela si se quiere repintar; sin él, una foto fija
+  himno(g, { country: c, t = 0 }, w = W, h = H) {
+    stage(g, w, h); const f = tela(c), n = 256, q = W / n;
+    for (let i = 0; i < n; i++) {
+      const x = i * q, a = x / 150 - t * 3.4, y = Math.sin(a) * 26 + Math.sin(a * 0.46 + 1.3) * 20, s = Math.cos(a) * 0.7 + Math.cos(a * 0.46 + 1.3) * 0.35;
+      g.drawImage(f, (i * f.width) / n, 0, f.width / n, f.height, x, y - 100, q + 1, 740); g.fillStyle = s > 0 ? `rgba(4,6,26,${(s * 0.44).toFixed(3)})` : `rgba(255,255,255,${(-s * 0.22).toFixed(3)})`; g.fillRect(x, 0, q, H);
+    }
+    g.fillStyle = shade(g, 'rgba(7,11,31,0)', 'rgba(7,11,31,.94)', 0, 240, 0, 385); g.fillRect(0, 240, W, H - 240); text(g, 'HIMNO NACIONAL', 512, 390, 42, { w: 600, st: 'normal', c: '#f0cc74' }); text(g, c.name.toUpperCase(), 512, 498, 124, { w: 900, max: 940 });
+  },
+  // broma de realización: cartel de videovigilancia para la grada
+  gag(g, _, w = W, h = H) {
+    stage(g, w, h); g.fillStyle = '#ffd91a'; g.fillRect(0, 0, W, H); g.strokeStyle = '#0a0f26'; g.lineWidth = 14; g.strokeRect(24, 24, W - 48, H - 48);
+    g.save(); g.translate(512, 156); g.rotate(-0.09); g.fillStyle = '#0a0f26'; g.fillRect(-120, -52, 176, 104); g.beginPath(); g.moveTo(64, -22); g.lineTo(122, -50); g.lineTo(122, 50); g.lineTo(64, 22); g.fill(); g.beginPath(); g.arc(-74, -74, 34, 0, 7); g.arc(8, -80, 40, 0, 7); g.fill();
+    g.fillStyle = '#ffd91a'; g.beginPath(); g.arc(-74, -74, 11, 0, 7); g.arc(8, -80, 13, 0, 7); g.fill(); g.beginPath(); g.arc(-62, -10, 7, 0, 7); g.arc(-4, -10, 7, 0, 7); g.fill(); g.strokeStyle = '#ffd91a'; g.lineWidth = 8; g.lineCap = 'round'; g.beginPath(); g.arc(-33, 4, 26, 0.25, Math.PI - 0.25); g.stroke(); g.restore();
+    text(g, 'SONRÍE', 512, 330, 188, { w: 900, c: '#0a0f26', max: 900 }); text(g, 'TE ESTAMOS GRABANDO', 512, 466, 92, { w: 800, c: '#0a0f26', max: 900 });
+  },
 };
+const telas = new Map(), tela = (c) => { if (!telas.has(c.id)) telas.set(c.id, flagCanvas(c, 768, 512)); return telas.get(c.id); };
 
-// Entrada única para la dirección: pintar(g, 'equipo' | 'jugador' | 'todos' | 'versus' | 'gol' | 'campeones' | 'dep' | 'var' | 'titulo', dato, { teams, people })
-export function pintar(g, tipo, dato, { teams = [], people = [] } = {}) {
+// Entrada única para la dirección: pintar(g, 'equipo' | 'jugador' | 'todos' | 'versus' | 'gol' | 'campeones' | 'dep' | 'var' | 'himno' | 'gag' | 'titulo', dato, { teams, people })
+export function pintar(g, tipo, dato, { teams = [], people = [], t = 0 } = {}) {
   const w = g.canvas.width, h = g.canvas.height, P = screenPainter, pais = (d) => (d?.led && d.flag ? d : d?.country || teams[d]?.country || teams[0]?.country);
   if (tipo === 'equipo') P.versus(g, { countries: [pais(dato)] }, w, h);
   else if (tipo === 'jugador') P.player(g, { person: dato, photo: dato.photo || null }, w, h);
@@ -65,6 +82,8 @@ export function pintar(g, tipo, dato, { teams = [], people = [] } = {}) {
   else if (tipo === 'campeones') P.champions(g, { country: pais(dato), people: people.filter((p) => p.team === dato) }, w, h);
   else if (tipo === 'dep') P.dep(g, { country: pais(dato) }, w, h);
   else if (tipo === 'var') P.vareview(g, dato || {}, w, h);
+  else if (tipo === 'himno') P.himno(g, { country: pais(dato), t }, w, h);
+  else if (tipo === 'gag') P.gag(g, null, w, h);
   else P.title(g, null, w, h);
 }
 
