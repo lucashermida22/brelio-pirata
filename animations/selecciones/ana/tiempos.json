@@ -1,182 +1,180 @@
 {
  "_": "Reloj único del especial de Ana. t y fuerte: segundos desde que se teclea «ana». tramos: [segundo nuevo, segundo del guion viejo]; entre tramos el guion viejo se queda quieto (ver guion() en camaras.js). voz: [desde, hasta, suma] de narracion-toma.mp3: suena en toma + suma.",
- "estado": "provisional 1",
- "fin": 92.5,
+ "estado": "provisional 2",
+ "fin": 96.3,
  "planos": [
   {
-   "id": "meme",
+   "id": "ciervo",
    "t": 0,
    "cortes": [],
-   "fuerte": 1.2,
-   "ve": "Ana, meme sencillo como los de Mati y Álvaro: rótulo «¡ANA!», música barata. 4,0 se corta la música, silencio; 4,3 tiembla el suelo"
+   "fuerte": 3.0,
+   "ve": "Jaca, foso de la Ciudadela, muy de cerca: un ciervo pasta y no se ve nada más; 3,0 levanta la cabeza; 3,5 el foco pasa a Ana, detrás; 3,7 rótulo «ANA. De Jaca.»"
+  },
+  {
+   "id": "jaca",
+   "t": 5.2,
+   "cortes": [],
+   "fuerte": 7.6,
+   "ve": "mismo plano sin corte: la cámara se levanta del foso, 6,4 rebasa la muralla, 7,6 se ve la Ciudadela entera y Jaca con Oroel; la tecla «jaca» acaba aquí, a 9,4"
   },
   {
    "id": "foco",
-   "t": 4.7,
+   "t": 9.4,
    "cortes": [],
-   "fuerte": 5.6,
-   "ve": "teleobjetivo bajo: Ana delante y nítida; el foco pasa a Jaime I, que llega al galope por detrás (5,3 a 5,9)"
+   "fuerte": 10.3,
+   "ve": "tiembla el suelo, los ciervos corren; teleobjetivo bajo en el foso: Ana nítida delante y el foco pasa a Jaime I, que llega al galope por detrás (10,0 a 10,6)"
   },
   {
    "id": "salto",
-   "t": 6.9,
+   "t": 11.6,
    "cortes": [],
-   "fuerte": 8.2,
-   "ve": "cámara lenta: el caballo salta por encima de Ana y de la cámara; la panza tapa el objetivo al final"
+   "fuerte": 12.9,
+   "ve": "cámara lenta: el caballo salta por encima de Ana y de la cámara, en el foso; la panza tapa el objetivo al final"
   },
   {
    "id": "hierba",
-   "t": 9.4,
+   "t": 14.1,
    "cortes": [],
-   "fuerte": 9.45,
-   "ve": "PAM: el casco cae en la hierba a un metro del objetivo. Abajo entre briznas hasta 11,3 avanzando despacio, el rey se aleja; 11,3 empieza a subir; 13,2 se abre el valle; 14,5 vuelo"
+   "fuerte": 14.15,
+   "ve": "PAM: el casco cae en la hierba a un metro del objetivo. Abajo entre briznas hasta 16 avanzando despacio, el rey se aleja; 16 empieza a subir; 17,9 se abre el valle; 19,2 vuelo"
   },
   {
    "id": "aerea",
-   "t": 14.5,
+   "t": 19.2,
    "cortes": [],
-   "fuerte": 17.3,
-   "ve": "vuelo sobre el prado hacia el Pirineo, mismo plano que hierba, sin corte; 17,3 asoma el busto gigante"
+   "fuerte": 22,
+   "ve": "vuelo sobre el prado hacia el Pirineo, mismo plano que hierba, sin corte; 22 asoma el busto gigante"
   },
   {
    "id": "castillo",
-   "t": 19.6,
+   "t": 24.3,
    "cortes": [],
-   "fuerte": 21.2,
-   "ve": "grúa: de detrás de la muralla al castillo de Loarre; 21,2 se levanta y se va andando"
+   "fuerte": 25.9,
+   "ve": "grúa: de detrás de la muralla al castillo de Loarre; 25,9 se levanta y se va andando"
   },
   {
    "id": "nobles",
-   "t": 23.0,
+   "t": 27.7,
    "cortes": [],
-   "fuerte": 25.6,
+   "fuerte": 30.3,
    "ve": "travelling lateral por los doce balones"
   },
   {
    "id": "campana",
-   "t": 26.6,
-   "cortes": [29.46],
-   "fuerte": 29.3,
-   "ve": "desde dentro de la campana hacia arriba; 29,46 general de la sala"
+   "t": 31.3,
+   "cortes": [34.16],
+   "fuerte": 34,
+   "ve": "desde dentro de la campana hacia arriba; 34,16 general de la sala"
   },
   {
    "id": "petronila",
-   "t": 31.8,
-   "cortes": [34.02],
-   "fuerte": 33.1,
+   "t": 36.5,
+   "cortes": [38.72],
+   "fuerte": 37.8,
    "ve": "acercamiento a la cuna"
   },
   {
    "id": "mesa",
-   "t": 35.4,
-   "cortes": [36.22],
-   "fuerte": 36.5,
-   "ve": "mesa fija; cae la corona 36,5; playa 37,6"
+   "t": 40.1,
+   "cortes": [40.92],
+   "fuerte": 41.2,
+   "ve": "mesa fija; cae la corona 41,2; playa 42,3"
   },
   {
    "id": "cresta",
-   "t": 38.3,
-   "cortes": [40.2, 40.9, 41.55],
-   "fuerte": 41.98,
-   "ve": "38,3 cresta vacía a contraluz y asoma la corona; 40,2 casco que pisa hierba, muy cerca; 40,9 ojos del rey; 41,55 general bajo, se encabrita; 41,98 ¡JAIME!"
+   "t": 43,
+   "cortes": [44.9, 45.6, 46.25],
+   "fuerte": 46.68,
+   "ve": "43 cresta vacía a contraluz y asoma la corona; 44,9 casco que pisa hierba, muy cerca; 45,6 ojos del rey; 46,25 general bajo, se encabrita; 46,68 ¡JAIME!"
   },
   {
    "id": "nino",
-   "t": 44.7,
+   "t": 49.4,
    "cortes": [],
-   "fuerte": 46.6,
+   "fuerte": 51.3,
    "ve": "empieza pegado a la cara del rey niño y se aleja hasta ver lo pequeño que es"
   },
   {
    "id": "mapa",
-   "t": 48.7,
+   "t": 53.4,
    "cortes": [],
-   "fuerte": 49.8,
-   "ve": "vuelo sobre el mapa; sellos 49,8 y 51,2; 51,98 se para; 53,7 venía de serie"
+   "fuerte": 54.5,
+   "ve": "vuelo sobre el mapa; sellos 54,5 y 55,9; 56,68 se para; 58,4 venía de serie"
   },
   {
    "id": "flecha",
-   "t": 55.5,
-   "cortes": [56.75, 59.0],
-   "fuerte": 57.35,
-   "ve": "cepo; 56,75 primer plano al galope; flecha 57,35; 58,55 manotazo; 59,0 travelling bajo con los cascos cerca; 60,8 cabezón, primer plano"
+   "t": 60.2,
+   "cortes": [61.45, 63.7],
+   "fuerte": 62.05,
+   "ve": "cepo; 61,45 primer plano al galope; flecha 62,05; 63,25 manotazo; 63,7 travelling bajo con los cascos cerca; 65,5 cabezón, primer plano"
   },
   {
    "id": "imperio",
-   "t": 62.2,
+   "t": 66.9,
    "cortes": [],
-   "fuerte": 63.1,
-   "ve": "mapa: 63,1 64,0 64,8 65,3"
+   "fuerte": 67.8,
+   "ve": "mapa: 67,8 68,7 69,5 70"
   },
   {
    "id": "pez",
-   "t": 65.8,
+   "t": 70.5,
    "cortes": [],
-   "fuerte": 66.6,
-   "ve": "salta el pez; cae 67,9"
+   "fuerte": 71.3,
+   "ve": "salta el pez; cae 72,6"
   },
   {
    "id": "galope",
-   "t": 68.4,
-   "cortes": [],
-   "fuerte": 69.6,
-   "ve": "teleobjetivo lateral a contraluz; burro y tren"
-  },
-  {
-   "id": "jaca",
-   "t": 71.0,
-   "cortes": [],
-   "fuerte": 72.8,
-   "ve": "vuelo que descubre Jaca y la Ciudadela; respiro de voz 71,9 a 73,1"
+   "t": 73.1,
+   "cortes": [75.9],
+   "fuerte": 74.3,
+   "ve": "teleobjetivo lateral a contraluz, burro y tren; 75,9 cámara lenta de frente: «Todo… para llegar a ella»"
   },
   {
    "id": "ana",
-   "t": 75.1,
+   "t": 78.9,
    "cortes": [],
-   "fuerte": 76.5,
-   "ve": "otra vez desde la hierba: la cámara se levanta en silencio y aparecen las letras de oro; 76,5 «Ana.»"
+   "fuerte": 80.3,
+   "ve": "otra vez desde la hierba: la cámara se levanta en silencio y aparecen las letras de oro; 80,3 «Ana.»"
   },
   {
    "id": "corona",
-   "t": 77.75,
+   "t": 81.55,
    "cortes": [],
-   "fuerte": 78.7,
+   "fuerte": 82.5,
    "ve": "cae la corona, cerca"
   },
   {
    "id": "final",
-   "t": 79.4,
-   "cortes": [82.0],
-   "fuerte": 79.45,
-   "ve": "estadio: pitido, público, confeti; 82,0 plano bajo del rey, se encabrita 81,6 a 84,8"
+   "t": 83.2,
+   "cortes": [85.8],
+   "fuerte": 83.25,
+   "ve": "estadio: pitido, público, confeti; 85,8 plano bajo del rey, se encabrita 85,4 a 88,6"
   },
   {
    "id": "pilar",
-   "t": 85.6,
+   "t": 89.4,
    "cortes": [],
-   "fuerte": 86.4,
+   "fuerte": 90.2,
    "ve": "El Pilar desde el río"
   },
   {
    "id": "vuelta",
-   "t": 87.7,
+   "t": 91.5,
    "cortes": [],
-   "fuerte": 90.5,
+   "fuerte": 94.3,
    "ve": "desde el césped, grúa que sube hasta ver el estadio entero"
   }
  ],
  "tramos": [
-  [1.5, 0],
-  [14.5, 7.9],
-  [41.9, 33.3],
-  [72.8, 63.3],
-  [76.05, 65.55]
+  [6.2, 0],
+  [19.2, 7.9],
+  [46.6, 33.3],
+  [79.85, 65.55]
  ],
  "voz": [
-  [0, 2.66, 6.53],
-  [2.66, 27.85, 12.0],
-  [27.85, 57.95, 14.0],
-  [57.95, 60.0, 14.9],
-  [60.0, 66.15, 15.9]
+  [0, 2.66, 11.23],
+  [2.66, 27.85, 16.7],
+  [27.85, 60.0, 18.7],
+  [60.0, 66.15, 19.7]
  ]
 }
