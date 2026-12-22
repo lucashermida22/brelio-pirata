@@ -117,7 +117,7 @@ export function crearRotulos(host) {
     titulo(13.1, 16.36, 'izq cifra', '1035', 'Ramiro I, primer rey de Aragón', 'Reino a estrenar. Exterior. Muy buenas vistas.'),
     titulo(16.6, 19.95, 'tercio', 'RAMIRO II, EL MONJE', 'Quería paz. Le tocaron doce nobles.'), titulo(22.75, 25.15, 'izq', 'HUESCA', 'La reunión más puntual de la historia'),
     titulo(25.4, 28.76, 'izq', 'PETRONILA', '1 año. Un reino y cuatro dientes.'), etiqueta(29.9, 'iz', 'Aragón', 'la corona'), etiqueta(31.02, 'de', 'Barcelona', 'la playa'),
-    jaime(), monzon(), tareas(), clonc(), titulo(50.4, 52.15, 'tercio', 'PARTE DEL REY', 'Está bien. Que no llaméis.'), plazas(), nombre(), marcador(), paraAna(),
+    jaime(), monzon(), tareas(), clonc(), titulo(50.4, 52.15, 'tercio', 'PARTE DEL REY', 'Está bien. Que no llaméis.'), plazas(), titulo(62.55, 65.5, 'izq', 'JACA', 'Primera capital del Reino de Aragón', 'Lo mejor de Aragón sale de aquí.'), nombre(), titulo(75.2, 77.15, 'tercio', 'ZARAGOZA', 'Ya se han enterado.'), marcador(), paraAna(),
   ];
   for (const p of P) p[2].hidden = true; root.append(...P.map((p) => p[2]), up, down, sub); host?.append(root); let antes = NaN;
   return {
