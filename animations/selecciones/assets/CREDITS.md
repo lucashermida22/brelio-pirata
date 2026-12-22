@@ -9,3 +9,7 @@
 - Tipografía [Saira](https://github.com/Omnibus-Type/Saira) (Omnibus-Type), licencia SIL OFL 1.1 (`hud/fonts/OFL.txt`), recortada a los caracteres que se usan.
 - Camisetas, escudos, banderas y rótulos: dibujo propio en canvas, sin escudos de federación ni marcas.
 - **players.pack, players-*.webp** — cuerpos, cabezas y movimientos de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (licencia MIT, © Microsoft Corporation): Sports_Male_02/03/04, Male_Adult_01/12/16 y clips `m_idle_*`, `m_walk_*`, `m_run_*`, `m_cheer_*`, `m_claphands_*`, `m_dancing_*`, `m_wave_*`. Marcas originales eliminadas; UV de la equipación, pliegues, oclusión y poses a mano con `tools/players_*.py`.
+
+## Huevo «dep» (`dep.pack`, `dep-*.webp`)
+- Portadores: avatares `Business_Male_01`, `Business_Male_03` y `Business_Male_05` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (© Microsoft Corporation, licencia MIT), retocados con `tools/dep_people.py`. Son personajes genéricos, no retratan a nadie.
+- Sombreros, gafas, flor, ataúd, placa, bastón, pétalos y coreografía: propios, generados por código.

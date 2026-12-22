@@ -152,13 +152,14 @@ export async function createDep(E, { teams = [], loser = null, short = false, st
     for (const i of [1, 2]) { lights[i].target[0] = cx; lights[i].target[2] = cz; lights[i].on = back * pre * out * lerp(.42, .7, drop); halos[i - 1].on = back * pre * out * lerp(1, .75, drop); }
     halos[2].on = drop * out; const sw = Math.sin(b * Math.PI / 2) * 2.6; lights[3].target[0] = cx - 1 + sw; lights[3].target[2] = cz; lights[4].target[0] = cx + 1 - sw; lights[4].target[2] = cz; lights[3].on = lights[4].on = drop * out * (.35 + .65 * p) * (close ? .3 : .8);
     const pl = lights[5], sh = shotAt(b); pl.pos[0] = cb[0] - 2.6; pl.pos[2] = cb[2] + 7; pl.target[0] = cb[0]; pl.target[1] = cb[1]; pl.target[2] = cb[2] + 1; pl.on = sh === 2 ? out * smooth(7, 7.2, b) : 0;
-    const bk = [drop * .5, back * pre * lerp(.6, .2, drop), back * pre * lerp(.6, .2, drop), drop * (.2 + .5 * p) * .35, drop * (.2 + .5 * p) * .35]; beams.forEach((o, i) => { const l = lights[i]; aim(o, l.pos, l.target, i === 0 ? 3.4 : i < 3 ? 3 : 3.4); o.mat.u.uK = bk[i] * out * (close ? .3 : 1); o.mat.u.uT = u; o.visible = bk[i] > .001; });
+    const bk = [drop * .5, back * pre * lerp(.6, .2, drop), back * pre * lerp(.6, .2, drop), drop * (.2 + .5 * p) * .35, drop * (.2 + .5 * p) * .35]; beams.forEach((o, i) => { const l = lights[i]; aim(o, l.pos, l.target, i === 0 ? 3.4 : i < 3 ? 3 : 3.4); o.mat.u.uK = bk[i] * out * (close ? .3 : sh === 5 ? .15 : 1); o.mat.u.uT = u; o.visible = bk[i] > .001; });
     fan.forEach((o, i) => { const q = i - (FAN - 1) / 2, sw2 = Math.sin(b * Math.PI / 4 + (i % 2) * Math.PI) * .32 + q * .1, k = drop * out * (.35 + .65 * Math.pow(pulse(b + (i % 2) * .5), 2)); fp[0] = q * 7.5; fp[1] = .3; fp[2] = -31 + Math.abs(q) * .9; fq[0] = fp[0] + Math.sin(sw2) * 40; fq[1] = Math.cos(sw2) * 38; fq[2] = fp[2] + 7; aim(o, fp, fq, 1.15); o.mat.u.uK = k * .9 * (close ? .5 : 1); o.mat.u.uT = u; o.visible = k > .002; });
     const a = lerp(.0035, .011, drop) * out; amb[0] = a * .8; amb[1] = a * .95; amb[2] = a * 1.35; if (saved) { E.ambient = amb; E.envSpec = lerp(.05, .16, drop) * out; E.envDiff = lerp(.02, .05, drop) * out; }
     uni.uFlood = close ? 6 : 3.2; const kl = Math.hypot(K[0] - cx, K[1] - 1, K[2] - cz); for (const c of crews) { const q = c.mat.u; q.uFlood = uni.uFlood * drop * out; q.uKey[0] = (K[0] - cx) / kl; q.uKey[1] = (K[1] - 1) / kl; q.uKey[2] = (K[2] - cz) / kl; }
     petals.mat.u.uO[0] = x; petals.mat.u.uO[1] = z + .4; petals.mat.u.uA = smooth(7.9, 9, b); petals.visible = b > 7.8;
     if (phones) { phones.mat.u.uOn = smooth(1, 14, b) * 1.1 * out; phones.mat.u.uB = b; }
     if (saved && stadium) { screens.forEach((m, i) => { m.u.uGain = saved.gain[i] * out * lerp(.012, .3 + .22 * p, drop); }); stadium.boards?.show(drop > .5 ? 'dep' : null); }
+    if (saved) E.post.exposure = LOOK.exposure * (sh === 5 ? .74 : 1);
     if (S) { S.lights = 0; S.hype = lerp(.15, .9, drop); }
     const s = shotAt(b); if (s !== shotNow) { shotNow = s; E.cut?.(); }
   }
