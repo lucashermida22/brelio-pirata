@@ -67,6 +67,8 @@ export class Malla {
     return this;
   }
   bola(x, y, z, r, k = 6, f = 4) { const p = []; for (let i = 0; i <= f; i++) { const a = -Math.PI / 2 + i / f * Math.PI; p.push([Math.cos(a) * r, Math.sin(a) * r]); } return this.torno(x, y, z, p, k); }
+  // cuadradito que el shader gira hacia la cámara: los cuatro vértices en el mismo punto y la esquina en uv
+  cartel(x, y, z) { const o = this.nv; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) this.v(x, y, z, 0, 0, 1, u, v); this.i.push(o, o + 1, o + 2, o, o + 2, o + 3); return this; }
   // rejilla de puntos fila×columna -> superficie; g(i,j) devuelve [x,y,z,u,v]
   rejilla(nf, nc, g) {
     const o = this.nv;
@@ -124,3 +126,6 @@ export class Copias {
   // esfera que envuelve todas las copias, en el espacio del objeto padre
   esfera(margen, y = 0) { const r = this.r; return [(r[0] + r[1]) / 2, y, (r[2] + r[3]) / 2, Math.hypot(r[1] - r[0], r[3] - r[2]) / 2 + margen]; }
 }
+
+// una sola copia en su sitio: así lo suelto usa el mismo programa que lo instanciado (menos shaders que compilar)
+export const una = (a = 0, b = 0, c = 0, d = 0) => ({ instances: new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), inst: new Float32Array([a, b, c, d]), count: 1 });

@@ -98,6 +98,13 @@ function suelto(seed, fino) {
   return m;
 }
 export const PROTOS = { ensanche, viejo, moderno, suelto };
+// a partir de 900 m del vuelo, cajas peladas: la fachada la sigue pintando el mismo shader
+const crujia = (m, R) => (id, x0, x1, z0, z1, k, lados) => m.casa(id, [[x0, z1], [x1, z1], [x1, z0], [x0, z0]].map(p => giro(p, k)), lados, R, { fino: 0 });
+export const LEJOS = {
+  ensanche() { const m = new Manzana(), c = crujia(m, azar(3)); for (let k = 0; k < 4; k++) c(k + 1, -49, 32, 32, 49, k, [CALLE, MEDIANERA, PATIO, CALLE]); return m; },
+  moderno() { const m = new Manzana(), c = crujia(m, azar(4)); [[-34, 3], [0, -4], [34, 2]].forEach(([z, x], i) => c(i + 1, x - 37, x + 37, z - 7, z + 7, 0, [CALLE, CALLE, CALLE, CALLE])); return m; },
+  suelto() { const m = new Manzana(); crujia(m, azar(5))(1, -13, 13, -11, 11, 0, [CALLE, CALLE, CALLE, CALLE]); return m; },
+};
 
 // torres de oficinas sueltas: [x, z, lado, alto, giro, afinado]
 export const TORRES = [[196, -865, 40, 236, .4, .82], [286, -905, 38, 249, .1, .7], [208, -965, 42, 224, .8, 1], [296, -985, 37, 208, .5, .9], [-655, -575, 34, 128, .3, .9], [-618, -538, 26, 92, 1, 1]];
@@ -184,8 +191,8 @@ void surf(inout Surface s){
       s.rough=mix(.86,mix(.08,.6,cierre),m*(1.-lej)); s.ao=1.-.35*m;
       s.albedo*=1.-.3*cBox(f.y,3.0,3.15,fw.y)*step(.3,h.y);        // imposta
       if(puerta>.5&&dist>260.) { float b=cBox(f.y,0.,1.05,fw.y)*cBox(f.x,bay*.5-ww-.3,bay*.5+ww+.3,fw.x); em*=1.-.45*b*(1.-lej); s.albedo*=1.-.4*b*(1.-lej); }
-      // letrero de farmacia
-      if(h.x>.93&&k<.5){ vec2 q=abs(uv-vec2(1.6,5.4)); float cr=step(min(q.x,q.y),.16)*step(max(q.x,q.y),.55); em+=cr*vec3(.05,2.6,.5)*(.4+.6*step(.5,fract(uTime*.8))); }
+      // rótulo vertical de neón: bares, bingos y pensiones
+      if(h.x>.93&&k<.5){ vec2 q=uv-vec2(1.3,6.6); float ma=step(abs(q.x),.34)*step(abs(q.y),1.75); vec3 ne=h.y<.4?vec3(2.6,.12,.7):h.y<.7?vec3(2.4,.9,.08):vec3(.1,.9,2.6); em=mix(em,ne*(.10+.9*step(.42,cN(vec2(q.x*9.+id,q.y*4.6)))*step(abs(q.x),.24))*(.55+.45*step(.12,fract(uTime*.7+h.z*5.))),ma); }
     } else if(uv.y<=${PB}&&k<.5){                                  // locales a pie de calle
       float nl=max(1.,floor(L/6.5)), a=L/nl, x=fract(uv.x/a)*a, n=floor(uv.x/a); vec3 q=cH3(vec2(n*3.7+id,I.x*77.)); 
       float vit=cBox(x,.5,a-.5,fw.x)*cBox(uv.y,.45,2.9,fw.y), rot=cBox(x,.4,a-.4,fw.x)*cBox(uv.y,3.05,3.75,fw.y), ab=step(q.x,.42);

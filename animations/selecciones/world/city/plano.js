@@ -10,6 +10,11 @@ export const nivel = r => -.35 - 3.6 * Math.min(1, Math.max(0, (r - 700) / 1900)
 // donde empiezan las montañas (al norte y al oeste, más cerca)
 export const falda = a => 3050 + 900 * Math.max(0, Math.sin(a)) + 260 * Math.sin(a * 3 + 1);
 
+// recorrido de la cámara en los planos aéreos: [x, z, hacia dónde mira]. Decide el detalle de cada manzana y qué coches llevan carrocería
+const VUELO = [[-435, 599, -.78, .63], [-400, 558, -.97, .24], [-376, 532, -.4, -.92], [-341, 488, .48, -.87], [-300, 420, .6, -.8], [-251, 377, .55, -.84], [-215, 343, .53, -.85], [-202, 332, .52, -.85]];
+export const delVuelo = (x, z) => Math.min(...VUELO.map(v => Math.hypot(x - v[0], z - v[1])));
+export const enVuelo = (x, z, R) => VUELO.some(v => { const a = x - v[0], b = z - v[1], d = Math.hypot(a, b); return d < R && (d < 95 || (a * v[2] + b * v[3]) / d > .5); });
+
 const f = n => { const s = String(+n.toFixed(5)); return /[.e]/.test(s) ? s : s + '.'; };
 export const GLSL = `
 float cH(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
