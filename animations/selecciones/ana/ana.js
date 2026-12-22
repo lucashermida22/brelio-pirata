@@ -88,14 +88,18 @@ export async function crear({ E, M, S, X, ctx, au, url }) {
 
   const oR = { pos: [0, 0, 0], yaw: 0, pitch: 0, t: 0 }, monta = (o, c = {}, j = {}) => cabalga(o.pos[0], o.pos[1], o.pos[2], o.yaw, o.pitch, { clip: 'galope', t: o.t, ...c }, j), cabezaRey = [0, 0, 0], enCabeza = () => { const h = J.jointW('Head', cabeza); for (let i = 0; i < 3; i++) cabezaRey[i] = h[12 + i]; return cabezaRey; };
   const dato = { rey: oR.pos, cabeza: cabezaRey, ana: N.cabeza(), yaw: 0 }, dura = (id) => { const i = Cam.PLANOS.findIndex((p) => p.id === id); return (Cam.PLANOS[i + 1]?.t ?? Cam.FIN) - T[id]; };
+  // PROVISIONAL: planos del foso hasta que lleguen los de camaras.js
+  const PV = (() => { const p = N.sitio, y = Jc.sitio.yaw, sn = Math.sin(y), cs = Math.cos(y), w = (x, h, z) => [p[0] + x * cs + z * sn, p[1] + h, p[2] - x * sn + z * cs], A0 = Cam.ANA, loc = { rey: [0, 0, 0], cabeza: [0, 0, 0] }, l = (q, o) => { const x = q[0] - p[0], z = q[2] - p[2]; o[0] = A0[0] + x * cs - z * sn; o[1] = q[1] - p[1]; o[2] = A0[2] + x * sn + z * cs; return o; }, fuera = (c) => { for (const v of [c.pos, c.target]) { const q = w(v[0] - A0[0], v[1], v[2] - A0[2]); for (let i = 0; i < 3; i++) v[i] = q[i]; } return c; };
+    const foso = (u) => { const f = smooth(3.4, 3.8, u); return { pos: w(.6, .5, 9), target: w(.25, 1.0, 0), fov: 13, focus: lerp(3.4, 9, f), aperture: .03, roll: 0, near: .1, far: 60000 }; };
+    return { ciervo: foso, foso: (u) => foso(9), jaca: (u) => { const a = foso(5.2), b = Jc.cams.vuelo(u, 1), k = smooth(5.2, 9, u); return { ...a, pos: a.pos.map((v, i) => lerp(v, b.pos[i], i === 1 ? k ** .7 : k * k)), target: a.target.map((v, i) => lerp(v, b.target[i], k * k)), fov: lerp(13, 46, smooth(5.2, 7, u)), focus: 0, aperture: 0 }; }, reyFoso: (u, J_, o) => { Cam.reyCampo(u, o); const q = w(o.pos[0] - A0[0], o.pos[1], o.pos[2]); for (let i = 0; i < 3; i++) o.pos[i] = q[i]; o.yaw = y; return o; }, foco: (u, d) => fuera(Cam.foco(u, { rey: l(d.rey, loc.rey), cabeza: l(d.ana, loc.cabeza) })), salto: (u, d) => fuera(Cam.salto(u, { rey: l(d.rey, loc.rey) })) }; })();
   // cada plano: [mundo, (u, v, g) => cámara]   u: segundo · v: desde que empieza el plano · g: segundo del guion viejo
   const HACE = {
     // el foso de la Ciudadela: un ciervo, Ana, y la cámara sube hasta ver Jaca
-    ciervo: ['jaca', (u) => { rey.visible = false; N.paso(u); Jc.ciervo?.set({ cabeza: smooth(2.85, 3.25, u), t: u }); Jc.ciervos?.huye(0); foso.sigue(N.sitio, 7); return Cam.ciervo(u, Jc, dato); }],
-    jaca: ['jaca', (u) => { rey.visible = false; N.paso(u); Jc.ciervo?.set({ cabeza: 1, t: u }); foso.sigue(N.sitio, 7); return Cam.jaca(u, Jc, dato); }],
+    ciervo: ['jaca', (u) => { rey.visible = false; N.paso(u); Jc.ciervo?.set({ cabeza: smooth(2.85, 3.25, u), t: u }); Jc.ciervos?.huye(0); foso.sigue(N.sitio, 7); return PV.ciervo(u, Jc, dato); }],
+    jaca: ['jaca', (u) => { rey.visible = false; N.paso(u); Jc.ciervo?.set({ cabeza: 1, t: u }); foso.sigue(N.sitio, 7); return PV.jaca(u, Jc, dato); }],
     // tiembla el suelo: el rey llega por detrás y salta por encima de los dos, de Ana y de la cámara
-    foco: ['jaca', (u, v) => { Cam.reyFoso(u, Jc, oR); rey.visible = v > .25; monta(oR); N.paso(u, oR.pos); Jc.ciervo?.set({ cabeza: 1, t: u }); Jc.ciervos?.huye(v); foso.sigue(N.sitio, 16); return Cam.foco(u, dato); }],
-    salto: ['jaca', (u) => { Cam.reyFoso(u, Jc, oR); monta(oR); N.paso(u, oR.pos); Jc.ciervos?.huye(9); foso.sigue(oR.pos, 7); return Cam.salto(u, dato); }],
+    foco: ['jaca', (u, v) => { PV.reyFoso(u, Jc, oR); rey.visible = v > .25; monta(oR); N.paso(u, oR.pos); Jc.ciervo?.set({ cabeza: 1, t: u }); Jc.ciervos?.huye(v); foso.sigue(N.sitio, 16); return PV.foco(u, dato); }],
+    salto: ['jaca', (u) => { PV.reyFoso(u, Jc, oR); monta(oR); N.paso(u, oR.pos); Jc.ciervos?.huye(9); foso.sigue(oR.pos, 7); return PV.salto(u, dato); }],
     // ¡PAM! el casco en la hierba del Pirineo, y de ahí al vuelo sin cortar
     hierba: ['monte', (u) => { Cam.reyHierba(u, P, oR); monta(oR); P.cams.aerea(0, 0); const c = Cam.entrada(u, P); if (u < T.hierba + 3) P.apunta(oR.pos[0], oR.pos[1] + 1, oR.pos[2], 9); return c; }],
     aerea: ['monte', (u, v) => { rey.visible = false; P.cams.aerea(v, v / dura('aerea')); return Cam.entrada(u, P); }],
@@ -120,7 +124,7 @@ export async function crear({ E, M, S, X, ctx, au, url }) {
     pilar: ['pilar', (u, v) => { Pi.update(u); llega(v, oR); const k = oR.quieto || 0; cabalga(oR.pos[0], oR.pos[1], oR.pos[2], oR.yaw, oR.pitch, { clip: 'galope', t: u, clip2: 'quieto', t2: u, blend: k }); apuntaPilar(oR.pos[0], oR.pos[1] + 1, oR.pos[2], 12); return (Pi.cams.llegada || Pi.cams.rio)(u, v / dura('pilar')); }],
     ana: ['pilar', oro], corona: ['pilar', oro], final: ['pilar', oro],
     // y vuelta al foso, como si nada
-    foso: ['jaca', (u, v) => { rey.visible = false; N.calma(v); Jc.ciervo?.set({ cabeza: smooth(1.9, 2.3, v), t: u }); Jc.ciervos?.huye(0); foso.sigue(N.sitio, 7); return Cam.foso(u, Jc, dato); }],
+    foso: ['jaca', (u, v) => { rey.visible = false; N.calma(v); Jc.ciervo?.set({ cabeza: smooth(1.9, 2.3, v), t: u }); Jc.ciervos?.huye(0); foso.sigue(N.sitio, 7); return PV.foso(u, Jc, dato); }],
   };
   const PLANOS = Cam.PLANOS.map((p) => ({ id: p.id, t: p.t, cortes: p.cortes, mundo: HACE[p.id][0], hace: HACE[p.id][1] }));
   // las letras, la corona y la fiesta de la orilla, con el reloj nuevo. El rey espera a un lado y al final se encabrita
