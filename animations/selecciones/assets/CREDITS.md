@@ -51,4 +51,4 @@
 
 ## Huevo «sarrio» (`sarrio.pack`, `media/selecciones/sarrio.mp3`)
 - El sarrio (malla, pelo, esqueleto y movimientos): propio, generado por código con `tools/sarrio.py`.
-- Sonido: jota instrumental, pezuñas, silbido y balido generados para este proyecto con ElevenLabs; público, locutor y balón de las tomas del proyecto; golpes y muelles sintetizados en `tools/sarrio_sonido.py`, que lo mezcla todo.
+- Sonido: jota instrumental, pezuñas, silbido y balido generados para este proyecto con ElevenLabs; público, locutor, helicóptero y balón de las tomas del proyecto; golpes y muelles sintetizados en `tools/sarrio_sonido.py`, que lo mezcla todo.

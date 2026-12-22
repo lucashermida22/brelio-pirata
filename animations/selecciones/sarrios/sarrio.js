@@ -56,11 +56,11 @@ export async function buildSarrios(E, { cerca = 12, total = 150 } = {}) {
   return {
     root, P, L, X, dur: Object.fromEntries(Object.entries(P.clips).map(([k, c]) => [k, c.dur])),
     vacia() { for (const s of L) s.visible = false; },
-    pon(i, s) { const q = L[i]; q.visible = true; q.clip2 = null; q.blend = 0; q.matrix = null; q.scale = 1; q.pos = s.pos; Object.assign(q, s); return q; },
+    pon(i, s) { const q = L[i]; q.visible = true; q.clip2 = null; q.blend = 0; q.matrix = null; q.scale = 1; q.cerca = false; q.pos = s.pos; Object.assign(q, s); return q; },
     hueso(i, n, o = m4()) { const q = L[i]; B.set(i, q); return B.joint(i, n, o); },
     // los más cercanos a la cámara (hasta «radio» m) van con pelo; se compactan para no dibujar huecos
     manda(cam, radio = 11) {
-      for (const s of L) { const x = s.pos[0] - cam.pos[0], y = s.pos[1] + .5 - cam.pos[1], z = s.pos[2] - cam.pos[2]; s.d = s.visible ? x * x + y * y + z * z : 1e9; } O.sort((a, b) => a.d - b.d);
+      for (const s of L) { const x = s.pos[0] - cam.pos[0], y = s.pos[1] + .5 - cam.pos[1], z = s.pos[2] - cam.pos[2]; s.d = s.visible && s.cerca ? 0 : s.visible ? x * x + y * y + z * z : 1e9; } O.sort((a, b) => a.d - b.d);
       let a = 0, b = 0; for (const s of O) { if (s.d >= 1e9) break; if (a < cerca && s.d < radio * radio) A.set(a++, s); else B.set(b++, s); }
       for (let i = a; i < na; i++) A.set(i, { visible: false }); for (let i = b; i < nb; i++) B.set(i, { visible: false }); na = a; nb = b; for (const o of A.objs) o.count = Math.max(1, a); for (const o of B.objs) o.count = Math.max(1, b); A.visible = a > 0; B.visible = b > 0; A.flush(); B.flush();
     },

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 # Banda sonora de la escena «sarrio»: una sola pista en hora con la imagen (los tiempos son los de T en sarrios/escena.js).
 #   python sarrio_sonido.py <tomas de sarrios> <tomas generales> [salida.mp3]
-#   tomas de sarrios: jota manada silbido balido (.mp3) · tomas generales: publico_murmullo publico_ooh publico_risa publico_gol voz_gol balon red (.mp3)
+#   tomas de sarrios: jota manada silbido balido (.mp3) · tomas generales: publico_murmullo publico_ooh publico_risa publico_gol voz_gol balon red publico_uh impacto heli_cerca (.mp3)
 import subprocess, sys
 from pathlib import Path
 import numpy as np
-from scipy.signal import butter, sosfilt, resample
+from scipy.signal import butter, fftconvolve, resample, sosfilt
 
 SR = 44100; TS, TG = Path(sys.argv[1]), Path(sys.argv[2]); SAL = Path(sys.argv[3]) if len(sys.argv) > 3 else Path(__file__).resolve().parents[3] / 'media/selecciones/sarrio.mp3'
-T = dict(silba=2.5, manada=3.3, carrera=7, salto=10, larguero=13, cabeza=14.9, bala=15.6, gol=16.6, topa=17.55, red=17.98, quietos=19.4, silba2=21.9, bote=22.2, dur=23.9)
+T = dict(silba=2.5, manada=3.3, carrera=7, salto=10, larguero=13, cabeza=14.9, bala=15.6, gol=16.6, topa=17.55, red=17.98, quietos=19.4, silba2=21.9, bote=22.2, despega=24.5, palomitas=26.3, bandada=29.5, madre=33.2, cae=34, hocico=36.4, luna=39.2, nada=43.6, dur=46.8)
 N = int(T['dur'] * SR); mus, fx, amb = (np.zeros((N, 2)) for _ in range(3)); rng = np.random.default_rng(1077)
 db = lambda x: 10 ** (x / 20)
 def lee(d, n): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', str(d / f'{n}.mp3'), '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2).astype(np.float64)
@@ -39,6 +39,28 @@ b = lee(TS, 'balido'); pon(fx, nivel(corta(b, .15, 1.1), -12), T['bala']); pon(f
 pon(fx, nivel(corta(lee(TG, 'balon'), 0), -13), T['topa']); pon(fx, nivel(corta(lee(TG, 'red'), 0, 1.3), -17), T['red'], pan=.2)
 for t in (T['bote'], T['bote'] + 1): [pon(fx, pezuna(-17 - 6 * rng.random()), t + .09 * rng.random(), pan=rng.uniform(-.9, .9)) for _ in range(26)]
 for p in (-.6, 0, .6): pon(fx, muelle(-24, 170 + 50 * p), T['bote'] + .2, pan=p)
+
+# ---- fuera del estadio ----
+def veloz(x, k): return resample(x, int(len(x) / k))      # cinta más rápida (y aguda) o más lenta (y grave)
+def eco(x, seg, g=.5): n = int(seg * SR); h = rng.standard_normal((n, 2)) * np.exp(-np.arange(n) / SR * 5 / seg)[:, None]; h /= np.sqrt((h ** 2).sum(0)); return np.stack([fftconvolve(np.pad(x[:, c], (0, n)), h[:, c])[:len(x) + n] for c in (0, 1)], 1) * g + np.pad(x, ((0, n), (0, 0)))
+def silba(d, f0, f1, o): t = np.arange(int(d * SR)) / SR; y = np.sin(2 * np.pi * np.cumsum(f0 * (f1 / f0) ** (t / d)) / SR) * np.sin(np.pi * np.clip(t / d, 0, 1)) ** .5; return nivel(np.stack([y, y], 1), o)
+# el tercer bote ya no baja: la jota vuelve pasada de vueltas y aguanta hasta que asoma la madre
+jv = nivel(veloz(j, 1.16), -14); d2 = T['cae'] - T['despega'] - .15; pon(mus, corta(jv, 1.2, 1.2 + d2), T['despega'] + .1, a=.02, b=.03)
+for _ in range(20): pon(fx, pezuna(-15 - 6 * rng.random()), T['despega'] + .2 * rng.random(), pan=rng.uniform(-.9, .9))
+for i in range(16): pon(fx, silba(.7 + .4 * rng.random(), 260 + 200 * rng.random(), 1100 + 900 * rng.random(), -33), T['despega'] + .25 + .055 * i, pan=rng.uniform(-.9, .9))
+for i in range(42): pon(fx, muelle(-31 + 5 * rng.random(), 230 + 260 * rng.random()), T['palomitas'] + .05 + 2.7 * i / 42 + .05 * rng.random(), pan=rng.uniform(-.8, .8), b=.1)
+ba = corta(b, .15, 1.1)
+for t, k, o, p in ((26.9, 1.25, -21, -.6), (27.7, 1.1, -20, .5), (28.4, 1.35, -21, 0), (30.3, 1.15, -18, -.6), (30.9, 1.3, -20, .1), (31.6, 1.05, -18, .6), (32.3, 1.25, -20, -.3)): pon(fx, nivel(veloz(ba, k), o), t, pan=p)
+h = lee(TG, 'heli_cerca'); pon(fx, nivel(corta(np.concatenate([h] * 4), 0, T['madre'] - T['bandada']), -25), T['bandada'], a=.05, b=.05)
+# la madre: silencio, pisotón, temblor y un balido de trescientos metros
+gp = nivel(filtra(eco(veloz(lee(TG, 'impacto'), .5), 2.2, .8), 'low', 900), -10); pon(fx, gp, T['cae'], b=.8); pon(amb, nivel(lee(TG, 'publico_ooh'), -20), T['cae'] + .25)
+pon(fx, nivel(eco(veloz(ba, .36), 1.8, .5), -13), T['cae'] + .55, b=.6); pon(fx, nivel(eco(veloz(ba, .30), 1.6, .4), -12), T['hocico'] + .75, b=.5); pon(amb, nivel(lee(TG, 'publico_uh'), -20), T['hocico'] + .4)
+t = np.arange(int(5 * SR)) / SR; y = np.sin(2 * np.pi * 41 * t) * (.6 + .4 * np.sin(2 * np.pi * 5.3 * t)); pon(fx, nivel(np.stack([y, y], 1), -23), T['cae'] + .2, a=.4, b=1.2)
+# en la Luna: la jota lentísima y con mucho eco, y las pezuñas al galope
+pon(mus, nivel(filtra(eco(corta(veloz(j, .62), 1.0, 1.0 + T['nada'] - T['luna'] - .1), 2.6, .9), 'low', 3200), -16)[:int((T['nada'] - T['luna']) * SR)], T['luna'], a=.05, b=.03)
+for i in range(int((T['nada'] - T['luna']) / .3125)): [pon(fx, pezuna(-24), T['luna'] + .625 * .5 * i + q) for q in (.0, .05, .16, .2) if T['luna'] + .3125 * i + q < T['nada'] - .2]
+# y aquí no ha pasado nada
+pon(amb, nivel(corta(np.concatenate([lee(TG, 'publico_murmullo')] * 2), 2, 5.1), -30), T['nada'], a=.02, b=.4); pon(fx, nivel(ba, -16), T['nada'] + 1.9)
 
 x = mus + fx + amb; pico = np.abs(x).max(); x = np.tanh(x * 1.15) / 1.15; x *= db(-1.2) / max(np.abs(x).max(), db(-1.2)); print(f'pico antes de limitar {20 * np.log10(pico):.1f} dB')
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', '2', '-ar', str(SR), '-i', '-', '-c:a', 'libmp3lame', '-b:a', '128k', '-map_metadata', '-1', str(SAL)], input=x.astype(np.float32).tobytes(), check=True); print(SAL, SAL.stat().st_size // 1024, 'KB')

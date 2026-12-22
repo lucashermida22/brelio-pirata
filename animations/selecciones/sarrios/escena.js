@@ -1,17 +1,19 @@
 // Huevo «sarrio»: una manada de sarrios del Pirineo toma el campo. Para Ana, de Jaca.
-//   entra uno y silba → bajan todos → carrera → saltan por encima de la fila → de puntillas en el larguero y en una cabeza → gol de cabeza → se quedan quietos mirando → último bote
+//   entra uno y silba → bajan todos → carrera → saltan por encima de la fila → de puntillas en el larguero y en una cabeza → gol de cabeza → se quedan quietos mirando → tres botes y el tercero no baja:
+//   salen del estadio como palomitas → en formación sobre la ciudad con el helicóptero → viene la madre, que mide 300 m → la Luna, de pelota de circo → aquí no ha pasado nada
 // El sonido va mezclado de una pieza en media/selecciones/sarrio.mp3 (tools/sarrio_sonido.py): los tiempos de T mandan en los dos.
-import { clamp, lerp, lerp3, smooth, easeOut, rng, wobble, m4 } from '../engine/math.js';
+import { clamp, lerp, lerp3, smooth, easeOut, rng, wobble, m4, norm, cross, hash } from '../engine/math.js';
 import { buildBall } from '../world/ball.js';
 import { buildSarrios } from './sarrio.js';
+import { createManto, createPlaneta } from '../memes/apocalipsis.js';
 import { crearSonido } from './sonido.js';
 
-export const T = { silba: 2.5, manada: 3.3, carrera: 7, salto: 10, larguero: 13, cabeza: 14.9, bala: 15.6, gol: 16.6, topa: 17.55, red: 17.98, quietos: 19.4, silba2: 21.9, bote: 22.2, dur: 23.3 };
+export const T = { silba: 2.5, manada: 3.3, carrera: 7, salto: 10, larguero: 13, cabeza: 14.9, bala: 15.6, gol: 16.6, topa: 17.55, red: 17.98, quietos: 19.4, silba2: 21.9, bote: 22.2, despega: 24.5, palomitas: 26.3, bandada: 29.5, madre: 33.2, cae: 34, hocico: 36.4, luna: 39.2, nada: 43.6, dur: 46.4 };
 const PI = Math.PI, CUERO = .11, LARGUERO = 2.5, V = 6.25, G = 9.8, rumbo = (dx, dz) => Math.atan2(dx, dz), vuelta = (a) => a - 2 * PI * Math.round(a / (2 * PI));
 
-export async function crear({ E, X, hud, ctx }) {
+export async function crear({ E, M: peli, S, X, hud, ctx }) {
   const low = E.quality === 'low', N = low ? 150 : 420, EX = 18, son = crearSonido({ ctx }), [M] = await Promise.all([buildSarrios(E, { cerca: low ? 4 : 7, total: N + EX }), Promise.race([son.listo, new Promise((r) => setTimeout(r, 2500))])]);
-  const root = E.group(), bola = buildBall(E), D = M.dur, x = M.X; root.add(M.root, bola.root);
+  const root = E.group(), bola = buildBall(E), planeta = await createPlaneta(E), manto = X.ciudad ? null : createManto(E), D = M.dur, x = M.X; root.add(M.root, bola.root, planeta.root); if (manto) root.add(manto.root);
   let fila = null, H = [], testa = null, plano = '', hechos = {};
   const vez = (k, f) => { if (!hechos[k]) { hechos[k] = 1; f(); } };
 
@@ -99,26 +101,82 @@ export async function crear({ E, X, hud, ctx }) {
     // de golpe, silencio: todos quietos y mirando a cámara. Silbido, y botan a la vez
     quietos(u) {
       const c = [fila.cx - 9, 1.25, 27], b = u - T.bote, t = u - T.quietos, F = [[.75, -2.3, .5], [-1.5, -3.2, 1.2], [2.6, -4.2, -1.9], [-3.6, -5.2, 2.1], [.2, -6.2, -.7], [4.4, -7, 1.5], [-5.8, -8, -1.2], [-2.1, -7.4, .4], [1.7, -9, -2.2], [6.2, -5.4, 2.4], [-4.9, -3.6, -.6], [-7.4, -6.3, 1.7], [3.1, -10.5, .2], [-.9, -11, 2.6], [7.8, -9.5, -1.4]], k = clamp(t / 2.6);
-      const uno = (i, p, yaw, dl, o) => { const a = vuelta(rumbo(c[0] - p[0], c[2] - p[2]) - yaw), y = Math.abs(a) > 1.8 ? yaw + a - Math.sign(a) * 1.5 : yaw, g = Math.abs(a) > 1.8 ? Math.sign(a) * 1.5 : a; if (b > 0) return bota(i, p, y, Math.min(b, .999), .95, o); return mira(i, p, y, g * smooth(.35 + dl * .35, .62 + dl * .35, t), o); };
+      const uno = (i, p, yaw, dl, o) => { const a = vuelta(rumbo(c[0] - p[0], c[2] - p[2]) - yaw), y = Math.abs(a) > 1.8 ? yaw + a - Math.sign(a) * 1.5 : yaw, g = Math.abs(a) > 1.8 ? Math.sign(a) * 1.5 : a; if (b > 0) return despega(i, p, y, b, o); return mira(i, p, y, g * smooth(.35 + dl * .35, .62 + dl * .35, t), o); };
       for (let i = 0; i < N; i++) { const h = H[i]; if (Math.hypot(h.p[0] - c[0], h.p[2] - c[2]) > 9) uno(i, h.p, h.yaw, h.dl, { scale: h.s, data: h.data }); } F.forEach(([dx, dz, y], j) => uno(A + j, [c[0] + dx, 0, c[2] + dz], y, j * .13));
-      cam([c[0], c[1], c[2] + lerp(.5, 0, k)], [c[0] + 1.2, lerp(1.15, 1.0, k), c[2] - 9], lerp(52, 47, k)); foco([c[0], .5, c[2] - 6], 10);
+      const v = Math.max(0, u - T.despega - .3); cam([c[0], c[1], c[2] + lerp(.5, 0, k)], [c[0] + 1.2, lerp(1.15, 1.0, k) + 15 * smooth(0, 1.2, v), c[2] - 9 + 3 * smooth(.3, 1.3, v)], lerp(52, 47, k) + 16 * smooth(0, .9, v)); foco([c[0], .5, c[2] - 6], 10);
     },
   };
+  // tres botes: uno normal, otro más alto y otro que ya no baja
+  function despega(i, p, y, b, o) {
+    if (b < 1) return bota(i, p, y, b, .95, o); const b2 = T.despega - T.bote; if (b < b2) return bota(i, p, y, Math.min((b - 1) / (b2 - 1), .999), 2.5, o);
+    const w = b - b2 - hash(i + .5) * .35, a = Math.max(0, w - .2), h = 12 * a + 13 * a * a; return M.pon(i, { pos: [p[0], h, p[2]], yaw: y + a * a * 2.4 * (i % 2 ? 1 : -1), clip: 'bota', t: clamp(w, 0, .55), data: pinta(i), ...o });
+  }
+  // suelto en el aire, con el morro hacia «dir»
+  const vuela = (i, pos, dir, esc, clip, t, o) => { const Z = norm(dir), Q = norm(cross([0, 1, 0], Z)), Y = cross(Z, Q), m = m4(); for (let j = 0; j < 3; j++) { m[j] = Q[j] * esc; m[4 + j] = Y[j] * esc; m[8 + j] = Z[j] * esc; m[12 + j] = pos[j]; } return M.pon(i, { pos, matrix: m, clip, t: (t % D[clip] + D[clip]) % D[clip], data: pinta(i), ...o }); };
+  const luz = (...L) => { E.points = [...(E.points || []), ...L.map(([pos, color, radius]) => ({ pos, color, radius }))]; };
+  const fuera = { near: 1, far: 9000 }, LUNA = norm([.503, 0, -.811]), LADO = [-LUNA[2], 0, LUNA[0]], CL = [0, 330, 0], RL = 95, EL = 42, MADRE = 340;
+  Object.assign(PLANOS, {
+    // desde fuera: el estadio revienta como una olla de palomitas
+    palomitas(u) {
+      const v = u - T.palomitas, n = N + EX; for (let i = 0; i < n; i++) { const h = hash(i), q = hash(i + 300), a = h * 6.2832 * 7, t = v + 1.6 - hash(i + 700) * 4.4; if (t < 0) continue; const vy = 62 + 50 * q, vr = 7 + 30 * hash(i + 900), r = 28 * h + vr * t, y = 22 + vy * t - 17 * t * t; if (y < -4) continue; vuela(i, [Math.sin(a) * r, y, Math.cos(a) * r], [Math.sin(a) * vr, vy - 34 * t, Math.cos(a) * vr], lerp(3, 11, smooth(0, 1.6, t)), i % 3 ? 'salto' : 'bota', i % 3 ? .5 + .2 * t : .3 + t); }
+      const k = v / 3.2; cam([lerp(-330, -285, k), lerp(96, 120, k), lerp(330, 300, k)], [0, lerp(70, 92, k), 0], 46, { ...fuera, roll: wobble(u, 4) * .012 }); foco([0, 60, 0], 150);
+      luz([[-150, 190, 190], [9e4, 7.2e4, 5.2e4], 700], [[60, 60, 0], [5e4, 4.4e4, 3.6e4], 420]);
+    },
+    // en formación, como los gansos, con el helicóptero de guía y uno dando vueltas en el rotor
+    bandada(u, t) {
+      const v = u - T.bandada, P = [-330 * LADO[0] + LADO[0] * v * 38, 205 + 3 * Math.sin(v), -330 * LADO[2] + LADO[2] * v * 38], yaw = rumbo(LADO[0], LADO[2]), en = (a, b, h) => [P[0] + LADO[0] * a + LUNA[0] * b, P[1] + h, P[2] + LADO[2] * a + LUNA[2] * b];
+      if (X.heli) { X.heli.root.visible = true; X.heli.set({ pos: P, rot: [.10, yaw, .05 * Math.sin(v * 1.3)], rotor: 1, search: { on: 0 } }); X.heli.update?.(t, 0, S); vuela(0, en(.2, 0, 2.55), [Math.sin(u * 9), 0, Math.cos(u * 9)], 3.2, 'cima', u); } else vuela(0, P, LADO, 6, 'galopa', u);
+      const m = low ? 60 : 130; for (let i = 1; i < m; i++) { const f = Math.ceil(i / 2), s = i % 2 ? 1 : -1, w = hash(i) * .5, fila = f % 33, capa = Math.floor(f / 33); vuela(i, en(-9 - fila * 5.4 - capa * 9, s * fila * 3.1 + 2 * capa, -1 + 2.2 * Math.sin(u * 2.2 - fila * .45) + capa * 9 + w), [LADO[0], .28 * Math.cos(u * 2.2 - fila * .45), LADO[2]], 4.6 + w, 'galopa', u * 1.05 - fila * .06 + capa * .2); }
+      const k = v / 3.7; cam(en(lerp(-8, -40, k), lerp(-34, -62, k), lerp(1, -4, k)), en(lerp(-7, -30, k), 0, lerp(3.5, 9, k)), lerp(38, 48, k), { ...fuera, near: .5, roll: wobble(u, 6) * .02 }); foco(P, 60);
+      luz([en(10, -46, 34), [5200, 4300, 3300], 190], [en(-60, -60, 30), [8200, 6800, 5200], 230], [en(-30, 60, 40), [3800, 5200, 8800], 220]);
+    },
+    // alguien ha silbado tanto que ha venido la madre
+    madre(u) {
+      const c = T.cae, t = u - c, p = [30, 0, -250], g = t > 0 ? Math.exp(-t * 2.2) * Math.sin(t * 30) : 0, L = 1.3;
+      if (t < 0) { const k = 1 + t / L; salta(0, [p[0], 0, p[2] - 620], p, .14 + .72 * k, 330, { scale: MADRE, cerca: true }); } else { const b = smooth(.5, 1.7, t); quieto(0, p, 0, 'pace', u * .55, { scale: MADRE, cerca: true, clip2: t < .2 ? 'salto' : 'mira', t2: t < .2 ? D.salto * .999 : 1, blend: t < .2 ? 1 : 1 - b }); }
+      const k = (u - T.madre) / 3.2; cam([lerp(-420, -385, k), 70 + g * 5, lerp(455, 425, k)], [lerp(0, 8, k), lerp(150, 105, k) + g * 6, -60], 48, { ...fuera, roll: g * .02 }); foco([20, 100, -100], 260);
+      luz([[-330, 330, 260], [3.1e5, 2.5e5, 1.9e5], 1200], [[240, 160, 120], [1.1e5, 7.5e4, 4.5e4], 700], [[260, 380, -420], [1.3e5, 1.8e5, 3.0e5], 1100]);
+    },
+    // y mete el hocico por el techo
+    hocico(u) {
+      const v = u - T.hocico, b = smooth(-.2, 1.3, v), s = 210; quieto(0, [fila.cx + 5, lerp(70, -14, b) + 1.2 * Math.sin(v * 3), fila.z0 - 22 - .62 * s], 0, 'pace', u * .8, { scale: s, cerca: true });
+      const k = v / 2.8; cam([fila.cx - 5, .9, fila.z + 12.5 - k], [fila.cx + 2, lerp(17, 15, k), fila.z - 14], 72, { far: 1500, roll: wobble(u * 2, 3) * .012 }); foco([fila.cx, 5, fila.z - 4], 28);
+      luz([[fila.cx - 24, 34, 14], [1500, 1250, 980], 90], [[fila.cx + 32, 40, 6], [1300, 1550, 2100], 100]);
+    },
+    // la Luna, de pelota de circo, y los demás de anillo
+    luna(u) {
+      const v = u - T.luna, w = x.v2 * EL / RL * .8, a = v * w, cs = Math.cos(a), sn = Math.sin(a), m = m4(); m[0] = RL; m[5] = RL * cs; m[6] = RL * sn; m[9] = -RL * sn; m[10] = RL * cs; m[12] = CL[0]; m[13] = CL[1] - RL; m[14] = CL[2]; planeta.luna.matrix = m;
+      planeta.sol([-.72, .42, -.30]); planeta.golpe.uSol = norm([-.62, .55, .35]); planeta.golpe.uG = 0; planeta.u.uOnda = -1; planeta.u.uQuem = 0; planeta.u.uFl = 0;
+      M.pon(0, { pos: CL, yaw: 0, clip: 'galopa', t: v * .8 % D.galopa, data: pinta(3), scale: EL, cerca: true });
+      const n = low ? 60 : 170; for (let i = 1; i <= n; i++) { const c = i / n * 6.2832 + v * .55, r = RL * (1.55 + .42 * hash(i)), q = [Math.sin(c) * r, 0, Math.cos(c) * r], ti = .34; vuela(i, [CL[0] + q[0], CL[1] - RL + q[0] * ti + 4 * hash(i + 50), CL[2] + q[2]], [Math.cos(c), Math.cos(c) * ti, -Math.sin(c)], 9 + 4 * hash(i + 9), i % 4 ? 'galopa' : 'salto', v + hash(i) * 3); }
+      const k = v / 4.4, z = smooth(.72, 1, k); cam(lerp3([-300, 330, 170], [-215, 372, 150], easeOut(k)), [0, lerp(283, 318, k), lerp(0, 8, k)], lerp(50, 40, k) - 6 * z, { near: 1, far: 20000, roll: -.12 + .1 * k });
+      E.lights = []; E.halos = []; E.fog.density = 0; E.ambient = [.012, .015, .022]; E.envSpec = E.envDiff = .25; E.points = []; luz([[-340, 560, 210], [6.6e5, 6.0e5, 5.2e5], 1500], [[120, 330, -240], [5e4, 9e4, 2e5], 900]);
+    },
+    // como si nada
+    nada(u) {
+      const v = u - T.nada, z = fila.z + 3.4, c = fila.cx; quieto(A, [c + .3, 0, z], -1.15, 'pace', u, v > 1.5 ? { clip2: 'mira', t2: .5, blend: smooth(1.5, 1.95, v) } : null); cam([c + .1, 1.0, z + 4.4 - v * .12], [c + .1, 1.15, z - 2], 44); foco([c, .8, z - 1.5], 6);
+    },
+  });
   const riscos = (u) => { quieto(A, [52.5, LARGUERO, -2.1], -PI / 2 - .3, 'cima', u); quieto(A + 1, [52.5, LARGUERO, .1], -PI / 2 + .5, 'cima', u + 1.4); quieto(A + 4, [52.5, LARGUERO, -3.2], -PI / 2 + .8, 'cima', u + 2.2); quieto(A + 5, [52.5, LARGUERO, 1.15], -PI / 2 - .7, 'cima', u + .7); };
   // punto de la frente en el momento del golpe
   let frente = null; const golpe = (i, s, ya) => { if (frente) return frente; const q = { ...M.L[i] }; quieto(i, s, ya, 'cabezazo', D.cabezazo * .5); const m = M.hueso(i, 'cabeza', m4()); Object.assign(M.L[i], q); return (frente = [m[12] + Math.sin(ya) * .20, m[13] + .08, m[14] + Math.cos(ya) * .20]); };
   let tAbs = 0;
-  const cual = (u) => (u < T.manada ? 'uno' : u < T.carrera ? 'manada' : u < T.salto ? 'carrera' : u < T.larguero ? 'salto' : u < T.cabeza ? 'larguero' : u < T.gol ? 'cabeza' : u < T.quietos ? 'gol' : 'quietos');
+  const cual = (u) => (u < T.manada ? 'uno' : u < T.carrera ? 'manada' : u < T.salto ? 'carrera' : u < T.larguero ? 'salto' : u < T.cabeza ? 'larguero' : u < T.gol ? 'cabeza' : u < T.quietos ? 'gol' : u < T.palomitas ? 'quietos' : u < T.bandada ? 'palomitas' : u < T.madre ? 'bandada' : u < T.hocico ? 'madre' : u < T.luna ? 'hocico' : u < T.nada ? 'luna' : 'nada');
+  // dónde pasa cada plano: el césped, la ciudad desde el aire o el espacio, con todo lo demás apagado
+  const DONDE = { palomitas: 'aire', bandada: 'aire', madre: 'aire', luna: 'espacio' }; let mundo = 'campo', tapados = [], previo = null;
+  const destapa = () => { for (const o of tapados) o.visible = true; tapados = []; };
+  function ve(z) { if (z === mundo) return; destapa(); mundo = z; peli.congela(z === 'campo' ? 'campo' : 'aire'); S.cut = z === 'campo' ? 'fila' : 'cielo'; if (z === 'espacio') tapados = E.scene.children.filter((o) => o !== root && o.visible); }
   let gags = false, obt = .5;
   return {
     root, dur: T.dur, corte: ['corte', 'tele'], T,
-    entra() { fila = null; frente = null; plano = ''; hechos = {}; bola.root.visible = false; obt = E.post.shutter; gags = X.gags?.root?.visible; if (X.gags?.root) X.gags.root.visible = false; hud.clear(); X.est?.boards?.show?.(null); son.entra(); },
+    entra() { fila = null; frente = null; plano = ''; hechos = {}; bola.root.visible = false; obt = E.post.shutter; mundo = 'campo'; tapados = []; previo = { cut: S.cut, spec: E.envSpec, diff: E.envDiff, heli: X.heli?.root.visible }; planeta.root.visible = false; if (manto) manto.root.visible = false; gags = X.gags?.root?.visible; if (X.gags?.root) X.gags.root.visible = false; hud.clear(); X.est?.boards?.show?.(null); son.entra(); },
     paso(u, dt, t) {
-      if (!fila) planea(); tAbs = t + u; if (X.gags?.root) X.gags.root.visible = false; son.paso(u); const p = cual(u); if (p !== plano) { plano = p; E.cut(); bola.root.visible = false; if (p === 'carrera') hud.breaking(null); if (p === 'quietos') { hud.goal(false); X.est?.boards?.show?.(null); } }
+      if (!fila) planea(); tAbs = t + u; if (X.gags?.root) X.gags.root.visible = false; son.paso(u); const p = cual(u), z = DONDE[p] || 'campo'; if (z !== mundo) { ve(z); peli.fondo(t + u, dt); } if (p !== plano) { plano = p; E.cut(); bola.root.visible = false; if (p === 'carrera') hud.breaking(null); if (p === 'quietos') { hud.goal(false); X.est?.boards?.show?.(null); } if (p === 'palomitas') hud.breaking('Los sarrios se marchan. Nadie les ha explicado cómo se baja'); if (p === 'madre') hud.breaking('Ha venido la madre. Pregunta que quién ha silbado'); if (p === 'luna') hud.breaking('La Luna está ocupada. Disculpen las molestias'); if (p === 'nada') hud.breaking('Aquí no ha pasado nada. Se reanuda el partido'); }
       E.post.shutter = dt > 0 ? clamp((p === 'carrera' ? .0028 : .0095) / dt, .02, .6) : obt;      // en la carrera la cámara va con ellos: con el barrido normal saldrían borrosos
-      M.vacia(); PLANOS[p](u); M.manda(E.cam);
+      planeta.root.visible = z === 'espacio'; if (manto) manto.root.visible = z === 'aire'; for (const o of tapados) o.visible = false; if (z === 'aire') E.post.exposure = 1.25; if (z !== 'espacio') { E.envSpec = previo.spec; E.envDiff = previo.diff; }
+      M.vacia(); PLANOS[p](u, tAbs); M.manda(E.cam);
     },
-    sal() { son.sal(); E.post.shutter = obt; if (X.gags?.root) X.gags.root.visible = gags; X.campo?.goals?.[1]?.reset?.(); },
+    sal() { son.sal(); destapa(); mundo = 'campo'; S.cut = previo.cut; E.envSpec = previo.spec; E.envDiff = previo.diff; if (X.heli) X.heli.root.visible = previo.heli; E.post.shutter = obt; if (X.gags?.root) X.gags.root.visible = gags; X.campo?.goals?.[1]?.reset?.(); },
     dispose() { son.dispose(); },
   };
 }
