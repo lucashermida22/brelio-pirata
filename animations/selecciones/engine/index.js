@@ -307,7 +307,9 @@ export function createEngine(canvas, opts = {}) {
   };
   const fit = () => { const w = Math.max(16, Math.round(W * E.scale)), h = Math.max(16, Math.round(Hh * E.scale)); if (!R || R.w !== w || R.h !== h) allocIn(w, h); };
   E.cut = () => { histOk = false; };      // corte de plano: olvida la historia temporal
-  E.setScale = (s) => { E.scale = clamp(s, .4, 1); };
+  E.setScale = (s) => { E.scale = clamp(s, .4, 1); if (B) fit(); };
+  // último recurso en equipos muy justos: menos píxeles también en la salida
+  E.recorta = (k) => { opts.maxPixels = Math.max(854 * 480, W * Hh * k); E.resize(); };
 
   function drawScene(t, tp, jx, jy, still) {
     const c = E.cam; fit(); frameNo++; stats.draws = stats.tris = stats.shadowDraws = 0; tNow = t; tPrev = tp; if (!E.env) E.env = presetEnv('night');

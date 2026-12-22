@@ -12,17 +12,18 @@ const otro = async (k) => { try { return OTROS[k] ? await OTROS[k]() : {}; } cat
 export const warm = () => Promise.all([precarga(), ...Object.keys(OTROS).map(otro)]);
 
 export async function play(ctx) {
-  const { fx, teams, win, opts } = ctx, all = (win && opts.all?.length ? opts.all : teams), Q = quality();
+  const T0 = performance.now(), hito = (k) => console.debug(`[selecciones] ${k}: ${Math.round(performance.now() - T0)} ms`); const { fx, teams, win, opts } = ctx, all = (win && opts.all?.length ? opts.all : teams), Q = quality();
   const canvas = document.createElement('canvas'); canvas.className = 'sel-cv'; fx.appendChild(canvas);
   const [{ createHud }, { createAudio }, PAN] = await Promise.all([otro('./hud/hud.js'), otro('./audio/audio.js'), otro('./hud/pantallas.js')]);
   if (!ctx.isOpen()) return;
   let larga = !win && ls.get('selecciones-larga') === '1', M; try { M = await crearPelicula({ canvas, teams, all, win, larga, photoFor, emojiFor, quality: Q.mob ? 'low' : 'high' }); }
   catch (e) { console.error('[selecciones]', e); toast('Este navegador no puede con el estadio. Va otra.'); return ctx.fallback('kawaii'); }
-  if (!ctx.isOpen()) return M.dispose();
-  const { E, S, X, gente } = M; let F = M.F; const equipos = S.teams, capitan = gente.find((p) => p.team === M.wi && p.captain) || gente[0];
+  if (!ctx.isOpen()) return M.dispose(); hito('película montada');
+  const { E, S, X, gente } = M; E.setScale(Math.min(1, Math.sqrt((Q.mob ? 1280 * 720 : 1920 * 1080) / (canvas.width * canvas.height))));      // el motor reconstruye la nitidez con los fotogramas anteriores
+  let F = M.F; const equipos = S.teams, capitan = gente.find((p) => p.team === M.wi && p.captain) || gente[0];
   const seguro = (o, n) => new Proxy({}, { get: (_, k) => (...a) => { try { return typeof o?.[k] === 'function' ? o[k](...a) : undefined; } catch (e) { console.error(`[selecciones] ${n}.${String(k)}`, e); } } });
   const hud = seguro(createHud?.(ctx, { teams: equipos, people: gente, win: win ? M.wi : null }), 'rótulos'), au = seguro(createAudio?.(ctx, { F, paises: M.paises, larga, win }), 'sonido');
-  await Promise.race([au.load() || 0, new Promise((r) => setTimeout(r, 6000))]); if (!ctx.isOpen()) return M.dispose();
+  await Promise.race([au.load() || 0, new Promise((r) => setTimeout(r, 6000))]); if (!ctx.isOpen()) return M.dispose(); hito('sonido listo');
 
   // corta o larga: se elige durante la entrada (hasta que saltan al campo) y se recuerda
   let chip = false; const cambia = (v) => { if (win || larga === v || t >= T_FILA) return; larga = v; ls.set('selecciones-larga', v ? '1' : '0'); F = M.alarga(v); au.plan({ F, larga }); hud.version({ larga, onChange: cambia }); };
@@ -58,7 +59,7 @@ export async function play(ctx) {
   function cuadro(now) {
     if (!vivo) return; if (!aMano) raf = requestAnimationFrame(cuadro); const real = last ? now - last : 16; last = now; const dt = aMano || Math.min(.1, real / 1000);
     // calidad según lo que tarde este ordenador: solo se toca en los cortes, donde no se nota (o enseguida si va muy mal)
-    if (real < 200) { media += (real - media) * .06; nf++; } const mal = nf > 40 && media > 30; if (corte.id !== S.cut || mal) { corte.id = S.cut; if (nf > 25) { if (media > 19) { E.setScale(E.scale * (media > 28 ? .72 : .86)); nf = 0; } else if (media < 13.5 && E.scale < 1) { E.setScale(E.scale * 1.1); nf = 0; } } }
+    if (real < 200) { media += (real - media) * .06; nf++; } const mal = nf > 40 && media > 30; if (corte.id !== S.cut || mal) { corte.id = S.cut; if (nf > 25) { if (media > 19) { if (E.scale <= .5 && media > 26) E.recorta(.6); else E.setScale(E.scale * (media > 28 ? .72 : .86)); nf = 0; media = Math.min(media, 24); } else if (media < 13.5 && E.scale < 1) { E.setScale(E.scale * 1.1); nf = 0; } } }
     if (modo) { modo.t += dt; const m = modo; m.paso(m.t, dt); if (m.t >= m.dur) finModo(); return; }
     if (!(t > 12.3 && t < 13 && !M.listo())) t += dt; M.frame(t, dt, encima.length ? () => pasoEncima(dt) : null); sonidosGag(t - dt, t); if (win) { rotulosWin(t); au.win(t); } else { rotulosIntro(t); au.at(t); heliSonido(); }
     if (!hecho && t >= M.tEnd - .5) { hecho = true; ctx.done(); }
@@ -105,6 +106,6 @@ export async function play(ctx) {
   const alto = () => { if (!vivo) return; vivo = false; cancelAnimationFrame(raf); removeEventListener('resize', tam); ro?.disconnect(); au.stopAll(0); for (const e of hechas.values()) e.dispose?.(); au.close(); hud.dispose(); M.dispose(); }; ctx.onClosing(() => au.stopAll(.4)); ctx.setStop(alto); ctx.onClose(alto);
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (vivo && ctx.isOpen()) { alto(); ctx.close(); } });
   // primer fotograma: fuera la pantalla de carga
-  M.frame(0, 0); requestAnimationFrame(() => { if (!vivo) return; ctx.stage.classList.remove('loading'); vs.onReady?.(); raf = requestAnimationFrame(cuadro); });
+  M.frame(0, 0); hito('primer fotograma'); requestAnimationFrame(() => { if (!vivo) return; ctx.stage.classList.remove('loading'); vs.onReady?.(); raf = requestAnimationFrame(cuadro); });
   if (import.meta.env.DEV) window.__sel = { M, para() { aMano = 1 / 30; }, avanza(dt = 1 / 30) { aMano = dt; cuadro(performance.now()); return t; }, get t() { return t; }, set t(v) { M.completa().then(() => { t = v; E.cut(); }); }, dep, var: varr, secreto: (id) => secreto(SECRETOS.find((d) => d.id === id)), larga: cambia };
 }
