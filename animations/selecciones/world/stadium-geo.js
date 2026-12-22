@@ -1,7 +1,7 @@
 // Geometría del estadio (números, sin motor). Convenio de los ejes locales: x = metros a lo largo de la curva,
 // y = altura, z = d (metros hacia fuera). En u=0 coincide con el mundo (x, y, z-42).
 // Colores: rgb guardado como raíz del valor lineal; alfa = oclusión ambiental.
-import { at, atS, uOfS, lenAt, rand, TIERS, ROW, SECTIONS, AISLE, HOLES, rowY, rowD, rowSpans, seatsIn, aisleU } from './seats.js';
+import { at, atS, uOfS, lenAt, rand, seatShade, TIERS, ROW, SECTIONS, AISLE, HOLES, rowY, rowD, rowSpans, seatsIn, aisleU } from './seats.js';
 
 // Tipos de superficie del material «estructura» (van en uv2.x; uv2.y es su parámetro)
 export const K = { CONC: 0, METAL: 1, PANEL: 2, GLOW: 3, TEAM: 4, TREAD: 5, VINYL: 6, PAVE: 7, STEP: 8, CREST: 9, RUBBER: 10 };
@@ -133,7 +133,7 @@ export function frame(u, d = 0, y = 0, extraYaw = 0, scale = 1, out = new Float3
   out[o + 8] = s; out[o + 9] = 0; out[o + 10] = c; out[o + 11] = 0; out[o + 12] = p.x; out[o + 13] = y; out[o + 14] = p.z; out[o + 15] = 1;
   return out;
 }
-export function frames(us, d = 0, y = 0, yaw = 0) { const a = new Float32Array(us.length * 16); us.forEach((u, i) => frame(u, d, y, typeof yaw === 'function' ? yaw(i) : yaw, 1, a, i * 16)); return a; }
+export function frames(us, d = 0, y = 0, yaw = 0, scale = 1) { const a = new Float32Array(us.length * 16); us.forEach((u, i) => frame(u, d, y, typeof yaw === 'function' ? yaw(i) : yaw, scale, a, i * 16)); return a; }
 export const every = (n, off = 0) => Array.from({ length: n }, (_, i) => (i + off) / n);
 
 /** Cortes alrededor entre u0 y u1: finos en las curvas, largos en las rectas. */
@@ -167,20 +167,20 @@ export function terraces() {
     const d = rowD(t, k), y = rowY(t, k), yp = k ? rowY(t, k - 1) : y;
     for (const sp of rowSpans(t, k)) {
       if (sp.kind === 'hole') continue;
-      const ais = sp.kind === 'aisle', id = ais ? K.STEP : K.TREAD;
-      strip(m, sp.s0, sp.s1, d, [[d + ROW, y, 0.42, ROW], [d, y, 0.95, 0]], { id });
-      if (k) strip(m, sp.s0, sp.s1, d, [[d, y, 0.8, 0], [d, yp, 0.38, y - yp]], { id: K.TREAD, k: 1 });
+      const ais = sp.kind === 'aisle', id = ais ? K.STEP : K.TREAD, sh = seatShade(t.id, d) * 0.399;
+      strip(m, sp.s0, sp.s1, d, [[d + ROW, y, 0.42, ROW], [d, y, 0.95, 0]], { id, k: sh });
+      if (k) strip(m, sp.s0, sp.s1, d, [[d, y, 0.8, 0], [d, yp, 0.38, y - yp]], { id: K.TREAD, k: 1 + sh });
       if (ais) {
         if (k) { // medio peldaño y sus cantos
           const h = (y + yp) / 2;
-          strip(m, sp.s0, sp.s1, d, [[d, h, 0.6, 0.4], [d - 0.4, h, 1, 0]], { id: K.STEP });
-          strip(m, sp.s0, sp.s1, d, [[d - 0.4, h, 0.8, 0], [d - 0.4, yp, 0.5, h - yp]], { id: K.TREAD, k: 1 });
+          strip(m, sp.s0, sp.s1, d, [[d, h, 0.6, 0.4], [d - 0.4, h, 1, 0]], { id: K.STEP, k: sh });
+          strip(m, sp.s0, sp.s1, d, [[d - 0.4, h, 0.8, 0], [d - 0.4, yp, 0.5, h - yp]], { id: K.TREAD, k: 1 + sh });
         }
         continue;
       }
       const n = seatsIn(sp), i0 = (R() * 900) | 0;
-      strip(seats, sp.s0, sp.s1, d, [[d + 0.79, y + 0.86, 1, 0], [d + 0.68, y + 0.46, 0.7, 1]], { ux: f => i0 + f * n, k: t.id });
-      strip(seats, sp.s0, sp.s1, d, [[d + 0.68, y + 0.46, 0.6, 1], [d + 0.37, y + 0.43, 0.9, 2]], { ux: f => i0 + f * n, k: t.id });
+      strip(seats, sp.s0, sp.s1, d, [[d + 0.79, y + 0.86, 1, 0], [d + 0.68, y + 0.46, 0.7, 1]], { ux: f => i0 + f * n, k: sh / 0.399 });
+      strip(seats, sp.s0, sp.s1, d, [[d + 0.68, y + 0.46, 0.6, 1], [d + 0.37, y + 0.43, 0.9, 2]], { ux: f => i0 + f * n, k: sh / 0.399 });
     }
     // contrahuella que cierra por detrás los huecos del túnel y los banquillos
     for (const h of HOLES) if (h.tier === t.id && h.r1 === k && h.kind !== 'vom') {
@@ -194,7 +194,7 @@ export function terraces() {
 export function vomitory(tier, r0, r1) {
   const t = TIERS[tier], m = new Mesh(), w = 1.34, z0 = rowD(t, r0), z1 = rowD(t, r1), y0 = rowY(t, r0 - 1);
   const g = { col: GREY };
-  m.quad([-w, y0, z1 + 5], [w, y0, z1 + 5], [w, y0, z0], [-w, y0, z0], { id: K.TREAD, col: GREY, ao: 0.75 });
+  m.quad([-w, y0, z1 + 5], [w, y0, z1 + 5], [w, y0, z0], [-w, y0, z0], { id: K.TREAD, k: 0.3, col: GREY, ao: 0.75 });
   for (const s of [-1, 1]) {
     for (let k = r0; k < r1; k++) { // murete escalonado liso, con pasamanos encima
       const a = rowD(t, k), b = a + ROW, ya = rowY(t, k) + 0.95, yb = rowY(t, k + 1) + 0.95, x0 = s * w, x1 = s * (w + 0.14);
@@ -235,7 +235,7 @@ export function innerRings() {
   for (const [a, b] of [[uT, uD0], [1 - uD0, 1 - uT], [uD1, 1 - uD1]]) {
     const us = stations(a, b);
     m.sweep([[0.14, 1.95, 0.9], [0, 1.95, 1], [0, 0, 0.35]], us, { id: K.PANEL, col: NAVY, uvy: [0, 1.95, 0] });
-    m.sweep([[0.9, 1.1, 0.6], [0.14, 1.1, 0.5]], us, { id: K.TREAD });
+    m.sweep([[0.9, 1.1, 0.6], [0.14, 1.1, 0.5]], us, { id: K.TREAD, k: 0.3 });
     m.sweep([[0.14, 1.1, 0.5], [0.14, 1.95, 0.9]], us, { id: K.PANEL, col: NAVY });
     m.sweep([[0.09, 2.12], [0.05, 2.12], [0.05, 2.07], [0.09, 2.07], [0.09, 2.12]], us, { id: K.METAL, k: 0.8, col: STEEL });
   }
@@ -252,14 +252,14 @@ export function innerRings() {
   }
   // palcos (banda acristalada con luz cálida) sobre la grada baja y sobre la media
   const box = (d, y0, y1, k) => {
-    m.sweep([[d, y0, 0.5], [d - 1, y0, 0.8]], all, { id: K.TREAD });
+    m.sweep([[d, y0, 0.5], [d - 1, y0, 0.8]], all, { id: K.TREAD, k: 0.3 });
     m.sweep([[d, y0 + 0.25, 0.9], [d, y0, 0.4]], all, { id: K.CONC });
     glass.sweep([[d, y1], [d, y0 + 0.25]], all, { k, uvy: [y1 - y0 - 0.25, 0] });
     m.sweep([[d + 0.1, y1 + 0.3, 0.4], [d - 0.02, y1 + 0.3, 0.4], [d - 0.02, y1, 0.6]], all, { id: K.CONC });
   };
   box(24.3, 10.5, 12.95, 0); box(32.6, 21.6, 23.85, 1);
   // corona: pasillo tras la última fila y celosía hasta el techo
-  m.sweep([[49.6, 37.4, 0.35], [48, 37.4, 0.6]], all, { id: K.TREAD });
+  m.sweep([[49.6, 37.4, 0.35], [48, 37.4, 0.6]], all, { id: K.TREAD, k: 0.3 });
   m.sweep([[49.7, 44.6, 0.2], [49.7, 40.4, 0.35]], all, { id: K.PANEL, col: [0.05, 0.055, 0.07] });
   glass.sweep([[49.6, 40.4], [49.6, 37.4]], all, { k: 2, uvy: [3, 0] });
   return { m, led, glass, clear };
@@ -493,9 +493,10 @@ export function statue() {
 // ── Túnel y banquillos ───────────────────────────────────────
 const Z0 = 42; // en mundo
 export function tunnelMesh() {
-  const m = new Mesh(), sign = new Mesh(), W = 3.5, H = 3.4, A = Z0, B = 72, x = W, up = 2.86;
+  const m = new Mesh(), out = new Mesh(), W = 3.5, H = 3.4, A = Z0, B = 72, x = W, up = 2.86;
   // suelo: vinilo negro con pasillo central de césped artificial
-  m.quad([-W, 0.012, B], [W, 0.012, B], [W, 0.012, A - 1.2], [-W, 0.012, A - 1.2], { id: K.VINYL, uv: [-W, B, W, A - 1.2] });
+  m.quad([-W, 0.012, B], [W, 0.012, B], [W, 0.012, A], [-W, 0.012, A], { id: K.VINYL, uv: [-W, B, W, A] });
+  out.quad([-W, 0.012, A], [W, 0.012, A], [W, 0.012, A - 1.2], [-W, 0.012, A - 1.2], { id: K.VINYL, uv: [-W, A, W, A - 1.2] });
   // paredes: zócalo, tira de equipo, paneles retroiluminados con costillas
   for (const s of [-1, 1]) {
     const f = (y0, y1, dx0, dx1, o) => { const a = [s * (x - dx0), y0, A], b = [s * (x - dx0), y0, B], c = [s * (x - dx1), y1, B], d = [s * (x - dx1), y1, A]; s > 0 ? m.quad(a, b, c, d, { ...o, uv: [A, y0, B, y1] }) : m.quad(b, a, d, c, { ...o, uv: [B, y0, A, y1] }); };
@@ -511,28 +512,36 @@ export function tunnelMesh() {
   m.quad([W, 0, B], [-W, 0, B], [-W, H, B], [W, H, B], { id: K.PANEL, col: [0.05, 0.055, 0.07] });
   for (const s of [-1, 1]) { m.box(s > 0 ? 0.03 : -1.3, 0, B - 0.07, s > 0 ? 1.3 : -0.03, 2.35, B - 0.01, { id: K.METAL, k: 0.15, col: [0.3, 0.31, 0.33] }, 'z+'); m.box(s > 0 ? 0.3 : -1, 1.1, B - 0.08, s > 0 ? 1 : -0.3, 2, B - 0.07, { id: K.GLOW, k: 1.6, col: [1, 0.88, 0.72] }, 'z+'); }
   // caja que asoma en la grada: losa, frente con rótulo y muretes laterales
-  m.box(-4.3, H, A, 4.3, 3.9, 51, { id: K.CONC, col: [0.4, 0.4, 0.39] }, 'y- z+');
-  for (const s of [-1, 1]) { m.box(Math.min(s * W, s * 4.3), 0, A - 0.02, Math.max(s * W, s * 4.3), H, A + 0.35, { id: K.PANEL, col: [0.012, 0.02, 0.06] }, 'y-'); }
-  m.box(-4.3, H - 0.02, A - 0.12, 4.3, H + 0.86, A, { id: K.PANEL, col: [0.012, 0.02, 0.06] }, 'z+');
-  m.box(-4.32, H - 0.05, A - 0.14, 4.32, H, A, { id: K.TEAM, k: 9 }, 'z+');
+  out.box(-4.3, H, A, 4.3, 3.9, 51, { id: K.CONC, col: [0.4, 0.4, 0.39] }, 'y- z+');
+  for (const s of [-1, 1]) { out.box(Math.min(s * W, s * 4.3), 0, A - 0.02, Math.max(s * W, s * 4.3), H, A + 0.35, { id: K.PANEL, col: [0.012, 0.02, 0.06] }, 'y-'); }
+  out.box(-4.3, H - 0.02, A - 0.12, 4.3, H + 0.86, A, { id: K.PANEL, col: [0.012, 0.02, 0.06] }, 'z+');
+  out.box(-4.32, H - 0.05, A - 0.14, 4.32, H, A, { id: K.TEAM, k: 9 }, 'z+');
   const T = TIERS[0];
   for (const s of [-1, 1]) for (let k = -1; k < 10; k++) {
     const a = k < 0 ? 0 : 0.9 + k * ROW, b = 0.9 + (k + 1) * ROW, ya = (k < 0 ? 1.1 : rowY(T, k)) + 0.95, yb = rowY(T, k + 1) + 0.95, xi = s * 4.14, xo = s * 4.28, y0 = k < 0 ? 0 : 0.5;
-    const q = (px, flip) => { const p = [[px, y0, A + a], [px, y0, A + b], [px, yb, A + b], [px, ya, A + a]]; if (flip) p.reverse(); m.quad(...p, { id: K.CONC, uv: [a, 0, b, 2] }); };
-    q(xi, s > 0); q(xo, s < 0); m.quad([Math.min(xi, xo), ya, A + a], [Math.min(xi, xo), yb, A + b], [Math.max(xi, xo), yb, A + b], [Math.max(xi, xo), ya, A + a], { id: K.CONC });
+    const q = (px, flip) => { const p = [[px, y0, A + a], [px, y0, A + b], [px, yb, A + b], [px, ya, A + a]]; if (flip) p.reverse(); out.quad(...p, { id: K.CONC, uv: [a, 0, b, 2] }); };
+    q(xi, s > 0); q(xo, s < 0); out.quad([Math.min(xi, xo), ya, A + a], [Math.min(xi, xo), yb, A + b], [Math.max(xi, xo), yb, A + b], [Math.max(xi, xo), ya, A + a], { id: K.CONC });
   }
   // rótulos (material de carteles; uv = trozo del atlas, lo rellena stadium.js)
-  sign.slots = [
+  const slots = [
     { name: 'tunnel', a: [4.2, H + 0.05, A - 0.125], b: [-4.2, H + 0.05, A - 0.125], h: 0.78, k: 3 },
-    { name: 'silencio', a: [-0.95, 2.42, 58.52], b: [0.95, 2.42, 58.52], h: 0.7, k: 2.6, back: true },
+    { name: 'silencio', a: [1.28, 2.12, 49.16], b: [3.18, 2.12, 49.16], h: 0.7, k: 1.9, back: true },
     { name: 'vestuarios', a: [1.5, 2.5, B - 0.02], b: [-1.5, 2.5, B - 0.02], h: 0.5, k: 2.4 },
     { name: 'fisio', a: [3.32, 1.05, 46.9], b: [3.32, 1.05, 48.3], h: 1.05, k: 1 },
     { name: 'norma', a: [-3.32, 1.05, 54.7], b: [-3.32, 1.05, 53.3], h: 1.05, k: 1 },
     { name: 'calienta', a: [3.32, 1.05, 59.7], b: [3.32, 1.05, 61.1], h: 1.05, k: 1 },
     { name: 'foto', a: [-3.32, 1.05, 64.3], b: [-3.32, 1.05, 62.9], h: 1.05, k: 1 },
   ];
-  m.box(-1, 2.38, 58.42, 1, 3.16, 58.5, { id: K.METAL, k: 0.4, col: DARK }); for (const s of [-0.8, 0.8]) m.bar([s, 3.16, 58.46], [s, 3.4, 58.46], 0.02, 4, {});
-  return { m, slots: sign.slots };
+  m.box(1.23, 2.08, 49.06, 3.23, 2.86, 49.14, { id: K.METAL, k: 0.4, col: DARK }); for (const s of [1.5, 2.95]) m.bar([s, 2.86, 49.1], [s, 3.4, 49.1], 0.02, 5, {});
+  // trastos: camilla aparcada, cajas de material, extintor, cables, balones y bidones
+  const T4 = (x, y, z, a = 0) => { const c = Math.cos(a), q = Math.sin(a); return [c, 0, -q, 0, 0, 1, 0, 0, q, 0, c, 0, x, y, z, 1]; };
+  m.add(stretcher(), T4(2.86, 0.012, 46.3, Math.PI / 2 + 0.04));
+  const flight = (x, y, z, w, h, d, a) => { const b = new Mesh(), e = { id: K.METAL, k: 0.8, col: [0.55, 0.56, 0.58] }; b.box(-w / 2, 0, -d / 2, w / 2, h, d / 2, { id: K.RUBBER, col: [0.02, 0.022, 0.028] }); for (const p of [-1, 1]) for (const r of [-1, 1]) { b.bar([p * w / 2, 0, r * d / 2], [p * w / 2, h, r * d / 2], 0.016, 5, e); b.bar([-w / 2, r > 0 ? h : 0, p * d / 2], [w / 2, r > 0 ? h : 0, p * d / 2], 0.016, 5, e); b.bar([p * w / 2, r > 0 ? h : 0, -d / 2], [p * w / 2, r > 0 ? h : 0, d / 2], 0.016, 5, e); } m.add(b, T4(x, y, z, a)); };
+  flight(-3.02, 0.012, 51.2, 0.7, 0.62, 1.1, 0.03); flight(-3.05, 0.64, 51.05, 0.6, 0.4, 0.8, -0.08); flight(-3.05, 0.012, 60.6, 0.7, 0.8, 1.2, 0.02);
+  for (const [x, z] of [[3.22, 51.7], [-3.22, 45.1]]) { m.bar([x, 0.5, z], [x, 0.98, z], 0.085, 12, { id: K.RUBBER, col: [0.55, 0.012, 0.01] }); m.bar([x, 0.98, z], [x, 1.1, z], 0.03, 8, { col: DARK, k: 0.4 }, 0.02); m.path([[x, 1.06, z], [x, 0.98, z - 0.13], [x, 0.62, z - 0.12]], 0.014, 5, { id: K.RUBBER, col: BLACK }); }
+  const cab = (x0, seed) => { const p = []; for (let i = 0; i <= 42; i++) p.push([x0 + Math.sin(i * 0.7 + seed) * 0.05 + Math.sin(i * 0.23 + seed * 2) * 0.07, 0.026, A + 0.3 + i * 0.66]); m.path(p, 0.013, 5, { id: K.RUBBER, col: BLACK }); }; cab(2.42, 1); cab(2.5, 4); cab(-2.55, 2.2);
+  for (let i = 0; i < 9; i++) { const r = 0.11, c = [-2.95 + (i % 3) * 0.2 - 0.2, 0.012 + r + (i > 5 ? 0.18 : 0), 48.3 + Math.floor(i % 6 / 3) * 0.21], b = []; for (let j = 0; j <= 7; j++) { const a = j / 7 * Math.PI; b.push([[c[0], c[1] - Math.cos(a) * r, c[2]], Math.max(0.004, Math.sin(a) * r)]); } m.limb(b, 10, { id: K.RUBBER, col: i % 4 ? [0.7, 0.7, 0.68] : [0.8, 0.45, 0.02] }); }
+  return { m, out, slots };
 }
 /** Asiento tipo coche de competición (mira a -z). */
 function bucket(col) {

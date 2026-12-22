@@ -8,7 +8,7 @@ import { at, uOfS, seatPlan, SECTIONS } from './seats.js';
 const { every, frames, frame } = G;
 // videomarcadores: 0 y 1 en las esquinas del fondo (-Z), 2 y 3 en las del lado de la cámara (+Z)
 const CORNER = [0.5 - 0.118, 0.5 + 0.118, 0.118, 1 - 0.118], SCR_D = 15, SCR_Y = 32.2;
-const BANKS = every(60, 0.5);
+const BANKS = every(52, 0.5);
 // 34 puertas; la principal queda en u=0
 const gateUs = () => { const n = Math.floor(at(0.9999999, 70).s / 24), r = []; for (let i = 0; i < n; i++) r.push(uOfS(i * 24, 70)); return r; };
 
@@ -27,11 +27,14 @@ export function stadiumParts({ q = 1 } = {}) {
   const pb = G.pitchBoards(); put('int', 'vallas-chapa', pb.m, 'structT'); put('int', 'vallas', pb.led, 'led');
   put('int', 'techo-anillos', G.roofRings(), 'structI'); put('int', 'lona', G.membrane(), 'roof');
   put('int', 'cerchas', G.truss(), 'structI', { instances: frames(every(44, 0.25)) });
-  const bk = G.lampBank(), bankM = frames(BANKS, 17.4, 39.9); put('int', 'focos-chapa', bk.m, 'structI', { instances: bankM }); put('int', 'focos', bk.lens, 'lens', { instances: bankM });
+  const bk = G.lampBank(), bankM = frames(BANKS, 17.2, 39.5, 0, 1.42); put('int', 'focos-chapa', bk.m, 'structI', { instances: bankM }); put('int', 'focos', bk.lens, 'lens', { instances: bankM });
+  // un destello por batería: matriz sin giro y la dirección del foco en inst
+  const fm0 = new Float32Array(BANKS.length * 16), fn = new Float32Array(BANKS.length * 4); BANKS.forEach((u, i) => { const p = at(u, 16.4); fm0.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, p.x, 39.3, p.z, 1], i * 16); fn.set([-p.nx * 0.8, -0.6, -p.nz * 0.8, 0], i * 4); });
+  put('int', 'destellos', new G.Mesh().quad([-1, -1, 0], [1, -1, 0], [1, 1, 0], [-1, 1, 0], { uv: [0, 0, 1, 1] }), 'flare', { instances: fm0, inst: fn, order: 20, cull: false });
   put('int', 'altavoces', G.speakers(), 'structI', { instances: frames(every(20, 0.5), 23, 38.6, Math.PI) });
   put('int', 'pantallas-marco', G.screenFrame(), 'structI', { instances: frames(CORNER, SCR_D, SCR_Y) });
   // ── túnel y banquillos ──
-  const tn = G.tunnelMesh(), sm = new G.Mesh(); put('tunnel', 'tunel', tn.m, 'structT');
+  const tn = G.tunnelMesh(), sm = new G.Mesh(); put('tunnel', 'tunel', tn.m, 'tunel'); put('tunnel', 'tunel-boca', tn.out, 'structT');
   for (const { name, a, b, h, k, back } of tn.slots) {
     const r = Art.signRect(name), uv = [r[0], r[3], r[2], r[1]], up = (p, z = 0, y = 0) => [p[0], p[1] + y, p[2] + z];
     sm.quad(a, b, up(b, 0, h), up(a, 0, h), { id: 0, k, uv }); if (back) sm.quad(up(b, -0.12), up(a, -0.12), up(a, -0.12, h), up(b, -0.12, h), { id: 0, k, uv });
@@ -69,9 +72,11 @@ export function buildStadium(E, { teams = [], q = 1 } = {}) {
   const atlas = tex(Art.ledAtlas(), { wrap: 'repeat' }), text = tex(Art.facadeText()), signs = tex(Art.signAtlas()), board = tex(Art.scoreboard(teams));
 
   mat('struct', { surf: M.STRUCT, defines: { FUERA: 1 } }, { uBounce: 1, uLights: 1 }); mat('structI', { surf: M.STRUCT }, { uLights: 1 }); mat('structT', { surf: M.STRUCT, cast: true }, { uLights: 1 });
+  mat('tunel', { surf: M.STRUCT, unlit: true, cast: true, defines: { TUNEL: 1 } }, { uLights: 1 });
   mat('seat', { surf: M.SEATS, side: 'double' });
   mat('facade', { surf: M.FACADE, defines: { CELLS: G.CELLS + '.', HALF: G.HALF + '.' } }, { uText: text, uTextK: 1, uGlow: 1.5, uWaves: 2 });
-  mat('roof', { surf: M.ROOF, side: 'double' }, { uLights: 1 }); mat('lens', { surf: M.LENS }, { uLights: 1, uLamp: 46 });
+  mat('roof', { surf: M.ROOF, side: 'double' }, { uLights: 1 }); mat('lens', { surf: M.LENS }, { uLights: 1, uLamp: 120 });
+  mat('flare', { surf: M.FLARE, vert: M.FLAREV, blend: 'add', side: 'double', depthWrite: false, unlit: true }, { uLights: 1, uFlare: 0.9, uSize: 5 });
   mat('led', { surf: M.LED }, { uAtlas: atlas, uForce: -1, uHype: 0, uGain: 3.2 }); mat('rooms', { surf: M.ROOMS }, { uRooms: 1 });
   mat('sign', { surf: M.SIGN, side: 'double' }, { uAtlas: signs }); mat('letters', { surf: M.LETTERS, side: 'double' }, { uText: text, uSignK: 7 });
   mat('flag', { surf: M.FLAG, vert: M.FLAGV, side: 'double' }); mat('glass', { surf: M.GLASS, blend: 'alpha', side: 'double', depthWrite: false });
@@ -87,7 +92,7 @@ export function buildStadium(E, { teams = [], q = 1 } = {}) {
     const p = at(u, SCR_D), o = E.obj({ geo: fg, mat: m, pos: [p.x, SCR_Y, p.z], rot: [0, p.phi, 0], static: true }); int.add(o); return o;
   });
 
-  // focos: 4 de esquina (luces principales, key:true) y después las 60 baterías del borde del techo
+  // focos: 4 de esquina (luces principales, key:true) y después las 52 baterías del borde del techo
   const lamps = CORNER.map((u, i) => { const p = at(u + (i % 2 ? 0.025 : -0.025), 17); return { pos: [p.x, 39.4, p.z], target: [p.x * -0.12, 0, p.z * -0.12], key: true }; });
   for (const u of BANKS) { const p = at(u, 16.9); lamps.push({ pos: [p.x, 39.7, p.z], target: [p.x * 0.25, 0, p.z * 0.25], key: false }); }
 
@@ -107,7 +112,7 @@ export function buildStadium(E, { teams = [], q = 1 } = {}) {
     setText(k) { mats.facade.u.uTextK = k; },
     update(time, dt, S) {
       if (S.led && S.led.length) { const k = S.led.length > 4 ? Math.floor(time / 6) : 0; if (S.led !== src || k !== turn) { src = S.led; turn = k; setCols(S.led); } }
-      const L = S.lights ?? 1; mats.lens.u.uLights = mats.roof.u.uLights = mats.structT.u.uLights = L; mats.led.u.uHype = S.hype ?? 0;
+      const L = S.lights ?? 1; mats.lens.u.uLights = mats.flare.u.uLights = mats.roof.u.uLights = mats.structT.u.uLights = mats.tunel.u.uLights = L; mats.led.u.uHype = S.hype ?? 0;
       const c = S.cam?.pos, near = tunnel.visible && c && c[2] > 24 && c[2] < 76 && Math.abs(c[0]) < 14 && c[1] < 6 ? 1 : 0; for (const p of points) p.on = near;
     },
   };
