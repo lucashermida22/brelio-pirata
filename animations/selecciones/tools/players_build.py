@@ -15,5 +15,8 @@ if what == 'all' or not os.path.exists(cache):
         if hair is not None: q = hair.reshape(-1, hair.shape[-1]); mesh[f'hair{i}'] = M.index(hair, np.zeros((len(q), 2)), np.zeros(len(q), int), None, i)
     np.save(cache, mesh, allow_pickle=True); print('mallas', round(time.time() - t0, 1), 's')
 if what in ('all', 'tex') or not os.path.exists(tn): np.save(tn, M.textures(root, OUT)); print('texturas', round(time.time() - t0, 1), 's')
-mesh = np.load(cache, allow_pickle=True).item(); clips, extras = C.build(rig, ex, mesh); extras['tones'] = np.load(tn).tolist()
+mesh = np.load(cache, allow_pickle=True).item()
+if 'shadow' not in mesh: mesh['shadow'] = M.proxy([mesh['body'], mesh['head0']], 1500); np.save(cache, mesh, allow_pickle=True)
+mesh = {k: M.tuck(m) if k.startswith('head') else m for k, m in mesh.items()}
+clips, extras = C.build(rig, ex, mesh); extras['tones'] = np.load(tn).tolist()
 write_pack(f'{OUT}/players.pack', mesh, dict(names=G.KEEP, bind=rig.bind), clips, extras); print('total', round(time.time() - t0, 1), 's')

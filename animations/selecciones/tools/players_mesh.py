@@ -64,6 +64,25 @@ def index(T, uv2, reg, occ=None, aux=0):  # esquinas → vértices únicos con 4
 
 def shirtx(x): a = np.maximum(abs(x) - 130, 0); return np.sign(x) * (abs(x) + .0079 * a * a)   # centro sin deformar, costado estirado hasta el borde del atlas
 
+def proxy(parts, tris, inset=.004):  # malla ligera solo para la sombra: suelda, reduce con el modificador de Blender (conserva pesos) y la mete un poco hacia dentro
+    import bpy
+    V, F, J, W, o = [], [], [], [], 0
+    for m in parts: V.append(m['position']); F.append(m['index'].reshape(-1, 3) + o); J.append(m['joints']); W.append(m['weights']); o += len(m['position'])
+    V, F, J, W = map(np.concatenate, (V, F, J, W)); _, a, inv = np.unique(np.round(V * 2e4).astype(int), axis=0, return_index=True, return_inverse=True); V, J, W, F = V[a], J[a], W[a] / 255., inv.reshape(-1)[F]
+    F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; me = bpy.data.meshes.new('p'); me.from_pydata(V.tolist(), [], F.tolist()); me.validate(); ob = bpy.data.objects.new('p', me); bpy.context.scene.collection.objects.link(ob); G = [ob.vertex_groups.new(name=str(k)) for k in range(int(J.max()) + 1)]
+    for v in range(len(V)):
+        for k in range(4):
+            if W[v, k] > 0: G[J[v, k]].add([v], float(W[v, k]), 'ADD')
+    d = ob.modifiers.new('d', 'DECIMATE'); d.ratio = tris / len(F); d.use_collapse_triangulate = True; e = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles(); n = len(e.vertices); j, w = np.zeros((n, 4), np.uint8), np.zeros((n, 4)); P, N = np.zeros((n, 3)), np.zeros((n, 3))
+    for v in e.vertices:
+        P[v.index], N[v.index] = v.co, v.normal; g = sorted(((x.weight, x.group) for x in v.groups), reverse=True)[:4]
+        for k, (a, b) in enumerate(g): w[v.index, k], j[v.index, k] = a, b
+    w = np.round(w / w.sum(1, keepdims=True) * 255).astype(int); w[:, 0] += 255 - w.sum(1); ix = np.array([t.vertices for t in e.loop_triangles]).reshape(-1).astype(np.uint32)
+    return dict(position=(P - N * inset).astype(np.float32), normal=N.astype(np.float32), joints=j, weights=w.astype(np.uint8), index=ix)
+
+def tuck(m):                         # mete la base del cuello por dentro de la camiseta (sin tocar el pack guardado)
+    P = m['position'].copy(); k = np.clip((1.512 - P[:, 1]) / .028, 0, 1); k = k * k * (3 - 2 * k); P[:, 2] -= k * np.clip(P[:, 2] - .0, 0, 1) * .30; P[:, 0] *= 1 - k * .05; return {**m, 'position': P}
+
 def body(ex, rig):
     T, mat, _ = soup(ex, rig, 'a03'); T = T[mat == 0]; u, v = T[..., 6], T[..., 7]; box = lambda a, b, c, d: (u.min(1) > a) & (u.max(1) < b) & (v.min(1) > c) & (v.max(1) < d)
     torso, mD, mI = box(.355, .645, .04, .89), box(.26, .40, .30, .60), box(.60, .74, .31, .61); hD, hI = box(.655, .68, .07, .31), box(.32, .348, .07, .31); pD, pI = box(.005, .28, .045, .2045), box(.72, .995, .045, .2045); iD, iI = box(.29, .316, .02, .30), box(.684, .708, .02, .30)

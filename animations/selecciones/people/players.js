@@ -18,7 +18,7 @@ vec3 kit(int z,vec2 p){ vec4 r=ZR[z]; vec2 a=dFdx(p)/1024.,b=dFdy(p)/1024.; if(z
 
 function materials(E, tx, tones) {
   const T = new Float32Array(24); tones.forEach((c, i) => T.set([...c, 0], i * 4));
-  const body = E.mat({ name: 'jugador', color: [1, 1, 1], roughness: .7, uniforms: { uKit: tx.kits, uBody: tx.body, uBodyN: tx.bodyN, uTone: T }, glsl: TELA, surf: `void surf(inout Surface s){
+  const body = E.mat({ name: 'jugador', color: [1, 1, 1], side: 'double', roughness: .7, uniforms: { uKit: tx.kits, uBody: tx.body, uBodyN: tx.bodyN, uTone: T }, glsl: TELA, surf: `void surf(inout Surface s){
     int z=int(vCol.r*255./16.+.5); vec4 n4=texture(uBodyN,vUV); vec3 d=texture(uBody,vUV).rgb; vec2 t=n4.xy*2.-1.; t.y=-t.y; float ao=vCol.g; s.ao=ao;
     float dist=length(uCam-vWP);
     if(z==0){            // piel: tono de cada uno, poros, vello y un poco de sudor
@@ -31,20 +31,27 @@ function materials(E, tx, tones) {
       vec3 c=kit(z,vUV2); float f=d.g/.2159; f=pow(f,z==7?.45:.62); s.albedo=c*f*mix(.55,1.,ao); s.rough=z==7?.92:.66; s.sheen=z==7?.7:.45;
       float near=clamp(1.-dist*.32,0.,1.); if(near>0.){ vec2 q=vUV2*3.14159*.8; t+=near*.11*vec2(sin(q.x)*cos(q.y*.5),cos(q.x*.5)*sin(q.y)); }
       s.normal=perturb(s.normal,vWP,vUV,vec3(t*1.25,sqrt(max(.05,1.-dot(t,t)))));
+      if(!gl_FrontFacing){ s.albedo*=.30; s.ao*=.35; s.sheen=0.; s.rough=.95; }      // el revés de la tela, por dentro del cuello y las mangas
     }
   }` });
   const HEAD = `void surf(inout Surface s){ float k=floor(vCol.b*255.+.5); vec4 c=texture(uHead,vec3(vUV,k)); vec3 n4=texture(uHeadN,vec3(vUV,k)).rgb; vec2 t=n4.xy*2.-1.; t.y=-t.y; vec3 d=c.rgb;
-    float sk=smoothstep(.012,.05,d.r-d.b)*smoothstep(.03,.12,d.r); s.albedo=d; s.ao=vCol.g; s.sss=.65*sk; s.rough=mix(.62,mix(.52,.36,n4.b),sk); s.sheen=.25*(1.-sk);
+    float sk=smoothstep(.012,.05,d.r-d.b)*smoothstep(.03,.12,d.r); s.albedo=d; s.ao=vCol.g; s.sss=.65*sk; s.rough=mix(.82,mix(.52,.36,n4.b),sk); s.albedo*=mix(.8,1.,sk); s.sheen=0.;
     if(vUV.y>.8&&vUV.x>.18&&vUV.x<.36){ s.rough=.12; s.clear=1.; s.sss=0.; }
     s.normal=perturb(s.normal,vWP,vUV,vec3(t,sqrt(max(.05,1.-dot(t,t)))));`;
   const head = E.mat({ name: 'cabeza', color: [1, 1, 1], uniforms: { uHead: tx.heads, uHeadN: tx.headsN }, surf: HEAD + ' }' });
-  const hair = E.mat({ name: 'rastas', color: [1, 1, 1], side: 'double', alphaTest: .42, uniforms: { uHair: tx.hair }, surf: `void surf(inout Surface s){ vec4 c=texture(uHair,vec3(vUV,step(2.,vCol.b*255.))); s.albedo=c.rgb/max(c.a,.35); s.alpha=c.a; s.rough=.55; s.sheen=.35; s.ao=clamp(.35+length(vOP.xz-vec2(0.,-.01))*5.,.3,1.); }` });
+  const hair = E.mat({ name: 'rastas', color: [1, 1, 1], side: 'double', alphaTest: .42, uniforms: { uHair: tx.hair }, surf: `void surf(inout Surface s){ vec4 c=texture(uHair,vec3(vUV,step(2.,vCol.b*255.))); s.albedo=c.rgb/max(c.a,.35); s.alpha=c.a; s.rough=.74; s.sheen=.04; s.ao=.8*clamp(.35+length(vOP.xz-vec2(0.,-.01))*5.,.3,1.); }` });
   // careta: vCol.r = 1 lámina impresa, .5 cartón (canto y reverso), 0 goma elástica
   const mask = E.mat({ name: 'careta', color: [1, 1, 1], uniforms: { uFoto: tx.fotos }, vert: `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ if(iData.w<.5) P=vec3(0.,1.6,0.); }`, surf: `void surf(inout Surface s){ s.ao=vCol.g;
     if(vCol.r>.75){ s.albedo=texture(uFoto,vec3(vUV,vInst.x)).rgb; s.rough=.46; s.normal=normalize(s.normal+.012*(vec3(noise(vOP*60.),noise(vOP*60.+9.),noise(vOP*60.+17.))-.5)); }
     else if(vCol.r>.25){ float w=noise(vOP*vec3(900.,60.,900.))*.5+noise(vOP*240.)*.5; s.albedo=vec3(.42,.27,.145)*(.72+.5*w); s.rough=.92; }
     else { s.albedo=vec3(.82,.82,.80)*(.75+.25*sin(vUV.x*900.)); s.rough=.8; s.sheen=.3; } }` });
-  return { body, head, hair, mask };
+  // sombra: silueta ligera del cuerpo entero; en el pase de color no se ve
+  const shade = E.mat({ name: 'jugador (silueta)', color: [0, 0, 0], surf: `void surf(inout Surface s){
+#ifndef DEPTH
+    discard;
+#endif
+  }` });
+  return { body, head, hair, mask, shade };
 }
 
 // Careta troquelada: óvalo de cartón de 3 mm con curva suave y goma alrededor de la cabeza; todo pegado al hueso de la cabeza
@@ -84,8 +91,8 @@ export async function createPlayers(E, { people = [], paintKit = KITS.paintKit, 
   const M = materials(E, tx, P.extras.tones), root = E.group(), R = rng(seed), state = [];
   // reparto de cabezas: barajadas y sin repetir la del vecino
   const bag = []; const headOf = people.map((p, i) => { if (p.head !== undefined) return p.head; if (!bag.length) { bag.push(0, 1, 2, 3, 4, 5); bag.sort(() => R() - .5); } return bag.pop(); });
-  const mg = E.geo(maskGeo(P)), bodies = E.crew(P, { count: n, meshes: [{ geo: 'body', mat: M.body }, { geo: mg, mat: M.mask }] }); root.add(bodies);
-  const crews = [], slot = []; for (let k = 0; k < HEADS; k++) { const L = headOf.map((h, i) => (h === k ? i : -1)).filter((i) => i >= 0); if (!L.length) continue; const meshes = [{ geo: 'head' + k, mat: M.head }]; if (P.geo['hair' + k]) meshes.push({ geo: 'hair' + k, mat: M.hair }); const c = E.crew(P, { count: L.length, meshes }); root.add(c); crews.push(c); L.forEach((i, j) => { slot[i] = [c, j]; }); }
+  const mg = E.geo(maskGeo(P)), bodies = E.crew(P, { count: n, meshes: [{ geo: 'body', mat: M.body, cast: false }, { geo: mg, mat: M.mask }, { geo: 'shadow', mat: M.shade, order: 9 }] }); root.add(bodies);
+  const crews = [], slot = []; for (let k = 0; k < HEADS; k++) { const L = headOf.map((h, i) => (h === k ? i : -1)).filter((i) => i >= 0); if (!L.length) continue; const meshes = [{ geo: 'head' + k, mat: M.head, cast: false }]; if (P.geo['hair' + k]) meshes.push({ geo: 'hair' + k, mat: M.hair }); const c = E.crew(P, { count: L.length, meshes }); root.add(c); crews.push(c); L.forEach((i, j) => { slot[i] = [c, j]; }); }
   for (let i = 0; i < n; i++) state.push({ mask: masks && !people[i]?.nomask, scale: people[i]?.scale || .965 + R() * .07, seed: R() });
   const tmp = m4(), a = m4(), b = m4(), inv = m4(); let trophyOn = null, trophy = null;
   const api = {
