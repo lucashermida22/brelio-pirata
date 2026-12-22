@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Banda sonora de la escena «alex»: una sola pista en hora con la imagen (los tiempos son los de T en alex/alex.js).
-#   python alex_sonido.py <tomas> [salida.mp3]     tomas: fiesta chill amb splash sorbo scratch teclas elefante tai vol gol patos (.mp3)
+#   python alex_sonido.py <tomas> [salida.mp3]     tomas: fiesta chill amb splash sorbo scratch teclas elefante gol (.mp3)
+# La única voz es la del gol (locutor y grito de Alex): el resto de la escena va sin nadie hablando ni cantando.
 # El público, los petardos y el locutor salen de las tiras del proyecto (media/selecciones/*.mp3 + audio/mapa.js).
 import json, re, subprocess, sys
 from pathlib import Path
@@ -36,7 +37,7 @@ def curva(n, *pts): t, v = zip(*pts); return np.interp(np.arange(n) / SR, t, v)
 def eco(x, seg=1.1, g=.2):
     n = int(seg * SR); h = rng.standard_normal((n, 2)) * np.exp(-np.arange(n) / SR * 6.5 / seg)[:, None]; h = filtra(h, 'low', 5200); h /= np.sqrt((h ** 2).sum(0)); y = np.concatenate([x, np.zeros((n - 1, 2))]); return y + g * np.stack([fftconvolve(x[:, c], h[:, c])[:len(y)] for c in (0, 1)], 1)
 
-toma = {k: lee(TOMAS / f'{k}.mp3') for k in 'fiesta chill amb splash sorbo scratch teclas elefante tai vol gol patos'.split()}
+toma = {k: lee(TOMAS / f'{k}.mp3') for k in 'fiesta chill amb splash sorbo scratch teclas elefante gol'.split()}
 MAPA = json.loads(re.search(r'MAPA = (\{.*\});', (RAIZ / 'animations/selecciones/audio/mapa.js').read_text(), re.S)[1]); tiras = {}
 def suelto(k):                                                      # un sonido de las tiras del proyecto, contando desde el clic de sincronía
     s = MAPA['sonidos'][k]
@@ -50,9 +51,8 @@ n = int(.5 * SR); r = filtra(rng.standard_normal((n, 2)), 'band', [900, 7000]) *
 t = np.arange(int(.22 * SR)) / SR; z = np.sin(2 * np.pi * np.cumsum(np.interp(t, [0, .22], [1500, 70])) / SR); pon(fx, np.stack([z, z], 1) * .10, .30)
 
 # ---- 1 · de relax ----
-n = int(13.2 * SR); a = nivel(toma['amb'][:n], -31); pon(fx, a, .75, a=.5, b=1.6); pon(fx, nivel(toma['amb'][n:n + 2 * SR], -31), T['freno'] + .08, a=.05, b=.5)
-c = toma['chill'][:int(11.6 * SR)]; e = curva(len(c), (0, .0), (.25, 1), (.85, 1), (1.2, .55), (3.2, .55), (3.7, 1), (8.3, 1), (8.7, .5), (9.7, .35), (11.2, 0)); pon(mus, nivel(c, -17) * e[:, None], .95)
-pon(voz, eco(nivel(desde(toma['tai']), -15), 1.2, .10), 1.72)
+n = int(13.2 * SR); a = nivel(toma['amb'][:n], -31); pon(fx, a, .75, a=.5, b=1.6); pon(fx, nivel(toma['amb'][n:n + 2 * SR], -23), T['freno'] + .08, a=.05, b=.5)
+c = toma['chill'][:int(11.6 * SR)]; e = curva(len(c), (0, .0), (.25, 1), (8.3, 1), (8.7, .5), (9.7, .35), (11.2, 0)); pon(mus, nivel(c, -17) * e[:, None], .95)
 k = nivel(desde(toma['teclas']), -23)[:int(2.05 * SR)]; pon(fx, k, T['codigo'] + .15, pan=.12, b=.06)
 
 # ---- 2 · gol ----
@@ -70,20 +70,15 @@ for i, q in enumerate([-4, -3, -2, -1.5, -1, -.75, -.5, -.25]): m = int(.09 * SR
 F = toma['fiesta']; b0 = filtra(F.mean(1), 'low', 140, 4); i0 = int(14.90 * SR); v = np.abs(b0[i0:i0 + int(.25 * SR)]); golpe = i0 + int(np.argmax(v > .3 * v.max())) - int(.004 * SR); print('golpe del tema en', round(golpe / SR, 3))
 gan = db(-13.5) / np.sqrt((F[golpe:golpe + int(16 * P * SR)] ** 2).mean()); n = int((T['freno'] - T['fiesta']) * SR); pon(mus, F[golpe:golpe + n] * gan, T['fiesta'], a=.001, b=.004)
 f = F[golpe + n:golpe + n + int(.6 * SR)] * gan; f = corre(f, curva(int(.24 * SR), (0, 1), (.24, .05))); pon(mus, f, T['freno'], b=.05)
-pon(voz, eco(nivel(desde(toma['patos']), -12), .8, .12), T['fiesta'] - .22)
 pon(fx, sp, bt(1.35) - .02, -1, .35, b=.4); pon(fx, corre(sp, np.full(int(1.6 * SR), 1.12)), bt(2.1) - .02, -2, -.35, b=.4); pon(fx, nivel(suelto('pato'), -17), bt(2.9), pan=-.3)
 pon(fx, nivel(desde(toma['elefante'], -14), -17)[:int(1.3 * SR)], bt(3) + .02, pan=.4, b=.2); pon(fx, nivel(desde(toma['elefante'], -14), -19)[:int(1.3 * SR)], bt(13) + .02, pan=-.3, b=.2)
-pon(fx, nivel(suelto('publico_gol'), -22), bt(0), b=1); pon(fx, nivel(suelto('campeones'), -23), bt(7), b=.05)
+pon(fx, nivel(suelto('publico_gol'), -22), bt(0), b=1)
 for i, (b, pa) in enumerate([(.1, -.6), (1, 0), (2.6, -.7), (4, .2), (6.1, .6), (8, 0), (9.6, .5), (11.2, -.3), (13.4, .4)]): pon(fx, nivel(suelto('petardo%d' % (1 + i % 4)), -23), bt(b) + .05, pan=pa, b=.6)
 for b in range(4, 16): pon(fx, sp[:int(.35 * SR)], bt(b) + .1, -15, .5 * (-1) ** b, b=.2)
 
-# ---- 5 · frenazo, disculpa y vuelta ----
+# ---- 5 · frenazo, un segundo de silencio incómodo y vuelta ----
 corta = int((T['freno'] + .03) * SR); m = int(.05 * SR); cae = np.concatenate([np.linspace(1, 0, m), np.zeros(max(0, N - corta - m))])[:N - corta]; fx[corta:] *= .25 + .75 * cae[:, None]
 pon(fx, nivel(desde(toma['scratch'], -22), -13)[:int(.95 * SR)], T['freno'] - .02, b=.35)
-v = desde(toma['vol']); a = np.sqrt((filtra(v, 'high', 100) ** 2).mean(1)); h = SR // 50; e = np.sqrt(np.add.reduceat(a ** 2, np.arange(0, len(a), h)) / h) > db(-31); huecos = [(i, i + 1) for i in range(len(e)) if not e[i]]; tr = []
-for i, _ in huecos: tr[-1].append(i) if tr and tr[-1][-1] == i - 1 else tr.append([i])
-tr = [q for q in tr if 15 < q[0] < len(e) - 25]; q = max(tr, key=len); i, j = (q[0] + 2) * h, (q[-1] - 1) * h; v = nivel(v, -14); print('«ejem» hasta', round(i / SR, 2), '· frase desde', round(j / SR, 2), 'de', round(len(v) / SR, 2))
-pon(voz, v[:i], T['freno'] + .42, b=.05); pon(voz, v[j:], T['vuelve'] - .02, a=.01)
 g = nivel(suelto('publico_rugido')[2 * SR:], -17); n = int(.95 * SR); g = corre(g, curva(n, (0, .08), (.8, 1), (.95, 1))); pon(fx, g * curva(len(g), (0, 0), (.9, 1))[:, None], T['dur'] - .95, b=.01)
 
 # ---- mezcla: la voz agacha lo demás, limitador y fichero ----
