@@ -82,23 +82,51 @@ def lee():
             if p.geom_type == 'Polygon' and p.is_valid and p.area > 9 and not p.buffer(-.5).is_empty: out.append({**e, 'p': p})
     return out
 
+def esqueleto(p, vec, grados, hastial=True, tope=4.2):      # faldones por esqueleto recto, con el alero a cero; hastial: piñones en las medianeras y en los lados cortos
+    c = np.asarray(p.exterior.coords)[:-1]; n = len(c); hol = [np.asarray(q.coords)[:-1] for q in p.interiors]; ang = [grados] * n
+    if hastial:
+        ang = []; L = np.hypot(*(np.roll(c, -1, 0) - c).T); rect = p.minimum_rotated_rectangle; rc = np.asarray(rect.exterior.coords); s = np.hypot(*(rc[1:3] - rc[:2]).T); eje = (rc[1] - rc[0]) / s[0] if s[0] > s[1] else (rc[2] - rc[1]) / s[1]
+        for k in range(n):
+            a, b = c[k], c[(k + 1) % n]; t = (b - a) / max(L[k], 1e-6); m = (a + b) / 2 + np.array([t[1], -t[0]]) * .7; med = any(q.contains(Point(m)) for q in vec); corto = abs(np.dot(t, eje)) < .4 and L[k] < 1.15 * min(s) and p.area / rect.area > .8; ang.append(89. if med or corto else grados)
+        if min(ang) > 80: ang = [grados] * n
+    ang = [ang] + [[grados] * len(q) for q in hol]; M, _ = extrude([[*q, 0.] for q in c], holes=[[[*q, 0.] for q in r[::-1]] for r in hol] or None, angles=ang, maximum_height=tope)
+    V, F = M.to_vertices_and_faces(); V = np.asarray(V, float); F = np.array([f for f in F if len(f) == 3]); F = F[V[F][:, :, 2].max(1) > .02]; u = np.unique(F)
+    r = [c] + [q if shapely.LinearRing(q).is_ccw is False else q[::-1] for q in hol]; B = np.concatenate(r); d, kb = cKDTree(np.where(V[:, 2:3] < .02, V[:, :2], 1e9)).query(B)
+    if d.max() > .05: raise ValueError('borde')
+    resto = np.setdiff1d(u, kb); o = np.concatenate([kb, resto]); inv = {int(v): i for i, v in reversed(list(enumerate(o)))}; F = np.array([[inv[int(v)] for v in f] for f in F]); W = V[o]
+    a, b, q = W[F[:, 0]], W[F[:, 1]], W[F[:, 2]]; sg = np.cross(b - a, q - a)[:, 2]; F[sg < 0] = F[sg < 0][:, ::-1]; return W, F, [len(q) for q in r]
+
 def tejado(e, vec):            # sin LiDAR: aleros a la calle y piñones en las medianeras
-    p = shapely.orient_polygons(e['p'].simplify(.35)); c = np.asarray(p.exterior.coords)[:-1]; n = len(c); base = float(suelo(*c.T).min()); pl = e['plantas'] or (1 if p.area < 45 else 3 if p.area < 900 else 2)
-    h = max(2.6, pl * PLANTA + .6); plano = e['techo'] == 'flat' or p.area > 1500 or p.area < 30; hol = [np.asarray(q.coords)[:-1] for q in p.interiors]
-    if not plano:
-        try:
-            ang = []; L = np.hypot(*(np.roll(c, -1, 0) - c).T); rect = p.minimum_rotated_rectangle; rc = np.asarray(rect.exterior.coords); s = np.hypot(*(rc[1:3] - rc[:2]).T); eje = (rc[1] - rc[0]) / s[0] if s[0] > s[1] else (rc[2] - rc[1]) / s[1]
-            for k in range(n):
-                a, b = c[k], c[(k + 1) % n]; t = (b - a) / max(L[k], 1e-6); m = (a + b) / 2 + np.array([t[1], -t[0]]) * .7; med = any(q.contains(Point(m)) for q in vec); corto = e['techo'] != 'hipped' and abs(np.dot(t, eje)) < .4 and L[k] < 1.15 * min(s) and p.area / rect.area > .8; ang.append(89. if med or corto else 23.)
-            if min(ang) > 50: ang = [23.] * n
-            ang = [ang] + [[23.] * len(q) for q in hol]; M, _ = extrude([[*q, 0.] for q in c], holes=[[[*q, 0.] for q in r[::-1]] for r in hol] or None, angles=ang, maximum_height=4.2)
-            V, F = M.to_vertices_and_faces(); V = np.asarray(V, float); F = np.array([f for f in F if len(f) == 3]); F = F[V[F][:, :, 2].max(1) > .02]; u = np.unique(F); 
-            r = [c] + [q if shapely.LinearRing(q).is_ccw is False else q[::-1] for q in hol]; B = np.concatenate(r); d, kb = cKDTree(np.where(V[:, 2:3] < .02, V[:, :2], 1e9)).query(B)
-            if d.max() < .05:
-                resto = np.setdiff1d(u, kb); o = np.concatenate([kb, resto]); inv = {int(v): i for i, v in reversed(list(enumerate(o)))}; F = np.array([[inv[int(v)] for v in f] for f in F]); W = V[o]; W[:, 2] += base + h
-                a, b, q = W[F[:, 0]], W[F[:, 1]], W[F[:, 2]]; sg = np.cross(b - a, q - a)[:, 2]; F[sg < 0] = F[sg < 0][:, ::-1]; return W, F, [len(q) for q in r], base
+    p = shapely.orient_polygons(e['p'].simplify(.35)); c = np.asarray(p.exterior.coords)[:-1]; base = float(suelo(*c.T).min()); pl = e['plantas'] or (1 if p.area < 45 else 3 if p.area < 900 else 2)
+    h = max(2.6, pl * PLANTA + .6)
+    if not (e['techo'] == 'flat' or p.area > 1500 or p.area < 30):
+        try: W, F, r = esqueleto(p, vec, 23., e['techo'] != 'hipped'); W[:, 2] += base + h; return W, F, r, base
         except Exception: pass
     V, F, r = malla(p, lambda x, y: np.full(len(x), base + h), maxp=0, paso=60); return V, F, r, base
+
+def limpio(e, vec, b):         # con LiDAR: el tejado de faldones (o plano, o a un agua) que mejor se ajusta a lo medido; None si ninguno encaja
+    mejor = (9., None)
+    for tol in (.5, .25):
+        p = shapely.orient_polygons(e['p'].simplify(tol)); i = p.buffer(-.9)
+        if i.is_empty or p.geom_type != 'Polygon': continue
+        x0, y0, x1, y1 = i.bounds; g = max(.5, np.sqrt(p.area / 1500)); X, Y = np.meshgrid(np.arange(x0, x1, g), np.arange(y0, y1, g)); ok = shapely.contains_xy(i, X, Y); X, Y = X[ok], Y[ok]
+        if len(X) < 12: continue
+        z = rej(LIM, X, Y); cands = []
+        for hast in (True, False):
+            try: W, F, r = esqueleto(p, vec, 45., hast, 60.)
+            except Exception: continue
+            a, bb, c = W[F[:, 0]], W[F[:, 1]], W[F[:, 2]]; d = (bb[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (bb[:, 1] - a[:, 1]); t = STRtree(shapely.polygons(np.stack([a, bb, c, a], 1)[:, :, :2])); q, k = t.query(shapely.points(X, Y), predicate='intersects'); v = abs(d[k]) > .02; q, k = q[v], k[v]; q, u = np.unique(q, return_index=True); k = k[u]
+            s_ = ((X[q] - a[k, 0]) * (c[k, 1] - a[k, 1]) - (c[k, 0] - a[k, 0]) * (Y[q] - a[k, 1])) / d[k]; w_ = ((bb[k, 0] - a[k, 0]) * (Y[q] - a[k, 1]) - (X[q] - a[k, 0]) * (bb[k, 1] - a[k, 1])) / d[k]; cands.append((a[k, 2] * (1 - s_ - w_) + bb[k, 2] * s_ + c[k, 2] * w_, z[q], W, F, r))
+        for h, zz, W, F, r in cands:
+            m = np.ones(len(h), bool)
+            for _ in range(5): A_ = np.c_[np.ones(m.sum()), h[m]]; k = np.linalg.lstsq(A_, zz[m], rcond=None)[0]; res = abs(k[0] + k[1] * h - zz); m = res <= max(np.percentile(res, 75), .1)
+            err = np.percentile(res, 78)
+            if .1 < k[1] < 1.3 and err < mejor[0] - .04: V = W.copy(); V[:, 2] = k[0] + k[1] * W[:, 2]; mejor = (err, (V, F, r))
+        m = np.ones(len(X), bool); A_ = np.c_[np.ones(len(X)), X - X.mean(), Y - Y.mean()]
+        for _ in range(5): k = np.linalg.lstsq(A_[m], z[m], rcond=None)[0]; res = abs(A_ @ k - z); m = res <= max(np.percentile(res, 75), .1)
+        err = np.percentile(res, 78)
+        if err < mejor[0] - .04 and np.hypot(*k[1:]) < .7: mejor = (err, malla(p, lambda x, y, k=k, a=X.mean(), c=Y.mean(): k[0] + k[1] * (x - a) + k[2] * (y - c), maxp=0, paso=60))
+    return mejor[1] if mejor[0] < (1.5 if e['fuerte'] else .62 if e['p'].area < 700 else .8) else None
 
 def uno(a):
     i, e, vec = a; p = e['p']
@@ -106,7 +134,9 @@ def uno(a):
         if ZONA.contains(p):
             x, y = p.representative_point().coords[0]; c = np.asarray(p.exterior.coords); b = float(suelo(*c.T).min()); q = shapely.get_coordinates(p.buffer(-.8).segmentize(2)) if not p.buffer(-.8).is_empty else np.array([[x, y]]); alto = float(np.median(rej(LIM, *q.T)) - b)
             if alto < 1.7: return None                # ya no está, o es un patio
-            cat = 'Catedral' in e['nombre']; V, F, r = malla(p, lambda x, y: rej(LIM, x, y, 0 if cat else 1), maxp=700 if cat else 260, tol=.14 if cat or p.area < 1200 else .2); return i, V, F, r, b, alto
+            cat = 'Catedral' in e['nombre']; m = None if cat else limpio(e, vec, b)
+            if m is not None and m[0][:, 2].min() > b + 1.5: return i, *m, b, alto, 1
+            V, F, r = malla(p, lambda x, y: rej(LIM, x, y, 0 if cat else 1), maxp=700 if cat else 260, tol=.14 if cat or p.area < 1200 else .2); return i, V, F, r, b, alto
         vv = tejado(e, vec); return i, *vv, None
     except Exception as x: return i, str(x)
 PLANTA = 3.0
@@ -117,7 +147,7 @@ if __name__ == '__main__':
     tareas = [(i, e, [E[j]['p'] for j in T.query(e['p'].buffer(1)) if j != i]) for i, e in enumerate(E)]
     import multiprocessing as mp
     with ProcessPoolExecutor(4, mp_context=mp.get_context('fork')) as ex: S = [s for s in ex.map(uno, tareas, chunksize=16) if s]
-    mal = [s for s in S if len(s) == 2]; S = [s for s in S if len(s) > 2]; print(len(S), 'hechos,', sum(s[5] is not None for s in S), 'con LiDAR,', len(mal), 'fallos', mal[:3], flush=True)
+    mal = [s for s in S if len(s) == 2]; S = [s for s in S if len(s) > 2]; print(sum(len(s) > 6 for s in S), 'tejados limpios de los medidos'); print(len(S), 'hechos,', sum(s[5] is not None for s in S), 'con LiDAR,', len(mal), 'fallos', mal[:3], flush=True)
     # ---- piezas de la Ciudadela ----
     ns = lambda x, y: rej(LIM, x, y); pz = shapely.union_all(PLAZAS); fuerte = FUERTE.difference(pz); fuerte = max(shapely.get_parts(fuerte), key=lambda q: q.area); cuart = shapely.union_all([E[s[0]]['p'].buffer(1.2) for s in S if E[s[0]]['fuerte']]); obra = nd.distance_transform_edt
     def patio(x, y):           # bajo los cuarteles, el suelo, no su tejado
@@ -127,11 +157,11 @@ if __name__ == '__main__':
     for q in PLAZAS: K.append((*malla(q, lambda x, y: np.full(len(x), float(np.percentile(rej(SUE, *shapely.get_coordinates(q.buffer(-1.2)).T), 20))), maxp=0), 812., 3))
     K.append((*malla(FOSO.difference(FUERTE.union(pz)), ss, dentro=1.2, paso=6, tol=.2, maxp=900, gr=1.), 811., 2)); K.append((*malla(CAJA.difference(FOSO), ss, dentro=.8, paso=5, tol=.14, maxp=3200, gr=1.), 814., 2))
     # ---- colores de fachada ----
-    rng = np.random.default_rng(7); PAL = {'viejo': ['#cdb48c', '#d9c6a0', '#c9a67a', '#bfa88a', '#e0d3b8', '#b9946a', '#d8b890', '#a99b84', '#e6dcc6'], 'nuevo': ['#c4a487', '#b58a6c', '#d8cdb9', '#a8765a', '#cbb79a', '#e3dccf', '#b7a48c', '#96694f'], 'stone': ['#a2947c', '#93866f', '#ada088'], 'brick': ['#9a5f45', '#a86c4f'], 'nave': ['#b9b7b0', '#a5a8a8', '#cfccc2']}
+    rng = np.random.default_rng(7); PAL = {'viejo': ['#cdb996', '#d9cbab', '#c9ae86', '#bfae92', '#e0d6c0', '#b99f7a', '#d8c09c', '#a99b84', '#e6dfcd', '#d2b48e'], 'nuevo': ['#ddd2bd', '#e3dccf', '#d3c4a8', '#cbb898', '#e8e2d6', '#c9b08c', '#d9c9a6', '#b98f70', '#a9745a'], 'stone': ['#a2947c', '#93866f', '#ada088'], 'brick': ['#9a5f45', '#a86c4f'], 'nave': ['#b9b7b0', '#a5a8a8', '#cfccc2']}
     hx = lambda h: [int(h[i:i + 2], 16) for i in (1, 3, 5)]; viejo = P_('960,-70 930,-330 1080,-500 1290,-440 1380,-110 1290,70 1120,120 990,60'); V_, I_, An, Bd = [], [], [], []
     for s in S:
         e = E[s[0]]; c = e['p'].centroid; m = e['mat'] or ''; piedra = e['fuerte'] or m == 'stone' or 'atedral' in e['nombre'] or 'glesia' in e['nombre'] or 'Torre' in e['nombre']; nave = e['p'].area > 1500 and (e['plantas'] or 1) <= 2 or e['clase'] in ('industrial', 'warehouse')
-        col = hx(rng.choice(PAL['stone' if piedra else 'brick' if m == 'brick' else 'nave' if nave else 'viejo' if viejo.contains(c) else 'nuevo'])); kind = 5 if 'atedral' in e['nombre'] else 6 if piedra else 7 if nave else 4
+        col = hx(rng.choice(PAL['stone' if piedra else 'brick' if m == 'brick' else 'nave' if nave else 'viejo' if viejo.contains(c) else 'nuevo'])); kind = 5 if 'atedral' in e['nombre'] else 6 if piedra else 7 if nave else 4 if viejo.contains(c) else 8      # 4 casco viejo, 8 ensanche
         V_.append(s[1]); I_.append(s[2]); An.append(s[3]); Bd.append((s[4], kind, *col))
     for v, f, r, b, kind in K: V_.append(v); I_.append(f); An.append(r); Bd.append((b, kind, 150, 135, 110))
     print('vértices', sum(map(len, V_)), 'triángulos', sum(map(len, I_)), 'paredes', sum(map(sum, An)), flush=True)

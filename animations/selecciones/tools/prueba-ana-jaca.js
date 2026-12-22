@@ -4,6 +4,6 @@ import { buildJaca } from '../ana/jaca.js';
 export async function jaca(E, o = {}) {
   const t0 = performance.now(), M = await buildJaca(E, { q: o.q ?? 1 }), L = M.look; console.log('montaje', Math.round(performance.now() - t0), 'ms'); E.scene.add(M.root);
   E.lights = L.lights; E.points = L.points; E.halos = L.halos; E.ambient = L.ambient; E.envSpec = L.envSpec; E.envDiff = L.envDiff; Object.assign(E.fog, L.fog); E.clear = L.clear; Object.assign(E.post, L.post); E.shadowFocus = L.shadowFocus;
-  const still = E.still, frame = E.frame, cam = (t) => { if (o.pos) Object.assign(E.cam, { pos: o.pos, target: o.mira, fov: o.fov || 40, near: 2, far: 60000, focus: 0, roll: 0 }); else Object.assign(E.cam, M.cams.vuelo(t, Math.min(1, t / 3.2))); };
-  E.still = (t, n) => { cam(t); still(t, n); }; E.frame = (t) => { cam(t); frame(t); }; return { root: M.root, update: () => M.update() };
+  const still = E.still, frame = E.frame, cam = (t) => { if (o.pos) M.update(t); if (o.pos) Object.assign(E.cam, { pos: o.pos, target: o.mira, fov: o.fov || 40, near: 2, far: 60000, focus: 0, roll: 0 }); else Object.assign(E.cam, M.cams.vuelo(t, Math.min(1, t / 3.2))); };
+  E.still = (t, n) => { cam(t); still(t, n); }; E.frame = (t) => { cam(t); frame(t); }; return { root: M.root, update: () => {} };
 }
