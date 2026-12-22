@@ -1,6 +1,5 @@
-// Los memes de Álvaro: siempre en moto, siempre acaba explotando. «nuclear» es lo mismo pero sin que quede nada.
+// Los memes de Álvaro: siempre en moto, siempre acaba explotando. El misil está en nuclear.js.
 import { m4, lerp, clamp, smooth, seg } from '../engine/math.js';
-import { cylinder, sphere, box, merge, transform } from '../engine/shapes.js';
 import { cruza } from './kit.js';
 import { coloca } from './cosas.js';
 const AA = 1, EJE = [0, .31, -.70];
@@ -87,37 +86,4 @@ export const alvaro = [{
   },
 }];
 
-// ── NUCLEAR ─────────────────────────
-function boton(E) {
-  const T = (g, p, r) => transform(g, coloca(m4(), p, 0, r || 0)), base = merge([T(box(.62, .86, .5), [0, .43, 0]), T(cylinder(.20, .22, .06, 40), [0, .89, 0])]), tapa = sphere(1, 32, 20), g = E.group(), t = document.createElement('canvas'); t.width = 512; t.height = 256; const c = t.getContext('2d'); c.fillStyle = '#f2c20a'; c.fillRect(0, 0, 512, 256); c.fillStyle = '#111'; for (let i = -4; i < 20; i++) { c.save(); c.transform(1, 0, -.8, 1, 0, 0); c.fillRect(i * 56, 0, 28, 38); c.fillRect(i * 56 + 180, 218, 28, 38); c.restore(); } c.textAlign = 'center'; c.font = '400 104px Anton, Impact, sans-serif'; c.fillText('NO TOCAR', 256, 148, 440); c.font = '400 38px Anton, Impact, sans-serif'; c.fillText('(Álvaro, va por ti)', 256, 200);
-  const mb = E.mat({ name: 'botón', uniforms: { uT: E.tex(t, { srgb: true }) }, surf: 'void surf(inout Surface s){ s.albedo=vec3(.045,.047,.05); s.rough=.45; if(vOP.z>.249&&abs(vOP.x)<.29&&vOP.y>.42&&vOP.y<.71){ s.albedo=texture(uT,vec2(vOP.x/.58+.5,(.71-vOP.y)/.29)).rgb; s.rough=.5; } if(vOP.y>.861){ s.albedo=vec3(.6); s.metal=1.; s.rough=.3; } }' });
-  g.add(E.obj({ geo: E.geo(base), mat: mb })); const b = E.obj({ geo: E.geo(tapa), mat: E.mat({ name: 'botón rojo', color: [.62, .008, .006], roughness: .2, surf: 'void surf(inout Surface s){ s.clear=1.; s.emissive=vec3(.5,.01,.005)*(.7+.3*sin(uTime*8.)); }' }) }); b.scale = [.16, .10, .16]; g.add(b); return { root: g, set(k) { b.pos = [0, .93 - .055 * k, 0]; b.dirty = true; } };
-}
-export const nuclear = [{
-  id: 'hongo', dur: 14, ambos: true,
-  async monta(K) {
-    const { E, S, au } = K, [A, Bo, Ho, Po, On] = await Promise.all([K.amigos(), K.pieza('boton', async () => { await Promise.race([document.fonts?.load('400 104px Anton'), new Promise((r) => setTimeout(r, 1200))]).catch(() => {}); return boton(E); }), K.hongo({ H: 250 }), K.polvo('nuclear', { n: 60, r: 26, alto: 14, seed: 33, tint: [.75, .62, .5] }), K.onda('nuclear', { color: [2.2, 1.5, .8] })]), ZB = K.win ? 6.4 : 11.6, D = [-14, 0, -205], F = 2.7, W = 6.1, R = 9.0; let cap;
-    const az = (i, k) => { const s = Math.sin(i * 12.9 + k * 78.2) * 43758.5; return s - Math.floor(s); };
-    return {
-      entra() { cap = null; au.play('latido', { gain: 1.3 }); },
-      paso(u, dt) {
-        const P = A.P[AA], ap = smooth(1.5, 2.1, u), baja = smooth(2.1, 2.3, u); P.clip('idle', u); P.gira('Spine1', [1, 0, 0], .10 * ap).gira('Head', [1, 0, 0], .22 * ap * (1 - smooth(2.6, 2.7, u))); if (u < R) P.alcanza('R', [lerp(-.28, -.30, ap), lerp(.95, 1.16 - .11 * baja, ap), lerp(.15, .50, ap)], [-1, -.3, -.4]); else { P.alcanza('L', [.10, 1.72, .14], [1, .1, .3]); P.gira('Head', [0, 1, 0], .25 * Math.sin(u * 2.2)); }
-        A.set(AA, { pos: [.35, 0, ZB - .55], yaw: 0, visible: u < F || u > R }); A.set(0, { visible: false }); A.flush(); K.ve(A, true); K.ve(Bo, u < F || u > R); Bo.root.pos = [0, 0, ZB]; Bo.root.dirty = true; Bo.set(baja);
-        const v = u - F; Ho.set(v < 0 ? -1 : v * 1.15, D); const g = Math.exp(-Math.max(0, v) * .33) * (v > 0 ? 1 : 0); On.set(u - W, { pos: [0, 0, -40], r: 130, v: 90 }); Po.set(u - W, [0, 0, -4]);
-        E.post.flash[3] = v < 0 ? 0 : clamp(1.25 * Math.exp(-Math.max(0, v - .35) * 2.6)) + .5 * Math.exp(-Math.abs(u - R) * 5); E.post.exposure = (1 + .45 * g) * (u > W ? lerp(1, .8, smooth(W, W + 1, u)) : 1); E.post.tint = [1.01 + .20 * g + .1 * smooth(W, R, u), 1, 1 - .22 * g - .1 * smooth(W, R, u)]; S.lights = u < F ? 1 : u < W ? 1 : Math.max(.34, .6 + .5 * Math.sin(u * 40) * Math.exp(-(u - W) * 2) - .5 * smooth(W, W + 1.4, u));
-        K.luces(v > 0 ? [{ pos: [0, 46, -44], color: [900, 430, 150].map((c) => c * (g * 1.4 + .15)), radius: 150 }, ...(u > R ? [{ pos: [-1.2, 2.4, ZB + 2.6], color: [17, 11, 6], radius: 9 }] : [])] : []);
-        // la onda los barre a todos; luego quedan patas arriba y humeando
-        for (let i = 0; i < K.n; i++) { const s = K.sitio(i), a = W + .22 + az(i, 1) * .12, q = u - a, k = Math.max(0, q); if (q < 0) { K.jug(i, { pos: s, yaw: Math.PI * smooth(F + .8, F + 1.3, u) * (u > F ? 1 : 0), clip: 'idle', t: u + i }); continue; } const y = s[1] + 9.5 * k * (.7 + az(i, 2) * .5) - 9 * k * k, z = s[2] + 13 * k, x = s[0] * (1 + .6 * k); if (u < R) K.jug(i, { matrix: coloca(m4(), [x, Math.max(-3, y), z], az(i, 3) * 6 + k * 3, k * (7 + az(i, 4) * 5), k * 3, [0, .9, 0], 1), clip: 'jump', t: .5 }); else K.jug(i, { matrix: coloca(m4(), [(az(i, 5) - .5) * 7 + (i % 2 ? 2 : -2), .16, ZB - 2 - az(i, 6) * 4.5], az(i, 7) * 6.28, i % 3 ? 1.5 : -1.5, 0, [0, 0, 0], 1), clip: i % 4 ? 'idle' : 'cheer1', t: i }); } K.flush();
-        E.shadowFocus.c = [0, .8, ZB - 1]; E.shadowFocus.r = u > F && u < R ? 20 : 5;
-        if (cruza(u, dt, .5)) cap = rotuloAlvaro(K, ' arriba'); if (cruza(u, dt, 2.2)) au.play('ataud', { gain: 1.2 }); if (cruza(u, dt, F)) { K.quita(cap); K.suena('nuclear', { gain: 1 }); } if (cruza(u, dt, W)) { K.suena('explosion', { gain: .8 }); au.play('viento', { gain: 1 }); } if (cruza(u, dt, 4.6)) cap = K.rotulo('grito rojo abajo', '¡NUCLEAR!', 'no queda ni el estadio'); if (cruza(u, dt, R - .2)) K.quita(cap); if (cruza(u, dt, R + .9)) { K.rotulo('grito abajo', K.win ? 'SE REPITE' : 'EMPATE TÉCNICO', 'no queda nadie para tirar los penaltis'); au.play('silbato_final'); au.play('publico_risa', { delay: 1.2 }); }
-      },
-      camara(u) {
-        if (u < F) return K.toma(seg(u, 0, F), { pos: [-1.5, 1.35, ZB + 3.6], target: [.12, 1.12, ZB - .4], fov: 38 }, { pos: [-1.0, 1.25, ZB + 2.6], target: [.1, 1.1, ZB - .4], fov: 36 });
-        if (u < R) return K.tiembla(K.toma(seg(u, F, R - F), { pos: [3, 3.4, 27], target: [-3, 20, -30], fov: 62 }, { pos: [2, 2.2, 25], target: [-3, 33, -30], fov: 68 }), u, u > W ? 3.2 * Math.exp(-(u - W) * 1.2) : .25);
-        return K.toma(seg(u, R, 4.6), { pos: [-1.7, 1.0, ZB + 4.2], target: [.1, .62, ZB - 1], fov: 44 }, { pos: [-1.2, 1.05, ZB + 3.7], target: [.1, .62, ZB - 1], fov: 43 });
-      },
-      sal() { S.lights = 1; },
-    };
-  },
-}];
-export { montado };
+export { montado, rotuloAlvaro };

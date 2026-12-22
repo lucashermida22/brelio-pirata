@@ -4,3 +4,4 @@
 - `memes-*.mp3`: efectos de sonido generados con ElevenLabs para este proyecto.
 - Los cuerpos de Mati y Álvaro son los de los jugadores (ver `CREDITS.md`) con otra ropa. Sus imágenes son las que ya estaban en `media/mati` y `media/alvaro`, sin tocar.
 - Las canciones son las que ya había en `media/` (furious, perreo, titanes, tinder, bruh, kawaii).
+- `memes-mapa.png`: máscara de tierra y mar a partir de los datos de Natural Earth 1:50m (dominio público), vía el paquete `world-atlas`.

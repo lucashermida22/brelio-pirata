@@ -3,7 +3,8 @@
 import { createKit } from './kit.js';
 import { T_FILA } from '../camaras.js';
 import { mati } from './mati.js';
-import { alvaro, nuclear } from './alvaro.js';
+import { alvaro } from './alvaro.js';
+import { nuclear } from './nuclear.js';
 import { cortos } from './cortos.js';
 const ESCENAS = { mati, alvaro, alva: alvaro, nuclear, ...cortos, furious: alvaro, jojo: mati.filter((s) => s.id === 'warudo') };
 
