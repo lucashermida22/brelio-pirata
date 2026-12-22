@@ -64,8 +64,16 @@ export function buildWorld(g, U, win = false) {
   [[-34, 54, 6, -6, 11], [28, 66, 6.5, -3, 13], [74, 54, 5.5, -7, 10], [-80, 78, 6, -4, 12], [4, 92, 7, -1, 15]].forEach((a) => tower(...a));
 
   // ---- titanes en marcha, a contraluz ----
-  const geo = boxerGeometry(T, false, 'titan'), giants = [], boss = [], rows = q.mob ? [[-66, 6, 30]] : [[-62, 6, 29], [-92, 7, 34]];
-  const teeth = [0xe2d2b4, 0xd0a988].map((c, r) => new T.MeshStandardMaterial({ vertexColors: true, color: c, emissive: r ? 0x5a2412 : 0x2c1408, roughness: .6, fog: false, transparent: true }));
+  // variantes: piel, hueso/dientes, pelo, tamaño, cabeza, brazos y encorvado
+  const KIND = [
+    { skin: 0x9a3220, em: 0x2a0a05, head: 0xe2d2b4, bone: 0xe8dcc0, sc: 1, hd: 1, arm: 1, lean: 0 },
+    { skin: 0xd3a184, em: 0x2e120a, head: 0xd8a88c, bone: 0xefe6d0, hair: 0x2a1710, sc: 1.1, hd: 1.2, arm: 1.04, lean: -.05 },
+    { skin: 0xdb9d88, em: 0x30130c, head: 0xe0a590, bone: 0xf0e6d2, hair: 0x5a3618, sc: .9, hd: 1.12, arm: .96, lean: -.1 },
+    { skin: 0x7d8790, em: 0x14161c, head: 0x8b959d, bone: 0xf2ead8, sc: 1.24, hd: 1.08, arm: 1.2, lean: .24 },
+    { skin: 0x4a2b2c, em: 0x260806, head: 0xc9b48e, bone: 0xd6c39c, sc: 1.08, hd: 1, arm: 1.06, lean: .1 },
+    { skin: 0x7c2018, em: 0x3a0d06, head: 0xe2d2b4, bone: 0xdac8a2, sc: 1, hd: 1, arm: 1, lean: 0 },
+  ], CAST = q.mob ? [[3, 2, 1, 0, 4, 2]] : [[3, 2, 1, 0, 4, 2], [0, 3, 1, 2, 4, 1, 3]];
+  let geo; const giants = [], boss = [], rows = q.mob ? [[-66, 6, 30]] : [[-62, 6, 29], [-92, 7, 34]];
   if (win) rows.push([-104, 1, 54]);      // el colosal, que solo sale al final de la victoria
   const drip = (m) => { const u = { value: 0 }; m.onBeforeCompile = (s) => { s.uniforms.uBl = u;      // la sangre baja por el pecho desde el cuello
     s.vertexShader = 'varying vec3 vBp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBp=position;');
@@ -73,13 +81,16 @@ export function buildWorld(g, U, win = false) {
       if(uBl>0.){ float a=atan(vBp.x,vBp.z+.01); float n=.5+.28*sin(a*7.+1.3)+.22*sin(a*17.+vBp.y*3.); float reach=1.56-uBl*(.12+n*n*.95); float k=smoothstep(reach-.015,reach+.02,vBp.y)*step(abs(vBp.x),.3+n*.1); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.004,.008),k*.95); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n if(uBl>0.&&diffuseColor.g<.03) roughnessFactor=.16;'); }; return u; };
   rows.forEach(([z, n, sc], r) => { const big = sc > 50; for (let i = 0; i < n; i++) {
-    const m = new T.MeshStandardMaterial({ vertexColors: true, color: big ? 0x7c2018 : r ? 0xa84a34 : 0x9a3220, emissive: big ? 0x3a0d06 : r ? 0x5e2010 : 0x2a0a05, roughness: .55, fog: false, transparent: true });
-    const bl = drip(m), b = makeBoxer(T, geo, [m, m, m, teeth[big ? 0 : r].clone(), m], null, null); b.mesh.castShadow = b.mesh.receiveShadow = false; b.mesh.renderOrder = big ? 1.5 : 3 - r; b.root.scale.setScalar(sc * (.92 + rnd(i + r * 9) * .2));
+    const v = big ? 5 : CAST[r][i], J_ = KIND[v], far_ = r && !big, warm_ = (c, k) => new T.Color(c).lerp(new T.Color(0xc8603c), far_ ? k : 0), gv = boxerGeometry(T, false, 'titan' + v); if (big) geo = gv;
+    const mk = (c, em, rough) => new T.MeshStandardMaterial({ vertexColors: true, color: warm_(c, .42), emissive: far_ ? 0x57200f : em, roughness: rough, fog: false, transparent: true });
+    const m = mk(J_.skin, J_.em, .55), mb = mk(J_.bone, 0x2c1408, .5), mh = mk(J_.hair || 0x2a1710, 0x0c0403, .7), mf = mk(J_.head, v && v < 4 ? J_.em : 0x2c1408, .6);
+    const bl = drip(m), b = makeBoxer(T, gv, [m, mb, mh, mf, m], null, null); b.mesh.castShadow = b.mesh.receiveShadow = false; b.mesh.renderOrder = big ? 1.5 : 3 - r; b.root.scale.setScalar(sc * J_.sc * (big ? 1 : .95 + rnd(i + r * 9) * .12)); b.bones.head.scale.setScalar(J_.hd); [b.bones.uaL, b.bones.uaR].forEach((a) => a.scale.set(J_.arm, 1, 1));
     const x = big ? 0 : (i - (n - 1) / 2) * (r ? 27 : 25) + (rnd(i * 3 + r) - .5) * 7; b.root.position.set(x, GROUND - 3, z - rnd(i + 40) * 8); scene.add(b.root);
     const eg = new T.BufferGeometry(); eg.setAttribute('position', new T.Float32BufferAttribute([-.058, .035, .148, .058, .035, .148], 3));
     const e = new T.Points(eg, new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { uP: U.px }, vertexShader: 'uniform float uP; void main(){ vec4 v=modelViewMatrix*vec4(position,1.); gl_PointSize=uP*1.7/-v.z; gl_Position=projectionMatrix*v; }', fragmentShader: 'void main(){ float d=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4(vec3(1.,.5,.12)*(pow(max(1e-4,1.-d),3.)*2.4),1.); }' }));
+    if (v > 0 && v < 4) e.material.visible = false;      // estos miran con ojos de carne (o no miran)
     e.renderOrder = 4; e.position.y = .15; b.bones.head.add(e);
-    (big ? boss : giants).push({ ...b, bl, big, eyes: e, row: r, sc: b.root.scale.x, mats: [m, b.mesh.material[3]], hy: b.bones.head.position.y, ph: (i + r) % 2, x, buf: new Float32Array(POSE.walkL.length), z0: b.root.position.z, id: i + r * 10 });
+    (big ? boss : giants).push({ ...b, bl, big, eyes: e, row: r, sc: b.root.scale.x, v, lean: J_.lean, mats: [m, mb, mh, mf], hy: b.bones.head.position.y, ph: (i + r) % 2, x, buf: new Float32Array(POSE.walkL.length), z0: b.root.position.z, id: i + r * 10 });
   } });
   // vapor a sus pies y en la cima
   const ns = q.mob ? 26 : 60, sp = new Float32Array(ns * 3), ss = new Float32Array(ns); for (let i = 0; i < ns; i++) { sp.set([(rnd(i) - .5) * 210, GROUND + rnd(i + 5) * 34, -44 - rnd(i + 9) * 46], i * 3); ss[i] = rnd(i + 60); }
@@ -102,7 +113,7 @@ export function buildWorld(g, U, win = false) {
   bossPose({ k = 1, roar = 1, up = 0, go = 0, kneel = 0, t = 0, eye, arm = true, sight = true }) {
     const b = boss[0]; b.root.visible = k > 0; if (k <= 0) return; const e = 1 - Math.pow(1 - k, 2.4), w = b.tmp || (b.tmp = new Float32Array(b.buf.length));
     mixPose(POSE.walkL, POSE.roar, roar, b.buf); mixPose(POSE.swatA, POSE.swatB, go, w); mixPose(b.buf, w, up, b.buf); mixPose(b.buf, POSE.kneel, kneel, b.buf); b.buf[8] += Math.sin(t * 1.7) * .03;
-    b.pose(b.buf); b.bones.faR.scale.setScalar(arm ? 1 : .02); b.root.position.set(0, GROUND - 6 - (1 - e) * 92, b.z0); b.look(eye, .4, -.25 * roar * (1 - kneel) + .3 * kneel); b.eyes.visible = sight;
+    b.pose(b.buf); b.bones.faR.scale.setScalar(arm ? 1 : .02); b.root.position.set(0, GROUND - .8 - (1 - e) * 96, b.z0); b.look(eye, .4, -.25 * roar * (1 - kneel) + .3 * kneel); b.eyes.visible = sight;
   },
   bossPoint(n, x, y, z, o) { return boss[0].bones[n].localToWorld(o.set(x, y, z)); },
   // antebrazo cercenado: los mismos triángulos, como pieza suelta
@@ -122,7 +133,7 @@ export function buildWorld(g, U, win = false) {
     const o = 1 - Math.max(0, Math.min(1, (a - .7) / 2.2)); b.mats.forEach((m) => { m.opacity = o * o * (3 - 2 * o); });
   }, march(t, bar, eye) {      // un paso por compás, con el peso cayendo en el pulso
     giants.forEach((b) => { const p = t / bar + b.ph + (b.id % 3) * .04, i = Math.floor(p), f = p - i, k = f < .62 ? 0 : (f - .62) / .38, e = k * k * (3 - 2 * k), A = i % 2 ? POSE.walkL : POSE.walkR, Z = i % 2 ? POSE.walkR : POSE.walkL;
-      mixPose(A, Z, e, b.buf); b.pose(b.buf); b.root.position.z = b.z0 + Math.min(14, t * .35); b.root.position.y = GROUND - 3 + Math.sin(e * Math.PI) * .7; eye ? b.look(eye, .55, .05) : b.look(far, .15, .12); });
+      mixPose(A, Z, e, b.buf); b.buf[5] += b.lean; b.buf[8] += b.lean * .6; b.pose(b.buf); b.root.position.z = b.z0 + Math.min(14, t * .35); b.root.position.y = GROUND - .4 + Math.sin(e * Math.PI) * .7; eye ? b.look(eye, .55, .05) : b.look(far, .15, .12); });
   } };
 }
 

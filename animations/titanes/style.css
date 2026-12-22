@@ -7,11 +7,12 @@
 .tt-white{position:absolute;inset:0;z-index:12;background:#fff6dc;opacity:0;pointer-events:none}
 .tt-open,.tt-lower,.tt-roster,.tt-champ{position:absolute;z-index:8;pointer-events:none;color:#fff3df;font-family:Cinzel,Georgia,serif;font-weight:800}
 .tt-open small,.tt-champ small{display:block;font:700 clamp(12px,1.4vw,18px)/1.2 Cinzel,Georgia,serif;letter-spacing:.06em;color:#ffcf8a;text-shadow:0 2px 12px #000}
-.tt-open{inset:0;display:grid;place-content:center;gap:14px;padding:0 5vw;text-align:center;opacity:0;transition:opacity .35s}
+.tt-open{inset:0;display:grid;place-content:center;gap:14px;padding:0 5vw;text-align:center;opacity:0;transition:opacity .12s}
 .tt-open.on{opacity:1}
 .tt-open b{font-size:clamp(34px,7.6vw,112px);line-height:1;letter-spacing:-.01em;text-shadow:0 6px 50px rgba(0,0,0,.85)}
 .tt-open.on b{animation:ttZoom 3.3s linear both}
 @keyframes ttZoom{from{transform:scale(1.14)}to{transform:none}}
+.tt-open.on b{animation-duration:1.8s}
 .tt-lower{left:5vw;bottom:13vh;max-width:88vw;opacity:0;transform:translateX(-50px);transition:opacity .2s,transform .45s cubic-bezier(.2,.9,.2,1)}
 .tt-lower.r{left:auto;right:5vw;text-align:right;transform:translateX(50px)}
 .tt-lower.on{opacity:1;transform:none}
