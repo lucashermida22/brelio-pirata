@@ -14,7 +14,7 @@ const VACIO = [];
 export async function crearPelicula({ canvas, teams, all = teams, win = false, photoFor = () => null, emojiFor = () => '⚽', quality = 'high', preserve = false, larga = false, rnd = Math.random, tick = () => new Promise((r) => setTimeout(r)), size }) {
   const E = createEngine(canvas, { quality, preserve }), hi = quality !== 'low', q = hi ? 1 : .45; if (size) E.resize(...size); else E.resize();
   const paises = all.map((t, i) => countryByName(t.name) || COUNTRIES[i % COUNTRIES.length]), wi = win ? Math.max(0, all.indexOf(teams[0]) >= 0 ? all.indexOf(teams[0]) : all.findIndex((t) => t.name === teams[0].name)) : -1;
-  const gente = buildPeople(all, paises, { photo: photoFor, emoji: emojiFor }), F = formacion(all, { larga });
+  const gente = buildPeople(all, paises, { photo: photoFor, emoji: emojiFor }); let F = formacion(all, { larga });
   await Promise.all(gente.map(async (p) => { p.photo = p.photoUrl ? await img(p.photoUrl) : null; }));
   const led = paises.length > 1 ? [paises[0].led, paises[1].led] : [paises[0].led, paises[0].led], LED = win ? paises[wi].led.map((c) => hex(c)) : [hex(led[0][0]), hex(led[0][1]), hex(led[1][0]), hex(led[1][1])];
   const S = { t: 0, cut: '', cam: E.cam, lights: 1, hype: .4, teams: all.map((t, i) => ({ name: t.name, country: paises[i], members: t.members, led: paises[i].led.map((c) => hex(c)) })), led: LED, win: win ? wi : null, people: gente, mode: win ? 'win' : 'intro' };
@@ -146,6 +146,7 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
   }
   const descongela = () => { zonaAct = planoAct = ''; S.lights = 1; vis(X.jug, true); E.cut(); };
   await tick(); reflejos(); await E.compile(); await tick();
-  return { E, S, X, F, gente, elenco, paises, wi, win, paso, reflejos, congela, fondo, descongela, frame(t, dt) { const c = paso(t, dt); E.frame(t); return c; }, still(t, k = 6) { const c = paso(Math.max(0, t - 1 / 60), 1 / 60); paso(t, 1 / 60); E.still(t, k); return c; }, tEnd: win ? 10 : F.tDone, dispose() { E.dispose(); K?.clearKitCache?.(); } };
+  const M = { E, S, X, gente, elenco, paises, wi, win, paso, reflejos, congela, fondo, descongela, frame(t, dt, antes) { const c = paso(t, dt); antes?.(); E.frame(t); return c; }, get F() { return F; },
+    alarga(v) { larga = v; F = formacion(all, { larga: v }); X.gags?.plan?.(F, v); M.tEnd = F.tDone; return F; }, still(t, k = 6) { const c = paso(Math.max(0, t - 1 / 60), 1 / 60); paso(t, 1 / 60); E.still(t, k); return c; }, tEnd: win ? 10 : F.tDone, dispose() { E.dispose(); K?.clearKitCache?.(); } }; return M;
 }
 const img = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });

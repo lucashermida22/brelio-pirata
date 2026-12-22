@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Prueba en la app de verdad (sin tarjeta gráfica): abre la web, lanza la animación y saca capturas con rótulos incluidos.
-// node animations/selecciones/tools/app.mjs --t 1,6,10,18,24,45 [--win 1] [--size 960x540] [--teams 2x5] [--keys dep] [--anim selecciones] --out /tmp/app.jpg
+// node animations/selecciones/tools/app.mjs --t 1,6,10,18,24,45 [--win 1] [--size 960x540] [--teams 2x5] [--keys dep] [--anim selecciones] [--larga 1] --out /tmp/app.jpg
 import { createServer } from 'vite'; import { execSync } from 'node:child_process'; import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const a = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) { const k = process.argv[i].slice(2), n = process.argv[i + 1]; a[k] = n === undefined || n.startsWith('--') ? '1' : (i++, n); }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), [w, h] = (a.size || '960x540').split('x').map(Number), [nt, np] = (a.teams || '2x5').split('x').map(Number);
@@ -10,7 +10,7 @@ const vite = await createServer({ root, logLevel: 'error', server: { port: 0, ho
 const b = await pw.chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] }), vistos = new Map();
 try {
   const p = await b.newPage({ viewport: { width: w, height: h } }); p.on('console', (m) => { const s = m.text().slice(0, 1500); if (/\[vite\]|GPU stall|Failed to load resource/.test(s)) return; const n = (vistos.get(s) || 0) + 1; vistos.set(s, n); if (n < 3) console.log(s); }); p.on('pageerror', (e) => console.log('ERROR ' + e.stack.slice(0, 1200)));
-  await p.goto(url); await p.waitForTimeout(500); const T0 = Date.now();
+  if (a.larga) await p.addInitScript(() => localStorage.setItem('selecciones-larga', '1')); await p.goto(url); await p.waitForTimeout(500); const T0 = Date.now();
   await p.evaluate(async ([win, nt, np, anim]) => { const R = await import('/app/versus/runtime.js'); if (!Object.keys(R.registry).length) await R.loadAnimations(); const NN = ['Joan', 'Lucas', 'Mati', 'Álvaro', 'Pau', 'Marc', 'Jorge', 'Dani', 'Carlos', 'Sergio', 'Marta', 'Iker', 'Laia', 'Nico', 'Hugo', 'Ana', 'Raúl', 'Bruno', 'Víctor', 'Óscar']; let k = 0; const all = Array.from({ length: nt }, (_, i) => ({ name: 'Equipo ' + (i + 1), bar: '#c33', members: Array.from({ length: np }, () => ({ name: NN[k++ % NN.length] })) })); if (win) R.registry[anim].rename?.(all); window.__fin = 0; R.play(win ? [all[0]] : all, () => { window.__fin = 1; }, { anim, win, all, winIdx: 0 }); }, [!!a.win, nt, np, a.anim || 'selecciones']);
   await p.waitForFunction(() => !document.querySelector('#vsLayer').classList.contains('loading') && window.__sel, null, { timeout: 90000 }); console.log(`listo en ${Date.now() - T0} ms`);
   const out = a.out || '/tmp/app.jpg', ts = (a.t || '1,6,18').split(',').map(Number);
