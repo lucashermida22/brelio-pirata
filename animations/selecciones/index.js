@@ -7,6 +7,8 @@ export default {
   needsWebGL: true, gl: true, three: false,      // pinta con su propio motor: no hace falta bajar three.js
  
   title: 'NOCHE DE SELECCIONES', winTitle: '¡CAMPEONES DEL MUNDO!', sub: '', btn: 'Salir del estadio',
+  // sale debajo del selector de animación, en la portada; play.js lo lee de localStorage
+  modos: { clave: 'selecciones-larga', titulo: 'Duración', lista: [{ v: '', t: 'Corta', nota: 'Estadio, helicóptero y presentación. Menos de un minuto.' }, { v: '1', t: 'Larga', nota: 'Con los himnos de cada selección. Más de un minuto, y no todo el mundo se comporta.' }] },
   pops: [], hold: 6000,
   rename(teams) { teams.forEach((t, i) => { t.name = PAISES[i % PAISES.length] + (i >= PAISES.length ? ' B' : ''); }); },
   warm: () => import('./play.js').then((m) => m.warm()),

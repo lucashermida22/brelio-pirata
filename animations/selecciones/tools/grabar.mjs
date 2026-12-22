@@ -69,7 +69,6 @@ async function hilo(q) {
       if (win) R.registry.selecciones.rename?.(all); R.play(win ? [all[0]] : all, () => {}, { anim: 'selecciones', win, all, winIdx: 0 });
     }, [!!a.win, nt, np]);
     await p.waitForFunction(() => window.__lista && window.__sel, null, { timeout: 180000 });
-    await p.addStyleTag({ content: '.nh-ver{display:none!important}' });                                                    // el botón corta/larga no pinta nada en un vídeo
     await p.evaluate(async (escala) => { await window.__sel.M.completa(); await document.fonts.ready; window.__sel.M.E.setScale(escala); window.__cine.empieza(); }, +(a.escala || 1));
     if (mudo) { await p.evaluate(([n, dt]) => window.__cine.salta(n, dt), [hasta, 1 / fps]); const son = await p.evaluate(() => window.__son); fs.writeFileSync(path.join(out, 'sonido.json'), JSON.stringify(son)); fs.writeFileSync(path.join(out, 'sonido.wav'), wav(await p.evaluate(mezcla, [son, hasta / fps, !!a.win]))); return; }
     console.log(`[${q}] lista en ${((Date.now() - T0) / 1000).toFixed(0)} s`);
