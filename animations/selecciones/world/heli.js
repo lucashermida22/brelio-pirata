@@ -101,7 +101,7 @@ flat in vec4 fC;
       // rojo a babor, verde a estribor, blanco en cola, faros rojos que laten y estrobos de doble destello
       const S2 = (o, p, q) => { const k = ((t + o) % 1.15); return (k < .045 || (k > .16 && k < .205)) ? 1 : 0; }, pul = Math.pow(Math.max(0, Math.sin(t * 5.2)), 10), pul2 = Math.pow(Math.max(0, Math.sin(t * 5.2 + 2.6)), 10), f = S2(.2);
       const put = (i, r, g, b, k) => { LC[i * 4] = r; LC[i * 4 + 1] = g; LC[i * 4 + 2] = b; LC[i * 4 + 3] = k; };
-      put(0, 9, .5, .25, .8); put(1, .3, 7, 2.2, .8); put(2, 4, 4, 3.8, .6); put(3, 22 * pul, 1.4 * pul, .5 * pul, 1.6); put(4, 22 * pul2, 1.4 * pul2, .5 * pul2, 1.6); put(5, 11 * f, 12.5 * f, 16 * f, 1.5); put(6, 11 * f, 12.5 * f, 16 * f, 1.5); const fr = Math.pow(Math.max(0, ((c[0] - st.pos[0]) * W[8] + (c[1] - st.pos[1]) * W[9] + (c[2] - st.pos[2]) * W[10]) / (d || 1)), 3); put(7, 9 * fr, 8.4 * fr, 7.4 * fr, .9);
+      put(0, 9, .5, .25, .8); put(1, .3, 7, 2.2, .8); put(2, 4, 4, 3.8, .6); put(3, 22 * pul, 1.4 * pul, .5 * pul, 1.6); put(4, 22 * pul2, 1.4 * pul2, .5 * pul2, 1.6); put(5, 4.2 * f, 4.8 * f, 6 * f, .75); put(6, 4.2 * f, 4.8 * f, 6 * f, .75); const fr = Math.pow(Math.max(0, ((c[0] - st.pos[0]) * W[8] + (c[1] - st.pos[1]) * W[9] + (c[2] - st.pos[2]) * W[10]) / (d || 1)), 3); put(7, 9 * fr, 8.4 * fr, 7.4 * fr, .9);
       world(X.strobeB, wash.pos); wash.pos[1] -= .05; wash.on = pul2;
     },
   };
