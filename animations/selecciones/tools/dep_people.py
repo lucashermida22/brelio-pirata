@@ -165,7 +165,7 @@ def flower(bag, P, suit, joint, rng):
     for li, (r, h, n) in enumerate(((.026, .004, 30), (.022, .012, 26), (.017, .018, 22), (.011, .022, 16))):
         th = np.linspace(0, 2 * math.pi, n, endpoint=False) + li; w = rng.uniform(.82, 1.12, n); u = rng.uniform(-.004, .004, n)
         rings = [c0 + ax * .002 + 0 * th[:, None] * a, c0 + (np.cos(th)[:, None] * a + np.sin(th)[:, None] * b) * r * .55 + ax * h * .7, c0 + (np.cos(th) * w)[:, None] * a * r + (np.sin(th) * w)[:, None] * b * r + (h + u)[:, None] * ax]
-        F = grid(3, n); bag.add(np.concatenate(rings), F, PETAL, joint, True)
+        V = np.concatenate(rings); F = np.array(grid(3, n)); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]).sum(0); bag.add(V, F, PETAL, joint, fn @ ax < 0)
     s0, s1 = c0 - b * .01, c0 - b * .05 - ax * .002; V, F = tube(np.linspace(s0, s1, 4), .0022, 5); bag.add(V, F, LEAF, joint)
     for s in (-1, 1): bag.add([c0 - b * .012, c0 - b * .03 + a * s * .02 + ax * .004, c0 - b * .045 + a * s * .012, c0 - b * .03], [[0, 1, 2], [0, 2, 3], [2, 1, 0], [3, 2, 0]], LEAF, joint)
 
@@ -198,6 +198,6 @@ def main():
         col = np.zeros((len(VP) + nb_, 4), np.uint8); col[:, 0] = np.concatenate([VM, BI]) * 16; col[:, 3] = 255
         meshes[f'man{i}'] = dict(position=np.concatenate([VP, BP]), normal=np.concatenate([NN, BN]), uv=np.concatenate([VU, np.zeros((nb_, 2))]), color=col,
             joints=np.concatenate([j, bj]), weights=np.concatenate([w, bw]), index=np.concatenate([FF, BF + len(VP)]))
-    write_pack(f'{OUT}/dep.pack', meshes, dict(names=KEEP, bind=bind), {}, {'mats': 'SUIT SKIN SHIRT TIE SHOE GLOVE FELT RIBBON LENS FRAME PETAL LEAF EYE'.split()})
+    write_pack(f'{OUT}/dep.pack', meshes, dict(names=KEEP, bind=bind), {'reposo': dict(world=bind[None], loop=False)}, {'mats': 'SUIT SKIN SHIRT TIE SHOE GLOVE FELT RIBBON LENS FRAME PETAL LEAF EYE'.split()})
 
 main()
