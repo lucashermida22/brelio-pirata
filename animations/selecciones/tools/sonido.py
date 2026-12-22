@@ -468,6 +468,9 @@ def monta_victoria(x):
     return bordes(y, .005, .8)
 MONTAJE = {'victoria': monta_victoria}
 
+# himno.mp3 y victoria.mp3 son ahora las canciones que trajo Joan (tools/canciones.sh): las nuestras se guardan al lado, sin pisarlas
+NUESTRA = {'himno': 'himno-propio', 'victoria': 'victoria-propia'}
+
 def musica(k):
     """por orden: <k>.* ya colocada, <k>_toma.* (la coloca MONTAJE) o la escrita a nota, <k>_nota.wav"""
     siembra(k); x = leer(k); real = x is not None
@@ -476,7 +479,7 @@ def musica(k):
     if x is None: return k, None, False
     m = MUSICA[k]; x = nivela(x, m['lufs'], m.get('techo', -2.2))
     if m['bucle']: cierra(x, *m['bucle'])
-    codifica(x, os.path.join(MEDIA, k + '.mp3'), ['-b:a', f"{m['kbps']}k"]); return k, x, real
+    codifica(x, os.path.join(MEDIA, NUESTRA.get(k, k) + '.mp3'), ['-b:a', f"{m['kbps']}k"]); return k, x, real
 
 def medir(ruta):
     r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', ruta, '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr.split('Summary:')[-1]

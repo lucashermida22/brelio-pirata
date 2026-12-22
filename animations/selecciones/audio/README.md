@@ -22,7 +22,7 @@ au.stopAll(.15); au.close();           // dispose() es lo mismo que close()
 Lo que **no** ponen: el helicóptero y el golpe de cada ficha de jugador (`au.play('carta')`).
 Huevo «dep»: dejar de llamar a `at()` y hacer `au.stopAll(.15); au.play('focos_off'); au.music('dep')`; la caída está en 3,810 s y luego se repite sola.
 
-Compases del himno (72 ppm): 0 · 3,333 · 6,667 · 10 · 13,333 · **16,667 (coro)** · 20 … cada tiempo son 0,8333 s.
+Compases de la película (los de nuestro himno, 72 ppm): 0 · 3,333 · 6,667 · 10 · 13,333 · **16,667 (coro)** · 20 … cada tiempo son 0,8333 s.
 
 ## La música de cada selección
 
@@ -44,8 +44,20 @@ nl hr mx jp pl br no; en br y no el ritmo está puesto de memoria. Escocia lleva
 
 Deja otro mp3 con el mismo nombre en `media/selecciones/` (`himno.mp3`, `victoria.mp3`, `dep.mp3`, `entrada-br.mp3`, `himno-ar.mp3`, `salida-es.mp3`…) o súbelo con esa clave.
 Las de selección empiezan por el segundo 0 del fichero: recórtalas para que arranquen en lo bueno.
-El volumen se iguala solo. Para la de victoria, pon en `ESTRIBILLO` (en `audio.js`) el segundo de la canción en el que empieza el
-estribillo: caerá clavado al levantar la copa.
+El volumen se iguala solo. Para otra canción de victoria, pon en `OTRA` (en `audio.js`) el segundo en el que empieza el estribillo y lo
+que dura un pulso: caerá clavado al levantar la copa.
+
+### Las dos canciones de Joan
+
+`himno.mp3` (cabecera de la Champions) y `victoria.mp3` (la canción de victoria) salen de dos ficheros que trajo Joan, recortados y
+nivelados con `tools/canciones.sh`. Los originales no están en el repositorio. Su colocación está en `CANCION`, en `audio.js`:
+
+- **Entrada:** cada frase del coro cae con un corte (0 · 8,33 · 12,5) y la última, con la salida al campo (16,667). Acaba justo en la fila de
+  jugadores (21), donde entra la música de cada selección. Al acabar las fichas vuelven las dos últimas frases, con los fuegos.
+- **Victoria:** desde dos compases antes del último estribillo hasta el final de la canción (136 ppm); el estribillo cae al levantar la copa.
+
+**Para volver a las nuestras:** `cp himno-propio.mp3 himno.mp3` y `cp victoria-propia.mp3 victoria.mp3` en `media/selecciones/`. No hay que tocar
+código: `audio.js` sabe por la duración cuál está puesta.
 
 ## Sonidos
 
@@ -113,9 +125,9 @@ estribillo: caerá clavado al levantar la copa.
 | `ambientes.mp3` | 60.19 | -20.5 | -0.9 | 601 |
 | `dep.mp3` | 20.04 | -13.7 | -1.1 | 314 |
 | `efectos.mp3` | 99.47 | -16.9 | -1.0 | 894 |
-| `himno.mp3` | 75.05 | -14.4 | -2.5 | 1026 |
+| `himno.mp3` | 22.94 | -14.6 | -2.4 | 449 |
 | `narrador.mp3` | 17.32 | -12.7 | -1.3 | 162 |
-| `victoria.mp3` | 43.65 | -13.5 | -1.1 | 597 |
+| `victoria.mp3` | 52.35 | -14.3 | -5.2 | 1023 |
 <!-- tabla:fin -->
 
 Se escuchan juntos con `node animations/selecciones/tools/mezcla.mjs --acto at|win|dep --seg 30 --out /tmp/mezcla.wav`.
