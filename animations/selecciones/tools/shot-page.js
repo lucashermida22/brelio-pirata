@@ -1,0 +1,30 @@
+// Página de pruebas: monta un módulo (o varios) con luces y cámara y saca fotos fijas. La maneja shot.mjs.
+import { createEngine } from '../engine/index.js';
+import { nightRig } from '../rig.js';
+import { hex } from '../engine/math.js';
+
+const mods = import.meta.glob(['../world/*.js', '../people/*.js', '../dep/*.js', '../hud/*.js', '../*.js', './prueba*.js'], {});
+const A = window.ARGS;
+const run = async () => {
+  const c = document.getElementById('c'), [w, h] = A.size; c.style.width = w + 'px'; c.style.height = h + 'px';
+  const E = createEngine(c, { quality: A.quality || 'high', preserve: true, scale: A.scale || 1, maxPixels: 1e8 }); window.E = E; E.resize(w, h, 1);
+  E.setEnv(A.env); if (A.lights) nightRig(E, { level: A.lights }); else E.ambient = [.02, .022, .03]; if (A.nofog) E.fog.density = 0;
+  const S = { t: 0, cut: '', cam: E.cam, lights: A.lights || 0, hype: A.hype ?? .6, teams: [], led: [hex('#c8102e'), hex('#ffc400'), hex('#75aadb')], win: null, mods: {}, ...(A.S || {}) }, L = [];
+  const t0 = performance.now();
+  for (const x of A.mods) {
+    const [f, fn] = x.split(':'), key = '../' + f.replace(/^\.?\//, ''), k = mods[key] ? key : './' + f.replace(/^tools\//, ''); if (!mods[k]) throw new Error('no existe ' + f + ' · hay: ' + Object.keys(mods).join(' '));
+    const M = await mods[k](), g = M[fn || 'default']; if (!g) throw new Error(f + ' no exporta ' + fn); const t1 = performance.now(), r = await g(E, { ...(A.opts || {}), S }); S.mods[fn] = r; console.log(`[foto] ${fn}: ${Math.round(performance.now() - t1)} ms`);
+    for (const q of Array.isArray(r) ? r : [r]) { if (!q) continue; if (q.root) E.scene.add(q.root); else if (q.world) E.scene.add(q); if (q.update) L.push(q); }
+  }
+  if (E.envSetup) E.envSetup();
+  Object.assign(E.post, A.post || {}); const out = [];
+  for (const cam of A.cams) for (const t of A.t) {
+    const [p, r] = cam.split('>'), [q, f = '40'] = r.split('@'); E.cam.pos = p.split(',').map(Number); E.cam.target = q.split(',').map(Number); const [fv, fo, ap] = f.split('/').map(Number); E.cam.fov = fv; E.cam.focus = fo || 0; E.cam.aperture = ap || 0; E.cam.near = A.near || .1;
+    const n = A.steps || 1; for (let i = n; i >= 0; i--) { const u = Math.max(0, t - i / 60); S.t = u; for (const m of L) m.update(u, i === n ? 0 : 1 / 60, S); }
+    if (A.capture) E.captureEnv(A.capture); if (A.motion) { E.frame(t - 1 / 60); E.frame(t); E.frame(t + 1 / 60); } else E.still(t, A.n || 6);
+    out.push(c.toDataURL('image/jpeg', .9));
+  }
+  const s = E.stats; console.log(`[foto] ${s.draws} dibujos · ${s.shadowDraws} en sombras · ${Math.round(s.tris / 1000)}k triángulos (con sombras) · ${s.programs} programas · ${Math.round(performance.now() - t0)} ms`);
+  const e = E.gl.getError(); if (e) console.error('[foto] error de GL ' + e); return { out, errors: E.errors, ms: performance.now() - t0 };
+};
+window.RESULT = run().catch((e) => ({ error: String(e && e.stack || e) }));

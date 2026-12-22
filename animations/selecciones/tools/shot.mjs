@@ -1,0 +1,19 @@
+#!/usr/bin/env node
+// Fotos fijas del motor sin tarjeta gráfica (GL por software), para revisar cada pieza.
+// node animations/selecciones/tools/shot.mjs --mod world/stadium.js --fn buildStadium --cam "0,60,190>0,20,0@35" --t 2.5 --size 960x540 --out /tmp/a.jpg
+//   varias piezas: --mods "world/stadium.js:buildStadium,world/pitch.js:buildPitch" · varias cámaras: --cam "…;…" · varios tiempos: --t 1,2,3 · enfoque: @fov/distancia/apertura (0.01–0.04)
+//   --opts '{"q":1}' · --S '{"hype":1}' · --post '{"exposure":1.2}' · --env night|stadium|studio · --lights 0..1 · --capture "0,8,0" (reflejos reales de la escena) · --n 6 (muestras) · --steps 60 (simular antes) · --motion 1 · --near .1
+import { createServer } from 'vite'; import { execSync } from 'node:child_process'; import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
+const a = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) { const k = process.argv[i].slice(2), n = process.argv[i + 1]; a[k] = n === undefined || n.startsWith('--') ? '1' : (i++, n); }
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), J = (s) => (s ? JSON.parse(s) : undefined);
+const ARGS = { mods: a.mods ? a.mods.split(',') : [`${a.mod}:${a.fn || 'default'}`], cams: (a.cam || '0,2,8>0,1,0@40').split(';'), t: String(a.t ?? '1').split(',').map(Number), size: (a.size || '960x540').split('x').map(Number), env: a.env || (a.lights ? 'stadium' : 'night'), lights: a.lights === undefined ? 0 : +a.lights, opts: J(a.opts), S: J(a.S), post: J(a.post), n: +(a.n || 6), steps: +(a.steps || 1), near: +(a.near || .1), motion: !!a.motion, capture: a.capture ? a.capture.split(',').map(Number) : null, quality: a.quality, scale: +(a.scale || 1), nofog: !!a.nofog, hype: a.hype === undefined ? undefined : +a.hype };
+let pw; try { pw = await import('playwright'); } catch { const g = execSync('npm root -g').toString().trim(); pw = await import(pathToFileURL(createRequire(g + '/x.js').resolve('playwright')).href); } pw = pw.chromium ? pw : pw.default;
+const base = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers'; let exe; try { exe = fs.readdirSync(base).filter((d) => /^chromium-/.test(d)).map((d) => ['chrome-linux64/chrome', 'chrome-linux/chrome'].map((x) => path.join(base, d, x)).find(fs.existsSync)).find(Boolean); } catch {}
+const vite = await createServer({ root, logLevel: 'error', server: { port: 0, host: '127.0.0.1', hmr: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] } }); await vite.listen(); const port = vite.httpServer.address().port;
+const b = await pw.chromium.launch({ executablePath: exe, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] }); let code = 0;
+try {
+  const p = await b.newPage({ viewport: { width: ARGS.size[0], height: ARGS.size[1] } }); p.on('console', (m) => { const s = m.text(); if (!/\[vite\]|GPU stall|favicon/.test(s)) console.log(s.slice(0, 6000)); }); p.on('pageerror', (e) => console.log('ERROR ' + e.stack));
+  await p.addInitScript((x) => { window.ARGS = x; }, ARGS); await p.goto(`http://127.0.0.1:${port}/animations/selecciones/tools/shot.html`); await p.waitForFunction(() => window.RESULT, null, { timeout: 60000 });
+  const r = await p.evaluate(() => Promise.race([window.RESULT, new Promise((f) => setTimeout(() => f({ error: 'más de 170 s' }), 170000))])); if (r.error) { console.log(r.error); code = 1; }
+  const out = a.out || '/tmp/foto.jpg'; (r.out || []).forEach((d, i) => { const f = r.out.length > 1 ? out.replace(/(\.\w+)$/, `-${i + 1}$1`) : out; fs.writeFileSync(f, Buffer.from(d.split(',')[1], 'base64')); console.log(f); }); if (r.errors?.length) code = 1;
+} finally { await b.close(); await vite.close(); } process.exit(code);
