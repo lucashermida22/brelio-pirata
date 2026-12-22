@@ -55,6 +55,19 @@ export const screenPainter = {
   dep(g, { country: c }, w = W, h = H) { stage(g, w, h); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.strokeStyle = '#d6d8e0'; g.lineWidth = 4; g.strokeRect(26, 26, W - 52, H - 52); g.fillStyle = '#fff'; g.fillRect(505, 46, 14, 80); g.fillRect(481, 68, 62, 14); text(g, 'D.E.P.', 512, 272, 200, { w: 300, st: 'expanded', max: 900 }); text(g, c.name, 512, 404, 84, { w: 700, max: 880 }); text(g, 'Tras una larga pachanga', 512, 486, 44, { w: 400, c: '#c9ccd6' }); },
 };
 
+// Entrada única para la dirección: pintar(g, 'equipo' | 'jugador' | 'todos' | 'versus' | 'gol' | 'campeones' | 'dep' | 'var' | 'titulo', dato, { teams, people })
+export function pintar(g, tipo, dato, { teams = [], people = [] } = {}) {
+  const w = g.canvas.width, h = g.canvas.height, P = screenPainter, pais = (d) => (d?.led && d.flag ? d : d?.country || teams[d]?.country || teams[0]?.country);
+  if (tipo === 'equipo') P.versus(g, { countries: [pais(dato)] }, w, h);
+  else if (tipo === 'jugador') P.player(g, { person: dato, photo: dato.photo || null }, w, h);
+  else if (tipo === 'todos' || tipo === 'versus') P.versus(g, { countries: teams.map((t) => t.country), score: dato?.score }, w, h);
+  else if (tipo === 'gol') P.goal(g, { country: pais(dato) }, w, h);
+  else if (tipo === 'campeones') P.champions(g, { country: pais(dato), people: people.filter((p) => p.team === dato) }, w, h);
+  else if (tipo === 'dep') P.dep(g, { country: pais(dato) }, w, h);
+  else if (tipo === 'var') P.vareview(g, dato || {}, w, h);
+  else P.title(g, null, w, h);
+}
+
 // ---- vallas LED -----------------------------------------------------------------
 // Patrocinadores de clínica: [texto, fondo, tinta, coletilla]
 export const SPONSORS = [

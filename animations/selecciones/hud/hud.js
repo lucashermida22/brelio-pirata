@@ -28,7 +28,7 @@ function fit(el, min = 0.62) {
   if (el.scrollWidth > w + 1) { const k = Math.max(min, w / el.scrollWidth); el.style.fontSize = parseFloat(getComputedStyle(el).fontSize) * k + 'px'; }
 }
 
-export function createHud(ctx, { teams = ctx.teams, people = null, countries = null } = {}) {
+export function createHud(ctx, { teams = ctx.teams, people = null, countries = null, win = null } = {}) {
   loadFont();
   const later = ctx.later || ((f, ms) => setTimeout(f, ms)), media = { photo: ctx.kit?.photoFor, emoji: ctx.kit?.emojiFor };
   const cs = teams.map((t, i) => t.country || countries?.[i] || people?.find((p) => p.team === i)?.country || COUNTRIES[i % COUNTRIES.length]);
@@ -40,6 +40,7 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
   function show(key, el) { hide(key); root.append(el); open.set(key, el); el.querySelectorAll('[data-fit]').forEach((e) => fit(e)); return el; }
   function hide(key) { const el = open.get(key); if (!el) return; open.delete(key); el.classList.add('out'); later(() => el.remove(), 480); }
   const toggle = (key, on, make) => { if (on === false || on == null) hide(key); else if (!open.has(key) || on !== true) show(key, make(on)); };
+  const apodo = (i) => (teams[i].name && teams[i].name.toLowerCase() !== cs[i].name.toLowerCase() ? teams[i].name : '');   // el equipo puede llamarse como su país
   const fitted = (el) => { el.dataset.fit = ''; return el; };
   const face = (p, cls = '') => { const f = h('span', 'nh-face ' + cls); f.append(p.photoUrl ? img(p.photoUrl) : h('span', 'emo', p.emoji)); return f; };
   const idx = (t) => (typeof t === 'number' ? t : Math.max(0, teams.indexOf(t)));
@@ -54,7 +55,7 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
 
   function lineup(ti) {
     const c = cs[ti], t = teams[ti], n = squads[ti].length;
-    return paint(h('div', 'nh-line', h('div', 'fg', flag(c, 'big')), h('div', 'mn', h('div', 'glint'), h('small', '', h('span', '', c.fed || 'Selección nacional')), h('h2', '', h('span', '', c.name)), h('div', 'mt', h('b', '', t.name || ''), h('span', '', 'Seleccionador: ' + COACHES[hash((t.name || '') + c.id) % COACHES.length]))), h('div', 'cr', crest(c), h('em', '', plural(n, 'convocado', 'convocados')))), c);
+    return paint(h('div', 'nh-line', h('div', 'fg', flag(c, 'big')), h('div', 'mn', h('div', 'glint'), h('small', '', h('span', '', c.fed || 'Selección nacional')), h('h2', '', h('span', '', c.name)), h('div', 'mt', apodo(ti) && h('b', '', apodo(ti)), h('span', '', 'Seleccionador: ' + COACHES[hash((t.name || '') + c.id) % COACHES.length]))), h('div', 'cr', crest(c), h('em', '', plural(n, 'convocado', 'convocados')))), c);
   }
 
   function player(p) {
@@ -71,7 +72,7 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
 
   function versus() {
     const n = cs.length, el = h('div', 'nh-vs n' + (n === 2 ? 2 : 'x'));
-    cs.forEach((c, i) => { const s = paint(h('div', 'sd', h('div', 'bg'), crest(c), fitted(h('h2', '', c.name)), h('p', '', teams[i].name || ''), flag(c)), c); s.style.setProperty('--i', i); s.dataset.k = i % 2 ? 'r' : 'l'; el.append(s); });
+    cs.forEach((c, i) => { const s = paint(h('div', 'sd', h('div', 'bg'), crest(c), fitted(h('h2', '', c.name)), h('p', '', apodo(i)), flag(c)), c); s.style.setProperty('--i', i); s.dataset.k = i % 2 ? 'r' : 'l'; el.append(s); });
     if (n !== 2) el.style.setProperty('--n', n < 4 ? n : Math.ceil(n / 2)); if (n > 1) el.append(h('div', 'x', h('b', '', n === 2 ? 'VS' : 'TODOS CONTRA TODOS'))); return el;
   }
 
@@ -89,7 +90,7 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
     const el = h('div', 'nh-fin'), grid = h('div', 'gr'), most = Math.max(1, ...squads.map((s) => s.length));
     el.append(h('div', 'hd', mark(), h('div', '', h('h2', '', 'Las selecciones'), h('p', '', 'Mundial de Pachangas 2026 · ' + plural(people.length, 'convocado', 'convocados')))), grid);
     squads.forEach((sq, i) => {
-      const c = cs[i], tm = paint(h('section', 'tm', h('div', 'th', flag(c), h('div', '', fitted(h('h3', '', c.name)), fitted(h('p', '', teams[i].name || ''))), crest(c)), h('div', 'ls', sq.map((p) => h('div', 'rw', face(p), h('div', '', fitted(h('b', '', p.name)), fitted(h('span', '', p.role ? p.role + ' · ' + p.shirt : p.shirt))), h('em', p.number.length > 2 ? 's' : '', p.number))))), c);
+      const c = cs[i], tm = paint(h('section', 'tm', h('div', 'th', flag(c), h('div', '', fitted(h('h3', '', c.name)), fitted(h('p', '', apodo(i)))), crest(c)), h('div', 'ls', sq.map((p) => h('div', 'rw', face(p), h('div', '', fitted(h('b', '', p.name)), fitted(h('span', '', p.role ? p.role + ' · ' + p.shirt : p.shirt))), h('em', p.number.length > 2 ? 's' : '', p.number))))), c);
       tm.style.setProperty('--i', i); grid.append(tm);
     });
     root.append(el);
@@ -107,12 +108,12 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
     addEventListener('resize', size); ctx.onClose?.(() => removeEventListener('resize', size)); return el;
   }
 
-  const goal = (on) => { const c = cs[typeof on === 'number' ? on : 0], w = '¡GOOOOOL!'; return paint(h('div', 'nh-goal', h('i', 'a'), h('i', 'b'), h('i', 'c'), h('div', 'w', letters(w)), h('p', '', flag(c), 'Marca ' + c.name + '. El portero, en la sala de espera')), c); };
+  const goal = (on, p) => { const c = p?.country || cs[typeof on === 'number' ? on : win ?? 0], w = '¡GOOOOOL!'; return paint(h('div', 'nh-goal', h('i', 'a'), h('i', 'b'), h('i', 'c'), h('div', 'w', letters(w)), h('p', '', flag(c), 'Marca ' + (p?.shirt || c.name) + '. El portero, en la sala de espera')), c); };
 
   function champions(t) {
     const ti = idx(t), c = cs[ti], sq = squads[ti], n = sq.length;
     const el = paint(h('div', 'nh-ch' + (n > 8 ? ' many' : ''), h('div', 'tp', h('small', '', 'Mundial de Pachangas 2026'), h('h1', '', letters('CAMPEONES')), h('div', 'flare')),
-      h('div', 'bt', h('div', 'wh', flag(c, 'big'), h('div', '', h('h2', '', c.name), h('p', '', teams[ti].name || ''))), h('div', 'ls', sq.map((p, i) => { const e = h('div', '', face(p), h('b', '', p.name), h('span', '', p.shirt)); e.style.setProperty('--i', i); return e; })))), c);
+      h('div', 'bt', h('div', 'wh', flag(c, 'big'), h('div', '', h('h2', '', c.name), h('p', '', apodo(ti)))), h('div', 'ls', sq.map((p, i) => { const e = h('div', '', face(p), h('b', '', p.name), h('span', '', p.shirt)); e.style.setProperty('--i', i); return e; })))), c);
     return el;
   }
 
@@ -120,7 +121,11 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
     check: ['Comprobando', 'Posible pachanga en posición antirreglamentaria', ''], screen: ['Revisión en el monitor', 'El árbitro busca las gafas', ''],
     ok: ['Sí es pachanga', 'Todo legal. Más o menos', 'ok'], no: ['Gol anulado', 'Rodilla adelantada. Y vendada', 'no'], penalty: ['Penalti', 'Lo tira el que trajo el balón', 'ok'],
   };
-  const vareview = (s) => { const [a, b, k] = typeof s === 'object' ? [s.title, s.sub, s.kind || ''] : VAR[s] || VAR.check; return h('div', 'nh-var ' + k, h('b', '', 'VAR'), h('div', '', h('h3', '', a, !k && h('i', 'dots', h('i', '', '.'), h('i', '', '.'), h('i', '', '.'))), h('p', '', b))); };
+  const tono = (v) => (/anul|rechaz|expuls|ilegal/i.test(v) ? 'no' : /legal|aprob|sig[au]/i.test(v) ? 'ok' : 'duda');
+  const vareview = (s) => {
+    const v = s?.verdict || s?.title, [a, b, k] = v ? [v, s.note || s.sub || '', s.kind ?? tono(v)] : VAR[s?.state || s] || VAR.check;
+    return h('div', 'nh-var ' + k, h('b', '', 'VAR'), h('div', '', h('h3', '', a, !k && h('i', 'dots', h('i', '', '.'), h('i', '', '.'), h('i', '', '.'))), h('p', '', b)));
+  };
 
   const dep = (c) => { c = c?.led ? c : cs[idx(c)] || cs[cs.length - 1]; return h('div', 'nh-dep', h('div', 'in', h('i', 'cx', '✝'), h('small', '', 'La selección ' + (c.adj || 'nacional')), h('h2', '', 'D.E.P.'), h('h3', '', flag(c), c.name), h('p', '', 'Falleció deportivamente tras una larga pachanga, habiendo recibido los santos goles.'), h('em', '', 'La familia no recibe. Tampoco defendía.'))); };
 
@@ -138,13 +143,13 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
     player: (p) => toggle('low', p, () => player(p)),
     versus: (on = true) => toggle('versus', on, versus),
     final: (on = true) => { if (!on) hide('final'); else if (!open.has('final')) { ['low', 'versus', 'title', 'place'].forEach(hide); open.set('final', final()); } },
-    goal: (on = true) => toggle('goal', on, goal),
-    champions: (t) => toggle('champ', t === true ? 0 : t, () => champions(t === true ? 0 : t)),
+    goal: (on = true, person = null) => toggle('goal', on, () => goal(on, person)),
+    champions: (t = true) => { const w = t === true ? win ?? 0 : t; toggle('champ', w, () => champions(w)); },
     vareview: (s) => toggle('var', s || null, () => vareview(s)),
     dep: (c) => toggle('dep', c == null || c === false ? null : c, () => dep(c)),
     bug: (on = true) => toggle('bug', on, bug),
     clear: () => [...open.keys()].forEach(hide),
-    destroy: () => { open.clear(); root.remove(); },
+    dispose: () => { open.clear(); root.remove(); },
   };
   return api;
 }
