@@ -1,0 +1,13 @@
+// Banco de pruebas del caballo con su jinete: --fn caballo --opts '{"clip":"galope","cam":[4,2,3],"mira":[0,1.4,.4],"fov":32}' --t 0,.1
+import { buildCaballo } from '../ana/caballo.js';
+import { buildJinete } from '../ana/jinete.js';
+import { sphere, plane } from '../engine/shapes.js';
+export async function caballo(E, o = {}) {
+  const C = await buildCaballo(E), J = o.sin ? null : await buildJinete(E), root = E.group(); root.add(C.root); if (J) root.add(J.root); { const a = performance.now(); for (let i = 0; i < 300; i++) C.set({ clip: 'galope', t: i * .013, clip2: 'quieto', t2: i * .01, blend: .5 }); console.log('set()', ((performance.now() - a) / 300).toFixed(3), 'ms'); }
+  const cielo = E.obj({ geo: E.geo(sphere(900, 32, 20)), cull: false, mat: E.mat({ unlit: true, side: 'double', cast: false, surf: `void surf(inout Surface s){ vec3 d=normalize(vWP); vec3 L=normalize(vec3(.62,.30,-.72)); float h=max(d.y,0.),k=max(dot(d,L),0.); vec3 c=mix(vec3(.95,.70,.46),vec3(.20,.32,.56),pow(h,.42)); c+=vec3(1.5,.85,.38)*pow(k,6.)*.7+vec3(6.,4.,2.2)*pow(k,220.); float n=fbm(d.xz/(d.y+.25)*2.2); c=mix(c,vec3(.95,.80,.68)*(1.+k),smoothstep(.46,.8,n)*smoothstep(.0,.2,h)*.7); if(d.y<0.) c=vec3(.10,.10,.045); s.albedo=c; }` }) });
+  const suelo = E.obj({ geo: E.geo(plane(160, 160, 1, 1)), mat: E.mat({ surf: `void surf(inout Surface s){ float n=fbm(vWP.xz*3.); s.albedo=mix(vec3(.045,.060,.014),vec3(.13,.115,.035),n)*(.6+.8*noise(vWP.xz*40.)); s.rough=.9; }` }) }); root.add(cielo, suelo);
+  const D = [.62, .42, -.72], l = Math.hypot(...D), sol = { pos: D.map((v) => v / l * 1500), target: [0, 2, 0], color: [3.15, 2.18, 1.26].map((c) => c * 225), angle: 24, soft: .25, size: 12, shadow: true, focus: { c: [0, 1.5, .3], r: o.foco || 3.2 }, on: 1 };
+  E.lights = [sol]; E.points = []; E.halos = []; E.ambient = [.02, .025, .035]; E.envSpec = .9; E.envDiff = 1; Object.assign(E.fog, { color: [.45, .5, .6], density: 0 }); E.clear = [.4, .45, .55]; E.shadowFocus = sol.focus; Object.assign(E.post, { exposure: .92, bloom: .06, streak: 0, vignette: .3, contrast: .23, sat: 1.06, tint: [1.03, 1, .965], lift: [.004, .005, .010], grain: .015 });
+  let foto = false; const still = E.still; E.still = (t, n) => { if (!foto) { foto = true; C.root.visible = false; if (J) J.root.visible = false; E.setEnv('studio'); E.captureEnv([0, 2.2, 0], 'cab'); E.setEnv('cab'); C.root.visible = true; if (J) J.root.visible = true; } Object.assign(E.cam, { pos: o.cam || [4.2, 2.1, 3.6], target: o.mira || [0, 1.45, .45], fov: o.fov || 34, near: .1, far: 3000 }); still(t, n); };
+  return { root, update(t) { const c = o.clip || 'quieto', cj = o.clipJ || c; C.set({ clip: c, t }); if (J) J.set({ clip: cj, t: t + (c === 'galope' ? C.fase * .5 : 0) }); if (J) C.monta(J); } };
+}
