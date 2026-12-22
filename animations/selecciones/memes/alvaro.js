@@ -22,13 +22,13 @@ export const alvaro = [{
   // ── el salto sobre las dos selecciones ─────────────────────────
   id: 'salto', dur: 13.4,
   async monta(K) {
-    const { E, au } = K, [A, Mo, Ru, Ra, Ex, Tz, Po, Pq] = await Promise.all([K.amigos(), K.moto(), K.rueda(), K.rampa(), K.explosion('valla', { r: 4.6, n: 90 }), K.trozos('valla', { n: 120, origen: [0, .5, 0], radio: 1.6, vel: [6, 18], abre: 7, tam: [.05, .35], color: [.05, .05, .055], cesped: .2, dura: .05, seed: 41 }), K.polvo('salto', { n: 30, r: 1.6, alto: .7, seed: 14 }), K.polvo('quemada', { n: 30, r: 1.3, alto: 1.5, seed: 24, tint: [.8, .8, .82] })]); let cap;
+    const { E, au } = K, [A, Mo, Ru, Ra, Ex, Tz, Po, Pq] = await Promise.all([K.amigos(), K.moto(), K.rueda(), K.rampa(), K.explosion('valla', { r: 4.6, n: 90 }), K.trozos('valla', { n: 120, origen: [0, .5, 0], radio: 1.6, vel: [6, 18], abre: 7, tam: [.05, .35], color: [.05, .05, .055], cesped: .2, dura: .05, seed: 41 }), K.polvo('salto', { n: 30, r: 1.6, alto: .7, seed: 14 }), K.polvo('quemada', { n: 30, r: 1.3, alto: 1.5, seed: 24, tint: [.8, .8, .82] })]); let cap, musica;
     const Z0 = 33, ZR = 14.8, ZT = 11.4, ZL = -6, ZB = -33, T1 = 2.4, T2 = 4.0, T3 = 4.28, T4 = 6.6, T5 = 8.0;
     const est = (u) => { // dónde va la moto: [z, y, cabeceo, avance de rueda]
       if (u < T1) return [Z0, 0, 0]; if (u < T2) { const k = (u - T1) / (T2 - T1); return [lerp(Z0, ZR, k * k * .55 + k * .45), 0, .55 * Math.exp(-Math.abs(k - .35) * 6)]; } if (u < T3) { const k = (u - T2) / (T3 - T2); return [lerp(ZR, ZT, k), 1.45 * k, .40]; }
       if (u < T4) { const s = (u - T3) / (T4 - T3); return [lerp(ZT, ZL, s), 1.45 * (1 - s) + 9.5 * s * (1 - s), lerp(.55, -.18, s)]; } const k = clamp((u - T4) / (T5 - T4)); return [lerp(ZL, ZB, k), Math.abs(Math.sin(k * 9)) * .5 * Math.exp(-k * 4), .12 * Math.sin(k * 14) * (1 - k)]; };
     return {
-      entra() { cap = null; K.suena('moto', { gain: .95 }); au.play('publico_uh', { delay: .5 }); },
+      entra() { cap = null; musica = K.banda('tema_salto'); K.suena('moto', { gain: .8 }); au.play('publico_uh', { delay: .5 }); },
       paso(u, dt) {
         const [z, y, c] = est(u), m = coloca(m4(), [u > T4 ? .35 * Math.sin((u - T4) * 7) : 0, y + (u < T1 ? .008 * Math.sin(u * 90) : 0), z], Math.PI, c, u > T4 ? .22 * Math.sin((u - T4) * 9) : 0, c > 0 && y < .1 ? EJE : [0, .5, 0]), vivo = u < T5;
         montado(K, A, Mo, m, (u < T1 ? u * 34 : 0) + (Z0 - z) / .31, { brazo: smooth(4.7, 5.0, u) * (1 - smooth(5.7, 6.1, u)), mira: u < T1 ? .5 * smooth(.9, 1.2, u) * (1 - smooth(1.8, 2.1, u)) : 0, pie: 1 - smooth(T1, T1 + .2, u), t: u }); K.ve(Mo, vivo); Mo.mat.u.uQuem = 0;
@@ -38,7 +38,7 @@ export const alvaro = [{
         A.set(0, { visible: false }); A.flush();
         for (let i = 0; i < K.n; i++) { const s = K.sitio(i), ag = smooth(3.7, 4.2, u) * (1 - smooth(6.3, 6.8, u)), gi = smooth(5.2, 5.7, u) * (1 - smooth(9.9, 10.4, u)), sal = u > T5 ? Math.abs(Math.sin((u - T5) * 9)) * .3 * Math.max(0, 1 - (u - T5) * 1.6) : 0; K.jug(i, { pos: [s[0], sal, s[2]], scale: [1 + .10 * ag, 1 - .34 * ag, 1 + .10 * ag], yaw: Math.PI * (i % 2 ? 1 : -1) * gi, clip: u > T5 + .3 && u < 10 ? ['cheer3', 'clap'][i % 2] : 'idle', t: u + i }); } K.flush();
         const L = u < 4.4 ? [{ pos: [0, 1.0, z - 1.5], color: [16, 14, 11], radius: 7 }] : []; if (u >= T5) L.push(Ex.luz()); K.luces(L); E.shadowFocus.c = u < T5 ? [0, .8, z] : [0, .8, 9]; E.shadowFocus.r = 6; E.post.flash[3] = u > T5 ? .6 * Math.exp(-(u - T5) * 7) : 0;
-        if (cruza(u, dt, .7)) cap = rotuloAlvaro(K); if (cruza(u, dt, 3.2)) K.quita(cap); if (cruza(u, dt, T2)) au.play('publico_ooh'); if (cruza(u, dt, T4)) au.play('tropezon'); if (cruza(u, dt, T5)) { K.suena('explosion'); au.play('petardo4', { delay: .1 }); } if (cruza(u, dt, T5 + .75)) { cap = K.rotulo('grito rojo', 'JODER, ÁLVARO'); au.play('publico_risa', { delay: .3 }); } if (cruza(u, dt, 10.4)) K.quita(cap); if (cruza(u, dt, 11.25)) au.play('publico_gol');
+        K.sigue(musica, u); if (cruza(u, dt, .7)) cap = rotuloAlvaro(K); if (cruza(u, dt, 3.2)) K.quita(cap); if (cruza(u, dt, T2)) au.play('publico_ooh'); if (cruza(u, dt, T4)) au.play('tropezon'); if (cruza(u, dt, T5)) { K.suena('explosion'); au.play('petardo4', { delay: .1 }); } if (cruza(u, dt, T5 + .75)) { cap = K.rotulo('grito rojo', 'JODER, ÁLVARO'); au.play('publico_risa', { delay: .3 }); } if (cruza(u, dt, 10.4)) K.quita(cap); if (cruza(u, dt, 11.25)) au.play('publico_gol');
       },
       camara(u) {
         if (u < T1) return K.toma(seg(u, 0, T1), { pos: [-2.2, .55, 29.4], target: [.25, .95, 33], fov: 36 }, { pos: [-1.5, .5, 30.2], target: [.1, 1.05, 33], fov: 34 }); const [z, y] = est(u);
@@ -55,7 +55,7 @@ export const alvaro = [{
   async monta(K) {
     const { E, au } = K, [A, Mo, Ru, Ex, Po] = await Promise.all([K.amigos(), K.moto(), K.rueda(), K.explosion('lejos', { r: 2.6, n: 60, seed: 3 }), K.polvo('pasada', { n: 30, r: 1.4, alto: 1.1, seed: 19, tint: [.8, .8, .82] })]), Z = 6.2, B = 2.75;
     return {
-      entra() { K.suena('moto', { gain: .9, desde: 2.0 }); },
+      entra() { K.banda('tema_pasada', { seg: 8 }); K.suena('moto', { gain: .75, desde: 2.0 }); },
       paso(u, dt) {
         const x = -13 + u * 9.2, vivo = u < B, m = coloca(m4(), [x, 0, Z], Math.PI / 2, .62 + .12 * Math.sin(u * 5), .05 * Math.sin(u * 7), EJE); if (vivo) montado(K, A, Mo, m, x / .31, { brazo: smooth(.7, .95, u) * (1 - smooth(1.9, 2.2, u)), mira: -.9 * smooth(.7, 1, u), t: u }); else { A.set(AA, { visible: false }); K.ve(Mo, false); } A.set(0, { visible: false }); A.flush();
         Ex.set(u - B, [12.2, .5, Z - 1]); Po.set(u - .1, [x - 1.2, 0, Z]); ruedaSola(K, Ru, u - B - .7, [10.5, .3, Z - .4], [-1.6, .3, Z + .35], 3.1); if (u > B) K.luces([Ex.luz()]); E.post.flash[3] = u > B ? .28 * Math.exp(-(u - B) * 8) : 0;

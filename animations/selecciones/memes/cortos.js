@@ -42,7 +42,7 @@ export const cortos = {
   smash: [{ id: 'smash', dur: 8.2, async monta(K) {
     const { E, au } = K, [A, Mu, On] = await Promise.all([K.amigos(), K.muleta(), K.onda('smash')]), n = K.n, T0 = 1.5, PAS = Math.min(.5, 3.6 / n), X0 = K.sitio(0)[0], DX = n > 1 ? K.sitio(1)[0] - X0 : .66; let cap;
     return {
-      entra() { cap = null; au.play('subida', { gain: .8 }); },
+      entra() { cap = null; K.banda('tema_smash', { gain: .75 }); au.play('subida', { gain: .8 }); },
       paso(u, dt) {
         const j = clamp((u - T0) / PAS, -1.6, n + .4), ji = Math.floor(j), f = j - ji, x = X0 + (j - .9) * DX, anda = u > .2 && j < n, P = A.P[MM]; if (anda) P.clip('run', u); else plantado(A, u); const g = u > T0 - .3 && j < n ? Math.sin(f * Math.PI * 2) : 0; if (j < n + .2 && u > .9) { P.gira('Spine1', [0, 1, 0], -.7 * g); P.alcanza('L', [.34 - .3 * g, 1.22, .42], [.5, -.6, -.4]).alcanza('R', [.10 - .3 * g, 1.16, .44], [-.5, -.6, -.4]).puño('L').puño('R'); }
         A.set(MM, { pos: [x, 0, 9.15], yaw: anda ? Math.PI / 2 + .5 : 0 }); A.set(1, { visible: false }); A.flush(); K.ve(A, true); K.ve(Mu, true); if (j < n + .2 && u > .9) { const h = A.hueso(MM, 'L Finger2'); Mu.matrix = K.apoyo([h[12], h[13], h[14]], [-1.1 * g + .2, .32, -.9]); } else muletaEnMano(K, A, Mu);
@@ -57,18 +57,18 @@ export const cortos = {
 
   // ── tinder: Mati y el tiburón se han gustado ─────────────────────────
   tinder: [{ id: 'match', dur: 6.2, encima: true, tapa: true, ambos: true, desde: 0, async monta(K) {
-    return { entra() { K.cancion('tinder/drown.mp3', { gain: .7 }); K.au.play('grafico2'); const e = document.createElement('div'); e.className = 'mm-match'; e.innerHTML = '<i class="a"></i><i class="b"></i><h3>¡ES UN MATCH!</h3><p>A Mati y a El Tiburón les gusta la montaña</p><span>Enviar mensaje</span><span>Seguir jugando</span>'; e.children[0].style.backgroundImage = `url("${K.url('mati/hero.jpg')}")`; e.children[1].style.backgroundImage = `url("${K.url('mati/bg.jpg')}")`; K.rotulo('match', e); emojis(K, ['💘', '🦈', '⛰️', '🔥'], 18); }, paso(u, dt) { if (cruza(u, dt, .5)) K.au.play('brillo'); if (cruza(u, dt, 5.6)) document.querySelectorAll('.mm .match,.mm .lluvia').forEach(K.quita); } };
+    return { entra() { K.baja(6); K.cancion('tinder/drown.mp3', { gain: .7 }); K.au.play('grafico2'); const e = document.createElement('div'); e.className = 'mm-match'; e.innerHTML = '<i class="a"></i><i class="b"></i><h3>¡ES UN MATCH!</h3><p>A Mati y a El Tiburón les gusta la montaña</p><span>Enviar mensaje</span><span>Seguir jugando</span>'; e.children[0].style.backgroundImage = `url("${K.url('mati/hero.jpg')}")`; e.children[1].style.backgroundImage = `url("${K.url('mati/bg.jpg')}")`; K.rotulo('match', e); emojis(K, ['💘', '🦈', '⛰️', '🔥'], 18); }, paso(u, dt) { if (cruza(u, dt, .5)) K.au.play('brillo'); if (cruza(u, dt, 5.6)) document.querySelectorAll('.mm .match,.mm .lluvia').forEach(K.quita); } };
   } }],
 
   // ── bruh: se desploman todos a la vez ─────────────────────────
   bruh: [{ id: 'bruh', dur: 4.6, encima: true, async monta(K) {
-    return { entra() { K.cancion('bruh/bruh.mp3', { gain: 1 }); K.rotulo('grito chico2', 'bruh.'); }, paso(u, dt) { for (let i = 0; i < K.n; i++) { const s = K.sitio(i), v = u - .15 - az(i, 1) * .12, c = v < 0 ? 0 : u < 3.4 ? Math.min(1, v * 2.4) ** 2 * 1.5 + (v > .42 ? .06 * Math.exp(-(v - .42) * 6) * Math.cos(v * 26) : 0) : 1.5 * (1 - smooth(3.4, 4.3, u)); K.jug(i, { matrix: coloca(m4(), [s[0], .02 + .12 * Math.min(1, c), s[2] + .4 * Math.min(1, c)], 0, -c, 0, [0, 0, 0], 1), clip: 'idle', t: i }); } K.flush(); if (cruza(u, dt, .6)) { K.au.play('tropezon'); K.au.play('publico_ooh', { delay: .3 }); } }, camara: (u) => (u > .02 && u < 4.4 ? K.frente(u, { y: .8 }) : null) };
+    return { entra() { K.banda('tema_bruh', { seg: 4.4 }); K.cancion('bruh/bruh.mp3', { gain: 1 }); K.rotulo('grito chico2', 'bruh.'); }, paso(u, dt) { for (let i = 0; i < K.n; i++) { const s = K.sitio(i), v = u - .15 - az(i, 1) * .12, c = v < 0 ? 0 : u < 3.4 ? Math.min(1, v * 2.4) ** 2 * 1.5 + (v > .42 ? .06 * Math.exp(-(v - .42) * 6) * Math.cos(v * 26) : 0) : 1.5 * (1 - smooth(3.4, 4.3, u)); K.jug(i, { matrix: coloca(m4(), [s[0], .02 + .12 * Math.min(1, c), s[2] + .4 * Math.min(1, c)], 0, -c, 0, [0, 0, 0], 1), clip: 'idle', t: i }); } K.flush(); if (cruza(u, dt, .6)) { K.au.play('tropezon'); K.au.play('publico_ooh', { delay: .3 }); } }, camara: (u) => (u > .02 && u < 4.4 ? K.frente(u, { y: .8 }) : null) };
   } }],
 
   // ── kawaii: se quedan en miniatura, con corazones ─────────────────────────
   kawaii: [{ id: 'kawaii', dur: 9, encima: true, async monta(K) {
     const { E } = K; let q = null;
-    return { entra() { K.cancion('kawaii/team.mp3', { gain: .8 }); K.au.play('brillo'); q = emojis(K, ['💖', '✨', '💕', '⭐', '🌸'], 34); K.rotulo('grito rosa', '¡KAWAII!'); }, paso(u, dt) {
+    return { entra() { K.banda('tema_kawaii', { gain: .6, seg: 8.8 }); K.cancion('kawaii/team.mp3', { gain: 1 }); K.au.play('brillo'); q = emojis(K, ['💖', '✨', '💕', '⭐', '🌸'], 34); K.rotulo('grito rosa', '¡KAWAII!'); }, paso(u, dt) {
       const k = smooth(.1, .5, u) * (1 - smooth(8.2, 8.7, u)), r = k * (1 + .18 * Math.exp(-Math.max(0, u - .45) * 6) * Math.sin(u * 28)); for (let i = 0; i < K.n; i++) { const s = K.sitio(i), b = Math.abs(Math.sin(u * 5.2 + i * .8)); K.jug(i, { pos: [s[0], b * .16 * k, s[2] + 1.0 * k], yaw: .25 * Math.sin(u * 5.2 + i), scale: [lerp(1, .86, r), lerp(1, .46 + .05 * b, r), lerp(1, .86, r)], clip: ['cheer1', 'dance2', 'clap'][i % 3], t: u + i }); } K.flush(); E.post.tint = [1 + .10 * k, 1 - .05 * k, 1 + .06 * k]; E.post.exposure *= 1 + .12 * k; if (cruza(u, dt, 8)) K.quita(q); }, camara: (u) => (u > .02 && u < 8.75 ? K.frente(u, { y: .85, sube: .25, aire: 2.2 }) : null) };
   } }],
 };
