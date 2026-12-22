@@ -3,7 +3,8 @@
 import { rng, hex } from '../engine/math.js';
 import { cylinder, sphere, box, merge, transform, tube } from '../engine/shapes.js';
 import { m4, trs } from '../engine/math.js';
-import { loadBitmap, buildPeople, paintBall } from './crowd.js';
+import { loadBitmap, buildPeople } from './crowd.js';
+import { paintBall } from './pancartas.js';
 
 const URL_A = new URL('../assets/grass_a.webp', import.meta.url).href, URL_N = new URL('../assets/grass_n.webp', import.meta.url).href;
 const TAU = Math.PI * 2, at = (g, p, r = [0, 0, 0], s = 1) => transform(g, trs(m4(), p, r, s));
