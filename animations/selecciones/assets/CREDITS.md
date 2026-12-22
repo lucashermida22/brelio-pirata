@@ -25,3 +25,7 @@
 
 ## Afición del plano de calle (`gente.pack`, `gente_c.webp`, `gente_n.webp`)
 - Avatares `Male_Adult_17`, `Male_Adult_01`, `Female_Adult_02` y `Female_Adult_05` y clips `m_walk_neutral`, `m_walk_cool_01`, `f_walk_neutral`, `f_walk_stroll_01`, `m_cheer_05` y `f_cheer_04` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), licencia MIT, © Microsoft Corporation. Bufandas y banderas de capa propias (`tools/gente_build.py`).
+
+## Figurantes del fondo (`gags.pack`, `gags-*.webp`)
+- Avatares `Security_Male_01`, `Medical_Male_03`, `Gardener_Male_01`, `Sports_Male_03` y `Male_Adult_08` y sus clips `m_*` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (© Microsoft Corporation, licencia MIT), retocados con `tools/gags_build.py`. Personajes genéricos, ninguna persona real.
+- Atrezo (`world/gags-cosas.js`): propio, generado por código.
