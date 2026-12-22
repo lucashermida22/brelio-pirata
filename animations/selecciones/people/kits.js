@@ -108,9 +108,9 @@ export function paintKit(ctx, country, { name = '', number = '', captain = false
   const c = keeper ? keeperOf(country) : country, s = size / 1024, k = c.kit, F = FIT, num = String(number);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.drawImage(baseKit(c, size), 0, 0); ctx.setTransform(s, 0, 0, s, 0, 0);
   const X = 512 + F.cx, arc = ARCO[c.id] || 0;
-  if (name) print(ctx, s, c, name, X, F.nameY + (arc ? 7 : 15), 36, { c: k.num.c, borde: k.num.borde }, { maxW: 320, arc, track: 2, box: [512, 60, 512, 104], fx: false, min: 0.62 });
+  if (name) print(ctx, s, c, name, X, F.nameY + (arc ? 7 : 15), 36, { c: k.num.c, borde: k.num.borde }, { maxW: 276, arc, track: 2, box: [512, 60, 512, 104], fx: false, min: 0.62 });
   if (num) {
-    print(ctx, s, c, num, X, F.numTop + F.numH, F.numH, k.num, { maxW: 290, track: 4, box: [512, 150, 512, 340] });
+    print(ctx, s, c, num, X, F.numTop + F.numH, F.numH, k.num, { maxW: 262, track: 4, box: [512, 150, 512, 340] });
     const cruz = k.pat === 'nordic';   // la cruz de Noruega ocupa un lado del pecho
     print(ctx, s, c, num, F.cx + (cruz ? 16 : 0), F.frontNumY + (k.pat === 'chevron' ? 124 : k.escudo === 'centro' ? 84 : 42), 78, k.num, { maxW: cruz ? 100 : 128, track: 1, box: [128, 210, 256, 240] });
     print(ctx, s, c, num, 512 + 180, 576 + 188, 42, { c: tinta(k.shorts[0], k.num.c, k.shorts[1], '#ffffff') }, { maxW: 64, box: [620, 700, 138, 90], fx: false });
