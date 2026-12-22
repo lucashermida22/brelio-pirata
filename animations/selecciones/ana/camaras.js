@@ -1,0 +1,92 @@
+// Cámaras del especial de Ana: una función por plano, pura, en función del segundo u desde que se teclea «ana».
+// El reloj está en tiempos.json (lo leen también el sonido y los rótulos). Aquí no se mueve nada de la escena: rey(...) dice dónde va el caballo y ana.js lo coloca antes de pedir la cámara.
+import { clamp, lerp, smooth, easeInOut, curve, wobble } from '../engine/math.js';
+import RELOJ from './tiempos.json';
+
+export const PLANOS = RELOJ.planos, FIN = RELOJ.fin, T = Object.fromEntries(PLANOS.map((p) => [p.id, p.t])), DE = Object.fromEntries(PLANOS.map((p) => [p.id, p]));
+// segundo del guion viejo que toca en u: rótulos y locuras siguen con sus números, y en los respiros se quedan quietos
+export function guion(u) { const L = RELOJ.tramos; let i = 0; while (i < L.length - 1 && u >= L[i + 1][0]) i++; const s = L[i][1] + u - L[i][0]; return i < L.length - 1 ? Math.min(s, L[i + 1][1]) : s; }
+
+const cam = () => ({ pos: [0, 0, 0], target: [0, 0, 0], fov: 35, roll: 0, focus: 0, aperture: 0, near: .1, far: 60000, up: [0, 1, 0] });
+const c = cam(), suave = (k) => k * k * (3 - 2 * k), RAD = Math.PI / 180;
+const mira = (az, el, d = 1000) => { const a = az * RAD, e = el * RAD; c.target[0] = c.pos[0] + Math.sin(a) * Math.cos(e) * d; c.target[1] = c.pos[1] + Math.sin(e) * d; c.target[2] = c.pos[2] - Math.cos(a) * Math.cos(e) * d; };
+
+// ---- la entrada: hierba, subida y vuelo, un solo plano de T.hierba a T.castillo ----
+const X0 = -64.7, Z0 = 102.7, X1 = 26, Z1 = -48, H0 = T.hierba, RUMBO = 45 * RAD, DX = Math.sin(RUMBO), DZ = -Math.cos(RUMBO);
+// el rey cae a cámara lenta y recupera el galope: metros recorridos y segundos de animación desde H0
+const RITMO = [.30, .55, .75], LENTO = (v) => { const [k, a, d] = RITMO, w = clamp((v - a) / d); return k * v + (1 - k) * (d * (w ** 3 - w ** 4 / 2) + Math.max(0, v - a - d)); };
+export function reyHierba(u, P, o) {
+  const s = LENTO(u - H0), d = s * 12.5 + .55, x = X0 + DX * d + DZ * 1.05, z = Z0 + DZ * d - DX * 1.05, e = 1.2, h = (k) => P.height(x + DX * k, z + DZ * k);
+  o.pos[0] = x; o.pos[1] = (h(-e) + h(0) + h(e)) / 3 + .45 * Math.max(0, 1 - s / .03); o.pos[2] = z; o.yaw = Math.atan2(DX, DZ); o.pitch = Math.atan2(h(e) - h(-e), 2 * e) - .16 * Math.max(0, 1 - s / .16); o.t = s + .2; return o;
+}
+const AVANCE = curve(H0, 0, H0 + 1.6, .0045, H0 + 2.5, .014, H0 + 3.8, .10, H0 + 5.1, .275, H0 + 7.9, .64, T.castillo, 1), ALTO = curve(H0, .13, H0 + 1.2, .12, H0 + 1.9, .16, H0 + 2.7, 1.1, H0 + 3.8, 6.2, H0 + 5.1, 17, H0 + 7.9, 40, T.castillo, 60);
+const RUMBOS = curve(H0, 45, H0 + 2.6, 45, H0 + 5.1, 44, T.castillo, 38), CABECEO = curve(H0, 7, H0 + 1, 5, H0 + 1.9, 4, H0 + 2.9, 0, H0 + 4, -4, H0 + 5.1, -4, T.castillo, -6), LENTE = curve(H0, 50, H0 + 1.9, 46, H0 + 4, 40, T.castillo, 36);
+const FOCO = curve(H0, 1.3, H0 + 0.5, .8, H0 + 0.9, .42, H0 + 1.4, .42, H0 + 2.1, 14, H0 + 3, 60), DIAF = curve(H0, .03, H0 + 1, .05, H0 + 1.6, .05, H0 + 2.6, .012, H0 + 3.6, 0);
+export function entrada(u, P) {
+  const e = AVANCE(u), v = u - H0, golpe = Math.exp(-v * 5) * Math.sin(v * 46); c.pos[0] = lerp(X0, X1, e); c.pos[2] = lerp(Z0, Z1, e); const y0 = P.height(c.pos[0], c.pos[2]), y = lerp(P.height(X0, Z0), 0, smooth(H0 + 2.6, H0 + 6.6, u));
+  const h = ALTO(u); c.pos[1] = Math.max(y0 + Math.min(h, .12), y + h) + .018 * golpe; mira(RUMBOS(u), CABECEO(u) + .8 * golpe); c.fov = LENTE(u); c.roll = .02 * Math.sin((u - H0) * .6) + .012 * golpe; c.near = h < 1 ? .02 : .3; c.far = 60000;
+  const d = DIAF(u); c.focus = d > .0005 ? FOCO(u) : 0; c.aperture = d > .0005 ? d : 0; const L = smooth(H0 + 2.2, H0 + 4.6, u), g = lerp(1.6, 26, L); P.siembra?.(c.pos[0] + DX * g, c.pos[2] + DZ * g, lerp(9, 56, L), lerp(9, 46, L), lerp(.36, .42, L)); return c;
+}
+
+// ---- utilidades de los demás planos ----
+const pon = (px, py, pz, tx, ty, tz, fov, focus = 0, aperture = 0, roll = 0, near = .1, far = 60000) => { c.pos[0] = px; c.pos[1] = py; c.pos[2] = pz; c.target[0] = tx; c.target[1] = ty; c.target[2] = tz; c.fov = fov; c.focus = focus; c.aperture = aperture; c.roll = roll; c.near = near; c.far = far; return c; };
+const copia = (q) => { for (let i = 0; i < 3; i++) { c.pos[i] = q.pos[i]; c.target[i] = q.target[i]; } c.fov = q.fov; c.focus = q.focus || 0; c.aperture = q.aperture || 0; c.roll = q.roll || 0; c.near = q.near; c.far = q.far; return c; };
+const golpe = (u, t, k = 1) => (u < t ? 0 : k * Math.exp(-(u - t) * 7) * Math.sin((u - t) * 52));      // sacudida de un impacto
+const sacude = (g, d = 1) => { c.target[1] += g * d; c.target[0] += g * d * .6; c.roll += g * .5; return c; };
+const lejosDe = (q) => Math.hypot(q[0] - c.pos[0], q[1] - c.pos[1], q[2] - c.pos[2]);
+
+// ---- el meme y el salto, en el campo. Ana está en ANA, de cara a +z ----
+export const ANA = [10, 0, 0];
+const S0 = T.salto, SD = T.hierba - T.salto;
+// por detrás de Ana a 13 m/s, y el salto a una quinta parte de la velocidad
+export function reyCampo(u, o) {
+  const v = u - S0, k = clamp(v / SD), z = v < 0 ? -3.4 + v * 13 : lerp(-3.4, 3.3, k), t = v < 0 ? v : v * .19;
+  o.pos[0] = ANA[0] + .1; o.pos[1] = v < 0 ? 0 : 2.25 * Math.sin(Math.PI * clamp(.03 + k * .80)) ** .9; o.pos[2] = z; o.yaw = 0; o.pitch = v < 0 ? 0 : .32 * Math.cos(Math.PI * clamp(k * .95)); o.t = u < S0 ? 10 + t : 10 + t; o.ve = u > T.foco; return o;
+}
+// un plano de tele sin gracia, con dos zooms de meme; tiembla cuando llega el caballo
+export function meme(u) { const z = smooth(1.1, 1.22, u) * .5 + smooth(1.42, 1.54, u) * .5, t = smooth(4.3, 4.7, u) * .012; return pon(ANA[0] - .25, 1.45, 7.6, ANA[0], lerp(1.02, 1.32, z) + t * Math.sin(u * 71), 0, lerp(30, 17, z), 0, 0, t * Math.sin(u * 57), .1, 2000); }
+// foco de Ana (cabeza) al rey
+export function foco(u, { cabeza, rey }) { const k = clamp((u - T.foco) / (S0 - T.foco)), t = .010 * k * k; pon(ANA[0] - .95, .62, 6.1, ANA[0] - .12, 1.42 + t * Math.sin(u * 67), 0, lerp(21, 25, suave(k)), 0, .045, t * Math.sin(u * 49), .1, 2000); const a = lejosDe(cabeza || [ANA[0], 1.6, 0]), b = lejosDe(rey); c.focus = 1 / lerp(1 / a, 1 / b, smooth(T.foco + .55, T.foco + 1.15, u)); return c; }
+export function salto(u, { rey }) {
+  const k = clamp((u - S0) / SD), h = suave(clamp(k * 1.04)), y = rey[1] + lerp(1.7, 1.15, h); pon(ANA[0] + lerp(.85, .35, h), .34, lerp(3.5, 3.1, h), ANA[0] + .1, y, Math.min(rey[2] + lerp(.2, .55, h), 2.45), lerp(40, 62, Math.sin(Math.PI * Math.min(k, .6) / 1.2) ** 2), 3.4, .006, lerp(-.02, .09, k), .05, 2000); return c;
+}
+
+// ---- Pirineo ----
+// la grúa sube por detrás de la muralla; al llegar al castillo ya va por el camino de siempre
+export function castillo(u, P) { const v = u - T.castillo; copia(P.cams.castillo(v, v / (T.nobles - T.castillo))); const k = 1 - smooth(0, 1.75, v); c.pos[1] -= 13 * k * k; c.target[1] -= 3 * k * k; c.roll = -.012 * k; return c; }
+
+const CC = DE.cresta.cortes, GRITO = DE.cresta.fuerte;      // cortes de «Y entonces llega él»
+export function reyCresta(u, P, o) {
+  const p = P.spots.cresta, x = p.pos[0]; o.pos[0] = x; o.clip = 'quieto'; o.t = u; o.yaw = p.yaw; o.pitch = 0;
+  if (u < CC[0]) { const z = lerp(-50.5, -37.4, clamp((u - T.cresta) / 2.0) ** .85); o.pos[2] = z; o.yaw = 0; o.clip = 'galope'; o.t = u * .8; }
+  else if (u < CC[1]) { const s = (u - CC[0]) * .42; o.pos[2] = p.pos[2] - .9 + s * 6.5; o.yaw = 0; o.clip = 'galope'; o.t = 20.06 + s; }
+  else { o.pos[2] = p.pos[2]; if (u >= CC[2]) o.encabrita = GRITO - .9; }
+  if (u < CC[2]) o.encabrita = 0; o.pos[1] = P.height(o.pos[0], o.pos[2]) - (u < CC[1] ? .03 : 0); return o;
+}
+export function cresta(u, P, { rey, cabeza, casco, ojos }) {
+  const p = P.spots.cresta;
+  if (u < CC[0]) { const v = u - T.cresta, z = -13.5, x = p.pos[0] + 1.5; pon(x, P.height(x, z) + .42, z, p.pos[0] + .1, 6.0 + .25 * smooth(.6, 1.9, v), -36, lerp(15.5, 13.5, v / 1.9), 26, .02, 0, .1); P.apunta(p.pos[0], 6, -40, 14, 1.4); P.siembra(x, -24, 22, 22, .36); return c; }
+  if (u < CC[1]) { const g = golpe(u, CC[0] + .16, .02), k = (u - CC[0]) / .7, h = casco || rey; pon(rey[0] + 1.5, P.height(rey[0] + 1.5, p.pos[2] + 1.6) + .17, p.pos[2] + 1.75, rey[0] - .1, P.height(rey[0], p.pos[2] + .5) + .22, p.pos[2] + .35, lerp(30, 27, k), 0, .035, .03, .03); c.focus = lejosDe([rey[0], c.target[1], p.pos[2] + .4]); void h; P.apunta(p.pos[0], p.pos[1] + 1, p.pos[2], 5, 1.4); P.siembra(rey[0] + .6, p.pos[2] + 1, 9, 9, .30); return sacude(g); }
+  if (u < CC[2]) { const k = (u - CC[1]) / .65, y = p.yaw + .42, d = lerp(2.5, 2.3, k), h = ojos || cabeza; pon(cabeza[0] + Math.sin(y) * d, h[1] + .02, cabeza[2] + Math.cos(y) * d, cabeza[0], h[1] + .035, cabeza[2], 8.6, d - .1, .035, .01, .1); P.apunta(p.pos[0], p.pos[1] + 2, p.pos[2], 4, 1.4); P.siembra(p.pos[0], p.pos[2] - 4, 26, 26, .36); return c; }
+  const v = u - CC[2], k = v / (T.nino - CC[2]); copia(P.cams.cresta(v, .15 + k * .85)); c.fov = lerp(25.5, 22.5, suave(clamp(k))) - 1.6 * Math.exp(-Math.max(0, u - GRITO) * 5) * (u >= GRITO); return sacude(golpe(u, GRITO, .07));
+}
+
+// el rey niño: cara de héroe… y al alejarse, el tamaño
+export function nino(u, P, { cabeza }) { const v = u - T.nino, p = P.spots.primer.pos; P.cams.primer(v, 0); const k = smooth(1.15, 2.6, v), a = lerp(.40, .52, k), r = lerp(2.5, 7.2, k), y = lerp(cabeza[1] - .16, p[1] + 1.15, k); return pon(p[0] + Math.sin(a) * r, y, p[2] + Math.cos(a) * r, lerp(cabeza[0], p[0], k), lerp(cabeza[1] + .03, p[1] + 1.42, k), lerp(cabeza[2], p[2] + .25, k), lerp(16 - v * .8, 27, k), r - lerp(.1, .3, k), lerp(.03, .012, k), 0, .1); }
+
+// la flecha: la cámara va enganchada a la cabeza; al reírse, una toma baja que galopa delante del caballo
+const CF = [DE.flecha.cortes[1], DE.flecha.cortes[1] + 1.8], DARDO = DE.flecha.fuerte;
+export function flecha(u, P, { rey, cabeza, yaw }) {
+  const v = u - DE.flecha.cortes[0];
+  if (u >= CF[0] && u < CF[1]) { const k = (u - CF[0]) / 1.8, f = lerp(5.6, 4.9, k), l = lerp(-1.9, -.9, k), s = Math.sin(yaw), q = Math.cos(yaw), x = rey[0] + s * f + q * l, z = rey[2] + q * f - s * l; pon(x, P.height(x, z) + .50 + .03 * wobble(u * 6, 2), z, rey[0] + s * .6, rey[1] + 1.55, rey[2] + q * .6, 38, 4.4, .012, .03 * wobble(u * 1.7, 4), .05); P.apunta(rey[0], rey[1] + 1, rey[2], 6); P.siembra(x - s * 2, z - q * 2, 26, 26, .36); return c; }
+  const q = P.cams.primer(v, clamp(v / 5.4)); copia(q); const m = .7; for (let i = 0; i < 3; i++) { const d = i === 1 ? (cabeza[1] + .1 - q.target[1]) * m : (cabeza[i] - rey[i]) * m; c.pos[i] += d; c.target[i] += d; } c.target[0] += .3; c.focus = lejosDe([cabeza[0], cabeza[1] + .1, cabeza[2]]); c.aperture = .022;
+  if (u >= CF[1]) c.fov = lerp(15.4, 11.5, suave(clamp((u - CF[1]) / 1.2))); else c.fov = 16.8 - 2.6 * smooth(DARDO - .06, DARDO + .04, u) + 1.6 * smooth(DARDO + .3, DARDO + 1.15, u); return sacude(golpe(u, DARDO, .05));
+}
+
+// las letras de oro: otra vez desde la hierba. Coordenadas del oro; ana.js las pasa a la cresta con enOro
+const AY = curve(T.ana, .16, T.ana + .6, .17, T.ana + 1.4, .62, T.corona, 1.02), AZ = curve(T.ana, 12.4, T.ana + .6, 12.1, T.corona, 10.9), AF = curve(T.ana, .55, T.ana + .65, .55, T.ana + 1.25, 11);
+export function letras(u, suelo) { const v = u - T.ana, k = v / (T.corona - T.ana); c.target[0] = .15; c.target[1] = lerp(1.75, 2.05, k); c.target[2] = 0; c.pos[0] = lerp(-3.0, -2.0, k); c.pos[1] = AY(u); c.pos[2] = AZ(u); c.fov = 36; c.roll = 0; c.focus = AF(u); c.aperture = lerp(.035, .012, smooth(T.ana + .9, T.ana + 1.5, u)); c.near = .03; c.far = 60000; c.alza = suelo; return c; }
+
+// ---- final en el estadio ----
+export const vueltaCam = (u) => { const v = u - T.vuelta, k = clamp(v / (FIN - T.vuelta)), e = k * k * k * (k * (k * 6 - 15) + 10), h = lerp(.10, 15, e ** 1.25); return pon(lerp(-2.6, 3, e), h, lerp(13.5, 36, e), lerp(.6, 1, e), lerp(2.5, 4.4, e), 0, lerp(40, 45, e), lerp(13, 34, e), .010 * (1 - smooth(.1, .4, e)), lerp(-.015, 0, e), .03, 2000); };
+export const finalRey = (u) => { const k = clamp((u - DE.final.cortes[0]) / (T.pilar - DE.final.cortes[0])), e = suave(k) * .4 + k * .6; return sacude(golpe(u, DE.final.cortes[0] + 2.55, .03), pon(lerp(4.2, 5.4, e), lerp(.38, .95, e), lerp(10.2, 8.9, e), lerp(6.1, 6.8, e), lerp(2.3, 2.15, e), 2.2, 37, 7.2, .009, lerp(-.03, .01, e), .05, 2000) && 1); };

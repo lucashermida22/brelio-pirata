@@ -216,7 +216,7 @@ export async function buildPaisaje(E, { q = 1, libre = [] } = {}) {
     primer(u, k) { const p = spots.primer.pos, y = p[1] + 2.65, a = lerp(346, 341, k) * Math.PI / 180, r = lerp(3.9, 3.45, ease(k)); cp.pos[0] = p[0] - Math.sin(a) * r; cp.pos[2] = p[2] + Math.cos(a) * r; cp.pos[1] = y - .16 + wobble(u * .8, 6) * .012; cp.target[0] = p[0] + .05; cp.target[1] = y - .06; cp.target[2] = p[2]; cp.fov = 16.2; cp.focus = r; cp.aperture = .05; apunta(p[0], p[1] + 1.6, p[2], 5); siembra(p[0], p[2] - 6, 30, 30, .4); return cp; },
   };
   apunta(0, 0, 0, 60);
-  return { root, look, height, cams, spots, sol, update() {} };
+  return { root, look, height, cams, spots, sol, siembra, apunta, update() {} };
 }
 const PX_ = 1, PZ_ = -36, BOSQUE = [-3200, -4400, 10, 640, 500];      // cresta · rejilla del arbolado (la de tools/ana_paisaje.py)
 const gris = (b) => { const c = document.createElement('canvas'); c.width = b.width; c.height = b.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(b, 0, 0); const d = g.getImageData(0, 0, b.width, b.height).data, o = new Uint8Array(b.width * b.height); for (let i = 0; i < o.length; i++) o[i] = d[i * 4]; return o; };
