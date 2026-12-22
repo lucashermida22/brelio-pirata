@@ -61,7 +61,10 @@ export const aisleU = k => (k + 0.5) / SECTIONS;
 
 const sm = (a, b, x) => { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 /** Luz que llega a cada sitio (0..1): cae bajo los voladizos, hacia las filas de atrás y en las gradas altas. Para oscurecer también al público. */
-export const seatShade = (tier, d) => (tier === 0 ? 1 - 0.74 * sm(9, 22.5, d) : tier === 1 ? 0.86 - 0.62 * sm(22.5, 31, d) : 0.72 - 0.46 * sm(33, 47, d));
+export const seatShade = (tier, d) => {
+  const id = typeof tier === 'object' ? tier.id : tier;
+  return id === 0 ? 1 - 0.74 * sm(9, 22.5, d) : id === 1 ? 0.86 - 0.62 * sm(22.5, 31, d) : 0.72 - 0.46 * sm(33, 47, d);
+};
 
 // Huecos en la grada: { tier, r0, r1 (sin incluir), u, half (m), kind }
 export const HOLES = [{ tier: 0, r0: 0, r1: 10, u: 0, half: 4.3, kind: 'tunnel' }];
