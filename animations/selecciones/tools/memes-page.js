@@ -8,6 +8,7 @@ const run = async () => {
   const c = document.getElementById('c'), [w, h] = A.size; c.style.width = w + 'px'; c.style.height = h + 'px'; const NN = ['Joan', 'Lucas', 'Pau', 'Marc', 'Jorge', 'Dani', 'Carlos', 'Sergio', 'Marta', 'Iker', 'Laia', 'Nico'], [nt, np] = (A.teams || '2x5').split('x').map(Number); let k = 0;
   const all = Array.from({ length: nt }, (_, i) => ({ name: COUNTRIES[i % COUNTRIES.length].name, members: Array.from({ length: np }, () => ({ name: NN[k++ % NN.length] })) }));
   const M = await crearPelicula({ canvas: c, teams: A.win ? [all[0]] : all, all, win: A.win, quality: 'high', preserve: true, size: [w, h, 1] }), { E, S, X } = M, out = [], fx = document.createElement('div'); fx.style.cssText = 'position:absolute;inset:0;overflow:hidden'; document.body.append(fx); window.M = M;
+  if (A.limpio) for (const k of ['gags', 'bromas']) if (X[k]?.root) { X[k].root.visible = false; Object.defineProperty(X[k].root, 'visible', { get: () => false, set() {} }); }      // sin las sorpresas de fondo
   const mudo = new Proxy({}, { get: () => () => ({ stop() {}, volume: 1, play: () => Promise.resolve(), pause() {} }) }), ctx = { fx, url: (k) => '/media/' + k, media: (k) => '/media/' + k, audio: () => null, isOpen: () => true, later: (f, ms) => setTimeout(f, ms) };
   const hechas = new Map(); let t0 = A.win ? 7 : 24;
   for (const q of A.fotos) {        // «clave#nº@segundo[/segundo de la película]»

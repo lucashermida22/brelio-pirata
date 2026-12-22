@@ -21,7 +21,7 @@ export async function crear(o) {
   return {
     id: s.id, root: K.root, dur: s.dur, encima: !!s.encima, sinFondo: !!s.sinFondo,
     entra(t0) { K.apaga(); K.t0 = t0; K.base = J ? J.bodies.state.map((q) => ({ pos: [...q.pos], yaw: q.yaw })) : []; e.entra?.(t0); if (import.meta.env.DEV) window.__meme = s.id; }, paso(u, dt, tt) { e.paso(u, dt, tt); }, // si la escena roba el plano, los rótulos de la tele se apartan
-    camara(u, tt) { const c = e.camara?.(u, tt) || null; if (s.encima) K.tele(!c); return c; },
+    camara(u, tt) { const c = e.camara?.(u, tt) || null; if (s.encima) K.tele(!c && !s.tapa); return c; },
     sal() { if (import.meta.env.DEV) window.__meme = null; e.sal?.(); K.tele(true); K.apaga(); K.limpia(); if (J) { for (let j = 0; j < M.elenco.length; j++) J.set(j, { matrix: DERECHO, scale: 1, visible: true }); J.bodies.state.forEach((q) => { q.matrix = null; }); } Object.assign(E.post, BASE); },
   };
 }

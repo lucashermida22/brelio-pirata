@@ -12,7 +12,7 @@ function montado(K, A, Mo, m, giro, { brazo = 0, mira = 0, pie = 0, t = 0 } = {}
   P.alcanza('L', [.31, 1.0, .33], [1, -.2, -.7]).puño('L', .8); if (brazo < 1) P.alcanza('R', [-.31, 1.0, .33], [-1, -.2, -.7]).puño('R', .8); if (brazo > 0) { const h = P.pos('R Hand'), a = [-.34 + .05 * Math.sin(t * 7), 1.98, -.16]; P.alcanza('R', h.map((v, i) => lerp(v, a[i], brazo)), [-1, .1, -.4]).puño('R', .8); }
   A.set(AA, { matrix: m, scale: 1 }); Mo.set(m, giro); K.ve(Mo, true); K.ve(A, true);
 }
-const rotuloAlvaro = (K) => K.rotulo('quepodria', 'Álvaro', '¿qué podría salir mal?');
+const rotuloAlvaro = (K, cls = '') => K.rotulo('quepodria' + cls, 'Álvaro', '¿qué podría salir mal?');
 // la rueda que siempre vuelve sola: rueda, se tambalea y cae
 function ruedaSola(K, Ru, v, a, b, dur) {
   K.ve(Ru, v >= 0); if (v < 0) return; const k = clamp(v / dur), e = 1 - (1 - k) ** 1.7, dx = b[0] - a[0], dz = b[2] - a[2], L = Math.hypot(dx, dz), cae = smooth(dur * .86, dur * 1.12, v), y = .31 + Math.abs(Math.sin(v * 5)) * .5 * Math.exp(-v * 1.4);
@@ -109,7 +109,7 @@ export const nuclear = [{
         // la onda los barre a todos; luego quedan patas arriba y humeando
         for (let i = 0; i < K.n; i++) { const s = K.sitio(i), a = W + .22 + az(i, 1) * .12, q = u - a, k = Math.max(0, q); if (q < 0) { K.jug(i, { pos: s, yaw: Math.PI * smooth(F + .8, F + 1.3, u) * (u > F ? 1 : 0), clip: 'idle', t: u + i }); continue; } const y = s[1] + 9.5 * k * (.7 + az(i, 2) * .5) - 9 * k * k, z = s[2] + 13 * k, x = s[0] * (1 + .6 * k); if (u < R) K.jug(i, { matrix: coloca(m4(), [x, Math.max(-3, y), z], az(i, 3) * 6 + k * 3, k * (7 + az(i, 4) * 5), k * 3, [0, .9, 0], 1), clip: 'jump', t: .5 }); else K.jug(i, { matrix: coloca(m4(), [(az(i, 5) - .5) * 7 + (i % 2 ? 2 : -2), .16, ZB - 2 - az(i, 6) * 4.5], az(i, 7) * 6.28, i % 3 ? 1.5 : -1.5, 0, [0, 0, 0], 1), clip: i % 4 ? 'idle' : 'cheer1', t: i }); } K.flush();
         E.shadowFocus.c = [0, .8, ZB - 1]; E.shadowFocus.r = u > F && u < R ? 20 : 5;
-        if (cruza(u, dt, .5)) cap = rotuloAlvaro(K); if (cruza(u, dt, 2.2)) au.play('ataud', { gain: 1.2 }); if (cruza(u, dt, F)) { K.quita(cap); K.suena('nuclear', { gain: 1 }); } if (cruza(u, dt, W)) { K.suena('explosion', { gain: .8 }); au.play('viento', { gain: 1 }); } if (cruza(u, dt, 4.6)) cap = K.rotulo('grito rojo abajo', '¡NUCLEAR!', 'no queda ni el estadio'); if (cruza(u, dt, R - .2)) K.quita(cap); if (cruza(u, dt, R + .9)) { K.rotulo('grito abajo', K.win ? 'SE REPITE' : 'EMPATE TÉCNICO', 'no queda nadie para tirar los penaltis'); au.play('silbato_final'); au.play('publico_risa', { delay: 1.2 }); }
+        if (cruza(u, dt, .5)) cap = rotuloAlvaro(K, ' arriba'); if (cruza(u, dt, 2.2)) au.play('ataud', { gain: 1.2 }); if (cruza(u, dt, F)) { K.quita(cap); K.suena('nuclear', { gain: 1 }); } if (cruza(u, dt, W)) { K.suena('explosion', { gain: .8 }); au.play('viento', { gain: 1 }); } if (cruza(u, dt, 4.6)) cap = K.rotulo('grito rojo abajo', '¡NUCLEAR!', 'no queda ni el estadio'); if (cruza(u, dt, R - .2)) K.quita(cap); if (cruza(u, dt, R + .9)) { K.rotulo('grito abajo', K.win ? 'SE REPITE' : 'EMPATE TÉCNICO', 'no queda nadie para tirar los penaltis'); au.play('silbato_final'); au.play('publico_risa', { delay: 1.2 }); }
       },
       camara(u) {
         if (u < F) return K.toma(seg(u, 0, F), { pos: [-1.5, 1.35, ZB + 3.6], target: [.12, 1.12, ZB - .4], fov: 38 }, { pos: [-1.0, 1.25, ZB + 2.6], target: [.1, 1.1, ZB - .4], fov: 36 });

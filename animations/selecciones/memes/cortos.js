@@ -56,7 +56,7 @@ export const cortos = {
     }; } }],
 
   // ── tinder: Mati y el tiburón se han gustado ─────────────────────────
-  tinder: [{ id: 'match', dur: 6.2, encima: true, ambos: true, desde: 0, async monta(K) {
+  tinder: [{ id: 'match', dur: 6.2, encima: true, tapa: true, ambos: true, desde: 0, async monta(K) {
     return { entra() { K.cancion('tinder/drown.mp3', { gain: .7 }); K.au.play('grafico2'); const e = document.createElement('div'); e.className = 'mm-match'; e.innerHTML = '<i class="a"></i><i class="b"></i><h3>¡ES UN MATCH!</h3><p>A Mati y a El Tiburón les gusta la montaña</p><span>Enviar mensaje</span><span>Seguir jugando</span>'; e.children[0].style.backgroundImage = `url("${K.url('mati/hero.jpg')}")`; e.children[1].style.backgroundImage = `url("${K.url('mati/bg.jpg')}")`; K.rotulo('match', e); emojis(K, ['💘', '🦈', '⛰️', '🔥'], 18); }, paso(u, dt) { if (cruza(u, dt, .5)) K.au.play('brillo'); if (cruza(u, dt, 5.6)) document.querySelectorAll('.mm .match,.mm .lluvia').forEach(K.quita); } };
   } }],
 
