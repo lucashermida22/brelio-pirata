@@ -105,9 +105,9 @@ export function createEngine(canvas, opts = {}) {
         const ctx = numbered(src).split('\n').slice(Math.max(0, line - 3), line + 2).map((l) => l.slice(0, 700)).join('\n');
         console.error(`[motor] shader «${name}» no compila:\n${lv}${lf}${gl.getProgramInfoLog(g) || ''}\n${ctx}`); p.bad = true; p.u = {}; E.errors.push(name + ': ' + (lv + lf).slice(0, 400)); return;
       }
-      p.u = {}; const n = gl.getProgramParameter(g, gl.ACTIVE_UNIFORMS); let unit = 6; gl.useProgram(g);
+      p.u = {}; const n = gl.getProgramParameter(g, gl.ACTIVE_UNIFORMS); let unit = 0; gl.useProgram(g); const libres = [6, 7, 8, 9, 10, 11, 12, 13, 14, 15]; for (const k of ['uLinZ', 'uBones']) if (!gl.getUniformLocation(g, k)) libres.push(FIX[k]);      // 4 y 5 son de esas dos; si el programa no las usa, sirven para otra textura
       for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(g, i), nm = a.name.replace(/\[0\]$/, ''), l = gl.getUniformLocation(g, a.name), e = { l, ty: a.type, n: a.size, unit: -1, last: undefined };
-        if (a.type === gl.SAMPLER_2D || a.type === gl.SAMPLER_CUBE || a.type === gl.SAMPLER_2D_ARRAY || a.type === gl.SAMPLER_2D_ARRAY_SHADOW) { e.unit = FIX[nm] ?? unit++; gl.uniform1i(l, e.unit); }
+        if (a.type === gl.SAMPLER_2D || a.type === gl.SAMPLER_CUBE || a.type === gl.SAMPLER_2D_ARRAY || a.type === gl.SAMPLER_2D_ARRAY_SHADOW) { e.unit = FIX[nm] ?? libres[unit++]; gl.uniform1i(l, e.unit); }
         p.u[nm] = e; }
     };
     stats.programs++; progs.set(k, p); return p;
@@ -145,7 +145,7 @@ export function createEngine(canvas, opts = {}) {
     if (ob.skin) D('SKIN'); if (ob.imat) D('INST'); if (ob.idata) D('INSTD'); if (depth) D('DEPTH'); if (m.map) D('MAP'); if (ob.geo.buf.color) D('VCOL'); if (m.normalMap) D('NMAP'); if (m.orm) D('ORM'); if (m.emissiveMap) D('EMAP');
     if (m.alphaTest > 0) D('ATEST'); if (m.unlit) D('UNLIT'); if (c) D('BLEND'); if (m.blend === 'add') D('ADD'); if (m.vert) { D('HAS_VERT'); D('MOVES'); } if (m.surf) D('HAS_SURF'); if (m.side === 'double') D('DOUBLE'); if (hi) D('HI'); D('RECEIVE', m.receive !== false ? 'true' : 'false');
     for (const k in m.defines) D(k, m.defines[k]);
-    const V = G.HEAD + '#define VERTEX\n' + d + G.LIB + m.src.v, F = G.HEAD + '#define FRAG\n' + d + G.LIB + m.src.f + (depth ? G.FRAG_DEPTH : (m.unlit && !c ? '' : G.LIGHT) + G.FRAG_MAIN);
+    const V = G.HEAD + '#define VERTEX\n' + d + G.LIB + m.src.v, F = G.HEAD + '#define FRAG\n' + d + G.LIB + m.src.f + (depth ? G.FRAG_DEPTH : (m.unlit && !c && !m.defines.SOMBRA ? '' : G.LIGHT) + G.FRAG_MAIN);
     p = program(V, F, m.name + (depth ? ' (sombra)' : '')); m.variants.set(flags, p); return p;
   }
 
@@ -210,7 +210,8 @@ export function createEngine(canvas, opts = {}) {
   const EN = 128, EM = 6, srcCube = cube(EN, 8), cubeFbo = gl.createFramebuffer(), envs = new Map();
   const face = (c, f, l) => { gl.bindFramebuffer(gl.FRAMEBUFFER, cubeFbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, c.tex, l); gl.viewport(0, 0, c.n >> l, c.n >> l); };
   const FS = (src, defs = '') => { let p = null; return () => (p ||= program(G.HEAD + G.FSV, G.HEAD + defs + src, 'post')); };
-  const P = { sky: FS(G.ENVSKY), pre: FS(G.PREFILTER), linz: FS(G.LINZ, '#define DS 2\n'), ao: FS(G.AO), aob: FS(G.AOBLUR), fog: FS(G.FOG), taa: FS(G.TAA), dof: FS(G.DOF, `#define DOFN ${hi ? 40 : 22}\n`), mb: FS(G.MBLUR, `#define MBN ${hi ? 12 : 7}\n`), down: FS(G.DOWN), up: FS(G.UP), streak: FS(G.STREAK), final: FS(G.FINAL) };
+  const P = { sky: FS(G.ENVSKY), pre: FS(G.PREFILTER), linz: FS(G.LINZ, '#define DS 2\n'), ao: FS(G.AO), aob: FS(G.AOBLUR), fog: FS(G.FOG), taa: FS(G.TAA), dof: FS(G.DOF, `#define DOFN ${hi ? 40 : 22}\n`), mb: FS(G.MBLUR, `#define MBN ${hi ? 12 : 7}\n`), down: FS(G.DOWN), up: FS(G.UP), streak: FS(G.STREAK), final: FS(G.FINAL),
+    aoR: FS(G.AO, '#define REBOTE\n'), fogF: FS(G.FOG, '#define FINO\n'), finalP: FS(G.FINAL, '#define PELICULA\n') };
   function full(p, dst, w, h, U) { const g = p(); if (!use(g)) return false; if (dst !== undefined) gl.bindFramebuffer(gl.FRAMEBUFFER, dst); gl.viewport(0, 0, w, h); for (const k in U) setU(g, k, U[k]); gl.bindVertexArray(emptyVAO); gl.drawArrays(gl.TRIANGLES, 0, 3); return true; }
   const raster = (depth, cull) => { gl[depth ? 'enable' : 'disable'](gl.DEPTH_TEST); gl[cull ? 'enable' : 'disable'](gl.CULL_FACE); gl.disable(gl.BLEND); };
   function filterEnv() {
@@ -263,7 +264,7 @@ export function createEngine(canvas, opts = {}) {
   const dist2 = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
 
   // ---- dibujado ----
-  const VP = m4(), VPn = m4(), VPp = m4(), V = m4(), PR = m4(), IVP = m4(), camPos = new Float32Array(3), res4 = new Float32Array(4), prevVP = m4(); let passId = 0, tNow = 0, tPrev = 0;
+  const VP = m4(), VPn = m4(), VPp = m4(), V = m4(), PR = m4(), IVP = m4(), camPos = new Float32Array(3), solW = new Float32Array(4), res4 = new Float32Array(4), prevVP = m4(); let passId = 0, tNow = 0, tPrev = 0;
   const newPass = () => { passId++; };
   function globals(p, depth, wh) {
     p.pass = passId; setU(p, 'uVP', VP); setU(p, 'uVPn', VPn); setU(p, 'uVPp', VPp); setU(p, 'uTimeC', tNow); setU(p, 'uTimeP', tPrev); setU(p, 'uCam', camPos); setU(p, 'uFrame', frameNo % 64);
@@ -295,7 +296,9 @@ export function createEngine(canvas, opts = {}) {
     cam: { pos: [0, 2, 10], target: [0, 1, 0], fov: 40, roll: 0, near: .1, far: 4000, focus: 0, aperture: 0, up: [0, 1, 0] },
     lights: [], points: [], halos: [], ambient: [0, 0, 0], envSpec: 1, envDiff: 1, env: null, shadows: true, shadowFocus: { c: [0, 1, 8], r: 14 },
     fog: { color: [.02, .025, .035], density: .0012, falloff: .02, base: 0 }, clear: [.004, .006, .012],
-    post: { exposure: 1, bloom: .05, streak: .12, vignette: .4, grain: .02, ca: .006, sharpen: .35, tint: [1, 1, 1], lift: [0, 0, 0], contrast: .12, sat: 1.06, black: 0, bar: 0, flash: [1, 1, 1, 0], shutter: .5, ao: 1, aoRadius: .9 },
+    post: { exposure: 1, bloom: .05, streak: .12, vignette: .4, grain: .02, ca: .006, sharpen: .35, tint: [1, 1, 1], lift: [0, 0, 0], contrast: .12, sat: 1.06, black: 0, bar: 0, flash: [1, 1, 1, 0], shutter: .5, ao: 1, aoRadius: .9,
+      // lo que sigue está apagado salvo que una escena lo pida: contacto [alcance m, fuerza] · rebote 0–1 (color que se pasan las cosas cercanas) · aoSombra 0–1 (la oclusión no ensucia lo que da el sol) · pelicula (revelado AgX en vez de ACES; contraste y saturación cambian de escala)
+      contacto: [0, 0], rebote: 0, aoSombra: 0, pelicula: 0 },
     scale: opts.scale ?? 1, blend: .1, time: 0, viewProj: VPn, view: V, proj: PR,
   };
   E.presetEnv = presetEnv; E.captureEnv = captureEnv; E.envs = envs; E.white = white;
@@ -326,8 +329,9 @@ export function createEngine(canvas, opts = {}) {
     // profundidad lineal, oclusión y niebla
     raster(false, false); const po = E.post, ty = Math.tan(c.fov * Math.PI / 360), tx = ty * R.w / R.h, dep = { ...R.dep, tg: gl.TEXTURE_2D };
     full(P.linz, R.z.fbo, R.z.w, R.z.h, { uDepth: dep, uNF: [c.near, c.far] });
-    const ao = hi && po.ao > 0; if (ao) { full(P.ao, R.ao.fbo, R.ao.w, R.ao.h, { uZ: R.z, uProj: [tx, ty, 0, 0], uFrame: frameNo % 64, uAOP: [po.aoRadius, 1.5] }); full(P.aob, R.ao2.fbo, R.ao.w, R.ao.h, { uA: R.ao, uZ: R.z }); }
-    full(P.fog, R.fog.fbo, R.w, R.h, { uC: R.col, uDepth: dep, uAOt: ao ? R.ao2 : white, uIVP: IVP, uCam: camPos, uFogC: LU.uFogC, uFogP: LU.uFogP, uGP: LU.uGP, uGC: LU.uGC, uNG: LU.uNG, uAOK: ao ? po.ao : 0, uFar: c.far });
+    const ao = hi && po.ao > 0, fino = hi && (po.rebote > 0 || po.contacto[1] > 0 || po.aoSombra > 0), A1 = fino ? (R.gi ||= rt(R.z.w, R.z.h, H)) : R.ao, A2 = fino ? (R.gi2 ||= rt(R.z.w, R.z.h, H)) : R.ao2; if (ao || fino) { full(fino ? P.aoR : P.ao, A1.fbo, A1.w, A1.h, { uC: R.col, uZ: R.z, uProj: [tx, ty, 0, 0], uFrame: frameNo % 64, uAOP: [po.aoRadius, 1.5] }); full(P.aob, A2.fbo, A2.w, A2.h, { uA: A1, uZ: R.z }); }
+    const sl = shadowed[0]?.l; if (fino) { solW[3] = sl ? po.contacto[1] : 0; if (sl) { const x = sl.pos[0] - sl.target[0], y = sl.pos[1] - sl.target[1], z = sl.pos[2] - sl.target[2], d = Math.hypot(x, y, z) || 1; solW[0] = x / d; solW[1] = y / d; solW[2] = z / d; } }
+    full(fino ? P.fogF : P.fog, R.fog.fbo, R.w, R.h, { uZ: R.z, uVPc: VP, uSolW: solW, uFino: [po.contacto[0], po.rebote, po.aoSombra], uFrame: frameNo % 64, uC: R.col, uDepth: dep, uAOt: ao || fino ? A2 : white, uIVP: IVP, uCam: camPos, uFogC: LU.uFogC, uFogP: LU.uFogP, uGP: LU.uGP, uGC: LU.uGC, uNG: LU.uNG, uAOK: ao ? po.ao : 0, uFar: c.far });
     // transparencias
     if (lists.tr.length) {
       for (const o of lists.tr) { const s = sphereOf(o); o.vz = o.order * 1e7 - dist2(s, c.pos) ** .5; } lists.tr.sort((a, b) => a.vz - b.vz);
@@ -345,7 +349,7 @@ export function createEngine(canvas, opts = {}) {
     for (let i = B.dn.length - 1; i > 0; i--) { const u = B.up[i - 1]; full(P.up, u.fbo, u.w, u.h, { uC: s, uP: B.dn[i - 1], uPx: [1 / s.w, 1 / s.h], uK: 1 }); s = u; }
     const nb = B.dn.length; let st = B.dn[1]; if (po.streak > 0) [[1.5, 6], [5, 0], [14, 0]].forEach(([k, th], i) => { const d = i % 2 ? B.s1 : B.s0; full(P.streak, d.fbo, d.w, d.h, { uC: st, uStep: k, uTh: th, uPx: [1 / d.w, 1 / d.h] }); st = d; });
     // el bloom suma niveles: se normaliza al número de ellos
-    full(P.final, null, W, Hh, { uC: img, uB: s, uS: st, uG: [po.exposure, po.bloom, po.vignette, po.grain], uG2: [po.ca, po.black, po.sharpen, po.streak * (po.streak > 0 ? 1 : 0)], uTint: po.tint, uLift: po.lift, uGS: [po.contrast, po.sat], uFrame: still ? 3 : frameNo % 1024, uOut: [W, Hh], uFlash: po.flash, uBar: po.bar, uBN: 1 / nb });
+    full(po.pelicula ? P.finalP : P.final, null, W, Hh, { uC: img, uB: s, uS: st, uG: [po.exposure, po.bloom, po.vignette, po.grain], uG2: [po.ca, po.black, po.sharpen, po.streak * (po.streak > 0 ? 1 : 0)], uTint: po.tint, uLift: po.lift, uGS: [po.contrast, po.sat], uFrame: still ? 3 : frameNo % 1024, uOut: [W, Hh], uFlash: po.flash, uBar: po.bar, uBN: 1 / nb });
   }
   let last = -1;
   E.frame = (t) => {
@@ -362,7 +366,7 @@ export function createEngine(canvas, opts = {}) {
   // compila por adelantado todo lo que cuelga de la escena (en paralelo si el navegador sabe)
   // vistos: solo lo que ahora mismo está visible (para compilar primero lo de los primeros planos)
   E.programas = (root = scene, { vistos = false } = {}) => {
-    const L = []; const go = (n) => { if (vistos && !n.visible) return; if (n.isObj && n.mat) { L.push(variant(n.mat, n, false)); if (n.mat.blend === 'opaque' && n.mat.cast !== false) L.push(variant(n.mat, n, true)); } n.children.forEach(go); }; go(root); for (const k in P) if (k !== 'sky' && k !== 'pre') L.push(P[k]()); return [...new Set(L)];
+    const L = []; const go = (n) => { if (vistos && !n.visible) return; if (n.isObj && n.mat) { L.push(variant(n.mat, n, false)); if (n.mat.blend === 'opaque' && n.mat.cast !== false) L.push(variant(n.mat, n, true)); } n.children.forEach(go); }; go(root); for (const k in P) if (k !== 'sky' && k !== 'pre' && (E.post.pelicula || !['aoR', 'fogF', 'finalP'].includes(k))) L.push(P[k]()); return [...new Set(L)];
   };
   E.compile = async (root = scene) => {
     const L = Array.isArray(root) ? root : E.programas(root), t0 = performance.now(); if (PAR) while (!dead && L.some((p) => !p.u && !p.ready()) && performance.now() - t0 < 30000) await new Promise((r) => setTimeout(r, 16)); let n = 0; for (const p of L) { if (dead) return; if (!p.u) { p.init(); cur = null; if (++n % 12 === 0) await new Promise((r) => setTimeout(r)); } } gl.useProgram(null); cur = null;
