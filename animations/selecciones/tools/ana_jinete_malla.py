@@ -95,46 +95,34 @@ def cara_tex(out):
     return m, zona
 
 # ---- pelo ----
-def pelo_tex(out, S=2):                        # R brillo del mechón, G pendiente lateral, B profundidad, A cobertura. Cuatro mechones largos (arriba) y ocho cortos de barba (abajo)
-    rng = np.random.default_rng(11); W, H = 1024 * S, 1024 * S; val = np.zeros((H, W), np.float32); alf = np.zeros((H, W), np.float32); dep = np.zeros((H, W), np.float32)
-    def tira(x0, x1, y0, y1, n, onda, afina, gr, punta):
-        w = x1 - x0; h = y1 - y0; ly = np.arange(h)
-        lock = rng.uniform(.12, .88, 7); fz = [(rng.uniform(.8, 1.4), rng.uniform(0, 6.3)) for _ in range(3)]
-        for q in range(n):
-            t = ly / h; c0 = rng.uniform(.06, .94); lk = lock[np.argmin(abs(lock - c0 + rng.normal(0, .05)))]; con = np.clip(t * 1.2, 0, 1) ** 1.3 * rng.uniform(.35, .85) * afina; x = c0 * (1 - con) + (lk + rng.normal(0, .035)) * con; x = x + onda * (.05 * np.sin(6.3 * fz[0][0] * t * 2.1 + fz[0][1] + 2 * lk) + rng.normal(0, .010) * np.sin(6.3 * t * rng.uniform(2, 5) + rng.uniform(0, 6))) * t ** .5; L_ = rng.uniform(punta, 1.0); a0 = rng.uniform(0, .05)
-            g = gr * rng.uniform(.6, 1.25) * np.clip((L_ - t) / .28, 0, 1) ** .6; z = q / n; b = np.clip(rng.normal(.62, .16) + .16 * z, .12, 1) * (1 + .10 * np.sin(t * rng.uniform(8, 20) + q)); X = x * w + x0; ok = (t < L_) & (t >= a0) & (g > .15)
-            for o in range(-int(gr * 1.6) - 1, int(gr * 1.6) + 2):
-                xi = np.floor(X).astype(int) + o; e = (xi + .5 - X) / np.maximum(g, .3); k = np.clip(1.15 - abs(e), 0, 1); u = ok & (xi >= x0 + 1) & (xi < x1 - 1) & (k > .02); yy = ly[u] + y0; xx = xi[u]; kk = k[u]; val[yy, xx] = val[yy, xx] * (1 - kk) + (b * np.sqrt(np.clip(1 - (e * .8) ** 2, 0, 1)))[u] * kk; dep[yy, xx] = dep[yy, xx] * (1 - kk) + z * kk; alf[yy, xx] = np.maximum(alf[yy, xx], kk)
-    hs = int(H * .70)
-    for i in range(4): tira(W * i // 4, W * (i + 1) // 4, 0, hs, 300, 1.15, (.55, .7, .45, .75)[i], 2.1, .62)
-    for i in range(8): tira(W * i // 8, W * (i + 1) // 8, hs, H, 60, .7, .9, 2.4, .45)
-    from scipy.ndimage import zoom; dn = lambda a: a.reshape(H // S, S, W // S, S).mean((1, 3)); a = dn(alf); cv = dn(val * alf) / np.maximum(a, 1e-3); z = dn(dep * alf) / np.maximum(a, 1e-3); wb = gaussian_filter(a, 6) + 1e-3; fill = gaussian_filter(cv * a, 6) / wb; cv = np.where(a > .02, cv, fill); cv = np.clip(cv * (.62 + .38 * z), 0, 1); a = np.clip(a * 1.15, 0, 1); q_ = lambda b: Image.fromarray((b * 255).clip(0, 255).astype(np.uint8)).resize((1024, 1024), Image.LANCZOS); c_ = q_(cv); Image.merge('RGBA', (c_, c_, c_, q_(a))).save(f'{out}/ana-jinete-pelo.webp', quality=58, alpha_quality=45, method=6)
 def tiras(P, N_, U, V, tipo, uvx, seg, ancho=2):  # auxiliar: (n,seg+1,ancho,3) → malla
     n, a, b = P.shape[:3]; i = np.arange(n * a * b).reshape(n, a, b); q = np.stack([i[:, :-1, :-1], i[:, 1:, :-1], i[:, 1:, 1:], i[:, :-1, 1:]], -1).reshape(-1, 4); return np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
 
-def melena(rng, n=420, seg=18):                 # tiras en coordenadas de la cortina: uv2 = (u, v), separación en metros (color.r); la posición sale de la superficie animada
-    uv, uv2, col, F = [], [], [], []; o = 0
-    for q in range(n):
-        capa = q / n; u0 = rng.uniform(.0, 1.) if q > 50 else (rng.uniform(0, .10) if q % 2 else rng.uniform(.90, 1.)); an = rng.uniform(.016, .034); L = rng.uniform(.72, 1.0) * (.9 if .15 < u0 < .85 else .82); off = .002 + .030 * capa ** 1.1 + rng.uniform(0, .006); tl = rng.integers(0, 4); A, f, ph = rng.uniform(.006, .013), rng.uniform(1.4, 2.1), rng.uniform(0, 6.3); tw = rng.normal(0, .010); br = rng.uniform(.74, 1.10); des = rng.normal(0, .035)
-        for j in range(seg + 1):
-            t = j / seg; w = an * (1 - .25 * t); du = des * t * t + A * 2.2 * np.sin(6.3 * f * t + ph) * t ** .6; ho = off * min(1, .25 + t * 2.2) + A * .9 * np.sin(6.3 * f * t + ph + 1.4) * t ** .7 + .004
-            for k in range(2): s_ = k - .5; uv.append(((tl + .5 + s_ * .96) / 4, .70 * (.004 + .992 * t))); uv2.append((u0 + du + s_ * w, t * L)); col.append((np.clip((ho + tw * s_ + .004 * (1 - 4 * s_ * s_)) / .06, 0, 1) * 255, 0 if True else 0, br * 200, 255 * (.45 + .55 * capa)))
-        i = o + np.arange((seg + 1) * 2).reshape(seg + 1, 2); q_ = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); F.append(np.concatenate([q_[:, [0, 1, 2]], q_[:, [0, 2, 3]]])); o += (seg + 1) * 2
+def melena(rng, seg=13, guias=58):
+    """tiras en coordenadas de la cortina, en cuatro capas (base tupida, mechones, ralos y pelos sueltos) que siguen a unas guías comunes. uv2 = (u, v); color = separación, fase del mechón, tono, sombra de raíz y capa"""
+    uv, uv2, col, F = [], [], [], []; o = 0; gu = np.sort(rng.uniform(-.01, 1.01, guias)); gf, gl, gd, gt = rng.random(guias), rng.uniform(.80, 1., guias), rng.normal(0, .030, guias), rng.normal(0, .16, guias); gh = rng.uniform(-.004, .007, guias)
+    for n, an, h0, h1, tl, jun, som in ((190, (.040, .056), .000, .006, (0, 2), .35, .42), (330, (.024, .038), .006, .019, (1, 5), .75, .78), (230, (.018, .030), .014, .028, (4, 7), .85, 1.), (60, (.026, .046), .016, .040, (7, 8), .3, 1.)):
+        for q in range(n):
+            u0 = (q + rng.random()) / n if q % 6 else rng.choice([rng.uniform(0, .10), rng.uniform(.90, 1.)]); bor = min(u0, 1 - u0); u0 = np.clip(u0, .055, .945) if h0 == 0 else u0; g = np.argmin(abs(gu - u0 + rng.normal(0, .006))); w0 = rng.uniform(*an); L = gl[g] * rng.uniform(.86, 1.) * (1. if .15 < u0 < .85 else .90); k = rng.integers(*tl) if bor > .05 or h0 == 0 else rng.integers(3, 8); off = rng.uniform(h0, h1); tw = rng.normal(0, .006); br = np.clip(.60 + gt[g] + rng.normal(0, .09), .2, 1); de = rng.normal(0, .010); fa = (gf[g] + rng.normal(0, .025)) % 1
+            for j in range(seg + 1):
+                t = j / seg; ju = jun * t ** 1.3; u = u0 * (1 - ju) + gu[g] * ju + gd[g] * t * t + de * t; ho = max(off + gh[g] * (h0 > 0), 0) * min(1, .20 + t * 2.4) + .004
+                for s in (-.5, .5): uv.append(((k + .5 + s * .97) / 8, .698 * t + .001)); uv2.append((u + s * w0 * (1 - .15 * t), t * L)); col.append((np.clip((ho + tw * s + .003 * (1 - 4 * s * s)) / .06, 0, 1) * 255, fa * 255, br * 255, 255 * som * (.88 + gh[g] * 17) * (.50 + .50 * min(1, t * 2.6))))
+            i = o + np.arange((seg + 1) * 2).reshape(seg + 1, 2); q_ = np.stack([i[:-1, 0], i[1:, 0], i[1:, 1], i[:-1, 1]], -1); F.append(np.concatenate([q_[:, [0, 1, 2]], q_[:, [0, 2, 3]]])); o += (seg + 1) * 2
     return np.array(uv), np.array(uv2), np.array(col).clip(0, 255).astype(np.uint8), np.concatenate(F)
 
-def barba(H, zona, rng, n=820, seg=5):
+def barba(H, zona, rng, n=1900, seg=4):
     """tiras plantadas en la cara donde la textura tiene barba; devuelve malla y gestos (cada tira sigue al punto de piel del que nace)"""
     C_ = H.cara_; V = C_['position']; F = np.asarray(C_['index']).reshape(-1, 3); ov, bo = H.piel_uv; nb = len(ov); F = F[(F < nb).all(1)]; F = F[~bo[F].any(1)]; N_ = normales(V, F); mv = zona[np.clip((ov[:, 1] * 2048).astype(int), 0, 2047), np.clip((ov[:, 0] * 2048).astype(int), 0, 2047)]; x = abs(ov[:, 0] - .4995); v = ov[:, 1]
     mv = mv * (v < .60) * (x < .165) * ~((x < .047) & (abs(v - .407) < .015)) * ~((x < .016) & (v < .390)); a = np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1) * mv[F].mean(1) ** 2; fr = N_[F].mean(1)[:, 2]; a *= np.where(V[F][..., 1].mean(1) < H.b('Head')[1] - .015, .35, 1.) ; a /= a.sum(); T = rng.choice(len(F), n, p=a); w = rng.dirichlet((1, 1, 1), n); R = (V[F[T]] * w[..., None]).sum(1); nn = nrm((N_[F[T]] * w[..., None]).sum(1)); uvr = (ov[F[T]] * w[..., None]).sum(1); X, Y = uvr[:, 0] - .4995, uvr[:, 1]; ax = abs(X)
     bigote = (Y < .397) & (ax < .052); mosca = (ax < .03) & (Y > .422) & (Y < .442); men = np.exp(-(ax / .055) ** 2) * np.clip((Y - .422) / .04, 0, 1); L = .034 + .062 * men + .022 * np.clip((Y - .40) / .05, 0, 1); L = np.where(ax > .115, .026, L); L = np.where(bigote, .022 + .36 * ax, L); L = np.where(mosca, .035, L); L *= rng.uniform(.75, 1.2, n); s_ = np.sign(X + 1e-6)
-    dw = np.array([0, -1., 0]); d0 = nrm(nn * .75 + dw * .8 + np.stack([X * 1.5, 0 * X, .15 + 0 * X], 1)); d1 = nrm(nn * .10 + dw * 1.2 + np.stack([-X * 1.2, 0 * X, .30 * men], 1)); bd0 = nrm(nn * .7 + np.stack([s_ * (.35 + ax * 14), -.55 + 0 * X, .1 + 0 * X], 1)); bd1 = nrm(np.stack([s_ * (.5 + ax * 5), -1.0 + 0 * X, .06 + 0 * X], 1) + nn * .15); d0 = np.where(bigote[:, None], bd0, d0); d1 = np.where(bigote[:, None], bd1, d1); d0 = nrm(d0 + rng.normal(0, .12, (n, 3))); d1 = nrm(d1 + rng.normal(0, .14, (n, 3)))
-    t = np.linspace(0, 1, seg + 1); an = np.where(bigote, .010, .0135) * rng.uniform(.8, 1.35, n); side = nrm(np.cross(d0, nn) + rng.normal(0, .15, (n, 3))); P = np.zeros((n, seg + 1, 2, 3)); c = R + nn * -.002; pts = [c]
+    dw = np.array([0, -1., 0]); d0 = nrm(nn * .75 + dw * .8 + np.stack([X * 1.5, 0 * X, .15 + 0 * X], 1)); d1 = nrm(nn * .10 + dw * 1.2 + np.stack([-X * 1.2, 0 * X, .30 * men], 1)); bd0 = nrm(nn * .7 + np.stack([s_ * (.35 + ax * 14), -.55 + 0 * X, .1 + 0 * X], 1)); bd1 = nrm(np.stack([s_ * (.5 + ax * 5), -1.0 + 0 * X, .06 + 0 * X], 1) + nn * .15); d0 = np.where(bigote[:, None], bd0, d0); d1 = np.where(bigote[:, None], bd1, d1); gz = R[rng.choice(n, 90, replace=False)]; gi = cKDTree(gz * [1, .6, 1]).query(R * [1, .6, 1])[1]; zo = rng.normal(0, 1, (90, 3)); ton = rng.normal(0, .10, 90)[gi]; capa = rng.random(n); L *= .80 + .24 * capa; d0 = nrm(d0 + rng.normal(0, .07, (n, 3))); d1 = nrm(d1 + zo[gi] * .10 + rng.normal(0, .05, (n, 3)) + (gz[gi] - R) * [14, 0, 14])
+    t = np.linspace(0, 1, seg + 1); an = np.where(bigote, .0085, .0125) * rng.uniform(.8, 1.3, n) * (1.25 - .45 * capa); side = nrm(np.cross(d0, nn) + rng.normal(0, .30, (n, 3))); P = np.zeros((n, seg + 1, 2, 3)); c = R + nn * -.002; pts = [c]
     for j in range(seg): k = (j + .5) / seg; c = c + nrm(d0 * (1 - k) + d1 * k) * (L / seg)[:, None]; pts.append(c)
-    pts = np.stack(pts, 1); wv = rng.uniform(.0012, .0035, n)[:, None] * np.sin(t[None] * rng.uniform(5, 9, n)[:, None] + rng.uniform(0, 6, n)[:, None]) * t[None]; pts += side[:, None] * wv[..., None]
+    pts = np.stack(pts, 1); wv = .0032 * np.sin(t[None] * (6 + 1.5 * zo[gi, 0])[:, None] + (3 * zo[gi, 1] + rng.normal(0, .35, n))[:, None]) * t[None]; pts += side[:, None] * wv[..., None]
     for k, sg in enumerate((-.5, .5)): P[:, :, k] = pts + side[:, None] * (sg * an[:, None] * (1 - .35 * t[None]))[..., None]
-    uv = np.zeros((n, seg + 1, 2, 2)); tl = rng.integers(0, 8, n)
-    for k in (0, 1): uv[:, :, k, 0] = ((tl + .03 + .94 * k) / 8)[:, None]; uv[:, :, k, 1] = .702 + .294 * t
-    cen = np.array([0, H.b('Head')[1] - .02, H.b('Head')[2] + .045]); vol = nrm(P - cen); nor = nrm(vol * .75 + nn[:, None, None] * .45); br = rng.uniform(.62, 1.12, n); col = np.zeros((n, seg + 1, 2, 4), np.uint8); col[..., 0] = (t[None, :, None] * 255); col[..., 1] = 255; col[..., 2] = (br * 200)[:, None, None]; col[..., 3] = 255 * np.clip(.62 + .5 * t[None, :, None], 0, 1)
+    uv = np.zeros((n, seg + 1, 2, 2)); tl = np.where(capa < .45, rng.integers(0, 4, n), np.where(capa < .88, rng.integers(2, 7, n), rng.integers(6, 8, n))); tl = np.where((ax > .105) | bigote & (capa > .6), np.maximum(tl, rng.integers(3, 7, n)), tl)
+    for k in (0, 1): uv[:, :, k, 0] = ((tl + .03 + .94 * k) / 8)[:, None]; uv[:, :, k, 1] = .703 + .295 * t
+    cen = np.array([0, H.b('Head')[1] - .02, H.b('Head')[2] + .045]); vol = nrm(P - cen); nor = nrm(vol * .75 + nn[:, None, None] * .45); br = np.clip(.58 + ton + rng.normal(0, .09, n), .15, 1); col = np.zeros((n, seg + 1, 2, 4), np.uint8); col[..., 0] = (t[None, :, None] * 255); col[..., 1] = 255; col[..., 2] = (br * 255)[:, None, None]; col[..., 3] = 255 * np.clip((.62 + .38 * capa)[:, None, None] * (.55 + .60 * t[None, :, None]), 0, 1)
     F2 = tiras(P, None, None, None, None, None, seg); pi = np.where(~bo)[0]; d, i = cKDTree(V[pi]).query(R, k=6); i = pi[i]; q = 1 / (d + .003); q /= q.sum(1, keepdims=True); mor = []
     for m in H.mor: g = (m[:nb][i] * q[..., None]).sum(1); mor.append(np.repeat(g, (seg + 1) * 2, 0))
     J = np.zeros((P.size // 3, 4), int); J[:, 0] = IX['Head']; w = np.zeros(J.shape); w[:, 0] = 1; return dict(position=P.reshape(-1, 3), normal=nor.reshape(-1, 3), uv=uv.reshape(-1, 2), color=col.reshape(-1, 4), joints=J, weights=w, index=F2.ravel()), mor

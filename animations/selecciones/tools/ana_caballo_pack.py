@@ -54,11 +54,11 @@ if sg[1] * sg[0] < 0: G['pecho']['index'] = G['pecho']['index'][:, ::-1].copy()
 
 # ---- cola: tiras de pelo sobre una cinta de 4 × 9 puntos que calcula el navegador ----
 r = np.random.default_rng(3); V, U, U2, Co, I = [], [], [], [], []; b = 0
-for i in range(150):
-    capa = r.random(); x0 = r.uniform(-1, 1); th = np.pi * x0; ln = .72 + .28 * r.random() ** .6 if i % 3 else .55 + .3 * r.random(); col_ = r.integers(0, 4); br = r.random(); L = 12
+for i in range(260):
+    capa = r.random(); x0 = r.uniform(-1, 1); th = np.pi * x0; ln = .72 + .28 * r.random() ** .6 if i % 3 else .55 + .3 * r.random(); col_ = r.integers(*((0, 2) if capa < .3 else (1, 5) if capa < .7 else (3, 7) if capa < .94 else (7, 8))); br = np.clip(r.normal(.55, .13), .1, 1); L = 11
     for j in range(L + 1):
         v = j / L
-        for s in (0, 1): V.append([x0, v * ln, s]); U.append([(col_ + .02 + .96 * s) / 4, .70 * (.004 + .992 * v)]); U2.append([.5 + .5 * np.sin(th) * (.35 + .65 * capa), v * ln]); Co.append([np.cos(th) * .5 + .5, capa, br, .35 + .65 * capa])
+        for s in (0, 1): V.append([x0, v * ln, s]); U.append([(col_ + .015 + .97 * s) / 8, .698 * v + .001]); U2.append([.5 + .5 * np.sin(th) * (.35 + .65 * capa), v * ln]); Co.append([np.cos(th) * .5 + .5, capa, br, .35 + .65 * capa])
         if j < L: q = b + j * 2; I += [[q, q + 1, q + 3], [q, q + 3, q + 2]]
     b += (L + 1) * 2
 G['cola'] = dict(position=np.array(V), normal=np.tile([0, 1, 0], (len(V), 1)), uv=np.array(U), uv2=np.array(U2), color=np.round(np.array(Co) * 255), index=np.array(I))
