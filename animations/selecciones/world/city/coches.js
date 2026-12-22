@@ -58,8 +58,10 @@ export function aparcamiento(E) {
   for (let f = 0; f < 6; f++) for (const [d, giro] of [[5.4, 0], [10.6, Math.PI]]) { const r0 = 181 + 16 * f, r = r0 + d, paso = 2.6 / (r0 + 8);
     for (let j = Math.ceil(-.70 / paso); j < .90 / paso - 1; j++) { const lleno = .72 - f * .1; if (R() > lleno) continue; const a = (j + .5) * paso, k = R(), t = k < .42 ? 0 : k < .74 ? 1 : 2, x = Math.cos(a) * (r + (R() - .5) * .3), z = Math.sin(a) * (r + (R() - .5) * .3);
       C[t].add(x, .0, z, Math.atan2(Math.cos(a), Math.sin(a)) + (R() < .8 ? giro : giro + Math.PI) + (R() - .5) * .04, 1, R(), 0, 0, R() < .03 ? 1 : 0); n++; } }
-  tipos.forEach((t, i) => g.add(E.obj({ geo: E.geo(coche(t, 0)), mat, instances: C[i].inst, inst: C[i].data, count: C[i].n, static: true, bounds: C[i].esfera(8) })));
-  g.n = n; return { g, mats: [mat] };
+  const todos = new Copias(); for (const c of C) { todos.m = todos.m.concat(c.m); todos.d = todos.d.concat(c.d); todos.n += c.n; for (const k of [0, 2]) { todos.r[k] = Math.min(todos.r[k], c.r[k]); todos.r[k + 1] = Math.max(todos.r[k + 1], c.r[k + 1]); } }
+  const cerca = E.group(), lejos = E.obj({ geo: E.geo(cajaTrafico()), mat, instances: todos.inst, inst: todos.data, count: todos.n, static: true, bounds: todos.esfera(8) });
+  tipos.forEach((t, i) => cerca.add(E.obj({ geo: E.geo(coche(t, 0)), mat, instances: C[i].inst, inst: C[i].data, count: C[i].n, static: true, bounds: C[i].esfera(8) })));
+  g.add(cerca, lejos); g.n = n; return { g, mats: [mat], detalle(alto) { cerca.visible = !alto; lejos.visible = alto; } };
 }
 
 // ---- tráfico: cada coche recorre su carril en el vertex shader ----
@@ -85,7 +87,7 @@ export function trafico(E, plano) {
     const carriles = i === 0 ? [10.1, 13.5, 16.6] : [4.0, 7.4, 10.8]; for (const s of [1, -1]) for (const c of carriles) { const n = Math.round(L / (s > 0 ? 62 : 40)); const v = (13 + R() * 6) * (c > 13 ? .8 : 1);
       const ry = Math.atan2(a.x * s, a.z * s), ox = s > 0 ? a.x * 312 : a.x * (312 + L), oz = s > 0 ? a.z * 312 : a.z * (312 + L), fx = Math.sin(ry), fz = Math.cos(ry); const px = -fz * c, pz = fx * c;
       for (let k = 0; k < n; k++) rad.add(ox + px, 0, oz + pz, ry, 1, L, (k + (R() - .5) * .8) / n, v, R()); } });
-  for (const [r0, cs, paso] of [[RONDA, [3.2, 6.6], 26], [RONDA2, [4.2, 7.6, 11], 44]]) for (const s of [1, -1]) for (const c of cs) { const r = r0 - s * -c, n = Math.round(6.283 * r / paso), v = (s) * (11 + R() * 5); for (let k = 0; k < n; k++) { const a = (k + R() * .7) / n; if (r0 > 1000) { const ca = Math.cos(a * 6.283) * r, sa = Math.sin(a * 6.283) * r; if (ca > costa(sa) - 400) continue; } ani.add(0, 0, 0, 0, 1, r, a, v, s * (.05 + R() * .9)); } }
+  for (const [r0, cs, paso] of [[RONDA, [4.8, 7.7], 27], [RONDA2, [4.2, 7.6, 11], 44]]) for (const s of [1, -1]) for (const c of cs) { const r = r0 - s * -c, n = Math.round(6.283 * r / paso), v = (s) * (11 + R() * 5); for (let k = 0; k < n; k++) { const a = (k + R() * .7) / n; if (r0 > 1000) { const ca = Math.cos(a * 6.283) * r, sa = Math.sin(a * 6.283) * r; if (ca > costa(sa) - 400) continue; } ani.add(0, 0, 0, 0, 1, r, a, v, s * (.05 + R() * .9)); } }
   for (const [x0, z0, x1, z1] of plano.calles) { const L = Math.hypot(x1 - x0, z1 - z0), s = R() < .5, ry = Math.atan2((x1 - x0) * (s ? 1 : -1), (z1 - z0) * (s ? 1 : -1)), fx = Math.sin(ry), fz = Math.cos(ry), n = 1 + (R() * 2.4 | 0), ox = s ? x0 : x1, oz = s ? z0 : z1; for (let k = 0; k < n; k++) cal.add(ox - fz * 1.7, 0, oz + fx * 1.7, ry, 1, L, R(), 6 + R() * 5, R()); }
   const luz = E.geo(lucesTrafico()), caja = E.geo(cajaTrafico());
   for (const [C, def, base, b] of [[rad, { RADIAL: 1 }, '.02', [0, 0, 0, 3600]], [ani, { ANILLO: 1 }, '.02', [0, 0, 0, 1600]], [cal, {}, '.32', [0, 0, 0, 2800]]]) {
@@ -109,20 +111,21 @@ export function trafico(E, plano) {
   g.n = rad.n + ani.n + cal.n; return { g, mats };
 }
 
-// ---- la carrera: un muscle negro y un deportivo naranja, morro con morro por la avenida del sur ----
-export function carrera(E, { z0 = 1290, v = 78 } = {}) {
-  const g = E.group(), mats = [], autos = [], luz = 'cSodio*(.30+.70*max(s.normal.y,0.))*(.35+1.5*pow(.5+.5*cos(vWP.z*.2244),3.))';
+// ---- la carrera: un muscle negro y un deportivo naranja, morro con morro por el centro de la ronda (Fast & Furious) ----
+export function carrera(E, { a0 = 171, t0 = 1.5, v = 84 } = {}) {
+  const g = E.group(), mats = [], autos = [], luz = 'cSodio*(.30+.70*max(s.normal.y,0.))*(.8+2.2*pow(.5+.5*cos(atan(vWP.z,vWP.x)*292.*.2244),3.))';
   const alaMuscle = (m, z) => { z(4); m.caja(0, .98, 1.35, .5, .16, .55, 'b'); }, alaTuning = (m, z) => { z(0); m.caja(0, 1.27, -2.02, 1.66, .045, .34, ''); for (const s of [-1, 1]) m.caja(s * .62, .97, -1.98, .05, .31, .22, 'b'); };
-  for (const [tipo, x, col, extra, rayas, d] of [['muscle', 3.2, [.008, .008, .01], alaMuscle, '', 0], ['tuneado', -.6, [.85, .20, .008], alaTuning, 's.albedo=mix(s.albedo,vec3(.02,.10,.35),step(abs(P.y-.52-.05*sin(P.z*3.)),.045)*step(.6,abs(P.x))*step(P.z,1.1));', 1.7]]) {
-    const n = E.group({ pos: [x - 1.4, 0, z0], rot: [0, Math.PI, 0] }), mat = matCoche(E, { luz, giro: '-uTime*60.', rayas, nombre: 'bolido', uniforms: { uLuces: 1, uPintura: col, uFija: 1 } }); mats.push(mat);
+  for (const [tipo, x, col, extra, rayas, d] of [['muscle', -1.75, [.008, .008, .01], alaMuscle, '', 0], ['tuneado', 1.75, [.85, .20, .008], alaTuning, 's.albedo=mix(s.albedo,vec3(.02,.10,.35),step(abs(P.y-.52-.05*sin(P.z*3.)),.045)*step(.6,abs(P.x))*step(P.z,1.1));', 1.7]]) {
+    const n = E.group({}), mat = matCoche(E, { luz, giro: '-uTime*60.', rayas, nombre: 'bolido', uniforms: { uLuces: 1, uPintura: col, uFija: 1 } }); mats.push(mat);
     n.add(E.obj({ geo: E.geo(coche(tipo, 1, extra)), mat, static: false }));
     const m = new Malla(), z = k => { m.col = [k, 0, 0, 255]; }; // estelas de los pilotos, llamas del nitro, faros en el asfalto
     for (const s of [-1, 1]) { z(1); m.quad([s * .7 - .11, .82, -2.3], [s * .7 + .11, .82, -2.3], [s * .7 + .05, .7, -74], [s * .7 - .05, .7, -74], [-1, 0, 1, 1]); m.quad([s * .7, .92, -2.3], [s * .7, .72, -2.3], [s * .7, .64, -74], [s * .7, .76, -74], [-1, 0, 1, 1]); z(2); m.quad([s * .45 - .13, .32, -2.45], [s * .45 + .13, .32, -2.45], [s * .45 + .03, .34, -4.1], [s * .45 - .03, .34, -4.1], [-1, 0, 1, 1]); m.quad([s * .45, .45, -2.45], [s * .45, .19, -2.45], [s * .45, .31, -4.1], [s * .45, .37, -4.1], [-1, 0, 1, 1]); }
     z(3); m.quad([-1.5, .05, 2.4], [1.5, .05, 2.4], [5.2, .05, 34], [-5.2, .05, 34], [-1, 0, 1, 1]); z(4); m.quad([-2, .05, -36], [2, .05, -36], [1.2, .05, -2.4], [-1.2, .05, -2.4], [-1, 1, 1, 0]);
-    const me = E.mat({ name: 'estela', unlit: true, blend: 'add', depthWrite: false, side: 'double', cast: false, uniforms: { uBrillo: 1 }, glsl: GLSL + 'uniform float uBrillo;', surf: `void surf(inout Surface s){ float k=floor(vCol.r*255.+.5), e=exp(-vUV.x*vUV.x*4.), v=vUV.y; s.alpha=1.; s.albedo=(k<1.5?vec3(1.,.03,.012)*2.6*e*pow(1.-v,1.7):k<2.5?mix(vec3(.25,.5,1.),vec3(1.,.35,.9),v)*9.*e*(1.-v)*(.6+.4*sin(uTime*90.+v*9.)):k<3.5?vec3(1.,.93,.8)*.55*e*pow(1.-v,2.)*smoothstep(0.,.08,v):vec3(1.,.02,.01)*.28*e*pow(1.-v,1.6))*uBrillo; }` });
-    n.add(E.obj({ geo: E.geo(m.datos()), mat: me, order: 6, static: false })); g.add(n); autos.push({ n, d });
+    const me = E.mat({ name: 'estela', unlit: true, blend: 'add', depthWrite: false, side: 'double', cast: false, uniforms: { uBrillo: 1 }, glsl: GLSL + 'uniform float uBrillo;', vert: `void vert(inout vec3 P, inout vec3 N, inout vec2 uv){ P.x+=P.z*P.z/584.; }`, surf: `void surf(inout Surface s){ float k=floor(vCol.r*255.+.5), e=exp(-vUV.x*vUV.x*4.), v=vUV.y; s.alpha=1.; s.albedo=(k<1.5?vec3(1.,.03,.012)*2.6*e*pow(1.-v,1.7):k<2.5?mix(vec3(.25,.5,1.),vec3(1.,.35,.9),v)*9.*e*(1.-v)*(.6+.4*sin(uTime*90.+v*9.)):k<3.5?vec3(1.,.93,.8)*.55*e*pow(1.-v,2.)*smoothstep(0.,.08,v):vec3(1.,.02,.01)*.28*e*pow(1.-v,1.6))*uBrillo; }` });
+    n.add(E.obj({ geo: E.geo(m.datos()), mat: me, order: 6, static: false })); g.add(n); autos.push({ n, d, x });
   }
-  return { g, mats, autos, update(t) { // vuelven a salir cada 13 s
-    const k = t % 13, z = z0 - v * k; for (const a of autos) { const q = z + Math.sin(t * 1.15 + a.d) * 2.6; a.n.pos[2] = q; a.n.pos[1] = nivel(Math.abs(q)) + .02; a.n.dirty = true; } g.visible = z > 316; } };
+  return { g, mats, autos, update(t) {
+    for (const c of autos) { const R = RONDA - c.x, s = (t - t0) * v + Math.sin(t * 1.15 + c.d) * 2.4, a = a0 * Math.PI / 180 - s / RONDA; c.n.pos[0] = Math.cos(a) * R; c.n.pos[1] = nivel(RONDA) + .02; c.n.pos[2] = Math.sin(a) * R; c.n.rot[1] = Math.atan2(Math.sin(a), -Math.cos(a)) + Math.sin(t * 1.7 + c.d * 2) * .035; c.n.dirty = true; }
+  } };
 }
 export { matCoche };

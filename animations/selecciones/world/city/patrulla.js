@@ -17,5 +17,5 @@ export function patrulla(E) {
     vert: `void vert(inout vec3 P, inout vec3 N, inout vec2 uv){ if(aCol.r*255.>1.5&&aCol.r*255.<2.5){ vec3 C=normalize(transpose(mat3(iMat))*(uCam-iMat[3].xyz)-P), a=normalize(cross(vec3(0.,1.,0.),C)), b=cross(C,a); P+=(a*uv.x+b*uv.y)*2.4+C*.4; } }`,
     surf: `void surf(inout Surface s){ float k=floor(vCol.r*255.+.5), f=vInst.x*7.; float a=cSir(uTime,f), b=cSir(uTime,f+.5); s.alpha=1.; vec3 az=vec3(.02,.16,1.); float r=length(vUV); s.albedo=az*uBrillo*(k<.5?a*34.+.3:k<1.5?b*34.+.3:k<2.5?(a+b)*(exp(-r*r*9.)*2.6+exp(-r*3.)*.35)*smoothstep(1.,.6,r):(a+b)*.32*exp(-r*r*5.)); }` });
   g.add(E.obj({ geo: E.geo(m.datos()), mat: ms, instances: A.inst, inst: A.data, count: A.n, static: true, bounds: [0, 0, 0, 290], order: 6 }));
-  return { g, mats: [mv, mt, ms], sirenas, update() {} };
+  return { g, mats: [mv, mt, ms], sirenas };
 }

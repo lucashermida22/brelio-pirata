@@ -29,7 +29,7 @@ export function calles(E, plano) {
     else { if(T!=1&&T!=3){ float ln=cBox(borde,0.,.09,fw.x+fw.y)*step(fract(a/7.),.5)*step(d,cel.x-B.x-.2)*step(cruce,.5); 
         float ze=cBox(d,ac+.0,ac+5.8,fw.x)*0.; float ce=abs(a)-(ex?B.y:B.x)+15.; float cb=step(1.5,ce)*step(ce,5.)*step(.5,fract((ex?p.x:p.y)*.95)); if(T==0) c=mix(c,vec3(.42),cb*.8*step(cruce,.1)); c=mix(c,vec3(.45),ln*.8); }
       vec4 co=T==1?vec4(0.):cAparcados(a+sd*30.,d-ac-.1,sd*77.+(ex?sign(p.x):3.+sign(p.y))); if(d<ac+2.1&&co.a>.5&&cruce<.01){ c=co.rgb; s.rough=.14; } s.rough=mix(s.rough,.10,smoothstep(.56,.7,cF(p*.13+7.))*step(co.a,.5)); }
-    if(d>-1.){ float la=(fract(a/24.+.5)-.5)*24.; float P=cPozo(la*la+(dc-ac)*(dc-ac),6.5); float la2=(fract(a/24.)-.5)*24., d2=2.*(ex?cel.x-B.x:cel.y-B.y)-dc-ac; P+=cPozo(la2*la2+d2*d2,6.5); em+=(c+.02)*far*(P*8.+.75); }
+    if(d>-1.){ float la=(fract(a/24.+.5)-.5)*24.; float P=cPozo(la*la+(dc-ac)*(dc-ac),6.5); float la2=(fract(a/24.)-.5)*24., d2=2.*(ex?cel.x-B.x:cel.y-B.y)-dc-ac; P+=cPozo(la2*la2+d2*d2,6.5); em+=(c*(d<ac?.55:1.)+.015)*far*(P*6.5+.7); }
     s.albedo=c; s.emissive=em*uBrillo; }` });
   return E.obj({ geo: E.geo(m.datos()), mat, static: true });
 }
@@ -42,7 +42,7 @@ vec3 cCalzada(float l,float a,float w,vec2 p,inout float ro,inout vec3 em,float 
   if(al>ac){ c=vec3(.19,.175,.16)*(.7+.5*g); ro=.7; }
   else { float k=al-med; float r=abs(fract(k/3.4+.5)-.5)*3.4; if(k>1.&&k<ac-med-1.) c=mix(c,vec3(.5),(1.-smoothstep(.07,.07+fw,r))*step(fract(a/12.),.42)*.85); c=mix(c,vec3(.45),(cBox(al,ac-.35,ac-.2,fw)+cBox(al,med+.3,med+.45,fw))*.8);
     float rod=.5+.5*cos(k/3.4*6.283*2.); c*=1.-.16*rod; }
-  if(al<med) { c=mix(vec3(.17,.15,.13),vec3(.018,.04,.012),step(.8,med)*step(al,med-.8)*step(.45,cN(p*.3)))*(.6+.7*g); ro=.85; }
+  if(al<med) { float seto=cBox(al,med-1.5,med-.45,fw)*step(1.5,med)*step(.08,fract(a/28.)); c=mix(vec3(.15,.125,.10),vec3(.012,.030,.009)*(.6+cN(p*2.)),seto)*(.6+.7*g); ro=.85; }
   float la=(fract(a/28.+.5)-.5)*28.; float P=cPozo(la*la+(al-ac)*(al-ac),9.); if(med>.8) P+=cPozo(la*la+al*al,9.); em=(c+.015)*cSodio*(P*10.+.9); return c; }
 `;
 export function terreno(E) {
@@ -50,8 +50,9 @@ export function terreno(E) {
   m.rejilla(rs.length, N + 1, (i, j) => { const a = j / N * TAU, r = rs[i]; return [Math.cos(a) * r, nivel(r), Math.sin(a) * r]; });
   const mat = E.mat({ name: 'terreno', roughness: .8, cast: false, uniforms: { uBrillo: 1 }, glsl: SMIN + DIBUJO, surf: `void surf(inout Surface s){
     s.ao=1.; vec2 p=vWP.xz; float cs=cCosta(p.y)-p.x; if(cs<0.) discard; float r=length(p), dist=length(vWP-uCam); vec2 f2=fwidth(p); float fw=max(max(f2.x,f2.y),1e-3); vec3 em=vec3(0.); float ro=.8;
-    float g=cF(p*.05); vec3 c=mix(vec3(.018,.036,.012),vec3(.12,.105,.085),step(.5,cN(p*.04+4.)))*(.5+g);   // parques y solares
-    vec2 q=fract(p/26.+vec2(.3*sin(floor(p.y/26.)),0.))-.5; em=c*mix(cSodio,cLed,.4)*(6.*cPozo(dot(q,q)*676.,6.)*step(.35,cH(floor(p/26.)))+.25);
+    // parques y solares: parterres con caminos y farolas en los cruces
+    float g=cF(p*.05); vec2 k2=p/22., i2=floor(k2), f2b=(fract(k2)-.5)*22.; vec2 qp=abs(f2b)-vec2(8.6); float pa=max(qp.x,qp.y)-1.+length(max(qp+2.,0.))*.25; float ce=smoothstep(fw+.1,-fw-.1,pa)*step(.22,cH(i2+3.));
+    vec3 c=mix(vec3(.105,.092,.075)*(.6+.7*g),vec3(.012,.027,.008)*(.45+cN(p*.9)+g*.5),ce); vec2 q=abs(f2b)-11.; em=c*mix(cSodio,cLed,.35)*(5.5*cPozo(dot(q,q),4.5)+.5);
     float ang=atan(p.y,p.x);
     if(cs<58.){ if(cs<14.) { c=vec3(.21,.19,.165)*(.6+.8*cF(p*.4)); em=c*cLed*(5.*cPozo(pow(fract(p.y/22.)*22.-11.,2.)+(cs-9.)*(cs-9.),7.)+.08); } else c=cCalzada(cs-36.,p.y,44.,p,ro,em,fw,5.,dist); }
     else { for(int i=0;i<cNA;i++){ float a=dot(p,cAv[i].xy), l=p.x*cAv[i].y-p.y*cAv[i].x; if(a>280.&&abs(l)<cAv[i].z*.5) { c=cCalzada(l,a,cAv[i].z,p,ro,em,fw,i==0?5.:2.2,dist); } }
@@ -66,19 +67,24 @@ export function explanada(E) {
   m.rejilla(F, N + 1, (i, j) => { const a = j / N * TAU, c = Math.cos(a), s = Math.sin(a), k = Math.pow(Math.pow(Math.abs(c) / 138, 2.3) + Math.pow(Math.abs(s) / 115, 2.3), -1 / 2.3), r = k + (281 - k) * i / (F - 1); return [c * r, -.02 - .33 * Math.max(0, (r - 262) / 19), s * r]; });
   const mat = E.mat({ name: 'explanada', roughness: .5, cast: false, uniforms: U_PLAZA(), glsl: SMIN.replace('uniform float uBrillo;', '') + GLSL_PLAZA, surf: `void surf(inout Surface s){
     s.ao=1.; vec2 p=vWP.xz; float r=length(p), ang=atan(p.y,p.x), dist=length(vWP-uCam); vec2 f2=fwidth(p); float fw=max(max(f2.x,f2.y),1e-3); float cerca=1.-smoothstep(.03,.14,fw);
-    float g=cF(p*.18), fino=cGrano(p);
-    // losas en abanico
+    float g=cF(p*.18), fino=cGrano(p); bool parking=ang>-.72&&ang<.92&&r>178.&&r<277.; float gr=ang*57.2958; if(gr<0.) gr+=360.; bool jardin=gr>172.&&gr<319.;
+    float sec=6.28318/24., dr=abs(fract(ang/sec+.5)-.5)*sec*r, camino=smoothstep(3.6+fw,3.4-fw,dr), corona=max(cBox(r,170.,186.,fw),cBox(r,255.,268.,fw)); float paseo=max(camino,corona);
+    // losas de granito
     float an=floor(r/1.2), ar=ang*floor(r/14.+1.)*14.; vec2 lo=vec2(fract(r/1.2),fract(ar/1.8+.5*mod(an,2.))); vec3 h=cH3(vec2(an,floor(ar/1.8+.5*mod(an,2.))));
-    float junta=max(step(lo.x,.012+fw),step(lo.y,.01+fw*.6))*cerca; vec3 c=mix(vec3(.17,.155,.14),vec3(.105,.10,.10),step(.5,fract(r/14.)))*(.82+.3*h.x*cerca+.1)*(.6+.7*g)*(1.-.12*fino*cerca)*(1.-.55*junta);
-    float ro=.42+.25*g+.1*fino;
-    bool parking=ang>-.72&&ang<.92&&r>178.&&r<277.;               // aparcamiento al este
-    bool feria=ang>2.2&&ang<3.05&&r>172.&&r<280.;
-    if(parking||feria){ c=vec3(.045)*(.6+.8*g)*(.85+.3*fino); ro=.48+.3*g; if(parking){ float k=r-181., f=mod(k,16.); float raya=(1.-smoothstep(.05,.05+fw,abs(fract(ang*(r-f+8.)/2.6)-.5)*2.6))*step(3.,f)*step(f,13.); c=mix(c,vec3(.5),raya*.75*min(1.,.12/fw)); } }
-    // charcos
-    float ch=smoothstep(.50,.60,cF(p*.075+11.))*(.75+.25*g); ch*=1.-.5*junta; ro=mix(ro,.045,ch); c*=1.-.45*ch;
-    if(ch>.05&&cerca>0.){ vec2 o=vec2(cN(p*3.+uTime*.7)-.5,cN(p*3.+9.-uTime*.6)-.5); s.normal=normalize(vN+vec3(o.x,0.,o.y)*.02); } else s.normal=normalize(vN+vec3(cN(p*5.)-.5,0.,cN(p*5.+7.)-.5)*.10*cerca);
+    float junta=max(step(lo.x,.012+fw),step(lo.y,.01+fw*.6))*cerca; vec3 c=mix(vec3(.075,.073,.075),vec3(.165,.15,.13),paseo)*(.85+.3*h.x*cerca)*(.6+.7*g)*(1.-.12*fino*cerca)*(1.-.5*junta); float ro=.36+.25*g+.1*fino; vec3 em=vec3(0.);
+    if(jardin){ float cu=smoothstep(.0,.035,abs(cN(p*.022+5.)-.5)-.012); float ces=(1.-paseo)*cu*step(150.,r); c=mix(c,vec3(.013,.030,.009)*(.5+cN(p*1.3)+.6*g),ces); ro=mix(ro,.9,ces); junta*=1.-ces; }
+    else if(parking){ c=vec3(.040)*(.6+.8*g)*(.85+.3*fino); ro=.42+.3*g; float k=r-181., f=mod(k,16.); float raya=(1.-smoothstep(.05,.05+fw,abs(fract(ang*(r-f+8.)/2.6)-.5)*2.6))*step(3.,f)*step(f,13.); c=mix(c,vec3(.5),raya*.75*min(1.,.12/fw)); float cj=min(f,16.-f); float fl=step(cj,.9)*step(fract(ang*r/14.),.16)*step(abs(cj),.9-5.*fract(ang*r/14.)); c=mix(c,vec3(.45),fl*.6*step(fw,.6)); }
+    else if(r>152.&&r<262.){ // tiras de led embutidas hacia las puertas, con pulsos que corren hacia el estadio
+      float s2=6.28318/144.; float dl=abs(fract(ang/s2+.5)-.5)*s2*r; float ti=(1.-smoothstep(.05,.09+fw*.75,dl))*min(1.,.16/(fw*.6+.03)); float pu=.35+1.1*pow(.5+.5*sin(r*.09+uTime*2.2+floor(ang/s2+.5)*.9),6.); em+=mix(mix(uTinte,uTinte2,step(.5,fract(floor(ang/s2+.5)*.5))),vec3(1.),.45)*ti*pu*1.6*uEstadio; }
+    // agua en el pavimento
+    float ch=smoothstep(.47,.60,cF(p*.075+11.))*(.75+.25*g)*(jardin?paseo:1.); ch*=1.-.5*junta; ro=mix(ro,.045,ch); c*=1.-.45*ch;
+    vec2 o=vec2(cN(p*3.+uTime*.7)-.5,cN(p*3.+9.-uTime*.6)-.5); s.normal=normalize(vN+vec3(o.x,0.,o.y)*mix(.09,.018,ch)*(.25+.75*cerca));
     vec3 luz=cLuzPlaza(p);
-    s.albedo=c; s.rough=ro; s.emissive=(c+.012)*(luz*3.+vec3(.05,.055,.07))*uBrillo; }` });
+    // reflejos analíticos: la fachada del estadio y la noria en el suelo mojado
+    vec3 V=normalize(vWP-uCam), Rf=reflect(V,s.normal); float fr=(.035+.965*pow(1.-clamp(-dot(V,s.normal),0.,1.),5.))*mix(.30,1.,ch)*(jardin?paseo:1.);
+    if(fr>.01&&Rf.y>.005){ vec2 e=vec2(145.,122.), P=p/e, D=Rf.xz/e; float A=dot(D,D),B=dot(P,D),C2=dot(P,P)-1.,di=B*B-A*C2; if(di>0.&&B<0.){ float t=(-B-sqrt(di))/A, y=Rf.y*t; vec2 H=p+Rf.xz*t; float u=atan(H.y,H.x); float bo=mix(6.,1.2,ch); float m=smoothstep(6.5-bo,6.5+bo,y)*smoothstep(42.+bo,40.-bo,y); vec3 fa=mix(uTinte,uTinte2,smoothstep(-.35,.35,sin(u*2.+.9)))*1.15; fa*=.72+.5*cH(floor(vec2(u*46.,y/4.2)))*ch+.25*(1.-ch); em+=(fa*m+vec3(1.,.85,.65)*.8*smoothstep(1.,2.,y)*smoothstep(6.2,5.,y))*fr*uEstadio; }
+      vec3 Nw=vec3(.7446,0.,.6675), Cw=vec3(-204.,35.,118.); float dn=dot(Rf,Nw); float t=dot(Cw-vWP,Nw)/dn; if(t>0.){ vec3 q=vWP+Rf*t-Cw; vec2 w=vec2(q.x*.6675-q.z*.7446,q.y); float rr=length(w), aa=atan(w.y,w.x); float m=smoothstep(31.5,29.5,rr)*(.18+.9*exp(-abs(rr-29.5)*.6)+.5*pow(.5+.5*cos(aa*14.-uTime*1.8),5.)); em+=(.5+.5*cos(6.283*(aa*.32-uTime*.55+vec3(0.,.33,.67))))*m*1.7*fr; } }
+    s.albedo=c; s.rough=ro; s.emissive=((c+.010)*(luz*3.3+vec3(.05,.058,.075))+em)*uBrillo; }` });
   return E.obj({ geo: E.geo(m.datos()), mat, static: true });
 }
 
@@ -115,7 +121,7 @@ export function montes(E) {
     const h = alto * tierra * (Math.pow(k, .85) * (.9 + .5 * ruido(a, k * 1.6)) + .35 * k * (1 - k) * (ruido(a * 2.3, 9 + k * 5) + .4)) - 4.5 - (1 - tierra) * 40; return [x, h, z, a, k]; });
   const d = m.datos(); delete d.normal;
   const mat = E.mat({ name: 'montes', roughness: .95, cast: false, uniforms: { uBrillo: 1 }, glsl: SMIN, surf: `void surf(inout Surface s){ s.ao=1.; vec2 p=vWP.xz; float g=cF(p*.012); s.albedo=mix(vec3(.014,.022,.012),vec3(.05,.042,.03),smoothstep(.45,.7,g)); s.normal=normalize(vN+vec3(cN(p*.03)-.5,0.,cN(p*.03+9.)-.5)*.5);
-    vec3 em=vec3(0.); float al=vWP.y; for(int i=0;i<2;i++){ float k=i==0?46.:110.; vec2 c=floor(p/k),f=fract(p/k)-.5; vec3 h=cH3(c+float(i)*37.); float zona=smoothstep(.52,.66,cN(c*k*.0021+float(i)*3.))*smoothstep(330.,40.,al); f-=(h.yz-.5)*.7; float fw=max(length(fwidth(p))/k,.02); float d=length(f); float R=max(3.2/k,fw*.8); em+=step(h.x,.75*zona)*smoothstep(R,0.,d)*mix(vec3(1.,.55,.2),vec3(1.,.85,.6),h.y)*min(6.,4.*pow(3.2/k/R,2.)+.25); }
+    vec3 em=vec3(0.); float al=vWP.y; mat2 J=mat2(dFdx(p),dFdy(p)); mat2 Ji=abs(determinant(J))>1e-6?inverse(J):mat2(1.); for(int i=0;i<2;i++){ float k=i==0?46.:110.; vec2 c=floor(p/k),f=fract(p/k)-.5; vec3 h=cH3(c+float(i)*37.); float zona=smoothstep(.52,.66,cN(c*k*.0021+float(i)*3.))*smoothstep(330.,40.,al); f-=(h.yz-.5)*.7; vec2 px=Ji*(f*k); float d=length(px); float R=max(1.15,2.4/length(fwidth(p))); em+=step(h.x,.8*zona)*smoothstep(R,R*.3,d)*mix(vec3(1.,.55,.2),vec3(1.,.85,.6),h.y)*(1.1+1.5*h.z); }
     float ca=abs(fract((al+18.*cN(p*.004))/95.)-.5); em+=vec3(1.,.5,.16)*.6*smoothstep(.02,0.,ca)*step(.55,fract(p.x*.021+p.y*.017))*step(al,260.)*.5;
     s.emissive=em*uBrillo; }` });
   return E.obj({ geo: E.geo(d), mat, static: true });
@@ -138,6 +144,6 @@ export function titan(E) {
     vec2 oj=p-vec2(.145+.03*sin(t*.85),1.765+.018*abs(cos(t*.85))); c+=vec3(1.4,.35,.06)*(smoothstep(.011,.004,length(oj))+.10*exp(-length(oj)*42.));
     float vap=fbm(vec2(p.x*4.-t*.10,p.y*3.-t*.35)); float nub=smoothstep(.13,0.,d)*smoothstep(.45,.8,vap)*smoothstep(.9,1.6,p.y)*.35; c=mix(vec3(.05,.055,.07),c,s.alpha); s.alpha=max(s.alpha,nub*(1.-s.alpha));
     s.albedo=c; s.emissive=vec3(0.); }` });
-  const o = E.obj({ geo: E.geo(m.datos()), mat, pos: [-1750, 60, -4350], rot: [0, .32, 0], static: false, order: 1 });
+  const o = E.obj({ geo: E.geo(m.datos()), mat, pos: [700, 40, -4290], rot: [0, -.2, 0], static: false, order: 1 });
   return o;
 }

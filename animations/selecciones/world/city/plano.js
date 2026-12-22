@@ -33,9 +33,11 @@ export const U_PLAZA = () => ({ uBrillo: 1, uEstadio: 1, uTinte: [1, .3, .15], u
 export const GLSL_PLAZA = `
 uniform float uBrillo,uEstadio; uniform vec3 uTinte,uTinte2;
 float cPie(vec2 p){ return max((pow(pow(abs(p.x)/145.,2.3)+pow(abs(p.y)/122.,2.3),1./2.3)-1.)*130.,0.); }
-vec3 cEstadio(vec2 p){ float o=.5+.5*sin(atan(p.y,p.x)*5.+uTime*.5); return (mix(uTinte,uTinte2,o)*1.3+vec3(1.,.93,.82)*.75)*exp(-cPie(p)/17.)*uEstadio; }
-vec3 cFeria(vec2 p){ vec2 w=p-vec2(-196.,124.); return (.55+.45*cos(vec3(0.,2.1,4.2)+dot(p,vec2(.05,.08))+uTime*.8))*vec3(1.,.75,.7)*2.2*exp(-dot(w,w)/2600.); }
-vec3 cFarolas(vec2 p){ float r=length(p),ang=atan(p.y,p.x); vec3 l=vec3(0.); for(int i=0;i<3;i++){ float R=i==0?182.:i==1?216.:250., n=i==0?34.:i==1?40.:46.; float a=(fract(ang/6.28318*n+.5)-.5)*6.28318/n*r; l+=mix(cLed,cSodio,.35)*cPozo(a*a+(r-R)*(r-R),8.); } return l; }
+vec3 cEstadio(vec2 p){ float o=.5+.5*sin(atan(p.y,p.x)*5.+uTime*.5); return (mix(uTinte,uTinte2,o)*1.3+vec3(1.,.93,.82)*.75)*(exp(-cPie(p)/15.)+.30*exp(-cPie(p)/60.))*uEstadio; }
+vec3 cFeria(vec2 p){ vec2 w=p-vec2(-190.,130.); return mix(vec3(1.,.66,.36),.5+.5*cos(vec3(0.,2.1,4.2)+dot(p,vec2(.06,.09))+uTime*.8),.22)*1.7*exp(-dot(w,w)/1500.); }
+// farolas de la explanada: dos paseos en corona y 24 caminos radiales hacia las puertas
+vec3 cFarolas(vec2 p){ float r=length(p),ang=atan(p.y,p.x),l=0.; for(int i=0;i<2;i++){ float R=i==0?178.:260., n=i==0?72.:104.; float a=(fract(ang/6.28318*n+.5)-.5)*6.28318/n*r; l+=cPozo(a*a+(r-R)*(r-R),7.); }
+  float d=(fract(ang/6.28318*24.+.5)-.5)*6.28318/24.*r, q=clamp(floor((r-178.)/16.4+.5),1.,4.)*16.4+178.; l+=cPozo(d*d+(r-q)*(r-q),7.); return mix(cLed,cSodio,.28)*(l*1.15+.045); }
 vec3 cLuzPlaza(vec2 p){ return cFarolas(p)+cEstadio(p)+cFeria(p); }
 // lo mismo para cosas con volumen: farolas desde arriba, estadio desde el centro, feria desde el oeste
 vec3 cLuzVol(vec3 w,vec3 n){ vec2 p=w.xz; return (cFarolas(p)+.05)*(.25+.75*max(n.y,0.))+cEstadio(p)*2.2*max(dot(n.xz,-normalize(p)),0.)+cFeria(p)*1.4*max(dot(n,normalize(vec3(-196.-p.x,16.,124.-p.y))),0.); }
@@ -54,7 +56,7 @@ const barrioDe = (x, z) => { let g = Math.atan2(z, x) / G; if (g < 22) g += 360;
 
 export const PASO = { ensanche: [118, 118], viejo: [72, 58], moderno: [112, 92], suelto: [38, 38] };
 // Zonas reservadas: [x, z, radio]
-export const RESERVAS = [[262, 505, 92], [236, -905, 150], [-640, -560, 60]];
+export const RESERVAS = [[-255, -330, 84], [236, -905, 150], [-640, -560, 60]];
 
 function libre(x, z, m = 0) {
   const r = Math.hypot(x, z); if (r < CENTRO + m) return false;
@@ -87,7 +89,7 @@ export function trazar(seed = 7) {
         if (n === 9) {
           if (R() < .035 && r > 500) { out.verdes.push([x, z, g, qx, qz]); continue; }
           out[tipo].push({ x, z, r, g: g + (R() * 4 | 0) * (tipo === 'ensanche' ? Math.PI / 2 : Math.PI), seed: R(), pisos, v, luz: R(), barrio: bi });
-          if (r < 2600 && R() < .5) { // calles con tráfico: borde de la manzana
+          if (r < 2300 && R() < .42) { // calles con tráfico: borde de la manzana
             const l = R() < .5; out.calles.push(l ? [x + c * qx / 2 - s * qz / 2, z - s * qx / 2 - c * qz / 2, x + c * qx / 2 + s * qz / 2, z - s * qx / 2 + c * qz / 2] : [x + s * qz / 2 - c * qx / 2, z + c * qz / 2 + s * qx / 2, x + s * qz / 2 + c * qx / 2, z + c * qz / 2 - s * qx / 2]);
           }
         } else if (r < 2900) { // manzana cortada por una avenida: se rellena con edificios sueltos
