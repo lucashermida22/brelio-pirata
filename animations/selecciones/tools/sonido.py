@@ -414,6 +414,8 @@ def prepara(nombre):
     else:
         x, real = crudo(nombre)
         if x is None: return None, False
+    if nombre == 'publico_risa' and real:                           # la toma es la masa; las carcajadas sueltas van encima
+        y = est(RESERVA[nombre]()); m = min(len(x), len(y)); x = x[:m] / x[:m].std() + y[:m] / y[:m].std() * .75
     if nombre in MONO: x = est(mono(x))
     if nombre not in ('latido', 'bajon', 'carta', 'heli_cerca'): x = pb(x, 32)
     if en_bucle:
@@ -427,7 +429,7 @@ def prepara(nombre):
     if nombre == 'publico_gol' and real: x = x[n(.55):]             # la toma tarda en arrancar y el gol no espera
     if seg: x = x[:n(seg)]
     x = bordes(x, .002 if nombre != 'heli_pasada' else .15, .01 if nombre == 'subida' else min(.4, len(x) / SR * .3))
-    return limita(x * db(vol - momento(x)), -1.8), real
+    return limita(x * db(vol - momento(x)), -3 if nombre in ('chapoteo', 'tropezon') else -1.8), real     # golpes secos: el mp3 se pasa del pico
 
 def codifica(x, ruta, calidad):
     os.makedirs(os.path.dirname(ruta), exist_ok=True)

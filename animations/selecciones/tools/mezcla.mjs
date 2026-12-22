@@ -14,11 +14,11 @@ const url = srv.resolvedUrls.local[0], nav = await chromium.launch(), pag = awai
 pag.on('console', (m) => console.log('[página]', m.text())); pag.on('pageerror', (e) => console.log('[error]', e.message));
 await pag.route('**/vacia.html', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><title>x</title>' }));
 await pag.goto(url + 'vacia.html');
-const res = await pag.evaluate(async ({ acto, seg, paises, larga, porEquipo }) => {
+const res = await pag.evaluate(async ({ acto, seg, paises, larga, porEquipo, gana }) => {
   const { createAudio } = await import('/animations/selecciones/audio/audio.js'), { formacion } = await import('/animations/selecciones/camaras.js');
   const F = formacion(paises.map(() => ({ members: Array(porEquipo).fill({}) })), { larga }), fichas = F.cards.map((q) => q.a); console.log(JSON.stringify({ himnos: F.himnos, bloques: F.bloques, fin: F.tFinal }));
   const SR = 44100, ac = new OfflineAudioContext(2, seg * SR, SR), paso = 1 / 30;
-  const au = createAudio({ url: (k) => '/media/' + k, win: acto === 'win' }, { ac, F, paises, larga, win: acto === 'win' });
+  const au = createAudio({ url: (k) => '/media/' + k, win: acto === 'win', opts: { winIdx: gana } }, { ac, F, paises, larga, win: acto === 'win' });
   await au.load(); if (acto === 'dep') { au.music('dep', { gain: 0 }); await new Promise((r) => setTimeout(r, 1500)); au.stopAll(.01); }
   let carta = 0, err = null, corte = false;
   const cuadro = (t) => {
@@ -34,7 +34,7 @@ const res = await pag.evaluate(async ({ acto, seg, paises, larga, porEquipo }) =
   const b = await ac.startRendering(); if (err) console.log(err);
   const L = b.getChannelData(0), R = b.getChannelData(1), o = new Float32Array(L.length * 2); for (let i = 0; i < L.length; i++) { o[2 * i] = L[i]; o[2 * i + 1] = R[i]; }
   const u = new Uint8Array(o.buffer); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s);
-}, { acto, seg, paises, larga, porEquipo });
+}, { acto, seg, paises, larga, porEquipo, gana: +arg('gana', 0) });
 await nav.close(); await srv.close();
 const pcm = Buffer.from(res, 'base64'), h = Buffer.alloc(44);
 h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(3, 20); h.writeUInt16LE(2, 22); h.writeUInt32LE(44100, 24); h.writeUInt32LE(352800, 28); h.writeUInt16LE(8, 32); h.writeUInt16LE(32, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);

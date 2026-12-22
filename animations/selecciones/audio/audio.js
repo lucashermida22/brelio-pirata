@@ -1,7 +1,8 @@
 // Sonido de «Noche de Selecciones»: música, ambientes, efectos y narrador en un solo AudioContext.
 //
 //   const au = createAudio(ctx, { F, paises, larga, win }); await au.load();
-//     F: lo que devuelve formacion() · paises: códigos en el orden de los equipos (con win, el primero es quien gana)
+//     F: lo que devuelve formacion() · paises: países o códigos en el orden de los equipos · gana: índice del que gana
+//   au.plan({ F, larga }) si se cambia de versión corta a larga (o al revés) con la película en marcha
 //   au.at(t)            cada fotograma, con el segundo de la entrada: himno, ambientes, túnel y golpes fijos
 //   au.win(t)           lo mismo para la repetición del ganador: gol, canción de victoria y fiesta
 //   au.play('carta')    un efecto suelto · au.heli({ dist, pan, vel })  helicóptero continuo con doppler
@@ -107,8 +108,8 @@ function curva(k, t) {
   return k[k.length - 1][1];
 }
 
-export function createAudio(ctx, { ac: propio = null, F = null, paises = [], larga = !!F?.larga, win = !!ctx.win } = {}) {
-  const offline = !!propio, cod = paises.map((p) => String(p?.code || p || '').toLowerCase()), SALIDA = win && cod[0] ? 'salida-' + cod[0] : null;
+export function createAudio(ctx, { ac: propio = null, F = null, paises = [], larga = !!F?.larga, win = !!ctx.win, gana: indice = ctx.opts?.winIdx ?? 0 } = {}) {
+  const offline = !!propio, cod = paises.map((p) => String(p?.code || p || '').toLowerCase()), SALIDA = win && cod[indice] ? 'salida-' + cod[indice] : null;
   let ac = propio;
   if (!ac) {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -154,8 +155,11 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
   const buf = {}, pend = {};                                           // fichero → AudioBuffer / promesa
   let desfase = {}, cerrado = false;
   // qué música de selección suena en cada rato de la entrada. ana: anacrusa, para que el tema caiga con la primera ficha y no con el plano de equipo
-  const TROZOS = win || !F ? [] : [...(larga ? F.himnos || [] : []).map((q) => ({ ...q, k: 'himno' })), ...(F.bloques || []).map((q) => ({ ...q, k: 'entrada' }))]
+  const reparte = () => win || !F ? [] : [...(larga ? F.himnos || [] : []).map((q) => ({ ...q, k: 'himno' })), ...(F.bloques || []).map((q) => ({ ...q, k: 'entrada' }))]
     .filter((q) => cod[q.team]).map((q) => ({ a: q.a, b: q.b, name: q.k + '-' + cod[q.team], ana: q.k === 'entrada' ? (F.intros?.find((i) => i.a === q.a)?.b ?? q.a) - q.a : 0 })).sort((x, y) => x.a - y.a);
+  let TROZOS = reparte();
+  const traeTrozos = () => Promise.all([...new Set(TROZOS.map((q) => q.name))].map(trae));
+  const plan = (o = {}) => { if ('F' in o) F = o.F; larga = o.larga ?? !!F?.larga; TROZOS = reparte(); if (trozo) sinTrozo(.3); return traeTrozos(); };
   const trae = (f) => pend[f] || (pend[f] = (async () => {
     try {
       const r = await fetch(ctx.url('selecciones/' + f + '.mp3'));
@@ -175,7 +179,7 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
     despierta();
     const musica = !win ? trae('himno') : SALIDA ? trae(SALIDA).then((b) => b || trae('victoria')) : trae('victoria');
     return Promise.all([...['ambientes', 'efectos', 'narrador'].map(trae), musica]).then(() => {      // lo de cada selección no hace falta hasta la fila: llega detrás
-      const p = Promise.all([...new Set(TROZOS.map((q) => q.name))].map(trae)); if (offline) return p; p.then(() => trae('dep'));
+      const p = traeTrozos(); if (offline) return p; p.then(() => trae('dep'));
     });
   };
 
@@ -363,11 +367,11 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
 
   const volume = (v = 1) => mezcla.gain.setTargetAtTime(clamp(v, 0, 1.5), ac.currentTime, .05);
 
-  return { start: despierta, dispose: close, volume, load, at, win: gana, play, loop, heli, music, duck, muffle, stopAll, close, ac, CORO, PULSO, get t0() { return T0; }, nombres: Object.keys(MAPA.sonidos) };
+  return { start: despierta, dispose: close, volume, plan, load, at, win: gana, play, loop, heli, music, duck, muffle, stopAll, close, ac, CORO, PULSO, get t0() { return T0; }, nombres: Object.keys(MAPA.sonidos) };
 }
 
 // sin Web Audio: misma interfaz, en silencio
 function mudo() {
   const nada = () => null;
-  return { start: nada, dispose: nada, volume: nada, load: async () => {}, at: nada, win: nada, play: nada, loop: nada, heli: nada, music: nada, duck: nada, muffle: nada, stopAll: nada, close: nada, ac: null, CORO, PULSO, t0: null, nombres: [] };
+  return { start: nada, dispose: nada, volume: nada, plan: nada, load: async () => {}, at: nada, win: nada, play: nada, loop: nada, heli: nada, music: nada, duck: nada, muffle: nada, stopAll: nada, close: nada, ac: null, CORO, PULSO, t0: null, nombres: [] };
 }

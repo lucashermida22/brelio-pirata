@@ -4,7 +4,7 @@
 
 ```js
 import { createAudio } from './audio/audio.js';
-const au = createAudio(ctx, { F, paises, larga, win });   // F: formacion() · paises: ['es', 'ar'…] en el orden de los equipos; con win, [quien gana]
+const au = createAudio(ctx, { F, paises, larga, win });   // F: formacion() · paises: ['es', 'ar'…] en el orden de los equipos · gana: índice del que gana (si no, ctx.opts.winIdx)
 await au.load();                       // no falla nunca: lo que no esté, simplemente no suena
 au.at(t);                              // entrada: llamar cada fotograma con el segundo de la línea de tiempo
 au.win(t);                             // repetición del ganador, igual (gol en 1,9 · podio 2,6 · copa y estribillo en 5,9)
@@ -13,6 +13,7 @@ au.play('carta', { gain, rate, pan, delay, loop, reverb });   // devuelve { stop
 au.loop('publico_rugido', .8, .4);     // ambiente en bucle a un volumen; 0 lo apaga
 au.music('dep', { at, gain, fade });   // cambia de música (music(null) la quita)
 au.duck(.5, .8); au.muffle(1);         // agachar la música · filtro de túnel a mano (null = lo lleva la línea de tiempo)
+au.plan({ F, larga });                 // al cambiar de versión corta a larga con la película en marcha
 au.start(); au.volume(.8);             // reintentar tras un gesto del usuario · volumen general
 au.stopAll(.15); au.close();           // dispose() es lo mismo que close()
 ```
@@ -59,8 +60,8 @@ estribillo: caerá clavado al levantar la copa.
 | `publico_rugido` | ambientes | 9.00 | -15.0 | -5.7 | toma |
 | `tunel` | ambientes | 6.00 | -19.0 | -9.0 | toma |
 | `tacos` | ambientes | 5.00 | -21.6 | -1.0 | toma |
-| `zumbido` | ambientes | 2.00 | -28.0 | -22.0 | síntesis |
-| `latido` | ambientes | 0.83 | -17.0 | -7.2 | síntesis |
+| `zumbido` | ambientes | 2.00 | -28.0 | -23.2 | síntesis |
+| `latido` | ambientes | 0.83 | -17.0 | -6.9 | síntesis |
 | `respiracion` | ambientes | 3.20 | -25.0 | -13.6 | toma |
 | `heli_pasada` | efectos | 5.00 | -13.2 | -1.8 | toma |
 | `publico_uh` | efectos | 3.00 | -15.0 | -3.5 | toma |
@@ -92,14 +93,14 @@ estribillo: caerá clavado al levantar la copa.
 | `var` | efectos | 1.30 | -17.0 | -12.4 | síntesis |
 | `copa` | efectos | 1.56 | -18.1 | -1.8 | toma |
 | `brillo` | efectos | 2.32 | -20.0 | -8.3 | toma |
-| `bajon` | efectos | 2.40 | -13.0 | -10.0 | síntesis |
+| `bajon` | efectos | 2.40 | -13.0 | -10.7 | síntesis |
 | `subida` | efectos | 3.33 | -15.0 | -2.2 | síntesis |
 | `silbato_seguridad` | efectos | 2.60 | -17.0 | -9.3 | síntesis |
-| `chapoteo` | efectos | 1.80 | -15.1 | -1.8 | síntesis |
-| `pato` | efectos | 0.90 | -16.0 | -9.7 | síntesis |
-| `tropezon` | efectos | 1.58 | -14.2 | -1.8 | síntesis |
-| `publico_ooh` | efectos | 3.20 | -14.0 | -4.6 | síntesis |
-| `publico_risa` | efectos | 4.00 | -14.0 | -4.5 | síntesis |
+| `chapoteo` | efectos | 1.80 | -17.4 | -3.0 | toma |
+| `pato` | efectos | 0.60 | -16.0 | -5.0 | toma |
+| `tropezon` | efectos | 1.28 | -19.2 | -3.0 | toma |
+| `publico_ooh` | efectos | 3.20 | -14.0 | -3.3 | toma |
+| `publico_risa` | efectos | 3.99 | -14.0 | -3.8 | toma |
 | `voz_bienvenida` | narrador | 2.61 | -11.0 | -3.4 | toma |
 | `voz_saltan` | narrador | 2.45 | -11.1 | -1.8 | toma |
 | `voz_gol` | narrador | 3.63 | -11.0 | -7.8 | toma |
@@ -109,9 +110,9 @@ estribillo: caerá clavado al levantar la copa.
 
 | Fichero | Segundos | LUFS integrados | Pico real (dBTP) | KB |
 |---|--:|--:|--:|--:|
-| `ambientes.mp3` | 60.19 | -20.5 | -0.9 | 602 |
+| `ambientes.mp3` | 60.19 | -20.5 | -0.9 | 601 |
 | `dep.mp3` | 20.04 | -13.7 | -1.1 | 314 |
-| `efectos.mp3` | 100.08 | -16.9 | -0.9 | 877 |
+| `efectos.mp3` | 99.47 | -16.9 | -1.0 | 894 |
 | `himno.mp3` | 75.05 | -14.4 | -2.5 | 1026 |
 | `narrador.mp3` | 17.32 | -12.7 | -1.3 | 162 |
 | `victoria.mp3` | 43.65 | -13.5 | -1.1 | 597 |
