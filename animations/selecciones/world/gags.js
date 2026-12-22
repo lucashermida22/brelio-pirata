@@ -190,10 +190,12 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
   function plan(f, larga2 = larga) {
     agenda.length = sfx.length = 0; larga = larga2; const centro = (team) => { const L = (f?.slots || []).filter((s) => s.team === team); return L.length ? clamp((L[0].x + L[L.length - 1].x) / 2, -12, 12) : 0; };
     for (const h of f?.huecos || []) { const id = elige(h.kind); agenda.push({ id, a: h.kind === 'final' ? h.a - G[id].corto : h.b - 10, i: h.a, b: h.b, x: h.kind === 'final' ? 0 : centro(h.team), d: rnd() < .5 ? -1 : 1, kind: h.kind }); }
-    agenda.forEach(suena); return agenda;
+    agenda.forEach(suena); ensaya(); return agenda;
   }
-  plan(F);
   const activo = (t) => agenda.findLast((h) => t >= h.i && t < h.b), pos = (h) => { T.x = h.x; T.d = G[h.id].fijo ? 1 : h.d; T.z = G[h.id].z; };
+
+  /** Un pase en vacío de lo programado: así su atrezo existe ya cuando el motor compila los shaders y no hay tirones en mitad de un himno */
+  function ensaya() { const n = props.length; for (const h of agenda) { pos(h); G[h.id].paso(8.7, h.a + 8.7); if (!G[h.id].solo) rayas(8.7, h); } for (const o of props) o.visible = false; for (const k in R) R[k].visible = false; g.visible = false; if (n && props.length > n) E.compile?.(g); }
 
   function update(t) {
     const h = activo(t); if (!h) { g.visible = false; return; }
@@ -208,6 +210,7 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
   }
   /** Lanza un gag a mano (para pruebas o teclas) */
   function trigger(id, t0, { x = 0, d = 1, dur = 10, desde = 0 } = {}) { const h = { id, a: t0 - desde, i: t0, b: t0 + dur - desde, x, d, kind: 'libre' }; agenda.push(h); suena(h); return h; }
+  plan(F);
   /** Rótulo de última hora para el gag en marcha */
   const titular = (t) => { const h = activo(t); return h ? G[h.id].titular : null; };
   return { root, update, cam, titular, plan, trigger, sfx, ids, agenda };
