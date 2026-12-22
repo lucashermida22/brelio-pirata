@@ -539,7 +539,7 @@ export function tunnelMesh() {
   m.box(1.23, 2.08, 49.06, 3.23, 2.86, 49.14, { id: K.METAL, k: 0.4, col: DARK }); for (const s of [1.5, 2.95]) m.bar([s, 2.86, 49.1], [s, 3.4, 49.1], 0.02, 5, {});
   // trastos: coche de choque aparcado, cajas de material, extintor, cables, balones y bidones
   const T4 = (x, y, z, a = 0) => { const c = Math.cos(a), q = Math.sin(a); return [c, 0, -q, 0, 0, 1, 0, 0, q, 0, c, 0, x, y, z, 1]; };
-  m.add(bumperCar(), T4(2.72, 0.012, 46.3, Math.PI / 2 + 0.08));
+  m.add(bumperCar(), T4(2.78, 0.012, 46.3, Math.PI / 2 + 0.05));
   const flight = (x, y, z, w, h, d, a) => { const b = new Mesh(), e = { id: K.METAL, k: 0.8, col: [0.55, 0.56, 0.58] }; b.box(-w / 2, 0, -d / 2, w / 2, h, d / 2, { id: K.RUBBER, col: [0.02, 0.022, 0.028] }); for (const p of [-1, 1]) for (const r of [-1, 1]) { b.bar([p * w / 2, 0, r * d / 2], [p * w / 2, h, r * d / 2], 0.016, 5, e); b.bar([-w / 2, r > 0 ? h : 0, p * d / 2], [w / 2, r > 0 ? h : 0, p * d / 2], 0.016, 5, e); b.bar([p * w / 2, r > 0 ? h : 0, -d / 2], [p * w / 2, r > 0 ? h : 0, d / 2], 0.016, 5, e); } m.add(b, T4(x, y, z, a)); };
   flight(-3.02, 0.012, 51.2, 0.7, 0.62, 1.1, 0.03); flight(-3.05, 0.64, 51.05, 0.6, 0.4, 0.8, -0.08); flight(-3.05, 0.012, 60.6, 0.7, 0.8, 1.2, 0.02);
   for (const [x, z] of [[3.22, 51.7], [-3.22, 45.1]]) { m.bar([x, 0.5, z], [x, 0.98, z], 0.085, 12, { id: K.RUBBER, col: [0.55, 0.012, 0.01] }); m.bar([x, 0.98, z], [x, 1.1, z], 0.03, 8, { col: DARK, k: 0.4 }, 0.02); m.path([[x, 1.06, z], [x, 0.98, z - 0.13], [x, 0.62, z - 0.12]], 0.014, 5, { id: K.RUBBER, col: BLACK }); }
@@ -558,7 +558,7 @@ function bucket(col) {
 }
 export function dugout() { // centrado en x=0; z = d; se mete en la grada
   const m = new Mesh(), clear = new Mesh(), w = 6.05, back = 3.6, tr = (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
-  m.quad([-w, 0.02, back], [w, 0.02, back], [w, 0.02, -0.6], [-w, 0.02, -0.6], { id: K.CONC, col: [0.06, 0.063, 0.07], ao: 0.7 });
+  m.quad([-w, 0.02, back], [w, 0.02, back], [w, 0.02, -0.6], [-w, 0.02, -0.6], { id: K.RUBBER, col: [0.008, 0.009, 0.011], ao: 0.6 });
   m.box(-w, 0.02, 1.9, w, 0.3, back, { id: K.PANEL, col: [0.05, 0.052, 0.06] }, 'y- z+');
   m.quad([w, 0, back], [-w, 0, back], [-w, 2.3, back], [w, 2.3, back], { id: K.PANEL, col: [0.02, 0.03, 0.08], ao: 0.7 });
   const S = bucket([0.03, 0.09, 0.4]); for (let i = 0; i < 14; i++) m.add(S, tr((i - 6.5) * 0.8, 0.3, 2.75)); for (let i = 0; i < 10; i++) m.add(S, tr((i - 4.5) * 0.8, 0.02, 1.25));
