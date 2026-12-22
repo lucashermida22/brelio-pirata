@@ -62,11 +62,21 @@ def build(rig, ex, mesh):
     p, u = base(75, .006); s2 = p.W[:, IX['Spine2']] @ np.linalg.inv(rig.bind[IX['Spine2']]); q = lambda v: (s2 @ np.append(v, 1.))[:, :3]; dr = lambda v: (s2[:, :3, :3] @ np.asarray(v, float))
     d = dr([.93, .30, -.16]); p.turn('Head', [1, 0, 0], -.07); p.limb('R UpperArm', 'R Forearm', 'R Hand', q([-.035, 1.315, .168]), np.array([-.75, -.75, .05])); p.hand('R', d, dr([.05, .0, -1])); p.curl('R', .10, .05); p.curl('L', .35, .2); put('anthem', p.R, p.T, 15)
 
-    # en fila con los brazos por encima de los hombros del vecino (separación .66)
-    p, u = base(75, .016); p.turn('L Clavicle', [0, 0, 1], .16); p.turn('R Clavicle', [0, 0, 1], -.10)
-    for S, x, y, z, k in (('L', .655, 1.505, -.095, 1), ('R', -.635, 1.375, -.165, -1)):
-        o = np.stack([.016 * np.sin(tau * u), .004 * np.sin(tau * u * 2), 0 * u], 1); p.limb(f'{S} UpperArm', f'{S} Forearm', f'{S} Hand', np.array([x, y, z]) + o, np.array([.1 * k, -1., -.55])); p.hand(S, [k * .86, -.30 if S == 'L' else .12, .42 if S == 'L' else .20], [k * -.25, -.8, .35] if S == 'L' else [0, -.25, 1]); p.curl(S, .28, .1)
-    put('arms', p.R, p.T, 15)
+    # en fila con los brazos por encima de los hombros del vecino (separación .66). armsL y armsR: los de los extremos, con un solo brazo
+    for nme, sides in (('arms', 'LR'), ('armsL', 'L'), ('armsR', 'R')):
+        p, u = base(75, .016)
+        for S, x, y, z, k in (('L', .655, 1.505, -.095, 1), ('R', -.635, 1.375, -.165, -1)):
+            if S not in sides: p.curl(S, .35, .2); continue
+            p.turn(f'{S} Clavicle', [0, 0, 1], .16 if S == 'L' else -.10); o = np.stack([.016 * np.sin(tau * u), .004 * np.sin(tau * u * 2), 0 * u], 1); p.limb(f'{S} UpperArm', f'{S} Forearm', f'{S} Hand', np.array([x, y, z]) + o, np.array([.1 * k, -1., -.55])); p.hand(S, [k * .86, -.30 if S == 'L' else .12, .42 if S == 'L' else .20], [k * -.25, -.8, .35] if S == 'L' else [0, -.25, 1]); p.curl(S, .28, .1)
+        put(nme, p.R, p.T, 15)
+
+    # gestos de la ficha: brazos cruzados y golpe en el escudo con el puño
+    def chest(p): m = p.W[:, IX['Spine2']] @ np.linalg.inv(rig.bind[IX['Spine2']]); return lambda v: (m @ np.append(v, 1.))[:, :3], lambda v: m[:, :3, :3] @ np.asarray(v, float)
+    p, u = base(75, .005); p.turn('Spine', [1, 0, 0], -.05); p.turn('Head', [1, 0, 0], -.07); p.turn('Head', [0, 1, 0], .05 * np.sin(tau * u)); q, dr = chest(p)
+    p.limb('R UpperArm', 'R Forearm', 'R Hand', q([.070, 1.190, .185]), dr([-.55, -1., .10])); p.hand('R', dr([.86, .38, -.32]), dr([-.2, -.3, -1.])); p.curl('R', .25, .1)
+    p.limb('L UpperArm', 'L Forearm', 'L Hand', q([-.075, 1.250, .235]), dr([.55, -1., .10])); p.hand('L', dr([-.90, .30, -.30]), dr([.1, -.35, -1.])); p.curl('L', .32, .15); put('crossed', p.R, p.T, 15)
+    n = 54; p, _ = base(n); t = np.arange(n) / 30; p.turn('Spine', [1, 0, 0], -.05); p.turn('Head', [1, 0, 0], -.08); q, dr = chest(p); hit = keys(t, (0, 0), (.30, 1), (.42, .97), (.62, .30), (.80, 1), (.95, .97), (1.12, .30), (1.30, 1), (1.45, .97), (1.8, 0))[:, None]
+    on = q([-.010, 1.335, .185]); off = q([-.085, 1.300, .330]); p.limb('R UpperArm', 'R Forearm', 'R Hand', off * (1 - hit) + on * hit, dr([-.8, -.7, .05])); p.hand('R', dr([.90, .22, -.30]), dr([.05, .0, -1.])); p.curl('R', 1.15, .7); p.curl('L', .9, .5); put('badge', p.R, p.T, 30)
 
     # la copa: de la cintura al cielo en 1.2 s y a sacudirla. El asidero es el punto medio de las manos
     def cup(n, fps, yf, zf, bend, lean, hx, tilt):
