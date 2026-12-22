@@ -101,9 +101,24 @@ node animations/selecciones/tools/shot.mjs --mod world/stadium.js --fn buildStad
 node animations/selecciones/tools/shot.mjs --film "1,5,17.5" --teams 2x5 --out /tmp/peli.jpg
 # la web de verdad, con rótulos; --keys teclea un secreto en el último instante
 node animations/selecciones/tools/app.mjs --t 6,24 --keys dep --out /tmp/app.jpg
+# una escena secreta por dentro: captura a 1 y a 4 segundos de teclearla
+node animations/selecciones/tools/app.mjs --t 24 --keys lucas --tras 1,4 --out /tmp/lucas.jpg
+# la web compilada con su interfaz de verdad: pega la lista, elige la animación, reparte, teclea, cierra y marca ganador
+npm run build && node animations/selecciones/tools/ui.mjs --larga 1 --keys mati --out /tmp/ui.jpg
+# lo mismo contra el Worker, que es como se sirve en producción
+npx wrangler dev --port 8799 & node animations/selecciones/tools/ui.mjs --url http://127.0.0.1:8799/ --gana 1
 ```
 
+Pasa `ui.mjs` antes de publicar. Vite solo copia un asset si su ruta va entera en `new URL('…', import.meta.url)`: montada a
+trozos funciona en desarrollo y falta en la web compilada, y el Worker no da un 404, devuelve la portada. `ui.mjs` avisa de los dos casos.
+
 El resto de opciones está en la cabecera de cada fichero. Van con gráficos por software, así que sirven para ver la imagen, no para medir la fluidez.
+
+## Versión corta y larga
+
+Se elige en la portada, debajo del selector de animación. Lo declara `index.js` con `modos` (vale para cualquier animación, ver el
+README) y `play.js` lo lee al empezar de `localStorage['selecciones-larga']`. Dentro no hay botón porque un clic en la capa la cierra.
+La larga añade los himnos antes de las fichas: 10 s por equipo hasta 4 equipos, 6,7 s hasta 6 y 5 s a partir de ahí.
 
 ## Teclas secretas
 
@@ -115,8 +130,14 @@ Se teclean con la animación abierta:
 | `var` | revisión del VAR en los videomarcadores, con un vídeo al azar de `media/approved/` |
 | `ola` | el público hace la ola |
 | nombre de un jugador | primer plano suyo; desde el segundo 21, con nombres de 3 letras o más |
+| `mati`, `alvaro`, `nuclear` | las mismas palabras que en el resto de la app, llevadas al estadio |
+| `alex`, `lucas` | la película se para y entra su escena |
 
-Se registran en `play.js` con `ctx.onType(...)`.
+Hay más, en `memes/teclas.js`, y ahí se quedan: la gracia es descubrirlas. Si se teclea antes de que salgan los equipos, la palabra
+espera y entra en cuanto estén en el campo.
+
+`dep`, `var`, `ola` y los nombres están en `play.js`. Las demás son ficheros sueltos que se descargan al teclearlas: para añadir una,
+una línea en `secretos/index.js`, que explica en la cabecera lo que tiene que devolver.
 
 ## Cambiar la música
 
