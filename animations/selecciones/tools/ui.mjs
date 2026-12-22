@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Prueba como la usaría cualquiera: la web COMPILADA y su interfaz de verdad (pegar la lista, elegir la animación, repartir, teclear, cerrar, marcar ganador).
-// npm run build && node animations/selecciones/tools/ui.mjs [--keys mati] [--gana 1] [--size 640x360] [--jug 10] [--equipos 2] [--espera 6] [--out /tmp/ui.jpg]
+// npm run build && node animations/selecciones/tools/ui.mjs [--larga 1] [--keys mati] [--gana 1] [--size 640x360] [--jug 10] [--equipos 2] [--espera 6] [--out /tmp/ui.jpg]
 import { preview } from 'vite'; import { execSync } from 'node:child_process'; import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
 const a = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) { const k = process.argv[i].slice(2), n = process.argv[i + 1]; a[k] = n === undefined || n.startsWith('--') ? '1' : (i++, n); }
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..'), [w, h] = (a.size || '640x360').split('x').map(Number), out = a.out || '/tmp/ui.jpg', T0 = Date.now(), di = (s) => console.log(`${((Date.now() - T0) / 1000).toFixed(1)} s · ${s}`);
@@ -16,7 +16,7 @@ const teclea = async (k, t) => { await p.keyboard.type(k, { delay: 40 }); for (l
 try {
   await p.goto(url); await p.waitForFunction(() => window.__brelio); const N = +(a.jug || 10), NN = ['Joan', 'Lucas', 'Mati', 'Álvaro', 'Pau', 'Marc', 'Jorge', 'Dani', 'Carlos', 'Sergio', 'Marta', 'Iker', 'Laia', 'Nico', 'Hugo', 'Ana', 'Raúl', 'Bruno', 'Víctor', 'Óscar'].slice(0, N);
   await p.evaluate(() => document.querySelector('#toggleBulk').click()); await p.fill('#bulkText', NN.join('\n')); await p.evaluate(() => document.querySelector('#bulkAdd').click()); await p.waitForTimeout(400);
-  await p.fill('#num', String(a.equipos || 2)); await p.selectOption('#animSel', 'selecciones'); di(`jugadores ${await p.textContent('#chipCount')} · animación «${await p.$eval('#animSel', (s) => s.selectedOptions[0].textContent.trim())}»`);
+  await p.fill('#num', String(a.equipos || 2)); await p.selectOption('#animSel', 'selecciones'); if (a.larga) await p.evaluate(() => [...document.querySelectorAll('#animModos button')].find((b) => b.textContent === 'Larga').click()); await p.evaluate(() => document.querySelector('#animModos').scrollIntoView({ block: 'center', behavior: 'instant' })); await p.waitForTimeout(400); await foto('portada'); di(`selector «${await p.$eval('#animModos', (e) => e.innerText.replace(/\s+/g, ' '))}» · jugadores ${await p.textContent('#chipCount')} · animación «${await p.$eval('#animSel', (s) => s.selectedOptions[0].textContent.trim())}»`);
   await p.evaluate(() => document.querySelector('#go').click()); await lista(); di('entrada en marcha'); await foto('entrada');
   if (!a.gana) for (const k of (a.keys || '').split(',').filter(Boolean)) await teclea(k, 1000 * (a.espera || 6));
   await cierra(); const eq = await p.$$eval('#result .team', (L) => L.length); di(`cerrada · equipos en pantalla ${eq}`); if (eq < 1) malas++;

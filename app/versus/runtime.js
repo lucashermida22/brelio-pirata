@@ -26,6 +26,7 @@ export async function loadAnimations() {
 }
 export const animIds = () => order;
 export const animLabel = (id) => registry[id]?.label || id;
+export const animModos = (id) => registry[id]?.modos;
 export const winMessage = (id, info) => registry[id]?.winMessage?.(info);
 
 export function pickAnim(pref, last) {

@@ -169,20 +169,6 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
 
   const ultima = (t) => h('div', 'nh-brk' + (String(t).length > 84 ? ' xl' : ''), h('b', '', 'ÚLTIMA HORA'), h('div', '', h('p', '', String(t))));
 
-  // Conmutador «Corta | Larga». Va aparte de los demás rótulos: clear() no lo quita, solo version(null)
-  let ver = null;
-  function version(o) {
-    if (ver) { const v = ver; ver = null; removeEventListener('keydown', v.tecla); v.el.classList.add('out'); v.el.inert = true; later(() => { v.el.remove(); if (!ver) root.classList.remove('ver'); }, 300); }
-    if (!o) return;
-    let larga = !!o.larga; const alto = (e) => e.stopPropagation();   // un clic en la capa cierra la animación: el del botón no debe llegar
-    const pon = (v) => { bs.forEach((b, i) => b.setAttribute('aria-pressed', String(!!i === v))); el.classList.toggle('larga', v); if (v === larga) return; larga = v; o.onChange?.(v); };
-    const bs = ['Corta', 'Larga'].map((t, i) => { const b = h('button', '', t); b.type = 'button'; b.addEventListener('click', () => pon(!!i)); return b; }), el = h('div', 'nh-ver', h('span', '', 'Versión'), h('div', '', h('i'), bs));
-    el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Duración de la animación'); ['click', 'pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown'].forEach((e) => el.addEventListener(e, alto, { passive: true }));
-    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') e.stopPropagation(); });   // Intro y espacio pulsan el botón en vez de cerrar; lo demás (Escape, huevos) sigue su camino
-    const tecla = (e) => { if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight' || e.altKey || e.ctrlKey || e.metaKey) return; const v = e.key === 'ArrowRight'; e.preventDefault(); if (el.contains(document.activeElement)) bs[+v].focus(); pon(v); };
-    addEventListener('keydown', tecla); pon(larga); root.classList.add('ver'); root.append(el); ver = { el, tecla };
-  }
-
   const api = {
     root, people, countries: cs,
     intro: (on = true) => toggle('intro', on, intro),
@@ -199,9 +185,8 @@ export function createHud(ctx, { teams = ctx.teams, people = null, countries = n
     bug: (on = true) => toggle('bug', on, bug),
     anthem: (t, { dur = 10 } = {}) => { if (t == null || t === false) { if (open.get('low')?.canta) hide('low'); return; } show('low', himno(t.led ? t : t.country?.led ? t.country : cs[idx(t)] || cs[0], dur)).canta(); },
     breaking: (t) => toggle('brk', t || null, ultima),
-    version,
     clear: () => [...open.keys()].forEach(hide),
-    dispose: () => { version(null); open.clear(); root.remove(); },
+    dispose: () => { open.clear(); root.remove(); },
   };
   return api;
 }
