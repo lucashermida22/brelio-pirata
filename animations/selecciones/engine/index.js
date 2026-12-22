@@ -139,11 +139,11 @@ export function createEngine(canvas, opts = {}) {
     return m;
   }
   function variant(m, ob, depth) {
-    const c = m.blend !== 'opaque', flags = (ob.skin ? 1 : 0) | (ob.imat ? 2 : 0) | (ob.idata ? 4 : 0) | (depth ? 8 : 0) | (m.map ? 16 : 0) | (ob.geo.buf.color ? 32 : 0) | (m.normalMap ? 64 : 0) | (m.orm ? 128 : 0) | (m.emissiveMap ? 256 : 0) | (m.alphaTest > 0 ? 512 : 0) | (m.unlit ? 1024 : 0) | (E._capture ? 2048 : 0);
+    const c = m.blend !== 'opaque', flags = (ob.skin ? 1 : 0) | (ob.imat ? 2 : 0) | (ob.idata ? 4 : 0) | (depth ? 8 : 0) | (m.map ? 16 : 0) | (ob.geo.buf.color ? 32 : 0) | (m.normalMap ? 64 : 0) | (m.orm ? 128 : 0) | (m.emissiveMap ? 256 : 0) | (m.alphaTest > 0 ? 512 : 0) | (m.unlit ? 1024 : 0);
     let p = m.variants.get(flags); if (p) return p;
     let d = ''; const D = (n, v = 1) => { d += `#define ${n} ${v}\n`; };
     if (ob.skin) D('SKIN'); if (ob.imat) D('INST'); if (ob.idata) D('INSTD'); if (depth) D('DEPTH'); if (m.map) D('MAP'); if (ob.geo.buf.color) D('VCOL'); if (m.normalMap) D('NMAP'); if (m.orm) D('ORM'); if (m.emissiveMap) D('EMAP');
-    if (m.alphaTest > 0) D('ATEST'); if (m.unlit) D('UNLIT'); if (c) D('BLEND'); if (m.blend === 'add') D('ADD'); if (m.vert) { D('HAS_VERT'); D('MOVES'); } if (m.surf) D('HAS_SURF'); if (m.side === 'double') D('DOUBLE'); if (E._capture) D('CAPTURE'); if (hi) D('HI'); D('RECEIVE', m.receive !== false ? 'true' : 'false');
+    if (m.alphaTest > 0) D('ATEST'); if (m.unlit) D('UNLIT'); if (c) D('BLEND'); if (m.blend === 'add') D('ADD'); if (m.vert) { D('HAS_VERT'); D('MOVES'); } if (m.surf) D('HAS_SURF'); if (m.side === 'double') D('DOUBLE'); if (hi) D('HI'); D('RECEIVE', m.receive !== false ? 'true' : 'false');
     for (const k in m.defines) D(k, m.defines[k]);
     const V = G.HEAD + '#define VERTEX\n' + d + G.LIB + m.src.v, F = G.HEAD + '#define FRAG\n' + d + G.LIB + m.src.f + (depth ? G.FRAG_DEPTH : (m.unlit && !c ? '' : G.LIGHT) + G.FRAG_MAIN);
     p = program(V, F, m.name + (depth ? ' (sombra)' : '')); m.variants.set(flags, p); return p;
@@ -227,14 +227,14 @@ export function createEngine(canvas, opts = {}) {
     const c0 = E.cam, old = E.env, keep = [...lists.op], keepT = [...lists.tr]; if (!E.env) E.env = presetEnv('night');
     if (!capDepth) { capDepth = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, capDepth); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, EN, EN); }
     const v = m4(), p = persp(m4(), Math.PI / 2, 1, .3, 3000), L = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]], U = [[0, -1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1], [0, -1, 0], [0, -1, 0]];
-    collect(); prepLights(); E._capture = true; conSombras(true);
+    collect(); prepLights(); conSombras(true);
     for (let f = 0; f < 6; f++) {
       lookAt(v, pos, [pos[0] + L[f][0], pos[1] + L[f][1], pos[2] + L[f][2]], 0, U[f]); mulM(VP, p, v); VPn.set(VP); VPp.set(VP); camPos[0] = pos[0]; camPos[1] = pos[1]; camPos[2] = pos[2]; setPlanes(VP); newPass();
       gl.bindFramebuffer(gl.FRAMEBUFFER, cubeFbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, srcCube.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, capDepth); gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
       gl.viewport(0, 0, EN, EN); gl.depthMask(true); gl.clearColor(...E.clear, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); raster(true, true); drawList(lists.op, false, [EN, EN]);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, cubeFbo); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null);
-    E._capture = false; conSombras(false); const e = filterEnv(); const o = envs.get(name); if (o) { gl.deleteTexture(o.env.tex); gl.deleteTexture(o.irr.tex); } envs.set(name, e); E.env = old || e; lists.op = keep; lists.tr = keepT; histOk = false; return e;
+    conSombras(false); const e = filterEnv(); const o = envs.get(name); if (o) { gl.deleteTexture(o.env.tex); gl.deleteTexture(o.irr.tex); } envs.set(name, e); E.env = old || e; lists.op = keep; lists.tr = keepT; histOk = false; return e;
   }
 
   // ---- luces ----
@@ -358,9 +358,12 @@ export function createEngine(canvas, opts = {}) {
     histOk = true; develop(dst, true); gl.finish();
   };
   // compila por adelantado todo lo que cuelga de la escena (en paralelo si el navegador sabe)
+  // vistos: solo lo que ahora mismo está visible (para compilar primero lo de los primeros planos)
+  E.programas = (root = scene, { vistos = false } = {}) => {
+    const L = []; const go = (n) => { if (vistos && !n.visible) return; if (n.isObj && n.mat) { L.push(variant(n.mat, n, false)); if (n.mat.blend === 'opaque' && n.mat.cast !== false) L.push(variant(n.mat, n, true)); } n.children.forEach(go); }; go(root); for (const k in P) if (k !== 'sky' && k !== 'pre') L.push(P[k]()); return [...new Set(L)];
+  };
   E.compile = async (root = scene) => {
-    const L = []; const go = (n) => { if (n.isObj && n.mat) { L.push(variant(n.mat, n, false)); if (n.mat.blend === 'opaque' && n.mat.cast !== false) L.push(variant(n.mat, n, true)); } n.children.forEach(go); }; go(root); for (const k in P) if (k !== 'sky' && k !== 'pre') L.push(P[k]());
-    const t0 = performance.now(); if (PAR) while (!dead && L.some((p) => !p.u && !p.ready()) && performance.now() - t0 < 20000) await new Promise((r) => setTimeout(r, 16)); for (const p of L) { if (dead) return; if (!p.u) { p.init(); cur = null; } } gl.useProgram(null); cur = null;
+    const L = Array.isArray(root) ? root : E.programas(root), t0 = performance.now(); if (PAR) while (!dead && L.some((p) => !p.u && !p.ready()) && performance.now() - t0 < 30000) await new Promise((r) => setTimeout(r, 16)); let n = 0; for (const p of L) { if (dead) return; if (!p.u) { p.init(); cur = null; if (++n % 12 === 0) await new Promise((r) => setTimeout(r)); } } gl.useProgram(null); cur = null;
   };
   E.dispose = () => { dead = true; try { LOSE && LOSE.loseContext(); } catch {} };
   // proyecta un punto del mundo a píxeles CSS (para rótulos)

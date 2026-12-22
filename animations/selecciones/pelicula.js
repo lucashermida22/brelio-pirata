@@ -12,14 +12,14 @@ export const precarga = () => Promise.all([...Object.keys(MODS).map(mod), mod('.
 
 const VACIO = [];
 export async function crearPelicula({ canvas, teams, all = teams, win = false, photoFor = () => null, emojiFor = () => '⚽', quality = 'high', preserve = false, larga = false, rnd = Math.random, tick = () => new Promise((r) => setTimeout(r)), size }) {
-  const E = createEngine(canvas, { quality, preserve }), hi = quality !== 'low', q = hi ? 1 : .45; if (size) E.resize(...size); else E.resize();
+  const T00 = performance.now(), E = createEngine(canvas, { quality, preserve }), hi = quality !== 'low', q = hi ? 1 : .45; if (size) E.resize(...size); else E.resize();
   const paises = all.map((t, i) => countryByName(t.name) || COUNTRIES[i % COUNTRIES.length]), wi = win ? Math.max(0, all.indexOf(teams[0]) >= 0 ? all.indexOf(teams[0]) : all.findIndex((t) => t.name === teams[0].name)) : -1;
   const gente = buildPeople(all, paises, { photo: photoFor, emoji: emojiFor }); let F = formacion(all, { larga });
   await Promise.all(gente.map(async (p) => { p.photo = p.photoUrl ? await img(p.photoUrl) : null; }));
   const led = paises.length > 1 ? [paises[0].led, paises[1].led] : [paises[0].led, paises[0].led], LED = win ? paises[wi].led.map((c) => hex(c)) : [hex(led[0][0]), hex(led[0][1]), hex(led[1][0]), hex(led[1][1])];
   const S = { t: 0, cut: '', cam: E.cam, lights: 1, hype: .4, teams: all.map((t, i) => ({ name: t.name, country: paises[i], members: t.members, led: paises[i].led.map((c) => hex(c)) })), led: LED, win: win ? wi : null, people: gente, mode: win ? 'win' : 'intro' };
   const X = {}, upd = []; const put = (k, r) => { if (!r) return null; X[k] = r; if (r.root) E.scene.add(r.root); else if (r.world) E.scene.add(r); if (r.update) upd.push(r); return r; };
-  const build = async (file, fn, opts, k = fn) => { const m = await mod(file); if (!m || !m[fn]) return null; try { const t0 = performance.now(), r = await m[fn](E, { q, teams: S.teams, S, ...opts }); put(k, r); const d = performance.now() - t0; if (d > 60) console.debug(`[selecciones] ${fn}: ${Math.round(d)} ms`); await tick(); return r; } catch (e) { console.error('[selecciones] ' + fn, e); return null; } };
+  const build = async (file, fn, opts, k = fn) => { const m = await mod(file); if (!m || !m[fn]) return null; try { const t0 = performance.now(), r = await m[fn](E, { q, teams: S.teams, S, ...opts }); put(k, r); const d = performance.now() - t0; if (d > 30) console.debug(`[selecciones] ${fn}: ${Math.round(d)} ms`); await tick(); return r; } catch (e) { console.error('[selecciones] ' + fn, e); return null; } };
 
   const est = await build('./world/stadium.js', 'buildStadium', {}, 'est');
   const seats = est?.seats || (await mod('./world/seats.js'))?.seatPlan?.({}).seats || null;
@@ -55,12 +55,10 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
     const L = LOOK[z]; if (E.envs.has(L.env)) E.setEnv(L.env); E.shadowFocus.c = L.focus[0]; E.shadowFocus.r = L.focus[1]; E.ambient = L.amb; E.fog.density = L.fog;
     Object.assign(E.post, { exposure: L.exposure, bloom: L.bloom, streak: L.streak, contrast: L.contrast, tint: L.tint });
   }
-  // reflejos y luz ambiente tomados de la propia escena
-  function reflejos() {
-    E.setEnv('night'); const pts = win ? { campo: [0, 5, 4] } : { aire: [-300, 105, 430], calle: [28, 3, 198], tunel: [0, 1.7, 56], campo: [0, 5, 9] };
-    for (const k in pts) { ponZona(k); aplica({ zona: k }, 1); paso(k === 'aire' ? 3 : k === 'calle' ? 10 : k === 'tunel' ? 14 : 20, 0, true); E.env = E.presetEnv(k === 'campo' || k === 'tunel' ? 'stadium' : 'night'); E.captureEnv(pts[k], k); }
-    zonaAct = planoAct = '';
-  }
+  // reflejos y luz ambiente tomados de la propia escena, zona a zona
+  const DESDE = win ? { campo: [0, 5, 4] } : { aire: [-300, 105, 430], calle: [28, 3, 198], tunel: [0, 1.7, 56], campo: [0, 5, 9] }, CUANDO = { aire: 3, calle: 10, tunel: 14, campo: win ? 7 : 20 };
+  const situa = (k) => { ponZona(k); aplica({ zona: k }, 1); paso(CUANDO[k], 0, true); };
+  function reflejo(k) { E.setEnv('night'); situa(k); E.env = E.presetEnv(k === 'campo' || k === 'tunel' ? 'stadium' : 'night'); E.captureEnv(DESDE[k], k); zonaAct = planoAct = ''; }
   function aplica(o, lv) { const L = LOOK[o.zona]; for (const l of key) l.on = L.key * lv; for (const h of halos) h.on = L.halo * lv; }
 
   // ---- jugadores ----
@@ -145,8 +143,14 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
     E.lights = key; E.points = VACIO; E.halos = halos;
   }
   const descongela = () => { Object.assign(E.fog, fogBase, { color: [...fogBase.color] }); zonaAct = planoAct = ''; S.lights = 1; vis(X.jug, true); E.cut(); };
-  await tick(); reflejos(); await E.compile(); await tick();
-  const M = { E, S, X, gente, elenco, paises, wi, win, paso, reflejos, congela, fondo, descongela, frame(t, dt, antes) { const c = paso(t, dt); antes?.(); E.frame(t); return c; }, get F() { return F; },
+  // Arranque por tandas: primero los shaders y reflejos de los dos primeros escenarios (aire y calle) y, con la película ya en marcha, el resto.
+  // Los reflejos que faltan se toman en los cortes de plano. listo() dice si ya se puede entrar en el túnel.
+  await tick(); let pend = win ? [] : ['tunel', 'campo'], todo = win; const prisa = win ? ['campo'] : ['aire', 'calle'], tc = performance.now(), L1 = new Set();
+  for (const k of prisa) { situa(k); for (const p of E.programas(E.scene, { vistos: true })) L1.add(p); } await E.compile([...L1]); const tr = performance.now(); for (const k of prisa) { reflejo(k); await tick(); }
+  console.debug(`[selecciones] compilar ${Math.round(tr - tc)} ms (${L1.size}) · reflejos ${Math.round(performance.now() - tr)} ms · total ${Math.round(performance.now() - T00)} ms`);
+  const resto = win ? Promise.resolve() : E.compile().then(() => { todo = true; }), listo = () => todo && !pend.length, unReflejo = () => { if (todo && pend.length) { reflejo(pend.shift()); E.cut(); } };
+  const completa = async () => { await resto; while (pend.length) unReflejo(); };
+  let ult = 'cielo'; const M = { listo, completa, E, S, X, gente, elenco, paises, wi, win, paso, congela, fondo, descongela, frame(t, dt, antes) { if (pend.length && todo) { const p = camAt(t, F).plano; if (p !== ult || t > 11.5) { ult = p; unReflejo(); } } const c = paso(t, dt); antes?.(); E.frame(t); return c; }, get F() { return F; },
     alarga(v) { larga = v; F = formacion(all, { larga: v }); X.gags?.plan?.(F, v); M.tEnd = F.tDone; return F; }, still(t, k = 6) { const c = paso(Math.max(0, t - 1 / 60), 1 / 60); paso(t, 1 / 60); E.still(t, k); return c; }, tEnd: win ? 10 : F.tDone, dispose() { E.dispose(); K?.clearKitCache?.(); } }; return M;
 }
 const img = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });

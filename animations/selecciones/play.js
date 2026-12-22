@@ -56,7 +56,7 @@ export async function play(ctx) {
     // calidad según lo que tarde este ordenador: solo se toca en los cortes, donde no se nota (o enseguida si va muy mal)
     if (real < 200) { media += (real - media) * .06; nf++; } const mal = nf > 40 && media > 30; if (corte.id !== S.cut || mal) { corte.id = S.cut; if (nf > 25) { if (media > 19) { E.setScale(E.scale * (media > 28 ? .72 : .86)); nf = 0; } else if (media < 13.5 && E.scale < 1) { E.setScale(E.scale * 1.1); nf = 0; } } }
     if (modo) { modo.t += dt; const m = modo; m.paso(m.t, dt); if (m.t >= m.dur) finModo(); return; }
-    t += dt; M.frame(t, dt, encima.length ? () => pasoEncima(dt) : null); if (win) { rotulosWin(t); au.win(t); } else { rotulosIntro(t); au.at(t); heliSonido(); }
+    if (!(t > 12.3 && t < 13 && !M.listo())) t += dt; M.frame(t, dt, encima.length ? () => pasoEncima(dt) : null); if (win) { rotulosWin(t); au.win(t); } else { rotulosIntro(t); au.at(t); heliSonido(); }
     if (!hecho && t >= M.tEnd - .5) { hecho = true; ctx.done(); }
   }
   // ---- escenas secretas ----
@@ -66,7 +66,7 @@ export async function play(ctx) {
   const hechas = new Map(), encima = []; let ocupado = false;
   async function secreto(d, k = d.teclas[0]) {
     if (modo || ocupado || encima.some((x) => x.d === d)) return; ocupado = true; let e = hechas.get(d);
-    try { if (!e) { const m = await d.cargar(); if (!ctx.isOpen()) return; e = await m.crear({ k, t, E, M, S, X, ctx, hud, au, people: gente, equipos, win, wi: M.wi, url: ctx.url, foto: photoFor, pantalla, tele, canvas }); if (e.root) { E.scene.add(e.root); e.root.visible = false; await E.compile(e.root); } if (!d.vario) hechas.set(d, e); } if (!e) return; } catch (x) { console.error('[selecciones] ' + d.id, x); return; } finally { ocupado = false; }
+    try { await M.completa(); if (!e) { const m = await d.cargar(); if (!ctx.isOpen()) return; e = await m.crear({ k, t, E, M, S, X, ctx, hud, au, people: gente, equipos, win, wi: M.wi, url: ctx.url, foto: photoFor, pantalla, tele, canvas }); if (e.root) { E.scene.add(e.root); e.root.visible = false; await E.compile(e.root); } if (!d.vario) hechas.set(d, e); } if (!e) return; } catch (x) { console.error('[selecciones] ' + d.id, x); return; } finally { ocupado = false; }
     if (!ctx.isOpen() || modo) return; if (e.root) e.root.visible = true;
     if (e.encima) { e.entra?.(t, k); encima.push({ d, e, u: 0 }); return; }
     hud.clear(); au.stopAll(.15); if (!e.sinFondo) M.congela('campo'); const antes = e.aparte ? E.scene.children.filter((o) => o !== e.root && o.visible) : []; for (const o of antes) o.visible = false; e.entra?.(t, k);
@@ -77,14 +77,14 @@ export async function play(ctx) {
   let D = null;
   async function dep() {
     if (modo || ocupado) return; ocupado = true;
-    try { if (!D) { const m = await import('./dep/dep.js'); D = await m.createDep(E, { teams: equipos, people: gente, stadium: X.est, pitch: X.campo, loser: win && all.length > 1 ? equipos[(M.wi + 1) % all.length] : undefined }); E.scene.add(D.root); if (D.compile) await D.compile(); else await E.compile(D.root); } } catch (e) { console.error('[selecciones] dep', e); ocupado = false; return; }
+    try { await M.completa(); if (!D) { const m = await import('./dep/dep.js'); D = await m.createDep(E, { teams: equipos, people: gente, stadium: X.est, pitch: X.campo, loser: win && all.length > 1 ? equipos[(M.wi + 1) % all.length] : undefined }); E.scene.add(D.root); if (D.compile) await D.compile(); else await E.compile(D.root); } } catch (e) { console.error('[selecciones] dep', e); ocupado = false; return; }
     ocupado = false; if (!ctx.isOpen() || modo) return; hud.clear(); au.stopAll(.15); au.play('focos_off'); M.congela('campo'); D.enter(); if (X.jug) X.jug.root.visible = false; au.music('dep'); const pais = D.loser?.country || equipos[0].country;
     modo = { t: 0, dur: D.dur, paso(u, dt) { if (u > 4.3 && !this.r) { this.r = 1; hud.dep(pais); } S.t = t; M.fondo(t + u, dt); D.update(u, dt, S); Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0, up: undefined }, D.camera(u)); E.cam.up = E.cam.up || [0, 1, 0]; E.frame(t + u); }, fin() { D.leave(); hud.clear(); au.stopAll(.4); X.est?.boards?.show?.(win ? 'campeones' : null); M.descongela(); E.cam.up = [0, 1, 0]; } };
   }
   const CLIPS = [['aprobado', 5, 'GOL LEGAL', 'Aprobado por Knuckles'], ['ilegal', 2, 'ANULADO', 'Knuckles dice que es ilegal'], ['rechazado', 2, 'RECHAZADO', 'Y no se hable más'], ['dudoso', 1, 'MUY DUDOSO', 'Se decide a piedra, papel o tijera'], ['desterrado', 1, 'EXPULSADO', 'Desterrado de la pachanga'], ['sinconsecuencias', 1, 'SIGAN, SIGAN', 'Sin consecuencias']];
   async function varr() {
     if (modo || ocupado || !SC.length) return; ocupado = true; const [k, n, tit, sub_] = CLIPS[Math.floor(Math.random() * CLIPS.length)], v = document.createElement('video'); v.src = ctx.url(`approved/${k}-${1 + Math.floor(Math.random() * n)}.mp4`); v.playsInline = true; v.crossOrigin = 'anonymous'; v.preload = 'auto';
-    await new Promise((r) => { v.oncanplay = r; v.onerror = r; setTimeout(r, 2500); }); ocupado = false; if (!ctx.isOpen() || modo) return;
+    await new Promise((r) => { v.oncanplay = r; v.onerror = r; setTimeout(r, 2500); }); await M.completa(); ocupado = false; if (!ctx.isOpen() || modo) return;
     const tx = E.tex(v, { mips: false, wrap: 'clamp', aniso: 1 }), dv = Math.min(9, v.duration || 5), s = SC[0], w = s.pos || (s.root || s).pos, P = s.center || w || [-40, 28, -50]; hud.clear(); hud.vareview({ state: 'check' }); au.play('silbato'); au.play('var', { delay: .7 }); X.est?.boards?.show?.('var'); M.congela('campo'); SC.forEach((x) => { x.mat.u.uMap = tx; }); let on = false, ver = false;
     modo = { t: 0, dur: 2 + dv + 3, paso(u, dt) {
       if (u > 1.4 && !on) { on = true; v.volume = .9; v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); } if (on && v.readyState >= 2 && !v.paused) tx.update(v); if (u > 1.6 + dv && !ver) { ver = true; hud.vareview({ state: 'done', verdict: tit, note: sub_ }); au.play(k === 'aprobado' ? 'publico_gol' : 'publico_uh'); }
@@ -102,5 +102,5 @@ export async function play(ctx) {
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (vivo && ctx.isOpen()) { alto(); ctx.close(); } });
   // primer fotograma: fuera la pantalla de carga
   M.frame(0, 0); requestAnimationFrame(() => { if (!vivo) return; ctx.stage.classList.remove('loading'); vs.onReady?.(); raf = requestAnimationFrame(cuadro); });
-  if (import.meta.env.DEV) window.__sel = { M, get t() { return t; }, set t(v) { t = v; E.cut(); }, dep, var: varr, secreto: (id) => secreto(SECRETOS.find((d) => d.id === id)), larga: cambia };
+  if (import.meta.env.DEV) window.__sel = { M, get t() { return t; }, set t(v) { M.completa().then(() => { t = v; E.cut(); }); }, dep, var: varr, secreto: (id) => secreto(SECRETOS.find((d) => d.id === id)), larga: cambia };
 }
