@@ -22,3 +22,6 @@
 - `himno.mp3`: arreglo propio a la manera de «Zadok the Priest» de G. F. Händel (1727, dominio público), escrito a nota en `tools/musica.py`. `dep.mp3`: tema original.
 - Instrumentos de lo escrito a nota: [MuseScore General](https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/) (licencia MIT) y FluidR3 GM (© Frank Wen, licencia MIT), con FluidSynth.
 - No hay ninguna grabación comercial.
+
+## Afición del plano de calle (`gente.pack`, `gente_c.webp`, `gente_n.webp`)
+- Avatares `Male_Adult_17`, `Male_Adult_01`, `Female_Adult_02` y `Female_Adult_05` y clips `m_walk_neutral`, `m_walk_cool_01`, `f_walk_neutral`, `f_walk_stroll_01`, `m_cheer_05` y `f_cheer_04` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), licencia MIT, © Microsoft Corporation. Bufandas y banderas de capa propias (`tools/gente_build.py`).

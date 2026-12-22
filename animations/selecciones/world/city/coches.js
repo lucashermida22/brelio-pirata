@@ -112,16 +112,17 @@ export function trafico(E, plano) {
 }
 
 // ---- la carrera: un muscle negro y un deportivo naranja, morro con morro por el centro de la ronda (Fast & Furious) ----
-export function carrera(E, { a0 = 171, t0 = 1.5, v = 84 } = {}) {
+export function carrera(E, { a0 = 195, t0 = 1.9, v = 84 } = {}) {
   const g = E.group(), mats = [], autos = [], luz = 'cSodio*(.30+.70*max(s.normal.y,0.))*(.8+2.2*pow(.5+.5*cos(atan(vWP.z,vWP.x)*292.*.2244),3.))';
   const alaMuscle = (m, z) => { z(4); m.caja(0, .98, 1.35, .5, .16, .55, 'b'); }, alaTuning = (m, z) => { z(0); m.caja(0, 1.27, -2.02, 1.66, .045, .34, ''); for (const s of [-1, 1]) m.caja(s * .62, .97, -1.98, .05, .31, .22, 'b'); };
-  for (const [tipo, x, col, extra, rayas, d] of [['muscle', -1.75, [.008, .008, .01], alaMuscle, '', 0], ['tuneado', 1.75, [.85, .20, .008], alaTuning, 's.albedo=mix(s.albedo,vec3(.02,.10,.35),step(abs(P.y-.52-.05*sin(P.z*3.)),.045)*step(.6,abs(P.x))*step(P.z,1.1));', 1.7]]) {
+  for (const [tipo, x, col, extra, rayas, d, neon] of [['muscle', -1.75, [.008, .008, .01], alaMuscle, '', 0, [1, .08, .75]], ['tuneado', 1.75, [.85, .20, .008], alaTuning, 's.albedo=mix(s.albedo,vec3(.02,.10,.35),step(abs(P.y-.52-.05*sin(P.z*3.)),.045)*step(.6,abs(P.x))*step(P.z,1.1));', 1.7, [.06, .75, 1]]]) {
     const n = E.group({}), mat = matCoche(E, { luz, giro: '-uTime*60.', rayas, nombre: 'bolido', uniforms: { uLuces: 1, uPintura: col, uFija: 1 } }); mats.push(mat);
     n.add(E.obj({ geo: E.geo(coche(tipo, 1, extra)), mat, static: false }));
     const m = new Malla(), z = k => { m.col = [k, 0, 0, 255]; }; // estelas de los pilotos, llamas del nitro, faros en el asfalto
     for (const s of [-1, 1]) { z(1); m.quad([s * .7 - .11, .82, -2.3], [s * .7 + .11, .82, -2.3], [s * .7 + .05, .7, -74], [s * .7 - .05, .7, -74], [-1, 0, 1, 1]); m.quad([s * .7, .92, -2.3], [s * .7, .72, -2.3], [s * .7, .64, -74], [s * .7, .76, -74], [-1, 0, 1, 1]); z(2); m.quad([s * .45 - .13, .32, -2.45], [s * .45 + .13, .32, -2.45], [s * .45 + .03, .34, -4.1], [s * .45 - .03, .34, -4.1], [-1, 0, 1, 1]); m.quad([s * .45, .45, -2.45], [s * .45, .19, -2.45], [s * .45, .31, -4.1], [s * .45, .37, -4.1], [-1, 0, 1, 1]); }
+    z(5); m.quad([-3.4, .06, -4.6], [3.4, .06, -4.6], [3.4, .06, 4.4], [-3.4, .06, 4.4], [-1, -1, 1, 1]);      // neón de los bajos
     z(3); m.quad([-1.5, .05, 2.4], [1.5, .05, 2.4], [5.2, .05, 34], [-5.2, .05, 34], [-1, 0, 1, 1]); z(4); m.quad([-2, .05, -36], [2, .05, -36], [1.2, .05, -2.4], [-1.2, .05, -2.4], [-1, 1, 1, 0]);
-    const me = E.mat({ name: 'estela', unlit: true, blend: 'add', depthWrite: false, side: 'double', cast: false, uniforms: { uBrillo: 1 }, glsl: GLSL + 'uniform float uBrillo;', vert: `void vert(inout vec3 P, inout vec3 N, inout vec2 uv){ P.x+=P.z*P.z/584.; }`, surf: `void surf(inout Surface s){ float k=floor(vCol.r*255.+.5), e=exp(-vUV.x*vUV.x*4.), v=vUV.y; s.alpha=1.; s.albedo=(k<1.5?vec3(1.,.03,.012)*2.6*e*pow(1.-v,1.7):k<2.5?mix(vec3(.25,.5,1.),vec3(1.,.35,.9),v)*9.*e*(1.-v)*(.6+.4*sin(uTime*90.+v*9.)):k<3.5?vec3(1.,.93,.8)*.55*e*pow(1.-v,2.)*smoothstep(0.,.08,v):vec3(1.,.02,.01)*.28*e*pow(1.-v,1.6))*uBrillo; }` });
+    const me = E.mat({ name: 'estela', unlit: true, blend: 'add', depthWrite: false, side: 'double', cast: false, uniforms: { uBrillo: 1, uNeon: neon }, glsl: GLSL + 'uniform float uBrillo;uniform vec3 uNeon;', vert: `void vert(inout vec3 P, inout vec3 N, inout vec2 uv){ float k=floor(aCol.r*255.+.5), d=length(uCam-iMat[3].xyz-uModel[3].xyz); if(k==1.) P.x=sign(P.x)*.7+uv.x*max(.1,d*.0032); if(k==4.) P.x*=max(1.,d*.004); P.x+=P.z*P.z/584.; }`, surf: `void surf(inout Surface s){ float k=floor(vCol.r*255.+.5), e=exp(-vUV.x*vUV.x*4.), v=vUV.y; s.alpha=1.; s.albedo=(k>4.5?uNeon*7.*exp(-dot(vUV,vUV)*3.2):k<1.5?mix(vec3(1.,.05,.03),uNeon,smoothstep(0.,.12,v))*13.*e*pow(1.-v,1.3):k<2.5?mix(vec3(.25,.5,1.),vec3(1.,.35,.9),v)*9.*e*(1.-v)*(.6+.4*sin(uTime*90.+v*9.)):k<3.5?vec3(1.,.93,.8)*.55*e*pow(1.-v,2.)*smoothstep(0.,.08,v):uNeon*2.6*e*pow(1.-v,1.4))*uBrillo; }` });
     n.add(E.obj({ geo: E.geo(m.datos()), mat: me, order: 6, static: false })); g.add(n); autos.push({ n, d, x });
   }
   return { g, mats, autos, update(t) {

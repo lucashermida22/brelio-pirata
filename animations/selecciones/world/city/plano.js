@@ -29,11 +29,14 @@ const vec3 cAv[${AVENIDAS.length}]=vec3[${AVENIDAS.length}](${AVENIDAS.map(a => 
 `;
 
 // luz que cae en la explanada (farolas en coronas, resplandor del estadio con los colores de los equipos y la feria)
-export const U_PLAZA = () => ({ uBrillo: 1, uEstadio: 1, uTinte: [1, .3, .15], uTinte2: [.1, .4, 1] });
+export const U_PLAZA = () => ({ uBrillo: 1, uEstadio: 1, uTinte: [1, .3, .15], uTinte2: [.1, .4, 1], uPal: [1, .3, .15, 1, 1, .8, .2, 1, .1, .4, 1, 1, .9, .9, .9, 1] });
 export const GLSL_PLAZA = `
-uniform float uBrillo,uEstadio; uniform vec3 uTinte,uTinte2;
+uniform float uBrillo,uEstadio; uniform vec3 uTinte,uTinte2; uniform vec4 uPal[4];
+// color de la fachada LED del estadio en la dirección a (la misma cuenta que stadium-mats.js, sin el mordisco de cada cojín)
+vec3 cPal(float i){ return uPal[int(mod(i,4.))].rgb; }
+vec3 cFachada(float a,float bo){ float ph=(.25-a/6.28318)*8.+uTime*.045,i=floor(ph),f=ph-i; return mix(cPal(i),cPal(i+1.),smoothstep(.96-bo,.97,f)); }
 float cPie(vec2 p){ return max((pow(pow(abs(p.x)/145.,2.3)+pow(abs(p.y)/122.,2.3),1./2.3)-1.)*130.,0.); }
-vec3 cEstadio(vec2 p){ float o=.5+.5*sin(atan(p.y,p.x)*5.+uTime*.5); return (mix(uTinte,uTinte2,o)*1.3+vec3(1.,.93,.82)*.75)*(exp(-cPie(p)/15.)+.30*exp(-cPie(p)/60.))*uEstadio; }
+vec3 cEstadio(vec2 p){ return (cFachada(atan(p.y,p.x),.9)*1.15+vec3(1.,.93,.82)*.75)*(exp(-cPie(p)/15.)+.30*exp(-cPie(p)/60.))*uEstadio; }
 vec3 cFeria(vec2 p){ vec2 w=p-vec2(-190.,130.); return mix(vec3(1.,.66,.36),.5+.5*cos(vec3(0.,2.1,4.2)+dot(p,vec2(.06,.09))+uTime*.8),.22)*1.7*exp(-dot(w,w)/1500.); }
 // farolas de la explanada: dos paseos en corona y 24 caminos radiales hacia las puertas
 vec3 cFarolas(vec2 p){ float r=length(p),ang=atan(p.y,p.x),l=0.; for(int i=0;i<2;i++){ float R=i==0?178.:260., n=i==0?72.:104.; float a=(fract(ang/6.28318*n+.5)-.5)*6.28318/n*r; l+=cPozo(a*a+(r-R)*(r-R),7.); }
