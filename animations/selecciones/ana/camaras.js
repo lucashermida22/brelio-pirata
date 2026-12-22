@@ -83,10 +83,11 @@ export function flecha(u, P, { rey, cabeza, yaw }) {
   if (u >= CF[1]) c.fov = lerp(15.4, 11.5, suave(clamp((u - CF[1]) / 1.2))); else c.fov = 16.8 - 2.6 * smooth(DARDO - .06, DARDO + .04, u) + 1.6 * smooth(DARDO + .3, DARDO + 1.15, u); return sacude(golpe(u, DARDO, .05));
 }
 
-// las letras de oro: otra vez desde la hierba. Coordenadas del oro; ana.js las pasa a la cresta con enOro
-const AY = curve(T.ana, .16, T.ana + .6, .17, T.ana + 1.4, .62, T.corona, 1.02), AZ = curve(T.ana, 12.4, T.ana + .6, 12.1, T.corona, 10.9), AF = curve(T.ana, .55, T.ana + .65, .55, T.ana + 1.25, 11);
-export function letras(u, suelo) { const v = u - T.ana, k = v / (T.corona - T.ana); c.target[0] = .15; c.target[1] = lerp(1.75, 2.05, k); c.target[2] = 0; c.pos[0] = lerp(-3.0, -2.0, k); c.pos[1] = AY(u); c.pos[2] = AZ(u); c.fov = 36; c.roll = 0; c.focus = AF(u); c.aperture = lerp(.035, .012, smooth(T.ana + .9, T.ana + 1.5, u)); c.near = .03; c.far = 60000; c.alza = suelo; return c; }
-
-// ---- final en el estadio ----
-export const vueltaCam = (u) => { const v = u - T.vuelta, k = clamp(v / (FIN - T.vuelta)), e = k * k * k * (k * (k * 6 - 15) + 10), h = lerp(.10, 15, e ** 1.25); return pon(lerp(-2.6, 3, e), h, lerp(13.5, 36, e), lerp(.6, 1, e), lerp(2.5, 4.4, e), 0, lerp(40, 45, e), lerp(13, 34, e), .010 * (1 - smooth(.1, .4, e)), lerp(-.015, 0, e), .03, 2000); };
-export const finalRey = (u) => { const k = clamp((u - DE.final.cortes[0]) / (T.pilar - DE.final.cortes[0])), e = suave(k) * .4 + k * .6; return sacude(golpe(u, DE.final.cortes[0] + 2.55, .03), pon(lerp(4.2, 5.4, e), lerp(.38, .95, e), lerp(10.2, 8.9, e), lerp(6.1, 6.8, e), lerp(2.3, 2.15, e), 2.2, 37, 7.2, .009, lerp(-.03, .01, e), .05, 2000) && 1); };
+// ---- el clímax: ANA en oro a la orilla del Ebro, con El Pilar detrás. Las tres cámaras van en metros del oro (letras en z = 0, de cara a +z); enSitio las lleva a su sitio ----
+const AY = curve(T.ana, .16, T.ana + .6, .17, T.ana + 1.5, .55, T.corona, .95), AZ = curve(T.ana, 13.6, T.ana + .6, 13.3, T.corona, 11.6), AF = curve(T.ana, .55, T.ana + .65, .55, T.ana + 1.25, 12);
+export function letras(u) { const k = (u - T.ana) / (T.corona - T.ana); pon(lerp(-3.0, -2.0, k), AY(u), AZ(u), .15, lerp(1.9, 2.3, k), 0, 38, AF(u), lerp(.035, .010, smooth(T.ana + .9, T.ana + 1.5, u)), 0, .03); return c; }
+// la corona cae hacia el objetivo: baja con ella y el golpe sacude la cámara. x: la letra que se la pone
+export function corona(u, x = 0) { const k = clamp((u - T.corona) / (T.final - T.corona)), g = DE.corona.fuerte, e = suave(clamp((u - T.corona) / (g - T.corona))); pon(x - lerp(2.6, 2.1, k), lerp(1.5, 2.2, k), lerp(7.2, 6.4, k), x, lerp(4.6, 3.25, e), 0, lerp(34, 30, k), 7, .012, lerp(-.05, -.02, k), .1); c.focus = lejosDe([x, c.target[1], .2]); return sacude(golpe(u, g, .09)); }
+// y se abre: de la corona a la orilla entera
+export function final(u) { const v = u - T.final, k = clamp(v / (T.foso - T.final)), e = suave(k) * .55 + (1 - (1 - k) ** 2) * .45; pon(lerp(-2.4, -9, e), lerp(2.0, 9.5, e), lerp(8, 34, e), lerp(0, 1.5, e), lerp(3.0, 9, e), lerp(0, -14, e), lerp(34, 44, e), lerp(8, 60, e), .012 * (1 - smooth(.1, .4, e)), lerp(-.02, 0, e), .1); return sacude(golpe(u, DE.final.fuerte + 1.6, .05)); }
+export function enSitio(q, { pos, yaw }) { const s = Math.sin(yaw), k = Math.cos(yaw); for (const v of [q.pos, q.target]) { const x = v[0], z = v[2]; v[0] = pos[0] + x * k + z * s; v[1] += pos[1]; v[2] = pos[2] - x * s + z * k; } return q; }

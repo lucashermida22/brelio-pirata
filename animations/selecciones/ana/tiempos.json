@@ -1,7 +1,7 @@
 {
  "_": "Reloj único del especial de Ana. t y fuerte: segundos desde que se teclea «ana». tramos: [segundo nuevo, segundo del guion viejo]; entre tramos el guion viejo se queda quieto (ver guion() en camaras.js). voz: [desde, hasta, suma] de narracion-toma.mp3: suena en toma + suma.",
- "estado": "provisional 2",
- "fin": 96.3,
+ "estado": "provisional 3",
+ "fin": 95.0,
  "planos": [
   {
    "id": "ciervo",
@@ -125,56 +125,58 @@
   {
    "id": "galope",
    "t": 73.1,
-   "cortes": [75.9],
+   "cortes": [],
    "fuerte": 74.3,
-   "ve": "teleobjetivo lateral a contraluz, burro y tren; 75,9 cámara lenta de frente: «Todo… para llegar a ella»"
-  },
-  {
-   "id": "ana",
-   "t": 78.9,
-   "cortes": [],
-   "fuerte": 80.3,
-   "ve": "otra vez desde la hierba: la cámara se levanta en silencio y aparecen las letras de oro; 80,3 «Ana.»"
-  },
-  {
-   "id": "corona",
-   "t": 81.55,
-   "cortes": [],
-   "fuerte": 82.5,
-   "ve": "cae la corona, cerca"
-  },
-  {
-   "id": "final",
-   "t": 83.2,
-   "cortes": [85.8],
-   "fuerte": 83.25,
-   "ve": "estadio: pitido, público, confeti; 85,8 plano bajo del rey, se encabrita 85,4 a 88,6"
+   "ve": "teleobjetivo lateral a contraluz, burro, tren y sillas: el último galope"
   },
   {
    "id": "pilar",
-   "t": 89.4,
+   "t": 75.9,
    "cortes": [],
-   "fuerte": 90.2,
-   "ve": "El Pilar desde el río"
+   "fuerte": 77.0,
+   "ve": "Zaragoza, orilla norte del Ebro: el galope entra desde los árboles y al salir de ellos se ve El Pilar entero (77,0, con «Todo…»); «para llegar a ella» 77,6; el rey frena y se queda quieto a un lado, 78,8"
   },
   {
-   "id": "vuelta",
-   "t": 91.5,
+   "id": "ana",
+   "t": 79.6,
    "cortes": [],
-   "fuerte": 94.3,
-   "ve": "desde el césped, grúa que sube hasta ver el estadio entero"
+   "fuerte": 81.0,
+   "ve": "otra vez desde la hierba, en la misma orilla: silencio, la cámara se levanta y suben las letras de oro con las torres detrás; 81,0 «Ana.»"
+  },
+  {
+   "id": "corona",
+   "t": 83.7,
+   "cortes": [],
+   "fuerte": 84.55,
+   "ve": "cae la corona, cerca, con las torres al fondo; 84,8 «¡Gana la Corona de Aragón!»"
+  },
+  {
+   "id": "final",
+   "t": 86.2,
+   "cortes": [],
+   "fuerte": 86.9,
+   "ve": "grúa: se abre hasta ver ANA, El Pilar, el puente y el rey, que se encabrita al lado (86,9); campanas, banderas y confeti; 90,2 corte en seco"
+  },
+  {
+   "id": "foso",
+   "t": 90.2,
+   "cortes": [],
+   "fuerte": 94.2,
+   "ve": "silencio. El foso de Jaca, el mismo encuadre del principio: Ana y el ciervo tan tranquilos; cae un papelito dorado (92,0) y el ciervo lo mira; 94,2 pitido y telón de vuelta al partido"
   }
  ],
  "tramos": [
   [6.2, 0],
   [19.2, 7.9],
   [46.6, 33.3],
-  [79.85, 65.55]
+  [80.8, 65.8],
+  [84.75, 70]
  ],
  "voz": [
   [0, 2.66, 11.23],
   [2.66, 27.85, 16.7],
   [27.85, 60.0, 18.7],
-  [60.0, 66.15, 19.7]
+  [60.0, 63.4, 20.4],
+  [64.46, 66.15, 20.2]
  ]
 }
