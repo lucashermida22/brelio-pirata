@@ -295,7 +295,7 @@ export function createEngine(canvas, opts = {}) {
     cam: { pos: [0, 2, 10], target: [0, 1, 0], fov: 40, roll: 0, near: .1, far: 4000, focus: 0, aperture: 0, up: [0, 1, 0] },
     lights: [], points: [], halos: [], ambient: [0, 0, 0], envSpec: 1, envDiff: 1, env: null, shadows: true, shadowFocus: { c: [0, 1, 8], r: 14 },
     fog: { color: [.02, .025, .035], density: .0012, falloff: .02, base: 0 }, clear: [.004, .006, .012],
-    post: { exposure: 1, bloom: .05, streak: .12, vignette: .4, grain: .03, ca: .006, sharpen: .35, tint: [1, 1, 1], lift: [0, 0, 0], contrast: .12, sat: 1.06, black: 0, bar: 0, flash: [1, 1, 1, 0], shutter: .5, ao: 1, aoRadius: .9 },
+    post: { exposure: 1, bloom: .05, streak: .12, vignette: .4, grain: .02, ca: .006, sharpen: .35, tint: [1, 1, 1], lift: [0, 0, 0], contrast: .12, sat: 1.06, black: 0, bar: 0, flash: [1, 1, 1, 0], shutter: .5, ao: 1, aoRadius: .9 },
     scale: opts.scale ?? 1, blend: .1, time: 0, viewProj: VPn, view: V, proj: PR,
   };
   E.presetEnv = presetEnv; E.captureEnv = captureEnv; E.envs = envs; E.white = white;

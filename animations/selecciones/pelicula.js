@@ -70,7 +70,7 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
     if (!J || !J.root.visible) return;
     if (S.mode === 'win') return ganadores(t);
     for (let i = 0; i < n; i++) {
-      const s = F.slots[i], e = est0[i]; if (t < CORO) { e.pos = enTunel(s, F, t); e.yaw = dirWalk + Math.sin(i * 3.1) * .04; e.clip = tiene(i % 3 === 1 ? 'walk2' : 'walk', 'walk'); e.t = t + i * .37; e.blend = 0; e.clip2 = null; }
+      const s = F.slots[i], e = est0[i]; if (t < CORO) { e.pos = enTunel(s, F, t); e.yaw = dirWalk + Math.sin(i * 3.1) * .04; e.clip = tiene(i % 3 === 1 ? 'walk2' : 'walk', 'walk'); e.t = t * 1.35 / (J.info?.[e.clip]?.speed || 1.35) + i * .37; e.blend = 0; e.clip2 = null; }
       else {
         e.pos = [s.x, 0, s.z + Math.sin(i * 5.3) * .05]; e.yaw = Math.sin(i * 2.7) * .06; const anth = i % 3 !== 2; e.clip = tiene(anth ? 'anthem' : IDLE[i % 3], 'idle'); e.t = t + i * 1.13; e.clip2 = null; e.blend = 0;
         const c = F.cards[i], u = t - c.a; if (u > -.1 && u < F.D + .5) { const g = [tiene('look', IDLE[1], 'idle'), tiene('wave', 'idle'), tiene('clap', 'idle')][i % 3]; e.clip2 = g; e.t2 = Math.max(0, u + .1); e.blend = smooth(-.1, .25, u) * (1 - smooth(F.D, F.D + .5, u)); }
@@ -98,7 +98,7 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
   }
 
   // ---- un paso de tiempo: coloca todo sin dibujar ----
-  const flash = [0, 0, 0]; const heliP = { pos: [0, 0, 0], light: { pos: [0, 0, 0], target: [0, 0, 0], color: [.9, .95, 1.1], angle: 5, soft: .6, size: .5, on: 0 } };
+  const flash = [0, 0, 0]; const heliP = { pos: [0, 0, 0] };
   function paso(t, dt, captura) {
     const W = S.mode === 'win', cam = W ? winCam(t, n) : camAt(t, F), z = W ? 'campo' : zona(cam.plano); S.t = t; S.cut = cam.plano; const corte = cam.plano + (cam.card ?? '') + (cam.team ?? '');
     if (z !== zonaAct) ponZona(z); if (corte !== planoAct) { planoAct = corte; E.cut(); }
@@ -115,7 +115,7 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
     if (z === 'tunel') E.shadowFocus.c = [0, 1, E.cam.pos[2] - 5];
     aplica({ zona: z }, lv);
     // helicóptero y su foco
-    if (X.heli && X.heli.root.visible) { const h = heliAt(t); X.heli.set?.(h); heliP.pos = h.pos; const l = heliP.light; l.pos = h.pos; l.target = h.search.target || [0, 0, 0]; l.on = z === 'calle' ? (h.search.on || 0) : 0; l.color = [1.6, 1.7, 1.9]; }
+    if (X.heli && X.heli.root.visible) { const h = heliAt(t); X.heli.set?.(h); heliP.pos = h.pos; }
     // goles y balón
     if (W && bal) { const u = S.tGol, k = seg(u, .72, .62), p = [lerp(37.9, 54.1, k), .11 + Math.sin(Math.min(1, k) * 2.2) * 2.15 * (k > 0 ? 1 : 0) * (1 - k * .18), lerp(2.35, -2.5, k) + Math.sin(k * Math.PI) * .8]; vis(bal, t < PODIO); bal.set?.(k >= 1 ? [54.1 - (u - 1.34) * .6, Math.max(.11, p[1] - (u - 1.34) ** 2 * 3), p[2]] : p, u * 14); if (!S.gol && X.campo?.goals) { S.gol = true; X.campo.goals[1]?.hit?.([54.2, 1.75, -2.5], GOL, { power: .9 }); } }
     if (copa) vis(copa, W && t >= PODIO);
@@ -125,7 +125,7 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
     const f = X.fx, on = z === 'campo', T0 = W ? ALZA : CORO; let fw = null;
     for (const k in f) { const r = f[k], v = k === 'confetti' || k === 'sparks' ? W && t >= ALZA - .05 : k === 'fireworks' ? (on && (W ? t > ALZA - .1 : t < T_FILA + .5 || t > F.tFinal - .2)) : k === 'flames' ? on && (W ? t >= PODIO : t < T_FILA) : on; vis(r, v); if (!v || !r.update) continue; const lt = k === 'fireworks' && !W && t > F.tFinal - .3 ? t - F.tFinal + .2 : t - T0; r.update(k === 'beams' || k === 'mist' || k === 'flares' ? t : lt, dt, S); if (k === 'fireworks') fw = r; }
     // luces extra de las piezas visibles
-    extraL.length = extraP.length = 0; const EL = VACIO; if (heliP.light.on > .01) extraL.push(heliP.light); let nh = halos;
+    extraL.length = extraP.length = 0; const EL = VACIO; let nh = halos;
     for (const k in X) { const m = X[k]; if (k === 'fx' || !m.root?.visible) continue; if (m.lights) extraL.push(...m.lights); if (m.points) extraP.push(...m.points); if (m.halos) nh = nh.concat(m.halos); } for (const k in f) { const m = f[k]; if (!(m.root || m).visible) continue; if (m.lights) extraL.push(...m.lights); if (m.points) extraP.push(...m.points); }
     E.lights = extraL.length ? [...key, ...extraL].slice(0, 8) : key; E.points = extraP; E.halos = nh; if (fw?.flash) { const a = typeof fw.flash === 'function' ? fw.flash() : fw.flash; E.ambient = [L.amb[0] + (a[0] || 0) * .06, L.amb[1] + (a[1] || 0) * .06, L.amb[2] + (a[2] || 0) * .06]; } else E.ambient = L.amb;
     return cam;

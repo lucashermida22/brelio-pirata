@@ -9,25 +9,27 @@ const WALK = 1.35;      // m/s al salir por el túnel
 // ---- helicóptero ----
 const H1 = curve(0, [-452, 131, 612], 1.7, [-393, 124, 541], 3.4, [-330, 116, 465]);
 const H2 = curve(3.33, [-332, 116, 468], 5, [-262, 102, 372], 6.6, [-168, 88, 292], 8.4, [-20, 92, 262]);
-const H3 = curve(8.33, [112, 58, 322], 10, [58, 46, 236], 11.4, [8, 47, 172], 12.6, [-52, 62, 108]);
+const H3 = curve(8.33, [98, 54, 292], 9.4, [56, 44, 226], 10.4, [20, 42, 178], 11.4, [-16, 46, 136], 12.6, [-64, 62, 76]);
 const heliPath = (t) => (t < BAR ? H1 : t < 2.5 * BAR ? H2 : H3)(t);
 export function heliAt(t) {
   if (t >= 3.75 * BAR + .2) return heliOrbit(t);
   const p = heliPath(t), a = heliPath(t - .12), b = heliPath(t + .12), v = mul(sub(b, a), 1 / .24), ac = mul(add(sub(heliPath(t + .4), p), sub(heliPath(t - .4), p)), 1 / .16), yaw = Math.atan2(v[0], v[2]);
   const sp = Math.hypot(v[0], v[2]), side = ac[0] * Math.cos(yaw) - ac[2] * Math.sin(yaw), hv = wobble(t * .9, 3) * .02;
   // morro abajo al avanzar, alabeo en los giros
-  return { pos: add(p, [0, wobble(t * .8, 1) * .25, 0]), rot: [clamp(sp * .0028, 0, .2) + hv, yaw, clamp(-side * .022, -.42, .42) + wobble(t, 7) * .02], vel: v, rotor: t * 41.4, search: t < BAR ? { on: 0 } : t < 2.5 * BAR ? { on: smooth(3.6, 4.6, t), target: [-30 + Math.sin(t * .9) * 26, 40, 40] } : { on: 1, target: curve(8.33, [60, 2, 176], 10, [22, 14, 128], 11.6, [-30, 30, 116], 12.6, [-60, 20, 110])(t) } };
+  return { pos: add(p, [0, wobble(t * .8, 1) * .25, 0]), rot: [clamp(sp * .0028, 0, .2) + hv, yaw, clamp(-side * .022, -.42, .42) + wobble(t, 7) * .02], vel: v, rotor: 1, search: t < BAR ? { on: 0 } : t < 2.5 * BAR ? { on: smooth(3.6, 4.6, t), target: [-30 + Math.sin(t * .9) * 26, 40, 40] } : { on: 1, target: curve(8.33, [60, 2, 176], 10, [22, 14, 128], 11.6, [-30, 30, 116], 12.6, [-60, 20, 110])(t) } };
 }
 // durante el partido da vueltas sobre el estadio
-function heliOrbit(t) { const a = t * .16 + 2.2, r = 74, p = [Math.cos(a) * r, 68 + wobble(t * .4) * 2, Math.sin(a) * r * .8 - 10]; return { pos: p, rot: [.05, Math.atan2(-Math.sin(a), Math.cos(a) * .8), -.22], vel: [0, 0, 0], rotor: t * 41.4, search: { on: 1, target: [Math.cos(t * .5) * 20, 0, Math.sin(t * .7) * 12] } }; }
+function heliOrbit(t) { const a = t * .16 + 2.2, r = 74, p = [Math.cos(a) * r, 68 + wobble(t * .4) * 2, Math.sin(a) * r * .8 - 10]; return { pos: p, rot: [.05, Math.atan2(-Math.sin(a), Math.cos(a) * .8), -.22], vel: [0, 0, 0], rotor: 1, search: { on: 1, target: [Math.cos(t * .5) * 20, 0, Math.sin(t * .7) * 12] } }; }
 
 const K = (...a) => curve(...a), shake = (c, t, k) => { c.target = add(c.target, [wobble(t * 1.3, 1) * k, wobble(t * 1.5, 2) * k, wobble(t * 1.2, 3) * k]); c.roll = (c.roll || 0) + wobble(t * .9, 5) * k * .012; return c; };
 // punto relativo al helicóptero: adelante, derecha, arriba
 const rel = (h, f, r, u) => { const y = h.rot[1], F = [Math.sin(y), 0, Math.cos(y)], D = [-Math.cos(y), 0, Math.sin(y)]; return [h.pos[0] + F[0] * f + D[0] * r, h.pos[1] + u, h.pos[2] + F[2] * f + D[2] * r]; };
 
-const c1 = { f: K(0, 21, 1.1, 9.5, 1.9, 1.5, 3.4, -15.5), r: K(0, 4.2, 1.1, 6.6, 1.9, 7.4, 3.4, 5.6), u: K(0, -1.4, 1.1, -.4, 1.9, .3, 3.4, 3.1), k: K(0, 0, 1.5, 0, 3.4, 1), fov: K(0, 34, 1.7, 46, 3.4, 40) };
-const p2 = K(3.33, [-352, 125, 502], 5, [-292, 121, 418], 6.8, [-226, 134, 352], 8.4, [-196, 142, 326]), g2 = K(3.33, [-310, 112, 440], 4.7, [-190, 86, 300], 6.2, [-14, 22, 40], 8.4, [0, 6, 0]), f2 = K(3.33, 44, 6, 41, 8.4, 37);
-const p3 = K(8.33, [44, 1.7, 207], 12.6, [27, 1.95, 199]), g3 = K(8.33, [10, 14, 130], 9.6, [18, 24, 150], 10.8, [6, 38, 150], 12.6, [-12, 27, 120]), f3 = K(8.33, 40, 10.4, 50, 12.6, 44);
+const c1 = { f: K(0, 21, 1.1, 9.5, 1.9, 1.5, 3.4, -15.5), r: K(0, 4.2, 1.1, 6.6, 1.9, 7.4, 3.4, 5.6), u: K(0, -1.4, 1.1, -.4, 1.9, .3, 3.4, 3.1), k: K(0, 0, 1.45, 0, 2.3, .4, 3.4, .74), fov: K(0, 34, 1.7, 46, 3.4, 40) };
+const p2 = K(3.33, [-306, 124, 474], 5, [-268, 124, 408], 6.8, [-222, 134, 350], 8.4, [-196, 142, 326]), f2 = K(3.33, 42, 6, 40, 8.4, 36);
+// mezcla de direcciones: mira entre el helicóptero (k=0) y otro punto (k=1) sin perder ninguno de golpe
+const entre = (p, a, b, k) => { const d = norm(lerp3(norm(sub(a, p)), norm(sub(b, p)), k)); return add(p, mul(d, len(sub(b, p)))); };
+const p3 = K(8.33, [44, 1.7, 207], 12.6, [27, 1.95, 199]), g3 = K(8.33, [8, 13, 130], 9.4, [16, 19, 150], 10.3, [12, 33, 160], 11.3, [-6, 36, 142], 12.6, [-22, 26, 116]), f3 = K(8.33, 40, 10.4, 50, 12.6, 44);
 const p5 = K(16.667, [0, 1.75, 42.5], 17.5, [0, 3.1, 36], 18.6, [6, 13, 26], 19.8, [-15, 21, 27], 21.1, [-33, 12, 31]), g5 = K(16.667, [0, 7.5, -30], 17.6, [0, 13, -50], 18.8, [-6, 14, -60], 20, [6, 3, -14], 21.1, [2, 1.5, 4]), f5 = K(16.667, 66, 18.4, 60, 21.1, 46);
 
 // ---- fila de jugadores ----
@@ -49,8 +51,8 @@ export function enTunel(slot, F, t) {
 const LENS = (fov) => fov;
 export function camAt(t, F) {
   let c;
-  if (t < BAR) { const h = heliAt(t), far = [0, 34, 0], k = c1.k(t); c = shake({ pos: rel(h, c1.f(t), c1.r(t), c1.u(t)), target: lerp3(add(h.pos, [0, -.3, 0]), lerp3(h.pos, far, .5), k * .55), fov: c1.fov(t), near: .3, far: 6000, plano: 'cielo' }, t * 1.6, .16); }
-  else if (t < 2.5 * BAR) c = shake({ pos: p2(t), target: g2(t), fov: f2(t), roll: Math.sin((t - 3.3) * .7) * -.05, near: 1, far: 6000, plano: 'persecucion' }, t, .5);
+  if (t < BAR) { const h = heliAt(t), p = rel(h, c1.f(t), c1.r(t), c1.u(t)); c = shake({ pos: p, target: entre(p, add(h.pos, [0, -.2, 0]), [0, 30, 0], c1.k(t)), fov: c1.fov(t), near: .5, far: 9000, plano: 'cielo' }, t * 1.6, .3); }
+  else if (t < 2.5 * BAR) { const h = heliAt(t), p = lerp3(rel(h, -17 - (t - BAR) * 3, -3.2, 5.4), p2(t), smooth(3.7, 6.6, t)); c = shake({ pos: p, target: entre(p, h.pos, [0, 8, 0], smooth(3.4, 6.2, t) * .85 + .15), fov: f2(t), roll: Math.sin((t - 3.3) * .7) * -.05, near: 1, far: 9000, plano: 'persecucion' }, t, .4); }
   else if (t < 3.75 * BAR) c = shake({ pos: p3(t), target: g3(t), fov: f3(t), near: .15, far: 5000, plano: 'calle' }, t * 1.4, .5);
   else if (t < CORO) {
     const u = t - 12.5, k = easeIn(seg(t, 15.1, 1.567)), z = 57.4 - u * WALK * .8 - k * 9; const p = [lerp(.95, 0, smooth(12.6, 15.6, t)), lerp(1.52, 2.42, smooth(14.4, 15.9, t)), z];
