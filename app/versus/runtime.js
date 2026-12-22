@@ -55,7 +55,7 @@ export function warmAll(first) {
   const start = () => {
     if (first) prefetch(first);
     const m = first && registry[first];
-    if (webglOK() && (!first || m?.needsWebGL || m?.gl) && !kit.quality().mob) kit.loadThree().catch(() => {});
+    if (webglOK() && (!first || ((m?.needsWebGL || m?.gl) && m.three !== false)) && !kit.quality().mob) kit.loadThree().catch(() => {});
   };
   requestAnimationFrame(() => idle(start, { timeout: 4000 }));
 }

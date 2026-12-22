@@ -4,7 +4,8 @@ import './style.css';
 export default {
   label: 'Noche de Selecciones',
   order: 98,
-  needsWebGL: true, gl: true,
+  needsWebGL: true, gl: true, three: false,      // pinta con su propio motor: no hace falta bajar three.js
+ 
   title: 'NOCHE DE SELECCIONES', winTitle: '¡CAMPEONES DEL MUNDO!', sub: '', btn: 'Salir del estadio',
   pops: [], hold: 6000,
   rename(teams) { teams.forEach((t, i) => { t.name = PAISES[i % PAISES.length] + (i >= PAISES.length ? ' B' : ''); }); },

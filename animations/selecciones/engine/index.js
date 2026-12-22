@@ -367,6 +367,14 @@ export function createEngine(canvas, opts = {}) {
   E.compile = async (root = scene) => {
     const L = Array.isArray(root) ? root : E.programas(root), t0 = performance.now(); if (PAR) while (!dead && L.some((p) => !p.u && !p.ready()) && performance.now() - t0 < 30000) await new Promise((r) => setTimeout(r, 16)); let n = 0; for (const p of L) { if (dead) return; if (!p.u) { p.init(); cur = null; if (++n % 12 === 0) await new Promise((r) => setTimeout(r)); } } gl.useProgram(null); cur = null;
   };
+  // Lo mismo sin tirones, con la película en marcha: pide un par de programas por fotograma y remata cada uno cuando el navegador lo tiene listo
+  E.compilaPoco = async (root = scene, porFoto = 2) => {
+    const obs = [], cola = new Set(), foto = () => new Promise((r) => { const id = setTimeout(r, 50); requestAnimationFrame(() => { clearTimeout(id); r(); }); }); const anda = (o) => { if (o.isObj && o.mat) obs.push(o); o.children.forEach(anda); }; anda(root); let n = 0;
+    const pide = (p) => { if (cola.has(p)) return; cola.add(p); if (!p.u) n++; };
+    for (const o of obs) { if (dead) return; pide(variant(o.mat, o, false)); if (o.mat.blend === 'opaque' && o.mat.cast !== false) pide(variant(o.mat, o, true)); if (n >= porFoto) { n = 0; await foto(); } }
+    const t0 = performance.now(); let faltan = [...cola].filter((p) => !p.u);
+    while (faltan.length && !dead) { const p = faltan.find((x) => !PAR || x.ready() || performance.now() - t0 > 30000); if (p) { if (!p.u) { p.init(); cur = null; } } await foto(); if (dead) return; faltan = faltan.filter((x) => !x.u); }
+  };
   E.dispose = () => { dead = true; try { LOSE && LOSE.loseContext(); } catch {} };
   // proyecta un punto del mundo a píxeles CSS (para rótulos)
   E.project = (p, w = canvas.clientWidth, h = canvas.clientHeight) => { const m = VPn, x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], z = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return [(x / z * .5 + .5) * w, (.5 - y / z * .5) * h, z]; };

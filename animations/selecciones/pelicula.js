@@ -148,9 +148,9 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
   await tick(); let pend = win ? [] : ['tunel', 'campo'], todo = win; const prisa = win ? ['campo'] : ['aire', 'calle'], tc = performance.now(), L1 = new Set();
   for (const k of prisa) { situa(k); for (const p of E.programas(E.scene, { vistos: true })) L1.add(p); } await E.compile([...L1]); const tr = performance.now(); for (const k of prisa) { reflejo(k); await tick(); }
   console.debug(`[selecciones] compilar ${Math.round(tr - tc)} ms (${L1.size}) · reflejos ${Math.round(performance.now() - tr)} ms · total ${Math.round(performance.now() - T00)} ms`);
-  const resto = win ? Promise.resolve() : E.compile().then(() => { todo = true; }), listo = () => todo && !pend.length, unReflejo = () => { if (todo && pend.length) { reflejo(pend.shift()); E.cut(); } };
-  const completa = async () => { await resto; while (pend.length) unReflejo(); };
-  let ult = 'cielo'; const M = { listo, completa, E, S, X, gente, elenco, paises, wi, win, paso, congela, fondo, descongela, frame(t, dt, antes) { if (pend.length && todo) { const p = camAt(t, F).plano; if (p !== ult || t > 11.5) { ult = p; unReflejo(); } } const c = paso(t, dt); antes?.(); E.frame(t); return c; }, get F() { return F; },
+  let resto = null; const sigue = () => resto ||= win ? Promise.resolve() : E.compilaPoco().then(() => { todo = true; }), listo = () => todo && !pend.length, unReflejo = () => { if (todo && pend.length) { reflejo(pend.shift()); E.cut(); } };
+  const completa = async () => { await sigue(); while (pend.length) unReflejo(); };
+  let ult = 'cielo'; const M = { listo, sigue, completa, E, S, X, gente, elenco, paises, wi, win, paso, congela, fondo, descongela, frame(t, dt, antes) { if (pend.length && todo) { const p = camAt(t, F).plano; if (p !== ult || t > 11.5) { ult = p; unReflejo(); } } const c = paso(t, dt); antes?.(); E.frame(t); return c; }, get F() { return F; },
     alarga(v) { larga = v; F = formacion(all, { larga: v }); X.gags?.plan?.(F, v); M.tEnd = F.tDone; return F; }, still(t, k = 6) { const c = paso(Math.max(0, t - 1 / 60), 1 / 60); paso(t, 1 / 60); E.still(t, k); return c; }, tEnd: win ? 10 : F.tDone, dispose() { E.dispose(); K?.clearKitCache?.(); } }; return M;
 }
 const img = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
