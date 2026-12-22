@@ -1,9 +1,9 @@
 // Copa Lerelio: dos muletas cruzadas y una rótula sujetan una copa de dos asas sobre un aro de malaquita. Diseño propio.
-// Origen en el centro de la base; mide 0,60 m. También el podio con frontal de LED.
+// Mide 0,60 m. buildTrophy trae la copa («cup») y el podio con frontal de LED («stage»); podium es la altura de la tarima.
 import { grid, sphere, sweep, merge, transform, box, tube, plane, card } from '../engine/shapes.js';
 import { trs, m4, hex, clamp } from '../engine/math.js';
 
-const TAU = Math.PI * 2;
+const TAU = Math.PI * 2, GRIP = .455;
 const M = (p = [0, 0, 0], r = [0, 0, 0], s = 1) => trs(m4(), p, r, typeof s === 'number' ? [s, s, s] : s);
 const kind = (g, k) => { const n = g.position.length / 3, u = new Float32Array(n * 2); for (let i = 0; i < n; i++) u[i * 2] = k; return { ...g, uv2: u, uv: g.uv || new Float32Array(n * 2) }; };
 // curva suave por puntos (Catmull-Rom centrípeta, sin rizos en los codos)
@@ -38,7 +38,7 @@ function crutch() {      // muleta de las de toda la vida, 25 cm, en pie sobre s
   return merge(L);
 }
 
-export function buildTrophy(E) {
+export function buildTrophy(E, { S, podium = true, colors = S?.led } = {}) {
   const G = [], gold = (g) => G.push(kind(g, 0));
   gold(turn(smoothPath([[0, .0005], [.086, .0005], [.0925, .002], [.0935, .006], [.0900, .0095], [.0872, .0105]], 18), 72));
   G.push(kind(turn(smoothPath([[.0872, .0105], [.0885, .016], [.0865, .034], [.0825, .050], [.0800, .0535]], 14), 72), 1));
@@ -79,16 +79,18 @@ export function buildTrophy(E) {
   vec3 R=reflect(normalize(vWP-uCam),s.normal); float az=atan(R.x,R.z), wd=.012+s.rough*.10; float ring=smoothstep(wd,0.,abs(R.y-.42)-.035)*smoothstep(.10,.22,abs(fract(az*3.8197)-.5)+.12)+.6*smoothstep(wd*1.6,0.,abs(R.y-.12)-.02)+.35*smoothstep(-.1,-.9,R.y);
   s.emissive+=s.albedo*ring*uFoco*(1.-dk)*s.ao; }`,
   });
-  const root = E.group(), cup = E.obj({ geo: merge(G), mat }); root.add(cup);
+  // «cup» es lo que cogen las manos: su origen está entre las dos asas, así la matriz de las manos la coloca sola
+  const root = E.group(), cup = E.group(), inner = E.group({ pos: [0, -GRIP, 0] }); inner.add(E.obj({ geo: merge(G), mat })); cup.add(inner);
   // dos cintas con los colores del campeón, atadas a las asas
-  const C = [hex('#c8102e'), hex('#ffc400')], rib = [], N = 26; for (const s of [-1, 1]) for (const f of [0, 1]) { const g = grid(4, N, (u, v) => [s * (.180 + (u - .5) * .024 * (.45 + .55 * clamp(v * 6)) + f * .006), .455 - v * (.30 - f * .06), .012 + f * .020]); const uv2 = new Float32Array(g.position.length / 3 * 2); for (let i = 0; i < uv2.length / 2; i++) { uv2[i * 2] = f + (s > 0 ? 0 : 1); uv2[i * 2 + 1] = s; } rib.push({ ...g, uv2 }); }
+  const C = colors || [hex('#c8102e'), hex('#ffc400')], rib = [], N = 26; for (const s of [-1, 1]) for (const f of [0, 1]) { const g = grid(4, N, (u, v) => [s * (.180 + (u - .5) * .024 * (.45 + .55 * clamp(v * 6)) + f * .006), .455 - v * (.30 - f * .06), .012 + f * .020]); const uv2 = new Float32Array(g.position.length / 3 * 2); for (let i = 0; i < uv2.length / 2; i++) { uv2[i * 2] = f + (s > 0 ? 0 : 1); uv2[i * 2 + 1] = s; } rib.push({ ...g, uv2 }); }
   const rm = E.mat({ name: 'cintas', side: 'double', roughness: .42, uniforms: { uA: C[0], uB: C[1], uWind: .5 }, vert: `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float v=uv.y,k=v*v,f=aUV2.x*.55; float w=uTime*3.1+f-v*6.; P.z+=(sin(w)*.030+sin(w*2.3+1.)*.012)*k*(.4+uWind)+.030*sin(v*9.+f)*v; P.x+=sin(w*.8+2.)*.022*k*(.4+uWind)+aUV2.y*.02*sin(v*7.+f)*v; float dz=cos(v*9.+f)*.27*v+cos(w)*-.18*k; if(v>0.) N=normalize(vec3(.25*sin(v*11.+f+uv.x*2.),dz,1.)); }`,
     surf: `void surf(inout Surface s){ float two=mod(vUV2.x+.5,2.); s.albedo=two<1.?uA:uB; s.albedo*=.92+.08*sin(vUV.y*900.); if(abs(vUV.x-.5)>.44) s.albedo=mix(s.albedo,vec3(1.,.72,.3),.7); if(vUV.y>.985-abs(vUV.x-.5)*.06) discard; s.sheen=.6; s.rough=.38; }` });
   for (const s of [-1, 1]) for (const [y, a, b, c] of [[.455, .0155, .010, .0150], [.4525, .008, .0075, .021]]) { const g = transform(sphere(1, 18, 12), M([s * .1775, y, .004], [0, 0, 0], [a, b, c])), n = g.position.length / 3; g.uv.fill(0); for (let i = 0; i < n; i++) g.uv[i * 2] = .5; const u = new Float32Array(n * 2); for (let i = 0; i < n; i++) { u[i * 2] = y < .454 ? 1 : 0; u[i * 2 + 1] = 0; } rib.push({ ...g, uv2: u }); }   // el nudo
-  root.add(E.obj({ geo: merge(rib), mat: rm, bounds: [0, .3, 0, .4] }));
+  inner.add(E.obj({ geo: merge(rib), mat: rm, bounds: [0, .3, 0, .4] }));
+  const P1 = podium ? buildPodium(E, { colors: colors && [colors[0], colors[1] || colors[0]], ...(podium === true ? {} : podium) }) : null, h = P1 ? P1.top : 0; if (P1) root.add(P1.root); root.add(cup); cup.pos = [0, h + GRIP, 0];
   return {
-    root, height: .6, grip: [[-.176, .455, 0], [.176, .455, 0], [-.085, .03, 0], [.085, .03, 0]],      // asas (izq. y dcha. de quien mira) y base, para las manos
-    setColors(a, b) { rm.u.uA = a; rm.u.uB = b || a; }, set({ wind }) { if (wind !== undefined) rm.u.uWind = wind; }, update() {},
+    root, cup, stage: P1, podium: h, height: .6, gripY: GRIP, grip: [[-.176, .455, 0], [.176, .455, 0], [-.085, .03, 0], [.085, .03, 0]],      // asas (izq. y dcha. de quien mira) y base, para las manos
+    setColors(a, b) { rm.u.uA = a; rm.u.uB = b || a; P1?.setColors([a, b || a]); }, set({ wind }) { if (wind !== undefined) rm.u.uWind = wind; }, update() {},
   };
 }
 

@@ -32,6 +32,7 @@ float hgt(vec3 d){ float e=panel(d).x; return smoothstep(.0,.022,e)*.9+.1*smooth
   const o = E.obj({ geo: sphere(r, 40 * detail + 8, 24 * detail + 8), mat }), m = new Float32Array(16), pos = [0, r, 0]; let q = [0, 0, 0, 1], sq = [1, 1, 1];
   const put = () => { const [x, y, z, w] = q; m[0] = 1 - 2 * (y * y + z * z); m[1] = 2 * (x * y + w * z); m[2] = 2 * (x * z - w * y); m[4] = 2 * (x * y - w * z); m[5] = 1 - 2 * (x * x + z * z); m[6] = 2 * (y * z + w * x); m[8] = 2 * (x * z + w * y); m[9] = 2 * (y * z - w * x); m[10] = 1 - 2 * (x * x + y * y); m[12] = pos[0]; m[13] = pos[1]; m[14] = pos[2]; m[15] = 1; o.matrix = m; };
   put();
-  // set(pos, quat) · spin(pos, eje, ángulo) para no montar cuaternios fuera
-  return { root: o, r, mat, set(p, k) { if (p) { pos[0] = p[0]; pos[1] = p[1]; pos[2] = p[2]; } if (k) q = k; put(); }, spin(p, a, w) { const l = Math.hypot(a[0], a[1], a[2]) || 1, s = Math.sin(w / 2) / l; q = [a[0] * s, a[1] * s, a[2] * s, Math.cos(w / 2)]; pos[0] = p[0]; pos[1] = p[1]; pos[2] = p[2]; put(); }, update() {} };
+  // set(pos, cuaternio o ángulo de giro) · spin(pos, eje, ángulo) para no montar cuaternios fuera
+  const B = { root: o, r, mat, set(p, k) { if (p) { pos[0] = p[0]; pos[1] = p[1]; pos[2] = p[2]; } if (typeof k === 'number') { B.spin(pos, [.93, .12, .35], k); return; } if (k) q = k; put(); }, spin(p, a, w) { const l = Math.hypot(a[0], a[1], a[2]) || 1, s = Math.sin(w / 2) / l; q = [a[0] * s, a[1] * s, a[2] * s, Math.cos(w / 2)]; pos[0] = p[0]; pos[1] = p[1]; pos[2] = p[2]; put(); }, update() {} };
+  return B;
 }
