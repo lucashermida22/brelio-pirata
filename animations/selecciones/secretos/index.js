@@ -12,5 +12,5 @@ import { TECLAS } from '../memes/teclas.js';
 export const SECRETOS = [
   { id: 'alex', teclas: ['alex'], cargar: () => import('../alex/alex.js') },
   { id: 'memes', teclas: TECLAS, vario: true, cargar: () => import('../memes/index.js') },
-  { id: 'lucas', teclas: ['lucas'], cargar: () => import('./lucas.js') },            // el físico del grupo monta un acelerador de balones
+  { id: 'lucas', teclas: ['lucas'], cargar: () => import('./lucas.js') },            // el ingeniero aeroespacial del grupo monta un acelerador de balones
 ];
