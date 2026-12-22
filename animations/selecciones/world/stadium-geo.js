@@ -71,6 +71,17 @@ export class Mesh {
     }
     return this;
   }
+  /** Tubo suave por una lista de puntos con radios [rx, rz]; cierra los extremos en punta redondeada. */
+  limb(pts, seg, o = {}) {
+    const { id = K.METAL, k = 0.6, col = STEEL, ao = 1 } = o, s = this.count, n = pts.length, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], un = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+    pts.forEach(([p, r, rz = r], i) => {
+      const t = un(sub(pts[Math.min(n - 1, i + 1)][0], pts[Math.max(0, i - 1)][0])), a = un([t[1], -t[0], 0]), b = [0, 0, 1];
+      const slope = (pts[Math.min(n - 1, i + 1)][1] - pts[Math.max(0, i - 1)][1]) / (Math.hypot(...sub(pts[Math.min(n - 1, i + 1)][0], pts[Math.max(0, i - 1)][0])) || 1);
+      for (let j = 0; j <= seg; j++) { const g = j / seg * Math.PI * 2, c = Math.cos(g), q = Math.sin(g), N = un([a[0] * c - t[0] * slope, a[1] * c - t[1] * slope, q * r / rz]); this.vert(p[0] + a[0] * c * r, p[1] + a[1] * c * r, p[2] + b[2] * q * rz, ...N, j / seg, i, id, k, col, ao); }
+      if (i) for (let j = 0; j < seg; j++) { const u = s + (i - 1) * (seg + 1) + j, v = u + seg + 1; this.i.push(u, v, v + 1, u, v + 1, u + 1); }
+    });
+    return this;
+  }
   /** Barre un perfil [[d,y,ao?],…] por el anillo: la cara queda a la derecha del sentido del perfil (hacia dentro/abajo = cara interior/superior). */
   sweep(prof, us, { id = 0, k = 0, col = GREY, smooth = false, side = 1, uvy = null, kf = null } = {}) {
     const m = prof.length, n = us.length, P = { x: 0, z: 0, phi: 0, nx: 0, nz: 1, s: 0 };
@@ -181,7 +192,7 @@ export function terraces() {
 
 /** Boca de grada: suelo, muretes y puerta iluminada. Coordenadas locales con d real en z. */
 export function vomitory(tier, r0, r1) {
-  const t = TIERS[tier], m = new Mesh(), w = 1.5, z0 = rowD(t, r0), z1 = rowD(t, r1), y0 = rowY(t, r0 - 1);
+  const t = TIERS[tier], m = new Mesh(), w = 1.34, z0 = rowD(t, r0), z1 = rowD(t, r1), y0 = rowY(t, r0 - 1);
   const g = { col: GREY };
   m.quad([-w, y0, z1 + 5], [w, y0, z1 + 5], [w, y0, z0], [-w, y0, z0], { id: K.TREAD, col: GREY, ao: 0.75 });
   for (const s of [-1, 1]) {
@@ -463,6 +474,22 @@ export function mainGate() {
   return m;
 }
 
+/** Monumento a la Rodilla Desconocida: pierna de bronce con vendaje, balón y pedestal. */
+export function statue() {
+  const m = new Mesh(), br = { id: K.METAL, k: 0.62, col: [0.62, 0.36, 0.13] }, cl = { id: K.RUBBER, col: [0.75, 0.74, 0.7] }, Y = 2.3;
+  m.box(-1.9, 0, -1.3, 1.9, 0.35, 1.3, { id: K.CONC, col: [0.2, 0.2, 0.2] }, 'y-'); m.box(-1.6, 0.35, -1, 1.6, Y, 1, { id: K.PANEL, col: [0.05, 0.05, 0.055] }, 'y-');
+  const P = (x, y, r, rz) => [[x, Y + y, 0], r, rz];
+  // de la espinilla al muslo: tobillo, gemelo, rodilla flexionada y corte del muslo
+  m.limb([P(-0.52, 0.2, 0.02), P(-0.52, 0.22, 0.2, 0.19), P(-0.5, 0.45, 0.2, 0.18), P(-0.44, 0.75, 0.24, 0.22), P(-0.37, 1.1, 0.35, 0.31), P(-0.27, 1.5, 0.39, 0.35), P(-0.14, 1.9, 0.33, 0.31), P(0.0, 2.25, 0.31, 0.31), P(0.15, 2.52, 0.36, 0.35), P(0.33, 2.8, 0.38, 0.37), P(0.42, 3.05, 0.35, 0.36), P(0.26, 3.32, 0.4, 0.4), P(-0.05, 3.6, 0.45, 0.45), P(-0.42, 3.95, 0.51, 0.5), P(-0.8, 4.3, 0.55, 0.54), P(-1.1, 4.6, 0.56, 0.55), P(-1.13, 4.63, 0.03)], 22, br);
+  m.limb([P(-0.95, 0.12, 0.02), P(-0.94, 0.13, 0.12, 0.14), P(-0.75, 0.17, 0.17, 0.19), P(-0.4, 0.22, 0.21, 0.2), P(0.0, 0.18, 0.18, 0.23), P(0.35, 0.13, 0.13, 0.25), P(0.6, 0.11, 0.1, 0.2), P(0.72, 0.1, 0.02)], 16, br);
+  // vendaje y cruz
+  for (const [x, y, r] of [[0.1, 2.46, 0.385], [0.235, 2.65, 0.405], [0.36, 2.84, 0.415], [0.42, 3.04, 0.405], [0.33, 3.22, 0.43]]) m.limb([P(x - 0.02, y - 0.1, r - 0.03), P(x, y - 0.07, r), P(x + 0.03, y + 0.07, r), P(x + 0.05, y + 0.1, r - 0.03)], 20, cl);
+  const red = { id: K.RUBBER, col: [0.6, 0.01, 0.02] }; m.box(0.12, Y + 2.78, 0.4, 0.5, Y + 2.9, 0.435, red); m.box(0.25, Y + 2.65, 0.4, 0.37, Y + 3.03, 0.435, red);
+  const ball = []; for (let i = 0; i <= 10; i++) { const a = i / 10 * Math.PI; ball.push([[1.05, Y + 0.34 - Math.cos(a) * 0.34, 0], Math.max(0.01, Math.sin(a) * 0.34)]); } m.limb(ball, 18, br);
+  for (const [x, z] of [[-1.75, 1.15], [1.75, 1.15], [-1.75, -1.15], [1.75, -1.15]]) m.disc([x, 0.36, z], [0, 1, 0], 0.1, 8, { id: K.GLOW, k: 18, col: [1, 0.8, 0.52] });
+  return m;
+}
+
 // ── Túnel y banquillos ───────────────────────────────────────
 const Z0 = 42; // en mundo
 export function tunnelMesh() {
@@ -490,7 +517,7 @@ export function tunnelMesh() {
   m.box(-4.32, H - 0.05, A - 0.14, 4.32, H, A, { id: K.TEAM, k: 9 }, 'z+');
   const T = TIERS[0];
   for (const s of [-1, 1]) for (let k = -1; k < 10; k++) {
-    const a = k < 0 ? 0 : 0.9 + k * ROW, b = 0.9 + (k + 1) * ROW, ya = (k < 0 ? 1.1 : rowY(T, k)) + 0.95, yb = rowY(T, k + 1) + 0.95, xi = s * 4.3, xo = s * 4.44, y0 = k < 0 ? 0 : 0.5;
+    const a = k < 0 ? 0 : 0.9 + k * ROW, b = 0.9 + (k + 1) * ROW, ya = (k < 0 ? 1.1 : rowY(T, k)) + 0.95, yb = rowY(T, k + 1) + 0.95, xi = s * 4.14, xo = s * 4.28, y0 = k < 0 ? 0 : 0.5;
     const q = (px, flip) => { const p = [[px, y0, A + a], [px, y0, A + b], [px, yb, A + b], [px, ya, A + a]]; if (flip) p.reverse(); m.quad(...p, { id: K.CONC, uv: [a, 0, b, 2] }); };
     q(xi, s > 0); q(xo, s < 0); m.quad([Math.min(xi, xo), ya, A + a], [Math.min(xi, xo), yb, A + b], [Math.max(xi, xo), yb, A + b], [Math.max(xi, xo), ya, A + a], { id: K.CONC });
   }

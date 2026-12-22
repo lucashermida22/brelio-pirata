@@ -63,8 +63,8 @@ export const aisleU = k => (k + 0.5) / SECTIONS;
 export const HOLES = [{ tier: 0, r0: 0, r1: 10, u: 0, half: 4.3, kind: 'tunnel' }];
 for (const s of [-1, 1]) HOLES.push({ tier: 0, r0: 0, r1: 5, u: wrap(uOfS(s * 15, 0)), half: 6.2, kind: 'dugout' });
 for (let k = 0; k < SECTIONS; k++) {
-  if (k % 2) HOLES.push({ tier: 0, r0: 13, r1: 20, u: aisleU(k), half: 1.5, kind: 'vom' });
-  else HOLES.push({ tier: 2, r0: 3, r1: 8, u: aisleU(k), half: 1.5, kind: 'vom' });
+  if (k % 2) HOLES.push({ tier: 0, r0: 13, r1: 20, u: aisleU(k), half: 1.48, kind: 'vom' });
+  else HOLES.push({ tier: 2, r0: 3, r1: 8, u: aisleU(k), half: 1.48, kind: 'vom' });
 }
 
 /** Tramos de una fila: [{ s0, s1, kind:'seats'|'aisle'|'hole' }] en metros sobre la curva d, en orden y sin solaparse. */

@@ -53,14 +53,21 @@ void surf(inout Surface s){
     vec3 vin=vec3(.012,.013,.017)*(1.+.6*f); float ar=0.; vec2 q=vec2(abs(x),fract(z/6.4)*6.4-3.2); ar=step(abs(q.y-q.x*.9),.16)*step(q.x,.86);
     turf=mix(turf,vec3(.62),ar*.8*(.7+.3*blade));
     float scuff=smoothstep(.62,.8,fbm(vec2(x*1.8,z*.9)))*.5; s.albedo=mix(vin,turf,mid)+ed*vec3(.7); s.rough=mix(mix(.09,.3,scuff+.15*f),.86,mid); s.clear=0.; s.ao=mix(1.,.5,smoothstep(2.9,3.5,abs(x)));
+    vec3 V=normalize(uCam-wp), nn=normalize(vec3((noise(vec2(x*3.,z*3.))-.5)*.022,1.,(noise(vec2(x*3.+9.,z*3.))-.5)*.022)); vec3 r=reflect(-V,nn); float bl=.03+s.rough*.55; float tc=3.19/max(r.y,1e-3), tw=((r.x>0.?3.5:-3.5)-wp.x)/(abs(r.x)<1e-4?1e-4:r.x); vec3 rc=vec3(0.);
+    float th=min(tc,tw), hz=wp.z+r.z*th; float tm=r.z<0.?(42.-wp.z)/r.z:1e5;
+    if(tm<th){ rc=vec3(.42,.5,.6)*uLights*1.6; } else if(tc<tw){ float hx=abs(wp.x+r.x*tc); float dz=abs(mod(hz-42.7-hx*.615+1.6,3.2)-1.6)*.85; float w=.045+bl*tc*.5; rc=vec3(.9,.95,1.)*30.*(.045/w)*smoothstep(w*1.5,0.,dz)*smoothstep(2.65,2.5,hx)*step(43.,hz)*step(hz,71.); rc+=vec3(.02); }
+    else { float hy=wp.y+r.y*tw, w=.02+bl*tw*.4; vec3 pc=pal(r.x<0.?1.:0.); float bay=abs(fract((hz-42.4)/3.2)-.5)*2.; rc=pc*.42*smoothstep(.75-w,.75+w,hy)*smoothstep(2.55+w,2.55-w,hy)*smoothstep(1.,.9,bay); rc+=pal(floor(hz*.1))*8.*(.05/(.05+w))*smoothstep(.1+w,0.,abs(hy-.255)); rc+=pal(1.)*9.*(.02/(.02+w))*smoothstep(1.-.05-w,1.,bay)*step(hy,2.86); }
+    float F=.045+.95*pow(1.-max(dot(V,nn),0.),5.); s.emissive+=rc*F*(1.-mid)*(1.-ed)*(1.-.6*scuff)*step(wp.z,71.9)*step(42.,wp.z); s.emissive+=(pal(1.)*step(x,0.)+pal(0.)*step(0.,x))*exp(-(3.5-abs(x))*3.2)*.05; if(mid<.5) s.rough=max(s.rough,.22);
     s.normal=mix(s.normal,normalize(s.normal+vec3(blade-.5,0.,f-.5)*.5*nb),mid); return; }
   if(id==7){ // podio y peldaños: losas grandes, algo mojadas
     if(k<.5) uv=wp.xz; float row=floor(uv.y/1.2); vec2 q=vec2(uv.x+row*.7,uv.y); float j=k>.5?joint(uv.x,2.,.012):max(joint(q.x,1.8,.012),joint(q.y,1.2,.012)); float t=hash21(vec2(floor(q.x/1.8),row)+.5); float wet=smoothstep(.38,.68,fbm(wp.xz*.16+3.));
-    s.albedo=col*(.78+.3*mix(.5,t,near(1.)))*(1.-.6*j)*(1.-.45*wet)*(.8+.4*g); s.rough=mix(.62-.1*t,.08,wet*.9); s.normal=bump(s.normal,(noise(wp.xz*60.)*.0012*(1.-wet)-j*.003)*near(.05),1.); ADDG return; }
+    s.albedo=col*(.86+.14*mix(.5,t,near(1.)))*(1.-.6*j)*(1.-.45*wet)*(.8+.4*g); s.rough=mix(.62-.1*t,.08,wet*.9); s.normal=bump(s.normal,(noise(wp.xz*60.)*.0012*(1.-wet)-j*.003)*near(.05),1.); ADDG return; }
   if(id==9){ // panel retroiluminado del túnel con trama de escudos
     vec2 q=vec2(uv.x*1.35,(uv.y-.75)*1.35); float r=floor(q.y); vec2 c=vec2(fract(q.x+r*.5)-.5,fract(q.y)-.5); float l=crest(c*1.25);
     float bay=fract((uv.x-42.4)/3.2); float vg=smoothstep(0.,.13,bay)*smoothstep(1.,.87,bay); vec3 tc=pal(k<0.?1.:0.); float sweep=.65+.5*smoothstep(.75,1.,sin(uv.x*.42+uTime*2.2));
-    vec3 em=tc*(.34+.9*l)*vg*sweep; em+=vec3(1.)*l*.18*vg; s.albedo=vec3(.02); s.rough=.12; s.clear=1.; s.emissive=em*1.5; return; }
+    float yy=(uv.y-.75)/1.8; float edge=.42+.85*(exp(-yy*7.)+exp(-(1.-yy)*7.)); float hot=.8+.2*sin(uv.x*13.)*exp(-min(yy,1.-yy)*9.); vec3 em=tc*(.16+.42*l)*vg*sweep*edge*hot*2.; em+=mix(tc,vec3(1.),.6)*l*.12*vg*edge; em*=1.-.10*noise(uv*vec2(1.3,4.));
+    vec3 V=normalize(uCam-wp); vec3 rv=reflect(-V,s.normal); float tt=(3.19-wp.y)/max(rv.y,1e-3); vec2 hh=wp.xz+rv.xz*tt; float dz=abs(mod(hh.y-42.7-abs(hh.x)*.615+1.6,3.2)-1.6)*.85; float F=.04+.96*pow(1.-max(dot(V,s.normal),0.),5.); float rr=rv.y>0.?smoothstep(.2,0.,dz)*smoothstep(2.65,2.5,abs(hh.x)):0.;
+    s.albedo=vec3(.015); s.rough=.16; s.clear=0.; s.emissive=em*1.25+vec3(.9,.95,1.)*9.*rr*F; return; }
   if(id==10){ s.albedo=col*(.85+.3*f); s.rough=.42+.2*f; s.clear=.2; s.normal=bump(s.normal,noise(uv*220.)*.0006*near(.01),1.); return; }
   s.albedo=col; s.rough=.6;
 }`;
@@ -72,7 +79,7 @@ void surf(inout Surface s){
   float a; if(v<1.){ vec2 q=abs(vec2(x,(v-.42)*.86))-vec2(.33,.27); a=length(max(q,0.))+min(max(q.x,q.y),0.)-.13; } else { vec2 q=abs(vec2(x,(v-1.4)*.62))-vec2(.35,.32); a=length(max(q,0.))+min(max(q.x,q.y),0.)-.09; }
   if(a>0.&&nearK>.5) discard;
   float h=hash21(vec2(cell,floor(vWP.y*3.1))); float sec=noise(vWP.xz*.09); vec3 c=mix(vec3(.012,.035,.16),vec3(.02,.075,.33),h);
-  c=mix(c,vec3(.34,.36,.40),step(.93,fract(h*7.13+sec*.6))); c=mix(c,pal(floor(h*uNC))*.45,step(.8,fract(h*3.7)));
+  c=mix(c,vec3(.34,.36,.40),step(.93,fract(h*7.13+sec*.6))); c=mix(c,pal(floor(h*37.))*.42,step(.93,fract(h*3.7)));
   s.albedo=c*(.85+.3*noise(vUV*vec2(3.,9.))); s.rough=.38+.15*noise(vWP.xz*9.); s.clear=.2; s.ao=vCol.a*(1.-.35*smoothstep(-.12,0.,a)*nearK);
   if(v<1.){ float sl=smoothstep(.018,.0,abs(abs(x)-.09)-.0)*step(abs(v-.3),.13)*nearK; s.albedo*=1.-.8*sl; float num=step(abs(x),.06)*step(abs(v-.62),.05); s.albedo=mix(s.albedo,vec3(.7),num*nearK*.8*step(.3,hash21(floor(vUV*vec2(26.,36.))))); }
   vec3 up=vec3(0.,1.,0.); vec3 T=normalize(cross(up,s.normal)); s.normal=normalize(s.normal-T*x*1.1*nearK*sign(vUV.y<1.?1.:-.4));
@@ -88,7 +95,7 @@ void surf(inout Surface s){
   float wave=.5+.5*sin(a*6.2832*6.-t*1.3+cv*5.); float wave2=smoothstep(.7,1.,sin(a*6.2832*3.+t*.9-cv*9.+rnd.g*1.4)); float tw=step(.985,fract(rnd.b+t*.11+rnd.g*3.));
   float b=.42+.5*wave+.75*wave2; col=mix(col,vec3(1.,.97,.92),.55*wave2*.6+.8*tw);
   // rótulo: máscara dibujada en un lienzo, centrada en cada lado
-  float L=885.; float sd=fract(vUV2.x/CELLS*4.+.5)-.5; float side=mod(floor(vUV2.x/CELLS*4.+.5),4.); float sidx=side<.5?1.:mod(side,2.)>.5?0.:mod(floor(t/6.),2.); vec2 tq=vec2(sd*L/4./128.+.5,1.-(vUV2.y-.30)/.34); vec2 tin=step(abs(tq-.5),vec2(.495)); float m=textureLod(uText,vec2(clamp(tq.x,0.,1.),(clamp(tq.y,.01,.99)+sidx)*.5),1.).r*tin.x*tin.y*uTextK;
+  float L=885.; float sd=fract(vUV2.x/CELLS*4.+.5)-.5; float side=mod(floor(vUV2.x/CELLS*4.+.5),4.); float sidx=side<.5?1.:mod(side,2.)>.5?0.:mod(floor(t/6.),2.); vec2 tq=vec2(sd*L/4./118.+.5,1.-(vUV2.y-.32)/.32); vec2 tin=step(abs(tq-.5),vec2(.495)); float m=textureLod(uText,vec2(clamp(tq.x,0.,1.),(clamp(tq.y,.01,.99)+sidx)*.5),1.).r*tin.x*tin.y*uTextK;
   float txt=smoothstep(.12,.88,m); b*=1.-.55*uTextK*smoothstep(.62,.5,abs(tq.x-.5))*smoothstep(.75,.5,abs(tq.y-.5)); col=mix(col,vec3(1.,.98,.94),txt); b=mix(b,1.55,txt);
   // el LED va en el vértice de abajo: degradado dentro del cojín, más costuras y puntos serigrafiados
   float low=1.-(q.x+q.y)*.5; float grad=mix(.5,1.35,low*low)+1.4*exp(-14.*dot(q,q)); float rim=smoothstep(.0,.9,e); float frame=clamp((e-.11)/fw+.5,0.,1.); float seam=1.-.25*clamp((.02-abs(e-.42))/fw+.5,0.,1.);
@@ -145,7 +152,7 @@ void surf(inout Surface s){
 export const ROOMS = FRAG + `
 float ppl(vec2 p,float cell,float seed){ // siluetas de gente
   float i=floor(p.x/cell); float r=hash21(vec2(i,seed)); if(r>.62) return 0.; float x=p.x-(i+.5+(hash21(vec2(i,seed+3.))-.5)*.45)*cell; float h=1.52+.26*hash21(vec2(i,seed+7.)); x+=.02*sin(uTime*(.6+r)+i*3.);
-  float hd=length(vec2(x,(p.y-h+.12)*.85))-.1; float bd=max(abs(x)-mix(.2,.15,smoothstep(.9,1.4,p.y))-.05*sin(p.y*7.+i),p.y-h+.26); return step(min(hd,bd),0.); }
+  float hd=length(vec2(x,(p.y-h+.12)*.8))-.088; float yy=p.y/h; float ww=yy<.48?.155:mix(.15,.225,smoothstep(.5,.78,yy)); ww*=.88+.3*r; float bd=max(abs(x)-ww,yy-.845); if(yy<.44) bd=max(bd,.018-abs(x+.012*sin(i))); hd=max(hd,-1.); return step(min(hd*1.12,bd),0.); }
 void surf(inout Surface s){
   int kind=int(vUV2.y+.5); vec3 N=s.normal; vec3 T=normalize(cross(vec3(0.,1.,0.),N)); vec3 V=normalize(vWP-uCam); vec3 rd=vec3(dot(V,T),V.y,max(-dot(V,N),.02));
   float x=kind==3?vUV.x+6.:-vUV.x, y=vUV.y; float cw=kind==0?6.:kind==1?9.:kind==2?14.:12.; float ch=kind==3?4.2:kind==2?3.:2.45; float dp=kind==3?7.5:kind==2?2.5:4.;
@@ -154,7 +161,7 @@ void surf(inout Surface s){
   vec3 warm=mix(vec3(1.,.70,.42),vec3(1.,.84,.66),r2); if(kind==1) warm=vec3(.82,.92,1.); if(kind==2) warm=vec3(.5,.6,.8);
   float li=(.35+.65*r)*(kind==2?.25:1.); vec3 c;
   if(t==ty){ if(rd.y>0.){ vec2 l=abs(fract(vec2(h.x/1.5,h.z/1.6))-.5); c=vec3(.42)*warm+warm*7.*smoothstep(.2,.12,max(l.x,l.y)*(kind==3?1.:1.25)); } else { float ck=mod(floor(h.x*1.2)+floor(h.z*1.2),2.); c=(kind==3?mix(vec3(.30,.28,.25),vec3(.38,.36,.33),ck):vec3(.16,.05,.05))*warm*1.1; } }
-  else if(t==tz){ c=mix(vec3(.55,.47,.38),vec3(.2,.24,.36),step(.5,r2))*warm*(.55+.45*h.y/ch); vec2 tv=abs(h.xy-vec2(cw*.5,ch*.62))-vec2(.95,.52); if(max(tv.x,tv.y)<0.){ vec2 f2=h.xy-vec2(cw*.5,ch*.62)+vec2(sin(uTime*.4+r*9.)*.3,0.); c=mix(vec3(.05,.24,.06),vec3(.07,.32,.08),step(.5,fract(f2.x*2.2+f2.y*.5))); c=mix(c,vec3(.7),step(abs(f2.x),.012)); vec2 fc=floor(f2*9.); c=mix(c,pal(floor(hash21(fc)*4.)),step(.86,hash21(fc+floor(uTime*.7)))*step(length(fract(f2*9.)-.5),.24)); if(tv.y>-.13&&h.y<ch*.62) c=mix(vec3(.02,.03,.08),pal(1.),step(h.x,cw*.5)); c*=1.5; } float dr=abs(h.x-cw*.86)-.45; if(dr<0.&&h.y<2.05) c*=.35; if(kind==3){ float sh=joint(h.y,.8,.06); c*=1.-.5*sh; c+=pal(floor(h.x*.4))*.5*step(.5,noise(vec2(h.x*3.,floor(h.y/.8)*7.+cell))); } }
+  else if(t==tz){ c=mix(vec3(.55,.47,.38),vec3(.2,.24,.36),step(.5,r2))*warm*(.55+.45*h.y/ch); vec2 tv=abs(h.xy-vec2(cw*.5,ch*.62))-vec2(.95,.52); if(max(tv.x,tv.y)<0.){ vec2 f2=h.xy-vec2(cw*.5,ch*.62)+vec2(sin(uTime*.4+r*9.)*.3,0.); c=mix(vec3(.05,.24,.06),vec3(.07,.32,.08),step(.5,fract(f2.x*2.2+f2.y*.5))); c=mix(c,vec3(.7),step(abs(f2.x),.012)); vec2 fc=floor(f2*9.); c=mix(c,pal(floor(hash21(fc)*4.)),step(.86,hash21(fc+floor(uTime*.7)))*step(length(fract(f2*9.)-.5),.24)); if(tv.y>-.13&&h.y<ch*.62) c=mix(vec3(.02,.03,.08),pal(1.),step(h.x,cw*.5)); c*=1.5; } float dr=abs(h.x-cw*.86)-.45; if(dr<0.&&h.y<2.05) c*=.35; if(kind==3){ vec2 sq=vec2(fract(h.x/.52)-.5,fract(h.y/1.25)-.5)*vec2(.52,1.25); float si=hash21(floor(vec2(h.x/.52,h.y/1.25))+cell*7.); float sh=step(max(abs(sq.x)-.13,abs(sq.y+.02)-.27),0.)+step(max(abs(sq.x)-.21,abs(sq.y-.17)-.08),0.); c*=.8; if(h.y<3.7&&h.y>.2&&r>.45) c=mix(c,(si>.8?vec3(.7):pal(floor(si*9.)))*warm*.55,min(sh,1.)); c+=warm*.5*smoothstep(.05,.0,abs(h.y-3.75)); } }
   else { c=vec3(.42,.37,.32)*warm*(.5+.5*h.y/ch); }
   c*=1.15-.45*h.z/dp;
   // barra y gente en dos planos de profundidad
@@ -179,7 +186,7 @@ void surf(inout Surface s){ vec4 t=texture(uAtlas,vUV); if(vUV2.x>.5&&t.a<.5) di
 // Letras corpóreas: láminas apiladas con recorte; la primera es la cara luminosa.
 export const LETTERS = FRAG + `
 void surf(inout Surface s){ float a=texture(uText,vec2(vUV.x,vUV.y*.5)).r; float lay=vInst.x; if(a<.5) discard; float fw=fwidth(a)+1e-3; float edge=smoothstep(.98,.75,a);
-  s.albedo=vec3(.3); s.metal=.7; s.rough=.35; s.emissive=lay>.5?vec3(1.,.975,.93)*uSignK*(1.-.35*edge):vec3(1.,.8,.6)*.25; s.ao=1.; }`;
+  s.albedo=vec3(.3); s.metal=.7; s.rough=.35; s.emissive=lay>.5?vec3(1.,.975,.93)*uSignK*(1.-.35*edge):vec3(1.,.9,.8)*(.05+.05*lay); s.ao=1.; }`;
 
 export const FLAG = PAL + `
 void surf(inout Surface s){ float id=vInst.x; vec3 c=pal(id); vec2 q=vUV; if(vInst.y>.5){ vec2 p=abs(q-vec2(.5))*vec2(2.7,1.75); float cr=step(max(min(p.x,p.y)-.14,max(p.x,p.y)-.5),0.); c=mix(vec3(.75),vec3(.65,.02,.03),cr); } else if(vInst.y<-.5){ c=mix(c,pal(id+1.),step(.5,q.y)); }
