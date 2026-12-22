@@ -107,5 +107,5 @@ export async function play(ctx) {
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (vivo && ctx.isOpen()) { alto(); ctx.close(); } });
   // primer fotograma: fuera la pantalla de carga
   M.frame(0, 0); hito('primer fotograma'); requestAnimationFrame(() => { if (!vivo) return; ctx.stage.classList.remove('loading'); vs.onReady?.(); raf = requestAnimationFrame(cuadro); M.sigue(); });
-  if (import.meta.env.DEV) window.__sel = { M, para() { aMano = 1 / 30; }, avanza(dt = 1 / 30) { aMano = dt; cuadro(performance.now()); return t; }, get t() { return t; }, set t(v) { M.completa().then(() => { t = v; E.cut(); }); }, dep, var: varr, secreto: (id) => secreto(SECRETOS.find((d) => d.id === id)), larga: cambia };
+  if (import.meta.env.DEV) window.__sel = { M, para() { aMano = 1 / 30; }, avanza(dt = 1 / 30) { aMano = dt; cuadro(performance.now()); return t; }, get t() { return t; }, set t(v) { M.completa().then(() => { t = v; E.cut(); }); }, dep, var: varr, secreto: (id) => secreto(SECRETOS.find((d) => d.id === id)), escena: () => modo ? modo.id || 'sí' : encima.map((e) => e.id || 'encima').join(), larga: cambia };
 }
