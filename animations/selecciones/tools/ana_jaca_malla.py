@@ -31,14 +31,14 @@ def aligera(p, z, tol):   # quita los puntos intermedios de un lado recto cuya a
                 if abs(z[a] + (z[c] - z[a]) * t - z[b]) < tol: keep.pop(k); ch = True; continue
             k += 1
     return p[keep], z[keep]
-def malla(pol, Z, dentro=.8, paso=2.5, tol=.16, maxp=400, gr=.5):
+def malla(pol, Z, dentro=.8, paso=2.5, tol=.16, maxp=400, gr=.5, orilla=.6):
     """TIN del relieve Z dentro del polígono: se añaden los puntos de mayor error hasta bajar de tol"""
     pol = shapely.set_precision(pol, .01); 
     if pol.geom_type != 'Polygon': pol = max(shapely.get_parts(pol), key=lambda q: q.area)
     pol = shapely.orient_polygons(pol); ad = pol.buffer(-dentro); ad = ad if not ad.is_empty else pol.representative_point(); rs = []
     for r in [pol.exterior, *pol.interiors]:
         p = anillo(r.coords, paso); near = shapely.get_coordinates(shapely.shortest_line(shapely.points(p), ad)).reshape(-1, 2, 2)[:, 1]; z = Z(near[:, 0], near[:, 1]); rs.append(aligera(p, z, tol * .8))
-    x0, y0, x1, y1 = pol.bounds; gx, gy = np.meshgrid(np.arange(x0 + gr / 2, x1, gr), np.arange(y0 + gr / 2, y1, gr)); ok = shapely.contains_xy(pol.buffer(-min(dentro, .6)), gx, gy); G = np.c_[gx[ok], gy[ok]]; gz = Z(G[:, 0], G[:, 1]) if len(G) else np.zeros(0)
+    x0, y0, x1, y1 = pol.bounds; gx, gy = np.meshgrid(np.arange(x0 + gr / 2, x1, gr), np.arange(y0 + gr / 2, y1, gr)); ok = shapely.contains_xy(pol.buffer(-min(dentro, orilla)), gx, gy); G = np.c_[gx[ok], gy[ok]]; gz = Z(G[:, 0], G[:, 1]) if len(G) else np.zeros(0)
     pts = np.zeros((0, 2)); pz = np.zeros(0); n = sum(len(r[0]) for r in rs); B = np.concatenate([r[0] for r in rs]); Bz = np.concatenate([r[1] for r in rs]); lib = np.ones(len(G), bool)
     for it in range(14):
         V, F = cdt([[*q, 0.] for q in rs[0][0]], holes=[[[*q, 0.] for q in r[0]] for r in rs[1:]], points=[[*q, 0.] for q in pts]); V = np.asarray(V)[:, :2]; F = np.asarray(F)
@@ -152,10 +152,12 @@ if __name__ == '__main__':
     ns = lambda x, y: rej(LIM, x, y); pz = shapely.union_all(PLAZAS); fuerte = FUERTE.difference(pz); fuerte = max(shapely.get_parts(fuerte), key=lambda q: q.area); cuart = shapely.union_all([E[s[0]]['p'].buffer(1.2) for s in S if E[s[0]]['fuerte']]); obra = nd.distance_transform_edt
     def patio(x, y):           # bajo los cuarteles, el suelo, no su tejado
         d = shapely.contains_xy(cuart, x, y); return np.where(d, rej(SUE, x, y), ns(x, y))
-    sm = nd.gaussian_filter(SUE, 1.); ss = lambda x, y: rej(sm, x, y); K = []
+    sm = nd.gaussian_filter(SUE, 1.); K = []
+    PISTA = shapely.LineString([(700823, 4716357.3), (700890, 4716343.7)]).buffer(4)      # firme llano en el foso norte para el primer plano del ciervo
+    def ss(x, y): x, y = np.asarray(x, float), np.asarray(y, float); return np.where(shapely.contains_xy(PISTA, x, y), 817.7, rej(sm, x, y))
     K.append((*malla(fuerte, patio, dentro=1.1, paso=3, tol=.17, maxp=5200), float(suelo(*np.asarray(FUERTE.exterior.buffer(3).exterior.coords).T).min()) - .5, 1))
     for q in PLAZAS: K.append((*malla(q, lambda x, y: np.full(len(x), float(np.percentile(rej(SUE, *shapely.get_coordinates(q.buffer(-1.2)).T), 20))), maxp=0), 812., 3))
-    K.append((*malla(FOSO.difference(FUERTE.union(pz)), ss, dentro=1.2, paso=6, tol=.2, maxp=900, gr=1.), 811., 2)); K.append((*malla(CAJA.difference(FOSO), ss, dentro=.8, paso=5, tol=.14, maxp=3200, gr=1.), 814., 2))
+    K.append((*malla(FOSO.difference(FUERTE.union(pz)), ss, dentro=2.8, paso=3, tol=.12, maxp=1500, gr=.5, orilla=2.8), 811., 2)); K.append((*malla(CAJA.difference(FOSO), ss, dentro=2., paso=3, tol=.14, maxp=3200, gr=1., orilla=2.), 814., 2))
     # ---- colores de fachada ----
     rng = np.random.default_rng(7); PAL = {'viejo': ['#cdb996', '#d9cbab', '#c9ae86', '#bfae92', '#e0d6c0', '#b99f7a', '#d8c09c', '#a99b84', '#e6dfcd', '#d2b48e'], 'nuevo': ['#ddd2bd', '#e3dccf', '#d3c4a8', '#cbb898', '#e8e2d6', '#c9b08c', '#d9c9a6', '#b98f70', '#a9745a'], 'stone': ['#a2947c', '#93866f', '#ada088'], 'brick': ['#9a5f45', '#a86c4f'], 'nave': ['#b9b7b0', '#a5a8a8', '#cfccc2']}
     hx = lambda h: [int(h[i:i + 2], 16) for i in (1, 3, 5)]; viejo = P_('960,-70 930,-330 1080,-500 1290,-440 1380,-110 1290,70 1120,120 990,60'); V_, I_, An, Bd = [], [], [], []
