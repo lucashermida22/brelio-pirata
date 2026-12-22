@@ -2,10 +2,10 @@
 // (15 personas x 8 posturas x 4 vistas, ver tools/bake_crowd.py): color sin luz + normal + máscara de camiseta, así los
 // focos les dan de verdad y cada camiseta se tiñe del color de su selección. Todo se anima en la GPU.
 import { rng, hex } from '../engine/math.js';
-import { seatPlan, at, uOfS, TIERS, rowY } from './seats.js';
+import * as SEATS from './seats.js';
 
 const URL_A = new URL('../assets/crowd_a.webp', import.meta.url).href, URL_N = new URL('../assets/crowd_n.webp', import.meta.url).href;
-const TAU = Math.PI * 2;
+const { seatPlan, TIERS, rowY, ROW } = SEATS, TAU = Math.PI * 2;
 
 export async function loadBitmap(url, scale = 1, size = 0) {
   const b = await (await fetch(url)).blob(), o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
@@ -42,7 +42,7 @@ function colorTex(E, cols) {
 }
 
 // ── Shader de las personas ───────────────────────────────────
-// iData = posición de los pies + (giro·65536 + semilla)
+// iData = posición de los pies + (giro·65536 + luz·256 + semilla); la luz es cuánto llega a esa fila (seatShade)
 export const PEOPLE_GLSL = `
 vec3 teamCol(float i,int k){ vec3 c=texelFetch(uTeams,ivec2(int(i),k),0).rgb; return c*c; }
 float h1(float s,float k){ return fract(sin(s*12.9898+k*78.233)*43758.5453); }
@@ -51,7 +51,7 @@ float teamAt(vec3 p){ float u=.5-atan(p.x,-p.z)/6.2831853; u=fract(u); return mi
 const PEOPLE_VERT = `
 flat out vec4 vTint; flat out vec4 vTint2; flat out vec4 vVar;
 void vert(inout vec3 P,inout vec3 N,inout vec2 uv){
-  vec3 p=iData.xyz; float yaw=floor(iData.w/65536.)/256.*6.2831853, sd=mod(iData.w,65536.)*.137;
+  vec3 p=iData.xyz; float yaw=floor(iData.w/65536.)/256.*6.2831853, lit=floor(mod(iData.w,65536.)/256.)/255., sd=mod(iData.w,256.)+fract(sin(dot(p.xz,vec2(12.9898,78.233))+p.y)*43758.5453)*911.;
   float r1=h1(sd,1.),r2=h1(sd,2.),r3=h1(sd,3.),r4=h1(sd,4.),r5=h1(sd,5.),r6=h1(sd,6.);
   float person=floor(r1*14.999);
   // ── estado de ánimo: cada uno se anima a su manera y cambia de postura cada pocos segundos ──
@@ -66,7 +66,8 @@ void vert(inout vec3 P,inout vec3 N,inout vec2 uv){
     if(pose>=4.&&pose<7.){ float a=smoothstep(.55,1.,e); hop=abs(sin((bar*.5+r3*.3*(1.-ultra))*3.14159))*(.10+.16*r2)*a; } }
   if(uForce<0.&&rs<uScarf*.75&&r6<.55) pose=6.;
   // ola mexicana
-  if(uWave.y>0.){ float u=fract(.5-atan(p.x,-p.z)/6.2831853), d=fract(u-uWave.x+.5)-.5; float w=smoothstep(.035,.012,abs(d)+r3*.008)*uWave.y; if(w>.35){ pose=4.; hop=max(hop,w*.2); } }
+if(uWave.y>0.&&uForce<0.){ float u=fract(.5-atan(p.x,-p.z)/6.2831853), d=fract(u-uWave.x+.5)-.5+(r3-.5)*.012; float w=smoothstep(.060,.022,abs(d))*uWave.y;
+    if(w>.3){ pose=4.; hop=max(hop,w*.30); } else if(rs<uWave.y*.8){ pose=abs(d)<.085?1.:0.; hop=0.; } }
   // ── carta ──
   vec3 V=uCam-p-vec3(0.,1.1,0.); float dist=length(V); V/=dist; vec2 Fh=normalize(V.xz+1e-5); vec2 face=vec2(sin(yaw),cos(yaw)); vec3 R=vec3(Fh.y,0.,-Fh.x);
   float c=dot(face,Fh), side=dot(face,R.xz)>=0.?1.:-1.; float view=c>.93?0.:c>.4?1.:c>-.5?2.:3.;
@@ -83,7 +84,7 @@ void vert(inout vec3 P,inout vec3 N,inout vec2 uv){
   float fan=uTeam>=0.?1.:mix(.68,.97,ultra);
   if(s<fan*.78) T=A; else if(s<fan*.93) T=B; else if(s<fan) T=C;
   else { float g=h1(sd,9.); T=g<.24?vec3(.018,.02,.026):g<.42?vec3(.03,.045,.10):g<.56?vec3(.22,.22,.23):g<.70?vec3(.62,.61,.58):g<.8?vec3(.09,.035,.03):g<.9?vec3(.07,.085,.05):vec3(.33,.25,.16); }
-  T*=mix(.72,1.08,h1(sd,10.)); vTint=vec4(max(T,vec3(.012)),pose); vTint2=vec4(dot(A-B,A-B)<.02?C:B,dist); vVar=vec4(side,mix(.7,1.12,h1(sd,11.)),r3,ultra);
+  T*=mix(.72,1.08,h1(sd,10.)); vTint=vec4(max(T,vec3(.012)),pose); vTint2=vec4(dot(A-B,A-B)<.02?C:B,dist); vVar=vec4(side,mix(.7,1.12,h1(sd,11.)),.15+.85*lit,ultra);
 }`;
 const PEOPLE_SURF = `
 flat in vec4 vTint; flat in vec4 vTint2; flat in vec4 vVar;
@@ -94,8 +95,8 @@ void surf(inout Surface s){
   vec2 c=fract(vUV*vec2(32.,16.)); float h=(1.-c.y)*2.4; vec3 al=a.rgb*vVar.y; float m=smoothstep(.3,.7,n.z);
   vec3 tint=vTint.rgb; if(vTint.a==6.&&h>1.74){ float b=step(.5,fract(c.x*7.)); tint=mix(vTint.rgb,vTint2.rgb,b); }
   al=mix(al,tint*min(dot(a.rgb,vec3(.333))*1.75,1.6),m);
-  float occ=vVar.w>=-.5?mix(.34,1.,smoothstep(.15,1.25,h)):1.; al*=.72; s.albedo=al*mix(1.,occ,.7); s.ao=occ; s.rough=.82; s.metal=0.; s.sheen=m*.25; s.sss=(1.-m)*.35;
-  s.emissive=al*occ*uFill*(.62+.38*s.normal.y)*(1.+uGlow.w*0.);
+  float occ=mix(.34,1.,smoothstep(.15,1.25,h)); al*=.76*vVar.z; s.albedo=al*mix(1.,occ,.7); s.ao=occ; s.rough=.82; s.metal=0.; s.sheen=m*.25; s.sss=(1.-m)*.35;
+  s.emissive=al*occ*uFill*(.62+.38*s.normal.y);
   vec3 g=vWP-vec3(sign(vWP.x)*70.,8.,0.); s.emissive+=al*occ*uGlow.rgb*uGlow.w*exp(-dot(g,g)/260.);
 }`;
 
@@ -104,6 +105,13 @@ function cardGeo(E) {
 }
 const idents = (n) => { const m = new Float32Array(n * 16); for (let i = 0; i < n; i++) m[i * 16] = m[i * 16 + 5] = m[i * 16 + 10] = m[i * 16 + 15] = 1; return m; };
 const packW = (yaw, seed) => { let y = Math.round((yaw / TAU - Math.floor(yaw / TAU)) * 256) % 256; return y * 65536 + (seed & 65535); };
+
+// luz que llega a una plaza según su grada y su fila (0..255)
+function shadeOf(y) {
+  if (!SEATS.seatShade) return 255;
+  const t = TIERS[y < 11 ? 0 : y < 23 ? 1 : 2]; let k = 0; while (k < t.rows - 1 && rowY(t, k) < y - .05) k++;
+  return Math.round(255 * Math.max(0, Math.min(1, SEATS.seatShade(t, t.d0 + k * ROW))));
+}
 
 /**
  * Personas sueltas con el mismo sistema (voluntarios de la lona, fotógrafos…).
@@ -115,7 +123,7 @@ export async function buildPeople(E, list, { pose = 1, tint = null, q = 1 } = {}
     uniforms: { uAtlas: tx.a, uNorm: tx.n, uTeams: ct.tex, uNTeams: 1, uTeam: 0, uHype: 0, uScarf: 0, uBeat: 2, uForce: pose, uWave: [0, 0], uFill: [.03, .035, .045], uGlow: [0, 0, 0, 0] },
     glsl: PEOPLE_GLSL, vert: PEOPLE_VERT, surf: PEOPLE_SURF });
   const d = new Float32Array(list.length * 4);
-  list.forEach((o, i) => { d.set(o.pos, i * 4); d[i * 4 + 3] = packW(o.yaw || 0, o.seed ?? (i * 7919 + 13)); });
+  list.forEach((o, i) => { d.set(o.pos, i * 4); d[i * 4 + 3] = packW(o.yaw || 0, 65280 + ((o.seed ?? i * 37 + 13) & 255)); });
   return E.obj({ geo: cardGeo(E), mat, instances: idents(list.length), inst: d, count: list.length, cull: false });
 }
 
@@ -126,7 +134,7 @@ function flagAtlas(teams, cols) {      // 8 banderas en un lienzo de 1024x512
   for (let i = 0; i < 8; i++) {
     const X = (i % 4) * 256, Y = (i >> 2) * 256, t = i % cols.length, ctry = teams[t]?.country;
     x.save(); x.beginPath(); x.rect(X, Y, 256, 256); x.clip();
-    if (typeof ctry?.flag === 'function' && i < cols.length) ctry.flag(x, X, Y, 256, 256);
+    if (typeof ctry?.flag === 'function') ctry.flag(x, X, Y, 256, 256);
     else { const [a, b, d] = cols[t], k = i % 2 ? [a, b, a] : [a, d, b]; k.forEach((q, j) => { x.fillStyle = css(q); x.fillRect(X, Y + j * 256 / 3, 256, 86); }); }
     x.restore();
   }
@@ -156,7 +164,7 @@ void vert(inout vec3 P,inout vec3 N,inout vec2 uv){
   float pole=1.-aCol.a; vPole=pole; vec3 q; 
   if(pole>.5){ float r=max(.014,distance(uCam,iData.xyz)*.00035); q=place(vec2(aPos.x*r,aPos.y),1.,s,uTime)+vec3(0.,0.,aPos.z*r); N=Y*aNrm; }
   else { q=place(aPos.xy,0.,s,uTime); vec3 qx=place(aPos.xy+vec2(.05,0.),0.,s,uTime)-q,qy=place(aPos.xy+vec2(0.,.05),0.,s,uTime)-q; N=Y*normalize(cross(qx,qy)); }
-  P=iData.xyz+vec3(0.,1.35,0.)+Y*q; float tm=teamAt(iData.xyz); float k=h1(s,5.)<.8?tm:mod(tm+uNTeams,8.); k=mod(k,8.); uv=(vec2(mod(k,4.),floor(k/4.))+mix(vec2(.01),vec2(.99),aUV))/vec2(4.,2.);
+  P=iData.xyz+vec3(0.,1.35,0.)+Y*q; float k=mod(teamAt(iData.xyz),8.); uv=(vec2(mod(k,4.),floor(k/4.))+mix(vec2(.01),vec2(.99),aUV))/vec2(4.,2.);
 }`;
 const FLAG_SURF = `
 flat in float vPole;
@@ -184,8 +192,8 @@ const FLASH_VERT = `
 void vert(inout vec3 P,inout vec3 N,inout vec2 uv){
   float s=mod(iData.w,65536.)*.137,r=h1(s,1.); float rate=2.5+5.*h1(s,2.); float k=floor(uTime/rate+r*9.),f=fract(uTime/rate+r*9.);
   float fl=(h1(s+k,3.)<uFlash.x)?exp(-f*rate*16.)*step(0.,f):0.; float torch=step(h1(s,4.),uFlash.y)*(.55+.45*sin(uTime*1.3+r*6.28)*sin(uTime*.9+s));
-  float I=fl*1.+torch*.10; vec3 p=iData.xyz+vec3(sin(uTime*1.1+s)*.12*uFlash.y,1.62+.35*step(.01,uFlash.y),0.); vec3 V=uCam-p; float d=length(V); V/=d; vec3 R=normalize(cross(vec3(0.,1.,0.),V)),U=cross(V,R);
-  float sz=I<.002?0.:max(.22*(fl>.05?2.6:1.),d*.0042); P=p+V*.6+(R*(aPos.x)+U*(aPos.y-.5))*sz; N=vec3(I*min(1.,60./d+.25),h1(s,6.),0.);
+  float I=fl+torch*.24; vec3 p=iData.xyz+vec3(sin(uTime*1.1+s)*.12*uFlash.y,1.62+.35*step(.01,uFlash.y),0.); vec3 V=uCam-p; float d=length(V); V/=d; vec3 R=normalize(cross(vec3(0.,1.,0.),V)),U=cross(V,R);
+  float sz=I<.002?0.:max(.22*(fl>.05?2.6:1.),d*.0046); P=p+V*.6+(R*(aPos.x)+U*(aPos.y-.5))*sz; N=vec3(I*min(1.,60./d+.25),h1(s,6.),0.);
 }`;
 const FLASH_SURF = `void surf(inout Surface s){ vec2 q=vUV*2.-1.; float r=dot(q,q); float g=exp(-r*9.)*1.4+exp(-abs(q.x)*22.)*exp(-abs(q.y)*3.)*.35+exp(-abs(q.y)*22.)*exp(-abs(q.x)*3.)*.35; s.albedo=vec3(0.); s.emissive=mix(vec3(.80,.90,1.),vec3(1.,.95,.86),vN.y)*46.*abs(vN.x)*g*smoothstep(1.,.5,r); s.alpha=1.; }`;
 
@@ -203,7 +211,7 @@ const FLARE_SURF = `void surf(inout Surface s){ vec2 q=vUV*2.-1.; float r=length
  *  S.hype 0..1 manda (sentados → palmas → brazos y saltos). Opcionales en S: scarf 0..1 (bufandas en alto), wave 0..1 (ola), flares 0..1 (bengalas), torches 0..1 (linternas de móvil).
  *  tifo.open 0..1 lo despliega; tifo.mat.u.uMap cambia el dibujo.
  */
-export async function buildCrowd(E, { seats, teams = [], colors, q = 1, tifo: tifoOn = true } = {}) {
+export async function buildCrowd(E, { seats, teams = [], colors, q = E.hi === false ? .5 : 1, tifo: tifoOn = true } = {}) {
   const tx = await crowdTextures(E, q), S0 = seats || seatPlan(), n = S0.length / 4, R = rng(11), cols = teamColors(teams, colors), ct = colorTex(E, cols);
   const root = E.group({}), geo = cardGeo(E), nT = cols.length;
   const shared = { uTeams: ct.tex, uNTeams: nT };
@@ -217,7 +225,7 @@ export async function buildCrowd(E, { seats, teams = [], colors, q = 1, tifo: ti
     if (!b.length) continue;
     const d = new Float32Array(b.length * 4), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
     b.sort((i, j) => S0[i * 4 + 1] - S0[j * 4 + 1]);
-    b.forEach((i, k) => { for (let c = 0; c < 3; c++) { const v = S0[i * 4 + c]; d[k * 4 + c] = v; lo[c] = Math.min(lo[c], v); hi[c] = Math.max(hi[c], v); } d[k * 4 + 3] = packW(S0[i * 4 + 3], (R() * 65536) | 0); });
+    b.forEach((i, k) => { for (let c = 0; c < 3; c++) { const v = S0[i * 4 + c]; d[k * 4 + c] = v; lo[c] = Math.min(lo[c], v); hi[c] = Math.max(hi[c], v); } d[k * 4 + 3] = packW(S0[i * 4 + 3], shadeOf(S0[i * 4 + 1]) * 256 + ((R() * 256) | 0)); });
     const c = lo.map((v, k) => (v + hi[k]) / 2);
     root.add(E.obj({ geo, mat: people, instances: idents(b.length), inst: d, count: b.length, bounds: [c[0], c[1] + 1, c[2], Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 + 3] }));
   }

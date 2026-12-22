@@ -26,10 +26,10 @@ float lineD(vec2 p){
 float grassZone(vec2 p){ return sdB(p,vec2(55.6,36.6)); }          // <0 césped natural
 // siega: franjas a lo largo de Z y, más suaves, a lo largo de X. Devuelve hacia dónde está peinada la hierba
 vec2 mow(vec2 p){ float a=sin(p.x*3.14159/5.25+1.5708*0.), b=sin(p.y*3.14159/5.667); a=clamp(a*18.+noise(p*3.)*1.2-.6,-1.,1.); b=clamp(b*18.+noise(p*3.+7.)*1.2-.6,-1.,1.); return vec2(b*.45,a); }
-float worn(vec2 p){ vec2 q=abs(p); float w=smoothstep(1.,.15,length((q-vec2(50.6,0.))/vec2(2.9,4.6)))*.95; w=max(w,smoothstep(1.,.1,length(q-vec2(41.5,0.))/1.1)*.6); w=max(w,smoothstep(1.,.2,length(p)/1.5)*.45); w=max(w,smoothstep(.9,.2,abs(p.y-34.9)/.8)*step(q.x,50.)*.32);
+float worn(vec2 p){ vec2 q=abs(p); float w=smoothstep(1.,.15,length((q-vec2(50.6,0.))/vec2(2.9,4.6)))*.95; w=max(w,smoothstep(1.,.1,length(q-vec2(41.5,0.))/1.1)*.6); w=max(w,smoothstep(1.,.2,length(p)/1.5)*.45); w=max(w,smoothstep(.9,.2,abs(p.y-34.9)/.8)*step(q.x,50.)*.32); if(w<.004) return 0.;
   float n=fbm(p*1.7)*.65+noise(p*7.)*.35; return clamp(w*1.9*smoothstep(.34,.72,n*.75+w*.35),0.,.85); }
 // color del césped visto a lo grande: tono, peinado según desde dónde se mira y zonas gastadas. V = del punto a la cámara
-vec3 grassTone(vec2 p,vec3 V){ vec2 m=mow(p); float gr=length(V.xz); float k=dot(-V.xz,m)*(.34+.10*(1.-V.y))+m.y*.05; float big=fbm(p*.11+3.)-.47,mid=noise(p*.9)-.5;
+vec3 grassTone(vec2 p,vec3 V){ vec2 m=mow(p); float gr=length(V.xz); float k=dot(-V.xz,m)*(.34+.10*(1.-V.y))+m.y*.05; float big=noise(p*.11+3.)*.62+noise(p*.31+9.)*.38-.5,mid=noise(p*.9)-.5;
   vec3 c=vec3(.050,.128,.026)*(1.+k)*(1.+big*.34+mid*.10); c.r*=1.+big*.35-k*.12; c.b*=1.+k*.25; return c; }
 `;
 const GROUND = `
@@ -50,27 +50,27 @@ void surf(inout Surface s){
   s.albedo=g; s.normal=normalize(vec3(xy.x,1.,xy.y)+vec3(V.x,0.,V.z)*(1.-V.y)*.62);      // de lado se ven las caras de las briznas, no el suelo
   s.rough=mix(rough,.8,max(syn*.4,paint*.6)); s.ao=mix(1.,.45+.75*min(hgt*1.6,1.),near); s.sheen=.12*near*(1.-paint)*(1.-syn);
   // rocío: gotas que chispean al moverse la cámara
-  float dn=smoothstep(16.,2.,dist)*(1.-syn*.7); if(dn>0.){ vec2 c=floor(p*170.); float r=hash21(c); if(r>.955){ vec2 f=fract(p*170.)-.5; vec3 L=normalize(vec3(hash22(c)-.5,.6).xzy); float tw=pow(max(0.,sin(dot(V,vec3(63.,41.,57.))+r*913.)),14.); s.emissive+=vec3(.95,1.,1.05)*tw*dn*smoothstep(.5,.12,length(f))*2.6*uLit*L.y; } }
+  float dn=smoothstep(9.,1.5,dist)*(1.-syn*.7); if(dn>0.){ vec2 c=floor(p*170.); float r=hash21(c); if(r>.955){ vec2 f=fract(p*170.)-.5; vec3 L=normalize(vec3(hash22(c)-.5,.6).xzy); float tw=pow(max(0.,sin(dot(V,vec3(63.,41.,57.))+r*913.)),14.); s.emissive+=vec3(.95,1.,1.05)*tw*dn*smoothstep(.5,.12,length(f))*2.6*uLit*L.y; } }
 }`;
 
 const BLADES = `
 vec3 wrapRoot(){ vec2 r=aPos.xz*uB.w+iData.xy; vec2 c=uB.xy; return vec3(c.x+(fract((r.x-c.x)/uB.w)-.5)*uB.w,0.,c.y+(fract((r.y-c.y)/uB.w)-.5)*uB.w); }
 `;
 const BLADE_VERT = `
-out vec4 vB;
+out vec4 vB; flat out vec3 vTone;
 void vert(inout vec3 P,inout vec3 N,inout vec2 uv){
   vec3 r=wrapRoot(); float t=aUV.y,sd=aUV.x,h=aCol.r,rn=fract(aCol.g+iData.z),an=fract(aCol.b+iData.w)*6.2832; float D=distance(r.xz,uB.xy)/uB.w;
   float fade=smoothstep(.5,.40,D)*smoothstep(uIn*.72,uIn,D)*step(grassZone(r.xz),0.); vec2 m=mow(r.xz); float w=worn(r.xz); fade*=1.-smoothstep(.25,.7,w+rn*.25);
   float H=mix(.024,.043,h)*fade, wd=mix(.0021,.0037,rn)*uB.z*(1.-t*t*.88); vec2 dir=vec2(cos(an),sin(an)); vec2 lean=dir*mix(.25,.85,rn)+vec2(m.x*.3,m.y)*.55+vec2(sin(uTime*1.7+r.x*2.+r.z),cos(uTime*1.3+r.z*2.))*.05;
   vec2 sdv=vec2(-dir.y,dir.x); vec3 V=normalize(uCam-r); vec2 pv=normalize(vec2(-V.z,V.x)+1e-4); sdv=normalize(mix(sdv,pv*sign(dot(sdv,pv)+1e-4),.55));
   P=r+vec3(lean.x*H*t*t,H*t*(1.-.18*t),lean.y*H*t*t)+vec3(sdv.x,0.,sdv.y)*(sd-.5)*wd; if(fade<=.01) P=vec3(0.,-5.,0.);
-  vec3 bn=normalize(vec3(-lean.x*t*1.1,1.,-lean.y*t*1.1)+vec3(sdv.x,0.,sdv.y)*(sd-.5)*.9); N=normalize(mix(vec3(0.,1.,0.),bn,.75)); vB=vec4(t,rn,h,D); uv=r.xz; }`;
+  vec3 bn=normalize(vec3(-lean.x*t*1.1,1.,-lean.y*t*1.1)+vec3(sdv.x,0.,sdv.y)*(sd-.5)*.9); N=normalize(mix(vec3(0.,1.,0.),bn,.75)); vB=vec4(t,rn,h,D); vTone=grassTone(r.xz,V); uv=r.xz; }`;
 const BLADE_SURF = `
-in vec4 vB;
-void surf(inout Surface s){ vec2 p=vUV; vec3 T=uCam-vWP; vec3 V=normalize(T); vec3 g=grassTone(p,V); float t=vB.x; g*=mix(.42,1.75,t)*mix(.78,1.25,vB.y); g=mix(g,g*vec3(1.55,1.12,.9),vB.z*.45*t); if(vB.y>.965) g=vec3(.21,.175,.07)*mix(.5,1.,t);
+in vec4 vB; flat in vec3 vTone;
+void surf(inout Surface s){ vec2 p=vUV; vec3 T=uCam-vWP; vec3 V=normalize(T); vec3 g=vTone; float t=vB.x; g*=mix(.42,1.75,t)*mix(.78,1.25,vB.y); g=mix(g,g*vec3(1.55,1.12,.9),vB.z*.45*t); if(vB.y>.965) g=vec3(.21,.175,.07)*mix(.5,1.,t);
   float d=lineD(p); float k=smoothstep(.012,-.012,d+(vB.y-.5)*.03); g=mix(g,vec3(.80,.82,.78)*mix(.45,1.,t),k*.94*smoothstep(.1,.4,t));
   if(s.normal.y<0.) s.normal=-s.normal; s.normal=normalize(s.normal+vec3(V.x,0.,V.z)*.35);
-  s.albedo=g; s.rough=mix(.58,.75,k); s.ao=mix(.3,1.,t); s.sheen=.15; }`;
+  s.albedo=g; s.rough=mix(.58,.85,clamp(length(T)*.12,0.,1.)); s.ao=mix(.3,1.,t); s.sheen=.12*smoothstep(6.,1.5,length(T)); }`;
 
 // ── Red ──────────────────────────────────────────────────────
 const NET_VERT = `
@@ -116,7 +116,7 @@ void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ vec2 a=vec2(aPos.x,aPos.z); 
  *  goals[0] en -X, goals[1] en +X: hit([x,y,z] en mundo, t0, { power, dir }) hincha la red desde t0 (mismo reloj que update); reset() la deja quieta.
  *  flagCentre: grupo con la lona (radio 6,2 m) y sus voluntarios; flagCentre.shake 0..1. Ponlo visible=false cuando estorbe.
  */
-export async function buildPitch(E, { q = 1, colors, cloth = true, extras = true } = {}) {
+export async function buildPitch(E, { q = E.hi === false ? .5 : 1, colors, cloth = true, extras = true } = {}) {
   const [ga, gn] = await Promise.all([loadBitmap(URL_A), loadBitmap(URL_N)]), R = rng(3), root = E.group({});
   const tA = E.tex(ga, { srgb: true, mips: true, wrap: 'repeat', aniso: 16 }), tN = E.tex(gn, { srgb: false, mips: true, wrap: 'repeat', aniso: 8 });
 

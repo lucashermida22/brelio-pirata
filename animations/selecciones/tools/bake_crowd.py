@@ -183,8 +183,8 @@ def atlas(src, dst):
             A[i * CH:(i + 1) * CH] = k[:CH]; A[15 * CH:, i * 2 * CW:(i * 2 + 2) * CW] = k[CH:, :2 * CW]
     hole = al < 40; j = nd.distance_transform_edt(hole, return_distances=False, return_indices=True)   # el color sangra hacia fuera para que los mipmaps no se manchen
     rgb = rgb[j[0], j[1]]; nm = nm[j[0], j[1]]
-    im = Image.fromarray(np.dstack([rgb, al])); im.save(f'{dst}/crowd_a.webp', quality=72, method=5, exact=True, alpha_quality=55)
-    Image.fromarray(nm).resize((16 * CW, 8 * CH), Image.LANCZOS).save(f'{dst}/crowd_n.webp', quality=74, method=5)
+    im = Image.fromarray(np.dstack([rgb, al])); im.save(f'{dst}/crowd_a.webp', quality=66, method=5, exact=True, alpha_quality=50)
+    Image.fromarray(nm).resize((16 * CW, 8 * CH), Image.LANCZOS).save(f'{dst}/crowd_n.webp', quality=70, method=5)
     print({f: os.path.getsize(f'{dst}/{f}') // 1024 for f in ('crowd_a.webp', 'crowd_n.webp')})
 
 
