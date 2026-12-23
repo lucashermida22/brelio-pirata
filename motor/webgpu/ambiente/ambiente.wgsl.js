@@ -15,7 +15,7 @@ struct Aire {
   llu: vec4f,      // lluvia, nieve, resplandor del rayo en todo, azar del rayo
   tie: vec4f,      // temblor de la nube pequeña, cuenta de fotogramas, 1 si hay pasado
   cor: vec4f,      // cuánto ha corrido el aire hasta ahora
-  hay: vec4f,      // 1 si la zona usa la pieza de aire (si no, todo esto vale cero y nada cambia); cuánto es calculado el cielo
+  hay: vec4f,      // 1 si la zona usa la pieza de aire (si no, todo esto vale cero y nada cambia); cuánto es calculado el cielo; segundos desde el fotograma anterior
 };
 @group(0) @binding(15) var<uniform> Am: Aire;
 // Para las superficies. Sin aire puesto devuelven lo neutro.
@@ -58,7 +58,7 @@ const FORMA = /* wgsl */`
 fn surco(p: vec3f) -> f32 {       // el paso del dragón: abre un canal y levanta los bordes
   let u = (p.xz - Am.est.xy) / Am.est.z; if (Am.est.w <= 0. || any(abs(u) > vec2f(.98))) { return 0.; }
   let e = textureSampleLevel(tEst, sFij, u * .5 + .5, 0.); if (e.r + e.b < .004) { return 0.; }
-  let r = 9.; return -e.r * 3.6 * smoothstep(e.g - r * 2.2, e.g + r * .4, p.y) + e.b * .75 * smoothstep(e.g - 40., e.g, p.y);
+  return -e.r * 3.4 * smoothstep(e.g - 46., e.g - 8., p.y) + e.b * 1.5 * smoothstep(e.g - 60., e.g - 25., p.y) * smoothstep(e.g + 16., e.g, p.y);
 }
 // Positivo dentro de la nube. fino: 1 con todo el detalle, 0 sin lo más pequeño, -1 solo el bulto (para la luz que llega de lejos).
 fn nube(p: vec3f, fino: f32) -> f32 {
@@ -97,7 +97,7 @@ struct V { @builtin(position) s: vec4f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1.; return V(vec4f(q, 0., 1.)); }
 struct S2 { @location(0) c: vec4f, @location(1) z: vec4f };
 @fragment fn fs(v: V) -> S2 {
-  var o: S2; o.c = vec4f(0.); o.z = vec4f(0.); let px = (floor(v.s.xy) + .5 + Am.tie.xy) * PASO; let D = rayo(px); let ln = length(D); let R = D / ln; let ze = zEscena(px) * ln; o.z = vec4f(ze / ln, 9e3, 0., 0.); let O = M.cam.xyz;
+  var o: S2; o.c = vec4f(0.); o.z = vec4f(0.); let px = (floor(v.s.xy) + .5 + Am.tie.xy) * PASO; let D = rayo(px); let ln = length(D); let R = D / ln; let ze = zEscena((floor(v.s.xy) + .5) * PASO) * ln; o.z = vec4f(ze / ln, 9e3, 0., 0.); let O = M.cam.xyz;
   let techo = select(Am.nub.z, Am.nub.z + Am.nub.w * 6.4, Am.nub2.x > .5); var t0 = 0.; var t1 = min(ze, 9000.);
   if (abs(R.y) > 1e-4) { let a = (Am.nub.y - O.y) / R.y; let b = (techo - O.y) / R.y; t0 = max(t0, min(a, b)); t1 = min(t1, max(a, b)); } else if (O.y < Am.nub.y || O.y > techo) { return o; }
   if (t0 >= t1) { return o; }
@@ -124,10 +124,10 @@ export const SUMA = /* wgsl */`
 struct V { @builtin(position) s: vec4f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1.; return V(vec4f(q, 0., 1.)); }
 @fragment fn fs(v: V) -> @location(0) vec4f {
-  let i = vec2i(v.s.xy); let m = vec2i(textureDimensions(tNu)) - 1; var s0 = vec4f(0.); var w0 = 0.; var m1 = vec4f(0.); var m2 = vec4f(0.); var zm = 0.; var za = 0.;
-  for (var k = 0; k < 9; k++) { let o = vec2i(k % 3, k / 3) - 1; let j = clamp(i + o, vec2i(0), m); let c = textureLoad(tNu, j, 0); let y = vec2f(o) + Am.tie.xy; let w = exp(-dot(y, y) * 1.6); s0 += c * w; w0 += w; m1 += c; m2 += c * c; zm += textureLoad(tZ, j, 0).y * c.a; za += c.a; }
-  let c = s0 / w0; m1 /= 9.; let sd = sqrt(max(m2 / 9. - m1 * m1, vec4f(0.))); if (Am.tie.w < .5) { return c; }
-  let z = select(9e3, zm / max(za, 1e-4), za > .01); let p = M.cam.xyz + rayo(v.s.xy * PASO + M.jit.xy) * z - Am.vie.xyz * M.t.z; let b = M.vpP * vec4f(p, 1.); let u = b.xy / b.w * vec2f(.5, -.5) + .5; if (b.w < .1 || any(u < vec2f(0.)) || any(u > vec2f(1.))) { return c; }
+  let i = vec2i(v.s.xy); let m = vec2i(textureDimensions(tNu)) - 1; var s0 = vec4f(0.); var w0 = 0.; var m1 = vec4f(0.); var m2 = vec4f(0.); var zm = 0.; var za = 0.; var n1 = 0.; let zi = min(textureLoad(tZ, i, 0).x, 9e3);
+  for (var k = 0; k < 9; k++) { let o = vec2i(k % 3, k / 3) - 1; let j = clamp(i + o, vec2i(0), m); let zj = textureLoad(tZ, j, 0); if (abs(min(zj.x, 9e3) - zi) > .25 * min(zj.x, zi)) { continue; } n1 += 1.; let c = textureLoad(tNu, j, 0); let y = vec2f(o) + Am.tie.xy; let w = exp(-dot(y, y) * 1.6); s0 += c * w; w0 += w; m1 += c; m2 += c * c; zm += zj.y * c.a; za += c.a; }
+  let c = s0 / w0; m1 /= n1; let sd = sqrt(max(m2 / n1 - m1 * m1, vec4f(0.))); if (Am.tie.w < .5) { return c; }
+  let z = select(9e3, zm / max(za, 1e-4), za > .01); let p = M.cam.xyz + rayo(v.s.xy * PASO + M.jit.xy) * z - Am.vie.xyz * Am.hay.z; let b = M.vpP * vec4f(p, 1.); let u = b.xy / b.w * vec2f(.5, -.5) + .5; if (b.w < .1 || any(u < vec2f(0.)) || any(u > vec2f(1.))) { return c; }
   let h = clamp(textureSampleLevel(tAn, sFij, u, 0.), m1 - sd * 1.6 - .004, m1 + sd * 1.6 + .004); let mv = length((u - v.s.xy * PASO * M.tam.zw) * M.tam.xy); return mix(h, c, mix(.08, .22, sat(mv / 40.)));
 }`;
 
@@ -139,7 +139,7 @@ struct V { @builtin(position) s: vec4f };
 @fragment fn fs(v: V) -> Sale {
   let z = zEscena(v.s.xy); let q = v.s.xy / PASO; let b = vec2i(floor(q)); let f = fract(q) - .5; let m = vec2i(textureDimensions(tNu)) - 1; var c = vec4f(0.); var w = 0.; var zn = 0.;
   for (var k = 0; k < 9; k++) { let o = vec2i(k % 3, k / 3) - 1; let i = clamp(b + o, vec2i(0), m); let y = vec2f(o) - f; let zz = textureLoad(tZ, i, 0).xy; let h = exp(-dot(y, y) * 1.7) / (.02 + abs(min(zz.x, 9e3) - min(z, 9e3)) / min(z, 9e3)); c += textureLoad(tNu, i, 0) * h; zn += zz.y * h; w += h; }
-  c /= w; if (c.a < .002) { discard; } let D = rayo(v.s.xy); let p = M.cam.xyz + D * (zn / w); return Sale(c, vec4f(vel(p, p - Am.vie.xyz * M.t.z), 0., c.a));
+  c /= w; if (c.a < .002) { discard; } let D = rayo(v.s.xy); let p = M.cam.xyz + D * (zn / w); return Sale(c, vec4f(vel(p, p - Am.vie.xyz * Am.hay.z), 0., c.a));
 }`;
 
 // Cielo calculado: dispersión simple con aire y polvo, luna, estrellas y nubes altas. Se hace una vez y al cambiar de ambiente.
@@ -165,25 +165,25 @@ fn h3(p: vec3f) -> f32 { return fract(sin(dot(p, vec3f(127.1, 311.7, 74.7))) * 4
   // velo de nubes altas
   let q = d.xz / (d.y + .16) * .21 + U.k.y * .0007; let w = fbm(q * 1.7) * .35; let f = fbm(q + w); let m = smoothstep(.60 - U.hor.w * .3, .80 - U.hor.w * .22, f) * smoothstep(.0, .22, d.y); let f3 = fbm(q + U.sol.xz * .035 + w); let base = c / max(ext, vec3f(.25));
   let nu = (c * .75 + dot(c, vec3f(.33)) * .3) + ext * U.sol.w * vec3f(1.5, 1.35, 1.2) * exp(-max(0., f3 - .4) * 7.) * (.12 + 1.6 * pow(sat01(mu), 6.)) * smoothstep(-.02, .2, U.sol.y + .06); c = mix(c, nu, m * .8);
-  textureStore(sale, g.xy, vec4f(mix(foto, max(mix(c, U.sol.w * mix(U.hor.rgb, U.cen.rgb, smoothstep(0., .6, d.y)) * (1.05 + .5 * d.y + (fbm(q * .9 + w) - .5) * 1.5), U.k.w), vec3f(0.)), U.k.x), 1.));
+  textureStore(sale, g.xy, vec4f(mix(foto, max(mix(c, U.sol.w * mix(U.hor.rgb, U.cen.rgb, smoothstep(0., .6, d.y)) * (1.05 + .5 * d.y + (fbm(q * .9 + w) - .5) * 1.5 * smoothstep(.0, .16, d0.y)), U.k.w), vec3f(0.)), U.k.x), 1.));
 }
 fn sat01(x: f32) -> f32 { return clamp(x, 0., 1.); }`;
 
 // Lluvia y nieve: una caja de gotas que acompaña a la cámara; cada una sale de su número y del segundo.
 export const CAE = /* wgsl */`
-struct V { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) c: vec4f, @location(2) z: f32 };
+struct V { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) c: vec4f, @location(2) z: f32, @location(3) @interpolate(flat) m: vec2f };
 @vertex fn vs(@builtin(vertex_index) iv: u32, @builtin(instance_index) n: u32) -> V {
   var o: V; o.s = vec4f(0., 0., -1., 1.); let h = azar(n * 2u + 11u); let h2 = azar(n * 2u + 12u); let T = Am.nie2.w; let copo = NIEVE == 1; let cu = select(Am.llu.x, Am.llu.y, copo); if (h2.w > cu) { return o; }
   let caja = select(vec3f(38., 26., 38.), vec3f(26., 18., 26.), copo); let v = Am.vie.xyz * mix(.75, 1.05, h2.x) + vec3f(0., select(-9.5 - 2.5 * h2.y, -1.1 - .9 * h2.y, copo), 0.);
   let lio = select(vec3f(0.), vec3f(sin(T * (1.3 + h2.x) + h2.y * 40.), .4 * sin(T * 1.9 + h2.z * 30.), cos(T * (1.1 + h2.z) + h2.x * 40.)) * .45, copo); let c0 = M.cam.xyz + M.f.xyz * caja.x * .42;
   let q = h.xyz * caja + v * T + lio; let p = c0 + (fract((q - c0) / caja) - .5) * caja; let z = dot(p - M.cam.xyz, M.f.xyz); if (z < .5) { return o; }
-  let ex = select(1. / 60., 1. / 90., copo); let A = M.vp * vec4f(p, 1.); let B = M.vp * vec4f(p - v * ex, 1.); let as2 = M.tam.xy; let r = select(.0021, mix(.005, .013, h.w), copo); let px = r / z / M.u.w * as2.y * .5; let an = max(px, .55);
+  o.m = vel(p, p - v * Am.hay.z); let ex = 1. / 100.; let A = M.vp * vec4f(p, 1.); let B = M.vp * vec4f(p - v * ex, 1.); let as2 = M.tam.xy; let r = select(.0021, mix(.009, .024, h.w * h.w), copo); let px = r / z / M.u.w * as2.y * .5; let an = max(px, .55);
   let d = (A.xy / A.w - B.xy / B.w) * as2 * .5; let l = min(length(d), 260.); let di = select(vec2f(0., 1.), d / max(length(d), 1e-4), l > .01); let pe = vec2f(-di.y, di.x); let co = vec2f(f32(iv & 1u), f32(iv >> 1u)) * 2. - 1.;
   let des = pe * co.x * an + di * (co.y * (an + l * .5) - l * .5); o.s = vec4f(A.xy + des * 2. * M.tam.zw * A.w, A.zw); o.uv = co; o.z = z; let V0 = normalize(p - M.cam.xyz); let mu = dot(V0, M.sol.xyz);
-  let am = cielo(normalize(vec3f(-V0.x, .5, -V0.z)), 5.); let lu = select(am * .55 + cielo(normalize(V0 + vec3f(0., .4, 0.)), 4.) * .6 + ESOL * PI * fase(mu, .8) * .35, am * .9 + ESOL * (.25 + PI * fase(mu, .6) * .5), copo) + vec3f(.7, .8, 1.) * Am.llu.z * 3.;
+  let am = cielo(normalize(vec3f(-V0.x, .5, -V0.z)), 5.); let lu = select(am * .55 + cielo(normalize(V0 + vec3f(0., .4, 0.)), 4.) * .6 + ESOL * PI * fase(mu, .8) * .35, am * 1.5 + ESOL * (.4 + PI * fase(mu, .6) * .6), copo) + vec3f(.7, .8, 1.) * Am.llu.z * 3.;
   let a = select(.8, .95, copo) * min(px / an, 1.) * select(1., 2. * an / (2. * an + l) * 1.5, copo) * select(3., 1., copo) * smoothstep(.5, 1.6, z) * smoothstep(caja.x * .92, caja.x * .6, z); let bb = bruma(o.s.xy / o.s.w * vec2f(.5, -.5) + .5, z); o.c = vec4f(lu * bb.a + bb.rgb, sat(a)); return o;
 }
-@fragment fn fs(v: V) -> Sale { let r2 = v.uv.x * v.uv.x + select(v.uv.y * v.uv.y * .3, v.uv.y * v.uv.y, NIEVE == 1); if (r2 > 1. || zEscena(v.s.xy) < v.z) { discard; } let a = v.c.a * (1. - r2); return Sale(vec4f(v.c.rgb * a, a), vec4f(0.)); }`;
+@fragment fn fs(v: V) -> Sale { let r2 = v.uv.x * v.uv.x + select(v.uv.y * v.uv.y * .3, v.uv.y * v.uv.y, NIEVE == 1); if (r2 > 1. || zEscena(v.s.xy) < v.z) { discard; } let a = v.c.a * (1. - r2); return Sale(vec4f(v.c.rgb * a, a), vec4f(v.m, 0., step(.1, a))); }`;      // con su movimiento: si no, el suavizado la borra
 
 // Rayo: una tira partida que baja de la nube al suelo, con dos ramas. Dura un parpadeo.
 export const RAYO = /* wgsl */`
