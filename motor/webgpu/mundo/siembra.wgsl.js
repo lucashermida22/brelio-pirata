@@ -34,9 +34,9 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: v
 // luz de una hoja o un tronco en el mundo
 fn pintaPlanta(c0: vec3f, N: vec3f, p: vec3f, q: vec3f, hoja: f32, oc: f32, s: vec4f, sombra: f32) -> Sale {
   let g = grano(s.xy); let luz = luzEn(p.xz); let V0 = normalize(M.cam.xyz - p); var so = smoothstep(-3., 5., p.y - luz.x) * solDragon(p, .008, g, .001); if (sombra > .5) { so *= solCerca(p + M.sol.xyz * .5, g); }
-  let ndl = dot(N, M.sol.xyz); let am = cielo(normalize(N + vec3f(0., .7, 0.)), 6.) * luz.y; let atras = pow(sat(dot(-V0, M.sol.xyz)), 4.); var L = c0 * oc * (am + ESOL * .05 + ESOL * so * mix(sat(ndl), sat(ndl * .7 + .3), hoja * .6));
+  let ndl = dot(N, M.sol.xyz); let am = cielo(normalize(N + vec3f(0., .7, 0.)), 6.) * luz.y * 1.4; let atras = pow(sat(dot(-V0, M.sol.xyz)), 4.); var L = c0 * oc * (am + ESOL * .08 + ESOL * so * mix(sat(ndl), sat(ndl * .7 + .3), hoja * .6));
   L += c0 * vec3f(1.15, 1.1, .45) * ESOL * so * hoja * oc * (sat(-ndl) * .25 + atras * .42); L += min(brillo(N, V0, M.sol.xyz, .62, vec3f(.03)) * PI, vec3f(.08)) * ESOL * so * oc;
-  let z = dot(p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conBruma(L, s.xy * M.tam.zw, z), 1.), vec4f(vel(p, q), 0., 1.));
+  let z = dot(p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conAire(L, s.xy * M.tam.zw, z), 1.), vec4f(vel(p, q), 0., 1.));
 }
 fn trama(f: f32, s: vec4f) -> bool { let g = grano(s.xy); return select(g > f, g <= 1. + f, f < 0.) ; }`;
 

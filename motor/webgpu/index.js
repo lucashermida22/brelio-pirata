@@ -17,7 +17,7 @@
 // PIEZA  { prepara?(f), antes?(encoder, f), sombra?(pase, f), opaco?(pase, f), medio?(encoder, f), agua?(pase, f), acaba?(encoder, f), fuera?() }
 //   prepara  antes de escribir los datos del fotograma: aquí se cambia f.luz, f.foco, f.pose, f.boca y f.cria
 //   medio    entre lo opaco y el agua, con f.prof y f.fondo ya hechos;  acaba: después del agua y antes del suavizado, con f.color y f.mov
-//   k = { G, L0, Lbase, Lpin, plano, datos, rit, enT, url, baja, foto, ajustes, tSol, gSS, solVP, comun, HDR, MOV, PRO, pon } y los útiles
+//   k = { G, L0, Lbase, Lpin, plano, datos, rit, enT, url, baja, foto, ajustes, tSol, gSS, solVP, comun, ruido: tRui, HDR, MOV, PRO, pon } y los útiles
 //       bufer, tex, pila, niveles, forma, grupo, modulo, pinta, calcula, una, capa
 //   f = { t, dt, ta (segundo del agua), cam, corte, w, h, prof, fondo, color, mov, g0, gBase, mide, cuenta, luz, foco, pose, boca, cria }
 //   En los pases, el grupo 0 (comun.wgsl.js) ya está puesto; en agua(), también el 1 (color y fondo ya pintados).
@@ -121,7 +121,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     const gSS = g0(vNada, tNada, tNada);     // para pintar sombras
     dM.set(solVP, 48); dM.set(v.norma(so.L), 112); dM.set([...D.esol, D.lejos], 148); G.queue.writeBuffer(uM, 0, dM);
     { const e = G.createCommandEncoder(); e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tSol.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } }).end(); G.queue.submit([e.finish()]); }
-    const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, gSS, solVP, comun, HDR, MOV, PRO, PRE, PREV, pon: (n, r) => { mas[n] = r; }, bufer, tex, pila, niveles, forma, grupo, modulo, pinta, calcula, una, capa };
+    const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, gSS, solVP, comun, ruido: tRui, HDR, MOV, PRO, PRE, PREV, pon: (n, r) => { mas[n] = r; }, bufer, tex, pila, niveles, forma, grupo, modulo, pinta, calcula, una, capa };
     const [piezas, cIny, cInt] = await Promise.all([z.monta(k), ...['inyecta', 'integra'].map((e) => calcula(D.densidad + BRUMA, capa(L0, Lbru), e, 'bruma'))]);
     await tope(G.queue.onSubmittedWorkDone(), 60, 'La gráfica tarda demasiado en preparar la escena', senal); fase('sombreadores y piezas');
     return { z, D, plano, so, nf, ritmo, rit, enT, solVP, tSol, g0, gSS, piezas: piezas.filter(Boolean), cIny, cInt, sol: v.norma(so.L), fuera() { for (const x of this.piezas) x.fuera?.(); tSol.destroy(); bDat.destroy(); } };

@@ -1,4 +1,5 @@
 // Roca, dragón, cielo de fondo y lago.
+export { PINTADO } from '../../../motor/webgpu/pintado.wgsl.js';
 export const ROCA = /* wgsl */`
 @group(1) @binding(0) var tC: texture_2d_array<f32>; @group(1) @binding(1) var tN: texture_2d_array<f32>; @group(1) @binding(2) var<uniform> R: array<vec4f, 2>;
 struct E { @location(0) p: vec4f, @location(1) n: vec2f, @location(2) l: vec4f, @location(3) m: vec4f };
@@ -99,14 +100,6 @@ struct V { @builtin(position) s: vec4f, @location(0) q: vec2f };
   let m = vec2f(fract((degrees(a) - 105.) / 360.) * 2.25, clamp((21. - e) / 25., 0., .995)); let r = textureSampleLevel(monte, sFij, m, 0.); if (m.x > 0. && m.x < 1. && m.y > 0.) { c = mix(c, r.rgb * r.rgb * 4., r.a); }
   let b = bruma(v.s.xy * M.tam.zw, 700.); return Sale(vec4f(c * b.a + b.rgb, 1.), vec4f(vel(p, p), 0., 1.));      // la foto ya trae su propio aire
 }`;
-
-// Lectura de lo ya pintado, para lago, cortina y gotas
-export const PINTADO = /* wgsl */`
-@group(1) @binding(0) var tCol: texture_2d<f32>; @group(1) @binding(1) var tPro: texture_depth_2d;
-fn lejos(d: f32) -> f32 { let n = M.cam.w; let f = M.f.w; return f * n / (d * (f - n) + n); }
-fn zEscena(s: vec2f) -> f32 { return lejos(textureLoad(tPro, vec2i(s), 0)); }
-fn rayo(s: vec2f) -> vec3f { let q = (s - M.jit.xy) * M.tam.zw * vec2f(2., -2.) + vec2f(-1., 1.); return M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w; }   // por metro de fondo
-`;
 
 export const LAGO = /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f };

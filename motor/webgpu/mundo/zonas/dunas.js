@@ -14,7 +14,7 @@ fn altura(p: vec2f) -> f32 {
 }`,
   siembra: /* wgsl */`
 fn siembra(p: vec2f, h: f32, N: vec3f, hum: f32, hue: f32) -> vec4f { let m = rug(p / 160., 80).x; let pie = sua(.06, .3, hum) * sua(.8, .95, N.y); return vec4f(0., pie * .02 * sua(-.1, .3, m), pie * .10 * sua(-.3, .3, m), sua(.62, .72, N.y) * sua(.93, .80, N.y) * .035 + pie * .02); }`,
-  especies: [{ modelo: 'frondoso', alto: [5, 9], tinte: [0.08, 0.08, 0.03] }, { modelo: 'seco', alto: [4, 8], tinte: [0.1, 0.09, 0.07], vista: 900 }, { modelo: 'mata', alto: [0.7, 1.8], tinte: [0.12, 0.10, 0.045], vista: 600 }, { modelo: 'piedra', alto: [1, 8], tinte: [0.26, 0.13, 0.07], vista: 1300 }],
+  especies: [{ modelo: 'frondoso', alto: [5, 9], tinte: [0.10, 0.075, 0.03] }, { modelo: 'seco', alto: [4, 8], tinte: [0.1, 0.09, 0.07], vista: 900 }, { modelo: 'mata', alto: [0.7, 1.8], tinte: [0.21, 0.115, 0.055], vista: 600 }, { modelo: 'piedra', alto: [1, 8], tinte: [0.26, 0.13, 0.07], vista: 1300 }],
   materia: /* wgsl */`
 fn materia(p: vec3f, N: vec3f, hum: f32, hue: f32, ru: f32, bo: f32) -> Mat {
   var m: Mat; m.roca = 1; m.eR = 9.; m.tR = mix(vec3f(1.55, .86, .54), vec3f(1.8, 1.12, .74), smoothstep(.45, .55, fract(p.y / 63. + ru * .4))); m.s1 = 5; m.e1 = 9.; m.t1 = vec3f(2.35, 1.42, .74); m.s2 = 4; m.e2 = 5.; m.t2 = vec3f(1.6, .92, .52); m.rug = .9; m.copa = vec3f(.1, .08, .04);

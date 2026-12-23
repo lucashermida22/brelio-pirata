@@ -1,5 +1,7 @@
+import { PINTADO } from '../pintado.wgsl.js';
 // Terreno, agua y lo que comparten con lo sembrado: de dónde sale la altura, la normal y la sombra en cualquier punto del mundo.
 export const MUNDO = /* wgsl */`
+fn conAire(c: vec3f, uv: vec2f, z: f32) -> vec3f { let d = M.f.xyz + M.r.xyz * (uv.x * 2. - 1.) * M.r.w + M.u.xyz * (1. - uv.y * 2.) * M.u.w; return conBruma(lejania(c, d * z), uv, min(z, LEJOS)); }      // lejania(color, desde el ojo): la da la zona
 struct Mundo { a: vec4f, b: vec4f, agua: vec4f, mira: vec4f, cerca: mat4x4f, esp: array<vec4f, 16> };      // a, b: mapa fino y mapa lejano (origen x, z, lado, puntos). agua: nivel, hay. mira: centro del ojo sin temblor y paso de malla
 @group(1) @binding(0) var<uniform> E: Mundo;
 @group(1) @binding(1) var tAlt: texture_2d<f32>; @group(1) @binding(2) var tAltL: texture_2d<f32>;
@@ -64,13 +66,21 @@ fn capa(k: i32, uv: vec2f, dx: vec2f, dy: vec2f, e: vec2f) -> Foto {
   let bo = luz.z * smoothstep(.55, .75, N0.y); let lej = smoothstep(E.agua.z * .75, E.agua.z, dist); c = mix(c * mix(1., .55, bo), m.copa * mix(.55, 1.35, ru2.a), bo * lej); n *= 1. - .6 * bo * lej;
   let N = normalize(N0 + n * .9); let vx = dpdx(N); let vy = dpdy(N); rg = sqrt(sqrt(min(1., rg * rg * rg * rg + min(.35, (dot(vx, vx) + dot(vy, vy)) * .5)))); let oc = sat(h * .9 + .4) * mix(1., .72, bo * (1. - lej)) * mix(.62, 1., smoothstep(.2, .5, q.w));
   let ndl = dot(N, M.sol.xyz); var so = 0.; if (ndl > 0.) { so = solMundo(v.p + N0 * .4, luz, g) * solDragon(v.p, .008, g, .0005) * mix(1., .55, bo * smoothstep(200., 500., dist) * (1. - lej)); }
-  let am = cielo(normalize(N + vec3f(0., .6, 0.)), 6.) * luz.y + c * ESOL * .16 * (1. - luz.y * .6);      // cielo que se ve y lo que devuelve la ladera de enfrente
+  let am = cielo(normalize(N + vec3f(0., .6, 0.)), 6.) * luz.y * 1.4 + c * ESOL * .3 * (1. - luz.y * .6);      // cielo que se ve y lo que devuelve la ladera de enfrente
   var L = c * (am * oc + ESOL * sat(ndl) * so); let F0 = vec3f(.03); L += min(brillo(N, V0, M.sol.xyz, rg, F0) * PI, vec3f(1.5)) * ESOL * so; let F = fresnel(F0, sat(dot(N, V0))) * pow(1. - rg, 1.6); L += cielo(reflect(-V0, N), 1. + rg * 6.) * F * oc * luz.y;
-  let z = dot(v.p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conBruma(L, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.p), 0., 1.));
+  let z = dot(v.p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conAire(L, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.p), 0., 1.));
+}`;
+
+// El monte entero visto desde el sol, sin retoques de cerca
+export const MONTE = /* wgsl */`
+struct Sol { vp: mat4x4f, caja: vec4f };      // caja: origen x, z, lado, puntos
+@group(0) @binding(0) var<uniform> S: Sol; @group(0) @binding(1) var t: texture_2d<f32>;
+@vertex fn vsSol(@builtin(vertex_index) i: u32, @location(0) n: vec4f) -> @builtin(position) vec4f {
+  let q = n.xy + vec2f(f32(i % 65u), f32(i / 65u)) * n.z / 64.; let x = clamp(vec2i((q - S.caja.xy) / S.caja.z * S.caja.w), vec2i(0), vec2i(i32(S.caja.w) - 1)); return S.vp * vec4f(q.x, textureLoad(t, x, 0).r - 1.5, q.y, 1.);
 }`;
 
 // Ríos y lagos a una altura fija. Va después de lo opaco: lee lo pintado para ver el fondo y reflejar la orilla.
-export const AGUA = (PINTADO) => MUNDO + PINTADO.replaceAll('@group(1)', '@group(2)') + /* wgsl */`
+export const AGUA = MUNDO + PINTADO.replaceAll('@group(1)', '@group(2)') + /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { let q = vec2f(f32(i & 1u), f32(i >> 1u)) * 2. - 1.; let p = vec3f(E.mira.x + q.x * 15000., E.agua.x, E.mira.z + q.y * 15000.); return V(M.vp * vec4f(p, 1.), p); }
 fn olas(p: vec2f, d: f32) -> vec2f { let T = M.t.y; let a = textureSampleLevel(tOla, sRep, p / 83. + vec2f(.008, .011) * T, max(log2(d / 160.), 0.)).xy; let b = textureSampleLevel(tOla, sRep, p.yx / 19. + vec2f(.02, -.017) * T, max(log2(d / 60.), 0.)).yx; let c = textureSampleLevel(tOla, sRep, p / 5.3 + vec2f(-.05, .06) * T, max(log2(d / 18.), 0.)).xy; return a * .16 + b * .16 * sat(1.4 - d / 900.) + c * .16 * sat(1.3 - d / 220.); }
@@ -85,5 +95,5 @@ fn olas(p: vec2f, d: f32) -> vec2f { let T = M.t.y; let a = textureSampleLevel(t
   if (ok < .5) { let q = v.p + R * 260.; let h = alto(q.xz); let q2 = v.p + R * 700.; let h2 = alto(q2.xz); let t = max(smoothstep(-20., 25., h - q.y), smoothstep(-40., 60., h2 - q2.y)); re = mix(re, vec3f(.05, .055, .045) * (ci + ESOL * .3), t * .85); }
   var L = mix(a, re, fr); L += min(brillo(N, V0, M.sol.xyz, .09 + sat(d / 4000.) * .2, vec3f(.02)) * PI, vec3f(9.)) * ESOL * so;
   let es = smoothstep(.6, 0., esp + (textureSampleLevel(tRui, sRep, vec3f(v.p.xz / 3.1, M.t.y * .11), 0.).b - .5) * 1.3) * .35; L = mix(L, vec3f(.55) * (ci * luz.y + ESOL * so * .6), es);
-  return Sale(vec4f(conBruma(L, uv, z), 1.), vec4f(vel(v.p, v.p), 0., 1.));
+  return Sale(vec4f(conAire(L, uv, z), 1.), vec4f(vel(v.p, v.p), 0., 1.));
 }`;
