@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pol, Joan y Ana dicen que sí</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#eee;font:15px system-ui;overflow:hidden}
+  canvas{position:absolute;inset:0;margin:auto;display:block}
+  #m{position:absolute;left:0;right:0;bottom:0;padding:14px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;transition:opacity .4s}
+  body.solo #m{opacity:0}
+  button{font:600 15px system-ui;padding:10px 18px;border:0;border-radius:99px;background:#333c;color:#fff;cursor:pointer}
+  button.si{background:#e8842a}
+  #d{width:100%;text-align:center;font-size:12px;opacity:.8;text-shadow:0 1px 3px #000}
+</style>
+<canvas id="c"></canvas>
+<div id="m"><button data-q="pol">Pol</button><button data-q="joan">Joan</button><button data-q="ana">Ana</button><button id="p">Pausa</button><div id="d">Cargando</div></div>
+<script type="module">
+// Los tres momentos seguidos, en bucle.  momentos.html?datos=/media/convocados/cubos/&t=4.8&quien=pol   (con t, quieto en ese segundo)
+import { crea } from '../../../../motor/webgpu/index.js';
+import { compas } from '../../../../motor/webgpu/compas.js';
+import { pelicula } from '../../../../motor/webgpu/pelicula.js';
+import { planosMomentos } from './momentos.js';
+const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), di = (s) => { $('#d').textContent = s; }, toca = compas();
+const planos = planosMomentos(q.get('datos') || '/media/convocados/cubos/'), empieza = (quien) => { let t = 0; for (const p of planos) { if (p.nombre.includes(`, ${quien}:`)) return t; t += p.dur; } return 0; };
+let t = empieza(q.get('quien') || 'pol') + +(q.get('t') || 0), corre = !q.has('t'), salto = true, antes = 0, visto = 0, fps = 0, desde = 0, quieto = 0;
+try {
+  const primero = planos.findLast((p, i) => planos.slice(0, i).reduce((a, x) => a + x.dur, 0) <= t + 1e-6), m = await crea({ canvas: $('#c'), zona: primero.zona, avisa: di }), p = pelicula(m, planos);
+  const mide = () => { const w = Math.min(innerWidth, innerHeight * 16 / 9); $('#c').style.width = `${w}px`; $('#c').style.height = `${w * 9 / 16}px`; m.tam(w, w * 9 / 16, Math.min(2, devicePixelRatio)); salto = true; };
+  addEventListener('resize', mide); mide();
+  const va = (ahora) => {
+    requestAnimationFrame(va); if (!toca(ahora)) return; const dt = Math.min(0.1, (ahora - (antes || ahora)) / 1000); antes = ahora;
+    if (corre) t += dt; if (t >= p.dur) { t = 0; salto = true; }
+    t = p.cuadro(t, dt || 1 / 60, salto); salto = false; visto++;
+    if (ahora - desde > 1000) { fps = visto * 1000 / (ahora - desde); visto = 0; desde = ahora; const k = Math.max(0, p.plano); di(`${planos[k].nombre} · ${(t - p.ini[k]).toFixed(1)} s · ${fps.toFixed(0)} fps · ${m.datos()}`); for (const b of document.querySelectorAll('[data-q]')) b.classList.toggle('si', planos[k].nombre.includes(`, ${b.dataset.q}:`)); }
+    document.body.classList.toggle('solo', corre && ahora - quieto > 2500);
+  };
+  for (const b of document.querySelectorAll('[data-q]')) b.onclick = () => { t = empieza(b.dataset.q); salto = true; corre = true; };
+  $('#p').onclick = () => { corre = !corre; $('#p').textContent = corre ? 'Pausa' : 'Seguir'; };
+  addEventListener('pointermove', () => { quieto = performance.now(); }); requestAnimationFrame(va); window.listo = 1;
+} catch (e) { console.error(e); di(`No arranca: ${e.message}`); window.listo = 2; }
+</script>
+</html>

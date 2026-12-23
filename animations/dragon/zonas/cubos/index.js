@@ -8,7 +8,7 @@ import { dragon } from '../../motor/carga.js';
 import { creaDragon } from '../../motor/dragon.js';
 import * as guion from '../bloques/convocados-guion.js';
 import { HORAS, COMUN, DENSIDAD, AMBIENTE, PANORAMA, FONDO } from './cubos.wgsl.js';
-import { creaMundo, leeMundo, mapaDeNubes } from './mundo.js';
+import { alrededor, creaMundo, leeMundo, mapaDeNubes } from './mundo.js';
 import { creaEstanque, traeEstanque } from './estanque.js';
 import { creaCubos, creaFiguras, leeFigura, pielPequena, soloPiel } from './vivos.js';
 
@@ -27,9 +27,7 @@ export const cubos = (base = 'datos/', { plano: P = 'plano-2.json', tramo = [3, 
     const est = P.tramos && tramo[0] < 3 ? await traeEstanque(url, P, tramo) : null, pl = est ? est.plano : P.tramos ? plano(P, tramo) : P, dim = P.tramos?.find((q) => tramo[0] >= q.desde && tramo[0] < q.hasta)?.mundo || 'normal', h = HORAS[dim === 'nether' ? 'nether' : hora];
     const [mundo, dr, ...figuras] = await Promise.all([leeMundo({ url, baja }, dim, pl.camara.pos.filter((_, i) => i % 10 === 0), ver, est?.cambios), pl.dragon.hay !== false && dragon(url('dragon.glb'), est ? { ...pl, fps: FPS / est.vel } : pl, baja.cuenta), ...(P.tramos ? guion.figuras(tramo[0]) : []).map((q) => leeFigura(url(`${q[0]}-cubos.glb`), q, pl.camara.pos.length, FPS, baja.cuenta))]);
     if (dr) dr.plano = pl; const enCubos = dr && P.tramos && !est && pl.camara.pos.some((_, i) => guion.dragon(P, Math.min(tramo[1] - 0.02, tramo[0] + i / FPS))?.lado);
-    // las sombras, alrededor de lo que se mira
-    const L = v.norma(h.sol), X = v.norma(v.cruz([0, 1, 0], [L[0], 0.001, L[2] || 1])), Y = v.cruz(L, X), c = [0, 1, 2].map((i) => pl.camara.pos.concat(pl.camara.target).reduce((s, p) => s + p[i], 0) / pl.camara.pos.length / 2), en = [X, Y].map((e) => v.punto(e, c)), R = 210;
-    return { plano: pl, mundo, dr, figuras, est, partes: enCubos && pielPequena(dr), hora: h, solar: { X, Y, L, x: [en[0] - R, en[0] + R], y: [en[1] - R, en[1] + R], z: [v.punto(L, c) - 600, v.punto(L, c) + 600] }, esol: h.luz, lejos: 1100, comun: COMUN(h, ver), densidad: DENSIDAD(h), diafragma: [[0, h.exposicion], [1, h.exposicion]] };
+    return { plano: pl, mundo, dr, figuras, est, partes: enCubos && pielPequena(dr), hora: h, solar: alrededor(h.sol, pl.camara), esol: h.luz, lejos: 1100, comun: COMUN(h, ver), densidad: DENSIDAD(h), diafragma: [[0, h.exposicion], [1, h.exposicion]] };
   },
   async monta(k) {
     const { L0, HDR, tex, capa, pinta, una, niveles, datos: { mundo, dr, figuras, est, partes, hora: h } } = k, X = GPUTextureUsage; k.pintado = PINTADO;
@@ -45,3 +43,4 @@ export const cubos = (base = 'datos/', { plano: P = 'plano-2.json', tramo = [3, 
 
 /** Los planos de la escena, en orden, para pelicula.js. Los dos primeros, el estanque, en estanque.js. */
 export const planosCubos = (base, mas) => [[0, 1.5], [1.5, 3], [3, 3.8], [3.8, 5], [5, 6.4], [6.4, 8.6], [8.6, 9], [9, 12], [12, 18]].map((tramo) => ({ nombre: `Cubos ${tramo[0]} s`, zona: cubos(base, { ...mas, tramo }), dur: tramo[1] - tramo[0] }));
+export { momentoCubos, planosMomentos } from './momentos.js';

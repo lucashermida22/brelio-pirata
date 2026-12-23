@@ -25,7 +25,7 @@ export async function creaFiguras(k, figuras) {
   const { G, plano, forma, grupo, bufer, pila, capa, pinta, L0 } = k, B = GPUBufferUsage, Lp = forma('r r b', 3), Lt = forma('t', 2), l = capa(L0, Lp, Lt), [piel, sombra] = await Promise.all([pinta(FIGURA, l, { n: 'figuras', pro: 'si' }), pinta(FIGURA, l, { n: 'figuras sombra', vs: 'vsDra', sin: 1, pro: 'si' })]);
   const todas = figuras.map((f) => { const bD = bufer(new Float32Array(4), B.UNIFORM); return { f, bD, g: grupo(Lp, [bufer(new Float32Array(f.vb), B.STORAGE), bufer(f.H, B.STORAGE), bD]), i: bufer(f.ib, B.INDEX), t: f.partes.map((p) => ({ ...p, g: grupo(Lt, [pila([p.fotos.color], 'rgba8unorm-srgb')]) })) }; });
   const traza = (q, p) => { q.setPipeline(p); for (const x of todas) { q.setBindGroup(1, x.g); q.setIndexBuffer(x.i, 'uint32'); for (const p of x.t) { q.setBindGroup(2, p.g); q.drawIndexed(p.n, 1, p.i); } } }, en = (f, t) => Math.min(f.nf - 1.01, Math.max(0, t * plano.fps));
-  return { prepara(f) { for (const x of todas) G.queue.writeBuffer(x.bD, 0, new Float32Array([en(x.f, f.t), en(x.f, f.tAnt), x.f.nh, 0])); }, sombra: (q) => traza(q, sombra), opaco: (q) => traza(q, piel) };
+  return { prepara(f) { for (const x of todas) { G.queue.writeBuffer(x.bD, 0, new Float32Array([en(x.f, f.t), en(x.f, f.tAnt), x.f.nh, 0])); } }, sombra: (q) => traza(q, sombra), opaco: (q) => traza(q, piel) };
 }
 
 /** Lo que hace falta para sacar los cubos: la piel del dragón en pequeño, leída antes de que pase a la gráfica */
@@ -52,21 +52,22 @@ function celdas(dr, partes, x, l, hasta) {
 }
 const VEC = [-1024, 1024, -1, 1, -1048576, 1048576];
 
-/** El dragón de cubos. suelto: lo que da creaMundo para pintar caras que cambian; quien(t): el guion del segundo t, con lado y hasta; fijos: [centro, dibujo, color], cubos que no se mueven. */
-export function creaCubos(k, dr, partes, { quien, suelto, nueva, gana = 2, fijos = [] }) {
+/** El dragón de cubos. suelto: lo que da creaMundo para pintar caras que cambian; quien(t): el guion del segundo t, con lado y hasta; fijos: [centro, dibujo, color], cubos que no se mueven; mas: { centro, pon(lista, t) }, para añadir caras sueltas propias, siempre las mismas y en el mismo orden. */
+export function creaCubos(k, dr, partes, { quien, suelto, nueva, gana = 2, fijos = [], mas }) {
   const { G, plano } = k, blanca = nueva(new Uint8Array(1024).map((_, i) => (i % 4 === 3 ? 255 : ((i >> 2) & 15) === 15 || i >> 6 === 15 ? 205 : 240)));
-  const lista = () => { const b = new ArrayBuffer(CARAS * 32); return { max: CARAS, n: 0, v: new DataView(b), u: new Uint8Array(b), g: { x: 0, z: 0 }, cara: Vivos.prototype.cara, cubo: Vivos.prototype.cubo }; }, ahora = lista(), antes = lista(), en = (t) => Math.min(dr.nf - 1.01, Math.max(0, t * plano.fps));
-  let hay = false;
+  const lista = () => { const b = new ArrayBuffer(CARAS * 32); return { max: CARAS, n: 0, v: new DataView(b), u: new Uint8Array(b), g: { x: 0, z: 0 }, cara: Vivos.prototype.cara, cubo: Vivos.prototype.cubo }; }, en = (t) => Math.min(dr.nf - 1.01, Math.max(0, t * plano.fps));
+  let hay = false, ahora = lista(), antes = lista(), ultimo = null;
   return {
     prepara(f) {
-      const d = quien(f.t); ahora.n = antes.n = 0; const c = d?.lado ? plano.dragon.pos[Math.floor(en(f.t))] : fijos[0]?.[0]; hay = !!c; f.boca = d?.lado ? [0, 0, 0, d.hasta > 90 ? 1 : 0] : [0, 0, 0, -1]; if (!hay) return;
+      const d = quien(f.t), sigue = !d?.lado && !f.corte && ultimo === f.tAnt; if (sigue) [ahora, antes] = [antes, ahora]; else antes.n = 0; ahora.n = 0; ultimo = d?.lado ? null : f.t; const c = d?.lado ? plano.dragon.pos[Math.floor(en(f.t))] : mas?.centro || fijos[0]?.[0]; hay = !!c; f.boca = d?.lado ? [0, 0, 0, d.hasta > 90 ? 1 : 0] : [0, 0, 0, -1]; if (!hay) return;
       ahora.g.x = antes.g.x = Math.round(c[0]); ahora.g.z = antes.g.z = Math.round(c[2]);
       if (d?.lado) {
         const A = celdas(dr, partes, en(f.t), d.lado, d.hasta), ant = f.corte ? A : { p: v.mezcla(plano.dragon.pos[Math.floor(en(f.tAnt))], plano.dragon.pos[Math.floor(en(f.tAnt)) + 1], en(f.tAnt) % 1), E: A.E }, sitio = (Q, x, y, z) => [0, 1, 2].map((i) => Q.p[i] + Q.E[0][i] * x + Q.E[1][i] * y + Q.E[2][i] * z);
         for (const [q, e] of A.cel) { let s = 0; VEC.forEach((w, i) => { if (!A.cel.has(q + w)) s |= 1 << i; }); if (!s) continue; const x = Math.floor(q / 1048576) - 511.5, y = (Math.floor(q / 1024) % 1024) - 511.5, z = (q % 1024) - 511.5, col = e.slice(0, 3).map((w) => Math.min(255, (w / e[3]) * gana + 6)); ahora.cubo(sitio(A, x, y, z), ...A.E, blanca, col, 0, 240, s); antes.cubo(sitio(ant, x, y, z), ...ant.E, blanca, col, 0, 240, s); }
         if (d.hasta <= 90) { const n = v.norma(A.E[2]); f.boca = [...n, v.punto(n, A.p) + d.hasta]; }      // la piel, solo de ahí en adelante
       }
-      for (const [p, dibujo, col] of fijos) for (const w of [ahora, antes]) w.cubo(p, [1, 0, 0], [0, 1, 0], [0, 0, 1], dibujo, col, 0, 240);
+      for (const [p, dibujo, col] of fijos) for (const w of sigue ? [ahora] : [ahora, antes]) w.cubo(p, [1, 0, 0], [0, 1, 0], [0, 0, 1], dibujo, col, 0, 240);
+      if (mas) { mas.pon(ahora, f.t); if (!sigue) mas.pon(antes, f.corte ? f.t : f.tAnt); }
       suelto.pon([ahora.g.x, ahora.g.z], ahora.u.subarray(0, ahora.n * 32), antes.u.subarray(0, antes.n * 32));
     },
     sombra(q) { if (hay) suelto.sombra(q, ahora.n); },
