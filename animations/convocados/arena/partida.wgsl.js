@@ -71,7 +71,7 @@ fn banda(d: f32, w: f32) -> f32 { return smoothstep(w, -w, d); }
   let em = min(min(abs(r - 13.4) - .85, abs(r - 6.9) - .42), max(r - punta, 1.5 - r)); let az = min(ta, max(em, .35 - ta)); let azul = banda(az, w); let oro = banda(abs(az) - .10, w); let luzor = banda(abs(az + .05) - .025, w);
   c = mix(c, mix(hex(0x2B4A6Cu), hex(0x44799Au), lo.y * .55 + br * .45), azul);
   // cada losa, con su canto de luz arriba a la izquierda y su lado oscuro abajo a la derecha
-  let ju = 1. - smoothstep(.035, .07 + w, lo.x); let gr = lo.zw - .5; let hacia = dot(normalize(P + 1e-4), normalize(M.sol.xz)); let cl = smoothstep(.22, .07, lo.x) * (1. - ju); let arr = sign(gr.y) * hacia; filo = cl * step(.0, arr) * step(.34, abs(gr.y)); let osc = cl * step(arr, 0.) * step(.34, abs(gr.y)); c *= mix(1.05, .88, smoothstep(.0, 1., .5 - gr.y * sign(hacia)));
+  let ju = 1. - smoothstep(.035, .07 + w, lo.x); let gr = lo.zw - .5; let hacia = dot(normalize(P + 1e-4), normalize(M.sol.xz)); let cl = smoothstep(.22, .07, lo.x) * (1. - ju); let arr = sign(gr.y) * hacia; filo = cl * smoothstep(.0, .4, arr) * step(.34, abs(gr.y)); let osc = cl * smoothstep(.0, .4, -arr) * step(.34, abs(gr.y)); c *= mix(1.05, .88, smoothstep(.0, 1., .5 - gr.y * hacia));
   // desconchones y grietas
   let gri = ruP(vec3f(P / 4.4 + mano * .3, .8)).b; let ra = lo.zw - .5; let zz = abs(ra.x * .8 + ra.y * .5 + (lisoP(P * 2.1) - .5) * .5); let rota = step(.80, lo.y) * (1. - smoothstep(.008, .02 + w * .5, zz)) * step(gri, .62); let hondo = max(ju, rota * .8);
   // arena que tapa a ratos, con su borde
