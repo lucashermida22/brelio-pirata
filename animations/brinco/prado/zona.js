@@ -9,7 +9,8 @@ import { siembra } from '../cosas/prado.js';
 import { creaPaisaje } from './paisaje.js';
 import { alto, camino, BARRANCO, LARGO, cencerro, forma } from './forma.js';
 
-const libre = (x, z, m) => Math.abs(x - camino(z)) > 8.2 + m, paisaje = creaPaisaje({ alto, camino, LARGO, BARRANCO });
+const empina = (x, z) => Math.max(Math.abs(alto(x + 2, z) - alto(x - 2, z)), Math.abs(alto(x, z + 2) - alto(x, z - 2))) >= 3.6;      // en plena pared, un pino parece que flota
+const libre = (x, z, m) => Math.abs(x - camino(z)) > 8.2 + m && !empina(x, z), paisaje = creaPaisaje({ alto, camino, LARGO, BARRANCO });
 export const zona = (juego, base) => ({
   id: 'prado', base,
   carga: async () => ({ plano: QUIETA, ...paisaje.datos }),
