@@ -25,7 +25,7 @@ const FOCO = curve(H0, 1.3, H0 + 0.5, .8, H0 + 0.9, .42, H0 + 1.4, .42, H0 + 2.1
 export function entrada(u, P) {
   const e = AVANCE(u), v = u - H0, golpe = Math.exp(-v * 5) * Math.sin(v * 46); c.pos[0] = lerp(X0, X1, e); c.pos[2] = lerp(Z0, Z1, e); const y0 = P.height(c.pos[0], c.pos[2]), y = lerp(P.height(X0, Z0), 0, smooth(H0 + 2.6, H0 + 6.6, u));
   const h = ALTO(u); c.pos[1] = Math.max(y0 + Math.min(h, .12), y + h) + .018 * golpe; mira(RUMBOS(u), CABECEO(u) + .8 * golpe); c.fov = LENTE(u); c.roll = .02 * Math.sin((u - H0) * .6) + .012 * golpe; c.near = h < 1 ? .02 : .3; c.far = 60000;
-  const d = DIAF(u); c.focus = d > .0005 ? FOCO(u) : 0; c.aperture = d > .0005 ? d : 0; const cerca = h < 4, g = cerca ? 1.6 : 20; P.siembra(c.pos[0] + DX * g, c.pos[2] + DZ * g, 40, 40, .42, cerca); return c;
+  const d = DIAF(u); c.focus = d > .0005 ? FOCO(u) : 0; c.aperture = d > .0005 ? d : 0; const cerca = h < 4, g = cerca ? 1.6 : 20; P.siembra(c.pos[0] + DX * g, c.pos[2] + DZ * g, 40, 40, .42, h > 15 ? null : cerca); return c;
 }
 
 // ---- utilidades de los demás planos ----
