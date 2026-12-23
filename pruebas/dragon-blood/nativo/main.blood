@@ -2,7 +2,7 @@
 ///   dragon                 abre la ventana (Esc o cerrar para salir);  dragon ventana 20   la abre con 20 dragones
 ///   dragon banco           mide sin ventana y lo escribe
 ///   dragon foto 1.2 f.raw  guarda el fotograma del segundo 1.2 en 2560x1440, BGRA
-/// Lee dragon.pak y dragon.metal de la carpeta en la que se lanza.
+/// Se lanza desde la carpeta de arriba, que tiene dragon.pak y nativo/dragon.metal. El pak no puede estar dentro del paquete: Blood lee todo lo que hay en él.
 namespace dragon
 
 @derive(Copy)
@@ -250,7 +250,7 @@ priv fn carga() -> Escena needs { Mac, std.sys.Fs } fails { std.sys.IoError, std
     let env = foto(d, pak, entero(pak, 22), entero(pak, 9), entero(pak, 10), entero(pak, 11), 93, 1, 4)
 
     let e: Option<Obj> = .None
-    let l = exige(Mac.biblioteca(d, cadena(std.sys.Fs.read_text("dragon.metal")?), .None, mut e), e)
+    let l = exige(Mac.biblioteca(d, cadena(std.sys.Fs.read_text("nativo/dragon.metal")?), .None, mut e), e)
     let s = Mac.init(Mac.alloc(Mac.MTLSamplerDescriptor()))
     Mac.min_filtro(s, 1)
     Mac.mag_filtro(s, 1)
@@ -550,7 +550,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
         } catch { _ => false }
         Mac.vacia(p)
         if bien { 0 } else {
-            std.sys.Stdio.eprintln("No he podido leer dragon.pak o dragon.metal en esta carpeta.")
+            std.sys.Stdio.eprintln("No he podido leer dragon.pak o nativo/dragon.metal: lánzame desde la carpeta que los tiene.")
             1
         }
     }
