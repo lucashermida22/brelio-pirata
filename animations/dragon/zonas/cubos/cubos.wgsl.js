@@ -5,7 +5,7 @@ const n = (x) => { const s = `${+x.toFixed(5)}`; return /[.e]/.test(s) ? s : `${
 // Alturas del sol y colores, en lineal. sol: hacia él; luz: la suya, ya dividida por pi; amb: la del cielo; arriba y borde: el cielo; halo: resplandor alrededor del sol
 export const HORAS = {
   dia: { sol: [-0.50, 0.66, 0.46], luz: [4.22, 3.98, 3.54], amb: [0.50, 0.70, 1.10], arriba: [0.055, 0.19, 0.62], borde: [0.42, 0.68, 1.02], halo: [0.96, 0.87, 0.63], aire: 0.00028, exposicion: 1.0 },
-  tarde: { sol: [-0.33, 0.26, -0.91], luz: [6.34, 3.34, 1.28], amb: [0.52, 0.60, 0.95], arriba: [0.085, 0.20, 0.58], borde: [1.02, 0.60, 0.35], halo: [1.63, 0.76, 0.27], aire: 0.00036, exposicion: 1.15 },
+  tarde: { sol: [-0.33, 0.26, -0.91], luz: [6.34, 3.34, 1.28], amb: [0.52, 0.60, 0.95], arriba: [0.085, 0.20, 0.58], borde: [1.02, 0.60, 0.35], halo: [1.63, 0.76, 0.27], aire: 0.0003, exposicion: 1.12 },
   nether: { sol: [0.1, 0.995, 0], luz: [0, 0, 0], amb: [0, 0, 0], arriba: [0.16, 0.03, 0.018], borde: [0.16, 0.03, 0.018], halo: [0, 0, 0], aire: 0.0024, exposicion: 1.15 },
 };
 
