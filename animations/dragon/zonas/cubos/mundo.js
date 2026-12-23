@@ -1,4 +1,5 @@
 // Pieza: el mundo de cubos hecho con zonas/bloques/tools/malla.mjs. Lee sus losas de una carpeta de datos, que no va al repo.
+import { descanso } from '../../../../motor/webgpu/descanso.js';
 import { v } from '../../../../motor/webgpu/mates.js';
 import { MUNDO, AGUA, SUELTO } from './cubos.wgsl.js';
 
@@ -20,7 +21,7 @@ function rellena(t) {
   return t;
 }
 // Las gráficas aseguran 256 capas y hay más de mil dibujos: van de dieciséis en dieciséis, y cada uno con sus propios niveles.
-function atlas(k, t, sueltas) {
+async function atlas(k, t, sueltas) {
   const { G, tex } = k, n = t.length / 1024 + sueltas, capas = Math.ceil(n / 16), T = tex(64, 64, 'rgba8unorm-srgb', GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST, { capas, niveles: 5 });
   const lin = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2), pon = (cual, d) => {
     let a = d, l = 16; const c = cual & 15, x = c & 3, y = c >> 2;
@@ -29,7 +30,7 @@ function atlas(k, t, sueltas) {
       if (l === 1) break; const h = l / 2, b = new Uint8Array(h * h * 4); for (let j = 0; j < h; j++) for (let i = 0; i < h; i++) for (let q = 0; q < 4; q++) { const s = [0, 1, l, l + 1].map((e) => a[((j * l + i) * 2 + e) * 4 + q]); b[(j * h + i) * 4 + q] = q < 3 ? 255 * ((lin[s[0]] + lin[s[1]] + lin[s[2]] + lin[s[3]]) / 4) ** (1 / 2.2) : (s[0] + s[1] + s[2] + s[3]) / 4; } a = b; l = h;
     }
   };
-  for (let c = 0; c < t.length / 1024; c++) pon(c, t.subarray(c * 1024, c * 1024 + 1024));
+  const pausa = descanso(); for (let c = 0; c < t.length / 1024; c++) { if (pausa.toca) await pausa(); pon(c, t.subarray(c * 1024, c * 1024 + 1024)); }
   let suelta = t.length / 1024; return { T, nueva: (d) => { pon(suelta, d); return suelta++; } };
 }
 /** Manchas de cuadros que se repiten cada 256: las nubes y su sombra */
@@ -58,7 +59,7 @@ export function alrededor(sol, { pos, target }, R = 210) {
 /** suelto y claro: sitio para caras que cambian en cada fotograma, macizas y de cristal. */
 export async function creaMundo(k, { losas, tex: dibujos }, sol, suelto = 0, claro = 0) {
   const { G, L0, Lpin, PRO, forma, grupo, bufer, capa, pinta, modulo, comun, tSol, gSS, SOM } = k, B = GPUBufferUsage, L = forma('r r a s', 3), La = forma('r r a s p', 3);
-  const { T, nueva } = atlas(k, dibujos, 96), s = G.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
+  const { T, nueva } = await atlas(k, dibujos, 96), s = G.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
   const cosas = losas.map((l, i) => { const Q = k.comparte(`losa ${l.f}`, () => k.deTodas.bufer(l.d, B.STORAGE)), Gr = bufer(new Float32Array(l.g.flatMap((g) => [g.x, g.z, 0, 0])), B.STORAGE); l.d = null; l.g.forEach((g, n) => { g.i = i; g.k = n; }); return { r: [Q, Gr, T.createView({ dimension: '2d-array' }), s], g: grupo(L, [Q, Gr, T.createView({ dimension: '2d-array' }), s]), agua: null }; }), todos = losas.flatMap((l) => l.g);
   const sitio = (n) => { const Q = bufer(new Uint8Array(n * 64), B.STORAGE), Gr = bufer(new Float32Array(4), B.STORAGE), r = [Q, Gr, T.createView({ dimension: '2d-array' }), s]; return { n: 0, r, g: grupo(L, r), pon(xz, ahora, antes) { G.queue.writeBuffer(Gr, 0, new Float32Array([...xz, 0, 0])); G.queue.writeBuffer(Q, 0, ahora); G.queue.writeBuffer(Q, n * 32, antes); } }; };
   const S = suelto ? sitio(suelto) : null, Cl = claro ? sitio(claro) : null;

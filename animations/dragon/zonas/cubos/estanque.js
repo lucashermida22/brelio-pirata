@@ -1,6 +1,7 @@
 // El arranque de la escena (0 a 3 s): el dragón sale del estanque, no entiende nada y la garra se le vuelve de cubos.
 // Lo mueve ../bloques/cubos.js, el mismo guion que usa la página WebGL2. Aquí se le da una gráfica de mentira, que en vez de pintar guarda las caras
 // que le mandan, y esas caras se pintan con el motor común. Así solo hay un sitio donde retocar la escena.
+import { descanso } from '../../../../motor/webgpu/descanso.js';
 import { Dragon } from '../bloques/dragon.js';
 import { cubos as guion } from '../bloques/cubos.js';
 
@@ -26,8 +27,8 @@ export async function traeEstanque(url, P, tramo) {
   const S = { gl: falsaGL(), trozos: {}, programa: () => ({}), corta() {} }, D = await Dragon.trae(url('dragon.glb'), S), C = {}, extras = [], capas = [], cambios = {}, base = url('');
   const primera = (await (await fetch(url('plano3.json'))).json()).capas;      // el primer hueco libre detrás de los dibujos del juego
   const V = { gl: S.gl, base, C, D, S, extras, capaNueva: (d) => primera + capas.push(d) - 1, losa: async (l) => ({ l, d: await infla(base + l.f) }), pone: (f, q) => { if (q) cambios[f] = q.l; }, mira: (ojo, mira) => { C.ojo = ojo; C.mira = mira; } };
-  const K = await guion(V, { chispa: true }), en = (t) => a + (tramo[0] - T.desde + Math.min(dur - 1e-3, Math.max(0, t))) * vel, camara = { pos: [], target: [], fov: [] }, dragon = { pos: [], quat: [] };
-  for (let i = 0; i <= Math.round(dur * FPS); i++) { K.pon(en(i / FPS)); camara.pos.push(C.ojo); camara.target.push(C.mira); camara.fov.push(C.f); dragon.pos.push(D.donde.slice(12, 15)); dragon.quat.push(cuaternio(D.donde)); }
+  const K = await guion(V, { chispa: true }), en = (t) => a + (tramo[0] - T.desde + Math.min(dur - 1e-3, Math.max(0, t))) * vel, camara = { pos: [], target: [], fov: [] }, dragon = { pos: [], quat: [] }, pausa = descanso();
+  for (let i = 0; i <= Math.round(dur * FPS); i++) { if (pausa.toca) await pausa(); K.pon(en(i / FPS)); camara.pos.push(C.ojo); camara.target.push(C.mira); camara.fov.push(C.f); dragon.pos.push(D.donde.slice(12, 15)); dragon.quat.push(cuaternio(D.donde)); }
   const cual = Math.floor(en(0) / 3), clip = ['asoma', 'confuso', 'garra'][cual];
   return { plano: { fps: FPS, dur, camara, dragon, tramos: [{ desde: -99, clip }, { desde: cual * 3 - en(0), clip }] }, vel, cambios, capas, primera, caras: [SOLIDO, CLARO], extras, D, pon: (t) => K.pon(en(t)) };
 }

@@ -173,7 +173,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   const ata = () => { if (!Z) return; S.gE = Z.g0(S.br[2], Z.vSol, tDra); S.gB = Z.g0(S.br[2], Z.vSol, tDra, corto); S.gC = Z.g0(vNada, Z.vSol, tDra); };
   function tam(cw, ch, dpr = 1) {
     const a = Math.max(64, Math.round(cw * dpr)), b = Math.max(64, Math.round(ch * dpr)); if (a === W && b === H && S) return; const mismo = S && S.W === a && S.H === b;      // si solo cambia la resolución interna se guarda la memoria del suavizado: no hay salto
-    W = a; H = b; const k = esc || Math.min(1, Math.max(0.36, Math.sqrt((puntos * cuota) / (W * H)))); w = Math.max(32, Math.round(W * k)); h = Math.max(32, Math.round(H * k)); /* sin escala fija, unos 2,4 M de puntos; menos si la gráfica no llega */ canvas.width = W; canvas.height = H;
+    W = a; H = b; const k = esc || Math.min(1, Math.max(0.36, Math.sqrt((puntos * cuota) / (W * H)))); w = Math.max(32, Math.round(W * k)); h = Math.max(32, Math.round(H * k)); /* sin escala fija, unos 2,4 M de puntos; menos si la gráfica no llega */ if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }      // volver a ponerle la misma medida también lo tira y lo rehace
     const V = mismo ? S : null; if (S) for (const t of S.todo) if (!V || !V.dura.includes(t)) t.destroy();
     const todo = [], T = (...a2) => { const t = tex(...a2); todo.push(t); return t; };
     nie[1] = Math.max(8, Math.round((nie[0] * H) / W));
@@ -246,7 +246,8 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     for (let i = -6; i < muestras; i++) { const x = Math.max(0, t + (Math.max(0, i) / muestras - 0.5) * abierto); cuadro(x, 1 / 60, { ...cam(x), corte: i === -6, suma: i < 0 ? 0 : 1 / (i + 1) }); alCada?.(Math.max(0, i + 1), muestras); await G.queue.onSubmittedWorkDone(); vuelo.n = 0; if (!vivo) return; }
     esc = antes;
   }
-  const entra = (z) => { const x = hechas.get(z); if (!x) throw new Error('Esa zona aún no está lista'); if (x === Z) return; Z = x; est.linea(Z.plano.estilos); ant = null; if (S) ata(); };
+  const entra = (z) => { const x = hechas.get(z); if (!x) throw new Error('Esa zona aún no está lista'); if (x === Z) return; Z = x; est.linea(Z.plano.estilos); ant = null; if (S) ata();
+    if (!esc && med && z.puntos && z.puntos !== puntos) { puntos = z.puntos; repaso = n; med.ms = 0; if (W) { const a = W, b = H; W = 0; tam(a, b); } } };      // puntos: los que ya se sabe que le caben. Ajustarlo al entrar evita el tirón de hacerlo con la escena en marcha
   // Dos escenas a la vez: cada puesto tiene su lienzo, su zona, sus tamaños y su memoria del suavizado. Todo lo de api va siempre con el puesto en que se está
   const puestos = []; let puesto = 0;
   function en(i, lienzo) {

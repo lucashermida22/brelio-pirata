@@ -1,6 +1,7 @@
 // Pol, Joan y Ana dicen que sí a la Arenita. Una zona por amigo, con cortes dentro; segundos, cámara y actores en momentos-guion.js.
 //   import { momentoCubos, planosMomentos } from './zonas/cubos/index.js';   motor({ zona: momentoCubos('/datos/', 'pol') })
 // La carpeta de datos lleva además derrumbe.json, torre.json y sus losas: las hacen ../bloques/tools/derrumbe.mjs y malla.mjs --parche.
+import { descanso } from '../../../../motor/webgpu/descanso.js';
 import { v } from '../../../../motor/webgpu/mates.js';
 import { PINTADO } from '../../../../motor/webgpu/comun.wgsl.js';
 import { dragon as lee } from '../../motor/carga.js';
@@ -39,8 +40,9 @@ async function actor(url, { quien, fuera = [], solo, en }, dur, baja) {
     const [a, b, r0, r1] = ZARPA, c0 = va(o, a, r0), w0 = va(o, b, r1), p = w0.map((x, i) => x + (punta[i] - x) * k), c1 = hombro || c0, V = v.menos(w0, c0), W = v.menos(p, c1), L = Math.hypot(...V), M = Math.hypot(...W), e = V.map((x) => x / L), f = W.map((x) => x / M), x = v.cruz(e, f), s = Math.hypot(...x), R = s < 1e-5 ? UNO : gira(x.map((q) => q / s), Math.atan2(s, v.punto(e, f))), T = UNO.map((u, i) => u * talla + (M / L - talla) * e[Math.floor(i / 3)] * e[i % 3]), S = por(R, T), Z = R.map((u) => u * talla);
     for (let j = a; j < b; j++) mueve(o, j, S, c0, c1.map((q, i) => q - c0[i])); mueve(o, b, Z, w0, p.map((q, i) => q - w0[i]));
   };
-  Q.forEach((q, f) => {
-    const o = f * m, k = q.viene?.[2] || 0; suma(o, q.clip, 1 - k); if (k > 0) suma(o, q.viene, k); const manda = k > 0.5 ? q.viene : q.clip;
+  const pausa = descanso();
+  for (const [f, q] of Q.entries()) {
+    if (pausa.toca) await pausa(); const o = f * m, k = q.viene?.[2] || 0; suma(o, q.clip, 1 - k); if (k > 0) suma(o, q.viene, k); const manda = k > 0.5 ? q.viene : q.clip;
     if (q.cabeza?.some(Boolean)) mueve(o, CABEZA, por(gira([0, 1, 0], q.cabeza[0]), gira([1, 0, 0], q.cabeza[1])), eje('Cabeza', manda));
     if (q.brazo) { const c = eje('Brazo_R', manda), R = gira([1, 0, 0], -q.brazo); mueve(o, BRAZO, R, c); mueve(o, ANTEBRAZO, R, c); }
     if (q.paso) for (const [a, b, nombre, lado] of MUSLOS) { const c = eje(nombre, manda), R = gira([1, 0, 0], 0.95 * lado * q.paso); mueve(o, a, R, c); mueve(o, b, R, c); }
@@ -49,7 +51,7 @@ async function actor(url, { quien, fuera = [], solo, en }, dur, baja) {
     if (q.testa) dobla(o, TESTA, q.testa, 1);
     const R = por(gira([0, 1, 0], q.g), por(gira([1, 0, 0], q.inclina || 0), gira([0, 0, 1], q.ladea || 0))); for (let j = 0; j < nh; j++) mueve(o, j, R, [0, 0, 0], q.p);
     if (q.zarpa?.k > 0) alarga(o, q.zarpa);
-  });
+  }
   return { ...f0, H, nf: n, Q, partes: f0.partes.filter((p) => !fuera.includes(p.nombre) && (!solo || solo.includes(p.nombre))), sitio: Q[0].p };
 }
 

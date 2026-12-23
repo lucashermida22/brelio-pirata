@@ -1,4 +1,5 @@
 // Lee los ficheros del plano: valle, sombra de la montaña, dragón y cámara.
+import { descanso } from '../../../motor/webgpu/descanso.js';
 import { mult, trs, giro } from '../../../motor/webgpu/mates.js';
 import { baja } from '../../../motor/webgpu/baja.js';
 
@@ -67,12 +68,12 @@ export async function dragon(url, plano, cuenta, piel) {
   const vb = new ArrayBuffer(nv * 64), F = new Float32Array(vb), U = new Uint32Array(vb), ib = new Uint32Array(ni), tono = new Float32Array(nv).fill(1), partes = [];
   // sin foto ni tangentes, el color por vértice es su pintura y viaja donde irían las tangentes, con un 2 detrás; si es gris, es oscuridad de contacto
   const pintado = (p) => p.attributes.COLOR_0 !== undefined && p.attributes.TANGENT === undefined && !g.materials[p.material]?.pbrMetallicRoughness?.baseColorTexture, tinta = prims.some((p) => { if (!pintado(p)) return false; const C = lee(p.attributes.COLOR_0), k = C.length / g.accessors[p.attributes.POSITION].count, u = C instanceof Float32Array ? 1 : C instanceof Uint8Array ? 255 : 65535; for (let i = 0; i < C.length; i += k * 7) if (Math.abs(C[i] - C[i + 2]) > u * 0.08) return true; return false; });
-  let v0 = 0, i0 = 0;
+  let v0 = 0, i0 = 0; const pausa = descanso();
   for (const p of prims) {
     const A = p.attributes, P = lee(A.POSITION), Q = lee(A.NORMAL), t = lee(A.TEXCOORD_0), G = A.TANGENT !== undefined ? lee(A.TANGENT) : null, J = lee(A.JOINTS_0), W = lee(A.WEIGHTS_0), n = P.length / 3, I = lee(p.indices);
     const kw = W instanceof Float32Array ? 1 : W instanceof Uint8Array ? 1 / 255 : 1 / 65535, kt = t instanceof Float32Array ? 1 : 1 / 65535;
     for (let i = 0; i < n; i++) {
-      const o = (v0 + i) * 16;
+      const o = (v0 + i) * 16; if (!(i & 1023) && pausa.toca) await pausa();
       F.set([P[i * 3], P[i * 3 + 1], P[i * 3 + 2], t[i * 2] * kt, Q[i * 3], Q[i * 3 + 1], Q[i * 3 + 2], t[i * 2 + 1] * kt], o);
       F.set(G ? [G[i * 4], G[i * 4 + 1], G[i * 4 + 2], G[i * 4 + 3]] : [1, 0, 0, 1], o + 8);
       const w = [0, 1, 2, 3].map((k) => W[i * 4 + k] * kw), s = w[0] + w[1] + w[2] + w[3] || 1;
@@ -112,7 +113,7 @@ export async function dragon(url, plano, cuenta, piel) {
   const nudo = Object.fromEntries(g.nodes.map((n, i) => [n.name, i]));
   const nf = plano.dragon.pos.length, H = new Float32Array(nf * nh * 12), donde = new Float32Array(nf * nh * 3), propio = clips[plano.clip];
   for (let f = 0; f < nf; f++) {
-    const t = plano.hora ? plano.hora(f / plano.fps) : f / plano.fps, loc = g.nodes.map((n) => ({ translation: n.translation || [0, 0, 0], rotation: n.rotation || [0, 0, 0, 1], scale: n.scale || [1, 1, 1] }));
+    if (pausa.toca) await pausa(); const t = plano.hora ? plano.hora(f / plano.fps) : f / plano.fps, loc = g.nodes.map((n) => ({ translation: n.translation || [0, 0, 0], rotation: n.rotation || [0, 0, 0, 1], scale: n.scale || [1, 1, 1] }));
     const tr = plano.tramos?.length > 1 && plano.tramos.findLast((x) => t >= x.desde), suyo = tr && clips[tr.clip];
     if (suyo) {      // con plano.funde, los segundos que tarda en pasar del movimiento anterior al siguiente
       const va = (r, s) => { const i = r.findIndex((c) => c[0] > s); return i < 0 ? r.at(-1)[1] : i ? r[i - 1][1] + (r[i][1] - r[i - 1][1]) * (s - r[i - 1][0]) / (r[i][0] - r[i - 1][0]) : r[0][1]; }, en = (x) => (x.ritmo ? va(x.ritmo, t - x.desde) : t - x.desde);      // ritmo: [[segundos desde que empieza, segundo del clip]]
