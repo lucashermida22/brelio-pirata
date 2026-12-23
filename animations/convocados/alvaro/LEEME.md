@@ -23,7 +23,7 @@ No guarda estado: el mismo segundo da siempre la misma imagen, en cualquier orde
 | `assets/moto.glb`, `assets/calle.glb` | Mallas en metros, Y arriba, frente +Z. El color de vértice es la sombra de contacto. En `calle.glb`, las piezas acabadas en `~` son las de lejos. |
 | `three/luz.js`, `three/materias.js` | Luz y materiales, escritos en TSL. |
 
-`node tools/hacer.mjs` rehace los dos GLB. `assets/coches.glb` se rehace con `tools/coches.mjs` (dentro dice qué hay que bajar). El público está en `three/publico.js`.
+`node tools/hacer.mjs` rehace los dos GLB. `assets/coches.glb` se rehace con `tools/coches.mjs` (dentro dice qué hay que bajar). El público está en `three/publico.js` (bailes, ropa de noche y luces) y sus bocas, gafas y pulseras, en `three/fiesta.js`.
 
 ## Grabar a máxima calidad
 
