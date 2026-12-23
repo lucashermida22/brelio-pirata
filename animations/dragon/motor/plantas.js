@@ -40,8 +40,9 @@ struct VS { @builtin(position) s: vec4f, @location(0) uv: vec2f };
   var cx = v.h.x; var cy = v.h.y * 1.3 - .3; if (ab) { cx = v.h.x / (1.02 - v.h.y * .9); cy = .32; } if (pared) { cx *= .5; cy = .15; }
   cx = clamp(cx, -.95, .95); let C = normalize(v.r * cx + v.u * cy + v.n * sqrt(1. - cx * cx)); let N = normalize(mix(normalize(N0), C, clamp(.42 + niv * .12, 0., .85)));      // de lejos manda el bulto: las hojas ya no se distinguen
   let suelo = select(smoothstep(-.05, .42, v.h.y), 1., pared); let tapa = smoothstep(.12, .9, .5 + (q.b - .5) * (1. + niv * .35)) * mix(.3, 1., suelo) * mix(.72, 1., smoothstep(.1, .8, abs(cx)));      // más oscura al pie y hacia el tronco
-  let tro = smoothstep(1.35, 1.05, t.g / max(t.r, .004)) * select(0., 1., ab); let c = mix(tonoHoja(t.rgb, v.z.x, v.a), t.rgb, tro) * select(vec3f(1.), vec3f(.74, .80, .88), ab);
-  let so = solMontana(v.p + L0 * select(.6 + .7 * v.z.z, 1. + 3.4 * v.z.z, ab), .0009, g) * solDragon(v.p, .008, g, .001);
+  let tro = smoothstep(1.35, 1.05, t.g / max(t.r, .004)) * select(0., 1., ab); var c = mix(tonoHoja(t.rgb, v.z.x, v.a), t.rgb, tro) * select(vec3f(1.), vec3f(.74, .80, .88), ab);
+  var pro = 1.; if (cuelga) { let b = fract(v.z.x * 7.31); c *= mix(vec3f(.42, .5, .46), vec3f(.95, .95, .9), b); pro = mix(.12, 1., smoothstep(1., .55, v.h.y + (q.b - .5) * .5)) * mix(.45, 1., b); }      // cada mata a su tono, y arriba la tapa su propia repisa
+  let so = solMontana(v.p + L0 * select(.6 + .7 * v.z.z, 1. + 3.4 * v.z.z, ab), .0009, g) * solDragon(v.p, .008, g, .001) * pro;
   var L = luzHoja(c, N, C, V0, L0, ESOL * so, v.l.rgb + cieloSombra(C.y, v.l.a) * factorInd(), tapa, 1. - tro);
   let moj = sat(1.35 - length(v.p.xz - vec2f(-18., -428.)) / 75.); L += min(brillo(N, V0, L0, .5, vec3f(.03)) * PI, vec3f(.8)) * ESOL * so * moj * tapa * .3 + cielo(reflect(-V0, N), 4.) * .02 * tapa * v.l.a;
   let z = dot(v.p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conBruma(L, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.q), 0., 1.));
