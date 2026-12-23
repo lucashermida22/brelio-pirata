@@ -16,7 +16,7 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 FPS, U = 30, 1 / 16
 V = lambda *a: np.array(a, float)
 # (foto del repo, recorte cuadrado: x, y, lado); None = un «?» hasta que haya foto
-FOTOS = {'pol': ('media/jugadores/p4.jpg', (66, 30, 150)), 'ana': ('media/selecciones/ana-foto.jpg', (0, 20, 575)), 'joan': None}
+FOTOS = {'pol': ('media/jugadores/p4.jpg', (66, 30, 150)), 'ana': ('media/selecciones/ana-foto.jpg', (0, 20, 575)), 'joan': ('media/jugadores/p8.jpg', (50, 8, 222))}
 
 # ---------- cuentas ----------
 
@@ -220,13 +220,20 @@ def joan():
     def polvo(a):
         k = r.random(a.shape[:2]) < .16
         a[k] = a[k] * .45 + np.array([150, 70, 58]) * .55
-    m = persona('joan-cubos', (214, 164, 126), (44, 122, 118), (58, 66, 92), (92, 62, 42), (44, 122, 118), {'*': polvo}, manga_larga=False, caras_manga={'*': polvo}, caras_pierna={'*': polvo})
+    m = persona('joan-cubos', (222, 176, 146), (38, 50, 86), (112, 98, 80), (78, 52, 36), (38, 50, 86), {'*': polvo}, caras_manga={'*': polvo}, caras_pierna={'*': polvo})
     cinto = (70, 48, 34)
     m.caja('Torso', (8.4, 1.4, 5.4), (0, 10.8, 0), cinto); m.caja('Torso', (1.8, 1.6, .5), (0, 10.8, 2.8), (200, 176, 96))
     amar = (244, 184, 44)               # casco de obra con su linterna
     m.caja('Cabeza', (10.2, 2.6, 10.2), (0, 30.2, 0), amar); m.caja('Cabeza', (8, 1.4, 8), (0, 32, 0), amar); m.caja('Cabeza', (1.8, 1, 10.6), (0, 32.6, 0), (214, 150, 28))
     m.caja('Cabeza', (11, .8, 13), (0, 29.2, .8), (226, 164, 34)); m.caja('Cabeza', (3, 2.4, 1.4), (0, 31, 5.6), (70, 72, 80), caras={'+z': lambda a: a.__setitem__(slice(None), (255, 246, 206))})
-    m.caja('Cabeza', (9.4, 3, 1), (0, 27.6, -4.4), (56, 40, 32))
+    pelo, r = (44, 32, 28), np.random.default_rng(5)
+    m.caja('Cabeza', (9.8, 5.4, 1.6), (0, 26.4, -4.4), pelo)
+    for s in (-1, 1):                   # los rizos que no le caben en el casco
+        m.caja('Cabeza', (1.2, 4, 6.4), (s * 4.7, 27.2, -.8), pelo)
+        for y, z in ((28, 3.2), (26, 2.6), (25, .4), (24.6, -2), (26.4, -3.6)):
+            m.caja('Cabeza', (1.8, 1.9, 1.9), (s * (5 + r.uniform(0, .4)), y + r.uniform(-.4, .4), z), np.array(pelo) * r.uniform(.9, 1.4), giro=rx(r.uniform(-20, 20)))
+    for x in (-3.6, -1.2, 1.2, 3.6):
+        m.caja('Cabeza', (2, 2, 1.8), (x, 23.6 + r.uniform(-.4, .5), -4.9), np.array(pelo) * r.uniform(.9, 1.4), giro=rz(r.uniform(-20, 20)))
     hierro, palo = (176, 186, 196), (134, 92, 54)
     m.hueso('Pico', 'Raiz', (0, 0, 0))  # el mango va en +Y; la cabeza, en el plano YZ; la punta que pica, en +Z
     m.caja('Pico', (1.3, 17, 1.3), (0, 6.5, 0), palo, mat='pico')
@@ -401,22 +408,22 @@ def con_pico(M, m, p, g, lado=0):
 
 
 def joan_pica(m, t):
-    """Un golpe cada medio segundo desde 0,25, en bucle. Encorvado, con la cabeza colgando y sudando."""
+    """Un golpe cada medio segundo desde 0,25, en bucle. Con una mano, por su derecha, y la otra en la rodilla; la cara, siempre a la vista."""
     T = .5
     u = ((t - .25) / T) % 1             # 0 = golpe
     sube = float(clave(u, (0, 0), (.16, .04), (.72, 1), (.80, 1), (1, 0)))
     seco = np.exp(-u * 9)
-    g = -8 + 100 * sube + 7 * seco * np.sin(u * 40)
+    g = -8 + 122 * sube + 7 * seco * np.sin(u * 40)
     vaiven = onda(t, 3)
-    p = V(-1, 11.5, 7.6) * (1 - sube) + V(-1.6, 19.4, 8.8) * sube
-    tor = V(24 - 17 * sube, -4 + 3 * vaiven, 2.5 * vaiven)
+    p = V(-7.2, 11.5, 7.6) * (1 - sube) + V(-9.6, 21.5, 4.5) * sube
+    tor = V(20 - 13 * sube, 9 - 17 * sube, 3 + 2 * vaiven)
     baja = 1.5 - .9 * sube
     E = ry(tor[1]) @ rx(tor[0]) @ rz(tor[2])
     R = rx(90 - g)
     eje = R @ V(0, 1, 0)
     al = lambda q: E.T @ (q - V(0, 10 - baja, 0)) + [0, 10, 0]
-    M = cuerpo(m, baja=baja, torso=tor, cabeza=(16 + 6 * seco - 12 * sube, 4 * vaiven, 7 * onda(t, 1.5)), manos={'R': al(p + eje * .6), 'L': al(p + eje * 4.6)},
-               codos={'L': V(.9, -.6, -.3), 'R': V(-.9, -.6, -.3)}, pies={'L': (3, 0, 2.4), 'R': (-3, 0, -2.2)})
+    M = cuerpo(m, baja=baja, torso=tor, cabeza=(-tor[0] - 4 + 7 * seco, 7 - tor[1] + 3 * vaiven, 7 * onda(t, 1.5)), manos={'R': al(p + eje * .6), 'L': al(V(4.6, 9.4 - .6 * baja, 4.4))},
+               codos={'L': V(1, .1, -.3), 'R': V(-.9, -.6, -.3)}, pies={'L': (3, 0, 2.4), 'R': (-3, 0, -2.2)})
     M['Pico'] = mat(R, p)
     esc = {}
     for i in range(3):                  # sudor: sale de la cabeza y cae

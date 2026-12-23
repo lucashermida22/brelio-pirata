@@ -43,7 +43,7 @@ Pol, Joan, Ana y el ciervo. Los hace `python hacer/cubos.py <salida> [nombres]`,
 | `pol-cubos` | `fila` | 7, en bucle | 1,2 a 2,3 saluda · 2,9 a 4,3 mira a los lados y se encoge de hombros |
 | | `pone` | 3 | 1,0 planta el bloque, que pasa a medir 1 m con el centro en (0; 0,5; 1) · 1,45 brazos en jarras · 2,1 y 2,45 asiente |
 | `joan-cubos` | `fila` | 7, en bucle | pico al hombro, se duerme de pie · 3,1 y 6,35 respingos |
-| | `pica` | 3, en bucle | un golpe cada 0,5 desde 0,25; la punta da en (−0,07; 0,3; 1,28) |
+| | `pica` | 3, en bucle | un golpe cada 0,5 desde 0,25; la punta da en (−0,46; 0,3; 1,27). Con una mano, por su derecha; la cara queda a la vista |
 | `ana-cubos` | `fila` | 7, en bucle | 1,2 y 5,2 come galleta · 3,1 codazo a quien tenga a su izquierda (+X, Joan) |
 | | `señala` | 3 | 0,5, 1,5 y 2,5 insiste con el dedo · 1 y 2 muerde la galleta |
 | | `galletas` | 6 | 1 y 2 galleta en la boca · 2,64 la lanza y llega en 3 · aplaude · 4 mira arriba y se queda tiesa |
@@ -54,4 +54,4 @@ Pol, Joan, Ana y el ciervo. Los hace `python hacer/cubos.py <salida> [nombres]`,
 - El `.json` lleva los puntos por clip: `clips.<clip>.puntos.<nombre>.pos` y `.quat` (`careta`, `mano_L`, `mano_R`; `bloque`; `punta`; `galleta`; `boca` y `lomo`).
 - Hay huesos con escala animada: el bloque, las galletas, el sudor y el cuerpo del ciervo. Lo que no toca en un clip está encogido a 0,001.
 - Para usar un bloque de vuestro mundo, esconded el material `bloque`. También van aparte `pico`, `galleta`, `gotas` y `careta`.
-- La cara de Joan es un «?» hasta que haya foto: su ruta va en `FOTOS`, en `hacer/cubos.py`.
+- Las fotos y su recorte están en `FOTOS`, en `hacer/cubos.py`: Pol `p4.jpg`, Joan `p8.jpg`, Ana la de su escena.
