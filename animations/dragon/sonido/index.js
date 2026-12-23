@@ -64,6 +64,7 @@ export function guion(R, D) {
   ];
   return { dur, fuentes, donde, toques };
 }
+const NIVEL = { altavoces: 1, auriculares: .88, envolvente: .88 };
 const REGLAS = [{ manda: 'criatura', aparta: { musica: 3.5, ambiente: 5 }, desde: -30, hasta: -16, baja: .08, sube: .4 }, { manda: 'efectos', aparta: { musica: 2, ambiente: 4 }, desde: -24, hasta: -12, baja: .02, sube: .3 }];
 
 // zonas: los mundos que vienen después de la cascada, en orden. Todo se carga al principio, y pasar de uno a otro es solo un corte.
@@ -71,15 +72,16 @@ const REGLAS = [{ manda: 'criatura', aparta: { musica: 3.5, ambiente: 5 }, desde
 //   guion con el tiempo del plano, desde 0, y las coordenadas de su mundo; puede usar también las TOMAS de aquí (ala, rugido, paso...). zona: 'cascada' en vez de eco, para volver al valle.
 // También vale una función que las devuelva a partir de fuentes.json: así van los tres mundos del viaje, en mundos.js.
 // La duración total queda en son.guion.dur.
-// unica: dirección de una mezcla ya hecha, para poder compararla con las fuentes sueltas en el mismo segundo (son.compara) · solo: lista de fuentes, y sinEco, para medir
-export async function creaSonidoDragon({ ac, volumen, reloj, salida = 'altavoces', margen, unica, solo, sinEco, ganancia = 1, zonas = [] } = {}) {
+// unica: dirección de una mezcla ya hecha, para poder compararla con las fuentes sueltas en el mismo segundo (son.compara) · solo: lista de fuentes · sin: fuentes que no suenan · y sinEco, para medir
+export async function creaSonidoDragon({ ac, volumen, reloj, salida = 'altavoces', angulo, margen, unica, solo, sin = [], sinEco, ganancia = 1, zonas = [] } = {}) {
   ac ??= new AudioContext({ latencyHint: 'playback' }); let destino = ac.destination; if (volumen) { destino = ac.createGain(); volumen(destino, .92); destino.connect(ac.destination); }
   const lee = async (u) => (await fetch(u)).json(), [R, D] = await Promise.all([lee(RUTAS), lee(DATOS)]), valle = { urls: ECO, vol: -8 }; let g = guion(R, D);
   if (solo) g.toques = g.toques.filter((q) => solo.includes(q.fuente));
   if (typeof zonas === 'function') zonas = zonas(D);
   if (zonas.length) g = montaje([{ nombre: 'cascada', en: 0, guion: g }, ...zonas]);
+  if (sin.length) g.toques = g.toques.filter((q) => !sin.includes(q.fuente.split('/').pop()));
   if (unica) { g.fuentes.unica = { grupo: 'unica', plana: true, vol: -ganancia }; g.toques.push({ t: 0, fuente: 'unica', toma: 'unica' }); }
-  const motor = await creaMotor({ ac, destino, grupos: unica ? [...GRUPOS, 'unica'] : GRUPOS, reglas: REGLAS, eco: sinEco ? null : zonas.length ? { cascada: valle, ...Object.fromEntries(zonas.filter((z) => z.eco).map((z) => [z.nombre, z.eco])) } : valle, salida, ganancia }); await motor.carga({ ...TOMAS, ...Object.assign({}, ...zonas.map((z) => z.tomas)), ...(unica ? { unica } : {}) });
-  const son = await creaPelicula({ motor, guion: g, reloj, margen }); let sola = false, cascos = salida === 'auriculares'; const calladas = new Set(), /* con HRTF sale 1 dB más fuerte: se iguala para que la comparación sea justa */ pon = () => { for (const k of [...GRUPOS, 'eco']) motor.grupo(k, sola || calladas.has(k) ? 0 : cascos ? .88 : 1); if (unica) motor.grupo('unica', sola ? 1 : 0); }; pon();
-  return Object.assign(son, { ac, guion: g, compara(v) { sola = v; pon(); }, calla(k, v) { calladas[v ? 'add' : 'delete'](k); pon(); }, salida(v) { cascos = v === 'auriculares'; pon(); motor.salida(v); son.ve(son.oye() ?? 0); } });
+  const motor = await creaMotor({ ac, destino, grupos: unica ? [...GRUPOS, 'unica'] : GRUPOS, reglas: REGLAS, eco: sinEco ? null : zonas.length ? { cascada: valle, ...Object.fromEntries(zonas.filter((z) => z.eco).map((z) => [z.nombre, z.eco])) } : valle, salida, angulo, ganancia }); await motor.carga({ ...TOMAS, ...Object.assign({}, ...zonas.map((z) => z.tomas)), ...(unica ? { unica } : {}) });
+  const son = await creaPelicula({ motor, guion: g, reloj, margen }); let sola = false, modo = salida; const calladas = new Set(), /* con HRTF sale 1 dB más fuerte: se iguala para que la comparación sea justa */ pon = () => { for (const k of [...GRUPOS, 'eco']) motor.grupo(k, sola || calladas.has(k) ? 0 : NIVEL[modo] ?? 1); if (unica) motor.grupo('unica', sola ? 1 : 0); }; pon();
+  return Object.assign(son, { ac, guion: g, compara(v) { sola = v; pon(); }, calla(k, v) { calladas[v ? 'add' : 'delete'](k); pon(); }, salida(v, grados) { if (!motor.salida(v, grados)) return false; modo = v; pon(); son.ve(son.oye() ?? 0); return true; } });
 }
