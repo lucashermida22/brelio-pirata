@@ -1,6 +1,8 @@
 // Vuelo libre por un mundo de cubos hecho con tools/malla.mjs. WebGL2, sin dependencias. Los datos se leen de /datos/ (tools/sirve.mjs), nunca del repo.
 import { Sombreado } from './sombreado.js'
 import { Dragon, vuelta } from './dragon.js'
+import { cubos } from './cubos.js'
+import { convocados } from './convocados.js'
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), lienzo = $('canvas'), gl = lienzo.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' })
 const dato = $('#dato'); if (!gl) { dato.textContent = 'Este navegador no puede abrir WebGL2.'; throw Error('sin WebGL2') }
 let VER = +(Q.get('lejos') || 420); const FOTO = Q.get('foto')
@@ -22,6 +24,8 @@ void lee(){int i=ini+gl_VertexID/6,k=gl_VertexID%6;esq=k<3?k:k==3?2:k==4?1:3;ive
 uniform vec3 base;uniform float seg;uniform highp vec3 ojo;vec2 e(){return vec2(float(esq&1),float(esq>>1));}
 vec3 sitio(vec2 q,int fl){vec3 p=(aP+aU*q.x+aV*q.y)/64.;vec3 m=base+ojo;if((fl&8)!=0){float h=(q.y<.5?1.:0.);p.xz+=h*.045*vec2(sin(seg*1.7+(p.x+m.x)*.6+(p.z+m.z)*.9),cos(seg*1.3+(p.x+m.x)*.8));}if((fl&16)!=0){vec3 w=p+m;p+=.018*vec3(sin(seg*1.4+w.y+w.z*.7),sin(seg*1.1+w.x),cos(seg*1.2+w.y+w.x*.5));}return p+base;}
 vec2 tex(vec2 q){vec2 s=(int(aK.w)&1)!=0?q.yx:q;return mix(aT.xy,aT.zw,s)/128.;}`
+// Píxeles nítidos de cerca, con el borde suavizado a un píxel de pantalla: el filtro anisótropo del navegador los emborrona
+const PIXEL = `vec4 pixel(sampler2DArray T,vec3 c){vec2 p=c.xy*16.,x=dFdx(c.xy),y=dFdy(c.xy),w=max(abs(x)+abs(y),1e-6)*16.,f=fract(p)-.5;p=floor(p)+.5+mix(clamp((abs(f)-.5)/w+.5,0.,.5)*sign(f),f,step(1.,w));return textureGrad(T,vec3(p/16.,c.z),x,y);}`
 const LUZ = `uniform vec3 sol,colSol,colCielo,colBruma;uniform float bruma,nether;
 const float PI=3.14159;float azar(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 vec3 cielo(vec3 d){if(nether>.5)return colBruma;float y=max(d.y,0.),h=exp(-y*3.4);vec3 c=mix(vec3(.045,.17,.66),vec3(.30,.56,.98),h);float s=max(dot(d,sol),0.);return c+vec3(1.,.72,.42)*(.22*pow(s,18.)+.35*pow(s,160.))*(.4+.6*h);}
@@ -35,10 +39,11 @@ const SOMBRA = programa(CARA + `uniform mat4 M;out vec3 vT;void main(){lee();int
 const MUNDO = programa(CARA + `uniform mat4 M;uniform mat4 MS[2];out vec3 vT,vW;out vec2 vQ;out vec3 vS0,vS1;flat out vec3 vK,vN;flat out vec4 vL,vA;flat out int vF;
 void main(){lee();int fl=int(aK.w);vec2 q=e();vec3 w=sitio(q,fl);vT=vec3(tex(q),aC);vQ=q;vK=pow(aK.rgb/255.,vec3(2.2));vN=normalize(cross(aV,aU));vL=aL;vA=aA;vF=fl;vW=w;vec3 s=w+vN*.06;vS0=(MS[0]*vec4(s,1.)).xyz*.5+.5;vS1=(MS[1]*vec4(s+vN*.25,1.)).xyz*.5+.5;gl_Position=M*vec4(w,1.);}`, LUZ + `
 uniform sampler2DArray T;uniform sampler2DShadow S0,S1;uniform float seg,pase;uniform vec3 ojo;in vec3 vT,vW;in vec2 vQ;in vec3 vS0,vS1;flat in vec3 vK,vN;flat in vec4 vL,vA;flat in int vF;out vec4 o;
+${PIXEL}
 float som(sampler2DShadow S,vec3 p,float r){float s=0.;for(int i=0;i<4;i++)s+=texture(S,vec3(p.xy+(vec2(i&1,i>>1)-.5)*r,p.z));return s*.25;}
 float bil(vec4 c){return mix(mix(c.x,c.y,vQ.x),mix(c.z,c.w,vQ.x),vQ.y);}
 float ond(vec2 p){return sin(p.x*.9+seg*1.1)*.5+sin(p.y*1.3-seg*.9+p.x*.4)*.35+sin((p.x+p.y)*2.7+seg*1.9)*.2+sin(p.x*4.1-p.y*3.3+seg*2.3)*.1;}
-void main(){vec4 t=texture(T,vT);float lod=textureQueryLodX();if((vF&32)!=0&&pase<.5){float a=t.a*(1.+lod*.22);a=clamp((a-.5)/max(fwidth(a),.0001)+.5,0.,1.);if(a<.03)discard;t.a=a;}else if(pase<.5)t.a=1.;
+void main(){vec4 t=pixel(T,vT);float lod=textureQueryLodX();if((vF&32)!=0&&pase<.5){float a=t.a*(1.+lod*.22);a=clamp((a-.5)/max(fwidth(a),.0001)+.5,0.,1.);if(a<.03)discard;t.a=a;}else if(pase<.5)t.a=1.;
  vec3 al=t.rgb*vK,n=vN;vec4 ci=floor(vL/16.),la=vL-ci*16.;float c=bil(ci)/15.,l=bil(la)/15.,ao=bil(vA)/255.;ao=ao*ao*.55+ao*.45;float d=length(vW);vec3 dir=vW/d;
  float sh=0.;if(nether<.5){vec2 b=abs(vS0.xy-.5);float k=max(b.x,b.y);sh=k<.47?som(S0,vS0,1./2048.):0.;vec2 b1=abs(vS1.xy-.5);float k1=max(b1.x,b1.y);float s1=k1<.49?som(S1,vS1,1./2048.):smoothstep(.8,.95,c);sh=k<.43?sh:mix(sh,s1,k<.47?smoothstep(.43,.47,k):1.);}
  float nl=max(dot(n,sol),0.);if((vF&24)!=0)nl=mix(nl,.62,(vF&8)!=0?1.:.45);float cc=pow(c,1.7);
@@ -60,17 +65,23 @@ if (!info.normal && !info.nether) { dato.textContent = 'No encuentro el mundo en
 const tex = new Uint8Array(await (await fetch(base + 'texturas.bin')).arrayBuffer()), capas = tex.length / 1024
 // el color de los agujeros se rellena con el medio, para que de lejos no salgan bordes negros
 for (let c = 0; c < capas; c++) { let s = [0, 0, 0], n = 0; for (let i = c * 1024; i < c * 1024 + 1024; i += 4) if (tex[i + 3] > 12) { for (let k = 0; k < 3; k++) s[k] += tex[i + k]; n++ } if (n && n < 256) for (let i = c * 1024; i < c * 1024 + 1024; i += 4) if (tex[i + 3] <= 12) for (let k = 0; k < 3; k++) tex[i + k] = s[k] / n }
-const T = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, T); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 5, gl.SRGB8_ALPHA8, 16, 16, capas); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, 16, 16, capas, gl.RGBA, gl.UNSIGNED_BYTE, tex); gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
-gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, 8)
+const SUELTAS = 96; let suelta1 = capas; const capaNueva = q => { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, T); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, suelta1, 16, 16, 1, gl.RGBA, gl.UNSIGNED_BYTE, q); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); return suelta1++ }      // para figuras
+const T = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D_ARRAY, T); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 5, gl.SRGB8_ALPHA8, 16, 16, capas + SUELTAS); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, 0, 16, 16, capas, gl.RGBA, gl.UNSIGNED_BYTE, tex); gl.generateMipmap(gl.TEXTURE_2D_ARRAY)
+gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, 8)
 const LS = 2048, sombras = [70, 340].map(r => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, LS, LS); for (const [k, v] of [[gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); const f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); return { t, f, r, c: null, M: null, losas: -1 } })
 let dim = info.normal ? 'normal' : 'nether', vivas = new Map(), pidiendo = 0, cuenta = 0
 const ANCHO = 2048
+const lee = async l => new Response((await fetch(base + l.f)).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+const extras = [], puestas = new Map()      // grupos que se mueven, y losas cambiadas por otra
+/** Losa suelta, fuera del reparto: { l, g, b, d }. pone(f, losa) la dibuja en lugar de la del fichero f. */
+const losa = async l => { const q = { l, g: [], b: null }; q.d = await lee(l); sube(q, q.d); return q }, pone = (f, q) => { if (q) puestas.set(f, q); else puestas.delete(f); cuenta++ }
 async function trae(l) {
   const q = { l, g: [], b: null }; vivas.set(l.f, q); pidiendo++
-  try { const r = await fetch(base + l.f), d = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); if (vivas.get(l.f) !== q) return
-    const filas = Math.ceil(d.byteLength / 32 / ANCHO), p = new Uint32Array(filas * ANCHO * 8); p.set(new Uint32Array(d)); q.b = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, q.b); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, ANCHO * 2, filas); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ANCHO * 2, filas, gl.RGBA_INTEGER, gl.UNSIGNED_INT, p); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
+  try { const d = await lee(l); if (vivas.get(l.f) !== q) return; sube(q, d) } catch (e) { console.error(e); vivas.delete(l.f) } finally { pidiendo-- }
+}
+function sube(q, d) {
+    const l = q.l, filas = Math.ceil(d.byteLength / 32 / ANCHO), p = new Uint32Array(filas * ANCHO * 8); p.set(new Uint32Array(d)); q.b = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, q.b); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA32UI, ANCHO * 2, filas); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, ANCHO * 2, filas, gl.RGBA_INTEGER, gl.UNSIGNED_INT, p); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST)
     let o = 0; q.g = l.g.map(g => { const r = { ...g, o, b: q.b }; o += g.n + g.nt; return r }); cuenta++
-  } catch (e) { console.error(e); vivas.delete(l.f) } finally { pidiendo-- }
 }
 const suelta = q => { gl.deleteTexture(q.b); vivas.delete(q.l.f); cuenta++ }
 const dl = l => { const g = l.g[0], x = Math.floor(g.x / 128) * 128, z = Math.floor(g.z / 128) * 128; return Math.hypot(Math.max(x - C.p[0], 0, C.p[0] - x - 128), Math.max(z - C.p[2], 0, C.p[2] - z - 128)) }
@@ -91,7 +102,7 @@ function mueve(dt) { const f = frente(), r = uni(cruz(f, [0, 1, 0])), q = [0, 0,
 
 // ---------- pintar ----------
 const SOL = uni([-.52, .62, .42]), hoja = (P, tx = true) => { gl.useProgram(P.p); const u = P.u; if (u.T && tx) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, T); gl.uniform1i(u.T, 0) } if (u.sol) { const n = dim === 'nether'; gl.uniform3fv(u.sol, SOL); gl.uniform3f(u.colSol, 2.7, 2.25, 1.62); gl.uniform3f(u.colCielo, .62, .80, 1.12); gl.uniform3fv(u.colBruma, n ? [.13, .028, .022] : [.6, .8, 1]); gl.uniform1f(u.bruma, n ? 1 / 150 : 1 / (VER * 1.25)); gl.uniform1f(u.nether, n ? 1 : 0) } return u }
-function* visibles(M, o) { for (const q of vivas.values()) for (const g of q.g) { const x = g.x - o[0], y0 = g.y0 - o[1], y1 = g.y1 - o[1], z = g.z - o[2]; let f = [0, 0, 0, 0, 0, 0]; for (let i = 0; i < 8; i++) { const a = x + (i & 1) * 32, b = i & 2 ? y1 : y0, c = z + (i >> 2) * 32, w = M[3] * a + M[7] * b + M[11] * c + M[15]; for (let e = 0; e < 3; e++) { const v = M[e] * a + M[4 + e] * b + M[8 + e] * c + M[12 + e]; if (v < -w) f[e * 2]++; if (v > w) f[e * 2 + 1]++ } } if (f.every(v => v < 8)) yield g } }
+function* visibles(M, o) { yield* extras.filter(g => !g.fuera && g.n + g.nt); for (const [f, q0] of vivas) for (const g of (puestas.get(f) || q0).g) { const x = g.x - o[0], y0 = g.y0 - o[1], y1 = g.y1 - o[1], z = g.z - o[2]; let f = [0, 0, 0, 0, 0, 0]; for (let i = 0; i < 8; i++) { const a = x + (i & 1) * 32, b = i & 2 ? y1 : y0, c = z + (i >> 2) * 32, w = M[3] * a + M[7] * b + M[11] * c + M[15]; for (let e = 0; e < 3; e++) { const v = M[e] * a + M[4 + e] * b + M[8 + e] * c + M[12 + e]; if (v < -w) f[e * 2]++; if (v > w) f[e * 2 + 1]++ } } if (f.every(v => v < 8)) yield g } }
 // tramos de un grupo cuyas orientaciones se ven (bits: 0 a 5 orientación, 6 torcidas, 7 plantas, 8 hojas tapadas por hojas)
 function* tramos(g, mira) { let a = 0, i0 = -1; const N = g.nd.length; for (let i = 0; i <= N; i++) { if (i < N && !g.nd[i]) continue; const si = i < N && mira >> i & 1; if (si && i0 < 0) i0 = a; if (!si && i0 >= 0) { yield [i0, a - i0]; i0 = -1 } if (i < N) a += g.nd[i] } }
 /** Qué se ve de un grupo desde un punto: orientaciones, y de cerca también plantas y hojas de dentro */
@@ -102,7 +113,7 @@ let puesta = null; const empieza = u => { puesta = null; gl.uniform1i(u.Q, 15); 
 const caja = (u, g, o, d, q) => { if (puesta !== g.b) { puesta = g.b; gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, g.b) } gl.uniform3f(u.base, g.x - o[0], -o[1], g.z - o[2]); gl.uniform1i(u.ini, g.o); gl.drawArrays(gl.TRIANGLES, d * 6, q * 6) }
 const mover = (B, o, q) => mul(B, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, o[0] - q[0], o[1] - q[1], o[2] - q[2], 1]))
 let caras = 0, aspecto = Q.get('aspecto') || 'suave', hora = Q.get('hora') || 'tarde'
-let S = null; try { S = new Sombreado({ gl, T, CARA, programa, visibles, tramos, seVe, HACIA_SOL, empieza, caja, SOMBRA, mul, persp, orto, vista, ejes, mover, pro, uni }) } catch (e) { console.error(e); aspecto = 'sin' }
+let S = null; try { S = new Sombreado({ gl, T, CARA, programa, visibles, tramos, seVe, HACIA_SOL, empieza, caja, SOMBRA, mul, persp, orto, vista, ejes, mover, pro, uni, PIXEL }) } catch (e) { console.error(e); aspecto = 'sin' }
 function pinta(seg, quieta) { if (aspecto === 'sin') pintaSimple(seg); else S.pinta({ seg, quieta, C, VER, nether: dim === 'nether', aspecto, hora, cuenta, f: frente(), escala, w: lienzo.clientWidth, h: lienzo.clientHeight }) }
 let escala = +(Q.get('escala') || Math.min(devicePixelRatio || 1, 1))
 function pintaSimple(seg) {
@@ -123,6 +134,6 @@ for (const [grupo, ops, pon] of [['Aspecto', [['suave', 'Suave'], ['calido', 'C�
 // el dragón, si está en los datos: da vueltas alrededor del sitio en el que estés
 let D = null, centro = null; if (S) Dragon.trae(base + 'dragon.glb', S).then(d => { D = d; if (!d) return; const b = document.createElement('button'); b.textContent = 'Dragón'; b.onclick = () => { b.classList.toggle('puesto'); S.dragon = S.dragon ? null : D; b.blur(); if (S.dragon) { const s = sitios.reduce((a, q) => { const k = Math.hypot(q.hacia[0] - C.p[0], q.hacia[2] - C.p[2]); return k < a[0] ? [k, q] : a }, [1e9, null])[1]; centro = s ? [s.hacia[0], s.hacia[1] + 22, s.hacia[2]] : [C.p[0], C.p[1], C.p[2] + 60]; D.vivo = false } }; $('#luces').append(b) }).catch(e => console.error(e))
 const vuela = t => { if (S?.dragon && dim === 'normal') { const q = vuelta(centro, 62, t); D.pon(q.mezclas, q.M) } }
-window.volar = { get S() { return S }, get D() { return D }, vuelta, C, ve, mira, pinta, listo: () => !faltan && !pidiendo, reparte }
+window.volar = { get S() { return S }, get D() { return D }, vuelta, C, ve, mira, pinta, gl, base, extras, capaNueva, losa, pone, cubos, convocados, listo: () => !faltan && !pidiendo, reparte }
 if (FOTO) { dato.textContent = ''; const t = setInterval(() => { reparte(); if (!faltan && !pidiendo) { clearInterval(t); if (!Q.get('video')) for (let i = 0; i < +(Q.get('pasadas') || 2); i++) { pinta(3, true); gl.finish() } window.listo = true } }, 200) }
 else { let ant = performance.now(), n = 0, t0 = ant, r0 = 0; const cua = t => { requestAnimationFrame(cua); if (t - ant < 7) return; const dt = Math.min(.1, (t - ant) / 1000); ant = t; mueve(dt); if (t - r0 > 250) { r0 = t; reparte() } vuela(t / 1000); pinta(t / 1000); n++; if (t - t0 > 500) { dato.textContent = `${Math.round(n * 1000 / (t - t0))} fps   x ${Math.round(C.p[0])}  y ${Math.round(C.p[1])}  z ${Math.round(C.p[2])}${faltan ? '   cargando…' : ''}`; if (!faltan && document.hasFocus() && n * 1000 / (t - t0) < 57) { if (escala > .62) escala = Math.max(.6, escala - .1); else if (VER > 220) VER -= 40 } n = 0; t0 = t } }; requestAnimationFrame(cua) }

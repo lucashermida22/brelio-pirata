@@ -3,6 +3,7 @@
 //   node malla.mjs <carpeta del mundo> <carpeta de recursos> <salida> --centro x,z [--radio r] [--dim normal|nether] [--alto y0,y1]
 //   node malla.mjs <carpeta del mundo> <carpeta de recursos> <salida> --sitios sitios.json [--radio r] [--dim …]
 // sitios.json: [{ nombre, dim, desde: [x, y, z], hacia: [x, y, z], f }]; hace el mundo alrededor de cada uno y la página les pone un botón.
+//   … --parche parche.json --nombre plano3   cambia bloques y rehace solo las losas tocadas, sin pisar las de siempre: [[x0, y0, z0, x1, y1, z1, estado], …]
 // La salida lleva las texturas del paquete y vuestro mundo: no va al repo.
 import fs from 'node:fs'
 import os from 'node:os'
@@ -25,8 +26,8 @@ const hex = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)), az3 = (x, 
 
 const TONO = LUCES.map(q => { const [r, g, b] = hex(q[1]); return r >> 3 << 11 | g >> 2 << 5 | b >> 3 })
 class Mallador {
-  constructor({ recursos, dim, y0, y1, ficheros, todo }) {
-    Object.assign(this, { dim, y0, ny: y1 - y0, ficheros, todo }); this.r = new Recursos(recursos); this.est = [null]; this.num = new Map()
+  constructor({ recursos, dim, y0, y1, ficheros, todo, parche }) {
+    Object.assign(this, { dim, y0, ny: y1 - y0, ficheros, todo, parche }); this.r = new Recursos(recursos); this.est = [null]; this.num = new Map()
     const cm = n => { try { return png2(this.r, n) } catch { return null } }; this.cm = { hierba: cm('grass'), hoja: cm('foliage') }; this.colores = new Map()
     this.agua = this.r.capa.get('water_still'); this.lava = this.r.capa.get('lava_still')
   }
@@ -68,6 +69,7 @@ class Mallador {
         }
       }) }
     if (!hay) return null
+    for (const [ax, ay, az, bx, by, bz, e] of this.parche || []) { const v = this.estado(e); for (let y = Math.max(ay - y0, 0); y <= Math.min(by - y0, H - 1); y++) for (let z = Math.max(az - oz, 0); z <= Math.min(bz - oz, W - 1); z++) for (let x = Math.max(ax - ox, 0); x <= Math.min(bx - ox, W - 1); x++) g[(y * W + z) * W + x] = v }
     // luz: del cielo hacia abajo y de cada lámpara, perdiendo uno por bloque, como en el juego
     const N = g.length, PY = W * W, cielo = new Uint8Array(N), lamp = new Uint8Array(N), tono = new Uint8Array(N), mac = new Uint8Array(est.length), fre = new Uint8Array(est.length), luc = new Uint8Array(est.length)
     est.forEach((s, i) => { if (s) { mac[i] = s.macizo ? 1 : 0; fre[i] = s.frena; luc[i] = s.luz } })
@@ -132,17 +134,18 @@ if (!isMainThread) {
   const [mundo, recursos, salida, ...op] = process.argv.slice(2), o = {}; for (let i = 0; i < op.length; i++) if (op[i].startsWith('--')) o[op[i].slice(2)] = op[i + 1]?.startsWith('--') || op[i + 1] === undefined ? true : op[++i]
   if (!salida) { console.log('Uso: node malla.mjs <mundo> <recursos> <salida> --centro x,z --radio r [--dim normal|nether] [--alto y0,y1]'); process.exit(1) }
   try { os.setPriority(10) } catch {}
-  const radio = +(o.radio || 256), dim = o.dim || 'normal', sitios = o.sitios ? JSON.parse(fs.readFileSync(o.sitios, 'utf8')) : null, centros = sitios ? sitios.filter(s => (s.dim || 'normal') === dim).map(s => [s.hacia[0], s.hacia[2]]) : [String(o.centro || '0,0').split(',').map(Number)], [y0, y1] = String(o.alto || (dim === 'normal' ? '0,320' : '0,128')).split(',').map(Number)
+  const parche = o.parche ? JSON.parse(fs.readFileSync(o.parche, 'utf8')) : null, radio = +(o.radio || 256), dim = o.dim || 'normal', sitios = o.sitios ? JSON.parse(fs.readFileSync(o.sitios, 'utf8')) : null, centros = sitios ? sitios.filter(s => (s.dim || 'normal') === dim).map(s => [s.hacia[0], s.hacia[2]]) : [String(o.centro || '0,0').split(',').map(Number)], [y0, y1] = String(o.alto || (dim === 'normal' ? '0,320' : '0,128')).split(',').map(Number)
   const ficheros = regiones(path.resolve(mundo)).filter(d => d.dim === dim).flatMap(d => d.ficheros); fs.mkdirSync(salida, { recursive: true })
   const R = new Recursos(recursos); fs.writeFileSync(path.join(salida, 'texturas.bin'), R.capas())
   if (sitios) fs.writeFileSync(path.join(salida, 'sitios.json'), JSON.stringify(sitios))
   const todas = new Map(), lejos = l => Math.min(...centros.map(([x, z]) => Math.hypot(l.X + T / 2 - x, l.Z + T / 2 - z))); for (const [cx, cz] of centros) for (let Z = Math.floor((cz - radio) / T) * T; Z < cz + radio; Z += T) for (let X = Math.floor((cx - radio) / T) * T; X < cx + radio; X += T) todas.set(X + '_' + Z, { X, Z, sale: path.join(salida, `${dim}_${X}_${Z}.gz`) })
+  if (parche) { todas.clear(); for (const [ax, , az, bx, , bz] of parche) for (let Z = Math.floor(az / T) * T; Z <= bz; Z += T) for (let X = Math.floor(ax / T) * T; X <= bx; X += T) todas.set(X + '_' + Z, { X, Z, sale: path.join(salida, `${dim}_${X}_${Z}-${o.nombre || 'parche'}.gz`) }) }
   const losas = [...todas.values()].sort((a, b) => lejos(a) - lejos(b)); const res = [], falta = new Set(), t0 = Date.now(); let sig = 0, van = 0
   await Promise.all(Array.from({ length: Math.min(losas.length, +(o.hilos || Math.max(1, os.cpus().length >> 1))) }, () => new Promise((si, no) => {
-    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { recursos, dim, y0, y1, ficheros, todo: !!o.todo } }), da = () => sig < losas.length ? w.postMessage({ i: sig, ...losas[sig++] }) : w.terminate().then(si)
+    const w = new Worker(fileURLToPath(import.meta.url), { workerData: { recursos, dim, y0, y1, ficheros, parche, todo: !!o.todo } }), da = () => sig < losas.length ? w.postMessage({ i: sig, ...losas[sig++] }) : w.terminate().then(si)
     w.on('error', no); w.on('message', m => { van++; if (m.error) console.log('Error en una losa: ' + m.error); else { m.falta.forEach(f => falta.add(f)); if (m.g.length) res[m.i] = { f: path.basename(losas[m.i].sale), g: m.g } } console.log(`${van} de ${losas.length} losas, ${Math.round((Date.now() - t0) / 1000)} s`); da() }); da()
   })))
   const buenas = res.filter(Boolean), caras = buenas.reduce((s, l) => s + l.g.reduce((a, q) => a + q.n + q.nt, 0), 0)
-  fs.writeFileSync(path.join(salida, `${dim}.json`), JSON.stringify({ dim, capas: R.nombres.length, caras, agua: R.capa.get('water_still'), losas: buenas }))
+  fs.writeFileSync(path.join(salida, `${parche ? o.nombre || 'parche' : dim}.json`), JSON.stringify({ dim, capas: R.nombres.length, caras, agua: R.capa.get('water_still'), losas: buenas }))
   console.log(`Listo: ${caras} caras, ${(buenas.reduce((s, l) => s + fs.statSync(path.join(salida, l.f)).size, 0) / 1048576).toFixed(1)} MB.${falta.size ? ' Sin modelo: ' + [...falta].join(', ') : ''}`)
 }

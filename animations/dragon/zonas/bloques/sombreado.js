@@ -37,11 +37,13 @@ vec3 rafaga(vec3 p,vec3 w,int fl,float pie){float g=.35+.65*pow(.5+.5*sin(w.x*.0
 void main(){lee();int fl=int(aK.w);vec2 q=e();vec3 p=(aP+aU*q.x+aV*q.y)/64.+base;vPie=(fl&8)!=0?1.-q.y:1.;p=rafaga(p,p+ojo,fl,vPie);
  if((fl&4)!=0&&aV.y>-.5&&aU.y==0.){vec3 w=p+ojo;p.y+=.035*(sin(w.x*.9+seg*1.3)+sin(w.z*1.1+seg*1.1+w.x*.5))-.03;}
  vT=vec3(tex(q),aC);vQ=q;vK=pow(aK.rgb/255.,vec3(2.2));vN=normalize(cross(aV,aU));vL=aL;vA=aA;vF=fl;vW=p;int h=int(aH);vH=pow(vec3(h>>11,(h>>5)&63,h&31)/vec3(31.,63.,31.),vec3(2.2));gl_Position=M*vec4(p,1.);}`
+// lo que se mueve lleva además su sitio del fotograma anterior
+const VIVO_V = c => MUNDO_V(c).replace('out float vPie;', 'out float vPie;uniform highp usampler2D Q0;uniform mat4 antes,MA0;uniform vec3 paso0;out vec3 vC,vD;').replace(/}$/, 'vC=(MA0*vec4(p,1.)).xyw;ivec2 c=ivec2(((ini+gl_VertexID/6)&2047)*2,(ini+gl_VertexID/6)>>11);uvec4 a=texelFetch(Q0,c,0);vec3 P=vec3(cor(a.x),cor(a.x>>16),cor(a.y)),A=vec3(bay(a.y,16),bay(a.y,24),bay(a.z,0)),B=vec3(bay(a.z,8),bay(a.z,16),bay(a.z,24));vec3 w0=(P+A*q.x+B*q.y)/64.+base+paso0;vD=P.y<-20000.?(antes*vec4(p+paso0,1.)).xyw:(antes*vec4(w0,1.)).xyw;}')
 const MUNDO_IN = `in vec3 vT,vW;in vec2 vQ;flat in vec3 vK,vN,vH;flat in vec4 vL,vA;flat in int vF;in float vPie;uniform sampler2DArray T;uniform float lampara,blando;
 float bil(vec4 c){return mix(mix(c.x,c.y,vQ.x),mix(c.z,c.w,vQ.x),vQ.y);}
 float sombra(vec3 p,vec3 n,float d){if(nether>.5)return 0.;p+=n*(.05+d*.0008);float a=ign(gl_FragCoord.xy)*6.2832,s=0.,r=(.055+d*.0011)*blando;vec3 x=normalize(cross(sol,vec3(.3,.9,.2))),y=cross(x,sol);for(int i=0;i<6;i++){float k=sqrt((float(i)+.5)/6.),b=a+float(i)*2.39996;s+=una(p+(x*cos(b)+y*sin(b))*k*r);}return s/6.;}`
 const MUNDO_F = COMUN + SOM + MUNDO_IN + `layout(location=0)out vec4 o;layout(location=1)out vec4 oN;layout(location=2)out vec4 oM;
-void main(){oM=vec4(0.);vec4 t=texture(T,vT);if((vF&32)!=0){vec2 q=vT.xy*16.;float lod=.5*log2(max(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))),1.));if(t.a*(1.+lod*.25)<.35+.25*ign(gl_FragCoord.xy+7.))discard;}
+void main(){oM=vec4(0.);vec4 t=pixel(T,vT);if((vF&32)!=0){vec2 q=vT.xy*16.;float lod=.5*log2(max(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))),1.));if(t.a*(1.+lod*.25)<.35+.25*ign(gl_FragCoord.xy+7.))discard;}
  vec3 al=t.rgb*vK,n=vN;vec4 ci=floor(vL/16.),la=vL-ci*16.;float c=bil(ci)/15.,l=bil(la)/15.,ao=bil(vA)/255.;ao=mix(ao*ao,ao,.55);float d=length(vW);vec3 dir=vW/d;bool pl=(vF&8)!=0,ho=(vF&16)!=0;
  float cc=c*c*(.35+.65*c),nl=max(dot(n,sol),0.);if(pl)nl=.60+.25*sol.y;else if(ho)nl=mix(nl,.6,.5);
  float sh=nl>0.?sombra(vW,pl?vec3(0,1,0)*.4:n,d)*nubSom(vW)*smoothstep(0.,.25,c):0.;
@@ -52,6 +54,8 @@ void main(){oM=vec4(0.);vec4 t=texture(T,vT);if((vF&32)!=0){vec2 q=vT.xy*16.;flo
  if((vF&64)!=0&&(vF&32)==0){vec3 r=reflect(dir,n);float F=.05+.55*pow(1.-max(dot(-dir,n),0.),5.);float lu=dot(t.rgb,vec3(.33));col+=(cielo(r)*cc*F*.8+luz*sh*pow(max(dot(r,sol),0.),90.)*2.*max(nl,.15))*smoothstep(.02,.35,lu);}
  float em=0.;if((vF&2)!=0){float lu=max(t.r,max(t.g,t.b));em=smoothstep(.30,.85,lu);col+=al*(vH*.5+.6)*em*em*(2.6*lampara);}
  float f=dot(al*(A+L),vec3(1.))/max(dot(col,vec3(1.)),1e-4);o=vec4(min(col,vec3(60.)),clamp(f,0.,1.)*(1.-em));oN=vec4(n*.5+.5,c);}`
+
+const VIVO_F = MUNDO_F.replace('void main(){oM=vec4(0.);', 'in vec3 vC,vD;void main(){oM=vec4((vC.xy/vC.z-vD.xy/vD.z)*.5,1.,1.);')
 
 // posición relativa al ojo a partir de la profundidad
 const REC = `uniform mat4 MI;vec3 pos(vec2 u,float z){vec4 p=MI*vec4(vec3(u,z)*2.-1.,1.);return p.xyz/p.w;}`
@@ -116,14 +120,18 @@ void main(){vec3 c=texture(tC,uv).rgb;vec3 v=(texture(tC,uv+vec2(px.x,0)).rgb+te
 
 export class Sombreado {
   constructor(x) {
-    Object.assign(this, x); this.trozos = { COMUN, SOM }; this.dragon = null; const { gl, programa, CARA } = this; if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw Error('sin color en coma flotante')
-    this.P = { mundo: programa(MUNDO_V(CARA), MUNDO_F), agua: programa(MUNDO_V(CARA), AGUA_F), cielo: programa(V.replace(',0.,1.)', ',.999999,1.)'), CIELO_F), rebote: programa(V, REBOTE_F), blur: programa(V, BLUR_F), aire: programa(V, AIRE_F), finAire: programa(V, FIN_AIRE), aplica: programa(V, APLICA_F), taa: programa(V, TAA_F), baja: programa(V, BAJA_F), sube: programa(V, SUBE_F), tono: programa(V, TONO_F) }
+    Object.assign(this, x); this.trozos = { COMUN, SOM }; this.dragon = null; this.gente = []; const { gl, programa, CARA } = this; if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw Error('sin color en coma flotante')
+    this.P = { mundo: programa(MUNDO_V(CARA), x.PIXEL + MUNDO_F), vivo: programa(VIVO_V(CARA), x.PIXEL + VIVO_F), agua: programa(MUNDO_V(CARA), AGUA_F), cielo: programa(V.replace(',0.,1.)', ',.999999,1.)'), CIELO_F), rebote: programa(V, REBOTE_F), blur: programa(V, BLUR_F), aire: programa(V, AIRE_F), finAire: programa(V, FIN_AIRE), aplica: programa(V, APLICA_F), taa: programa(V, TAA_F), baja: programa(V, BAJA_F), sube: programa(V, SUBE_F), tono: programa(V, TONO_F) }
     this.va = gl.createVertexArray(); this.cas = [42, 130, 420].map(r => { const LS = 2048, t = this.tex(LS, LS, gl.DEPTH_COMPONENT24, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); return { r, LS, t, f: this.fbo([], t), c: null } })
     // mapa de nubes: manchas de cuadros
     const N = 256, d = new Uint8Array(N * N), h = (x, y, p) => { x = (x % p + p) % p; y = (y % p + p) % p; let q = Math.imul(x + 17, 374761393) ^ Math.imul(y + 31, 668265263) ^ p * 7919; q = Math.imul(q ^ q >>> 13, 1274126177); return ((q ^ q >>> 16) >>> 0) / 4294967296 }, s = t => t * t * (3 - 2 * t), r = (x, y, p) => { x *= p / N; y *= p / N; const i = Math.floor(x), j = Math.floor(y), u = s(x - i), v = s(y - j); return (h(i, j, p) * (1 - u) + h(i + 1, j, p) * u) * (1 - v) + (h(i, j + 1, p) * (1 - u) + h(i + 1, j + 1, p) * u) * v }
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) d[y * N + x] = r(x, y, 16) * .5 + r(x, y, 40) * .36 + r(x, y, 100) * .14 > .565 ? 255 : 0
     this.nubes = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.nubes); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, N, N, 0, gl.RED, gl.UNSIGNED_BYTE, d); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); this.n = 0; this.W = 0
   }
+  /** Corte de plano: el siguiente fotograma no se mezcla con el anterior */
+  /** Los que tienen esqueleto y ya tienen postura: el dragón y la gente */
+  get cuerpos() { return [this.dragon, ...this.gente].filter(d => d?.vivo) }
+  corta() { this.pas = null; this.cas.forEach(c => { c.c = null }) }
   tex(w, h, f, q) { const { gl } = this, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, f, w, h); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, q], [gl.TEXTURE_MAG_FILTER, q], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); return t }
   fbo(cs, z) { const { gl } = this, f = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); cs.forEach((t, i) => gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, t, 0)); if (z) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, z, 0); gl.drawBuffers(cs.length ? cs.map((_, i) => gl.COLOR_ATTACHMENT0 + i) : [gl.NONE]); return f }
   medida(w, h) {
@@ -148,13 +156,14 @@ export class Sombreado {
     const dibuja = (u, g, d, k) => this.caja(u, g, o, d, k)
     // sombras: la de cerca siempre, las otras cuando hace falta
     if (!nether) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.4, 2); const { p, u } = this.SOMBRA; gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.T); gl.uniform1i(u.T, 0); gl.uniform1f(u.seg, seg); gl.uniform3fv(u.ojo, o)
-      this.cas.forEach((s, k) => { const c = [0, 1, 2].map(i => o[i] + f[i] * s.r * .66), pas = s.c ? Math.hypot(...c.map((v, i) => v - s.c[i])) : 1e9; const cr = this.dragon?.vivo && k < 2; if (k && pas < s.r * .07 && s.n === cuenta && !cr) return
+      this.cas.forEach((s, k) => { const c = [0, 1, 2].map(i => o[i] + f[i] * s.r * .66), pas = s.c ? Math.hypot(...c.map((v, i) => v - s.c[i])) : 1e9; const cr = this.cuerpos.length && k < 2; if (k && pas < s.r * .07 && s.n === cuenta && !cr) return
         const haciaSol = this.HACIA_SOL(sol), L = sol.map(v => -v), VS = this.vista(L), [r, up] = this.ejes(L), t = 2 * s.r / s.LS, a = Math.round(pro(c, r) / t) * t, e = Math.round(pro(c, up) / t) * t, d = pro(c, L); s.c = c; s.n = cuenta; s.q = [0, 1, 2].map(i => r[i] * a + up[i] * e + L[i] * d); s.B = mul(this.orto(s.r, -700, 700), VS)
-        const m = this.mover(s.B, o, s.q); gl.bindFramebuffer(gl.FRAMEBUFFER, s.f); gl.viewport(0, 0, s.LS, s.LS); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(u.M, false, m); this.empieza(u); for (const g of this.visibles(m, o)) { if (g.n) for (const [v, q] of this.tramos(g, haciaSol | (k === 2 ? 0 : 128))) dibuja(u, g, v, q) } if (cr) { this.dragon.sombra(m, o); gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.T) } }); gl.disable(gl.POLYGON_OFFSET_FILL) }
+        const m = this.mover(s.B, o, s.q); gl.bindFramebuffer(gl.FRAMEBUFFER, s.f); gl.viewport(0, 0, s.LS, s.LS); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(u.M, false, m); this.empieza(u); for (const g of this.visibles(m, o)) { if (g.n) for (const [v, q] of this.tramos(g, haciaSol | (k === 2 ? 0 : 128))) dibuja(u, g, v, q) } if (cr) { for (const d of this.cuerpos) d.sombra(m, o); gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.T) } }); gl.disable(gl.POLYGON_OFFSET_FILL) }
     this.MS = Float32Array.from(this.cas.flatMap(s => [...(s.B ? this.mover(s.B, o, s.q) : M)]))
     // mundo
     const vs = [...this.visibles(M0, o)]; for (const g of vs) g.d = Math.hypot(g.x + 16 - o[0], (g.y0 + g.y1) / 2 - o[1], g.z + 16 - o[2]); vs.sort((a, c) => a.d - c.d)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, b.fA); gl.viewport(0, 0, W, H); gl.clear(gl.DEPTH_BUFFER_BIT); if (this.dragon?.vivo) this.dragon.opaco(o, M0, salto ? null : this.pas); let u = this.usa('mundo'); this.empieza(u); for (const g of vs) if (g.n) for (const [v, q] of this.tramos(g, this.seVe(g, o))) dibuja(u, g, v, q)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, b.fA); gl.viewport(0, 0, W, H); gl.clear(gl.DEPTH_BUFFER_BIT); for (const d of this.cuerpos) d.opaco(o, M0, salto ? null : this.pas); let u = this.usa('mundo'); this.empieza(u); for (const g of vs) if (g.n && !g.vivo) for (const [v, q] of this.tramos(g, this.seVe(g, o))) dibuja(u, g, v, q)
+    for (const g of vs) if (g.vivo && g.n) { const a = salto || g.nuevo ? null : this.pas; u = this.usa('vivo', { Q0: a ? g.b0 : g.b }, { antes: a ? a.M : M0, MA0: M0, paso0: a ? o.map((v, i) => v - a.o[i]) : [0, 0, 0] }); this.empieza(u); dibuja(u, g, 0, g.n) }
     const tf = Math.tan(C.f * Math.PI / 360), jj = f.map((v, i) => v + R[i] * tf * W / H * jx * 2 / W + U[i] * tf * jy * 2 / H); gl.disable(gl.CULL_FACE); gl.depthMask(false); this.usa('cielo', {}, { F: jj, R: R.map(q => q * tf * W / H), U: U.map(q => q * tf) }); this.pasa(b.fA, W, H); gl.depthMask(true)
     // oclusión y rebote
     gl.disable(gl.DEPTH_TEST); this.usa('rebote', { tC: b.c, tN: b.n, tZ: b.z }); this.pasa(b.fe, b.hw, b.hh); this.usa('blur', { tE: b.e, tN: b.n, tZ: b.z }, { paso: [1 / b.hw, 0] }); this.pasa(b.fe2, b.hw, b.hh); this.usa('blur', { tE: b.e2, tN: b.n, tZ: b.z }, { paso: [0, 1 / b.hh] }); this.pasa(b.fe, b.hw, b.hh)
