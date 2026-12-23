@@ -20,6 +20,12 @@ fn hierba(p: vec3f) -> vec3f {
   let a = ru2(p.xz / 83.).b * .75 + ru2(p.xz / 21. + .3).b * .25; let b = ru2(p.xz / 34. + .7).a;
   var v = vec3f(.155, .345, .035); if (a > .54) { v = vec3f(.285, .455, .050); } if (a < .44) { v = vec3f(.070, .225, .045); } if (b > .60) { v = vec3f(.62, .47, .055); } return v;
 }
+// La senda: lana cruda con una greca a cada orilla. c: lado y metro del punto; l: metros al eje
+fn orillaSenda(z: f32) -> f32 { return P.cosas.x + (textureSampleLevel(tRui, sRep, vec3f(z / 31., .3, .6), 0.).b - .5) * 2.4; }
+fn deSenda(c: vec2f, l: f32) -> vec3f {
+  var k = select(vec3f(.70, .505, .285), vec3f(.76, .575, .345), fract(floor(c.y / 3.52) * .5) > .25); let ro = abs(abs(fract(c.y / 3.52) - .5) * 3.52 - .88) + abs(l - (P.cosas.x - 1.75));
+  if (ro < .82) { k = vec3f(.66, .13, .06); } if (ro < .36) { k = vec3f(.90, .56, .07); } if (abs(l - (P.cosas.x - 3.)) < .2) { k = vec3f(.05, .33, .36); } return k;
+}
 // Riscos: franjas de lana lila, azul y cruda
 fn franjas(y: f32, d: f32) -> vec3f { let q = y / 2.6 + d; let h = fract(floor(q) * .381 + .13); var c = vec3f(.37, .34, .50); if (h > .30) { c = vec3f(.27, .35, .50); } if (h > .58) { c = vec3f(.52, .47, .56); } if (h > .84) { c = vec3f(.72, .62, .48); } return c; }
 fn luzAlta(N: vec3f) -> vec3f { let c = cielo(normalize(vec3f(N.x, max(N.y, .05) + .15, N.z)), 6.); return mix(vec3f(.17, .19, .09) * lum(ESOL) * .30, c, .5 + .5 * N.y); }
@@ -27,9 +33,8 @@ fn luzAlta(N: vec3f) -> vec3f { let c = cielo(normalize(vec3f(N.x, max(N.y, .05)
 
 export const SUELO = COMUN_PRADO + /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) n: vec3f, @location(2) a: vec4f };      // todo de punto. a: lado de la senda, cuánto asoma o se hunde, sol, metro
-@vertex fn vs(@location(0) p: vec3f, @location(1) n: vec3f, @location(2) a: vec4f) -> V { return V(M.vp * vec4f(p, 1.), p, n, a); }
+@vertex fn vs(@location(0) p: vec3f, @location(1) n: vec3f, @location(2) a: vec4f) -> V { let q = p - vec3f(0., .22 * smoothstep(P.bicho.w, P.bicho.w * .8, length(p - M.cam.xyz)) * step(.68, n.y), 0.); return V(M.vp * vec4f(q, 1.), q, n, a); }      // donde hay puntadas con volumen, el suelo se aparta
 @vertex fn vsSol(@location(0) p: vec3f) -> @builtin(position) vec4f { return M.solVP * vec4f(p, 1.); }
-fn borde(z: f32) -> f32 { return P.cosas.x + (textureSampleLevel(tRui, sRep, vec3f(z / 31., .3, .6), 0.).b - .5) * 2.4; }
 // campos de retales al fondo del valle: cada celda, su tela; entre ellas, una costura. Devuelve color y distancia a la costura
 fn retales(q: vec2f) -> vec4f {
   let i = floor(q); let f = fract(q); var d1 = 9.; var d2 = 9.; var id = 0.;
@@ -53,12 +58,12 @@ fn retales(q: vec2f) -> vec4f {
   if (monta > .5) { if (bos > .47 && ny < 270.) { c = select(vec3f(.055, .27, .12), vec3f(.095, .37, .12), az.x > .5); } if (ny > 215.) { c = mix(franjas(pc.y / 9., 0.), vec3f(.27, .27, .40), .35); } }
   let hn = smoothstep(285., 300., ny + (r2.b - .5) * 26. + N0.y * 34. - 22.); if (hn > 0.) { let em = mide * 5.; let g = tela(q / em, 4, qx / em, qy / em); c = mix(c, vec3f(.93, .92, .90), hn); n2 = mix(n2, g.n * .9, hn); hu = mix(hu, .55 + .45 * g.h, hn); tono = mix(tono, 1., hn); fiel = hn; }
   // la senda: punto más gordo, de lana cruda, con una greca a cada orilla y el borde cosido
-  let b = borde(v.a.w); let l = abs(v.a.x); var N = N0;
+  let b = orillaSenda(v.a.w); let l = abs(v.a.x); var N = N0;
   if (v.a.w > -40. && v.a.w < P.cosas.z && l < b + 1. && N0.y > .6) {
-    let ms = gordo(.44, px, gg); let us = media(v.a.xw / ms, sx / ms, sy / ms); let cs = us.c * ms; let ap = suerte(us.c); let lc = select(abs(cs.x), l, ms > .5); var k = select(vec3f(.70, .505, .285), vec3f(.76, .575, .345), fract(floor(cs.y / 3.52) * .5) > .25); let ro = abs(abs(fract(cs.y / 3.52) - .5) * 3.52 - .88) + abs(lc - (P.cosas.x - 1.75));
-    if (ro < .82) { k = vec3f(.66, .13, .06); } if (ro < .36) { k = vec3f(.90, .56, .07); } if (abs(lc - (P.cosas.x - 3.) ) < .2) { k = vec3f(.05, .33, .36); }
+    let ms = gordo(.44, px, gg); let us = media(v.a.xw / ms, sx / ms, sy / ms); let cs = us.c * ms; let ap = suerte(us.c); let lc = select(abs(cs.x), l, ms > .5); let k = deSenda(cs, lc);
     let en = step(l, b); c = mix(c, k, en); n2 = mix(n2, us.n, en); hu = mix(hu, us.h, en); tono = mix(tono, 1. + (us.t - .5) * .7 + (ap.w - .5) * .12, en); c *= 1. - .5 * smoothstep(.34, .05, abs(l - b - .02)) * (1. - lejos);      // la sombra del cordón, que es de verdad (cordon)
   }
+  c *= mix(.30, 1., max(smoothstep(P.bicho.w * .74, P.bicho.w * .98, lej), step(N0.y, .68)));      // debajo de las puntadas con volumen, el fondo
   let mic = n2 * mix(1.15, .85, lejos); if (pared) { if (porX) { N += vec3f(0., mic.y, -mic.x); } else { N += vec3f(-mic.x, mic.y, 0.); } } else { N += vec3f(-mic.x, 0., -mic.y); } N = normalize(N);
   c *= tono * mix(.30, 1.16, smoothstep(.02, .80, hu)); let hueco = clamp(1. + v.a.y * .10, .45, 1.15) * mix(.55, 1.05, hu);
   let so = solBola(v.p) * mix(solPared(v.p, N0, .0004, grano(v.s.xy)), 1., step(1.5, v.a.z)) * min(v.a.z - 2. * step(1.5, v.a.z), 1.) * solDragon1(v.p + N0 * .05); let nl = dot(N, M.sol.xyz); let dif = sat((nl + .22) / 1.22);
