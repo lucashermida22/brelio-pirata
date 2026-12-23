@@ -1,0 +1,108 @@
+// Lee los ficheros del plano: valle, sombra de la montaña, dragón y cámara.
+import { mult, trs, giro } from './mates.js';
+
+async function abre(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`No se pudo leer ${url} (${r.status})`);
+  let b = new Uint8Array(await r.arrayBuffer());
+  // algunos servidores ya lo entregan descomprimido
+  if (b[0] === 0x1f && b[1] === 0x8b) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const n = new DataView(b.buffer, b.byteOffset).getUint32(4, true);
+  return { cab: JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + n))), b, o: 8 + n };
+}
+
+/** Roca: 20 bytes por vértice, listos para la GPU. */
+export async function valle(url) {
+  const { cab, b, o } = await abre(url), { nv, ni } = cab;
+  const vb = new Uint8Array(nv * 20), v16 = new Uint16Array(vb.buffer), ib = new Uint32Array(ni);
+  let p = o;
+  for (let k = 0; k < 3; k++) { let a = 0; for (let i = 0; i < nv; i++) { a = (a + b[p + i] + (b[p + nv + i] << 8)) & 65535; v16[i * 10 + k] = a; } p += nv * 2; }
+  const nx = b.subarray(p, p + nv), nz = b.subarray(p + nv, p + nv * 2); p += nv * 2;
+  for (let i = 0; i < nv; i++) { vb[i * 20 + 9] = nx[i]; vb[i * 20 + 11] = nz[i]; }
+  for (let k = 0; k < 8; k++) { let a = 0; for (let i = 0; i < nv; i++) { a = (a + b[p + i]) & 255; vb[i * 20 + 12 + k] = a; } p += nv; }
+  let a = 0;
+  for (let i = 0; i < ni; i++) { const z = (b[p + i] | (b[p + ni + i] << 8) | (b[p + ni * 2 + i] << 16) | (b[p + ni * 3 + i] << 24)) >>> 0; a += (z >>> 1) ^ -(z & 1); ib[i] = a; }
+  p += ni * 4;
+  const n = cab.relieve, rel = new Uint16Array(b.slice(p, p + n * n * 2).buffer);
+  return { ...cab, vb, ib, rel };
+}
+
+/** Distancia al sol de lo primero que toca, con toda la montaña. */
+export async function sombra(url) {
+  const { cab, b, o } = await abre(url), n = cab.n, d = new Uint16Array(n * n);
+  for (let j = 0; j < n; j++) { let a = 0; for (let i = j * n, e = i + n; i < e; i++) { const z = b[o + i] | (b[o + n * n + i] << 8); a = (a + ((z >>> 1) ^ -(z & 1))) & 65535; d[i] = a; } }
+  return { ...cab, d };
+}
+
+const N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }, T = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
+
+/** Dragón: vértices empaquetados, texturas si las trae, y su pose en cada fotograma del plano ya en el mundo. */
+export async function dragon(url, plano) {
+  const b = await (await fetch(url)).arrayBuffer(), dv = new DataView(b);
+  if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('El dragón no es un GLB');
+  const nj = dv.getUint32(12, true), g = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, nj))), bin = 28 + nj;
+  const lee = (i) => {
+    const a = g.accessors[i], w = g.bufferViews[a.bufferView], C = T[a.componentType], n = N[a.type], o = bin + (w.byteOffset || 0) + (a.byteOffset || 0), paso = w.byteStride;
+    if (!paso || paso === n * C.BYTES_PER_ELEMENT) return new C(b.slice(o, o + a.count * n * C.BYTES_PER_ELEMENT));
+    const s = new C(a.count * n);
+    for (let k = 0; k < a.count; k++) s.set(new C(b.slice(o + k * paso, o + k * paso + n * C.BYTES_PER_ELEMENT)), k * n);
+    return s;
+  };
+  const prims = g.nodes.flatMap((n) => (n.mesh !== undefined && n.skin !== undefined ? g.meshes[n.mesh].primitives : []));
+  const nv = prims.reduce((s, p) => s + g.accessors[p.attributes.POSITION].count, 0), ni = prims.reduce((s, p) => s + g.accessors[p.indices].count, 0);
+  const vb = new ArrayBuffer(nv * 64), F = new Float32Array(vb), U = new Uint32Array(vb), ib = new Uint32Array(ni), partes = [];
+  let v0 = 0, i0 = 0;
+  for (const p of prims) {
+    const A = p.attributes, P = lee(A.POSITION), Q = lee(A.NORMAL), t = lee(A.TEXCOORD_0), G = A.TANGENT !== undefined ? lee(A.TANGENT) : null, J = lee(A.JOINTS_0), W = lee(A.WEIGHTS_0), n = P.length / 3, I = lee(p.indices);
+    const kw = W instanceof Float32Array ? 1 : W instanceof Uint8Array ? 1 / 255 : 1 / 65535, kt = t instanceof Float32Array ? 1 : 1 / 65535;
+    for (let i = 0; i < n; i++) {
+      const o = (v0 + i) * 16;
+      F.set([P[i * 3], P[i * 3 + 1], P[i * 3 + 2], t[i * 2] * kt, Q[i * 3], Q[i * 3 + 1], Q[i * 3 + 2], t[i * 2 + 1] * kt], o);
+      F.set(G ? [G[i * 4], G[i * 4 + 1], G[i * 4 + 2], G[i * 4 + 3]] : [1, 0, 0, 1], o + 8);
+      const w = [0, 1, 2, 3].map((k) => W[i * 4 + k] * kw), s = w[0] + w[1] + w[2] + w[3] || 1;
+      U[o + 12] = J[i * 4] | (J[i * 4 + 1] << 16); U[o + 13] = J[i * 4 + 2] | (J[i * 4 + 3] << 16);
+      U[o + 14] = Math.round((w[0] / s) * 65535) | (Math.round((w[1] / s) * 65535) << 16); U[o + 15] = Math.round((w[2] / s) * 65535) | (Math.round((w[3] / s) * 65535) << 16);
+    }
+    for (let i = 0; i < I.length; i++) ib[i0 + i] = I[i] + v0;
+    const m = g.materials[p.material];
+    partes.push({ i: i0, n: I.length, v: v0, nv: n, ala: /ala|wing/i.test(m.name || ''), nombre: m.name, mat: m });
+    v0 += n; i0 += I.length;
+  }
+  const foto = async (r) => {
+    if (!r) return null;
+    const x = g.textures[r.index], im = g.images[x.extensions?.EXT_texture_webp?.source ?? x.source], w = g.bufferViews[im.bufferView];
+    return createImageBitmap(new Blob([new Uint8Array(b, bin + (w.byteOffset || 0), w.byteLength)], { type: im.mimeType }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  };
+  for (const p of partes) { const m = p.mat, r = m.pbrMetallicRoughness || {}; p.fotos = { color: await foto(r.baseColorTexture), normal: await foto(m.normalTexture), orm: await foto(r.metallicRoughnessTexture) }; p.color = r.baseColorFactor || [1, 1, 1, 1]; }
+
+  // poses
+  const clips = Object.fromEntries((g.animations || []).map((a) => [a.name, { canales: a.channels.map((c) => ({ nodo: c.target.node, que: c.target.path, t: lee(a.samplers[c.sampler].input), v: lee(a.samplers[c.sampler].output) })) }]));
+  for (const c of Object.values(clips)) c.dur = Math.max(...c.canales.map((k) => k.t[k.t.length - 1]));
+  const pon = (loc, c, t, k) => {
+    for (const { nodo, que, t: T, v } of c.canales) {
+      let i = 0, j = T.length - 1; while (j - i > 1) { const m = (i + j) >> 1; if (T[m] <= t) i = m; else j = m; }
+      const f = Math.min(1, Math.max(0, (t - T[i]) / (T[j] - T[i] || 1))), n = que === 'rotation' ? 4 : 3, A = Array.from(v.subarray(i * n, i * n + n)), B = Array.from(v.subarray(j * n, j * n + n)), l = loc[nodo];
+      const x = n === 4 ? giro(A, B, f) : A.map((a, q) => a + (B[q] - a) * f);
+      l[que] = k >= 1 ? x : n === 4 ? giro(l[que], x, k) : l[que].map((a, q) => a + (x[q] - a) * k);
+    }
+  };
+  const S = g.skins[0], ibm = lee(S.inverseBindMatrices), nh = S.joints.length, padre = new Int32Array(g.nodes.length).fill(-1);
+  g.nodes.forEach((n, i) => (n.children || []).forEach((c) => { padre[c] = i; }));
+  const orden = []; const baja = (i) => { orden.push(i); (g.nodes[i].children || []).forEach(baja); };
+  g.nodes.forEach((_, i) => { if (padre[i] < 0) baja(i); });
+  const nf = plano.dragon.pos.length, H = new Float32Array(nf * nh * 12), propio = clips[plano.clip];
+  for (let f = 0; f < nf; f++) {
+    const t = f / plano.fps, loc = g.nodes.map((n) => ({ translation: n.translation || [0, 0, 0], rotation: n.rotation || [0, 0, 0, 1], scale: n.scale || [1, 1, 1] }));
+    if (propio) pon(loc, propio, Math.min(t, propio.dur), 1);
+    else { const c = clips.vuela || Object.values(clips)[0]; if (c) pon(loc, c, (t * 0.8) % c.dur, 1); if (clips.ruge) pon(loc, clips.ruge, Math.min(4.9, Math.max(0, t - 4.6)), Math.min(1, Math.max(0, Math.min(t - 5, 8.4 - t))) * 0.999); }
+    const raiz = trs(plano.dragon.pos[f], plano.dragon.quat[f], [1, 1, 1]), M = [];
+    for (const i of orden) { const l = loc[i], m = trs(l.translation, l.rotation, l.scale); M[i] = mult(padre[i] < 0 ? raiz : M[padre[i]], m); }
+    S.joints.forEach((j, k) => { const m = mult(M[j], ibm.subarray(k * 16, k * 16 + 16)), o = (f * nh + k) * 12; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) H[o + r * 4 + c] = m[c * 4 + r]; });
+  }
+  const pose = (i, f) => {   // un vértice en un fotograma, para saber cuándo toca el agua
+    const o = i * 16, x = F[o], y = F[o + 1], z = F[o + 2], r = [0, 0, 0], j = [U[o + 12] & 65535, U[o + 12] >>> 16, U[o + 13] & 65535, U[o + 13] >>> 16], w = [U[o + 14] & 65535, U[o + 14] >>> 16, U[o + 15] & 65535, U[o + 15] >>> 16];
+    for (let k = 0; k < 4; k++) if (w[k]) { const h = (f * nh + j[k]) * 12, q = w[k] / 65535; for (let a = 0; a < 3; a++) r[a] += q * (H[h + a * 4] * x + H[h + a * 4 + 1] * y + H[h + a * 4 + 2] * z + H[h + a * 4 + 3]); }
+    return r;
+  };
+  return { vb, ib, partes, nv, H, nh, nf, pose, propio: !!propio };
+}
