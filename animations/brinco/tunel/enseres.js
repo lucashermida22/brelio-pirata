@@ -1,6 +1,7 @@
 // Pieza: todo lo que flota alrededor (galletas, cascabeles, cencerros, ovillos, algodón y bastidores). Las formas salen de escultura.js al montar; no hay ficheros.
 // Sirve también para cualquier cosa rígida: e.pon(modelo, matriz, matriz de antes, tinte) en cada fotograma, desde prepara().
 import { malla, ruido, bola, palo, suaveMin, largo, dados } from './escultura.js';
+import { COMUN_TUNEL } from './comun.wgsl.js';
 import { curva, sitio, forma, ARO } from './forma.js';
 import { v } from '../../../motor/webgpu/mates.js';
 
@@ -41,7 +42,7 @@ export const MODELOS = {
   },
 };
 
-const COSA = /* wgsl */`
+const COSA = COMUN_TUNEL + /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) n: vec3f, @location(2) o: vec3f, @location(3) c: vec4f, @location(4) @interpolate(flat) q: vec4f, @location(5) m: vec2f, @location(6) @interpolate(flat) k: f32 };
 struct E { @location(0) p: vec3f, @location(1) n: vec3f, @location(2) c: vec4f, @location(3) a: vec4f, @location(4) b: vec4f, @location(5) d: vec4f, @location(6) a0: vec4f, @location(7) b0: vec4f, @location(8) d0: vec4f, @location(9) q: vec4f };
 @vertex fn vs(e: E) -> V { var v: V; let h = vec4f(e.p, 1.); v.p = vec3f(dot(e.a, h), dot(e.b, h), dot(e.d, h)); v.n = vec3f(dot(e.a.xyz, e.n), dot(e.b.xyz, e.n), dot(e.d.xyz, e.n)); v.o = e.p; v.c = e.c; v.q = e.q; v.k = length(vec3f(e.a.x, e.b.x, e.d.x)); v.s = M.vp * vec4f(v.p, 1.); v.m = vel(v.p, vec3f(dot(e.a0, h), dot(e.b0, h), dot(e.d0, h))); return v; }

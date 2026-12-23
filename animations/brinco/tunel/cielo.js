@@ -1,4 +1,6 @@
 // Pieza: el espacio. La nebulosa y sus galaxias se pintan una vez en una panorámica, que también da la luz de alrededor y los reflejos; las estrellas se ponen encima, nítidas.
+import { COMUN_TUNEL } from './comun.wgsl.js';
+
 const PANORAMA = /* wgsl */`
 @group(0) @binding(0) var sale: texture_storage_2d<rgba16float, write>; @group(0) @binding(1) var tR: texture_3d<f32>; @group(0) @binding(2) var s: sampler; @group(0) @binding(3) var<uniform> U: vec4f;
 fn r(p: vec3f) -> vec4f { return textureSampleLevel(tR, s, p, 0.); }
@@ -22,7 +24,7 @@ fn galaxia(d: vec3f, c0: vec3f, tam: f32, giro: f32, dentro: vec3f, fuera: vec3f
   textureStore(sale, g.xy, vec4f(max(c, vec3f(0.)), 1.));
 }`;
 
-const FONDO = /* wgsl */`
+const FONDO = COMUN_TUNEL + /* wgsl */`
 struct V { @builtin(position) s: vec4f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { return V(vec4f(vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1., 0., 1.)); }
 fn estrellas(d: vec3f, n: f32, cuantas: f32) -> vec3f {

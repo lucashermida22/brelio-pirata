@@ -1,9 +1,9 @@
 // Pieza: los hilos que salen de la cola de Brinco y corren hasta las agujas, los que asoman más allá marcando el camino, el que tira de él en el borde y las dos agujas gigantes.
-import { estado } from './comun.wgsl.js';
+import { COMUN_TUNEL, estado } from './comun.wgsl.js';
 import { tubo, RED } from './carretera.js';
 
 const HILOS = 8, GUIAS = 7;
-const HEBRAS = estado(1) + /* wgsl */`
+const HEBRAS = COMUN_TUNEL + estado(1) + /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) n: vec3f, @location(2) q: vec4f, @location(3) @interpolate(flat) c: vec4f, @location(4) m: vec2f };
 struct Hilo { p: vec3f, r: f32 };
 // i < ${HILOS}: de la cola a las agujas; luego, los sueltos de más allá; el último, el que tira del borde

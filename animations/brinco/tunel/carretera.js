@@ -1,11 +1,11 @@
 // Pieza: la carretera de lana. Cada punto es una V de hebra de verdad que sale de las agujas y cae en su sitio, justo por delante de Brinco.
 // Todo se calcula en la gráfica con el metro de cada vuelta: no hay malla guardada.
-import { estado } from './comun.wgsl.js';
+import { COMUN_TUNEL, estado } from './comun.wgsl.js';
 
 export const PASO = 0.62, ANCHO_PUNTO = 0.72;
 const DETRAS = 13, CERCA = 26;      // metros que se dibujan por detrás de Brinco y hasta dónde llegan las hebras finas
 
-const VIA = estado(1) + /* wgsl */`
+const VIA = COMUN_TUNEL + estado(1) + /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) n: vec3f, @location(2) t: vec3f, @location(3) uv: vec3f, @location(4) @interpolate(flat) id: vec3f, @location(5) m: vec2f };
 struct Pt { p: vec3f, n: vec3f, t: vec3f };
 fn h1(n: f32) -> f32 { return fract(sin(n * 91.345 + 7.1) * 47453.5453); }

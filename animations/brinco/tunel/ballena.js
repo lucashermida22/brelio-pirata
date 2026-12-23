@@ -1,5 +1,6 @@
 // Pieza: la ballena de retales. Nada por en medio del rizo mientras Brinco lo recorre, y luego se va a su lado.
 import { malla, elipse, palo, bola, suaveMin, largo } from './escultura.js';
+import { COMUN_TUNEL } from './comun.wgsl.js';
 import { curva, sitio } from './forma.js';
 
 import { v } from '../../../motor/webgpu/mates.js';
@@ -17,7 +18,7 @@ function forma3d(x, y, z) {
 }
 const OJO = [3.05, -0.35, 7.1], ojo = (x, y, z) => bola(abs(x) - OJO[0], y - OJO[1], z - OJO[2], 0.44), parpado = (x, y, z) => largo(largo(abs(x) - OJO[0] - 0.02, y - OJO[1], z - OJO[2]) - 0.5, 0) - 0.14;
 
-const BALLENA = /* wgsl */`
+const BALLENA = COMUN_TUNEL + /* wgsl */`
 struct Ba { a: mat4x4f, b: mat4x4f, t: vec4f };      // ahora y antes; segundo, el anterior
 @group(1) @binding(0) var<uniform> B: Ba;
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) n: vec3f, @location(2) o: vec3f, @location(3) c: vec4f, @location(4) m: vec2f, @location(5) x: vec3f, @location(6) z: vec3f };

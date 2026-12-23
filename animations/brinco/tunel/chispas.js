@@ -1,10 +1,10 @@
 // Pieza: motas y chispas que pasan a los lados, y la pelusa que levantan las pezuñas. Cada una sale de su número y del segundo.
-import { estado } from './comun.wgsl.js';
+import { COMUN_TUNEL, estado } from './comun.wgsl.js';
 import { PINTADO } from '../../../motor/webgpu/comun.wgsl.js';
 import { sitio, curva } from './forma.js';
 
 const MOTAS = 1500, GOLPES = 40, PELUSAS = 16, LARGO = 130;
-const CHISPAS = PINTADO + estado(2) + /* wgsl */`
+const CHISPAS = PINTADO + COMUN_TUNEL + estado(2) + /* wgsl */`
 struct Golpe { p: vec4f, n: vec4f, t: vec4f };      // sitio y segundo en que pasó; hacia arriba y fuerza; hacia delante y color
 @group(2) @binding(1) var<storage, read> Go: array<Golpe>;
 struct V { @builtin(position) s: vec4f, @location(0) q: vec2f, @location(1) c: vec4f, @location(2) z: f32, @location(3) m: vec2f, @location(4) k: f32 };

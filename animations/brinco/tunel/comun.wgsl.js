@@ -1,4 +1,5 @@
 // Lo que comparten las piezas del túnel: la curva, el estado de la partida y cómo se ilumina la lana.
+// Lo suma cada pieza a su código, no la zona: así no choca con los nombres de las piezas de otros (Brinco).
 import { DESDE, TABLA } from './forma.js';
 
 /** Datos del túnel en este fotograma. Cada pieza los declara en el grupo que tenga libre. */
