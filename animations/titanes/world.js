@@ -38,8 +38,8 @@ const KIND = [
   const drip = (m) => { const u = { value: 0 }; m.onBeforeCompile = (s) => { s.uniforms.uBl = u;      // la sangre baja por el pecho desde el cuello
     s.vertexShader = 'varying vec3 vBp;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBp=position;');
     s.fragmentShader = 'uniform float uBl; varying vec3 vBp;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-      if(uBl>0.){ float a=atan(vBp.x,vBp.z+.01); float n=.5+.28*sin(a*7.+1.3)+.22*sin(a*17.+vBp.y*3.); float reach=1.56-uBl*(.12+n*n*.95); float k=smoothstep(reach-.015,reach+.02,vBp.y)*step(abs(vBp.x),.3+n*.1); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.004,.008),k*.95); }`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n if(uBl>0.&&diffuseColor.g<.03) roughnessFactor=.16;'); }; return u; };
+      float moja=0.; if(uBl>0.){ float a=atan(vBp.x,vBp.z+.01); float n=.5+.28*sin(a*7.+1.3)+.22*sin(a*17.+vBp.y*3.); float reach=1.56-uBl*(.12+n*n*.95); float k=smoothstep(reach-.015,reach+.02,vBp.y)*step(abs(vBp.x),.3+n*.1); moja=k; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.004,.008),k*.95); }`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(roughnessFactor,.16,moja);'); }; return u; };
   const kit = carne && makeTitanKit(T, g, U, U.sun);
   rows.forEach(([z, n, sc], r) => { const big = sc > 50; for (let i = 0; i < n; i++) {
     if (!big && kit) {
