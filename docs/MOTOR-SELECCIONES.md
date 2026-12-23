@@ -179,6 +179,21 @@ El cambio entre el partido y una escena lo tapa una cortina (`hud/cortina.js`), 
 `corte: [entrada, salida]`: `tele` (barras con los colores de los equipos, la de siempre), `ruido`, `negro` o `corte`, para las que ya
 empalman solas con el partido.
 
+## Montada antes de pulsar
+
+Descargar no es lo que tarda: es montar (geometría, texturas, programas, reflejos y el primer dibujo de cada material). Por eso se hace con la portada en pantalla:
+
+- `app/versus/previa.js` sortea ya el siguiente reparto y, cuando nadie toca nada, monta la animación para esos equipos. Si al pulsar siguen siendo los mismos jugadores y opciones, salen esos equipos y esa
+  película; si no, se tira y se empieza otra. Con «Al azar» se prepara la que va a tocar y, si esa no se puede, la última que se vio de las que sí.
+- `animations/selecciones/previa.js` monta la película en un lienzo pequeño y escondido. Detrás, las escenas secretas con `previa: true` en `secretos/index.js` que se vieron las últimas.
+- Memoria de la tarjeta: unos 0,7 GB la película y entre 0,5 y 0,9 cada escena. Una escena por ordenador, dos si Chrome dice que hay 16 GB o más, ninguna en el móvil. A los tres minutos con la pestaña tapada
+  se suelta todo (20 segundos en el móvil), y no se hace nada con ahorro de datos ni con movimiento reducido.
+- Entre trozo y trozo, `await E.turno()`: espera un hueco si se está montando por adelantado, y no hace nada si no. **Si tu `crear()` hace mucho trabajo seguido, reparte unos cuantos**, y que ninguno pase de 100 ms.
+- Si se pulsa a medias, la película se acaba a toda prisa y la escena que estuviera a medias se queda quieta hasta que alguien teclee algo.
+- `crear()` puede correr ahora mucho antes de verse: nada de arrancar relojes ni sonido ahí. `ctx.alEntrar(f)` (solo existe por adelantado) avisa de que se ha lanzado.
+
+El botón de ganador y las animaciones de Three.js siguen montándose al pulsar. Para que otra animación se apunte, basta con que su `index.js` tenga `prepara(ctx, { espera, cuantas })`.
+
 ## Cambiar la música
 
 Las canciones están en `media/selecciones/` y se cambian dejando otro mp3 **con el mismo nombre**. En producción, súbelo desde
