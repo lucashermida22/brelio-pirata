@@ -70,5 +70,5 @@ export async function ponCiervos(E, { root, mat, piso, D, lista, hi }) {
       L.forEach((e, i) => g.sombra.set(i, { ...e.q, matrix: mundo(e), visible: true })); for (const [c, k] of [[g.cerca, a], [g.lejos, b], [g.sombra, L.length]]) { c.visible = k > 0; for (const o of c.objs) o.count = Math.max(1, k); for (let i = k; i < c.count; i++) if (c.state[i].visible) c.set(i, { visible: false }); c.flush(); for (const o of c.objs) if (o.bounds) o.bounds = [o.bounds[0], o.bounds[1], o.bounds[2], o.bounds[3] + 6]; } }
   };
   pon(0);
-  return { pon, est, ciervo: { est: est[0], set(o) { if ('cabeza' in o) heroe.cabeza = o.cabeza; if ('t' in o) heroe.t = o.t; if ('yaw' in o) est[0].yaw = o.yaw ?? lista[0].yaw; } }, huye(s) { susto = s > 0 ? s : null; } };
+  return { pon, est, ciervo: { est: est[0], set(o) { if ('cabeza' in o) heroe.cabeza = o.cabeza; if ('t' in o) heroe.t = o.t; if ('yaw' in o) est[0].yaw = o.yaw ?? lista[0].yaw; if ('escala' in o) est[0].escala = o.escala ?? lista[0].escala; } }, huye(s) { susto = s > 0 ? s : null; } };
 }

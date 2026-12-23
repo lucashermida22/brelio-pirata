@@ -13,6 +13,7 @@ const TIPOS = {
   corazon: () => h('.gl-p_cor', svg('0 0 44 40', `<path d="M22 37C9 27 3 20.500 3 13 3 7 7.500 3 13 3c4 0 7.200 2.300 9 5.700C23.800 5.300 27 3 31 3c5.500 0 10 4 10 10 0 7.500-6 14-19 24z" fill="#ff4d6a" stroke="${TINTA}" stroke-width="4" stroke-linejoin="round"/><path d="M10 12c.5-2.600 2-4 4.200-4.300" fill="none" stroke="#ffd0d8" stroke-width="3" stroke-linecap="round"/>`)),
   plata: () => h('.gl-p_est', svg('0 0 132 44', ESTRELLA(22, '#d5e0ec') + ESTRELLA(66, '#d5e0ec'))),
   oro: () => h('.gl-p_est', svg('0 0 132 44', ESTRELLA(0, '#ffce2e') + ESTRELLA(44, '#ffce2e') + ESTRELLA(88, '#ffce2e'))),
+  ojo: () => h('.gl-p', svg('0 0 50 62', `<path d="M25 3l22 40H3z" fill="#ff3d2a" stroke="${TINTA}" stroke-width="4.500" stroke-linejoin="round"/><path d="M25 16v13" stroke="#fff" stroke-width="5.500" stroke-linecap="round"/><circle cx="25" cy="37" r="3.200" fill="#fff"/><path d="M19 50h12l-6 9z" fill="#ff3d2a" stroke="${TINTA}" stroke-width="3.500" stroke-linejoin="round"/>`)),
   mas: () => h('.gl-p_mas', '+1'),
 };
 
