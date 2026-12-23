@@ -269,7 +269,7 @@ def efectos():
     for i, x in enumerate(G['cincel']): suelta(tin((2050, 2050, 1960, 2080, 1990)[i], .5, 1.2), x, -20, pan=.4, ent=.0003, nave=.1)
     F('pavo', G['pavo_final'], -17.5, en=.66, d=.27, pan=-.2, sal=.05)
     # voces: dos
-    suelta(pb(est(mono(toma('voz_notoca'))), 100), G['no_se_toca'], -11, bus=voz); suelta(pb(est(mono(toma('voz_uy')[:n(.8)])), 100), G['uy'], -16, bus=voz)
+    suelta(pb(est(mono(toma('voz_notoca')[n(.22):])), 100), G['no_se_toca'], -11, bus=voz); suelta(pb(est(mono(toma('voz_uy')[n(1.05):])), 100), G['uy'], -16, bus=voz)
     return fx[:n(DUR)], voz[:n(DUR)]
 
 def main():
