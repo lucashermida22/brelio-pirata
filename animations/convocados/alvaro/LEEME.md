@@ -1,0 +1,36 @@
+# Escena 4 de «Convocados»: Álvaro, la moto y la rave (31–40 s)
+
+Verla: `npx vite` y abrir `/animations/convocados/alvaro/ver.html` (espacio pausa; `?webgpu` usa WebGPU). La moto sola: `moto.html`.
+
+## Dibujar un segundo dado
+
+```js
+import { crea } from './three/escena.js';
+const e = await crea({ canvas });   // { webgpu: true } para WebGPU
+e.tam(1280, 720);
+e.pinta(s);                         // s = segundo del tráiler − 31, de 0 a 9
+e.pinta(s, { pos, mira, fov });     // con otra cámara
+```
+
+No guarda estado: el mismo segundo da siempre la misma imagen, en cualquier orden.
+
+## Para otro motor
+
+| Pieza | Qué es |
+|---|---|
+| `tiempos.js` | Todo lo que se mueve como función de `s`: `moto`, `camara`, `carta`, `radio` (hasta dónde llega aún la calle), `giro` (ventana → altavoz), `asoma` (gente y torre), `pulso`. Sin dependencias. |
+| `ciudad-modelo.js` | Dónde va cada pieza: `fachadas`, `farolas`, `coches`, `publico`, `torre`, `cascotes`. |
+| `assets/moto.glb`, `assets/calle.glb` | Mallas en metros, Y arriba, frente +Z. El color de vértice es la sombra de contacto. En `calle.glb`, las piezas acabadas en `~` son las de lejos. |
+| `three/luz.js`, `three/materias.js` | Luz y materiales, escritos en TSL. |
+
+`node tools/hacer.mjs` rehace los dos GLB.
+
+## Tiempos
+
+2,5 coge la carta · 3,5 cruza los dedos · 4,0 la calle empieza a cambiar, de fuera hacia dentro · 5,2 cae la moto, en el cuarto bombo · 144 pulsos por minuto · 8,6 corte seco: se apaga la rave y queda solo el faro.
+
+## Provisional
+
+La lluvia de `three/escena.js` es de prueba. Las cámaras las cierra el hilo del tráiler.
+
+Orígenes, en [CREDITOS.md](CREDITOS.md).
