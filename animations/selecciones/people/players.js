@@ -84,10 +84,10 @@ export async function createPlayers(E, { people = [], paintKit = KITS.paintKit, 
   const tx = { body: E.tex(body, { srgb: true, wrap: 'clamp' }), bodyN: E.tex(bodyN, { srgb: false, wrap: 'clamp' }), heads: E.tex({ width: hs[0].width, height: hs[0].height, layers: HEADS, format: 'rgba8' }, { srgb: true, wrap: 'clamp' }), headsN: E.tex({ width: headsN.width, height: headsN.width, layers: HEADS, format: 'rgba8' }, { srgb: false, wrap: 'clamp' }),
     kits: E.tex({ width: size, height: size, layers: n, format: 'rgba8' }, { srgb: true, wrap: 'clamp', aniso: 8 }), fotos: E.tex({ width: photo, height: photo, layers: n, format: 'rgba8' }, { srgb: true, wrap: 'clamp' }) };
   const w = headsN.width, c0 = mk(w), g0 = c0.getContext('2d', { willReadFrequently: true });
-  hs.forEach((b, i) => { tx.heads.layer(i, b, i === HEADS - 1); g0.drawImage(headsN, 0, -i * w); tx.headsN.layer(i, c0, i === HEADS - 1); });
+  for (let i = 0; i < HEADS; i++) { await E.turno?.(); tx.heads.layer(i, hs[i], i === HEADS - 1); g0.drawImage(headsN, 0, -i * w); tx.headsN.layer(i, c0, i === HEADS - 1); }      // turno: montada por adelantado, de una en una
   const hw = hair.width, c1 = mk(hw), g1 = c1.getContext('2d', { willReadFrequently: true }); tx.hair = E.tex({ width: hw, height: hw, layers: 2, format: 'rgba8' }, { srgb: true, wrap: 'clamp' }); for (let i = 0; i < 2; i++) { g1.clearRect(0, 0, hw, hw); g1.drawImage(hair, 0, -i * hw); tx.hair.layer(i, c1, i === 1); } [body, bodyN, headsN, hair, ...hs].forEach((b) => b.close());
   const kc = mk(size), kg = kc.getContext('2d'), fc = mk(photo);
-  people.forEach((p, i) => { paintKit(kg, p.country, { name: p.shirt || p.name, number: p.number, captain: !!p.captain, keeper: !!p.keeper }, size); tx.kits.layer(i, kc, i === n - 1); printMask(fc, p); tx.fotos.layer(i, fc, i === n - 1); });
+  for (let i = 0; i < people.length; i++) { const p = people[i]; await E.turno?.(); paintKit(kg, p.country, { name: p.shirt || p.name, number: p.number, captain: !!p.captain, keeper: !!p.keeper }, size); tx.kits.layer(i, kc, i === n - 1); printMask(fc, p); tx.fotos.layer(i, fc, i === n - 1); }
   const M = materials(E, tx, P.extras.tones), root = E.group(), R = rng(seed), state = [];
   // reparto de cabezas: barajadas y sin repetir la del vecino
   const bag = []; const headOf = people.map((p, i) => { if (p.head !== undefined) return p.head; if (!bag.length) { bag.push(0, 1, 2, 3, 4, 5); bag.sort(() => R() - .5); } return bag.pop(); });

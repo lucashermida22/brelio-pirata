@@ -6,13 +6,13 @@ import { clamp, lerp, lerp3, smooth, easeOut, rng, wobble, m4, norm, cross, hash
 import { buildBall } from '../world/ball.js';
 import { buildSarrios } from './sarrio.js';
 import { createManto, createPlaneta } from '../memes/apocalipsis.js';
-import { crearSonido } from './sonido.js';
+import { crearPista } from '../audio/pista.js';
 
 export const T = { silba: 2.5, manada: 3.3, carrera: 7, salto: 10, larguero: 13, cabeza: 14.9, bala: 15.6, gol: 16.6, topa: 17.55, red: 17.98, quietos: 19.4, silba2: 21.9, bote: 22.2, despega: 24.5, palomitas: 26.3, bandada: 29.5, madre: 33.2, cae: 34, hocico: 36.4, luna: 39.2, nada: 43.6, dur: 46.4 };
 const PI = Math.PI, CUERO = .11, LARGUERO = 2.5, V = 6.25, G = 9.8, rumbo = (dx, dz) => Math.atan2(dx, dz), vuelta = (a) => a - 2 * PI * Math.round(a / (2 * PI));
 
 export async function crear({ E, M: peli, S, X, hud, ctx }) {
-  const low = E.quality === 'low', N = low ? 150 : 420, EX = 18, son = crearSonido({ ctx }), [M] = await Promise.all([buildSarrios(E, { cerca: low ? 4 : 7, total: N + EX }), Promise.race([son.listo, new Promise((r) => setTimeout(r, 2500))])]);
+  const low = E.quality === 'low', N = low ? 150 : 420, EX = 18, son = crearPista({ ctx, pista: 'sarrio' }), [M] = await Promise.all([buildSarrios(E, { cerca: low ? 4 : 7, total: N + EX }), Promise.race([son.listo, new Promise((r) => setTimeout(r, 2500))])]);
   const root = E.group(), bola = buildBall(E), planeta = await createPlaneta(E), manto = X.ciudad ? null : createManto(E), D = M.dur, x = M.X; root.add(M.root, bola.root, planeta.root); if (manto) root.add(manto.root);
   // estreno sin parón: si el motor sabe ensayar, se dibuja todo una vez con el partido aún en pantalla
   if (E.calienta) { root.visible = false; E.scene.add(root); const c = await E.calienta(root); root.remove(); root.visible = true; if (c) console.debug('[selecciones] sarrio: ensayo', JSON.stringify(c)); }
@@ -170,7 +170,7 @@ export async function crear({ E, M: peli, S, X, hud, ctx }) {
   function ve(z) { if (z === mundo) return; destapa(); mundo = z; peli.congela(z === 'campo' ? 'campo' : 'aire'); S.cut = z === 'campo' ? 'fila' : 'cielo'; if (z === 'espacio') tapados = E.scene.children.filter((o) => o !== root && o.visible); }
   let gags = false, obt = .5;
   return {
-    root, dur: T.dur, corte: ['corte', 'tele'], T,
+    root, dur: T.dur, corte: ['corte', 'tele'], T, oye: son.oye, ve: son.ve,
     entra() { fila = null; frente = null; plano = ''; hechos = {}; bola.root.visible = false; obt = E.post.shutter; mundo = 'campo'; tapados = []; previo = { cut: S.cut, spec: E.envSpec, diff: E.envDiff, heli: X.heli?.root.visible }; planeta.root.visible = false; if (manto) manto.root.visible = false; gags = X.gags?.root?.visible; if (X.gags?.root) X.gags.root.visible = false; hud.clear(); X.est?.boards?.show?.(null); son.entra(); },
     paso(u, dt, t) {
       if (!fila) planea(); tAbs = t + u; if (X.gags?.root) X.gags.root.visible = false; son.paso(u); const p = cual(u), z = DONDE[p] || 'campo'; if (z !== mundo) { ve(z); peli.fondo(t + u, dt); } if (p !== plano) { plano = p; E.cut(); bola.root.visible = false; if (p === 'carrera') hud.breaking(null); if (p === 'quietos') { hud.goal(false); X.est?.boards?.show?.(null); } if (p === 'palomitas') hud.breaking('Los sarrios se marchan. Nadie les ha explicado cómo se baja'); if (p === 'madre') hud.breaking('Ha venido la madre. Pregunta que quién ha silbado'); if (p === 'luna') hud.breaking('La Luna está ocupada. Disculpen las molestias'); if (p === 'nada') hud.breaking('Aquí no ha pasado nada. Se reanuda el partido'); }
