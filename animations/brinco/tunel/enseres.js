@@ -4,6 +4,7 @@ import { malla, ruido, bola, palo, suaveMin, largo, dados } from './escultura.js
 import { COMUN_TUNEL } from './comun.wgsl.js';
 import { curva, sitio, forma, ARO } from './forma.js';
 import { enRuta } from './ballena.js';
+import { LANA } from '../lana.js';
 import { v } from '../../../motor/webgpu/mates.js';
 
 const { min, max, abs, sin, cos, PI } = Math, TOPE = 420, NUM = 28;
@@ -62,7 +63,7 @@ fn vueltas(o: vec3f) -> vec4f { var best = vec4f(0.); var hh = -1.; let d = norm
     c = b * (cielo(R, 2.5 + r * 5.) * 2.6 + vec3f(.10, .07, .09)) * hue + brillo(N, V0, S, r, b) * ESOL * PI * so + b * ESOL * sat(nl0) * .35 * so + b * pow(1. - nv, 4.) * vec3f(1.1, .6, .9);
   } else if (ma == 0) { let a = arruga(N, v.o, 1.3, .22, v); let a2 = arruga(a.xyz, v.o + 3., 3.7, .10, v); N = a2.xyz; b *= .55 + .55 * a.w + .35 * a2.w; b = mix(b, b * vec3f(.55, .42, .34), smoothstep(.45, .30, a.w)); let w = sat((dot(N, S) + .2) / 1.2); c = b * (ESOL * w * so + espacio(N) * mix(.55, 1., a.w)); c += b * pow(1. - sat(dot(N, V0)), 3.) * .5; }
   else if (ma == 1 || ma == 7 || ma == 8) { let r = select(select(.34, .6, ma == 7), .08, ma == 8); let a = arruga(N, v.o, 1.7, select(.08, 0., ma == 8), v); N = a.xyz; let nv = sat(dot(N, V0)); c = b * (ESOL * sat(dot(N, S)) * so + espacio(N)) + entorno(vec3f(.045), r, nv) * cielo(reflect(-V0, N), 2. + r * 5.) * 2.2 + brillo(N, V0, S, r, vec3f(.045)) * ESOL * PI * so; }
-  else if (ma == 4) { let h = vueltas(v.o); let f = h.w; let e = h.xyz; let al = sqrt(max(1. - 4. * f * f, 0.)); let ce = sat(2. - z / (v.k * 26.)); N = normalize(N - (e - normalize(v.o) * dot(e, normalize(v.o))) * f * 1.4 * ce); b *= mix(.82, .38 + .72 * al, ce) * (.7 + .6 * fract(dot(e, vec3f(7.1, 3.7, 9.2)))); c = lana(b, N, V0, .5 + .5 * al, so); }
+  else if (ma == 4) { let luce = v.q.a > .5; let h = vueltas(v.o); let f = h.w; let e = h.xyz; let al = sqrt(max(1. - 4. * f * f, 0.)); let ce = sat(2. - z / (v.k * 26.)); N = normalize(N - (e - normalize(v.o) * dot(e, normalize(v.o))) * f * 1.4 * ce); b *= mix(.82, .38 + .72 * al, ce) * (.7 + .6 * fract(dot(e, vec3f(7.1, 3.7, 9.2)))); c = lana(b, N, V0, .5 + .5 * al, so) + select(0., 1., luce) * v.q.rgb * (.35 + 1.6 * pow(1. - sat(dot(N, V0)), 2.)); }
   else if (ma == 5) { let a = arruga(N, v.o, 1.1, .20, v); N = a.xyz; let w = sat(dot(N, S) * .5 + .5); let tr = pow(sat(dot(-V0, S) * .5 + .5), 5.); c = b * (ESOL * w * w * .8 + espacio(N) * (.55 + .45 * N.y) * .9) + b * vec3f(1., .52, .42) * tr * pow(1. - sat(dot(N, V0)), 2.) * 2.4; }
   else if (ma == 6) { let an = atan2(v.o.y, v.o.x); let r = ruidoS(vec3f(an * 2.2, length(v.o.xy) * 1.7, v.o.z * 1.4)).b; let ve = sin(length(v.o.xy) * 34. + v.o.z * 9. + r * 16.) * .5 + .5; b *= .62 + .45 * ve + .2 * r; let nv = sat(dot(N, V0)); c = b * (ESOL * sat(nl0) + espacio(N)) + entorno(vec3f(.045), .3, nv) * cielo(reflect(-V0, N), 3.5) * 1.6 + brillo(N, V0, S, .32, vec3f(.045)) * ESOL * PI; }
   else { let riz = select(.45, .12, ma == 9); let a = arruga(N, v.o, select(1.5, 3.5, ma == 9), riz, v); let a2 = arruga(a.xyz, v.o + 5., select(4.2, 8., ma == 9), riz * .35, v); N = a2.xyz; b *= .42 + .75 * a.w + .4 * a2.w; c = lana(b, N, V0, .5 + .5 * a.w, so); }
@@ -105,14 +106,20 @@ function siembra() {
   return L;
 }
 
-export async function creaEnseres(k, tunel) {
+export async function creaEnseres(k, tunel, juego) {
   const finos = {}, L = siembra(); for (const [n, f] of Object.entries(MODELOS)) { finos[n] = f(0.055); if (n !== 'bastidor') finos[`${n}-`] = f(0.13); await new Promise((r) => setTimeout(r)); }      // un respiro entre forma y forma: la animación de carga no se para
-  const T = await creaTaller(k, finos), pos = (x, t) => (x.fijo ? x.p : [x.p[0], x.p[1] + sin(t * 0.7 + x.en) * 0.25 * x.s ** 0.5, x.p[2]]), una = (x, t) => { const [a, b, c] = x.fijo || girado(x.e, x.a + x.w * t); return filas(a, b, c, pos(x, t), x.s); };
+  const ida = [], T = await creaTaller(k, finos), pos = (x, t) => (x.fijo ? x.p : [x.p[0], x.p[1] + sin(t * 0.7 + x.en) * 0.25 * x.s ** 0.5, x.p[2]]), una = (x, t) => { const [a, b, c] = x.fijo || girado(x.e, x.a + x.w * t); return filas(a, b, c, pos(x, t), x.s); };
   return {
     ...T,
     prepara(f) {
       T.vacia(); const { cam, t, tAnt } = f;
       for (const x of L) { const r = v.menos(x.p, cam.pos), z = v.punto(r, cam.f), s = (x.r || x.s * 1.8); if (z < -s || z > 330 || abs(v.punto(r, cam.r)) > max(z, 0) * cam.tx + s * 1.5 || abs(v.punto(r, cam.u)) > max(z, 0) * cam.ty + s * 1.5) continue; T.pon(x.m === 'bastidor' || x.s / max(z, 1) / cam.ty > 0.055 ? x.m : `${x.m}-`, una(x, t), una(x, tAnt), x.c); }
+      // las madejas por coger: laten, giran y, al cogerlas, dan un respingo hacia los cuernos y se van
+      const ve = tunel.ve; forma.madejas.forEach((m, i) => {
+        if (m.d < ve.d - 14 || m.d > ve.d + 95) return; const c = juego.cogida?.(i); if (!c) ida[i] = 0; else ida[i] ||= t; const s = c ? (t - ida[i]) / 0.28 : 0; if (s >= 1 || c && f.corte) return;
+        const e = curva(m.d), hace = (q) => { const [a, b, z] = girado(e.n, q * 2.4 + i * 0.5), p = v.mas(m.pos, e.n, 0.13 * sin(q * 3 + i * 0.7) + s * 1.3); return filas(a, b, z, c ? v.mas(p, e.t, (ve.d - m.d) * min(1, s * 3)) : p, (0.60 + 0.03 * sin(q * 6 + i)) * (1 - s * s)); };
+        T.pon('ovillo-', hace(t), hace(tAnt), [...LANA[m.color].map((q) => q * 1.5 + 0.02), 1]);
+      });
     },
   };
 }
