@@ -1,5 +1,5 @@
 """Relieve, luz de luna y luces de Jaca vistas desde el fuerte de Rapitán. Uso: python rapitan_relieve.py /carpeta   (con los datos de rapitan_datos.sh)
-Salen assets/rapitan.bin (alturas en polares, edificios, farolas, árboles y suelo del fuerte), rapitan-noche.webp (color ya iluminado por la luna, en polares) y rapitan-suelo.webp (color del suelo del fuerte).
+Salen assets/rapitan.bin (alturas en polares, edificios, farolas, árboles y suelo del fuerte), rapitan-noche.webp (color ya iluminado por la luna, en polares), rapitan-calle.webp (luz de las farolas en planta) y rapitan-suelo.webp (color del suelo del fuerte).
 Relieve MDT05/25/200 y foto PNOA: CC BY 4.0 scne.es. Edificios y calles: © colaboradores de OpenStreetMap (ODbL), a través de Overture Maps.
 Metros reales desde O (UTM 30N); X = este, Z = sur, Y = altura menos 1100."""
 import sys, json, struct, gzip, pathlib, math
@@ -10,7 +10,7 @@ from pyproj import Transformer
 Image.MAX_IMAGE_PIXELS = None; D = pathlib.Path(sys.argv[1]); OUT = pathlib.Path(__file__).resolve().parent.parent / 'assets'; R = np.random.default_rng(7)
 OE, ON, OY = 702146., 4718118., 1100.
 sys.path.insert(0, str(pathlib.Path(__file__).parent)); from rapitan_fuerte import suelo as suelo_fuerte, CAJA
-Lc = json.loads((OUT / 'rapitan-cielo.bin').read_bytes()[4:].split(b'\x00', 1)[0].decode('utf8', 'ignore').split('}')[0] + '}')['luna'][:3]; LUNA = np.array(Lc)
+cab = (OUT / 'rapitan-cielo.bin').read_bytes(); Lc = json.loads(cab[4:4 + struct.unpack('<I', cab[:4])[0]])['luna'][:3]; LUNA = np.array(Lc)
 class Mapa:
     def __init__(s, f, e0, n0, paso, suave): s.a = gauss(tifffile.imread(D / f).astype(np.float32), suave); s.e, s.n, s.p = e0, n0, paso
     def __call__(s, x, z): return mc(s.a, [((s.n - (ON - z)) / s.p - .5).ravel(), ((OE + x - s.e) / s.p - .5).ravel()], order=1, mode='nearest').reshape(np.shape(x))
@@ -66,8 +66,11 @@ sombra = np.ones_like(h); lh = LUNA[[0, 2]] / math.hypot(*LUNA[[0, 2]]); tg = LU
 for d in np.geomspace(25, 6500, 34): sombra = np.minimum(sombra, np.clip(.5 + (h + 5 + d * tg - alto(x + lh[0] * d, z + lh[1] * d)) / (d * .018 + 3), 0, 1))
 l = c @ np.array([.21, .72, .07], np.float32); alb = np.clip(c * .78, .012, .5); alb = np.where((bo > .4)[..., None], alb * (.8 - .5 * np.clip((800 - r) / 300, 0, 1))[..., None] + .006, alb)
 cos = np.clip(n @ LUNA, 0, 1); cos = cos * (1 - bo * .35) + bo * .10; cielo = .13 * (.55 + .45 * n[..., 1])
-luz = (cos * sombra)[..., None] * np.array([1., .97, .90]) * 1.0 + cielo[..., None] * np.array([.62, .80, 1.25]); col = alb * luz + (np.clip(alb, .06, .3) * farola(x, z)) * .55
+luz = (cos * sombra)[..., None] * np.array([1., .97, .90]) * 1.0 + cielo[..., None] * np.array([.62, .80, 1.25]); col = alb * luz
 print('luz media %.4f · máximo %.3f' % (float((alb * luz).mean()), float(col.max()))); Image.fromarray((np.clip(col / .8, 0, 1) ** .5 * 255 + .5).astype(np.uint8)).save(OUT / 'rapitan-noche.webp', quality=88, method=6)
+
+# luz de las farolas en planta (4 m por punto): la usan el suelo, las fachadas y el resplandor sobre el pueblo
+print('calle: máximo %.2f, percentil 99 %.2f' % (calle.max(), np.percentile(calle, 99))); Image.fromarray((np.clip(calle / 4, 0, 1) ** .5 * 255 + .5).astype(np.uint8)).save(OUT / 'rapitan-calle.webp', quality=85, method=6)
 
 # ── edificios ──
 V, I = [], []
@@ -98,7 +101,7 @@ AR = np.stack([(ax + 800) * 20, (ay + 700) * 50, (azz + 800) * 20, R.random(len(
 f1 = Image.open(D / 'fz.jpg').convert('RGB'); E_ = 4; W_, H_ = int(CAJA[2] - CAJA[0]) * E_, int(CAJA[3] - CAJA[1]) * E_; gx, gz = np.meshgrid(CAJA[0] + (np.arange(W_) + .5) / E_, CAJA[1] + (np.arange(H_) + .5) / E_); s1 = foto(gx, gz); f1 = (np.asarray(f1.resize((1000, 600), Image.BOX), np.float32) / 255) ** 2.2; u, v = ((gx + 147) * 4).astype(int), ((gz + 71) * 4).astype(int); m = (u >= 0) & (v >= 0) & (u < 1000) & (v < 600); s1[m] = f1[v[m], u[m]]
 l = s1.mean(-1, keepdims=True); q = np.clip((l - .035) / .05, 0, 1); q = gauss(q, (1.2, 1.2, 0)); s1 = s1 * q + np.array([.17, .165, .10], np.float32) * (1 - q); Image.fromarray((np.clip(s1, 0, 1) ** .45 * 255).astype(np.uint8)).save(OUT / 'rapitan-suelo.webp', quality=80, method=6)
 S = suelo_fuerte(alto)
-blob = bytearray(); J = {'pol': [AZ0, AZ1, R0, R1, NA, NR], 'caja': CAJA, 'luna': Lc}
+blob = bytearray(); J = {'pol': [AZ0, AZ1, R0, R1, NA, NR], 'caja': CAJA, 'calle': [P0[0], P0[1], P0[0] + PN[0] * 4, P0[1] + PN[1] * 4], 'luna': Lc}
 def pon(k, arr, delta=False):
     arr = np.ascontiguousarray(arr); w = arr.dtype.itemsize
     if delta: q = arr.astype(np.int64); q = np.diff(q, axis=0, prepend=np.zeros_like(q[:1])); arr = (q & ((1 << 8 * w) - 1)).astype(arr.dtype)

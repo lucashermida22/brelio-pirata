@@ -1,14 +1,15 @@
-"""Hornea un cielo real visto desde un sitio y un instante: assets/rapitan-cielo.bin y rapitan-luna.webp (los usa galletas/rapitan-cielo.js).
-Uso: python cielo_real.py --catalogo hygdata_v41.csv --luna moon_1024.jpg --lat G --lon G --alto M --utc AAAA-MM-DDTHH:MM:SS --giro G
+"""Hornea un cielo real visto desde un sitio y un instante: assets/rapitan-cielo.bin, rapitan-luna.webp y rapitan-via.webp (los usa galletas/rapitan-cielo.js).
+Uso: python cielo_real.py --catalogo hygdata_v41.csv --luna moon_1024.jpg --lat G --lon G --alto M --utc AAAA-MM-DDTHH:MM:SS --giro G --via milkyway_2020_4k_gal.exr --figuras constellations.lines.json --nombres constellations.json
   giro: convergencia de la cuadrícula UTM en el sitio (grados): el terreno va en UTM y el cielo en norte verdadero.
 Estrellas: HYG v4.1 (Hipparcos, Yale, Gliese), CC BY-SA 4.0. Efemérides: JPL DE421 con skyfield. Movimiento propio, paralaje, aberración, precesión, nutación y refracción incluidos.
-Ejes: X = este, Y = arriba, Z = sur. Necesita numpy, pillow, skyfield, skyfield-data y ephem (ephem solo para comprobar)."""
+Vía Láctea: Deep Star Maps 2020 de la NASA (Gaia DR2, 1.700 millones de estrellas), en coordenadas galácticas. Figuras: d3-celestial (BSD-3), con cada vértice llevado a su estrella.
+Ejes: X = este, Y = arriba, Z = sur. Necesita numpy, pillow, skyfield, skyfield-data, scipy, OpenEXR y ephem (ephem solo para comprobar)."""
 import argparse, csv, json, math, struct, pathlib
 import numpy as np, ephem
 from PIL import Image
 from skyfield.api import Loader, Star, wgs84
 from skyfield_data import get_skyfield_data_path
-A = argparse.ArgumentParser(); [A.add_argument('--' + k, required=True) for k in ('catalogo', 'luna', 'lat', 'lon', 'alto', 'utc', 'giro')]; A.add_argument('--tope', default=6.5, type=float); a = A.parse_args()
+A = argparse.ArgumentParser(); [A.add_argument('--' + k, required=True) for k in ('catalogo', 'luna', 'lat', 'lon', 'alto', 'utc', 'giro', 'via', 'figuras', 'nombres')]; A.add_argument('--tope', default=8.2, type=float); a = A.parse_args()
 OUT = pathlib.Path(__file__).resolve().parent.parent / 'assets'; R = math.radians; AU = 149597870.7
 ld = Loader(get_skyfield_data_path()); eph = ld('de421.bsp'); ts = ld.timescale(builtin=True)
 d, h = a.utc.split('T'); t = ts.utc(*map(int, d.split('-')), *map(float, h.split(':'))); lat, lon, alto, giro = map(float, (a.lat, a.lon, a.alto, a.giro))
@@ -53,6 +54,26 @@ Image.fromarray((np.concatenate([im, k[..., None]], -1) * 255).astype(np.uint8))
 P = {}
 for k, kk in (('saturno', 'saturn barycenter'), ('urano', 'uranus barycenter'), ('jupiter', 'jupiter barycenter'), ('venus', 'venus'), ('marte', 'mars')): x, y, _ = donde(eph[kk]); P[k] = (x, y); print(k, 'alt %.3f az %.3f' % (x, y))
 sat = P['saturno']; ms = float(ephem.Saturn(ob).mag)
-J = {'nota': 'Cielo real de una noche, calculado con catálogo y efemérides. Ver tools/cielo_real.py', 'n': len(o), 'luna': [*dire(la, lz).round(6).tolist(), round(2 * math.asin(1737.4 / lr), 6)], 'saturno': [*dire(*sat).round(6).tolist(), round(ms + float(apaga(np.array(sat[0]))), 2)]}
+
+# ── las figuras: cada vértice, a la estrella que le toca; solo las que están enteras o casi por encima del horizonte ──
+import OpenEXR; from scipy.ndimage import gaussian_filter as gauss, map_coordinates as mc
+esf = lambda ra, de: np.stack([np.cos(np.radians(de)) * np.cos(np.radians(ra)), np.cos(np.radians(de)) * np.sin(np.radians(ra)), np.sin(np.radians(de))], -1)
+b5 = np.flatnonzero(mag < 6.2); cat = esf(g('ra')[b5] * 15, g('dec')[b5]); NOM = {f['id']: f for f in json.load(open(a.nombres))['features']}; FIG = []; lejos = 0
+for f in json.load(open(a.figuras))['features']:
+    L, ids, alts = [], [], []
+    for li in f['geometry']['coordinates']:
+        c = cat @ esf(*np.array(li).T).T; k = c.argmax(0); lejos = max(lejos, float(np.degrees(np.arccos(np.clip(c.max(0), -1, 1))).max())); i = b5[k]; ids += i.tolist(); alts += al[i].tolist(); L.append(D[i])
+    if np.mean(np.array(alts) > 3) < .8: continue
+    c = np.concatenate(L).mean(0); c /= np.linalg.norm(c); FIG.append({'n': NOM[f['id']]['properties']['es'], 'c': c.round(4).tolist(), 'm': round(float(np.sort(mag[ids])[:3].mean()), 2), 'l': [l.round(5).ravel().tolist() for l in L]})
+print(len(FIG), 'figuras; vértice más lejos de su estrella: %.3f°' % lejos, [q['n'] for q in FIG])
+# ── Vía Láctea en ojo de pez: el cenit en el centro y el borde a 95°, con la luz que se come el aire ya quitada ──
+M_ = 3072; im = OpenEXR.File(a.via).channels()['RGB'].pixels.astype(np.float32); im = .55 * im + .45 * gauss(im, (1.4, 1.4, 0)); v_, u_ = np.mgrid[0:M_, 0:M_]; u_, v_ = (u_ + .5) / M_ * 2 - 1, (v_ + .5) / M_ * 2 - 1; rr = np.hypot(u_, v_); zen = np.radians(rr * 95); sz = np.sin(zen) / np.maximum(rr, 1e-6); w = np.stack([u_ * sz, np.cos(zen), v_ * sz], -1)
+gi = R(giro); e_, n_ = w[..., 0] * math.cos(gi) - w[..., 2] * math.sin(gi), -w[..., 2] * math.cos(gi) - w[..., 0] * math.sin(gi); prueba = dire(30., 80.); assert abs(math.degrees(math.atan2(prueba[0] * math.cos(gi) - prueba[2] * math.sin(gi), -prueba[2] * math.cos(gi) - prueba[0] * math.sin(gi))) - 80) < 1e-6
+from astropy.coordinates import SkyCoord; import astropy.units as U_
+GAL = np.array([SkyCoord(*q, representation_type='cartesian', unit=U_.pc, frame='icrs').galactic.cartesian.xyz.value for q in np.eye(3)]).T
+gl = np.stack([n_, e_, w[..., 1]], -1) @ (GAL @ rot.T).T; l_, b_ = np.degrees(np.arctan2(gl[..., 1], gl[..., 0])), np.degrees(np.arcsin(np.clip(gl[..., 2], -1, 1))); H_, W_ = im.shape[:2]
+via = np.stack([mc(im[..., i], [(.5 - b_ / 180) * H_ - .5, ((.5 - l_ / 360) % 1) * W_ - .5], order=1, mode='wrap') for i in range(3)], -1); alt_ = 90 - rr * 95; via *= 10 ** (-.4 * apaga(alt_)[..., None] / .17 * np.array([.12, .17, .27])) * np.clip((alt_ + 1) / 3, 0, 1)[..., None]
+print('percentiles de la Vía Láctea', np.percentile(via[rr < .9], [10, 50, 90, 99, 99.9]).round(4)); Image.fromarray((np.clip(via / .45, 0, 1) ** .5 * 255 + .5).astype(np.uint8)).save(OUT / 'rapitan-via.webp', quality=82, method=6)
+J = {'nota': 'Cielo real de una noche, calculado con catálogo y efemérides. Ver tools/cielo_real.py', 'n': len(o), 'luna': [*dire(la, lz).round(6).tolist(), round(2 * math.asin(1737.4 / lr), 6)], 'figuras': FIG, 'saturno': [*dire(*sat).round(6).tolist(), round(ms + float(apaga(np.array(sat[0]))), 2)]}
 js = json.dumps(J, ensure_ascii=False).encode(); js += b' ' * (-len(js) % 4)
 (OUT / 'rapitan-cielo.bin').write_bytes(struct.pack('<I', len(js)) + js + np.round(D[o] * 32767).astype('<i2').tobytes() + np.clip((m[o] + 2) * 25, 0, 255).astype('u1').tobytes() + np.clip((ci[o] + .4) * 100, 0, 255).astype('u1').tobytes())

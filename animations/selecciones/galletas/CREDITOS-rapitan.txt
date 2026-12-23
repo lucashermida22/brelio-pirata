@@ -1,7 +1,7 @@
 EL FUERTE DE RAPITÁN (galletas/rapitan*.js, assets/rapitan*)
 Generadores, en este orden: tools/rapitan_datos.sh, cielo_real.py, rapitan_relieve.py y rapitan_manta.mjs
 
-- Estrellas: base HYG v4 (astronexus, con Hipparcos, Yale y Gliese), CC BY-SA 4.0. assets/rapitan-cielo.bin contiene datos derivados y se ofrece también bajo CC BY-SA 4.0.
+- Estrellas: base HYG v4 (astronexus, con Hipparcos, Yale y Gliese), CC BY-SA 4.0; unas 20.000, hasta la magnitud 8,2. assets/rapitan-cielo.bin contiene datos derivados y se ofrece también bajo CC BY-SA 4.0.
 - Luna y planetas: efemérides DE421 del JPL (NASA), con Skyfield (MIT). Comprobado con PyEphem y Astropy: coinciden en unas milésimas de grado.
 - Cara de la Luna: mapa de los ejemplos de three.js (MIT), hecho con imágenes de la NASA. La fase, el giro y el tamaño están calculados.
 - Relieve: MDT05, MDT25 y MDT200. CC BY 4.0 scne.es (Instituto Geográfico Nacional).
@@ -9,4 +9,8 @@ Generadores, en este orden: tools/rapitan_datos.sh, cielo_real.py, rapitan_relie
 - Edificios, calles y planta del fuerte: © colaboradores de OpenStreetMap, ODbL, a través de Overture Maps. assets/rapitan.bin contiene datos derivados y se ofrece también bajo ODbL.
 - Cuerpos: Microsoft Rocketbox, MIT. Genéricos y siempre de espaldas: no retratan a nadie. Árboles, matas y sillares: Poly Haven, CC0 (los de CREDITOS-paisaje.txt).
 - Sonido (media/selecciones/rapitan.mp3): guitarra original de tools/galletas_noche.py (FluidSynth con MuseScore General y FluidR3, MIT); grillos y brisa generados con ElevenLabs para esta escena; mezcla de tools/rapitan_sonido.sh.
-- Inventado o supuesto: alturas de los muros del fuerte, chimeneas, ventanas, dónde está cada farola (repartidas por las calles reales) y la manta. No sale la Vía Láctea ni las estrellas flojas porque con la Luna casi llena no se veían.
+- Vía Láctea (assets/rapitan-via.webp): Deep Star Maps 2020, NASA/Goddard Space Flight Center Scientific Visualization Studio, con datos de Gaia DR2 (ESA/Gaia/DPAC). Girada a su sitio exacto.
+- Figuras de las constelaciones: d3-celestial de Olaf Frohn (BSD 3 cláusulas), ajustadas a las estrellas de HYG.
+- Fachada del fuerte (galletas/rapitan-puerta.js): planta sacada de la foto PNOA y alturas medidas sobre una foto de la fachada en Wikimedia Commons («Fuerte Rapitán - panoramio», CC BY-SA 3.0), usada solo para mirar y medir: no hay ninguna foto del fuerte en la escena. Datos del foso y del puente: J. A. Sáez García, «El fuerte de Rapitán y su batería oeste».
+- Real: el sitio de cada estrella, la Luna, Saturno, las constelaciones y la Vía Láctea. Realzado: con la Luna casi llena a simple vista no se verían la Vía Láctea ni las estrellas flojas; salen como en una foto de larga exposición.
+- Inventado o supuesto: las dos estrellas fugaces, el dibujo fino del frontón, qué ventanas y farolas están encendidas, dónde está cada farola de Jaca (repartidas por las calles reales) y la manta.
