@@ -4,6 +4,7 @@ import { creaCencerro } from '../tunel/cencerro.js';
 import { creaCosas, creaHilos } from '../cosas/index.js';
 import { creaGiganta } from '../cosas/giganta.js';
 import { creaMadejas } from '../cosas/ovillos.js';
+import { creaCarrera } from '../cosas/carrera.js';
 import { siembra } from '../cosas/prado.js';
 import { creaPaisaje } from './paisaje.js';
 import { alto, camino, BARRANCO, LARGO, cencerro, forma } from './forma.js';
@@ -14,9 +15,9 @@ export const zona = (juego, base) => ({
   carga: async () => ({ plano: QUIETA, ...paisaje.datos }),
   async monta(k) {
     const suelo = await paisaje.monta(k, juego);      // lo primero: pone el cielo
-    const { cosas, cuerdas } = siembra({ alto, camino, libre, LARGO, partes: { muros: [], casetas: [], almiares: [] }, hueco: BARRANCO, aparta: 5 });
-    const [ovillos, plantas, cuerda, bicho, giganta, boca] = await Promise.all([creaMadejas(k, juego, { sitios: forma.madejas }), creaCosas(k, { fijas: cosas }), creaHilos(k, { tope: cuerdas.length, nudos: 8, trozos: 14, lados: 5 }), juego.brinco(k), creaGiganta(k, juego, { suelo: alto }), creaCencerro(k, { pos: [cencerro.pos[0], cencerro.pos[1] + 2.6, cencerro.pos[2] - 2], radio: 5 })]);
+    const { cosas, cuerdas } = siembra({ alto, camino, libre, LARGO, partes: { muros: [], casetas: [], almiares: [] }, hueco: BARRANCO });
+    const [ovillos, plantas, cuerda, bicho, giganta, carrera, boca] = await Promise.all([creaMadejas(k, juego, { sitios: forma.madejas }), creaCosas(k, { fijas: cosas }), creaHilos(k, { tope: cuerdas.length, nudos: 8, trozos: 14, lados: 5 }), juego.brinco(k), creaGiganta(k, juego, { suelo: alto }), creaCarrera(k, juego, forma), creaCencerro(k, { pos: [cencerro.pos[0], cencerro.pos[1] + 2.6, cencerro.pos[2] - 2], radio: 5 })]);
     cuerda.pon(cuerdas); const { sombra: _, ...vallas } = cuerda;
-    return [bicho, giganta, ovillos, plantas, vallas, boca, ...suelo];
+    return [bicho, giganta, carrera, ovillos, plantas, vallas, boca, ...suelo];
   },
 });

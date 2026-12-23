@@ -49,6 +49,6 @@ fila(224, 4, 9, -5, -2, 2); arco(338, 362, 5, 3.6, 2.4, 0, 0); for (let i = 0; i
 export const alto = creaAlto({ camino, perfil, LARGO, BARRANCO });
 export const cencerro = { pos: [0, perfil(LARGO - 16), LARGO - 16], radio: 5, largo: 13 };
 export const forma = {
-  id: 'prado', largo: FIN, punta: 18, curva, piso, rampas, cosas, madejas, madeja: true, trae: ['gigante'], sustos: [[72, 104], [281, 300], [338, 364], [553, 578]], cajas: [],
+  id: 'prado', largo: FIN, punta: 18, curva, piso, rampas, cosas, madejas, madeja: true, trae: ['cosas', 'rampas', 'gigante'], sustos: [[72, 104], [281, 300], [338, 364], [553, 578]], cajas: [],
   ancho: (d) => (d > FIN - 26 ? ANCHO - 4 * suave(FIN - 26, FIN - 8, d) : ANCHO),
 };

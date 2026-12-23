@@ -8,7 +8,7 @@ const azar = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return
 const gira = (a, b, tam) => { const c = Math.cos(a), s = Math.sin(a), d = Math.cos(b), e = Math.sin(b); return [c * d * tam, e * tam, -s * d * tam, 0, -c * e * tam, d * tam, s * e * tam, 0, s * tam, 0, c * tam, 0]; };
 
 export async function creaMadejas(k, juego, { sitios, alcance = 90 } = {}) {
-  const [bolas, hilos] = await Promise.all([creaCosas(k, { tope: sitios.length }), creaHilos(k, { tope: 44 + 8 * (1 + SUELTOS), nudos: N, trozos: 60, lados: 6 })]);
+  const [bolas, hilos] = await Promise.all([creaCosas(k, { tope: sitios.length }), creaHilos(k, { tope: 44 + 8 * (1 + SUELTOS), nudos: N, trozos: 150, lados: 9 })]);
   const idas = [], antes = new Map(); let reloj = 0;
   const calla = juego.oye?.((e) => { if (e.que !== 'madeja') return; const i = e.i ?? sitios.findIndex((m) => Math.hypot(m.pos[0] - e.pos[0], m.pos[1] - e.pos[1], m.pos[2] - e.pos[2]) < 0.6); if (i >= 0) { idas.push({ i, t: 0 }); if (idas.length > 8) idas.shift(); } });
   return {
@@ -21,7 +21,7 @@ export async function creaMadejas(k, juego, { sitios, alcance = 90 } = {}) {
         const m = sitios[i], g = azar(i) * 6.28, y = m.pos[1] + Math.sin(t * 2.3 + i) * 0.10, a = t * 1.1 + g, b = 0.35 + Math.sin(t * 1.3 + i) * 0.12; bola(i, i, [m.pos[0], y, m.pos[2]], a, b, TAM); if (j >= 44 || d > 45) return;
         // el cabo suelto: sale por un lado, cae por delante y acaba en rizo
         const A = a * 1, cx = Math.cos(A), cz = -Math.sin(A), R = TAM * 0.5, largo = 0.62 + 0.3 * azar(i + 9), p = []; for (let q = 0; q < N; q++) { const u = q / (N - 1), s = Math.max(0, (u - 0.28) / 0.72), an = 1.25 - Math.min(u / 0.28, 1) * 1.45, ro = R * 1.03 + 0.02, va = Math.sin(t * 2.6 + i - s * 2.4) * 0.11 * s, ri = suave(0.55, 1, s), w = s * 13; const x = Math.cos(an) * ro + ri * Math.cos(w) * 0.075, z = va + ri * Math.sin(w) * 0.075; p.push([m.pos[0] + cx * x - cz * z, y + Math.sin(an) * ro - s * largo, m.pos[2] + cz * x + cx * z]); }
-        h.push({ p, r: 0.021, color: LANA[m.color], clave: i });
+        h.push({ p, r: 0.0335, color: LANA[m.color], clave: i });
       });
       // las que se están deshaciendo, contadas desde Brinco: así van con él aunque corra
       for (let j = idas.length - 1; j >= 0; j--) if ((idas[j].t += dt / DURA) >= 1.25) idas.splice(j, 1);
@@ -30,8 +30,8 @@ export async function creaMadejas(k, juego, { sitios, alcance = 90 } = {}) {
         if (!o.rel) { o.rel = sitios[o.i].pos.map((x, i) => x - P[i]); const d = Math.hypot(...o.rel); if (d > 2.2) o.rel = o.rel.map((x) => (x * 2.2) / d); }
         const c = LANA[sitios[o.i].color], x = o.t, lado = o.rel[0] * la[0] + o.rel[1] * la[1] + o.rel[2] * la[2] < 0 ? -1 : 1, cola = loc(0, 1.35, -1.15), nace = P.map((q, i) => q + o.rel[i]);
         // el camino: de donde estaba, por el costado de Brinco sin tocarlo, hasta la cola. Primero sale el cabo; la bola va detrás, cada vez más pequeña
-        const donde = (e) => { const a = lado * (0.35 + e * 2.75), r = 1.7 + 0.35 * Math.sin(e * 3.14); return mezcla(mezcla(nace, loc(Math.sin(a) * r, 1.25 + 0.85 * Math.sin(e * 3.14), Math.cos(a) * r), suave(0, 0.35, e)), cola, suave(0.72, 1, e)); };
-        const cab = suave(0, 0.3, x), bo = suave(0.12, 1.1, x), gordo = 1 - suave(0.15, 0.95, x), sitio = donde(bo); if (gordo > 0.04) bola(`x${o.i}`, o.i, sitio, x * 20 * lado, 0.4 + x * 9, TAM * gordo ** 0.6 * (1 + 0.3 * Math.sin(Math.min(1, x * 7) * 3.14)));
+        const donde = (e) => { const a = lado * (0.35 + e * 2.75), r = 1.3 + 0.15 * Math.sin(e * 3.14); return mezcla(mezcla(nace, loc(Math.sin(a) * r, 0.85 + 0.35 * Math.sin(e * 3.14), Math.cos(a) * r), suave(0, 0.35, e)), cola, suave(0.72, 1, e)); };
+        const cab = suave(0, 0.3, x), bo = suave(0.12, 1.1, x), gordo = 1 - suave(0.02, 0.62, x), sitio = donde(bo); if (gordo > 0.04) bola(`x${o.i}`, o.i, sitio, x * 20 * lado, 0.4 + x * 9, TAM * gordo ** 0.6 * (1 + 0.3 * Math.sin(Math.min(1, x * 7) * 3.14)));
         const p = [], r = []; for (let q = 0; q < N; q++) { const u = q / (N - 1), y = donde(bo + (cab - bo) * u), w = u * 19 - x * 24, rz = 0.20 * Math.sin(3.14 * u) * (1 - bo); p.push(y.map((q, i) => q + la[i] * Math.cos(w) * rz + ar[i] * Math.sin(w) * rz)); r.push(0.032 * (1 - 0.8 * suave(0.9, 1.25, x)) * (q === N - 1 && cab < 1 ? 0.3 : 1)); }
         h.push({ p, r, color: c, clave: `h${o.i}` });
         // y un puñado de hebras cortas que saltan
