@@ -1,4 +1,4 @@
-# Escena 4 de «Convocados»: Álvaro, la moto y la rave (31–40 s)
+# Escena 4 de «Convocados»: Álvaro, la moto y la rave (54–63 s del guion nuevo)
 
 Verla: `npx vite` y abrir `/animations/convocados/alvaro/ver.html` (espacio pausa; `?webgpu` usa WebGPU). La moto sola: `moto.html`.
 
@@ -8,7 +8,7 @@ Verla: `npx vite` y abrir `/animations/convocados/alvaro/ver.html` (espacio paus
 import { crea } from './three/escena.js';
 const e = await crea({ canvas });   // { webgpu: true } para WebGPU
 e.tam(1280, 720);
-e.pinta(s);                         // s = segundo del tráiler − 31, de 0 a 9
+e.pinta(s);                         // s = segundo del tráiler − 54, de 0 a 9
 e.pinta(s, { pos, mira, fov });     // con otra cámara
 ```
 
@@ -27,7 +27,11 @@ No guarda estado: el mismo segundo da siempre la misma imagen, en cualquier orde
 
 ## Tiempos
 
-2,5 coge la carta · 3,5 cruza los dedos · 4,0 la calle empieza a cambiar, de fuera hacia dentro · 5,2 cae la moto, en el cuarto bombo · 144 pulsos por minuto · 8,6 corte seco: se apaga la rave y queda solo el faro.
+1,0 mira al dragón y a 1,35 lo saluda con la cabeza · 2,5 coge la carta · 3,5 cruza los dedos · 4,0 la calle empieza a cambiar, de fuera hacia dentro · 5,2 cae la moto, en el cuarto bombo · 144 pulsos por minuto · 8,6 corte seco: se apaga la rave y queda solo el faro.
+
+## El dragón
+
+`../../dragon/assets/dragon.glb`, clip `vuela`. Su sitio en cada fotograma está en `assets/dragon-vuelo.json`; lo escribe `tools/vuelo.py` a partir de `alvaro-dragon.json`, el recorrido del hilo del tráiler. Donde la calle ya es rave se dibuja solo con contornos de neón. Entre 1,3 y 4,1 s la cámara levanta la vista para que quepa.
 
 ## Provisional
 

@@ -1,6 +1,6 @@
 // Escena 4 de «Convocados»: todo lo que se mueve, como función de s, los segundos desde que empieza la escena (0 a 9). Sin dependencias ni azar: vale para cualquier motor.
 //   s = segundo del tráiler − INICIO
-export const INICIO = 31, DURA = 9, CARTA = 2.5, DEDOS = 3.5, ROMPE = 4, CAE = 5.2, CORTE = 8.6;
+export const INICIO = 54, DURA = 9, CARTA = 2.5, DEDOS = 3.5, ROMPE = 4, CAE = 5.2, CORTE = 8.6;
 export const PULSO = 60 / 144, golpe = (n) => CAE + (n - 3) * PULSO;          // el cuarto bombo es la caída de la moto
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k, suave = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
 export const azar = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -19,9 +19,9 @@ export function moto(s) {
 }
 // 28 mm sobre película de 35 (39,8° de alto en 16:9). Primera versión: la cierra el hilo del tráiler
 export function camara(s) {
-  const m = moto(s), a = suave(CAE - .1, CORTE, s), l = suave(1.9, 2.6, s) * (1 - suave(3.6, 4.1, s)), t = 1.6 * Math.exp(-Math.max(0, s - CAE) * 4) * (s > CAE ? 1 : 0) + .35 * m.vel / 14, j = (q) => .012 * t * onda(s * 9, q), sube = m.pos[1] * .35;
+  const m = moto(s), a = suave(CAE - .1, CORTE, s), l = suave(1.9, 2.6, s) * (1 - suave(3.6, 4.1, s)), t = 1.6 * Math.exp(-Math.max(0, s - CAE) * 4) * (s > CAE ? 1 : 0) + .35 * m.vel / 14, j = (q) => .012 * t * onda(s * 9, q), sube = m.pos[1] * .35, alza = suave(1.3, 2.3, s) * (1 - suave(3.45, 4.15, s));      // alza: la cámara levanta la vista para que quepa el dragón
   const D = lerp(lerp(3.9, 3.0, l), 5.6, a);
-  return { pos: [m.pos[0] * .5 + lerp(.75, -.5, suave(0, 5, s)) + j(1), lerp(1.0, 1.75, a) - .25 * m.aire + j(4), m.pos[2] + D + 1.3 * m.aire], mira: [m.pos[0] * .85 + j(7), lerp(1.12, 1.72, a) + sube + j(2), m.pos[2]], fov: 39.8, foco: D - .3, inclina: .02 * onda(s * .8, 5) };
+  return { pos: [m.pos[0] * .5 + lerp(.75, -.5, suave(0, 5, s)) + j(1), lerp(1.0, 1.75, a) - .16 * alza - .25 * m.aire + j(4), m.pos[2] + D + 1.3 * m.aire + .35 * alza], mira: [m.pos[0] * .85 + j(7), lerp(1.12, 1.72, a) + sube + .52 * alza + .42 * suave(5.5, 6.6, s) + j(2), m.pos[2]], fov: 39.8, foco: D - .3, inclina: .02 * onda(s * .8, 5) };
 }
 // ---- la rave se cierra de fuera hacia dentro ----
 const LEJOS = 225, CUANTO = CAE - ROMPE;
@@ -33,6 +33,8 @@ const salto = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : 1 - Math.pow(1 - k, 3) * Math.co
 export const giro = (f, s) => Math.PI * salto((s - llega(dist(f.x, f.z)) - .035 * f.piso - .09 * azar(f.id)) / .55);
 export const asoma = (x, z, id, s) => salto((s - llega(dist(x, z)) - .12 - .22 * azar(id)) / .4);       // gente y torre: de 0 (bajo el suelo) a 1
 export function pulso(s) { const b = (s - golpe(0)) / PULSO, f = b - Math.floor(b), suena = s >= ROMPE - .05 && s < CORTE; return { b, k: suena ? Math.exp(-f * 4.2) : 0, energia: suena ? suave(ROMPE, CAE, s) : 0 }; }
+// ---- Álvaro mira al dragón, que viene por detrás y por arriba, y lo saluda con la cabeza. Radianes, en el espacio de la moto: gira a su izquierda, sube (negativo = arriba), ladea ----
+export function saludo(s) { const k = suave(.55, .95, s) * (1 - suave(1.75, 2.1, s)), a = clamp((s - 1.1) / .5), gesto = Math.sin(Math.PI * a) ** 2; return { k, gira: .95 * k, sube: (-.42 + .62 * gesto) * k, ladea: -.16 * k }; }
 // ---- la carta, en el espacio de la moto: pasa junto a la cámara girando como un disco y acaba entre los dos dedos ----
 // punto: el vacío «carta» de alvaro-moto.glb, { pos, x, y, z } (y hacia donde van los dedos, z sale de la palma): el del segundo CARTA mientras vuela y el de ahora después. null si aún no se ve
 export const SALE = 1.35;
