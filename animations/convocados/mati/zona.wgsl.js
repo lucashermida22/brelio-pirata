@@ -1,17 +1,18 @@
 // Los materiales de la escena 5 en el motor propio. El dibujo es el de mati.wgsl.js; aquí solo se le da lo que pide.
 // Todo escribe la capa 2, «ya dibujado»: donde el estilo no es foto sale tal cual, y donde es foto, se revela. Grupo 1: el segundo de la escena. Grupo 2: una figura.
-import { COMUN, CUERPO, ROPA, LENTES, CARETA, NACE, AURA, CIELO, ROTURA } from './mati.wgsl.js';
+import { COMUN, CUERPO, ROPA, LENTES, CARETA, NACE, AURA, CIELO } from './mati.wgsl.js';
 export const ACTO = COMUN + /* wgsl */`
 struct Acto {
   pag: vec4f,       // la página de manga del principio: de dónde sale el color (xy en la imagen), hasta dónde ha llegado (altos de imagen), y 1 si queda algo sin pintar
-  med: vec4f, cla: vec4f, a: vec4f, b: vec4f,
+  med: vec4f,       // x: cuánto se ve la ciudad de abajo, al subir
+  cla: vec4f, a: vec4f, b: vec4f,
   rayo: vec4f,      // cuántos, giro, líneas, destello
-  centro: vec4f,    // xy en la imagen, grosor de tinta, rotura
+  centro: vec4f,    // xy en la imagen, grosor de tinta
   foco: vec4f,      // el Stand y cuánto huyen las gotas (cla.w: cuánto huían en el fotograma anterior)
-  luz: vec4f,       // la carta
+  luz: vec4f,       // la carta y su arena
   sol: vec4f,       // hacia la luz del plano, y cuánto oscurecen las sombras arrojadas
   contra: vec4f,    // hacia el contraluz, y lo ancho que es
-  filo: vec4f,      // color del contraluz, y cuánto brilla la carta
+  filo: vec4f,      // color del contraluz, y cuánto brilla la arena
   aire: vec4f,      // color de lo que hay lejos, y cuánto
   viento: vec4f,    // hacia dónde y con cuánta fuerza (en metros), y segundo
   pF: vec4f, pR: vec4f, pU: vec4f,      // la pintura del fondo: hacia dónde mira y sus lados; w: medio ancho, medio alto (tangentes) y cómo se mueve
@@ -32,7 +33,7 @@ fn ruido2(p: vec2f) -> f32 { return mR2(p) * .5 + mR2(p * 2.03 + 7.) * .3 + mR2(
 fn uvDe(p: vec4f) -> vec2f { return p.xy * M.tam.zw; }
 fn dibujado(w: vec3f, u: vec2f) -> bool { return estiloDe(2., w, u).e > 0; }
 fn da(foto: vec3f, dib: vec3f, si: bool, v: vec2f) -> Sale { return Sale(vec4f(select(foto, dib / Es.mas.y, si), 1.), vec4f(v, 2., 1.)); }
-// luz de la noche para el rato en que la imagen es foto: luna violeta, neón rosa por detrás, cielo y la carta
+// luz de la noche para el rato en que la imagen es foto: luna violeta, neón rosa por detrás, cielo y la arena
 fn noche(c: vec3f, n: vec3f, v: vec3f, w: vec3f, ru: f32, metal: f32) -> vec3f {
   let l1 = normalize(vec3f(-5., 7., 6.)); let l2 = normalize(vec3f(6., 3., -5.)); let a1 = vec3f(.48, .37, 1.) * .75; let a2 = vec3f(1., .08, .43) * .85; let f0 = mix(vec3f(.04), c, metal); let di = c * (1. - metal);
   let q = A.luz.xyz - w; let d2 = dot(q, q); let lc = normalize(q); let ac = vec3f(1., .43, .05) * A.luz.w / (d2 + .05);
@@ -64,7 +65,7 @@ fn marco(z: f32) -> f32 { return step(.6, z) * step(z, .7); }
 @vertex fn vsTintaRopa(e: E) -> V { return planta(e, e.n * (pliegue(e) + e.z.w * 1.275 * pulso(e) * A.centro.z / F.x.y)); }
 @vertex fn vsTintaSuelta(e: E) -> V { return planta(e, e.n * .8 * A.centro.z / F.x.y * select(step(.25, e.z.x) * (1. + .8 * marco(e.z.x)), 1., F.x.x > .5) - vec3f(0., 0., .004 * marco(e.z.x) * (1. - F.x.x))); }
 fn zona(z: f32) -> i32 { return i32(z * 255. / 16. + .5); }
-// lo que pone la luz del plano encima del dibujo: caída hacia los pies, el oro de la carta y el contraluz, los dos de borde seco
+// lo que pone la luz del plano encima del dibujo: caída hacia los pies, el oro de la arena y el contraluz, los dos de borde seco
 fn remata(c0: vec3f, n: vec3f, vi: vec3f, w: vec3f, p: vec3f, oc: f32) -> vec3f {
   let oro = F.x.x; let re = select(1., -1., reves()); let alto = w.y * re / F.x.y; var c = c0 * mix(mix(vec3f(.50, .46, .68), vec3f(.85, .78, .80), oro), vec3f(1.), smoothstep(-.1, 1.45, alto));
   let q = A.luz.xyz * vec3f(1., re, 1.) - w; let d2 = dot(q, q); let lc = dot(n, normalize(q)); let ca = A.filo.w * .16 / (d2 + .05); let g = smoothstep(.0, .05, lc * min(ca, 1.6) - .22); c = mix(c, max(c, c0 * .7 + vec3f(.62, .27, .04) * min(1., .03 + 2.6 * dot(c0, vec3f(.35, .5, .15)))), g * min(ca, 1.) * .55 * (1. - oro));
@@ -148,19 +149,22 @@ fn desde(u: vec2f) -> vec2f { return (u - .5) * vec2f(Es.mas.w, -1.) - A.centro.
 struct S { @builtin(position) s: vec4f, @location(0) w: vec3f };
 @vertex fn vsAzotea(@builtin(vertex_index) i: u32) -> S { let w = vec3f(-7.5 + 17. * f32(i & 1u), -.02 + 9.5625 * f32(i >> 1u), FON); return S(M.vp * vec4f(w, 1.), w); }
 @fragment fn fsAzotea(v: S) -> Sale { let u = vec2f((v.w.x + 7.5) / 17., 1. - (v.w.y + .02) / 9.5625); let t = textureSample(tAzo, sFij, u); let pie = smoothstep(2.6, .1, v.w.y); let c = mix(t.rgb * 1.15, A.aire.rgb, .10 + .30 * pie * ruido2(vec2f(v.w.x * .5 + A.viento.w * .03, v.w.y * .9))); let si = dibujado(v.w, uvDe(v.s));
-  return Sale(vec4f(select(c * vec3f(.24, .21, .34), c / Es.mas.y, si) * t.a, t.a), vec4f(vel(v.w, v.w), 2., t.a)); }
+  let ta = t.a * (1. - A.med.x); return Sale(vec4f(select(c * vec3f(.24, .21, .34), c / Es.mas.y, si) * ta, ta), vec4f(vel(v.w, v.w), 2., ta)); }
 @vertex fn vsSuelo(@builtin(vertex_index) i: u32) -> S { let w = vec3f(mix(-26., 26., f32(i & 1u)), 0., mix(-24., 9., f32(i >> 1u))); return S(M.vp * vec4f(w, 1.), w); }
 // agua: 0 losa, 1 charco. El borde del charco es seco, como lo haría el pincel
 fn charco(q: vec2f) -> f32 { return smoothstep(.485, .515, ruido2(q * .62 + vec2f(3.7, 1.2)) + .05 * (mR2(q * 9.) - .5)); }
 fn onda2(q: vec2f, ch: f32) -> vec2f { return (vec2f(mR2(q * vec2f(5., 9.) + A.viento.w * .15), mR2(q * vec2f(5., 9.) + 31. - A.viento.w * .12)) - .5) * mix(.16, .035, ch); }
 // primero, lo que se refleja: la pintura y la azotea, del revés. Luego, Mati del revés; y encima, las losas, más tapadas donde no hay charco
-@fragment fn fsEspejo(v: S) -> Sale { let i = normalize(v.w - M.cam.xyz); let ch = charco(v.w.xz); let o = onda2(v.w.xz, ch); let r = normalize(vec3f(i.x + o.x, max(-i.y, .02) + abs(o.y) * .6, i.z + o.y * .2)); var c = pintura(r, 1.5 + 2.5 * (1. - ch)); let z = azotea(v.w, r); c = mix(c, z.rgb, z.a * A.gol.w);
-  c *= mix(vec3f(.62, .60, .72), vec3f(.92, .92, 1.), ch); return da(c * vec3f(.22, .19, .32), c, dibujado(v.w, uvDe(v.s)), vel(v.w, v.w)); }
+// al subir, la azotea acaba en su pretil
+fn fuera(w: vec3f) -> bool { return A.med.x > .5 && (abs(w.x) > 9.5 || w.z < -9. || w.z > 7.); }
+fn pretil(w: vec3f) -> f32 { return A.med.x * step(-.7, max(abs(w.x) - 9.5, max(-9. - w.z, w.z - 7.))); }
+@fragment fn fsEspejo(v: S) -> Sale { if (fuera(v.w)) { discard; } let i = normalize(v.w - M.cam.xyz); let ch = charco(v.w.xz); let o = onda2(v.w.xz, ch); let r = normalize(vec3f(i.x + o.x, max(-i.y, .02) + abs(o.y) * .6, i.z + o.y * .2)); var c = pintura(r, 1.5 + 2.5 * (1. - ch)); let z = azotea(v.w, r); c = mix(c, z.rgb, z.a * A.gol.w);
+  c *= mix(vec3f(.62, .60, .72), vec3f(.92, .92, 1.), ch); c = mix(c, A.aire.rgb * .6, A.med.x * .5); return da(c * vec3f(.22, .19, .32), c, dibujado(v.w, uvDe(v.s)), vel(v.w, v.w)); }
 @fragment fn fsSuelo(v: S) -> Sale {
   let q = v.w.xz; let ch = charco(q); let t = textureSample(tSue, sRep, q / 5.2 + .13).rgb; let l = dot(t, vec3f(.3, .5, .2)); let vi = normalize(M.cam.xyz - v.w); let so = arrojada(v.w, vec3f(0., 1., 0.)); let lejos = distance(v.w, M.cam.xyz);
   var c = mix(vec3f(l), t, .55) * mix(A.aire.rgb, A.filo.rgb, .25) * 3.4; let lc = A.luz.xyz - v.w; c += t * vec3f(1., .55, .12) * A.filo.w * .5 / (dot(lc, lc) + .3); c *= mix(.34, 1., mix(1., so, A.sol.w));
   let canto = smoothstep(.0, .5, charco(q + vec2f(0., .035)) - ch); c += A.filo.rgb * canto * .35;      // la luz que recoge el borde del agua
-  let fr = pow(1. - max(vi.y, 0.), 4.); let a = mix(mix(.86, .42, fr), mix(.34, .05, fr), ch) * mix(1., 1.18, (1. - so) * A.sol.w); let ne = A.aire.w * smoothstep(5., 22., lejos); let si = dibujado(v.w, uvDe(v.s)); let al = mix(min(a, 1.), 1., ne); c = mix(c, A.aire.rgb, ne);
+  let fr = pow(1. - max(vi.y, 0.), 4.); let a = mix(mix(.86, .42, fr), mix(.34, .05, fr), ch) * mix(1., 1.18, (1. - so) * A.sol.w); let ne = A.aire.w * smoothstep(5., 22., lejos) * (1. - A.med.x); if (fuera(v.w)) { discard; } let si = dibujado(v.w, uvDe(v.s)); let al = max(mix(min(a, 1.), 1., ne), pretil(v.w)); c = mix(mix(c, A.aire.rgb, ne), vec3f(.17, .10, .19), pretil(v.w));
   return Sale(vec4f(select(c * vec3f(.24, .21, .34), c / Es.mas.y, si) * al, al), vec4f(vel(v.w, v.w), 2., al)); }
 
 // ---------- lluvia quieta ----------
@@ -196,18 +200,63 @@ struct B { @builtin(position) s: vec4f, @location(0) u: vec2f, @location(1) @int
   let q = vec2f(f32(i & 1u), f32(i >> 1u)) * 2. - 1.; let di = normalize(ve); let la = normalize(cross(di, M.cam.xyz - c)); let ta = (.004 + .009 * b.w * b.w); let w = c + la * q.x * ta + di * q.y * ta * (2. + 3. * length(ve)); let z = distance(c, M.cam.xyz); return B(select(vec4f(0., 0., -1., 1.), M.vp * vec4f(w, 1.), z > .5 && f32(n) < A.brasa.w), q, sin(f * 3.1416) * smoothstep(.5, 1.1, z)); }
 @fragment fn fsBrasa(v: B) -> Sale { let d = max(0., 1. - length(v.u)); return Sale(vec4f(A.brasa.rgb * d * (1. + 2. * d) * v.k / Es.mas.y, 0.), vec4f(0.)); }
 `;
+// ---------- la ciudad desde arriba ----------
+// Es una pintura con relieve: cada punto de tUrb se lleva a su sitio desde el proyector, a la altura que dice tRel (1 = 34 m sobre la calle), así que al subir los edificios se mueven unos delante de otros.
+// El edificio de Mati es una caja con su fachada y su azotea pintadas. PROYECTOR, en acto.js, es donde acaba la cámara.
+export const URBE = (P) => ACTO + /* wgsl */`
+@group(2) @binding(0) var tUrb: texture_2d<f32>; @group(2) @binding(1) var tRel: texture_2d<f32>; @group(2) @binding(2) var tTec: texture_2d<f32>; @group(2) @binding(3) var tFac: texture_2d<f32>;
+const HONDO = -34.; const PRO = vec3f(${P.pos.map((x) => x.toFixed(4))}); const FRE = vec3f(${P.f.map((x) => x.toFixed(5))}); const ARR = vec3f(${P.u.map((x) => x.toFixed(5))}); const ABRE = ${P.abre.toFixed(4)}; const LADO = ${P.lado}u;
+struct U { @builtin(position) s: vec4f, @location(0) w: vec3f, @location(1) u: vec2f, @location(2) @interpolate(flat) k: u32 };
+fn alto(u: vec2f) -> f32 { let n = vec2f(textureDimensions(tRel)); return textureLoad(tRel, vec2i(clamp(u * n, vec2f(0.), n - 1.)), 0).r * 34.; }
+@vertex fn vsUrbe(@builtin(vertex_index) i: u32, @builtin(instance_index) n: u32) -> U {
+  let u = vec2f(f32(i >> 1u), f32(n + (i & 1u))) / f32(LADO); let r = FRE + (u.x * 2. - 1.) * ABRE * vec3f(1., 0., 0.) + (1. - u.y * 2.) * ABRE * ARR; let h = min(alto(u), 29.); let w = PRO + r * ((HONDO + h - PRO.y) / r.y); return U(M.vp * vec4f(w, 1.), w, u, 0u); }
+// lo que queda más allá de la pintura
+@vertex fn vsLejos(@builtin(vertex_index) i: u32) -> U { let w = vec3f(mix(-2600., 2600., f32(i & 1u)), HONDO, mix(-2600., 2600., f32(i >> 1u))); return U(M.vp * vec4f(w, 1.), w, vec2f(0.), 9u); }
+// la casa: 0 azotea, 1 fachada, 2 y 3 los lados
+@vertex fn vsCasa(@builtin(vertex_index) i: u32, @builtin(instance_index) n: u32) -> U { let a = f32(i & 1u); let b = f32(i >> 1u); var w = vec3f(mix(-9.5, 9.5, a), 0., mix(-9., 7., b)); if (n == 1u) { w = vec3f(mix(-9.5, 9.5, a), HONDO * b, 7.); } if (n > 1u) { w = vec3f(select(-9.5, 9.5, n == 2u), HONDO * b, mix(7., -9., a)); } return U(M.vp * vec4f(w, 1.), w, vec2f(a, b), n); }
+const NOCHE = vec3f(.016, .019, .062);
+fn entre(c: vec3f, w: vec3f) -> vec3f { let d = distance(w, M.cam.xyz); let q = w.xz * .021 + vec2f(A.viento.w * .05, 2.); let ba = smoothstep(17., 1., w.y - HONDO) * smoothstep(.44, .72, ruido2(q)); var o = mix(c, vec3f(.075, .085, .19) + c * .35, ba * .62);
+  // de cerca, y lejos de donde está pintada, los tejados se estiran: ahí la cámara sube entre bruma
+  let le = smoothstep(14., 80., distance(M.cam.xyz, PRO)); let ni = .55 + .75 * ruido2(w.xz * .045 + vec2f(A.viento.w * .4, 0.)); o = mix(o, vec3f(.055, .050, .125) * ni + c * vec3f(.42, .30, .34), le * .88 * smoothstep(8., 26., length(w.xz + vec2f(0., 1.)))); return mix(o, NOCHE * 1.5, smoothstep(230., 520., d) * .85); }
+fn sale(c: vec3f, w: vec3f, a: f32) -> Sale { return Sale(vec4f(c / Es.mas.y * a, a), vec4f(vel(w, w), 2., a)); }
+@fragment fn fsLejos(v: U) -> Sale { let d = length(v.w.xz); let c = mix(NOCHE * (1. + .5 * ruido2(v.w.xz * .01)), A.aire.rgb * .22, smoothstep(500., 2300., d) * .7); return sale(c, v.w, A.med.x); }
+@fragment fn fsUrbe(v: U) -> Sale {
+  let t = textureSample(tUrb, sFij, v.u).rgb; var c = pow(t, vec3f(1.12)) * 1.12; let luz = smoothstep(.16, .55, t.r - t.b * .6); c += t * luz * (1.1 + .25 * sin(A.viento.w * 3. + mH21(floor(v.u * 260.)) * 40.));
+  let bo = min(min(v.u.x, 1. - v.u.x), min(v.u.y * .6, 1. - v.u.y)); return sale(entre(c, v.w), v.w, A.med.x * smoothstep(0., .05, bo)); }
+@fragment fn fsCasa(v: U) -> Sale {
+  let te = textureSample(tTec, sFij, v.u).rgb; let fa = textureSample(tFac, sFij, vec2f(select(v.u.x, .08 + v.u.x * .84, v.k > 1u), v.u.y)).rgb; if (v.k == 0u) {
+    // la luz del Stand cae en la azotea, y Mati y él dan sombra
+    let q = v.w.xz - vec2f(A.foco.x, A.foco.z); let so = arrojada(v.w, vec3f(0., 1., 0.)); let ce = exp(-dot(q, q) * .022); return sale(te * mix(vec3f(1.25), vec3f(2.7, 1.9, 1.15), ce) * mix(.45, 1., so) + vec3f(.10, .045, .01) * ce * so, v.w, A.med.x); }
+  let luz = smoothstep(.16, .55, fa.r - fa.b * .6); return sale(entre((fa * 1.35 + fa * luz) * select(.55, 1., v.k == 1u), v.w), v.w, A.med.x); }
+`;
 export const CARTA = ACTO + /* wgsl */`
-// la carta, entera o en trozos: vértices ya en el mundo
+// la carta: vértices ya en el mundo
 struct T { @builtin(position) s: vec4f, @location(0) w: vec3f, @location(1) wP: vec3f, @location(2) uv: vec2f, @location(3) n: vec3f };
 @vertex fn vsCarta(@location(0) p: vec3f, @location(1) q: vec3f, @location(2) uv: vec2f, @location(3) n: vec3f) -> T { return T(M.vp * vec4f(p, 1.), p, q, uv, n); }
 @group(2) @binding(0) var tCarta: texture_2d<f32>;      // el relieve de la carta: la cara a la izquierda y el dorso a la derecha
 @fragment fn fsCarta(v: T) -> Sale {
   let n = normalize(v.n); let vi = normalize(M.cam.xyz - v.w); let r = dot(reflect(-vi, n), A.sol.xyz); let atras = step(2., v.uv.x); let u = vec2f(v.uv.x - 4. * atras, v.uv.y); let m = max(abs(u.x), abs(u.y)); let q = u * vec2f(.075, .1125);
-  let tu = vec2f((u.x * mix(1., -1., atras) * .5 + .5 + atras) * .5, .5 - u.y * .5); let re = textureSample(tCarta, sFij, tu).r; let so = textureSample(tCarta, sFij, tu + vec2f(-.0035, -.0045)).r; let e = max(fwidth(re), .04) * .8; let al = smoothstep(.5 - e, .5 + e, re); let sm = smoothstep(.5 - e, .5 + e, so) * (1. - al);
-  let brilla = step(.72, fract((q.x + q.y) * 5. + M.t.x * .5)) * step(-.6, r); var c = mix(vec3f(.80, .30, .03), vec3f(1., .55, .06), step(-.2, r)); c = mix(c, vec3f(1.1, .78, .22), brilla); c = mix(c, vec3f(.36, .09, .01), sm); c = mix(c, mix(vec3f(1.1, .92, .48), vec3f(1.25, 1.2, 1.), brilla), al); c = mix(c, vec3f(.03, .008, 0.), step(.985, m));
+  let tu = vec2f((u.x * mix(1., -1., atras) * .5 + .5 + atras) * .5, .5 - u.y * .5); let re = textureSample(tCarta, sFij, tu).rgb; let so = textureSample(tCarta, sFij, tu + vec2f(-.0035, -.0045)).r; let e = max(fwidth(re.r), .04) * .8; let al = smoothstep(.55 - e, .55 + e, re.r); let es = smoothstep(.4, .6, re.b); let sm = smoothstep(.5 - e, .5 + e, so) * (1. - al);
+  // prisma: láminas de color que corren con la luz y con el giro de la carta, en bandas secas; el relieve, en tres tonos, y el esmalte, casi negro
+  let ca = fract((q.x * 1.1 + q.y) * 3.4 + r * .55 + re.g * .35 + A.viento.w * .06); let ba = floor(ca * 6.) / 6.; let ir = .5 + .5 * cos(6.2832 * (ba + vec3f(.02, .36, .68))); let fi = step(.9, fract(ca * 6.)) * (1. - es); let luz = step(-.2, r);
+  let eg = max(fwidth(re.g), .02); let to = .34 + .36 * smoothstep(.36 - eg, .36 + eg, re.g) + .42 * smoothstep(.62 - eg, .62 + eg, re.g);
+  var c = mix(vec3f(.42, .20, .62), vec3f(.95, .92, 1.05), .30 + .30 * luz) * (.45 + .75 * ir) * to; c = mix(c, vec3f(1.2, 1.15, 1.2) * to, fi * .5); c = mix(c, vec3f(.13, .05, .30) + .10 * ir, es); c = mix(c, vec3f(.05, .015, .11), sm * .8); c = mix(c, vec3f(1.3, 1.22, 1.05), al); c = mix(c, vec3f(.03, .008, .05), step(.985, m));
   return da(noche(mix(vec3f(1., .55, .07), vec3f(1., .8, .4), al), n, vi, v.w, .28, 1.) + vec3f(.32, .10, .005) * .8, c, dibujado(v.w, uvDe(v.s)), vel(v.w, v.wP)); }
 `;
-// ---------- el acabado: brillo de película, golpes dibujados y la imagen hecha trozos ----------
+export const ARENA = ACTO + /* wgsl */`
+// la arena: granos de canto seco, estirados hacia donde van, y bolas de polvo en dos tonos que les dan cuerpo. p: sitio y tamaño; q: dónde estaba y su tono (2 o más, polvo)
+struct T { @builtin(position) s: vec4f, @location(0) w: vec3f, @location(1) wP: vec3f, @location(2) u: vec2f, @location(3) @interpolate(flat) k: vec2f };
+@vertex fn vs(@builtin(vertex_index) i: u32, @builtin(instance_index) n: u32, @location(0) p: vec4f, @location(1) q: vec4f) -> T {
+  let u = vec2f(f32(i & 1u), f32(i >> 1u)) * 2. - 1.; let d = p.xyz - q.xyz; let l = length(d); let polvo = q.w >= 2.; let vi = normalize(M.cam.xyz - p.xyz); let di = select(M.u.xyz, d / max(l, 1e-5), l > .0008 && !polvo); let la = normalize(cross(di, vi)); let z = distance(M.cam.xyz, p.xyz);
+  let ta = max(p.w, z * M.u.w * M.tam.w * 1.1); let o = la * u.x * ta + normalize(cross(vi, la)) * u.y * (ta + select(min(l * .5, .035), 0., polvo)); return T(M.vp * vec4f(p.xyz + o, 1.), p.xyz + o, q.xyz + o, u, vec2f(q.w, f32(n % 97u))); }
+@fragment fn fs(v: T) -> Sale {
+  let r = length(v.u); let bo = select(1., .72 + .30 * (mR2(v.u * 2.3 + v.k.y * 3.7 + A.viento.w * .8) - .35) + .12 * (mR2(v.u * 7. + v.k.y) - .5), v.k.x >= 2.); let n = v.u / bo; let l = dot(M.r.xyz * n.x + M.u.xyz * n.y - M.f.xyz * sqrt(max(0., 1. - dot(n, n))), A.sol.xyz) + .5 * (mR2(v.u * 5. + v.k.y) - .5); let e = fwidth(l) + .01; if (r > bo) { discard; }
+  var c: vec3f; let os = vec3f(.34, .13, .035); let me = vec3f(.86, .44, .07); let cl = vec3f(1.12, .80, .30);
+  if (v.k.x >= 2.) { c = mix(mix(os, me, .35), me, smoothstep(-.05 - e, -.05 + e, l)); c = mix(c, mix(me, cl, .8), smoothstep(.55 - e, .55 + e, l)); }
+  else { c = select(select(os, me, v.k.x > .22), select(cl, vec3f(1.5, 1.25, .72), v.k.x > .86), v.k.x > .55); }
+  c *= .82 + .18 * min(A.filo.w, 1.6); return da(c * .6, c, dibujado(v.w, uvDe(v.s)), vel(v.w, v.wP)); }
+`;
+// ---------- el acabado: brillo de película, golpes dibujados y la página del principio ----------
 // luces a un cuarto, un octavo y un dieciseisavo: la primera deja solo lo claro
 export const LUCES = ACTO + /* wgsl */`
 @group(2) @binding(0) var tIm: texture_2d<f32>;
@@ -216,7 +265,7 @@ fn junta(s: vec4f, k: f32) -> vec3f { let t = 1. / vec2f(textureDimensions(tIm))
 @fragment fn fsClaro(@builtin(position) s: vec4f) -> @location(0) vec4f { let c = junta(s, 4.) * Es.mas.y; let l = max(c.r, max(c.g, c.b)); return vec4f(c * smoothstep(.42, 1.05, l), 1.); }
 @fragment fn fsMedia(@builtin(position) s: vec4f) -> @location(0) vec4f { return vec4f(junta(s, 2.), 1.); }
 `;
-export const ROMPE = ACTO + ROTURA + /* wgsl */`
+export const ACABA = ACTO + /* wgsl */`
 @group(2) @binding(0) var tIm: texture_2d<f32>; @group(2) @binding(1) var t4: texture_2d<f32>; @group(2) @binding(2) var t8: texture_2d<f32>; @group(2) @binding(3) var t16: texture_2d<f32>; @group(2) @binding(4) var tZ: texture_depth_2d;
 @vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f { return vec4f(vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1., 0., 1.); }
 fn blanda(t: texture_2d<f32>, u: vec2f) -> vec3f { let p = 1. / vec2f(textureDimensions(t)); return (textureSampleLevel(t, sFij, u + p * vec2f(-.6, -.6), 0.).rgb + textureSampleLevel(t, sFij, u + p * vec2f(.6, -.6), 0.).rgb + textureSampleLevel(t, sFij, u + p * vec2f(-.6, .6), 0.).rgb + textureSampleLevel(t, sFij, u + p * vec2f(.6, .6), 0.).rgb) * .25; }
@@ -238,5 +287,5 @@ fn pelicula(u: vec2f) -> vec3f {
   let k = A.gol.z; let d = u - .5; let r2 = dot(d, d); let ab = d * r2 * .006 * k * (1. + 6. * A.rayo.w); let c0 = vec3f(textureSampleLevel(tIm, sFij, u - ab, 0.).r, textureSampleLevel(tIm, sFij, u, 0.).g, textureSampleLevel(tIm, sFij, u + ab, 0.).b) * Es.mas.y; if (A.gol.x > .5) { return golpe(c0, u); }
   let g = blanda(t4, u) * .16 + blanda(t8, u) * .20 + blanda(t16, u) * .26; var c = 1. - (1. - min(c0, vec3f(1.))) * (1. - min(g * k, vec3f(.85))); c *= 1. - r2 * .62 * k; let gr = fract(sin(dot(floor(u * M.tam.xy), vec2f(12.9898, 78.233)) + floor(M.t.x * 12.) * 3.1) * 43758.5453) - .5; return max(c * (1. + gr * .05 * k), vec3f(0.)); }
 @fragment fn fsCine(@builtin(position) s: vec4f) -> @location(0) vec4f { return vec4f(compone(uvDe(s)) / Es.mas.y, 1.); }
-@fragment fn fs(@builtin(position) s: vec4f) -> Sale { let r = matiRotura(uvDe(s), Es.mas.w, vec2f(.42, .36), A.centro.w); let c = compone(r.xy) / Es.mas.y; return Sale(vec4f(mix(c, vec3f(1., .97, .86) / Es.mas.y, r.z) * r.w, 1.), vec4f(0., 0., 2., 1.)); }
+@fragment fn fs(@builtin(position) s: vec4f) -> Sale { return Sale(vec4f(compone(uvDe(s)) / Es.mas.y, 1.), vec4f(0., 0., 2., 1.)); }
 `;

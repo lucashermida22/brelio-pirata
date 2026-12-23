@@ -37,14 +37,14 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: v
   let a = smoothstep(1., .35, e + (n - .5) * 1.5 * u) * mix(.72, .30, u) * solMontana1(v.p + M.sol.xyz * 1.5) * smoothstep(.5 + z * .02, .1, abs(zf - z)); if (a < .01) { discard; } return Sale(vec4f(0., 0., 0., a), vec4f(0.));
 }`;
 
-export async function creaMatas(k, { alto, hoya, viento }) {
+export async function creaMatas(k, { alto, hoya, viento, quita = () => false }) {
   const { G } = k, B = GPUBufferUsage, dat = new Float32Array(MAX * 8), HOJAS = [110, 18], az = (a, b, c) => { let n = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791); n = Math.imul(n ^ (n >>> 15), 0x2c1b3c6d); n = Math.imul(n ^ (n >>> 12), 0x297a2d39); return ((n ^ (n >>> 15)) >>> 0) / 4294967296; };
   const guarda = new Map(), b = G.createBuffer({ size: dat.byteLength, usage: B.STORAGE | B.COPY_DST });
   const siembra = (X, Z) => {
     const L = [], ox = X * CASILLA, oz = Z * CASILLA;
     for (let i = 0; i < 9; i++) {      // corros: un centro y sus vecinas
       const x = ox + az(X, Z, i * 9) * CASILLA, z = oz + az(X, Z, i * 9 + 1) * CASILLA, h = hoya(x, z); if (h > -8 + 34 * az(X, Z, i * 9 + 2) ** 2) continue; const n = 1 + Math.floor(az(X, Z, i * 9 + 3) ** 3 * 9);
-      for (let j = 0; j < n; j++) { const a = az(X, Z, 900 + i * 40 + j) * 6.283, r = j ? 1 + az(X, Z, 1900 + i * 40 + j) * 6 : 0, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, y = alto(px, pz), gx = (alto(px + 1.5, pz) - y) / 1.5, gz = (alto(px, pz + 1.5) - y) / 1.5; if (Math.hypot(gx, gz) > 0.3) continue; L.push([px, y, pz, 0.28 + 0.55 * az(X, Z, 2900 + i * 40 + j) ** 1.6, gx, gz, az(X, Z, 3900 + i * 40 + j), 0]); }
+      for (let j = 0; j < n; j++) { const a = az(X, Z, 900 + i * 40 + j) * 6.283, r = j ? 1 + az(X, Z, 1900 + i * 40 + j) * 6 : 0, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, y = alto(px, pz), gx = (alto(px + 1.5, pz) - y) / 1.5, gz = (alto(px, pz + 1.5) - y) / 1.5; if (Math.hypot(gx, gz) > 0.3 || quita(px, pz)) continue; L.push([px, y, pz, 0.28 + 0.55 * az(X, Z, 2900 + i * 40 + j) ** 1.6, gx, gz, az(X, Z, 3900 + i * 40 + j), 0]); }
     }
     return L;
   };

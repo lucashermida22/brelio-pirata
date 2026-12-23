@@ -1,14 +1,22 @@
 @font-face{font-family:"Cinzel Convocados";src:url(./assets/cinzel.ttf) format("truetype");font-display:swap}
 .cv{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#000;overflow:hidden;cursor:none}.cv.mira{cursor:default}
 .cv-caja{position:relative;overflow:hidden;background:#000}
-.cv-caja>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cv-vivo{position:absolute;inset:0;width:100%!important;height:100%!important;visibility:hidden}
 .cv-paso{position:absolute;inset:0;width:100%;height:100%;visibility:hidden;pointer-events:none}
 .cv-encima{position:absolute;inset:0;pointer-events:none}.cv-encima canvas{position:absolute;inset:0;width:100%;height:100%}
-.cv-letra{position:absolute;left:0;right:0;top:calc(var(--alto) * (var(--y) / 100));margin:0;text-align:center;font-family:"Cinzel Convocados",serif;font-weight:400;line-height:1;text-transform:uppercase;color:#fff4dc;text-shadow:0 .06em .12em #0009;opacity:0}
-.cine .cv-letra{top:calc(var(--alto) * (var(--y) / 100 - .1278))}
 .cv-go{position:absolute;opacity:0;font-family:"Hiragino Kaku Gothic StdN","Hiragino Sans","Noto Sans CJK JP",sans-serif;font-weight:900;line-height:1;color:#ffd34d;-webkit-text-stroke:.1em #12041f;paint-order:stroke fill}
-.cv-frase{position:absolute;left:6%;right:6%;bottom:13%;margin:0;text-align:right;font:italic 900 calc(var(--alto) * .084)/1 "Arial Black","Helvetica Neue",Impact,sans-serif;color:#fff;-webkit-text-stroke:.14em #12041f;paint-order:stroke fill}.cv-frase[hidden]{display:none}
+.cv-comun{position:absolute;inset:0;pointer-events:none;font-family:Inter,"SF Pro Display",system-ui,sans-serif}
+.cv-marca{position:absolute;left:4%;top:calc(var(--alto) * .05);display:flex;align-items:stretch;visibility:hidden;transform-origin:20% 50%;font-size:calc(var(--alto) * .046);line-height:1;filter:drop-shadow(0 .12em .3em #0007)}
+.cv-marca b,.cv-marca i{padding:.42em .6em;font-weight:800;font-style:normal;white-space:nowrap}.cv-marca b{background:#ffc65c;color:#251604;border-radius:.28em 0 0 .28em}.cv-marca i{min-width:1.55em;text-align:center;background:#251604;color:#ffe0a3;border-radius:0 .28em .28em 0;font-variant-numeric:tabular-nums}
+.cv-carta{position:absolute;right:calc(7% - var(--alto) * .2);top:50%;width:calc(var(--alto) * .8);height:var(--alto);transform:translateY(-50%);visibility:hidden;will-change:opacity}
+.cv-bocadillo{position:absolute;left:50%;width:max-content;translate:-50%;text-align:center;bottom:calc(var(--alto) * .09);margin:0;padding:.34em .72em;border-radius:1.2em;background:#fff;color:#121212;font-size:calc(var(--alto) * .078);font-weight:800;line-height:1.1;transform-origin:50% 100%;box-shadow:0 .1em .5em #0008}
+.cv-bocadillo span{display:block}.cv-bocadillo small{display:block;margin-top:.35em;font-size:.5em;font-weight:600;color:#555}
+.cv-titulo{position:absolute;left:0;right:0;top:calc(var(--alto) * .77);margin:0;text-align:center;font:400 calc(var(--alto) * .2)/1 "Cinzel Convocados",serif;color:#ffe9b8;text-shadow:0 0 .3em #ff8a1e,0 .03em .12em #000,0 0 .5em #2a0a00}
+.cv-carta.centro{right:50%;margin-right:calc(var(--alto) * -.4)}
+.cv-partida{display:none}.cv-partida .pa-vida i,.cv-partida .pa-rueda{transition:none;animation:none}.cv-partida .pa-vida u{position:absolute;inset:0;background:#fff2c4}.cv-partida .poca .pa-vida i{background:linear-gradient(#ffb08f,#f0452e 45%,#a51d1d)}
+.cv-partida .dentro{color:#ffe27a}.cv-si{position:absolute;inset:0;display:grid;place-items:center;visibility:hidden;background:#5a7a3c;color:#fff6da;font:400 calc(var(--u)*46)/1 "Cinzel Convocados",serif}
+.cv-mapa{position:absolute;right:calc(var(--u)*24);bottom:calc(var(--u)*24);width:calc(var(--u)*270);height:calc(var(--u)*270);box-sizing:border-box;border:calc(var(--u)*5) solid #ffcf63;border-radius:calc(var(--u)*8);background:#1c1430}
+.cine .cv-marca{top:calc(var(--alto) * .035)}.cine .cv-carta{top:calc(var(--alto) * .3722)}
 .cv-mandos{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:5;width:min(720px,calc(100% - 32px));transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 16px 8px 8px;border-radius:12px;background:#0d0a08e0;color:#fff4dc;font:600 14px/1 system-ui,sans-serif;opacity:0;transition:opacity .25s;cursor:default}
 .cv.mira .cv-mandos,.cv-mandos:focus-within{opacity:1}.cv-mandos[hidden]{display:none}
 .cv-mandos button{flex:none;width:44px;height:44px;border:0;border-radius:8px;background:#fff4dc;cursor:pointer;display:grid;place-items:center}

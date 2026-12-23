@@ -36,11 +36,12 @@ export async function sombra(url, cuenta) {
 const N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }, T = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
 
 // Las fotos del dragón son las mismas en todas las zonas (seis de 4096): se abren una vez y llevan su `llave`, para que el motor suba una sola copia a la gráfica.
-// Medio minuto después de la última zona se olvidan aquí; las de la gráfica se quedan hasta apagar el motor.
+// Un rato después de la última zona se olvidan aquí y luego se cierran, que abiertas ocupan 400 MB y el navegador no se da prisa en soltarlas; las de la gráfica las suelta el motor.
 const abiertas = new Map(); let olvida = 0;
+function suelta() { const L = [...abiertas.values()]; abiertas.clear(); setTimeout(() => { for (const p of L) p.then((b) => b.close(), () => {}); }, 40000); }
 function comun(datos, tipo) {
   let h = 2166136261; const paso = Math.max(1, datos.length >> 12); for (let i = 0; i < datos.length; i += paso) h = Math.imul(h ^ datos[i], 16777619);
-  const llave = `${datos.length}-${h >>> 0}`; clearTimeout(olvida); olvida = setTimeout(() => abiertas.clear(), 30000);
+  const llave = `${datos.length}-${h >>> 0}`; clearTimeout(olvida); olvida = setTimeout(suelta, 20000);
   if (!abiertas.has(llave)) abiertas.set(llave, createImageBitmap(new Blob([datos], { type: tipo }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }).then((b) => Object.assign(b, { llave })));
   return abiertas.get(llave);
 }
@@ -108,6 +109,7 @@ export async function dragon(url, plano, cuenta, piel) {
   g.nodes.forEach((n, i) => (n.children || []).forEach((c) => { padre[c] = i; }));
   const orden = []; const hijos = (i) => { orden.push(i); (g.nodes[i].children || []).forEach(hijos); };
   g.nodes.forEach((_, i) => { if (padre[i] < 0) hijos(i); });
+  const nudo = Object.fromEntries(g.nodes.map((n, i) => [n.name, i]));
   const nf = plano.dragon.pos.length, H = new Float32Array(nf * nh * 12), donde = new Float32Array(nf * nh * 3), propio = clips[plano.clip];
   for (let f = 0; f < nf; f++) {
     const t = plano.hora ? plano.hora(f / plano.fps) : f / plano.fps, loc = g.nodes.map((n) => ({ translation: n.translation || [0, 0, 0], rotation: n.rotation || [0, 0, 0, 1], scale: n.scale || [1, 1, 1] }));
@@ -119,6 +121,7 @@ export async function dragon(url, plano, cuenta, piel) {
     }
     else if (propio) { pon(loc, propio, Math.min(t, propio.dur), 1); if (plano.sigue && t > propio.dur) { const x = Math.min(1, (t - propio.dur) * 2); pon(loc, propio, plano.sigue + t - propio.dur, Math.min(.999, x * x * (3 - 2 * x))); } }      // pasado el final, enlaza con otro aleteo (cola.js)
     else { const c = clips.vuela || Object.values(clips)[0]; if (c) pon(loc, c, (t * 0.8) % c.dur, 1); if (clips.ruge) pon(loc, clips.ruge, Math.min(4.9, Math.max(0, t - 4.6)), Math.min(1, Math.max(0, Math.min(t - 5, 8.4 - t))) * 0.999); }
+    plano.mueve?.((n) => loc[nudo[n]], f / plano.fps);      // retoques a mano: (hueso por su nombre, segundo)
     plano.gesto?.({ loc, padre, nodos: g.nodes }, f / plano.fps);
     const e = plano.dragon.talla || 1, raiz = trs(plano.dragon.pos[f], plano.dragon.quat[f], [e, e, e]), M = [];
     for (const i of orden) { const l = loc[i], m = trs(l.translation, l.rotation, l.scale); M[i] = mult(padre[i] < 0 ? raiz : M[padre[i]], m); }

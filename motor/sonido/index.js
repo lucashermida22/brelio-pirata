@@ -38,7 +38,7 @@ export function oidos({ pos, target }) {
 }
 const gira = (u, a) => { const c = Math.cos(a), s = Math.sin(a); return [u[0] * c - u[2] * s, u[1], u[0] * s + u[2] * c]; };
 
-export async function creaMotor({ ac, destino = ac.destination, grupos = ['ambiente', 'efectos', 'criatura', 'musica'], reglas = [], eco = null, salida = 'altavoces', angulo = 30, ganancia = 0, techo = -1.2 }) {
+export async function creaMotor({ ac, destino = ac.destination, grupos = ['ambiente', 'efectos', 'criatura', 'musica'], libres = [], reglas = [], eco = null, salida = 'altavoces', angulo = 30, ganancia = 0, techo = -1.2 }) {
   const cajas = new Map(), G = {}, E = {}, cruces = {}, fuentes = new Set(), nodos = []; let real = salida !== 'altavoces', equipo = EQUIPOS[salida], cascos = real && !equipo, oido = oidos({ pos: [0, 0, 0], target: [0, 0, -1] }), nivel = {};
   const nudo = (n) => { nodos.push(n); return n; }, gan = (v = 1) => { const g = ac.createGain(); g.gain.value = v; return g; };
 
@@ -52,9 +52,9 @@ export async function creaMotor({ ac, destino = ac.destination, grupos = ['ambie
   if (equipo && !cabe(salida)) { console.warn('[sonido] el equipo no tiene', salida); mesa?.port.postMessage(0); equipo = null; real = false; salida = 'altavoces'; if (mesa) mesa = hazMesa(); }
   const fin = nudo(gan(mesa ? 1 : db(ganancia))); if (!mesa) { const k = nudo(ac.createDynamicsCompressor()); k.threshold.value = -6; k.ratio.value = 12; k.attack.value = .002; fin.connect(k); k.connect(destino); }
   if (mesa) fin.connect(destino);
-  todos.forEach((n, i) => { G[n] = nudo(gan()); if (!mesa) G[n].connect(fin); });
+  todos.forEach((n, i) => { G[n] = nudo(gan()); if (!mesa) G[n].connect(libres.includes(n) ? destino : fin); });
   // el ancho de los grupos y de la salida del ordenador va con el equipo
-  function enchufa() { if (!mesa) return; const n = equipo?.length || 2; if (ac.destination.maxChannelCount >= n && ac.destination.channelCount !== n && !ac.startRendering) { ac.destination.channelCount = n; ac.destination.channelInterpretation = equipo ? 'discrete' : 'speakers'; } mesa.connect(fin); todos.forEach((k, i) => { const g = G[k]; g.disconnect(); if (equipo) { g.channelCount = n; g.channelCountMode = 'explicit'; g.channelInterpretation = 'discrete'; } else { g.channelCount = 2; g.channelCountMode = 'max'; g.channelInterpretation = 'speakers'; } g.connect(mesa, 0, i); }); }
+  function enchufa() { if (!mesa) return; const n = equipo?.length || 2; if (ac.destination.maxChannelCount >= n && ac.destination.channelCount !== n && !ac.startRendering) { ac.destination.channelCount = n; ac.destination.channelInterpretation = equipo ? 'discrete' : 'speakers'; } mesa.connect(fin); todos.forEach((k, i) => { const g = G[k]; g.disconnect(); if (equipo) { g.channelCount = n; g.channelCountMode = 'explicit'; g.channelInterpretation = 'discrete'; } else { g.channelCount = 2; g.channelCountMode = 'max'; g.channelInterpretation = 'speakers'; } if (libres.includes(k)) g.connect(destino); else g.connect(mesa, 0, i); }); }
   enchufa();
   // lo que tiene sitio entra por E, y lo plano (música, ambientes) va directo a G: la música no pasa nunca por el envolvente
   todos.forEach((n) => { E[n] = nudo(gan()); });

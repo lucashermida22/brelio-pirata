@@ -53,12 +53,12 @@ fn aireLejano(c: vec3f, d: vec3f, dist: f32) -> vec3f {
 `;
 
 // Forma de las nubes. La usan la pieza (con el surco del dragón) y, sin detalle, quien quiera su sombra.
-const FORMA = /* wgsl */`
+export const FORMA = /* wgsl */`
 @group(2) @binding(0) var tEst: texture_2d<f32>;
 fn surco(p: vec3f) -> f32 {       // el paso del dragón: abre un canal y levanta los bordes
   let u = (p.xz - Am.est.xy) / Am.est.z; if (Am.est.w <= 0. || any(abs(u) > vec2f(.98))) { return 0.; }
   let e = textureSampleLevel(tEst, sFij, u * .5 + .5, 0.); if (e.r + e.b < .004) { return 0.; }
-  return -e.r * 3.4 * smoothstep(e.g - 46., e.g - 8., p.y) + e.b * 1.5 * smoothstep(e.g - 60., e.g - 25., p.y) * smoothstep(e.g + 16., e.g, p.y);
+  return -e.r * 3.4 * smoothstep(e.g - 46., e.g - 8., p.y) + e.b * 2.3 * smoothstep(e.g - 60., e.g - 25., p.y) * smoothstep(e.g + 16., e.g, p.y);
 }
 // Positivo dentro de la nube. fino: 1 con todo el detalle, 0 sin lo más pequeño, -1 solo el bulto (para la luz que llega de lejos).
 fn nube(p: vec3f, fino: f32) -> f32 {
@@ -72,7 +72,7 @@ fn nube(p: vec3f, fino: f32) -> f32 {
   let w = textureSampleLevel(tRui, sRep, q / (e * 1.9) + .5, 0.).rgb - .5; let n = textureSampleLevel(tRui, sRep, (q + w * e * .13) / e, 0.); let n2 = textureSampleLevel(tRui, sRep, (q.zyx + w * e * .1) / (e * .43) + .2, 0.); var d = 0.;
   if (mar) { d = (Am.nub.z - y) / (Am.nub.w * ap) + (n.a - .52) * 2.7 + (n2.a - .52) * 1.5 + (n.b - .5) * 1.5; d = min(d, (p.y - Am.nub.y) / 30.); }
   else { let h = (p.y - Am.nub.y) / (Am.nub.z - Am.nub.y); d = (n.b - .5) * 4.2 + (n.a - .52) * 2. + (n2.a - .52) * 1.3 + g * 2.8 + (Am.nub2.z - .5) * 3.2; d -= max(0., h - .25) * 2.1; d = min(d, min((h - (n.a - .42) * .34 - (n2.a - .5) * .12) * 9., (1. - h) * 6.)); }
-  if (d < -.9) { return d; } d += surco(p + w * vec3f(34., 0., 34.)); if (fino < 0.) { return d - .28; }
+  if (d > -3.2) { d += surco(p + w * vec3f(34., 0., 34.)); } if (d < -.9) { return d; } if (fino < 0.) { return d - .28; }
   // bordes: coliflor arriba, hilachas donde la nube se acaba
   let q2 = q + vec3f(0., -Am.nie2.w * 1.4, 0.) + w * 26.; let m = textureSampleLevel(tRui, sRep, q2 / (e * .15), 0.); let hila = 1. - abs(m.b - .5) * 5.; let borde = sat(1.25 - d * .75); d -= mix((.70 - m.a) * 2., hila * .75 + .1, .3) * borde;
   if (fino > 0.) { let f = textureSampleLevel(tRui, sRep, (q2 + (m.rgb - .5) * 14.) / (e * .036), 0.); let h2 = 1. - abs(f.b - .5) * 5.; d -= mix((.68 - f.a) * 1.45, h2 * .62 + .08, .4) * fino * sat(1.15 - d * .8); }
@@ -87,7 +87,7 @@ export const SURCO = /* wgsl */`
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) {
   let n = f32(textureDimensions(sale).x); let p = Am.est.xy + ((vec2f(g.xy) + .5) / n * 2. - 1.) * Am.est.z; var o = vec4f(0., 0., 0., 0.); var pe = 0.; let ru = textureSampleLevel(tRui, sRep, vec3f(p.x, 0., p.y) / 61., 0.);
   for (var i = 0u; i + 1u < arrayLength(&Ca); i++) { let a = Ca[i]; let b = Ca[i + 1u]; if (b.w < 0.) { continue; } let ab = b.xz - a.xz; let k = clamp(dot(p - a.xz, ab) / max(dot(ab, ab), 1e-3), 0., 1.); let q = mix(a, b, k); let l = distance(p, q.xz) * (1. + (ru.a - .5) * 1.1);
-    let ed = max(q.w, 0.); let R = 7. + 5.5 * sqrt(ed); let roce = exp(-max(q.y - Am.nub.z - 6., 0.) / 16.); let vive = exp(-ed / 5.) * smoothstep(7.6, 4.5, ed) * smoothstep(0., .35, ed) * roce; let s = exp(-pow(l / R, 2.) * 1.3) * vive; let bo = exp(-pow((l - R * 1.5) / (R * .42), 2.)) * vive * smoothstep(0., 1.2, ed);
+    let ed = max(q.w, 0.); let R = 4.5 + 3.6 * sqrt(ed); let roce = exp(-max(q.y - Am.nub.z - 6., 0.) / 16.); let vive = exp(-ed / 5.) * smoothstep(7.6, 4.5, ed) * smoothstep(0., .35, ed) * roce; let s = exp(-pow(l / R, 2.) * 1.3) * vive; let bo = exp(-pow((l - R * 1.5) / (R * .42), 2.)) * vive * smoothstep(0., 1.2, ed);
     o.r = max(o.r, s); o.b = max(o.b, bo); let w = s + bo * .3 + 1e-5 * exp(-l * .02); o.g += min(q.y, Am.nub.z + 14.) * w; pe += w; }
   o.g /= max(pe, 1e-9); o.b *= 1. - o.r; textureStore(sale, g.xy, o);
 }`;
@@ -123,7 +123,7 @@ struct S2 { @location(0) c: vec4f, @location(1) z: vec4f };
   var t = t0 + g * clamp(t0 * .008, 1.5, 25.); var tr = 1.; var L = vec3f(0.); var zm = 0.; var pm = 0.;
   for (var i = 0; i < CUANTOS; i++) {
     if (t > t1 || tr < .012) { break; } let p = O + R * t; let mn = clamp(t * .011, 2.2, 70.); let d = nube(p, sat(1.2 - t / 600.));
-    if (d <= 0.) { t += max(mn, -d * Am.nub.w * .42); continue; }
+    if (d <= 0.) { t += max(mn, min(-d * Am.nub.w * .42, 4. + t * .1)); continue; }      // de cerca, a pasos cortos: si no, se salta de golpe una nube fina
     let de = densNube(d); let e = exp(-de * mn);
     // cuánto sol llega: los primeros metros se miran aquí, con su detalle; el resto, en la rejilla
     let lu = textureSampleLevel(tLuzNube, sFij, vec3f(px * M.tam.zw, hondo(t / ln)), 0.); let ta = densNube(nube(p + sol * (4. + 6. * g2), 0.)) * 12. + lu.r;
@@ -234,4 +234,4 @@ struct V { @builtin(position) s: vec4f, @location(0) @interpolate(flat) i: u32, 
 export const FONDO = /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) q: vec2f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1.; return V(vec4f(q, 0., 1.), q); }
-@fragment fn fs(v: V) -> Sale { let d = normalize(M.f.xyz + M.r.xyz * v.q.x * M.r.w + M.u.xyz * v.q.y * M.u.w); let p = M.cam.xyz + d * 3000.; let b = bruma(v.s.xy * M.tam.zw, LEJOS); return Sale(vec4f(cielo(d, 0.) * b.a + b.rgb, 1.), vec4f(vel(p, p), 0., 1.)); }`;
+@fragment fn fs(v: V) -> Sale { let d = normalize(M.f.xyz + M.r.xyz * v.q.x * M.r.w + M.u.xyz * v.q.y * M.u.w); let p = M.cam.xyz + d * 3000.; let b = bruma(v.s.xy * M.tam.zw, LEJOS); let disco = DISCO * ESOL * vec3f(1., .9, .75) * (smoothstep(.999955, .999975, dot(d, M.sol.xyz)) * 60. + exp((dot(d, M.sol.xyz) - 1.) * 900.) * .35); return Sale(vec4f((cielo(d, 0.) + disco) * b.a + b.rgb, 1.), vec4f(vel(p, p), 0., 1.)); }`;

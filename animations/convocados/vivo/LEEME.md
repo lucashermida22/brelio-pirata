@@ -1,26 +1,29 @@
 # «Convocados» en vivo
 
-El tráiler entero (98,5 s) como una animación más de Lerelio: cada escena se pinta en el momento, a la resolución de la pantalla, y el sonido manda. Se elige en la portada, «Convocados · La película». Sin pasar por la portada: `ver.html`, en esta carpeta.
+La película entera como una animación más de Lerelio: cada escena se pinta en el momento, a la resolución de la pantalla, y el sonido manda. Se elige en la portada, «Convocados · La película». Sin pasar por la portada: `ver.html`, en esta carpeta.
+
+Todos los tiempos salen de una sola tabla, `../guion.json` (la lee `../guion.js`): cuánto dura cada escena, a qué ritmo corre, cuándo suben el marcador y las cartas, y con qué transición se entra. El sonido lee la misma. Lo que aún no tiene quien lo pinte se ve en negro.
 
 | Archivo | Qué hace |
 |---|---|
-| `tramos.js` | el guion: qué escena va en cada segundo |
-| `zonas.js` | con qué se pinta cada una |
-| `otros.js` | las escenas que van en three.js, cada una con su lienzo y en su propio hilo (`otros.obrero.js`): Álvaro y «Todos» |
-| `director.js` | prepara antes de empezar las escenas del motor común y pinta a escondidas unos segundos de cada una, para que luego ninguna dé un tirón. Con la película en marcha suelta las que ya han pasado y prepara las de `otros.js` |
-| `paso.js`, `pasos.glsl.js` | las transiciones: mezclan la escena que sale con la que entra, sea del motor, de three.js o del vídeo. Cuál y cuánto dura, en `tramos.js` (`paso`). El vídeo de base va sin ellas |
-| `encima.js` | letras, rótulos y lo que cae encima de la imagen |
-| `play.js` | la sala: reloj, sonido, vídeo de base, mandos y cierre |
-| `desierto.js`, `sierra.js` | esos dos planos de `pruebas/`, hechos escena |
+| `tramos.js` | con qué zona se rueda cada escena de la tabla; de ahí sale la película cortada en tramos |
+| `zonas.js` | cómo se crea cada zona |
+| `otros.js` | las escenas que no van en el motor común, cada una con su lienzo: el grupo y, en su propio hilo (`otros.obrero.js`), Álvaro, Lucas y Jordi |
+| `director.js` | prepara las escenas antes de que hagan falta, las pinta a escondidas una vez para que ninguna dé un tirón y suelta las que ya han pasado. Durante una transición pinta dos a la vez |
+| `cambios/` | las transiciones. El contrato está al principio de `cambios/index.js`; la que no esté ahí es un corte. Los segundos que dura cada una los pone su fichero (`antes`, `tras`); su sonido va con el de la película, en `../sonido/` |
+| `paso.js` | mezcla las dos imágenes con el sombreador de la transición |
+| `encima.js` | lo que va encima: el marcador, las cartas de aumento (de `../carta/`) y los rótulos |
+| `partida.js` | la interfaz de partida: retratos, barras de vida, mapa con pings y avisos |
+| `play.js` | la sala: reloj, sonido, mandos y cierre |
 
-**El vídeo de base** corre siempre por debajo, mudo y a la vez. Se ve en los tramos que aún no se pintan en vivo (el ojo, las nubes, los cuatro mundos y del 87 al final), y también si una escena no llega a tiempo, si falla o si no hay WebGPU. Por eso, una vez en marcha, la película nunca se para a cargar. Al copiarlo, comprueba con `ffprobe` que dura 98,5 s: a medio codificar parece un archivo normal, pero no se abre.
-
-**Para pasar un tramo a vivo:** se añade la escena en `zonas.js` y su nombre en `tramos.js`. Si necesita letras encima, en `encima.js`: el vídeo de base ya lleva las suyas.
+**Para añadir una escena:** se crea en `zonas.js` y se pone su nombre en `RODAJE`, en `tramos.js`. Si es de la partida, la zona puede llevar `cabezas(escena, segundo, forma)`, que devuelve ocho `[x, y]` en fracciones de la imagen (Alex, Pol, Joan, Ana, Álvaro, Mati, Lucas y Jordi; `null` si no se ve): ahí van las barras de vida. Sin eso salen en corro.
 
 ## Lo que no está en el repo
 
-`media/convocados/` está en `.gitignore`: `base.mp4`, `figuras/` (los amigos de «Todos») y `cubos/`, que es vuestro mundo de Minecraft con los dibujos del juego. Nada de eso se puede publicar. Sin `cubos/`, esa parte sale en vídeo; sin `base.mp4`, lo que no va en vivo sale en negro.
+`media/convocados/` está en `.gitignore`: `cubos/`, que es vuestro mundo de Minecraft con los dibujos del juego, `figuras/`, `jordi/` y `cartas/`, las fotos de las cartas. Nada de eso se puede publicar. Sin `cubos/`, esa parte sale en negro.
 
 ## Para probar
 
-`?datos` enseña fotogramas por segundo, el peor tirón y qué escenas están listas · `?t=24` empieza en ese segundo · `?pinta=0` todo en vídeo · `?delante=3` gigas de escenas en memoria a la vez (de fábrica, 3,2; con menos de 8 GB de memoria, 1,5) · `?ligera` sombras y texturas pequeñas.
+`?datos` enseña fotogramas por segundo, el peor tirón y qué escenas están listas · `?t=24` empieza en ese segundo · `?pinta=0` sin imagen, solo lo de encima · `?delante=3` gigas de escenas en memoria a la vez (de fábrica, 1,4; con menos de 8 GB de memoria, 1) · `?pasos` en `ver.html`, un botón por transición (con el ratón arriba) que salta a tres segundos antes · `?ligera` sombras y texturas pequeñas.
+
+No guardes archivos mientras corre: la página se recarga y a medias se queda colgada.

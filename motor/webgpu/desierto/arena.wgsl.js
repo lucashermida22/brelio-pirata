@@ -1,4 +1,5 @@
-import { CAMPO, MARCHA, VUELTA } from './campo.wgsl.js';
+import { CAMPO, MARCHA, VUELTA, VUELVE } from './campo.wgsl.js';
+import { SURCOS } from './surcos.js';
 
 const GRUPO = (o) => CAMPO(1, o) + /* wgsl */`
 @group(1) @binding(1) var tCima: texture_2d<f32>; @group(1) @binding(2) var tSom: texture_2d<f32>; @group(1) @binding(3) var tReb: texture_2d<f32>; @group(1) @binding(4) var<uniform> D: Desierto;
@@ -14,7 +15,8 @@ export const AVANCE = (orilla) => GRUPO(orilla) + MARCHA + /* wgsl */`
 }`;
 
 // fondo: el WGSL que da fondoAlto y fondoColor (grupo 3), para que la arena muera sobre el terreno con su mismo color
-export const ARENA = (orilla, fondo) => GRUPO(orilla) + MARCHA + (fondo || '') + /* wgsl */`
+// surcos: hay algo escrito en la arena (surcos.js)
+export const ARENA = (orilla, fondo, surcos) => GRUPO(orilla) + VUELVE(surcos?.centro) + MARCHA + (fondo || '') + (surcos ? SURCOS : '') + /* wgsl */`
 @group(2) @binding(0) var tAva: texture_2d<f32>;
 struct V { @builtin(position) s: vec4f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { return V(vec4f(vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1., 0., 1.)); }
@@ -44,11 +46,12 @@ fn hapke(A: vec3f, mu0: f32, mu: f32, cg: f32) -> vec3f {
 fn sol(p: vec3f, a: f32) -> f32 {
   // el mapa dice hasta qué altura llega la sombra y dónde está la cresta que la da. Pegado a la cresta manda el punto de sombra más alta; más lejos, la mezcla suave de los cuatro.
   let u = p.xz / VUELTA * 2048. - .5; let i0 = vec2i(floor(u)); var s = vec2f(-1e9, 0.); var ba = 1e9; for (var k = 0; k < 4; k++) { let e = textureLoad(tSom, (i0 + vec2i(k & 1, k >> 1)) & vec2i(2047), 0).rg; if (e.x > s.x) { s = e; } ba = min(ba, e.x); }
-  let le = smoothstep(8., 30., s.y); s = mix(s, textureSampleLevel(tSom, sRep, p.xz / VUELTA, 0.).rg, le);
-  let L = M.sol.xyz; let hl = length(L.xz); let y = p.y - onda(p.xz + L.xz / hl * s.y); let dy = y - s.x; let mar = .8 + s.y * .02; if (dy > mar) { return 1.; } if (y < mix(ba, s.x, le) - mar) { return 0.; }
+  let sua = textureSampleLevel(tSom, sRep, p.xz / VUELTA, 0.).rg; let le = ${surcos ? 'smoothstep(4., 10., sua.y)' : 'smoothstep(8., 30., s.y)'}; s = mix(s, sua, le);
+  let L = M.sol.xyz; let hl = length(L.xz); let y = p.y - onda(p.xz + L.xz / hl * s.y)${surcos ? ' + onda(suya(p.xz) + L.xz / hl * s.y)' : ''}; let dy = y - s.x; let mar = .8 + s.y * .02; if (dy > mar) { return 1.; } if (y < mix(ba, s.x, le) - mar) { return 0.; }
   // borde nítido: se busca la cresta de verdad alrededor de ese sitio, sin dejar que contradiga al mapa más de lo que el mapa puede fallar
   var c = 1e3; if (s.y < 80.) { let ce = max(s.y, 5.) / hl; for (var i = 0; i < 11; i++) { let t = max(ce + (f32(i) - 5.) * 1.25, .5 + f32(i) * .4); let q = p + L * t; c = min(c, q.y - losa(q.xz, 0) - onda(q.xz) + .3 * exp(-t * .6)); } }      // junto al filo la malla recta asoma por encima de la curva suave: ese margen evita que la arena se haga sombra sola
-  let tol = mix(8., .35, le); let an = s.y * .0065 + mix(.03, .12, le) + a * .5; return smoothstep(-1., 1., mix(clamp(c, dy - tol, dy + tol), dy, smoothstep(35., 80., s.y)) / an);
+  let tol = mix(8., .35, le); let an = s.y * .0065 + mix(.03, .12, le) + a * .5${surcos ? ' + .5 * smoothstep(16., 4., s.y)' : ''}; let v = smoothstep(-1., 1., mix(clamp(c, dy - tol, dy + tol), dy, smoothstep(35., 80., s.y)) / an);
+  return mix(v, 1., smoothstep(.35, 1., dy / mar)) * smoothstep(1., .35, (mix(ba, s.x, le) - y) / mar);      // cerca de donde el mapa ya lo da por seguro se funden los dos: con un corte quedan trozos de sombra sueltos
 }
 
 // Brillos de grano: unos pocos cristales por celda miran justo al sol. Cuentas de granos por huella del punto (Deliot y Belcour, 2023), con una sola tirada.
@@ -66,7 +69,11 @@ fn granos(p: vec2f, a: f32) -> f32 {
 @fragment fn fs(v: V) -> Pinta {
   let q0 = v.s.xy * M.tam.zw * vec2f(2., -2.) + vec2f(-1., 1.) - vec2f(2., -2.) * M.jit.xy * M.tam.zw; let v0 = M.f.xyz + M.r.xyz * q0.x * M.r.w + M.u.xyz * q0.y * M.u.w; let d = normalize(v0);
   let ia = vec2i(v.s.xy) / 8; let r = marcha(M.cam.xyz, d, textureLoad(tAva, ia, 0).r, 0., 90, D.borde.x); if (r.y < .5) { discard; }
-  let t = r.x; let p = M.cam.xyz + d * t; let a = 2. * M.u.w * M.tam.w * t; let g = grano(v.s.xy); let V0 = -d; let L = M.sol.xyz; let z = dot(p - M.cam.xyz, M.f.xyz);
+  ${surcos ? `var t = r.x; var p = M.cam.xyz + d * t; let nz = max(log2(2. * M.u.w * M.tam.w * t / SU.t.w), 0.);
+  { let q = liso(p.xz, 0); let k = q.h.x < q.h.y; let g = select(vec2f(q.x.y, q.z.y), vec2f(q.x.x, q.z.x), k) + ondaG(p.xz); let e = entraSurco(p, d, g, nz);
+    // el relieve se busca como si la duna fuera plana ahí; al ras de una cresta no lo es, y hay que mirar que el sitio encontrado esté de verdad en la arena
+    if (abs(e) > 1.) { let s = p + d * e; let b = liso(s.xz, 0); if (s.y - min(b.h.x, b.h.y) - onda(s.xz) < surco(enSurco(s.xz), nz).x + .3) { t += e; } } else { t += e; } p = M.cam.xyz + d * t; }
+  let es = enSurco(p.xz); let su = surco(es, nz); let sg = surcoG(es, nz); let roto = smoothstep(9.5, 5., su.y) * smoothstep(.0, .05, abs(su.x) + length(sg)); let hondo = sat(-su.x / 2.4);` : 'let t = r.x; let p = M.cam.xyz + d * t;'} let a = 2. * M.u.w * M.tam.w * t; let g = grano(v.s.xy); let V0 = -d; let L = M.sol.xyz; let z = dot(p - M.cam.xyz, M.f.xyz);
 
   // ---------- duna ----------
   let nl = clamp(i32(floor(log2(a / PASO * 1.4) + g)), 0, 6); let q = liso(p.xz, nl); let w = a * .8 + .04; let ka = smoothstep(-w, w, q.h.y - q.h.x); let gr = mix(vec2f(q.x.y, q.z.y), vec2f(q.x.x, q.z.x), ka) + ondaG(p.xz); let pe = length(gr);
@@ -79,7 +86,7 @@ fn granos(p: vec2f, a: f32) -> f32 {
   // serpenteo del dibujo, con su pendiente exacta
   let w1 = dot(p.xz, vec2f(.021, .034)); let w2 = dot(p.xz, vec2f(-.052, .061)); let w3 = dot(p.xz, vec2f(.17, .11)); let F = dot(D.viento.xy, p.xz) + 3.6 * sin(w1) + 1.3 * sin(w2) + .35 * sin(w3) - .62 * min(lj.h.x, lj.h.y);
   let G = D.viento.xy + 3.6 * cos(w1) * vec2f(.021, .034) + 1.3 * cos(w2) * vec2f(-.052, .061) + .35 * cos(w3) * vec2f(.17, .11) - .62 * gj; let dv = normalize(G);
-  let pisa = vec2f(a * abs(dot(dv, vec2f(-vh.y, vh.x))), a * abs(dot(dv, vh)) / nv0); var s = vec2f(0.); var hh = 0.; var va = 0.; let on = 1. - cara;
+  let pisa = vec2f(a * abs(dot(dv, vec2f(-vh.y, vh.x))), a * abs(dot(dv, vh)) / nv0); var s = vec2f(0.); var hh = 0.; var va = 0.; let on = (1. - cara)${surcos ? ' * (1. - roto)' : ''};
   if (on > .01) {
     let f1 = on * mix(.65, 1.15, zon3.b); let l1 = .17; if (a < l1 * 1.5) { let o = ondas(p.xz, F, G, l1, pisa, 1); s += o.xy * f1; hh += o.z * f1; va += o.w * f1 * f1; } else { va += .0062 * f1 * f1; }
     let f2 = on * smoothstep(.50, .66, zon2.b) * .5; if (f2 > .01) { let l2 = .74; if (a < l2 * 1.5) { let o = ondas(p.xz + 3.7, F, G, l2, pisa, 2); s += o.xy * f2; hh += o.z * f2 * .6; va += o.w * f2 * f2; } else { va += .0062 * f2 * f2; } }
@@ -93,10 +100,14 @@ fn granos(p: vec2f, a: f32) -> f32 {
       let o = vec2f(f32(k & 1), f32(k >> 1)); let we = mix(1. - f, f, o); let w2 = we.x * we.y; if (w2 < .01) { continue; } let ce = (i + o + .5) * c; let m = liso(ce, 4); let m2 = normalize(vec2f(m.x.x, m.z.x) + 1e-5); let r2 = p.xz - ce; let e = vec2f(dot(r2, vec2f(-m2.y, m2.x)), dot(r2, m2)); let se = h22(vec2i(i + o), 77).x;
       let n1 = textureSampleLevel(tRui, sRep, vec3f(e.x / 29., e.y / 390., se), max(log2(a * 128. / 29.), 0.)).b; let n2 = textureSampleLevel(tRui, sRep, vec3f(e.x / 9., e.y / 170., se + .4), max(log2(a * 128. / 9.), 0.)).b; le += w2 * ((n1 - .5) * 1.3 + (n2 - .5) * .8);
     }
+    ${surcos ? 'le *= smoothstep(150., 320., length(es));      // cerca de lo escrito, la cara va lisa: las vetas parecen arena barrida' : ''}
     let gm = normalize(vec2f(-gr.y, gr.x)); s += gm * le * .55 * cara;
   }
   // la duna medida no guarda nada menor de dos metros: bultos suaves para el hueco que queda hasta las ondas
   { let e = .6; let k = max(log2(a * 128. / 21.), 0.); let b0 = textureSampleLevel(tRui, sRep, vec3f(p.xz / 21., .5), k).b; s += vec2f(textureSampleLevel(tRui, sRep, vec3f((p.xz + vec2f(e, 0.)) / 21., .5), k).b - b0, textureSampleLevel(tRui, sRep, vec3f((p.xz + vec2f(0., e)) / 21., .5), k).b - b0) / e * .22 * (1. - .6 * cara); }
+  // arena recién movida: terrones y hoyuelos en vez de ondas
+  ${surcos ? `if (roto > .01) { for (var i = 0; i < 2; i++) { let c = select(.8, 3.1, i == 0); let e = c / 64.; let k = max(log2(a * 128. / c), 0.); let z = .21 + f32(i) * .3; let b0 = textureSampleLevel(tRui, sRep, vec3f(p.xz / c, z), k).b; s += roto * vec2f(textureSampleLevel(tRui, sRep, vec3f((p.xz + vec2f(e, 0.)) / c, z), k).b - b0, textureSampleLevel(tRui, sRep, vec3f((p.xz + vec2f(0., e)) / c, z), k).b - b0) / e * c * .055; } }` : ''}
+  ${surcos ? 's += SU.c.zw * sg.x + SU.f.xy * sg.y;' : ''}
   let N = normalize(vec3f(-gr.x - s.x, 1., -gr.y - s.y));
 
   // ---------- color ----------
@@ -106,13 +117,16 @@ fn granos(p: vec2f, a: f32) -> f32 {
   ${fondo ? `if (afuera(p.xz) > -.1) { let gor = p.y - fondoAlto(p.xz); let ff = fondoColor(p.xz, vec2f(a / nv0, 0.), vec2f(0., a / nv0)); A = mix(A, ff, max(smoothstep(0., 1., afuera(p.xz)) * .5, smoothstep(7., 0., gor + (zon2.b - .5) * 14. + (zon3.b - .5) * 6.))); }` : ''}
   if (a < .03) { let u1 = vec2f(.8 * p.x + .6 * p.z, .8 * p.z - .6 * p.x) / 1.13; let u2 = vec2f(.38 * p.x - .925 * p.z, .38 * p.z + .925 * p.x) / .29; let gs = textureSampleLevel(tRui, sRep, vec3f(u1, .9 + zon3.b * .3), max(log2(a * 128. / 1.13), 0.)); let gt = textureSampleLevel(tRui, sRep, vec3f(u2, .2 + gs.b * .4), max(log2(a * 128. / .29), 0.)); A *= 1. + ((gs.b - .5) * .3 + (gt.b - .5) * .45) * smoothstep(.03, .003, a) + granos(p.xz, a) * .20 * smoothstep(.03, .004, a); }
 
+  // la arena de debajo está más apretada y algo húmeda: recién sacada es más oscura y más roja
+  ${surcos ? 'A *= mix(vec3f(1.), vec3f(.66, .60, .56), sat(hondo * 1.1 + roto * .22));' : ''}
+
   // ---------- luz ----------
-  let so = sol(p + N0 * .02, a) * solDragon(p + N0 * .05, .008, g, .0005); let cg = dot(L, V0);
+  let so = sol(p + N0 * .02${surcos ? ' - vec3f(0., su.x, 0.)' : ''}, a)${surcos ? ' * solSurco(es, su.x, gr, a, g)' : ''} * solDragon(p + N0 * .05, .008, g, .0005); let cg = dot(L, V0);
   // lo que las ondas ya invisibles hacen con la luz: la media de las dos laderas de la onda, pesada por lo que se ve de cada una
   let sd = sqrt(va); var di = vec3f(0.); var pw = 0.; let lados = select(1, 2, sd > .012);
   for (var k = 0; k < lados; k++) { let o = select(dv * sd * (f32(k) * 2. - 1.), vec2f(0.), lados == 1); let n = normalize(vec3f(-gr.x - s.x - o.x, 1., -gr.y - s.y - o.y)); let c = max(dot(n, V0), .02); let nl2 = dot(n, L); let mm = sat(nl2); di += c * hapke(A, mm, max(c, .05), cg) * smoothstep(0., .03, nl2); pw += c; }
   di /= pw; let geo = smoothstep(-.02, .05, dot(N0, L));
-  let ab = p.xz - normalize(gr + 1e-5) * min(pe * 14., 7.); let re = textureSampleLevel(tReb, sRep, ab / VUELTA, 0.); let oc = 1. - .35 * sat(-hh) * on;
+  let ab = p.xz - normalize(gr + 1e-5) * min(pe * 14., 7.); let re = textureSampleLevel(tReb, sRep, ab / VUELTA, 0.); let oc = (1. - .35 * sat(-hh) * on)${surcos ? ' * (1. - .42 * hondo)' : ''};
   let ci = max(D.cupula[0].rgb + D.cupula[1].rgb * N.x + D.cupula[2].rgb * N.z, vec3f(0.)); var C = di * ESOL * so * geo + A * (ci * re.a + re.rgb) * oc;
   // cuarzo: un brillo ancho y muy flojo, hecho de cristales sueltos mientras se distinguen
   let H = normalize(V0 + L); let nh = sat(dot(N, H)); let fr = .04 + .96 * pow(1. - sat(dot(V0, H)), 5.); let lob = pow(nh, 7.) * .55 * sat(dot(N, L)) / max(4. * max(dot(N, V0), .12) * .5, .3);

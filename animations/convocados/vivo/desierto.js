@@ -1,18 +1,20 @@
-// El desierto (24 a 26 s): el dragón salta una duna a ras, revienta la arena y su sombra le sigue por el suelo.
-// El mismo plano que pruebas/desierto/plano.js, hecho zona. El segundo de la zona va diez por delante, para que lo de antes del corte también tenga su arena en el aire.
+// El dragón sobrevuela las dunas a ras: levanta arena y su sombra le sigue por el suelo.
+// Es el plano de pruebas/desierto/plano.js, hecho zona y más largo: cruza la cresta en el segundo CRUZA. El segundo de la zona va diez por delante, para que lo de antes del corte también tenga su arena en el aire.
 import { zonaDesierto } from '../../../motor/webgpu/desierto/zona.js';
 import { creaEstela } from '../../../motor/webgpu/desierto/estela.js';
 import { ENCIMA } from '../../../motor/webgpu/desierto/encima.wgsl.js';
 import { dragonLibre, DUR } from '../../../pruebas/volar/dragon.js';
 
-const TOTAL = 2, CRUZA = 0.95, V = 46, RAS = 5.5, SITIO = [-2204.2, 1045.6];      // cresta que salta
+const TOTAL = 6, CRUZA = 0.95, V = 46, RAS = 5.5, SITIO = [-2204.2, 1045.6];      // cresta que salta
 const G = (141 * Math.PI) / 180, MIRA = [Math.cos(G), Math.sin(G)], VA = [MIRA[1], -MIRA[0]];      // la cámara mira a las mesas y el dragón vuela hacia la izquierda
-const POLVO = 0.02, LEJOS = 50, VIENTO = [0.95, -0.31], T0 = -4, HZ = 60; let alto, techo = null;
+const POLVO = 0.02, LEJOS = 50, VIENTO = [0.95, -0.31], T0 = -6, HZ = 60; let alto, techo = null, ras = null;
 
 // Altura de vuelo: lo más alto del suelo bajo las alas, suavizado a lo largo del recorrido
 function prepara() {
   const n = (TOTAL + 1 - T0) * HZ, s = []; for (let i = 0; i < n; i++) { const d = (T0 + i / HZ - CRUZA) * V; let m = -1e9; for (let w = -9; w <= 9; w += 3) for (let e = -4; e <= 10; e += 2) m = Math.max(m, alto(SITIO[0] + VA[0] * (d + e) - VA[1] * w, SITIO[1] + VA[1] * (d + e) + VA[0] * w)); s.push(m); }
   const g = 13; techo = s.map((_, i) => { let a = 0, b = 0; for (let j = -g * 2; j <= g * 2; j++) { const k = Math.exp(-((j / g) ** 2)); a += s[Math.min(n - 1, Math.max(0, i + j))] * k; b += k; } return a / b; }); techo = techo.map((x, i) => Math.max(x, s[i] - 2.5) + RAS);
+  ras = Array.from({ length: n }, (_, i) => { let m = -1e9; for (let j = -45; j <= 45; j += 5) { const [x, z] = carril(T0 + (i + j) / HZ); for (let e = 0; e <= 40; e += 8) m = Math.max(m, alto(x + MIRA[0] * e, z + MIRA[1] * e) - e * 0.06); } return m + 2.2; });
+  const h = ras; ras = h.map((_, i) => { let a = 0, b = 0; for (let j = -60; j <= 60; j += 3) { const k = Math.exp(-((j / 30) ** 2)); a += h[Math.min(n - 1, Math.max(0, i + j))] * k; b += k; } return a / b; });
 }
 const sitio = (t) => { const d = (t - CRUZA) * V, x = Math.min(techo.length - 1.001, Math.max(0, (t - T0) * HZ)), i = Math.floor(x), f = x - i; return [SITIO[0] + VA[0] * d, techo[i] * (1 - f) + techo[i + 1] * f, SITIO[1] + VA[1] * d]; };
 const ruta = (t) => { if (t < T0) return null; const a = sitio(t - 0.02), b = sitio(t + 0.02); return { pos: sitio(t), vel: a.map((x, i) => (b[i] - x) / 0.04) }; };
@@ -22,9 +24,10 @@ function dragon(t) {
   return { pos, quat: mul(mul([0, Math.sin(g), 0, Math.cos(g)], [Math.sin(c), 0, 0, Math.cos(c)]), [0, 0, Math.sin(a), Math.cos(a)]), fase: (((t * 1.25) / DUR + 0.12) % 1 + 1) % 1 };
 }
 // La cámara corre con él, algo más despacio: entra por la derecha y acaba adelantándola por la izquierda
+const carril = (t) => { const d = (t - CRUZA) * V * 0.9 + 3; return [SITIO[0] + VA[0] * d - MIRA[0] * LEJOS, SITIO[1] + VA[1] * d - MIRA[1] * LEJOS]; };
 function camara(t) {
-  const d = (t - CRUZA) * V * 0.86 + 4, x = SITIO[0] + VA[0] * d - MIRA[0] * LEJOS, z = SITIO[1] + VA[1] * d - MIRA[1] * LEJOS, p = sitio(t), p1 = sitio(CRUZA), y = p1[1] + 1.2 + (p[1] - p1[1]) * 0.12, tiembla = (f, k) => Math.sin(t * f + k) * 0.5 + Math.sin(t * f * 2.3 + k * 3) * 0.25;
-  return { pos: [x + tiembla(5, 1) * 0.18, y + tiembla(6, 2) * 0.16, z], target: [x + MIRA[0] * LEJOS - VA[0] * 4 + tiembla(4, 4) * 0.35, y - 5.5 + (p[1] - p1[1]) * 0.35 + tiembla(5, 5) * 0.25, z + MIRA[1] * LEJOS - VA[1] * 4], fov: 40, near: 0.5, far: 120000 };
+  const [x, z] = carril(t), p = sitio(t), i = Math.min(ras.length - 1.001, Math.max(0, (t - T0) * HZ)), j = Math.floor(i), y = ras[j] + (ras[j + 1] - ras[j]) * (i - j), tiembla = (f, k) => Math.sin(t * f + k) * 0.5 + Math.sin(t * f * 2.3 + k * 3) * 0.25;
+  return { pos: [x + tiembla(5, 1) * 0.18, y + tiembla(6, 2) * 0.16, z], target: [x + MIRA[0] * LEJOS - VA[0] * 4 + tiembla(4, 4) * 0.35, y + (p[1] - y) * 0.6 - 3 + tiembla(5, 5) * 0.25, z + MIRA[1] * LEJOS - VA[1] * 4], fov: 40, near: 0.5, far: 120000 };
 }
 
 // El polvo que lo envuelve: un tubo de aire sucio que corre con él, también entre él y la cámara. La altura se cuenta desde la cámara, que va a ras de cresta.

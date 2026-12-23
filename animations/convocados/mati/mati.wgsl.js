@@ -109,18 +109,6 @@ fn matiAura(uv: vec2f, t0: f32, poder: f32, brilla: f32) -> vec4f {
   let k0 = mSs(-e, e, d); let k1 = mSs(.07 - e, .07 + e, d); let k2 = mSs(.16 - e, .16 + e, d); let filo = k0 * (1. - mSs(.008, .020 + e, d)); let filo1 = k1 * (1. - mSs(.076, .084 + e, d));
   var c = mix(mix(fu, me, k1), mix(me, vi, .35), k2); c = mix(c, vi, max(filo, filo1 * .7)); let al = k0 * mix(.34, .52, k1) * mix(1., .8, k2); return vec4f(c, max(al, max(filo, filo1 * .6)) * mSs(0., .03, uv.y)); }
 `;
-// la imagen hecha añicos: 26 trozos que se abren, giran y caen. uv 0…1 (v = 0 arriba), asp: ancho entre alto, foco: de dónde sale la grieta (uv), k: 0…1
-// devuelve xy: dónde leer la imagen, z: brillo del canto, w: 1 si hay trozo y 0 si se ve lo de detrás
-export const ROTURA = /* wgsl */`
-fn mSemilla(i: i32, foco: vec2f, asp: f32) -> vec2f { let f = f32(i); let a = f * 2.39996 + mH21(vec2f(f, 1.)) * .7; let r = .07 + .235 * f / 5. * (.8 + .4 * mH21(vec2f(f, 2.))); return vec2f(foco.x * asp, foco.y) + vec2f(cos(a), sin(a)) * r; }
-fn matiRotura(uv: vec2f, asp: f32, foco: vec2f, k: f32) -> vec4f {
-  if (k <= 0.) { return vec4f(uv, 0., 1.); } let p = vec2f(uv.x * asp, uv.y); let c0 = vec2f(foco.x * asp, foco.y); let abre = 1. - exp(-k * 5.); let w = .0022;
-  for (var i = 0; i < 26; i++) { let s = mSemilla(i, c0 / vec2f(asp, 1.), asp); let h = mH21(vec2f(f32(i), 5.)); let sale = (s - c0) * abre * (.10 + .55 * k * (.5 + h)) + vec2f(0., 1.5 * k * k * (.35 + h)); let g = (h - .5) * 2.6 * k * k + (h - .5) * .05 * abre; let e = 1. + .5 * k * k * h;
-    let d = p - s - sale; let q = vec2f(cos(g) * d.x + sin(g) * d.y, -sin(g) * d.x + cos(g) * d.y) / e + s; let mio = distance(q, s); var borde = 9.; if (q.x < 0. || q.y < 0. || q.x > asp || q.y > 1.) { continue; }
-    for (var j = 0; j < 26; j++) { if (j != i) { let o = mSemilla(j, c0 / vec2f(asp, 1.), asp); borde = min(borde, (dot(q - o, q - o) - mio * mio) / (2. * distance(o, s))); if (borde <= 0.) { break; } } }
-    if (borde > 0.) { return vec4f(q.x / asp, q.y, 1. - mSs(w, w * 2.2, borde), 1.); } }
-  return vec4f(uv, 0., 0.); }
-`;
 // rayas de velocidad. d: punto de la pantalla respecto al centro (altos de pantalla)
 export const CIELO = /* wgsl */`
 fn matiLineas(d: vec2f, k: f32, t: f32) -> vec4f { let r = length(d); let n = atan2(d.y, d.x) * 38.; let s = floor(n) + floor(t * 14.) * 17.; let h = fract(sin(s * 12.9898) * 43758.5453); let lg = mix(1.2, .42, h * k); let l = (1. - mSs(.2, .5, abs(fract(n) - .5) * mix(3., 1., mSs(lg, 1.3, r)))) * step(lg, r) * step(.45, h) * step(.001, k); return vec4f(select(vec3f(.008, .004, .014), vec3f(1.), h > .75), l * .9); }

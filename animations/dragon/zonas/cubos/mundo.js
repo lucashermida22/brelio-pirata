@@ -1,4 +1,5 @@
 // Pieza: el mundo de cubos hecho con zonas/bloques/tools/malla.mjs. Lee sus losas de una carpeta de datos, que no va al repo.
+import { v } from '../../../../motor/webgpu/mates.js';
 import { MUNDO, AGUA, SUELTO } from './cubos.wgsl.js';
 
 const LADO = 128, GRUPO = 32;
@@ -49,6 +50,11 @@ function dentro(g, { pos: o, f, r, u, tx, ty }) {
   for (const s of [1, -1]) if (!queda(...f.map((q, i) => q * tx + s * r[i])) || !queda(...f.map((q, i) => q * ty + s * u[i]))) return false; return queda(...f);
 }
 
+/** Desde dónde se miran las sombras fijas: alrededor de lo que ve la cámara */
+export function alrededor(sol, { pos, target }, R = 210) {
+  const L = v.norma(sol), X = v.norma(v.cruz([0, 1, 0], [L[0], 0.001, L[2] || 1])), Y = v.cruz(L, X), c = [0, 1, 2].map((i) => pos.concat(target).reduce((s, p) => s + p[i], 0) / pos.length / 2), en = [X, Y].map((e) => v.punto(e, c));
+  return { X, Y, L, x: [en[0] - R, en[0] + R], y: [en[1] - R, en[1] + R], z: [v.punto(L, c) - 600, v.punto(L, c) + 600] };
+}
 /** suelto y claro: sitio para caras que cambian en cada fotograma, macizas y de cristal. */
 export async function creaMundo(k, { losas, tex: dibujos }, sol, suelto = 0, claro = 0) {
   const { G, L0, Lpin, PRO, forma, grupo, bufer, capa, pinta, modulo, comun, tSol, gSS, SOM } = k, B = GPUBufferUsage, L = forma('r r a s', 3), La = forma('r r a s p', 3);

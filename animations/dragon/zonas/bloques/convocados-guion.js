@@ -20,11 +20,11 @@ export function camara(P, t) {
   if (t >= 12) { const e = lados(12.15, 13.7, t), l = lados(13.4, 18, t); return [mezcla(q[0], mezcla([154.3, 138.2, 1116.6], [153.7, 138, 1116.9], l), e), mezcla(q[1], [146.6, 137, 1119.9], e), q[2] + (56 - q[2]) * e] }
   return q
 }
-/** Quién sale: [quién, clip, segundo del clip, sitio, giro] */
+/** Quién sale: [quién, clip, segundo del clip, sitio, giro, segundo del clip en que desaparece] */
 export function figuras(t) {
   if (t >= POL.desde && t < POL.hasta) return [['pol', 'pone', t - POL.desde + POL.clip, POL.p, 0]]
   if (t >= 9 && t < 12) return [['joan', 'pica', t - 9, PASILLO.p, 0], ['ana', 'señala', t - 9, PASILLO.ana, 0]]
-  if (t >= 12) { const s = Math.min(5.97, t - 12), [x, y, z] = CASA.p; return [['ciervo', 'engorda', s, CASA.p, CASA.g], ['ana', 'galletas', s, [x + 1.75 * Math.sin(CASA.g), y, z + 1.75 * Math.cos(CASA.g)], CASA.g + Math.PI]] }
+  if (t >= 12) { const s = Math.min(5.97, t - 12), [x, y, z] = CASA.p; return [['ciervo', 'engorda', s, CASA.p, CASA.g, 4.5], ['ana', 'galletas', s, [x + 1.75 * Math.sin(CASA.g), y, z + 1.75 * Math.cos(CASA.g)], CASA.g + Math.PI]] }
   return []
 }
 /** El dragón, o null: { p, q, clip, s, lado } y hasta, por dónde va el cambio (lado 0: con su piel; hasta 99: todo él en cubos de ese lado) */

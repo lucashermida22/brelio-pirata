@@ -25,6 +25,7 @@ export const RECETAS = {
     niebla: 0.00006, techo: 10, deshace: 90, jirones: 0.7, tamJirones: 210, nubes: 0.2, cielo: 1, turbio: 1, velo: 0.4, cenit: [0.7, 1, 1.75], horizonte: [1.2, 1, 1], indirecta: [0.75, 0.7, 0.85],
   },
   // el mismo mar con otra hora
+  'mar-al-amanecer': { de: 'mar-de-nubes', sol: [-0.72, 0.085, -0.689], esol: [11.5, 5.9, 2.7], exposicion: 0.6, relieve: 74, tamNubes: 1450, cenit: [0.72, 0.95, 1.55], horizonte: [1.35, 1, 0.95], indirecta: [0.8, 0.7, 0.85] },
   'mar-de-dia': { de: 'mar-de-nubes', sol: [-0.45, 0.6, -0.66], esol: [10.5, 9.7, 8.6], exposicion: 0.42, cenit: [0.8, 1, 1.25], horizonte: [1, 1, 1.05], turbio: 0.6, velo: 0.25, indirecta: [1.1, 1.2, 1.4] },
   'mar-de-noche': { de: 'mar-de-nubes', sol: [-0.5, 0.42, -0.757], luna: [-0.5, 0.42, -0.757], esol: [0.42, 0.52, 0.7], exposicion: 2.6, noche: 1, cenit: [0.5, 0.62, 1], horizonte: [0.55, 0.65, 1], intensidad: 0.018, turbio: 0.6, velo: 0.15, indirecta: [0.035, 0.05, 0.085] },
   // tormenta vista desde encima: torres oscuras que los rayos encienden por dentro, y una franja clara al fondo
