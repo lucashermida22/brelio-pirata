@@ -44,3 +44,5 @@ La lluvia de `three/escena.js` es de prueba. Las cámaras las cierra el hilo del
 Orígenes, en [CREDITOS.md](CREDITOS.md).
 
 Sin tarjeta gráfica: `node animations/convocados/alvaro/tools/graba.mjs CARPETA 0-85` dibuja esos fotogramas con cuatro navegadores a la vez, a tamaño normal y con 16 instantes corridos dentro del píxel. Con 4 núcleos sale a menos de un minuto por fotograma. Se puede repartir por tramos entre varias máquinas.
+
+Primer plano de la carta (1 s, en directo): `guion(t)` de `tiempos.js` da la escena entera de 10 s, con t de 0 a 10. `const g = guion(t); escena.pinta(g.s, g.cam)`. De 3,42 a 4,42 es el primer plano, a cámara lenta y con desenfoque de objetivo, y después sigue la calle donde se dejó: todo lo que venía detrás cae 1 s más tarde. `pinta` admite s desde -0,5 para las transiciones.
