@@ -8,7 +8,8 @@
 .an-b{position:absolute;left:0;right:0;height:var(--b);background:#000;will-change:transform}.an-b.sup{top:0}.an-b.inf{bottom:0}
 /* subtítulos, dentro de la banda de abajo */
 .an-sub{position:absolute;left:4cqw;right:4cqw;bottom:0;height:var(--b);display:grid;place-items:center;text-align:center;font-size:max(calc(var(--u)*1.88),min(3.9cqw,2cqh));line-height:1.17;letter-spacing:.015em;color:#f7f1e1;text-shadow:0 0 .12em #000,0 .05em .1em #000,0 0 .5em rgba(0,0,0,.85),0 0 1em rgba(0,0,0,.5)}
-.an-sub span{display:block;white-space:pre}
+/* velo suave detrás: en la banda negra no se ve, y sobre cielo u oro deja leer */
+.an-sub span{display:block;white-space:pre;padding:0 .35em;border-radius:.4em;background:rgba(10,5,3,.5);box-shadow:0 0 .6em .35em rgba(10,5,3,.5)}.an-sub span:empty{display:none}
 /* títulos de documental */
 .an-t{position:absolute;left:0;right:0;bottom:var(--b);display:flex;justify-content:center;text-align:center;padding:calc(var(--u)*3) calc(var(--u)*5);will-change:opacity}
 .an-t::before{content:"";position:absolute;inset:-70% 0 0;background:linear-gradient(rgba(14,7,4,0),rgba(14,7,4,.32) 45%,rgba(14,7,4,.7))}
