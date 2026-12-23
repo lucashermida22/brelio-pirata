@@ -56,3 +56,8 @@
 ## Ana en su especial («ana», «jaca»)
 - `ana-persona.pack`, `ana-persona-*.webp`: cuerpo genérico, avatar `Female_Adult_08` y clips `f_*` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (© Microsoft Corporation, licencia MIT), con la camiseta repintada en `tools/ana_persona.py`. No retrata a nadie: la cara va en una careta con su foto.
 - `media/selecciones/ana-foto.jpg`: foto de Ana que ha dado Joan, solo encuadrada.
+
+## La Sagrada Familia por fuera (`sagrada-fuera.pack`, `sagrada-piedra.webp`)
+- Basílica, esculturas, andamio y grúas: modelo propio generado por código (`tools/sagrada_fuera.py`, `sagrada_fachadas.py`, `sagrada_piezas.py`). Las fotos solo se han mirado; ninguna es textura.
+- `sagrada-piedra.webp`: mezcla de los materiales [hacked_concrete](https://polyhaven.com/a/hacked_concrete) y [granular_concrete](https://polyhaven.com/a/granular_concrete) de Poly Haven (CC0).
+- El cielo es `ana-cielo.webp`, ya acreditado. El barrio se monta en `sagrada/fuera.js`.

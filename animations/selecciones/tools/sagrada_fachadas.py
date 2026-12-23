@@ -6,14 +6,14 @@ from scipy.ndimage import gaussian_filter, zoom
 # ── Nacimiento: piedra que se derrite. Un volumen de distancias (z a lo ancho, y, x hacia fuera), pasado a malla ──
 def ruido(sh, esc, sem): r = np.random.default_rng(sem); g = r.random([int(np.ceil(s / e)) + 3 for s, e in zip(sh, esc)]).astype(np.float32); z = zoom(g, [e for e in esc], order=1); return z[:sh[0], :sh[1], :sh[2]] * 2 - 1
 def sdf_naci(h=.2):
-    zs, ys, xs = np.arange(-23, 23, h, np.float32), np.arange(-.4, 63, h, np.float32), np.arange(29, 45.5, h, np.float32); A, Y, X = np.meshgrid(zs, ys, xs, indexing='ij', sparse=True); sh = (len(zs), len(ys), len(xs))
+    zs, ys, xs = np.arange(-23, 23, h, np.float32), np.arange(-.4, 63, h, np.float32), np.arange(29, 47.5, h, np.float32); A, Y, X = np.meshgrid(zs, ys, xs, indexing='ij', sparse=True); sh = (len(zs), len(ys), len(xs))
     smin = lambda a, b, k: np.minimum(a, b) - np.maximum(k - np.abs(a - b), 0) ** 2 / (4 * k)
-    D = np.broadcast_to(np.maximum(X - 35.4 - .8 * np.cos(A * .4), np.maximum(np.abs(A) - 19.5, Y - 33 + .25 * np.abs(A))), sh).copy()
+    D = np.broadcast_to(np.maximum(X - 38.3 - .5 * np.cos(A * .4) + 3.4 * np.clip((Y - 27) / 5, 0, 1), np.maximum(np.abs(A) - 19.5, Y - 33 + .25 * np.abs(A))), sh).copy()
     G = np.full(sh, 9., np.float32)
-    for c, w, al, pi, fu in ((0, 5.6, 19, 43, 42.6), (-12.6, 3.6, 13, 31, 40.6), (12.6, 3.6, 13, 31, 40.6)):          # gabletes salientes y sus cuevas
-        a = np.abs(A - c); an = np.maximum(w * 1.5 * (1 - (Y / pi)) ** .85 if False else w * 1.5 * np.clip(1 - Y / pi, 0, 1) ** .8, .05); fr = 35 + (fu - 35) * np.clip(1.06 - Y / pi, .0, 1) ** .55; G = smin(G, np.maximum(np.maximum((a - an) * .85, X - fr), Y - pi), .6)
+    for c, w, al, pi, fu in ((0, 5.6, 19, 43, 44.8), (-12.6, 3.6, 13, 31, 43.2), (12.6, 3.6, 13, 31, 43.2)):          # gabletes salientes y sus cuevas
+        a = np.abs(A - c); an = np.maximum(w * 1.5 * np.clip(1 - Y / pi, 0, 1) ** .8, .05); fr = 37 + (fu - 37) * np.clip(1.06 - Y / pi, .0, 1) ** .55; G = smin(G, np.maximum(np.maximum((a - an) * .85, X - fr), Y - pi), .6)
     D = smin(D, G, .8); nz = ruido(sh, (9, 13, 9), 3) * .55 + ruido(sh, (4, 6, 4), 4) * .33 + ruido(sh, (2.2, 3, 2.2), 5) * .2; est = ruido(sh, (3, 22, 4), 6) * .45; D += (nz + est) * (.5 + .3 * np.clip(Y / 30, 0, 1))
-    for c, w, al, fo in ((0, 4.3, 18, 35.6), (-12.6, 2.7, 12, 35.4), (12.6, 2.7, 12, 35.4)):
+    for c, w, al, fo in ((0, 4.3, 18, 38.7), (-12.6, 2.7, 12, 38.6), (12.6, 2.7, 12, 38.6)):
         a = np.abs(A - c); t = np.clip((X - fo) / 6, 0, 1); ho = al * (1 + .12 * t); wi = w * (.72 + .45 * t); cu = np.maximum((a - wi * np.sqrt(np.clip(1 - Y / ho, 0, 1))) * .8, fo - X); cu = np.maximum(cu, Y - ho); D = np.maximum(D, -cu - .06 * nz)
         for r in np.arange(4): q = fo + 1.2 + r * 1.35; tt = np.clip((q - fo) / 6, 0, 1); ar = np.hypot((a - w * (.72 + .45 * tt) * np.sqrt(np.clip(1 - Y / (al * (1 + .12 * tt)), 0, 1))) * .75, X - q) - .34 - .16 * nz; D = smin(D, np.maximum(ar, Y - al * 1.04), .35)
     r = np.random.default_rng(11)                                            # hojas, nubes y racimos pegados a la piedra
@@ -21,9 +21,9 @@ def sdf_naci(h=.2):
         lo = [int(max(0, (c[j] - rr - .8 - (zs, ys, xs)[j][0]) / h)) for j in range(3)]; hi = [int(min(sh[j], (c[j] + rr + .8 - (zs, ys, xs)[j][0]) / h)) for j in range(3)]; s = tuple(slice(a, b) for a, b in zip(lo, hi))
         if any(a >= b for a, b in zip(lo, hi)): return
         d = np.sqrt((zs[s[0]][:, None, None] - c[0]) ** 2 + (ys[s[1]][None, :, None] - c[1]) ** 2 + (xs[s[2]][None, None] - c[2]) ** 2) - rr; D[s] = smin(D[s], d, k)
-    for _ in range(1500):
+    for _ in range(1150):
         a, y = r.uniform(-18, 18), r.uniform(1, 40); i, j = int((a + 23) / h), int((y + .4) / h); c = np.where(D[i, j] < 0)[0]
-        if len(c): x = xs[c[-1]]; pega((a, y, x), r.uniform(.2, .55))
+        if len(c): x = xs[c[-1]]; rr = r.uniform(.2, .42); L = r.uniform(.6, 2.6); [pega((a + .1 * np.sin(q * 5 + _), y - q * L, x + .05), rr * (1 - .62 * q), .3) for q in np.linspace(0, 1, 6)]   # chorretón que se afila hacia abajo
     def santo(a, y, H, fuera=.35):                                           # figura de bulto con túnica, sobre su ménsula
         i, j = int((a + 23) / h), int((y + H * .5 + .4) / h); c = np.where(D[i, j] < 0)[0]
         if not len(c): return
@@ -33,21 +33,24 @@ def sdf_naci(h=.2):
     santos = []
     for c, L in ((0, ((-3.6, 9.5), (3.6, 9.5), (-2.4, 13.6), (2.4, 13.6), (0, 20.5), (-1.5, 21), (1.5, 21), (-5.2, 5), (5.2, 5), (0, 26), (-.9, 31), (.9, 31), (-2.8, 18), (2.8, 18), (0, 35))), (-12.6, ((-2.6, 7), (2.6, 7), (0, 14.5), (-1.3, 15), (1.3, 15), (0, 20), (-3.6, 3), (3.6, 3), (0, 25))), (12.6, ((-2.6, 7), (2.6, 7), (0, 14.5), (-1.3, 15), (1.3, 15), (0, 20), (-3.6, 3), (3.6, 3), (0, 25)))):
         for a, y in L: santo(c + a, y, 2.5)
-    for a in (-6.6, 6.6, -18.6, 18.6): D = smin(D, np.maximum(np.hypot(A - a, X - 38.6) - .62 - .12 * np.sin(Y * 3 + 4 * np.arctan2(A - a, X - 38.6)) - .1 * nz, Y - (17 if abs(a) < 9 else 12)), .4)
-    ci = np.maximum(np.hypot(A, X - 37.2) - 1.9 * np.clip((60.5 - Y) / 16, 0, 1) ** .75 * np.clip((Y - 41.5) / 2, 0, 1) - .55 * (ruido(sh, (5, 4, 5), 8) * .6 + ruido(sh, (2.5, 2, 2.5), 9) * .5), np.maximum(42 - Y, Y - 60.6)); return D, ci, (zs[0], ys[0], xs[0]), h, santos
-def malla_de(D, o, h, caras, suave=.6):
+    for a in (-6.6, 6.6, -18.6, 18.6): D = smin(D, np.maximum(np.hypot(A - a, X - 41.4) - .62 - .12 * np.sin(Y * 3 + 4 * np.arctan2(A - a, X - 41.4)) - .1 * nz, Y - (17 if abs(a) < 9 else 12)), .4)
+    ci = np.maximum(np.hypot(A, X - 38.2) - 1.9 * np.clip((60.5 - Y) / 16, 0, 1) ** .75 * np.clip((Y - 41.5) / 2, 0, 1) - .55 * (ruido(sh, (5, 4, 5), 8) * .6 + ruido(sh, (2.5, 2, 2.5), 9) * .5), np.maximum(42 - Y, Y - 60.6)); return D, ci, (zs[0], ys[0], xs[0]), h, santos
+def malla_de(D, o, h, caras, suave=.42):
     D = np.pad(gaussian_filter(D, suave), 1, constant_values=5.); v, f, _, _ = marching_cubes(D.astype(np.float32), 0); v = v * h + np.array(o) - h; v = v[:, [2, 1, 0]]; k = min(.98, max(0, 1 - caras / len(f))); v, f = fast_simplification.simplify(v.astype(np.float32), f.astype(np.int32), k); tm = Trimesh(v, f, process=True); G = np.stack(np.gradient(D), -1); from scipy.ndimage import map_coordinates
     q = (tm.vertices[:, [2, 1, 0]] - np.array(o) + h) / h; n = np.stack([map_coordinates(G[..., i], q.T, order=1) for i in (2, 1, 0)], 1); return np.asarray(tm.vertices), n, np.asarray(tm.faces)
 pieza('nacimiento'); D, ci, o_, h_, santos = sdf_naci(); p, n, f = malla_de(D, o_, h_, 72000); keep = (p[f].max(1)[:, 1] > 0); to = np.full(len(p), .3); s_ = np.array(santos)
 for a, y, x, H in santos: d = np.hypot(p[:, 2] - a, p[:, 0] - x); to = np.where((d < .3 * H) & (p[:, 1] > y) & (p[:, 1] < y + H * 1.02) & (p[:, 0] > x - .25), .62, to)
-mete(p, n, f[keep], VIEJA, to); p, n, f = malla_de(ci, o_, h_, 9000, .5); mete(p, n, f, CIPRES, .5)
-for i in range(26): q = R.uniform(0, 6.28); y = R.uniform(44, 58); bola([37.2 + np.cos(q) * 2. * (61 - y) / 17, y, np.sin(q) * 2. * (61 - y) / 17], (.26, .2, .34), BLANCO, .8, 6, 4)
-caja([37.2, 62.2, 0], (.45, 3.4, .45), TRENCADIS, .0, filo=.5); caja([37.2, 63.4, 0], (.45, .45, 2.2), TRENCADIS, .0, filo=.5)
+mete(p, n, f[keep], TALLA, to)
+for a, y, x, H in santos: figura([x + .12, y, a], H, [1., 0, 0], R.uniform(.75, .95), TALLA)
+p, n, f = malla_de(ci, o_, h_, 9000, .5); mete(p, n, f, CIPRES, .5)
+for i in range(26): q = R.uniform(0, 6.28); y = R.uniform(44, 58); bola([38.2 + np.cos(q) * 2. * (61 - y) / 17, y, np.sin(q) * 2. * (61 - y) / 17], (.26, .2, .34), BLANCO, .8, 6, 4)
+caja([38.2, 62.2, 0], (.45, 3.4, .45), TRENCADIS, .0, filo=.5); caja([38.2, 63.4, 0], (.45, .45, 2.2), TRENCADIS, .0, filo=.5)
 for c, w, hh in ((0, 5.4, 7.4), (-12.6, 3.4, 5.4), (12.6, 3.4, 5.4)):         # puertas de bronce con hojas y vidrieras de arriba
-    F = plano((35.95, 0, c + w / 2), (0, 0, -1), (1, 0, 0)); muro(F, [[0, 0], [w, 0], [w, hh], [w / 2, hh * 1.35], [0, hh]], (), tipo=BRONCE, tono=.7, amax=1.)
-    if c == 0: muro(plano((36.0, 0, 3), (0, 0, -1), (1, 0, 0)), [[0, 10.2], [6, 10.2], [6, 15], [3, 18], [0, 15]], rosa(3, 14.6, 1.5, 8) + [arco(.7, 2.4, 10.6, 3 + q, 6, 4) for q in (-1.7, -.6, .6, 1.7)], .3, VIEJA, .4, 2.)
-caja([39, 7, 0], (.8, 14, .8), VIEJA, .4)
-for a in (-6.6, 6.6): trompo((38.6, 0, a), [(1.3, 0), (1.35, .5), (.9, .9)], 10, VIEJA, .35)
+    F = plano((38.95, 0, c + w / 2), (0, 0, -1), (1, 0, 0)); muro(F, [[0, 0], [w, 0], [w, hh], [w / 2, hh * 1.35], [0, hh]], (), tipo=BRONCE, tono=.7, amax=1.)
+    if c == 0: muro(plano((39.0, 0, 3), (0, 0, -1), (1, 0, 0)), [[0, 10.2], [6, 10.2], [6, 15], [3, 18], [0, 15]], rosa(3, 14.6, 1.5, 8) + [arco(.7, 2.4, 10.6, 3 + q, 6, 4) for q in (-1.7, -.6, .6, 1.7)], .3, VIEJA, .4, 2.)
+trompo((43.6, 27.4, 0), [(.01, 0), (1.5, .16), (.01, .5)], 12, TALLA, .95, plana=True, eje=(1, 0, 0)); [barra([[43.7, 27.4, 0], [43.7, 27.4 + 2.6 * np.cos(q), 2.6 * np.sin(q)]], [.34, .03], TALLA, .95, 4, plana=True) for q in np.arange(8) * np.pi / 4]   # estrella de Belén
+caja([41.6, 7, 0], (.8, 14, .8), VIEJA, .4)
+for a in (-6.6, 6.6): trompo((41.4, 0, a), [(1.3, 0), (1.35, .5), (.9, .9)], 10, VIEJA, .35)
 for s in (-1, 1): mete([[33, 0, s * 19.5], [33, 46, s * 19.5], [30, 46, s * 14], [30, 0, s * 14]], [0, 0, s], [[0, 1, 2], [0, 2, 3]], VIEJA, .35)
 for i, y in enumerate((47, 47)): barra([[33.6, y, -7.5 + 15 * i], [33.4, y, 0]], [(1.1, .7), (1., .6)], VIEJA, .4, 4, plana=True)      # puente entre torres
 
@@ -56,7 +59,7 @@ pieza('pasion'); XP = -38.5; mete([[XP, 0, -19], [XP, 0, 19], [XP, 24, 19], [XP,
 for s in (-1, 1): mete([[XP, 0, s * 19], [XP, 24, s * 19], [-32, 30, s * 15], [-32, 0, s * 15]], [0, 0, s], [[0, 1, 2], [0, 2, 3]], NUEVA, .5)
 yal = lambda z: 36.5 - abs(z) * .62
 for z0, z1 in ((-20, -13.5), (-12.6, -8.2), (-5.4, -2.4), (5.4, 2.4), (12.6, 8.2), (20, 13.5)):
-    q = np.linspace(0, 1, 12); cam = np.stack([-49.5 + 7.2 * q, q * (yal(z1) - 1.4), z0 + (z1 - z0) * q], 1); ra = .78 + .55 * (2 * q - 1) ** 2 + .7 * np.clip(q - .8, 0, 1) * 3; barra(cam, np.stack([ra * 1.15, ra], 1), NUEVA, .72, 6, plana=True)
+    q = np.linspace(0, 1, 12); cam = np.stack([-49.5 + 7.2 * q, q * (yal(z1) - 1.4), z0 + (z1 - z0) * q], 1); ra = .78 + .55 * (2 * q - 1) ** 2 + .7 * np.clip(q - .8, 0, 1) * 3; barra(cam, np.stack([ra * 1.15, ra], 1), TALLA, .9, 8)
 for s in (-1, 1):
     for y0, x0, gr in ((0, -46.6, 1.1), (.0, -44.6, .8)): barra([[x0 + 1, yal(0) + 1, 0], [x0, yal(21.5), s * 21.5]], [(3.6 * (1 if x0 < -46 else .6), gr), (2.6, gr * .8)], NUEVA, .75, 4, plana=True, ref=[1, 0, 0], filo=.3) if x0 < -46 else None
     mete([[-47.5, yal(0), 0], [-47.5, yal(21), s * 21], [XP, yal(21), s * 21], [XP, yal(0), 0]], -UP, [[0, 1, 2], [0, 2, 3]], NUEVA, .55); barra([[-44.4, yal(0) + 9.6, 0], [-44.4, yal(20.5) + 5.8, s * 20.5]], [(1.7, .7), (1.5, .55)], NUEVA, .85, 4, plana=True, ref=[1, 0, 0])
@@ -103,12 +106,18 @@ for x, z, H in MU:
 pieza('clave'); rb = .1135
 def relieve(r, a):                                                           # metros hacia fuera del plano z = 50.2 según radio y ángulo
     P = lambda n, w: np.abs((a / (2 * np.pi) * n + w) % 1 - .5) * 2; g = np.interp(r, [0, .114, .118, .13, .30, .33, .36, .40, .44, 1.02, 1.06, 1.12, 1.2, 1.26, 1.32, 2.6, 2.66, 2.8, 2.95, 3.05, 3.4, 3.5], [.0, .0, .03, .045, .05, .03, .03, .11, .10, .02, .02, .13, .16, .13, .02, -.04, .1, .15, .1, 0, -.12, -.2])
-    pe = P(12, 0); b = np.clip((r - .44) / .56, 0, 1); an = np.sin(np.pi * np.clip(b, .02, .98)) ** .6; g = g + (.13 * np.sqrt(np.clip(1 - (pe / np.maximum(an, .05)) ** 2, 0, 1)) + .02 * np.clip(1 - pe * 9, 0, 1)) * ((r > .44) & (r < 1.0))          # doce pétalos
-    pf = P(24, .5); c = np.clip((r - 1.34) / 1.22, 0, 1); an = (.86 * np.sin(np.pi * np.clip(c * .82 + .12, 0, 1)) ** .7); g = g + .17 * np.sqrt(np.clip(1 - (pf / np.maximum(an, .05)) ** 2, 0, 1)) * (1 - .4 * c) * ((r > 1.34) & (r < 2.56)); g = g - .028 * np.exp(-(pf / .05) ** 2) * ((r > 1.34) & (r < 2.56))
+    pe = P(12, 0); b = np.clip((r - .44) / .56, 0, 1); an = np.sin(np.pi * np.clip(b, .02, .98)) ** .6; g = g + (.15 * np.clip(1 - (pe / np.maximum(an, .05)) ** 2, 0, 1) ** .9 + .02 * np.clip(1 - pe * 9, 0, 1)) * ((r > .44) & (r < 1.0))          # doce pétalos
+    pf = P(24, .5); c = np.clip((r - 1.34) / 1.22, 0, 1); an = (.86 * np.sin(np.pi * np.clip(c * .82 + .12, 0, 1)) ** .7); g = g + .19 * np.clip(1 - (pf / np.maximum(an, .05)) ** 2, 0, 1) ** .9 * (1 - .4 * c) * ((r > 1.34) & (r < 2.56)); g = g - .028 * np.exp(-(pf / .05) ** 2) * ((r > 1.34) & (r < 2.56))
     g = g + .06 * np.sqrt(np.clip(1 - P(60, 0) ** 2, 0, 1)) * np.exp(-((r - 2.8) / .1) ** 2) + .03 * np.sqrt(np.clip(1 - P(16, 0) ** 2, 0, 1)) * np.exp(-((r - .345) / .02) ** 2); return g
 rr = np.unique(np.round(np.concatenate([[.1135, .1155, .12, .13, .16, .22, .29], np.linspace(.3, .44, 9), np.linspace(.44, 1.04, 26), np.linspace(1.04, 1.34, 10), np.linspace(1.34, 2.6, 26), np.linspace(2.6, 3.05, 12), [3.2, 3.45]]), 4)); na_ = 288
 rg = lambda u: np.interp(u, np.linspace(0, 1, len(rr)), rr)
-sup(lambda u, v: (lambda r, a: np.stack([np.sin(a) * r, 24 + np.cos(a) * r, 50.2 - .11 + relieve(r, a)], 1))(rg(v), u * 2 * np.pi), na_, len(rr) - 1, NUEVA, lambda u, v: np.where(rg(v) < .32, .85, np.where(rg(v) < 1.05, .62, .7)), 0.)
+def cenido(r, a):                                                            # junta los meridianos de la malla al borde de cada pétalo, para que no salgan dientes
+    for n, w, r0, r1 in ((12, 0, .44, 1.0), (24, .5, 1.34, 2.56)):
+        if n == 12: an = np.maximum(np.sin(np.pi * np.clip(np.clip((r - .44) / .56, 0, 1), .02, .98)) ** .6, .34)
+        else: an = np.maximum(.86 * np.sin(np.pi * np.clip(np.clip((r - 1.34) / 1.22, 0, 1) * .82 + .12, 0, 1)) ** .7, .34)
+        f = a / (2 * np.pi) * n + w; s = f % 1 - .5; P = np.abs(s) * 2; Q = np.where(P <= 2 / 3, an * P * 1.5, an + (1 - an) * (P - 2 / 3) * 3); k = np.interp(r, [r0 - .1, r0 + .03, r1 - .03, r1 + .05], [0, 1, 1, 0]); Q = P + (Q - P) * k; a = (np.floor(f) + .5 + np.sign(s) * Q / 2 - w) * 2 * np.pi / n
+    return a
+sup(lambda u, v: (lambda r, a: np.stack([np.sin(a) * r, 24 + np.cos(a) * r, 50.2 - .11 + relieve(r, a)], 1))(rg(v), cenido(rg(v), u * 2 * np.pi)), na_, len(rr) - 1, NUEVA, lambda u, v: np.where(rg(v) < .32, .85, np.where(rg(v) < 1.05, .62, .7)), 0.)
 sup(lambda u, v: np.stack([np.sin(u * 2 * np.pi) * rb * (1 - .12 * v), 24 + np.cos(u * 2 * np.pi) * rb * (1 - .12 * v), 50.12 - .42 * v], 1), 48, 6, NUEVA, .4, dentro=True); mete([[np.sin(q) * .11, 24 + np.cos(q) * .11, 49.71] for q in np.arange(24) * np.pi / 12], [0, 0, 1], [[0, k, k + 1] for k in range(1, 23)], OSCURO, .3)
 
 # ── puertas de la Gloria (se pueden esconder) y andamio ──
@@ -146,3 +155,4 @@ pieza('pluma'); trompo((0, 0, 0), [(1.5, 0), (1.7, .4), (1.7, 1.2), (1.4, 1.6)],
 J = np.array([0, 2 + 46 * np.sin(1.05), -1.5 - 46 * np.cos(1.05)]); celosia((0, 2, -1.5), J, 1.7, 2.1, .92, .11, 1.); celosia((0, 1.7, 1.2), (0, 12.5, 3.2), 1.5, 1.8, .4, .11, .6)
 for s in (-.5, .5): barra([[s, 12.5, 3.2], J + [s, 0, 0]], .04, HIERRO, .3, 3, tapas=False); barra([[s, 12.5, 3.2], [s, 1.8, 7.5]], .05, HIERRO, .3, 3, tapas=False)
 barra([J, J - [0, 24, 0]], .035, HIERRO, .3, 3, tapas=False); caja(J - [0, 24.4, 0], (.5, .8, .3), HIERRO, .02); bola(J - [0, 25.2, 0], .3, HIERRO, .02, 6, 4)
+
