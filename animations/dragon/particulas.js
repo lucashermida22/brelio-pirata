@@ -1,7 +1,7 @@
 // Página para probar cada tipo de partícula con el dragón pasando.  /animations/dragon/particulas.html?ver=petalos
 //   ?mide=1 pasa por todos y dice lo que cuesta cada uno frente a no tener ninguno
 import { crea } from './motor/index.js';
-import { mezcla, estelaBalon, vivasDe } from './motor/particulas.js';
+import { mezcla, estelaBalon, vivasDe } from '../../motor/webgpu/particulas/index.js';
 const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), base = import.meta.url.replace(/[^/]*$/, 'assets/');
 const bandada = { tipo: 'pajaros', fuente: (t) => [-58 + 26 * Math.sin(t * 0.42), 92 + 5 * Math.sin(t * 0.7), -372 + 20 * Math.cos(t * 0.42)] };
 // [nombre, emisores, exposición]

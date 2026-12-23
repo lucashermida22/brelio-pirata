@@ -1,4 +1,4 @@
-// Partículas: cálculo (nacer, volar, chocar, posarse), criba y pintado. Los emisores son datos: ver particulas.js.
+// Partículas: cálculo (nacer, volar, chocar, posarse), criba y pintado. Los emisores son datos: ver index.js.
 export const PARTE = /* wgsl */`
 struct Pa { p: vec4f, v: vec4f, q: vec4f, w: vec4f };      // sitio y edad (<0, no existe); velocidad y apoyo (0 aire, 1 suelo, 2 agua, 3 colgada); giro; velocidad de giro y vida
 struct Em {
@@ -136,20 +136,20 @@ fn farolillo(iv: u32) -> Fo {      // papel en ocho gajos y tres alturas, más e
 }
 @vertex fn vs(@builtin(vertex_index) iv: u32, @builtin(instance_index) ii: u32) -> V {
   let cerca = ${viva}; let i = select(L[E.n.x - 1u - min(ii, E.n.x - 1u)], L[ii], cerca); let a = P[i]; let h = azar(i * 5u + 11u); let g = azar(i * 5u + 13u); let c = a.p.xyz - a.v.xyz * K.k.x; let dib = E.e.y; var t = mix(E.c.x, E.c.y, h.x * h.x) * vida(a); let z = max(dot(c - M.cam.xyz, M.f.xyz), .1);
-  t = max(t, .55 * z * M.u.w * 2. * M.tam.w); var o: V; var f: Fo; var q = porQ(rueda(a.w.xyz, -K.k.x), a.q); var qa = porQ(rueda(a.w.xyz, -K.k.x - M.t.w), a.q); var fa: Fo;
+  t = max(t, .55 * z * M.u.w * 2. * M.tam.w); var o: V; var f: Fo; var q = porQ(rueda(a.w.xyz, -K.k.x), a.q); var qa = porQ(rueda(a.w.xyz, -K.k.x - M.t.z), a.q); var fa: Fo;
   if (dib == 5.) {
     let ad = normalize(a.v.xyz + vec3f(1e-4)); let de = normalize(cross(vec3f(0., 1., 0.), ad)); let ar = cross(ad, de); let fr = 6. + 5. * g.x; let pl = smoothstep(-.45, .35, sin(M.t.y * (.5 + g.y) + g.z * 6.28) + ad.y * 2.2); let fa0 = M.t.y * fr * 2.2 + g.w * 6.28;
-    let b0 = mix(.16, sin(fa0) * .85 + .1, pl); let b1 = mix(.16, sin(fa0 - M.t.w * fr * 2.2) * .85 + .1, pl); if (cerca) { f = ave(iv, b0); fa = ave(iv, b1); } else { let r = array<vec3f, 6>(vec3f(-1.7, .8 * b0, 0.), vec3f(0., 0., .5), vec3f(0., 0., -.4), vec3f(1.7, .8 * b0, 0.), vec3f(0., 0., -.4), vec3f(0., 0., .5))[iv]; f.p = r; f.n = vec3f(0., 1., 0.); fa = f; }
-    let p = c + (de * f.p.x + ar * f.p.y + ad * f.p.z) * t; let pa = c - a.v.xyz * M.t.w + (de * fa.p.x + ar * fa.p.y + ad * fa.p.z) * t; o.p = p; o.n = de * f.n.x + ar * f.n.y + ad * f.n.z; o.m = vel(p, pa);
+    let b0 = mix(.16, sin(fa0) * .85 + .1, pl); let b1 = mix(.16, sin(fa0 - M.t.z * fr * 2.2) * .85 + .1, pl); if (cerca) { f = ave(iv, b0); fa = ave(iv, b1); } else { let r = array<vec3f, 6>(vec3f(-1.7, .8 * b0, 0.), vec3f(0., 0., .5), vec3f(0., 0., -.4), vec3f(1.7, .8 * b0, 0.), vec3f(0., 0., -.4), vec3f(0., 0., .5))[iv]; f.p = r; f.n = vec3f(0., 1., 0.); fa = f; }
+    let p = c + (de * f.p.x + ar * f.p.y + ad * f.p.z) * t; let pa = c - a.v.xyz * M.t.z + (de * fa.p.x + ar * fa.p.y + ad * fa.p.z) * t; o.p = p; o.n = de * f.n.x + ar * f.n.y + ad * f.n.z; o.m = vel(p, pa);
   } else if (dib == 6.) {
     if (cerca) { f = farolillo(iv); } else { let q6 = array<vec2f, 6>(vec2f(-.85, -1.), vec2f(.85, -1.), vec2f(.85, 1.), vec2f(-.85, -1.), vec2f(.85, 1.), vec2f(-.85, 1.))[iv]; f.p = vec3f(0.); f.n = -M.f.xyz; f.uv = vec2f(.4, q6.y * .5 + .5); fa.p = vec3f(q6, 0.); }
     let up = normalize(vec3f(0., 1., 0.) - vec3f(a.w.x, 0., a.w.z) * select(-.05, .075, a.v.w > 2.5)); let gg = g.x * 6.28; let e1 = normalize(cross(up, vec3f(cos(gg), 0., sin(gg)))); let e2 = cross(e1, up);
-    var p = c + (e1 * f.p.x + up * f.p.y + e2 * f.p.z) * t; if (!cerca) { p = c + (M.r.xyz * fa.p.x + M.u.xyz * fa.p.y) * t; } o.p = p; o.n = select(f.n, e1 * f.n.x + up * f.n.y + e2 * f.n.z, cerca); o.m = vel(p, p - a.v.xyz * M.t.w);
+    var p = c + (e1 * f.p.x + up * f.p.y + e2 * f.p.z) * t; if (!cerca) { p = c + (M.r.xyz * fa.p.x + M.u.xyz * fa.p.y) * t; } o.p = p; o.n = select(f.n, e1 * f.n.x + up * f.n.y + e2 * f.n.z, cerca); o.m = vel(p, p - a.v.xyz * M.t.z);
   } else {
     if (dib == 4.) { if (cerca) { f = cubo(iv); } else { f = cubo(iv % 6u + 24u); } } else if (cerca) { f = lamina(iv, dib == 3., .5 + g.x); } else { f.p = array<vec3f, 6>(vec3f(0., 0., -1.), vec3f(.75, 0., .1), vec3f(0., 0., 1.), vec3f(0., 0., -1.), vec3f(0., 0., 1.), vec3f(-.75, 0., .1))[iv]; f.n = vec3f(0., 1., 0.); f.uv = vec2f(f.p.x, f.p.z * .5 + .5); }
     let cu = select(1., smoothstep(E.e.w * .5, E.e.w, a.p.w - K.k.x), dib == 4. && E.e.w > 0.);      // gota estirada que cuaja en cubo
-    if (cu < 1.) { let vv = length(a.v.xyz); let ax = a.v.xyz / max(vv, .01); var q2 = gira(q, normalize(f.p)) * .8; q2 += ax * dot(ax, q2) * min(vv * .22, 1.6); let q3 = mix(q2, gira(q, f.p), cu); o.p = c + q3 * t; o.n = normalize(mix(gira(q, normalize(f.p)), gira(q, f.n), cu)); o.m = vel(o.p, o.p - a.v.xyz * M.t.w); }
-    else { let p = c + gira(q, f.p) * t; o.p = p; o.n = gira(q, f.n); o.m = vel(p, c - a.v.xyz * M.t.w + gira(qa, f.p) * t); }
+    if (cu < 1.) { let vv = length(a.v.xyz); let ax = a.v.xyz / max(vv, .01); var q2 = gira(q, normalize(f.p)) * .8; q2 += ax * dot(ax, q2) * min(vv * .22, 1.6); let q3 = mix(q2, gira(q, f.p), cu); o.p = c + q3 * t; o.n = normalize(mix(gira(q, normalize(f.p)), gira(q, f.n), cu)); o.m = vel(o.p, o.p - a.v.xyz * M.t.z); }
+    else { let p = c + gira(q, f.p) * t; o.p = p; o.n = gira(q, f.n); o.m = vel(p, c - a.v.xyz * M.t.z + gira(qa, f.p) * t); }
   }
   o.s = M.vp * vec4f(o.p, 1.); o.uv = f.uv; o.c = alba(c, i); let gr = f32(i % 5u) * .2; o.so = vec2f(solMontana1(c + vec3f(0., .25, 0.)) * solDragon1(c + M.sol.xyz * .3), gr); return o;
 }
@@ -166,6 +166,8 @@ fn farolillo(iv: u32) -> Fo {      // papel en ocho gajos y tres alturas, más e
 
 // Sin cuerpo: motas, copos, brasas, chispas y luciérnagas. Un punto que se estira con su movimiento.
 export const MOTA = PARTE + LEE + /* wgsl */`
+@group(1) @binding(1) var tPro: texture_depth_2d;      // lo opaco, para no pintar encima
+fn zEscena(s: vec2f) -> f32 { let n = M.cam.w; let f = M.f.w; return f * n / (textureLoad(tPro, vec2i(s), 0) * (f - n) + n); }
 struct V { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) @interpolate(flat) c: vec4f, @location(2) z: f32, @location(3) @interpolate(flat) k: vec2f, @location(4) @interpolate(flat) m: vec2f };
 @vertex fn vs(@builtin(vertex_index) iv: u32, @builtin(instance_index) ii: u32) -> V {
   var o: V; o.s = vec4f(0., 0., -1., 1.); let i = L[E.n.x - 1u - min(ii, E.n.x - 1u)]; let a = P[i]; let h = azar(i * 5u + 11u); let g = azar(i * 5u + 13u); let p = a.p.xyz - a.v.xyz * K.k.x; let z = dot(p - M.cam.xyz, M.f.xyz); if (z < .35) { return o; }
@@ -178,7 +180,7 @@ struct V { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) @in
   let mu = dot(normalize(p - M.cam.xyz), M.sol.xyz); let so = solMontana1(p) * solDragon1(p + M.sol.xyz * .2); let c = alba(p, i); var L0 = c * (ESOL * PI * so * (fase(mu, .72) * .75 + fase(mu, 0.) * .5) + vec3f(.55, .68, .9) * .5);
   var br = E.e.x; if (E.e.w > 0.) { let f = M.t.y * E.e.w * (.7 + .6 * g.x) + g.y * 6.28; if (E.e.y == 1.) { br *= pow(sat(sin(f) * .5 + .5), 3.) * 1.4 + .03; } else { br *= .55 + .45 * sin(f * 5.) * sin(f * 3.1 + g.z); } }
   if (br > 0.) { let en = br * pow(1. - vi, select(1.4, 0., E.e.y == 1.)); L0 += mix(c, c * c * vec3f(1., .45, .2), select(vi, 0., E.e.y == 1.)) * en; }
-  let bb = bruma(o.s.xy / o.s.w * vec2f(.5, -.5) + .5, z); o.c = vec4f(L0 * bb.a + bb.rgb, al); o.m = (A.xy / A.w - (M.vpP * vec4f(p - a.v.xyz * M.t.w, 1.)).xy / max((M.vpP * vec4f(p - a.v.xyz * M.t.w, 1.)).w, .1)) * vec2f(.5, -.5); return o;
+  let bb = bruma(o.s.xy / o.s.w * vec2f(.5, -.5) + .5, z); o.c = vec4f(L0 * bb.a + bb.rgb, al); o.m = (A.xy / A.w - (M.vpP * vec4f(p - a.v.xyz * M.t.z, 1.)).xy / max((M.vpP * vec4f(p - a.v.xyz * M.t.z, 1.)).w, .1)) * vec2f(.5, -.5); return o;
 }
 @fragment fn fs(v: V) -> Sale {
   let r2 = dot(v.uv, v.uv); if (r2 > 1.) { discard; } let z = zEscena(v.s.xy); if (z < v.z) { discard; } var a = 1. - r2;
