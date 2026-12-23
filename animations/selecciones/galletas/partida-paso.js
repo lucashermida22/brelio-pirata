@@ -62,7 +62,7 @@ export function creaPaso(E, { G, EN, PA, J, P, C, Ji, Tb }) {
   function juego(u, o) {
     huellas.visible = false; if (Tb.sillas.pos[0]) { Tb.sillas.pos[0] = 0; Tb.sillas.dirty = true; }
     if (u < H) { const r = entrada(u, o); if (u > EN.cruza + .14) { apaga(o.N); revela(); } destello(.5 * Math.exp(-Math.abs(u - EN.cruza - .02) * 14) + .95 * smooth(H - .12, H, u)); return r; }
-    const va = u >= PA.vuelve, w = 46.2 + (u - PA.vuelve) * .8, rc = va ? o.real(w) : null; K.fondo.visible = K.hierba.visible = K.arena.visible = true; K.hierba.mat.u.uPaso = K.hierba.mat.u.uMalla = 0; K.fondo.mat.u.uPaso = 0;
+    const va = u >= PA.vuelve, w = G.listos + .6 + (u - PA.vuelve) * .8, rc = va ? o.real(w) : null; K.fondo.visible = K.hierba.visible = K.arena.visible = true; K.hierba.mat.u.uPaso = K.hierba.mat.u.uMalla = 0; K.fondo.mat.u.uPaso = 0;
     if (va && u > PA.vuelve + 1.5) { J.root.visible = false; destello(0); return rc; }
     const jc = u < PA.combate - 1.05 ? J.compra(u, Tb.coloca(u), Tb, u - H - 1.1) : J.combate(u);
     if (va) { for (let j = 0; j < 3; j++) { d.pos[j] = rc.pos[j] - Tb.centro[j]; d.target[j] = rc.target[j] - Tb.centro[j]; } d.fov = rc.fov; J.mirada(d, u); J.planta(rc, d); J.corta(lerp(-.12, 1.14, easeInOut(clamp((u - PA.vuelve) / 1.4))), 1, 1.3, u); destello(.30 * Math.exp(-(u - PA.vuelve) * 9)); return rc; }

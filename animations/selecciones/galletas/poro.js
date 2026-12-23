@@ -4,8 +4,8 @@
 //   const C = await buildPoros(E)               una vez por escena
 //   const G = C.gloton()                        el del primer plano, con hueso a hueso: G.pon({ pos, yaw, escala, hincha, cabezon, clip, t, mastica, baja, lengua, oro, panuelo, sube, gira })  G.boca() [x, y, z]
 //   const M = C.manada(n, { macho, panuelo, largo })   n ciervos por clips (largo: capas de pelo, que son casi todos los triángulos; a la carrera bastan 3): M.set(i, { pos, yaw, scale, clip, t, … }, { tono, hincha, cabezon, oro }) y M.sube()
-//   const L = C.lluvia(n)                       los que salen volando: L.pon(v, { boca, suelo(x, z), radio })   v: segundos desde el ¡PUM!
-//   buildGalleta(E)                             { root, muerde(k) } galleta con pepitas · buildCoronita(E) el dulce de Santa Orosia
+//   const L = C.lluvia(n)                       los que salen volando: L.pon(v, { boca, suelo(x, z), radio, cuantos })   v: segundos desde el ¡PUM!
+//   buildGalleta(E)                             { root, muerde(k) } galleta con pepitas · buildGalletas(E, n) muchas a la vez
 import { PELAJE, PACK } from '../ana/ciervo.js';
 import { grid, lathe, merge, sphere, transform, tube } from '../engine/shapes.js';
 import { m4, trs, rng, lerp, smooth, clamp } from '../engine/math.js';
@@ -98,7 +98,7 @@ export async function buildPoros(E) {
     const C = tropel(lejos ? g + 'l' : g, piel(macho)), Z = panuelo ? tropel(cuello(g), pano) : null, L = pelos && !lejos ? tropel(g + 'l', piel(macho)) : null, F = L && tropel(capas(g, largo), pelo(macho), { cast: false }), Q = L && C.state.map((s) => ({ ...s, pos: [0, 0, 0], data: [0, 0, 0, 0] })), v = [0, 0, 0], k = [0, 0, 0];
     const cierra = (c, j) => { for (let i = j; i < n; i++) if (c.state[i].visible) c.set(i, { visible: false }); c.objs[0].count = j; c.flush(); };
     // el grupo viaja con el primer ciervo y los demás van medidos desde él: así el motor sabe cuánto se ha movido la manada y no le borra los cuernos con el desenfoque cuando la cámara corre a su lado
-    const o = [0, 0, 0], ancla = (p) => { for (let j = 0; j < 3; j++) o[j] = p[j]; root.pos = [...o]; root.dirty = true; }, va = (c, i, s) => { for (let j = 0; j < 3; j++) v[j] = s.pos[j] - o[j]; c.set(i, { ...s, pos: [v[0], v[1], v[2]] }); };
+    const o = [0, 0, 0], ancla = (p) => { for (let j = 0; j < 3; j++) o[j] = p[j]; root.pos = [...o]; root.dirty = true; }, va = (c, i, s) => { for (let j = 0; j < 3; j++) v[j] = s.pos[j] - o[j]; c.set(i, { ...s, pos: [v[0], v[1], v[2]], matrix: s.matrix ? s.matrix.map((x, j) => (j > 11 && j < 15 ? x - o[j - 12] : x)) : null }); };
     function reparte() {
       const guia = Q.find((s) => s.visible); if (guia) ancla(guia.pos);
       const c = E.cam, w = E.gl.canvas, tv = Math.tan(c.fov * Math.PI / 360), th = tv * Math.max(1, w.width / w.height), ab = Math.atan(Math.hypot(tv, th)) * 1.12; let a = 0, b = 0, f = 0, m = 0; for (let j = 0; j < 3; j++) m += (k[j] = c.target[j] - c.pos[j]) ** 2; m = Math.sqrt(m) || 1;
@@ -112,11 +112,11 @@ export async function buildPoros(E) {
   // los pequeños: salen del centro en todas direcciones, dan vueltas, botan dos veces y se quedan mirando
   function lluvia(n, { semilla = 5 } = {}) {
     const root = E.group(), M = manada(n, { macho: 1, lejos: true, pelos: false }), R = rng(semilla), Q = Array.from({ length: n }, (_, i) => { const a = i * 2.39996 + R() * .5, k = Math.sqrt((i + .5) / n); return { a, k, up: .55 + .75 * R(), e: .8 + .5 * R(), g: [R() * 6, R() * 6, R() * 6], w: [(R() - .5) * 9, (R() - .5) * 7, (R() - .5) * 9], d: R() * .22, f: R(), y: R() * TAU }; }), mt = m4(), p = [0, 0, 0], r = [0, 0, 0]; root.add(M.root); for (const o of M.crew.objs) o.cull = false;
-    return { root, pon(v, { boca, suelo, radio = 60, escala = .5, alto = 40, dura = 3.4, base = 0, estorba = null }) {
+    return { root, pon(v, { boca, suelo, radio = 60, escala = .5, alto = 40, dura = 3.4, base = 0, estorba = null, cuantos = n }) {
       root.visible = v > 0; if (v <= 0) return; Q.forEach((q, i) => {
         const T = dura * (.72 + .5 * q.up) , u = Math.max(0, v - q.d), k = Math.min(u / T, 1), x1 = boca[0] + Math.sin(q.a) * radio * q.k, z1 = boca[2] + Math.cos(q.a) * radio * q.k, y1 = q.x1 === x1 && q.z1 === z1 ? q.y1 : (q.x1 = x1, q.z1 = z1, q.y1 = suelo(x1, z1)), s = escala * q.e * smooth(0, .25, u); let y, gi = 1;
         if (k < 1) { const e = 1 - (1 - k) ** 1.35; p[0] = lerp(boca[0], x1, e); p[2] = lerp(boca[2], z1, e); y = lerp(boca[1], y1, k) + alto * q.up * 4 * k * (1 - k); } else { const b = u - T, h = b < .55 ? .9 * escala * 4 * (b / .55) * (1 - b / .55) : b < .9 ? .35 * escala * 4 * ((b - .55) / .35) * (1 - (b - .55) / .35) : 0; p[0] = x1; p[2] = z1; y = y1 + h; gi = 0; }
-        p[1] = y + base; for (let j = 0; j < 3; j++) r[j] = gi ? q.g[j] * (1 - smooth(.72, .98, k)) + q.w[j] * u * (1 - smooth(.72, .98, k)) : 0; r[1] = gi ? r[1] + q.y : q.y; trs(mt, p, r, s); M.set(i, { matrix: mt, clip: gi ? 'galopa' : 'mira', t: gi ? u * 1.6 + q.f : v + q.f * 9, visible: u > 0 && !estorba?.(x1, z1) }, { hincha: .32, cabezon: 1 }); });
+        p[1] = y + base; for (let j = 0; j < 3; j++) r[j] = gi ? q.g[j] * (1 - smooth(.72, .98, k)) + q.w[j] * u * (1 - smooth(.72, .98, k)) : 0; r[1] = gi ? r[1] + q.y : q.y; trs(mt, p, r, s); M.set(i, { matrix: mt, clip: gi ? 'galopa' : 'mira', t: gi ? u * 1.6 + q.f : v + q.f * 9, visible: i % n < cuantos && u > 0 && !estorba?.(x1, z1) }, { hincha: .32, cabezon: 1 }); });
       M.sube(); } };
   }
   return { P, gloton, manada, lluvia, deja: pega };
@@ -145,12 +145,8 @@ export function buildGalleta(E) {      // 8,8 cm de galleta con pepitas, tumbada
   for (let i = 0; i < 17; i++) { const a = i * 2.4 + R() * .6, r = Math.sqrt((i + .6) / 17) * .037, g = transform(sphere(.0046 + R() * .0022, 14, 10), trs(m4(), [Math.sin(a) * r, .0135 - r * r * 2.6, Math.cos(a) * r], [R() - .5, R() * 6, R() - .5], [1, .72, 1.1])); g.color = new Uint8Array(g.position.length / 3 * 4).fill(255); L.push(g); }
   const root = E.group(), mat = E.mat({ name: 'galleta', side: 'double', uniforms: { uMuerde: 0 }, glsl: '', surf: S_GALLETA.replace(' uniform float uMuerde;', '') }); root.add(E.obj({ geo: E.geo(merge(L)), mat })); return { root, mat, muerde(k) { mat.u.uMuerde = clamp(k); } };
 }
-const S_CORONITA = `${RUIDOS}
-void surf(inout Surface s){ vec3 q=vOP; float n=fbm(q*120.),g=noise(q*700.),z=vCol.r; if(uMuerde>.5){ vec2 d=q.xz-vec2(0.,.040); float an=atan(d.x,d.y); if(length(d)<.0225+.0015*sin(an*8.)+.001*n) discard; }
-  if(z<.25){ s.albedo=vec3(.66,.36,.11)*(.70+.45*n+.2*g); s.rough=.7; s.normal=bulto(s.normal,vWP,.0016*n+.0003*g,1.); float ye=smoothstep(.45,.6,s.normal.y+.5*n-.10); s.albedo=mix(s.albedo,vec3(.93,.50,.040)*(.85+.2*n),ye); s.rough=mix(s.rough,.16,ye); s.clear=.7*ye; s.sss=.5*ye; }
-  else { s.albedo=mix(vec3(.72,.50,.27),vec3(.46,.24,.09),smoothstep(.3,.8,n))*(.85+.25*g); s.rough=.6; s.sss=.2; } s.ao=vCol.a; if(!gl_FrontFacing) s.albedo=vec3(.80,.56,.25)*(.7+.5*n); }`;
-export function buildCoronita(E) {      // corona de Santa Orosia: aro de almendra con yema glaseada y almendras alrededor
-  const L = [], R = rng(3), aro = grid(72, 20, (u, v) => { const a = u * TAU, b = v * TAU, k = 1 + .04 * Math.sin(a * 9 + 1) + .03 * Math.sin(a * 17); return [Math.sin(a) * (.031 + .0135 * k * Math.cos(b)), .0095 + .0098 * k * Math.sin(b), Math.cos(a) * (.031 + .0135 * k * Math.cos(b))]; }, { closeU: true }); const c = (g, z) => { g.color = new Uint8Array(g.position.length / 3 * 4).fill(255); for (let i = 0; i < g.color.length; i += 4) g.color[i] = z * 255; L.push(g); }; c(aro, 0);
-  for (let i = 0; i < 11; i++) { const a = i / 11 * TAU, g = sphere(.0074, 16, 12); for (let k = 0; k < g.position.length; k += 3) { const x = g.position[k + 2] / .0074; g.position[k] *= .62 * (1 - .35 * x); g.position[k + 1] *= .42; g.position[k + 2] *= 1.25; } c(transform(g, trs(m4(), [Math.sin(a) * .031, .0200, Math.cos(a) * .031], [(R() - .5) * .3, a + .5 + R() * .3, (R() - .5) * .3], 1)), 1); }
-  const root = E.group(), mat = E.mat({ name: 'coronita', side: 'double', uniforms: { uMuerde: 0 }, surf: S_CORONITA }); root.add(E.obj({ geo: E.geo(merge(L)), mat })); return { root, muerde(k) { mat.u.uMuerde = k; } };
+// muchas a la vez: set(i, posición, giro, talla) y sube(cuántas)
+export function buildGalletas(E, n) {
+  const g = buildGalleta(E).root.children[0], M = new Float32Array(n * 16), D = new Float32Array(n * 4), o = E.obj({ geo: g.geo, mat: g.mat, instances: M, inst: D, cull: false, bounds: [0, 0, 0, 1e5], static: false }); o.visible = false;
+  return { o, n, set(i, p, r, s) { trs(M.subarray(i * 16, i * 16 + 16), p, r, s); }, sube(k = n) { o.visible = k > 0; if (k) o.setInstances(M, k, D); } };
 }

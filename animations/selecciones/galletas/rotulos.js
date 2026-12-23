@@ -2,7 +2,9 @@
 //   const R = crearRotulos(E, capa); en cada fotograma: R.empieza() · R.aviso(id, [x, y, z], v, tipo) para lo que va pegado al mundo · R.paso(u, { barra, pantalla: false }) · R.fuera() al acabar
 // Los iconos son dibujos nuestros.
 import './galletas.css';
-import { G, ES, rebota, entre } from './reloj.js';
+import { G, ES, C, rebota, entre } from './reloj.js';
+import { PLANOS, OYE } from './presentan.js';
+import { ENTRAN } from './baile.js';
 const h = (cls, ...hijos) => { const [t, c = ''] = cls.split('.'), e = document.createElement(t || 'div'); if (c) e.className = c.replace(/_/g, ' '); e.append(...hijos); return e; };
 const svg = (caja, d) => { const t = document.createElement('template'); t.innerHTML = `<svg viewBox="${caja}" aria-hidden="true">${d}</svg>`; return t.content.firstChild; };
 const pon = (e, k, v) => { const c = (e._c ||= {}); if (c[k] !== v) e.style[k] = c[k] = v; };      // solo toca el DOM si cambia
@@ -24,21 +26,39 @@ const TEXTOS = [
   [G.frase, ES.ana[1] - .1, 'medio', 76, 'No vendemos galletas.'],
   [ES.regala[0] + .7, G.muerde1 - .5, 'chico', 80, 'No la vendo.'], [G.muerde1 - .45, G.avisos - .15, 'chico', 80, 'Te la doy.'],
   [G.jaca, G.ultimaHora + 2.2, 'titulo', 10, 'JACA'],
-  [G.galletaaas, 30.72, '', 6, '¡GALLETAAAAAS!'], [ES.persecucion[1] + .05, ES.persecucion[1] + 1.9, 'chico', 82, 'Aragón, al oír «galletas»'],
-  [G.siempreListos, ES.campamento[1] - .2, 'medio', 78, '¡Siempre listos!'],
+  [G.galletaaas, G.pam + 2.12, '', 6, '¡GALLETAAAAAS!'], [ES.persecucion[1] + .05, ES.persecucion[1] + 1.9, 'chico', 82, 'Aragón, al oír «galletas»'],
   [G.lata, G.saca[0] - .05, 'chico rojo', 80, '¡LA LATA!'],
   ...['¿Cuánta cuerda llevas?', 'Por si refresca.', 'Por si nieva.', 'Por si hay misa.', 'Por si hay prisa.', 'Por si acaso.'].map((t, i) => [G.saca[i] + .12, i < 5 ? G.saca[i + 1] + .02 : G.saca[5] + 1.5, 'chico', 84, t]),
   [G.hilos, G.nooo, 'titulo', 8, 'Hilos.'], [G.nooo, G.nooo + 1.5, 'rojo', 74, '¡NOOOOO!'],
-  [G.pum, G.pum + 1.0, 'titulo rojo', 7, '¡PUM!'],
-  [G.crac, G.coronita - .05, 'rojo', 14, '¡CRAC!'], [G.coronita - .75, G.coronita - .05, 'chico', 82, '¡Eso es una…!'], [G.coronita, G.marcador - .05, 'medio', 80, 'Es una coronita.'],
+  ...[['rey', '¡Y el rey!'], ['gnomo', '¡Y el gnomo!'], ['sillas', '¡Y las sillas!'], ['cabezon', '¡Y el Cabezón!'], ['castillo', '¡¡Y LOARRE!!'], ['todos', '¡TODOS!']].map(([k, t]) => [C.compas + ENTRAN[k] * C.dura, C.compas + (ENTRAN[k] + 1.5) * C.dura, k === 'castillo' || k === 'todos' ? 'medio' : 'chico', 82, t]),
+  [ES.decima[0] + 1.0, G.decima - .1, 'chico', 84, 'Queda una.'], [G.hipo, G.hipo + .45, 'chico', 22, 'hip.'], [G.alivio + .05, G.alivio + .75, 'chico', 84, 'Uf.'],
+  [G.pum + .06, G.pum + .95, 'titulo rojo', 7, '¡PUM!'],
+  [G.cierre, ES.fin[1] - .15, 'medio', 78, 'No vendemos galletas.'],
 ];
 const NUM = 49458678;
+// quién es cada uno, como en los documentales: [entra, sale, nombre, qué es, y lo que se corrige sobre la marcha]
+const X = PLANOS.map(([v]) => ES.presentan[0] + v), FICHAS = [
+  [X[0] + 1.9, X[1] - .08, 'El Cabezón', 'Ordesa. No cambia de opinión\ndesde el Cuaternario.'],
+  [X[1] + .15, X[2] - .08, 'Castillo de Loarre', 'Mil años sin moverse del sitio.', X[1] + 1.55, 'Hasta hoy.'],
+  [X[3] + .15, X[5] - .08, 'Jaime I, el Conquistador', 'Mallorca, hecha. Valencia, hecha. Merienda, pendiente.'],
+  [X[5] + .15, ES.presentan[1] - .08, 'Gnomo de jardín', 'Nadie sabe qué hace aquí. Él tampoco.'],
+];
+// la noticia va de boca en boca y en cada parada se le caen palabras: [palabras, cuándo se caen]
+const NOTICIA = [['SE LLEVAN', X[2] + OYE[2] + .35], ['A UNA SCOUT CON', X[1] + OYE[1]], ['GALLETAS', 1e9]], BOCAS = [[X[0], 'ORDESA'], [X[1], 'LOARRE'], [X[2], 'MONZÓN'], [X[5], 'UN JARDÍN']];
+// bocadillos: [entra, sale, quién, qué dice, letras por segundo]
+const DICEN = [
+  [X[4] + .3, X[5] - .05, 'Jaime I', '¿Gratis?', 30, [77, 34]],
+  [G.cobra, ES.campamento[1] - .1, 'Gnomo', 'Son 98.000 galletas por la tienda. En cómodos plazos.', 34],
+  [G.faltan, G.cierre + .2, 'Gnomo', 'Te faltan 97.990.', 30],
+];
 
 export function crearRotulos(E, capa) {
   const R = h('.gl'), T = TEXTOS.map(([a, b, c, y, t, s]) => { const e = h('.gl-g' + (c ? '_' + c.replaceAll(' ', '_') : ''), h('b', t), ...(s ? [h('small', s)] : [])); e.style.top = y + 'cqh'; e.hidden = true; R.append(e); return [a, b, e]; });
   const num = h('b', '0'), cuenta = h('.gl-n', h('small', 'VECES QUE LO HA DICHO HOY'), num), n = h('b', '0 / 10'), celdas = Array.from({ length: 10 }, () => h('i')), barra = h('.gl-b', h('p', 'GALLETAS', n), h('div', ...celdas));
   const hora = h('.gl-u', h('small', 'ÚLTIMA HORA'), h('b', 'SE LLEVAN A UNA SCOUT EN JACA'), h('p', 'Móvil: unas galletas que no vende · Los sospechosos huyen al trote · Se busca a un ciervo de unos cien kilos'));
-  const marca = h('.gl-m', h('b', 'C. DE ARAGÓN'), h('b', '1 - 0'), h('b', 'GALLETAS')); for (const e of [cuenta, barra, hora, marca]) { e.hidden = true; R.append(e); } capa.append(R);
+  const fichas = FICHAS.map(([a, b, n, q, t, q2]) => { const p = h('p', q), e = h('.gl-c', h('b', n), p); if (t) p.append(h('em', q2)); return [a, b, e, p, t]; });
+  const boca = h('small', ''), voces = NOTICIA.map(([t]) => h('span', t)), voz = h('.gl-u_va', boca, h('b', ...voces)), dichos = DICEN.map(([a, b, q, t, v, [x, y] = [50, 8]]) => { const letras = [...t].map((l) => h('span', l)), e = h('.gl-d', h('small', q), h('p', ...letras)); e.style.left = x + '%'; e.style.bottom = y + 'cqh'; return [a, b, e, letras, v]; });
+  for (const e of [cuenta, barra, hora, voz, ...fichas.map((x) => x[2]), ...dichos.map((x) => x[2])]) { e.hidden = true; R.append(e); } capa.append(R);
   const P = new Map(); let w = 0, alto = 0;
   // entra de golpe, se va creciendo un pelo
   const anima = (e, u, a, b, de = 2.1) => { const si = u >= a && u < b; if (e.hidden === si) e.hidden = !si; if (!si) return false; const i = rebota((u - a) / .26), o = entre(u, b - .16, b); op(e, Math.min(1, (u - a) / .07) * (1 - o)); pon(e, 'transform', `scale(${f((de + (1 - de) * i) * (1 + .06 * o))})`); return true; };
@@ -58,8 +78,11 @@ export function crearRotulos(E, capa) {
       if (anima(cuenta, u, G.contador, ES.ana[1] - .1, 1.4)) { const k = Math.min(1, (u - G.contador) / 1.7), x = Math.floor(NUM * k ** 4).toLocaleString('es-ES'); if (num.textContent !== x) num.textContent = x; }
       barra.hidden = !b; if (b) { const t = b.n + ' / 10'; if (n.textContent !== t) { n.textContent = t; celdas.forEach((c, i) => c.classList.toggle('si', i < b.n)); barra.classList.toggle('lleno', b.n >= 10); } const g = 1 + .10 * Math.exp(-b.v * 9), t2 = b.n >= 10 ? Math.sin(u * 61) * .5 : 0; pon(barra, 'transform', `translate(${f(t2)}cqw,0) scale(${f(g)})`); op(barra, b.op ?? 1); }
       { const a = G.ultimaHora, z = ES.seLaLlevan[1] + .1, si = u >= a && u < z; if (hora.hidden === si) hora.hidden = !si; if (si) { const k = 1 - (1 - Math.min(1, (u - a) / .4)) ** 3; pon(hora, 'transform', `translateX(${f((k - 1) * 110)}%)`); } }
-      { const a = G.marcador, si = u >= a; if (marca.hidden === si) marca.hidden = !si; if (si) { const k = rebota((u - a) / .3); pon(marca, 'transform', `translate(-50%,${f((1 - k) * 220)}%)`); } }
+      // la noticia: lo que se cae, cae girando, y lo que queda se junta
+      { const si = u >= X[0] && u < ES.presentan[1]; if (voz.hidden === si) voz.hidden = !si; if (si) { let k = 0; while (k < BOCAS.length - 1 && u >= BOCAS[k + 1][0]) k++; if (boca.textContent !== BOCAS[k][1]) boca.textContent = BOCAS[k][1]; NOTICIA.forEach(([, t], i) => { const c = entre(u, t, t + .30), e = voces[i]; op(e, 1 - c); pon(e, 'transform', c > 0 ? `translateY(${f(c * c * 2.4)}em) rotate(${f(c * (i ? 14 : -16))}deg)` : 'none'); const j = entre(u, t + .18, t + .38), a = (e._a ||= e.offsetWidth); pon(e, 'marginRight', j > 0 ? `${f(-a * j)}px` : '0px'); }); const g = u - X[5] - OYE[5]; pon(voz, 'transform', `scale(${f(g > 0 ? 1 + .35 * rebota(g / .22) : 1)})`); } }
+      for (const [a, b, e, p, t] of fichas) { const si = u >= a && u < b; if (e.hidden === si) e.hidden = !si; if (!si) continue; const k = 1 - (1 - Math.min(1, (u - a) / .28)) ** 3; op(e, Math.min(k * 1.6, (b - u) / .1)); pon(e, 'transform', `translateX(${f((k - 1) * 9)}%)`); if (t && p.classList.contains('no') !== u >= t) p.classList.toggle('no'); }
+      for (const [a, b, e, L, v] of dichos) { const si = u >= a && u < b; if (e.hidden === si) e.hidden = !si; if (!si) continue; const n = Math.floor((u - a - .12) * v); if (e._n !== n) { e._n = n; L.forEach((l, i) => pon(l, 'opacity', i <= n ? '1' : '0')); } pon(e, 'transform', `translate(-50%,0) scale(${f(rebota((u - a) / .22) * (1 - .3 * entre(u, b - .1, b)))}) rotate(${f(-1.2 + .5 * Math.sin(u * 2.4))}deg)`); }
     },
-    fuera() { R.hidden = true; for (const p of P.values()) p.e.remove(); P.clear(); }, quita() { R.remove(); },
+    fuera() { R.hidden = true; for (const v of voces) v._a = 0; for (const p of P.values()) p.e.remove(); P.clear(); }, quita() { R.remove(); },
   };
 }
