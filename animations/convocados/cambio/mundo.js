@@ -1,11 +1,10 @@
-// La geometría de los dos mundos: la de verdad (solo para saber qué hay en cada punto y a qué distancia) y la cutre.
+// La geometría: la de las consolas viejas y una de verdad que solo sirve para saber qué hay en cada punto y a qué distancia.
 import * as T from 'three';
-import { MeshoptSimplifier as S } from 'meshoptimizer';
 import { valle, dragon } from '../../dragon/motor/carga.js';
+import { FICHEROS } from '../../dragon/ficheros.js';
 import { baja } from '../../../motor/webgpu/baja.js';
 
 export const azar = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const de = new URL('../../dragon/assets/', import.meta.url).href;
 
 // La cortina: por dónde cae el agua que sale del labio con rozamiento. u de 0 a 1 a lo ancho, T segundos cayendo.
 const LABIO = [-18, 182, -430], ANCHO = 26, K = .25, G = 9.81, VZ = 1.76;
@@ -17,20 +16,13 @@ function cortina(nx, ny, delante = 0) {
   return { p: new Float32Array(p), uv: new Float32Array(uv), ix: new Uint32Array(ix) };
 }
 
-// Triángulos sueltos, cada uno con su centro, sus esquinas y su azar: así se pueden soltar de uno en uno.
-export function suelta({ p, n, uv, col, ix, clase, tinte }, r) {
-  const m = ix.length, P = new Float32Array(m * 3), N = new Float32Array(m * 3), U = new Float32Array(m * 2), C = new Float32Array(m * 3), Z = new Float32Array(m * 4), O = new Float32Array(m * 3), K = new Float32Array(m);
-  for (let t = 0; t < m; t += 3) {
-    const a = r(), b = r(), c = r(), g = r();
-    for (let k = 0; k < 3; k++) {
-      const v = ix[t + k], o = t + k;
-      for (let q = 0; q < 3; q++) { P[o * 3 + q] = p[v * 3 + q]; N[o * 3 + q] = n[v * 3 + q]; C[o * 3 + q] = (p[ix[t] * 3 + q] + p[ix[t + 1] * 3 + q] + p[ix[t + 2] * 3 + q]) / 3; O[o * 3 + q] = col ? col[v * 3 + q] : tinte[q]; }
-      U[o * 2] = uv ? uv[v * 2] : 0; U[o * 2 + 1] = uv ? uv[v * 2 + 1] : 0; Z.set([a, b, c, g], o * 4); K[o] = k;
-    }
-  }
-  const g = new T.BufferGeometry(); const pon = (s, a, n) => g.setAttribute(s, new T.BufferAttribute(a, n));
-  pon('position', P, 3); pon('normal', N, 3); pon('uv', U, 2); pon('centro', C, 3); pon('azar', Z, 4); pon('tinte', O, 3); pon('esquina', K, 1); g.userData = { ix, clase };
-  return g;
+// Una malla con solo los vértices que usa.
+export function malla({ p, n, uv, col, ix, tinte = [1, 1, 1], huesos }) {
+  const m = new Map(), I = new Uint32Array(ix.length); ix.forEach((v, i) => { if (!m.has(v)) m.set(v, m.size); I[i] = m.get(v); });
+  const c = m.size, g = new T.BufferGeometry(), pon = (nombre, de, k, C = Float32Array, norma = false) => { const a = new C(c * k); for (const [v, i] of m) for (let q = 0; q < k; q++) a[i * k + q] = de(v, q); g.setAttribute(nombre, new T.BufferAttribute(a, k, norma)); };
+  pon('position', (v, q) => p[v * 3 + q], 3); if (n) pon('normal', (v, q) => n[v * 3 + q], 3); if (uv) pon('uv', (v, q) => uv[v * 2 + q], 2); if (n) pon('tinte', (v, q) => (col ? col[v * 3 + q] : tinte[q]), 3);
+  if (huesos) { pon('hj', (v, q) => huesos[v * 32 + 24 + q], 4, Uint16Array); pon('hw', (v, q) => huesos[v * 32 + 28 + q], 4, Uint16Array, true); }
+  g.setIndex(new T.BufferAttribute(I, 1)); return g;
 }
 export function normales(p, ix, n = new Float32Array(p.length)) {
   n.fill(0);
@@ -40,51 +32,51 @@ export function normales(p, ix, n = new Float32Array(p.length)) {
   }
   for (let i = 0; i < n.length; i += 3) { const l = Math.hypot(n[i], n[i + 1], n[i + 2]) || 1; n[i] /= l; n[i + 1] /= l; n[i + 2] /= l; } return n;
 }
-// Junta los vértices que están en el mismo sitio (las costuras de la textura), para poder quitar triángulos sin abrir grietas.
-function junta(p, ix, paso = 1e-4) { const m = new Map(), a = new Uint32Array(p.length / 3); for (let i = 0; i < a.length; i++) { const k = `${Math.round(p[i * 3] / paso)},${Math.round(p[i * 3 + 1] / paso)},${Math.round(p[i * 3 + 2] / paso)}`; if (!m.has(k)) m.set(k, i); a[i] = m.get(k); } const o = new Uint32Array(ix.length); let n = 0; for (let t = 0; t < ix.length; t += 3) { const [x, y, z] = [a[ix[t]], a[ix[t + 1]], a[ix[t + 2]]]; if (x !== y && y !== z && x !== z) { o[n++] = x; o[n++] = y; o[n++] = z; } } return o.slice(0, n); }
+// Los triángulos que se quedan en cada consola, ya elegidos por tools/hornea.mjs.
+async function recortes() {
+  let b = await baja(new URL('./recortes.pack', import.meta.url).href); if (b[0] === 0x1f) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const n = new DataView(b.buffer, b.byteOffset).getUint32(0, true), cab = JSON.parse(new TextDecoder().decode(b.subarray(4, 4 + n))), o = {}; let p = 4 + n;
+  for (const [nombre, l] of cab) { const ix = new Uint32Array(l); let a = 0; for (let i = 0; i < l; i++) { const z = (b[p + i] | (b[p + l + i] << 8) | (b[p + l * 2 + i] << 16) | (b[p + l * 3 + i] << 24)) >>> 0; a += (z >>> 1) ^ -(z & 1); ix[i] = a; } p += l * 4; o[nombre] = ix; }
+  return o;
+}
 
+/** Tres mundos en listas de [malla, clase]: el malo (dos primeras consolas), el medio (la tercera) y el que solo dice a qué distancia está cada cosa. Al dragón lo mueve la gráfica: `huesos` son sus huesos por fotograma. */
 export async function mundo(plano) {
-  await S.ready; const r = azar(5);
-  const [va, ac, dr, pla] = await Promise.all([valle(`${de}valle.pack`), valle(`${de}acantilados.pack`), dragon(`${de}dragon.glb`, plano), plantas()]);
-  // roca
-  const roca = [va, ac].map((m) => { const w = new Uint16Array(m.vb.buffer), p = new Float32Array(m.nv * 3); for (let i = 0; i < m.nv; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = m.lo[k] + w[i * 10 + k] / 65535 * m.s[k]; return { p, ix: m.ib }; });
-  const malas = roca.map(({ p, ix }, i) => {
-    const jx = junta(p, ix, .02), q = S.simplifySloppy(jx, p, 3, null, (i ? 26000 : 16000) * 3, 1)[0];
-    const n = normales(p, q), uv = new Float32Array(p.length / 3 * 2); for (let v = 0; v < uv.length / 2; v++) { uv[v * 2] = p[v * 3] / 14; uv[v * 2 + 1] = p[v * 3 + 2] / 14 + p[v * 3 + 1] / 60; }      // proyectada desde arriba, como quien no sabe: en las paredes se estira
-    return suelta({ p, n, uv, ix: q, clase: 2, tinte: [1, 1, 1] }, r);
-  });
-  // dragón
-  const V = new Float32Array(dr.vb), nv = dr.nv, p0 = new Float32Array(nv * 3), uv0 = new Float32Array(nv * 2); for (let i = 0; i < nv; i++) { p0.set([V[i * 16], V[i * 16 + 1], V[i * 16 + 2]], i * 3); uv0.set([V[i * 16 + 3], V[i * 16 + 7]], i * 2); }
-  const cuerpo = dr.partes.find((q) => !q.ala), ala = dr.partes.find((q) => q.ala), pocos = (q, n) => S.simplifySloppy(junta(p0, dr.ib.subarray(q.i, q.i + q.n)), p0, 3, null, n * 3, 1)[0];
-  const iC = pocos(cuerpo, 1500), iA = pocos(ala, 220), iM = new Uint32Array(iC.length + iA.length); iM.set(iC); iM.set(iA, iC.length);
-  const col = new Float32Array(nv * 3); for (let i = 0; i < nv; i++) col.set([.16, .72, .2], i * 3); for (const i of iA) col.set([.95, .2, .1], i * 3);
-  const usados = [...new Set(iM)], pose = (f, cuales, P) => { const a = Math.min(dr.nf - 2, Math.floor(f)), k = f - a; for (const i of cuales) { const x = dr.pose(i, a), y = k ? dr.pose(i, a + 1) : x; P[i * 3] = x[0] + (y[0] - x[0]) * k; P[i * 3 + 1] = x[1] + (y[1] - x[1]) * k; P[i * 3 + 2] = x[2] + (y[2] - x[2]) * k; } return P; };
-  const malo = suelta({ p: p0, n: p0, uv: uv0.map((x) => x * 14), col, ix: iM, clase: 0 }, r), PM = new Float32Array(nv * 3), PB = new Float32Array(nv * 3), todos = Uint32Array.from({ length: nv }, (_, i) => i);
-  const bueno = new T.BufferGeometry(); bueno.setAttribute('position', new T.BufferAttribute(PB, 3)); bueno.setAttribute('uv', new T.BufferAttribute(uv0, 2)); bueno.setIndex(new T.BufferAttribute(dr.ib, 1));
-  // agua y árboles
-  const co = cortina(9, 26, 1.2), agua = suelta({ ...co, n: normales(co.p, co.ix), clase: 1, tinte: [1, 1, 1] }, r);
-  const conos = arboles(pla, r);
-  const real = (p, ix) => { const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(p.length / 3 * 2), 2)); g.setIndex(new T.BufferAttribute(ix, 1)); return g; }, cb = cortina(12, 60);
+  const r = azar(5), [va, ac, dr, pla, Q] = await Promise.all([valle(FICHEROS['valle.pack']), valle(FICHEROS['acantilados.pack']), dragon(FICHEROS['dragon.glb'], plano), plantas(), recortes()]);
+  const roca = [va, ac].map((m) => { const w = new Uint16Array(m.vb.buffer), p = new Float32Array(m.nv * 3); for (let i = 0; i < m.nv; i++) for (let k = 0; k < 3; k++) p[i * 3 + k] = m.lo[k] + w[i * 10 + k] / 65535 * m.s[k]; return p; });
+  const talla = (cual) => roca.map((p, i) => {
+    const ix = Q[cual + i], uv = new Float32Array(p.length / 3 * 2); for (let v = 0; v < uv.length / 2; v++) { uv[v * 2] = p[v * 3] / 14; uv[v * 2 + 1] = p[v * 3 + 2] / 14 + p[v * 3 + 1] / 60; }      // proyectada desde arriba, como quien no sabe: en las paredes se estira
+    return malla({ p, n: normales(p, ix), uv, ix });
+  }), malas = talla('roca'), medias = talla('foto');
+  // el mismo dragón con menos caras, pintado a mano (verde y rojo) o con su foto
+  const V = new Float32Array(dr.vb), huesos = new Uint16Array(dr.vb), nv = dr.nv, p0 = new Float32Array(nv * 3), uv0 = new Float32Array(nv * 2); for (let i = 0; i < nv; i++) { p0.set([V[i * 16], V[i * 16 + 1], V[i * 16 + 2]], i * 3); uv0.set([V[i * 16 + 3], V[i * 16 + 7]], i * 2); }
+  const bicho = (k, foto) => {
+    const iC = Q[`cuerpo${k}`], iA = Q[`ala${k}`], ix = new Uint32Array(iC.length + iA.length); ix.set(iC); ix.set(iA, iC.length);
+    const col = new Float32Array(nv * 3); for (const i of iC) col.set(foto ? [1, 1, 0] : [.16, .72, .2], i * 3); for (const i of iA) col.set(foto ? [1, 1, 1] : [.95, .2, .1], i * 3);
+    return malla({ p: p0, n: normales(p0, ix), uv: foto ? uv0 : uv0.map((x) => x * 14), col, ix, huesos });
+  };
+  const caida = (nx, ny, delante) => { const q = cortina(nx, ny, delante); return malla({ ...q, n: normales(q.p, q.ix) }); };
   return {
-    dr, malas: [[malo, 0], [agua, 1], [malas[0], 2], [malas[1], 2], [conos, 2.5]], reales: [[bueno, 0], [real(cb.p, cb.ix), 1], ...roca.map((q) => [real(q.p, q.ix), 2])], cae,
-    anima(fBueno, fMalo) {
-      pose(fBueno, todos, PB); bueno.attributes.position.needsUpdate = true;
-      pose(fMalo, usados, PM); const n = normales(PM, iM), A = malo.attributes;
-      for (let t = 0; t < iM.length; t += 3) for (let k = 0; k < 3; k++) for (let q = 0; q < 3; q++) { const o = (t + k) * 3 + q; A.position.array[o] = PM[iM[t + k] * 3 + q]; A.normal.array[o] = n[iM[t + k] * 3 + q]; A.centro.array[o] = (PM[iM[t] * 3 + q] + PM[iM[t + 1] * 3 + q] + PM[iM[t + 2] * 3 + q]) / 3; }
-      A.position.needsUpdate = A.normal.needsUpdate = A.centro.needsUpdate = true;
-    },
+    dr, malas: [[bicho(0), 0], [caida(9, 26, 1.2), 1], [malas[0], 2], [malas[1], 2], [arboles(pla), 4]], medias: [[bicho(1, true), 0], [caida(24, 60, .8), 1], [medias[0], 2], [medias[1], 2], [cruzadas(pla, r), 4]],
+    reales: [[malla({ p: p0, ix: dr.ib, huesos }), 0], [malla(cortina(12, 60)), 1], [medias[0], 2], [medias[1], 2]],
   };
 }
 async function plantas() {
-  let b = await baja(`${de}plantas.pack`); if (b[0] === 0x1f) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  let b = await baja(FICHEROS['plantas.pack']); if (b[0] === 0x1f) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const n = new DataView(b.buffer).getUint32(4, true), J = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + n))), d = new DataView(b.buffer, 8 + n), L = [];
-  for (let i = 0; i < J.n; i++) { const o = i * 16, f = J.fotos[d.getUint8(o + 7) & 127]; L.push({ p: [0, 1, 2].map((k) => J.lo[k] + d.getUint16(o + k * 2, true) / 65535 * J.s[k]), clase: f[6], alto: f[5] * 4 ** (d.getUint8(o + 6) / 255 * 2 - 1) }); }
+  for (let i = 0; i < J.n; i++) { const o = i * 16, f = J.fotos[d.getUint8(o + 7) & 127]; L.push({ p: [0, 1, 2].map((k) => J.lo[k] + d.getUint16(o + k * 2, true) / 65535 * J.s[k]), clase: f[6], foto: f, alto: f[5] * 4 ** (d.getUint8(o + 6) / 255 * 2 - 1) }); }
   return L;
 }
 // Los abetos, en su sitio, pero todos iguales: dos conos de seis lados y un palo.
-function arboles(L, r) {
+function arboles(L) {
   const p = [], ix = [], col = [], uv = [], hay = [];
   const cono = (x, y, z, R, h, c, R2 = 0) => { const a = p.length / 3; for (let i = 0; i <= 6; i++) { const w = i / 6 * 6.2832; p.push(x + Math.cos(w) * R, y, z + Math.sin(w) * R, x + Math.cos(w) * R2, y + h, z + Math.sin(w) * R2); col.push(...c, ...c); uv.push(i / 3, 0, i / 3, 1); } for (let i = 0; i < 6; i++) { const q = a + i * 2; ix.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); } };
   for (const t of L) if (t.clase === 0 && t.alto > 3) { if (hay.some((q) => Math.hypot(q[0] - t.p[0], q[2] - t.p[2], q[1] - t.p[1]) < 5)) continue; hay.push(t.p); if (hay.length > 900) break; const [x, y, z] = t.p, h = 9; cono(x, y - 1, z, .5, 3.4, [.45, .24, .08], .5); cono(x, y + 2, z, 2.9, h * .6, [.1, .62, .14]); cono(x, y + 5, z, 2.2, h * .6, [.12, .7, .16]); }
-  const P = new Float32Array(p), I = new Uint32Array(ix); return suelta({ p: P, n: normales(P, I), uv: new Float32Array(uv), col: new Float32Array(col), ix: I, clase: 2 }, r);
+  const P = new Float32Array(p), I = new Uint32Array(ix); return malla({ p: P, n: normales(P, I), uv, col, ix: I });
+}
+// Las plantas de hace veinte años: dos fotos recortadas puestas en cruz.
+function cruzadas(L, r) {
+  const p = [], ix = [], uv = [], col = [];
+  for (const t of L) { if (t.clase > 3 || t.alto < .7) continue; const [x, y, z] = t.p, [u0, v0, u1, v1, an, al] = t.foto, h = t.alto * 1.15, w = h * an / al / 2, g = r() * 3.14; for (const q of [g, g + 1.57]) { const a = p.length / 3, cx = Math.cos(q) * w, cz = Math.sin(q) * w; p.push(x - cx, y - .2, z - cz, x + cx, y - .2, z + cz, x - cx, y + h, z - cz, x + cx, y + h, z + cz); uv.push(u0, v1, u1, v1, u0, v0, u1, v0); for (let i = 0; i < 4; i++) col.push(i > 1 ? 1 : 0, 1, 1); ix.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); } }
+  const P = new Float32Array(p), n = new Float32Array(p.length); for (let i = 1; i < n.length; i += 3) n[i] = 1; return malla({ p: P, n, uv, col, ix });
 }

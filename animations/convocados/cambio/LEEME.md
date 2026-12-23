@@ -1,24 +1,25 @@
-# El cambio: del juego malo al dragón de verdad
+# El cambio: de juego malo a catarata de verdad
 
-Prueba del arranque de «Convocados». Dura 8,9 s, sin cortar la cámara: empieza como un juego 3D malísimo, se cuelga, y cuatro ondas que salen del dragón dejan debajo el plano fotorrealista de la catarata.
+Arranque de «Convocados»: el plano de la catarata empieza como un juego de 8 bits, y cada rugido del dragón es una onda que dobla el mundo y sube una consola, hasta la imagen del motor. La cámara no corta nunca. Todo se pinta en el momento, con sonido: 11,2 s.
 
-**Los trozos que saltan están descartados** (23-12-2026): la forma de pasar de un mundo a otro se elige entre las seis ideas de `transformacion/ideas/hoja.jpg`, en los archivos del proyecto. El juego malo se queda.
+Para verlo suelto: `npm run dev` y `/animations/convocados/cambio/ver.html`. Con `?datos` enseña fotogramas por segundo y el peor tirón; con `?t=5.4` se queda en ese segundo.
 
-| Segundo | Qué pasa |
-| --- | --- |
-| 0 | El juego malo: dragón de plástico, agua de azulejo, árboles de cono |
-| 1,85 | Se cuelga («El juego no responde»); desde 2,35 late una luz en el pecho |
-| 2,85 | Golpe 1: las escamas |
-| 3,65 | Golpe 2: el agua |
-| 4,35 | Golpe 3: el rugido se lleva la roca y el bosque |
-| 5,10 | Falso final: queda el cielo de dibujo, con un sol con cara que guiña el ojo en 5,68 |
-| 5,95 | Golpe 4: se rompe el cielo, salta el marcador y sale el sol de verdad |
+| Archivo | Qué hace |
+|---|---|
+| `guion.js` | los tiempos: cuándo pega cada golpe, cuánto dobla, a cuántas imágenes por segundo va cada consola y qué segundo del plano toca. Si se mueve algo, hay que rehacer el sonido |
+| `cambio.js` | la escena. `crea({ canvas, ancho, alto, dpr })` → `{ tam, pinta(c, dt), fuera, dur }`, ya calentada: la misma forma que las de `vivo/otros.js` |
+| `real.js` | el lado de verdad: la catarata del motor en su lienzo. Se cambia pasando otro `real` a `crea` |
+| `mundo.js` | la roca, el dragón, el agua y las plantas de cada consola, sacados de los mismos ficheros que usa el motor |
+| `marcador.js` | el marcador de cada consola |
+| `recortes.pack` | qué triángulos se quedan al quitar detalle. Sale de `tools/hornea.mjs`; se repite si cambian el valle, los acantilados o el dragón |
+| `sonido.mp3` | la mezcla, hecha con los tiempos de `guion.js`; sus segundos están en `animations/convocados/sonido/arranque.json`, en la rama del sonido |
 
-- `guion.js`: los tiempos, el reloj (el plano va a cámara lenta entre golpes) y cómo avanza cada onda. El sonido usa estos mismos segundos (`animations/convocados/sonido/arranque.json`, en la rama del sonido): si cambias uno, avisa.
-- `mundo.js`: la geometría. El mundo malo sale de los mismos archivos que el bueno (`animations/dragon/assets/`), con muchos menos triángulos.
-- `cambio.js`: materiales malos, ondas en el espacio, trozos que vuelan, chispas y mezcla.
-- `marcador.js`: vidas, puntos y letreros.
+## Cómo va
 
-Los fotogramas buenos no se calculan aquí: `fotograma(c, direccion)` pide la imagen del segundo que toca del plano 03 ya grabado. Para los tramos lentos hicieron falta imágenes intermedias (5,70 a 7,34 s a 150 por segundo, con `minterpolate` de ffmpeg). `meshoptimizer` no está en las dependencias del repositorio: el mapa de `index.html` lo busca en `/_m/`, que sirve quien graba. No forma parte de la web publicada.
+- Cada consola se pinta en su lienzo, a su resolución y a su ritmo, y solo mientras se ve: nunca hay más de las que cruza una onda.
+- Un pase con la distancia de cada punto da relieve a la onda. Un solo sombreador (`mezcla`) decide después qué consola toca en cada punto, dobla la imagen y pone el frente de cristal y los ecos.
+- Los vértices de agua, roca y árboles también se apartan al paso de la onda. Al dragón casi no lo deforma: es quien la manda.
+- El motor empieza a pintar en `ENTRA`, tapado, para que el agua ya esté en marcha cuando se ve.
+- Su lienzo hay que leerlo en el mismo turno en que se pinta; después el navegador lo vacía.
 
-`capas(s)` saca, para un segundo del plano, el juego malo sin onda, la distancia, la clase de cada punto y la cámara. `tools/vinetas.py` compone con eso las viñetas de las ideas 1 y 2 (busca sus imágenes en la carpeta desde la que se lanza).
+`tools/vinetas.py` monta las viñetas de la hoja de ideas.
