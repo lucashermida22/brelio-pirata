@@ -85,11 +85,14 @@ vec3 perturb(vec3 n,vec3 wp,vec2 uv,vec3 tn){ vec3 q0=dFdx(wp),q1=dFdy(wp); vec2
 float ign(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }
 float gDir=0.;      // qué parte de la luz de este píxel es sol directo (0–1); la usan la sombra de contacto y la oclusión. Un material unlit puede ponerla en surf
 // sol sin tapar en un punto (0–1), para materiales unlit que se iluminan solos: hace falta defines: { SOMBRA: 1 }
+// solVis1: lo mismo con una sola muestra, para recorrer rayos de luz en el aire
 #if defined(SOMBRA)&&!defined(DEPTH)
-float solVis(vec3 wp,vec3 n);
+float solVis(vec3 wp,vec3 n); float solVis1(vec3 wp);
 #else
-float solVis(vec3 wp,vec3 n){ return 1.; }
+float solVis(vec3 wp,vec3 n){ return 1.; } float solVis1(vec3 wp){ return 1.; }
 #endif
+vec3 gTinte=vec3(1.);   // color que toma el primer foco en este píxel (el sol a través de una vidriera); se pone en surf
+float gAmb=1.;          // cuánta luz ambiente general recibe; 0 si el material ya trae la suya cocida
 // partículas y humo: distancia (m) hasta lo que hay detrás, suavizada
 float soft(float m){ return clamp((texture(uLinZ,gl_FragCoord.xy*uRes.zw).r-1./gl_FragCoord.w)/m,0.,1.); }
 /*USER_UNIFORMS*/
@@ -147,6 +150,7 @@ float shadow(int i,vec3 wp,vec3 n,vec3 L){
   float e=length(wp-F.xyz)/F.w; return mix(s/8.,1.,smoothstep(.85,1.,e)); }
 #ifdef SOMBRA
 float solVis(vec3 wp,vec3 n){ return uNS>0&&uSP[0].w>=0.?shadow(int(uSP[0].w),wp,n,normalize(uSP[0].xyz-wp)):1.; }
+float solVis1(vec3 wp){ if(uNS<1||uSP[0].w<0.) return 1.; int i=int(uSP[0].w); vec4 c=uSM[i]*vec4(wp,1.); vec3 p=c.xyz/c.w*.5+.5; return any(lessThan(p.xy,vec2(.004)))||any(greaterThan(p.xy,vec2(.996)))||p.z>1.?1.:texture(uShadow,vec4(p.xy,float(i),p.z-.00003)); }
 #endif
 float D_GGX(float nh,float a){ float a2=a*a,f=(nh*a2-nh)*nh+1.; return a2/(PI*f*f+1e-7); }
 float V_Smith(float nv,float nl,float a){ float a2=a*a; return .5/(nl*sqrt(nv*nv*(1.-a2)+a2)+nv*sqrt(nl*nl*(1.-a2)+a2)+1e-5); }
@@ -165,9 +169,9 @@ vec3 shade(Surface s){
   vec3 V=normalize(uCam-vWP); float nv=clamp(abs(dot(s.normal,V)),.02,1.); vec3 dn1=dFdx(s.normal),dn2=dFdy(s.normal); float va=.25*(dot(dn1,dn1)+dot(dn2,dn2)); float r2=s.rough*s.rough; float a=clamp(sqrt(r2*r2+min(2.*va,.18)),.002,1.); float rough=sqrt(a);
   vec3 F0=mix(vec3(.04),s.albedo,s.metal),diff=s.albedo*(1.-s.metal)/1.; vec3 c=vec3(0.);
   for(int i=0;i<uNS;i++){ vec3 L=uSP[i].xyz-vWP; float d2=dot(L,L),d=sqrt(d2); L/=d; float cs=dot(-L,uSD[i].xyz); float att=smoothstep(uSD[i].w,uSC[i].w,cs)*1e4/d2; if(att<=.0005) continue; int si=int(uSP[i].w);
-    if(si>=0&&RECEIVE) att*=shadow(si,vWP,normalize(vN),L); if(att>.0005) c+=lightOne(s,V,L,uSC[i].rgb*att,uSR[i].x/(d*3.),F0,diff,a,nv); if(i==0) gDir=lum(c); }
+    if(si>=0&&RECEIVE) att*=shadow(si,vWP,normalize(vN),L); if(att>.0005) c+=lightOne(s,V,L,uSC[i].rgb*att*(i==0?gTinte:vec3(1.)),uSR[i].x/(d*3.),F0,diff,a,nv); if(i==0) gDir=lum(c); }
   for(int i=0;i<uNP;i++){ vec3 L=uPP[i].xyz-vWP; float d2=dot(L,L),R=uPP[i].w; if(d2>R*R) continue; float d=sqrt(d2); float w=1.-d2*d2/(R*R*R*R); c+=lightOne(s,V,L/d,uPC[i].rgb*w*w/(d2+uPC[i].w),.02,F0,diff,a,nv); }
-  vec3 R=reflect(-V,s.normal); vec3 irr=texture(uIrr,s.normal).rgb*uEnvI.y+uAmb; float so=clamp(pow(nv+s.ao,exp2(-16.*rough-1.))-1.+s.ao,0.,1.); float hz=clamp(1.+1.2*dot(R,normalize(vN)),0.,1.); so*=hz*hz;
+  vec3 R=reflect(-V,s.normal); vec3 irr=(texture(uIrr,s.normal).rgb*uEnvI.y+uAmb)*gAmb; float so=clamp(pow(nv+s.ao,exp2(-16.*rough-1.))-1.+s.ao,0.,1.); float hz=clamp(1.+1.2*dot(R,normalize(vN)),0.,1.); so*=hz*hz;
   vec3 spec=envBRDF(F0,rough,nv); c+=diff*irr*s.ao*(1.-spec)+textureLod(uEnv,R,rough*uEnvI.z).rgb*uEnvI.x*spec*so;
   if(s.sheen>0.) c+=irr*s.sheen*pow(1.-nv,3.)*.5*mix(vec3(1.),s.albedo,.6)*s.ao;
   if(s.clear>0.){ float fc=(.04+.96*pow(1.-nv,5.))*s.clear; c=c*(1.-fc)+textureLod(uEnv,R,.12*uEnvI.z).rgb*uEnvI.x*fc*so; }
