@@ -106,6 +106,7 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
   let est = M.cria.y; c1 += c * vec3f(1., .86, .68) * est * dT[24].z * oc * (sat(dot(N, V0)) * .7 + sat(-N.y) * .5 + .15);
   // a contraluz, como en un rodaje: una pantalla clara junto a la cámara, un poco alta y a la derecha
   let pant = normalize(V0 + M.u.xyz * .35 + M.r.xyz * .5); c1 += c * vec3f(1., .93, .84) * dT[24].y * smoothstep(.5, .95, dot(M.f.xyz, L)) * oc * mix(.45, 1., ao) * (sat(dot(N, pant)) * .85 + .15);
+  c1 += c * enOjo(v.o) * (.35 + .65 * sat(dot(N, V0)));      // una luz solo para los ojos, como en un rodaje
   if (ala) {      // el sol atraviesa la membrana
     let tr = select(exp(-vec3f(.9, 3.1, 6.5) * (.18 + esp * .75)), mix(vec3f(1., .46, .22), foto / max(max(foto.r, max(foto.g, foto.b)), .02), .35) * ft.a * .42, D[1].y > .5) * (1. - D[1].z); let lz = solMontana(v.p, .0009, g); let co = solDragon(v.p + L * .5, .004, g, .004); c1 += tr * ESOL * sat(-ndl * 1.1 + .05) * lz * co * (.42 + .35 * pow(sat(dot(-V0, L)), 6.)); c1 += tr * (ambiente(v.p, -N) * min(ds.a, 1.) + ds.rgb * ds.rgb) * .8; }
   let z = dot(v.p - M.cam.xyz, M.f.xyz); let uvp = v.s.xy * M.tam.zw; var fin = conBruma(c1, uvp, z);
