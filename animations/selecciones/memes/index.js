@@ -20,8 +20,8 @@ export async function crear(o) {
   const m = memoria(), v = (k === 'alva' ? 'alvaro' : k) + (win ? '!' : ''), i = L.findIndex((s) => !(m[v] || []).includes(s.id)), s = L[Math.max(0, i)]; m[v] = i < 0 ? [s.id] : [...(m[v] || []), s.id]; try { localStorage.setItem(CLAVE, JSON.stringify(m)); } catch {}
   const e = await s.monta(K), J = o.X.jug;
   return {
-    id: s.id, root: K.root, dur: s.dur, encima: !!s.encima, sinFondo: !!s.sinFondo, corte: s.corte,
-    entra(t0) { K.apaga(); K.t0 = t0; K.base = J ? J.bodies.state.map((q) => ({ pos: [...q.pos], yaw: q.yaw })) : []; e.entra?.(t0); if (import.meta.env.DEV) window.__meme = s.id; }, paso(u, dt, tt) { e.paso(u, dt, tt); }, // si la escena roba el plano, los rótulos de la tele se apartan
+    id: s.id, root: K.root, dur: s.dur, encima: !!s.encima, sinFondo: !!s.sinFondo, corte: s.corte, oye: K.oye, ve: K.suenaEn,
+    entra(t0) { K.apaga(); K.t0 = t0; K.u = 0; K.base = J ? J.bodies.state.map((q) => ({ pos: [...q.pos], yaw: q.yaw })) : []; e.entra?.(t0); if (import.meta.env.DEV) window.__meme = s.id; }, paso(u, dt, tt) { K.u = u; e.paso(u, dt, tt); }, // si la escena roba el plano, los rótulos de la tele se apartan
     camara(u, tt) { const c = e.camara?.(u, tt) || null; if (s.encima) K.tele(!c && !s.tapa); return c; },
     sal() { if (import.meta.env.DEV) window.__meme = null; e.sal?.(); K.tele(true); K.apaga(); K.limpia(); if (J) { for (let j = 0; j < M.elenco.length; j++) J.set(j, { matrix: DERECHO, scale: 1, visible: true }); J.bodies.state.forEach((q) => { q.matrix = null; }); } Object.assign(E.post, BASE); },
   };

@@ -9,15 +9,22 @@
 // Todo trabaja en espacio lineal y HDR; el tono y el sRGB se aplican al final.
 import { $ } from '../util.js';
 import { vs } from './state.js';
+import { crearRitmo } from './ritmo.js';
 
 let T = null;
 export const threeNS = () => T;
-export async function loadThree() {
-  if (T) return T;
-  const [core, pp, n8, room, rbox, bgu, sky, simplex] = await Promise.all([
+// La oclusión ambiental (n8ao, 85 KB comprimida) solo se baja si la animación la pide: loadThree({ ao: true })
+export async function loadThree({ ao = false } = {}) {
+  const n8 = ao && !(T && T.N8AOPostPass) ? import('n8ao') : null;
+  if (!T) await (nucleo = nucleo || loadCore().catch((e) => { nucleo = null; throw e; }));
+  if (n8) T.N8AOPostPass = (await n8).N8AOPostPass;
+  return T;
+}
+let nucleo = null;
+async function loadCore() {
+  const [core, pp, room, rbox, bgu, sky, simplex] = await Promise.all([
     import('three'),
-    import('postprocessing'),
-    import('n8ao'),
+    import('./post.js'),
     import('three/examples/jsm/environments/RoomEnvironment.js'),
     import('three/examples/jsm/geometries/RoundedBoxGeometry.js'),
     import('three/examples/jsm/utils/BufferGeometryUtils.js'),
@@ -25,11 +32,10 @@ export async function loadThree() {
     import('three/examples/jsm/math/SimplexNoise.js'),
   ]);
   T = {
-    ...core, PP: pp, N8AOPostPass: n8.N8AOPostPass,
+    ...core, PP: pp,
     RoomEnvironment: room.RoomEnvironment, RoundedBoxGeometry: rbox.RoundedBoxGeometry,
     mergeGeometries: bgu.mergeGeometries, mergeVertices: bgu.mergeVertices, Sky: sky.Sky, SimplexNoise: simplex.SimplexNoise,
   };
-  return T;
 }
 
 // GLSL: los colores escritos a mano en los shaders están en sRGB; el pipeline es lineal.
@@ -98,6 +104,20 @@ function disposeScene(scene, keep) {
   tex(scene.background); tex(scene.environment);
 }
 
+// three dibuja dos veces (por detrás y por delante) cada material transparente de doble cara, y en cada una vuelve a preparar su
+// programa. En una pieza plana solo se ve una de las dos caras: con una pasada sale el mismo píxel. Se deja como estaba lo que
+// se deforma, lo instanciado y lo que comparte material con algo que no sea plano.
+const PLANAS = new Set(['CircleGeometry', 'RingGeometry', 'ShapeGeometry']);
+function unaPasada(T, ...raices) {
+  const vale = new Map();
+  const plana = (o) => { const g = o.geometry, p = g && g.attributes.position; if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !p || p.isInterleavedBufferAttribute || g.morphAttributes.position) return false;
+    return PLANAS.has(g.type) || (g.type === 'PlaneGeometry' && p.count === 4); };
+  raices.forEach((r) => r.traverse((o) => { if (!o.material) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+    if (!m || m.side !== T.DoubleSide || m.forceSinglePass || m.displacementMap || Object.hasOwn(m, 'onBeforeCompile')) return;
+    vale.set(m, vale.get(m) !== false && plana(o)); }); }));
+  vale.forEach((si, m) => { if (si) m.forceSinglePass = true; });
+}
+
 function resetRenderer(T, renderer) {
   try {
     renderer.setRenderTarget(null); renderer.setScissorTest(false);
@@ -109,9 +129,6 @@ function resetRenderer(T, renderer) {
     renderer.renderLists.dispose();
   } catch (e) { /* nada */ }
 }
-
-// resolución adaptativa
-const ADAPT_WINDOW = 1000, SLOW_MS = 22, FAST_MS = 12;
 
 export function glInit(opts = {}) {
   const T = threeNS(), fx = $('#vsFx'), P = T.PP, q = quality();
@@ -141,7 +158,7 @@ export function glInit(opts = {}) {
   try {
     composer = new P.EffectComposer(renderer, { frameBufferType: T.HalfFloatType, multisampling: q.msaa });
     composer.addPass(new P.RenderPass(scene, cam));
-    if (opts.ao) {
+    if (opts.ao && T.N8AOPostPass) {
       const ao = new T.N8AOPostPass(scene, cam, W, H), a = opts.ao === true ? {} : opts.ao;
       Object.assign(ao.configuration, { aoRadius: a.radius ?? 2, distanceFalloff: a.falloff ?? 1, intensity: a.intensity ?? 2.2, color: new T.Color(a.color ?? 0x000000), halfRes: !q.hi, aoSamples: q.hi ? 16 : 8, denoiseSamples: q.hi ? 8 : 4, gammaCorrection: false });
       composer.addPass(ao); post.ao = ao;
@@ -203,6 +220,7 @@ export function glInit(opts = {}) {
   const compileAll = async (obj, withPasses) => {
     obj = obj || scene;
     const prevRT = renderer.getRenderTarget(), jobs = [];
+    unaPasada(T, scene, ...(obj === scene ? [] : [obj]));
     try {
       if (composer) renderer.setRenderTarget(composer.inputBuffer);   // con composer se renderiza a un RT lineal: otra variante de programa
       jobs.push(renderer.compileAsync(obj, cam, scene));
@@ -225,26 +243,10 @@ export function glInit(opts = {}) {
 
   // ---- bucle ----
   let raf = 0, fn = null, t0 = null, tCall = 0, prev = 0, dead = false, booting = false;
-  // resolución adaptativa: media de ~1 s; > 22 ms baja, < 12 ms (4 ventanas seguidas) sube; tras cada cambio se salta alguna ventana
-  const minPr = Math.min(q.dpr, q.mob ? .75 : 1);
-  let aWin = 0, aN = 0, aSum = 0, aSkip = 2, aFast = 0, aLow = false;
-  const adapt = (ft, now) => {
-    if (ft > 250) { aSkip = Math.max(aSkip, 1); return; }     // pestaña oculta o parón: no cuenta
-    if (!aWin) aWin = now;
-    aSum += ft; aN++;
-    if (now - aWin < ADAPT_WINDOW) return;
-    const avg = aSum / aN; aSum = 0; aN = 0; aWin = now;
-    if (aSkip > 0) { aSkip--; return; }
-    if (window.__noAdapt) return;
-    if (avg > SLOW_MS) {
-      aFast = 0;
-      if (pr > minPr + .01) { pr = Math.max(minPr, +(pr * .85).toFixed(2)); renderer.setPixelRatio(pr); applySize(); aSkip = 2; }
-      else if (!aLow && post.ao) { aLow = true; post.ao.configuration.halfRes = true; aSkip = 2; }   // recompila el AO una vez
-    } else if (avg < FAST_MS) {
-      if (++aFast >= 4 && pr < q.dpr - .01) { aFast = 0; pr = Math.min(q.dpr, +(pr / .85).toFixed(2)); renderer.setPixelRatio(pr); applySize(); aSkip = 3; }
-    } else aFast = 0;
-  };
+  // resolución adaptativa (ritmo.js); si ni al mínimo va fluida, la oclusión pasa a media resolución (recompila una vez)
+  const ritmo = crearRitmo({ max: q.dpr, min: Math.min(q.dpr, q.mob ? .75 : 1), pon: (s) => { pr = s; renderer.setPixelRatio(pr); applySize(); }, alFondo: () => { if (post.ao) post.ao.configuration.halfRes = true; } });
   let fpsCap = opts.fps || 0;
+  const adapt = (ft, now) => { if (!window.__noAdapt) ritmo(fpsCap ? Math.max(16, ft - 1000 / fpsCap + 16.7) : ft, now); };   // con tope de fps, la espera a propósito no es lentitud
   const loop = (now) => {
     if (dead) return;
     if (fpsCap && t0 !== null && now - prev < 1000 / fpsCap - 3) { raf = requestAnimationFrame(loop); return; }   // tope de fps (escenas de fondo)

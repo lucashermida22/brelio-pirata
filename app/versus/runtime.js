@@ -90,6 +90,16 @@ function pideSonido(layer, da) {
   layer.querySelector('.vs-suena')?.remove(); const b = document.createElement('button'); b.className = 'vs-suena'; b.textContent = '🔇 Toca para oír la canción'; b.onclick = (e) => { e.stopPropagation(); contextoComun(); da().then((si) => { if (si) b.remove(); }); };
   layer.appendChild(b); vs.teardown.push(() => b.remove());
 }
+// Las escenas cuentan el tiempo desde que se da al play a la canción. Si el navegador tarda en sacarla o se queda sin datos a medias, al volver a sonar se adelanta hasta donde tocaría
+// (antes se quedaba atrás para el resto de la animación). Si la escena la para o le cambia la velocidad, ya la lleva ella.
+function enHora(a, at) {
+  const R = vs.compas = { t0: performance.now() }; let falta = true;
+  const espera = () => { if (!a.paused) falta = true; }, para = () => quita(), suena = () => {
+    if (!falta || vs.compas !== R) return; if (a.playbackRate !== 1) return quita(); falta = false; const v = at + (performance.now() - R.t0) / 1000, d = a.duration || Infinity, q = a.loop && d < Infinity ? v % d : v, e = q - a.currentTime;
+    if (e > .08 && q < d - .5) { try { a.currentTime = q + .03; } catch (x) { /* nada */ } }
+  }, quita = () => { a.removeEventListener('waiting', espera); a.removeEventListener('playing', suena); a.removeEventListener('pause', para); if (vs.compas === R) vs.compas = null; };
+  a.addEventListener('waiting', espera); a.addEventListener('playing', suena); a.addEventListener('pause', para); vs.teardown.push(quita);
+}
 let runId = 0;
 let closing = null;   // { timer, finish } mientras dura el fundido de cierre
 function flushClosing() { if (!closing) return; const c = closing; closing = null; clearTimeout(c.timer); c.finish(); }
@@ -155,7 +165,7 @@ export async function play(teams, onDone, opts = {}) {
     song.volume = 1; song.playbackRate = 1;
     try { song.currentTime = at; } catch (e) { /* aún sin metadatos */ }
     if (song.readyState < 1) song.addEventListener('loadedmetadata', () => { try { song.currentTime = at; } catch (e) { /* nada */ } }, { once: true });
-    startSong = () => { if (vs.open && vs.run === run) { const t0 = performance.now(); suenaCancion(song, at).then((si) => { if (!si && vs.open && vs.run === run) pideSonido(layer, () => suenaCancion(song, at + (performance.now() - t0) / 1000)); }); } };
+    startSong = () => { if (vs.open && vs.run === run) { const t0 = performance.now(); enHora(song, at); suenaCancion(song, at).then((si) => { if (!si && vs.open && vs.run === run) pideSonido(layer, () => suenaCancion(song, at + (performance.now() - t0) / 1000)); }); } };
     if (ready) startSong();
   }
 
@@ -179,7 +189,7 @@ export async function play(teams, onDone, opts = {}) {
     url: urlOf,
     media: (k) => loadMedia(k),
     audio: async (k, o) => { const a = await loadAudio(k, o); if (a) vs.sounds.add(a); return a; },
-    three: async (o) => { await kit.loadThree(); return kit.glInit(o); },
+    three: async (o) => { await kit.loadThree({ ao: !!(o && o.ao) }); return kit.glInit(o); },
     fallback: (to) => {                       // p. ej. sin WebGL → otra animación
       vs.open = false; clearTimers(); runTeardown(); layer.className = '';
       if (vs.fxStop) { vs.fxStop(); vs.fxStop = null; }
@@ -221,6 +231,7 @@ export function initRuntime() {
     if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeVersus(); return; }
     if (e.key.length !== 1) return;
     vs.keyBuf = (vs.keyBuf + e.key.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')).slice(-16);   // «álvaro» = «alvaro»
+    vs.onLetra?.(vs.anim, vs.keyBuf);      // con las primeras letras ya se empieza a bajar la escena (app/pwa/descargas.js)
     vs.types.forEach((h) => { if (vs.keyBuf.endsWith(h.seq)) h.fn(); });
   });
 }

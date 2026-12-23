@@ -1,6 +1,6 @@
 import './style.css';
 import { gg, HUD } from './gg.js';
-import { loadThree } from '@kit';
+import { loadThree, quality } from '@kit';
 
 // GG EZ: retransmisión de esports con chat en directo. 3D con WebGL; si no, versión de DOM.
 export default {
@@ -10,7 +10,7 @@ export default {
   title: 'GG EZ', winTitle: 'VICTORY', sub: 'ez game · ez life', btn: 'GG ✓',
   upAt: 2325, arenaAt: 3255, cardsAt: 930, pops: ['EZ', 'GG', '+1', '👾'], hold: 3720,
 
-  warm: () => Promise.all([loadThree(), import('./scene.js')]),
+  warm: () => Promise.all([loadThree({ ao: !quality().mob }), import('./scene.js')]),
 
   async play(ctx) {
     const { win, teams, stage, fx, kit } = ctx;

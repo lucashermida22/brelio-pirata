@@ -1,6 +1,6 @@
 // Descarga y guarda todo lo que pueden pedir las animaciones, según dist/precarga.json (scripts/precarga.mjs). Sin interfaz: avisa por `oye`.
-// Se guarda en Cache Storage y lo sirve public/precarga-sw.js: las cabeceras del despliegue obligan a preguntar por cada archivo en cada
-// visita, y en el móvil la caché normal no garantiza conservar tanto. No monta escenas ni compila nada: solo baja, así que no llena la memoria.
+// Se guarda en Cache Storage, en la misma caché que la descarga de fondo (app/pwa), y lo sirve el service worker de la web (app/pwa/sw.js): en el
+// móvil la caché normal no garantiza conservar tanto. No monta escenas ni compila nada: solo baja, así que no llena la memoria.
 import { isOpen, animIds } from '../versus/runtime.js';
 
 const CACHE = 'lerelio-precarga', LISTA = '/precarga.json', A_LA_VEZ = 3, PARADO = 30000, SEGUIDOS = 6;
@@ -49,7 +49,7 @@ export function mira() {
 // que el service worker esté en marcha y lleve ya esta misma página, para que lo guardado se use sin recargar
 async function controla(instala) {
   const sw = navigator.serviceWorker;
-  if (instala) await sw.register('/precarga-sw.js', { updateViaCache: 'none' }); else if (!(await sw.getRegistration())) return false;
+  if (instala) await sw.register('/sw.js', { updateViaCache: 'none' }); else if (!(await sw.getRegistration())) return false;
   const r = await Promise.race([sw.ready, espera(10000)]); if (!r) return false;
   r.active.postMessage('toma'); for (let i = 0; i < 50 && !sw.controller; i++) await espera(100);
   return !!sw.controller;
@@ -60,7 +60,7 @@ async function baja(a, c, señal) {
   let van = 0, reloj = setTimeout(para, PARADO); const peso = (n) => n / a[1] * a[2], ojo = setInterval(() => { if (isOpen()) para(); }, 150);
   try {
     // no-cache: si el navegador ya lo tiene, solo pregunta si sigue igual
-    const r = await fetch(a[0], { signal: yo.signal, cache: 'no-cache', priority: 'low' }), tipo = r.headers.get('content-type') || '';
+    const r = await fetch(clave(a), { signal: yo.signal, cache: 'no-cache', priority: 'low' }), tipo = r.headers.get('content-type') || '';
     if (r.status !== 200 || r.redirected || tipo.includes('text/html')) throw Object.assign(new Error(`${a[0]}: ${r.status} ${tipo}`), { contesta: true });      // un archivo que ya no existe contesta con la portada
     const partes = [], lee = r.body.getReader();
     for (;;) { const { done, value } = await lee.read(); if (done) break; partes.push(value); clearTimeout(reloj); reloj = setTimeout(para, PARADO); const n = Math.min(value.length, a[1] - van); van += n; suma(a, peso(n)); avisa(); }

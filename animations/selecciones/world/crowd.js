@@ -16,9 +16,10 @@ export async function loadBitmap(url, scale = 1, size = 0) {
 const cache = new WeakMap();
 /** Texturas del público (una sola vez por motor). */
 export function crowdTextures(E, q = 1) {
-  if (!cache.has(E)) cache.set(E, Promise.all([loadBitmap(URL_A, q < .6 ? .5 : 1, 4096), loadBitmap(URL_N)]).then(([a, n]) => ({
-    a: E.tex(a, { srgb: true, mips: true, wrap: 'clamp', aniso: 4 }), n: E.tex(n, { srgb: false, mips: true, wrap: 'clamp', aniso: 2 }),
-  })));
+  if (!cache.has(E)) cache.set(E, Promise.all([loadBitmap(URL_A, q < .6 ? .5 : 1, 4096), loadBitmap(URL_N)]).then(([a, n]) => {
+    const t = { a: E.tex(a, { srgb: true, mips: true, wrap: 'clamp', aniso: 4 }), n: E.tex(n, { srgb: false, mips: true, wrap: 'clamp', aniso: 2 }) };
+    a.close(); n.close(); return t;      // la copia descomprimida ya no hace falta
+  }));
   return cache.get(E);
 }
 
