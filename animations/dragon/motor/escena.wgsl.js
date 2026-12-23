@@ -124,7 +124,7 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f };
   let ab = exp(-esp * (vec3f(.32, .075, .06) + turb * .25)); let den = vec3f(.028, .105, .105) * (vec3f(.55, .68, .85) + ESOL * so * .28) * (1. + 1.6 * agi); var agua = bajo * ab + den * (1. - ab);
   // reflejo: marcha en pantalla y, si no, el cielo o la pared
   let R = reflect(-V0, N); let Rr = normalize(vec3f(R.x, abs(R.y) + .02, R.z)); var re = cielo(Rr, 1.5); var ok = 0.; var s = 2. + 4. * g; let paso = 1.22;
-  for (var i = 0; i < 26; i++) { let q = v.p + Rr * s; let c4 = M.vpN * vec4f(q, 1.); if (c4.w < .1) { break; } let e = c4.xy / c4.w; if (any(abs(e) > vec2f(1.))) { break; } let u2 = e * vec2f(.5, -.5) + .5; let zz = lejos(textureLoad(tPro, vec2i(u2 * M.tam.xy), 0)); if (zz < c4.w && zz > c4.w - s * .35 - 2.) { re = textureSampleLevel(tCol, sFij, u2, 0.).rgb; ok = 1.; break; } s *= paso; }
+  for (var i = 0; i < select(26, 0, fr < .045); i++) { let q = v.p + Rr * s; let c4 = M.vpN * vec4f(q, 1.); if (c4.w < .1) { break; } let e = c4.xy / c4.w; if (any(abs(e) > vec2f(1.))) { break; } let u2 = e * vec2f(.5, -.5) + .5; let zz = lejos(textureLoad(tPro, vec2i(u2 * M.tam.xy), 0)); if (zz < c4.w && zz > c4.w - s * .35 - 2.) { re = textureSampleLevel(tCol, sFij, u2, 0.).rgb; ok = 1.; break; } s *= paso; }
   if (ok < .5) { let al = smoothstep(.05, .8, Rr.y); re = mix(vec3f(.16, .19, .2), re, al); }
   var L = mix(agua, re, fr) + brillo(N, V0, M.sol.xyz, .11 + .1 * agi, vec3f(.02)) * ESOL * PI * so;
   // espuma: hierve al pie y se va en tiras
