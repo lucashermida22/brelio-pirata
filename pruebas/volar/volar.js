@@ -1,0 +1,61 @@
+// Zona de prueba para volar libre por el mundo grande.  /pruebas/volar/
+//   ?zona=sierra  ?escala=0.6  ?n=2048 (detalle del relieve)  ?pos=x,y,z&mira=x,y,z (cámara quieta)
+import { crea } from './banco.js';
+import sierra from '../../motor/webgpu/mundo/zonas/sierra.js';
+import dunas from '../../motor/webgpu/mundo/zonas/dunas.js';
+import dragonUrl from '../../animations/dragon/assets/dragon.glb?url';
+
+const suelosC = import.meta.glob('../../motor/webgpu/mundo/assets/*-c.webp', { eager: true, query: '?url', import: 'default' }), suelosN = import.meta.glob('../../motor/webgpu/mundo/assets/*-n.webp', { eager: true, query: '?url', import: 'default' });
+const orden = (o) => Object.keys(o).sort().map((k) => o[k]), suelos = orden(suelosC).map((c, i) => ({ c, n: orden(suelosN)[i] }));
+const ZONAS = [sierra, dunas], q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), num = (s) => s?.split(',').map(Number);
+const canvas = document.createElement('canvas'); document.body.prepend(canvas);
+const di = (s) => { $('#c').textContent = s; }; const falla = (e) => { console.error(e); di(`No arranca: ${e?.message || e}`); };
+addEventListener('unhandledrejection', (e) => falla(e.reason));
+
+let m, yo = false, quieto = 0, antes = 0, fps = 60, t = 0, corte = true, fase = 0, tirones = 0; const raton = [0, 0], teclas = new Set();
+const vu = { p: [0, 120, 0], r: 0, c: 0, a: 0, v: 32, cam: null };      // rumbo, cabeceo, alabeo
+const V = { mas: (a, b, k = 1) => a.map((x, i) => x + b[i] * k), por: (a, k) => a.map((x) => x * k) };
+const dirDe = (r, c) => [Math.sin(r) * Math.cos(c), Math.sin(c), -Math.cos(r) * Math.cos(c)];
+const suave = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), vuelta = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const quat = (r, c, a) => { const [cy, sy, cp, sp, cr, sr] = [Math.cos(-r / 2 + Math.PI / 2), Math.sin(-r / 2 + Math.PI / 2), Math.cos(-c / 2), Math.sin(-c / 2), Math.cos(a / 2), Math.sin(a / 2)], mul = (p, s) => [p[3] * s[0] + p[0] * s[3] + p[1] * s[2] - p[2] * s[1], p[3] * s[1] - p[0] * s[2] + p[1] * s[3] + p[2] * s[0], p[3] * s[2] + p[0] * s[1] - p[1] * s[0] + p[2] * s[3], p[3] * s[3] - p[0] * s[0] - p[1] * s[1] - p[2] * s[2]]; return mul(mul([0, sy, 0, cy], [sp, 0, 0, cp]), [0, 0, sr, cr]); };      // el dragón mira hacia +Z
+
+function coloca(z) { const s = 1500, [x] = z.eje(s); vu.p = [x, Math.max(m.mundo.alto(x, s), z.agua ?? -1e4) + 60, s]; const [x2] = z.eje(s - 80); vu.r = Math.atan2(x2 - x, 80); vu.c = 0; vu.a = 0; vu.cam = null; corte = true; }
+function entra(z) { if (!m.entra(z.id)) return false; coloca(z); document.querySelectorAll('[data-z]').forEach((b) => b.classList.toggle('si', b.dataset.z === z.id)); return true; }
+async function cambia(z) { const b = $(`[data-z=${z.id}]`); b.disabled = true; await m.prepara(z); b.disabled = false; entra(z); }
+
+function vuela(dt) {
+  const z = m.mundo.zona, suelo = (x, y) => Math.max(m.mundo.alto(x, y), z.agua ?? -1e4); let gr, cb;
+  if (yo) { const x = (teclas.has('ArrowRight') || teclas.has('d') ? 1 : 0) - (teclas.has('ArrowLeft') || teclas.has('a') ? 1 : 0), y = (teclas.has('ArrowUp') || teclas.has('w') ? 1 : 0) - (teclas.has('ArrowDown') || teclas.has('s') ? 1 : 0); gr = Math.max(-1, Math.min(1, x + raton[0])) * 0.75; cb = Math.max(-1, Math.min(1, y + raton[1])) * 0.62; }
+  else {      // sigue el valle, subiendo y bajando como quien lo disfruta
+    const zz = vu.p[2] - 170, [ex] = z.eje(zz), off = 46 * Math.sin(t * 0.21), q = vuelta(Math.atan2(ex + off - vu.p[0], 170) - vu.r); gr = Math.max(-0.75, Math.min(0.75, q * 1.3)); const d = dirDe(vu.r, 0); let al = -1e4; for (const l of [20, 70, 130, 210]) al = Math.max(al, suelo(vu.p[0] + d[0] * l, vu.p[2] + d[2] * l) - Math.max(0, l - 60) * 0.12); cb = Math.max(-0.4, Math.min(0.62, (al + 38 + 26 * Math.sin(t * 0.17 + 1) - vu.p[1]) / 90)); if (vu.p[2] < -3700) coloca(z);
+  }
+  // nunca contra el suelo ni fuera del mapa
+  const d0 = dirDe(vu.r, vu.c); let aviso = 0; for (const l of [15, 45, 90, 150]) { const p = V.mas(vu.p, d0, l); aviso = Math.max(aviso, (suelo(p[0], p[2]) + 16 - p[1]) / (18 + l * 0.35)); } if (aviso > 0) cb = Math.max(cb, Math.min(1.1, vu.c + aviso));
+  if (Math.max(Math.abs(vu.p[0]), Math.abs(vu.p[2])) > 3750) { const q = vuelta(Math.atan2(-vu.p[0], vu.p[2]) - vu.r); if (Math.abs(q) > 0.5) gr = Math.sign(q) * 0.8; }
+  if (vu.p[1] > 1500) cb = Math.min(cb, -0.1);
+  vu.c = suave(vu.c, cb, 1.6, dt); vu.a = suave(vu.a, gr * 1.15, 2.2, dt); vu.r += Math.sin(vu.a) * 0.72 * dt; const vel = (teclas.has(' ') || teclas.has('raton') ? 75 : 34) - vu.c * 14; vu.v = suave(vu.v, vel, 0.8, dt); vu.p = V.mas(vu.p, dirDe(vu.r, vu.c), vu.v * dt); vu.p[1] = Math.max(vu.p[1], suelo(vu.p[0], vu.p[2]) + 7);
+  fase = (fase + dt / m.dur * (0.62 + Math.max(0, vu.c) * 0.9 + (vu.v - 34) * 0.006)) % 1;
+  // cámara: detrás y algo arriba, con retraso
+  const la = yo ? 0 : 0.5 * Math.sin(t * 0.13), at = dirDe(vu.r + la, vu.c * 0.6), di2 = 34 + (vu.v - 34) * 0.12, ob = [vu.p[0] - at[0] * di2, vu.p[1] - at[1] * di2 + 8.5, vu.p[2] - at[2] * di2]; vu.cam = vu.cam ? vu.cam.map((x, i) => suave(x + dirDe(vu.r, vu.c)[i] * vu.v * dt * 0.75, ob[i], 1.9, dt)) : ob; vu.cam[1] = Math.max(vu.cam[1], suelo(vu.cam[0], vu.cam[2]) + 4);
+  return { pos: vu.cam, target: V.mas(vu.p, dirDe(vu.r, vu.c), 26), fov: 52 + (vu.v - 34) * 0.16 };
+}
+const dragon = () => ({ pos: vu.p, quat: quat(vu.r, vu.c, vu.a), fase });
+function va(ahora) {
+  requestAnimationFrame(va); const real = Math.min(0.25, (ahora - (antes || ahora)) / 1000), dt = Math.min(0.05, real) || 1 / 60; antes = ahora; if (real) { fps = fps * 0.95 + 0.05 / real; if (real > 0.034) tirones++; } t += dt;
+  const cam = vuela(dt); m.cuadro(t, dt, { ...cam, corte }, dragon()); corte = false; document.body.classList.toggle('solo', ahora - quieto > 3000);
+  if (Math.floor(ahora / 500) !== Math.floor((ahora - real * 1000) / 500)) { const d = m.datos(); $('#d').textContent = `${fps.toFixed(0)} fps · gráfica ${d.gpu ? d.gpu.toFixed(1) + ' ms' : 'sin medida'} · procesador ${d.cpu.toFixed(1)} ms · ${(d.triangulos / 1e3).toFixed(0)} mil triángulos de terreno · ${tirones} tirones${yo ? '\nRatón o flechas para girar. Espacio o clic, más rápido.' : ''}`; }
+}
+async function arranca() {
+  m = await crea({ canvas, avisa: di, escala: +(q.get('escala') || 0), dragonUrl: q.has('sinDragon') ? null : dragonUrl, suelos, ajustes: { ...(q.has('n') ? { n: +q.get('n') } : {}), ...(q.has('ligero') ? { luz: 1024, sombra: 1024, cielo: 1024 } : {}) } });
+  const mide = () => m.tam(innerWidth, innerHeight, Math.min(devicePixelRatio, 2)); mide(); addEventListener('resize', mide);
+  for (const z of ZONAS) { const b = document.createElement('button'); b.textContent = z.nombre; b.dataset.z = z.id; b.style.marginRight = '8px'; b.addEventListener('click', () => { b.blur(); cambia(z); }); $('#z').append(b); }
+  const z = ZONAS.find((x) => x.id === q.get('zona')) || ZONAS[0]; di(`Levantando ${z.nombre.toLowerCase()}`); await m.prepara(z, true); entra(z); di('');
+  window.volar = { m, vu, dragon, entra, ZONAS, foto: async (cam, n = 10, tt = 5, dr = null) => { for (let i = 0; i < n; i++) { m.cuadro(tt + i / 60, 1 / 60, { fov: 52, ...cam, corte: i === 0 }, dr); await m.G.queue.onSubmittedWorkDone(); } return m.errores; } };
+  if (q.has('quieto')) return; requestAnimationFrame(va); for (const o of ZONAS) if (o !== z) m.prepara(o);      // la siguiente, de fondo
+}
+$('#solo').addEventListener('click', () => { yo = !yo; $('#solo').blur(); $('#solo').textContent = yo ? 'Que vuele solo' : 'Volar yo'; });
+$('#f').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()));
+addEventListener('pointermove', (e) => { quieto = performance.now(); const c = (x) => Math.sign(x) * Math.max(0, Math.abs(x) - 0.06) * 1.1; raton[0] = c((e.clientX / innerWidth) * 2 - 1); raton[1] = c(1 - (e.clientY / innerHeight) * 2); });
+canvas.addEventListener('pointerdown', () => teclas.add('raton')); addEventListener('pointerup', () => teclas.delete('raton'));
+addEventListener('keydown', (e) => { teclas.add(e.key); if (/^Arrow| /.test(e.key)) e.preventDefault(); const n = +e.key; if (n >= 1 && ZONAS[n - 1] && m) cambia(ZONAS[n - 1]); }); addEventListener('keyup', (e) => teclas.delete(e.key));
+arranca().catch(falla);
