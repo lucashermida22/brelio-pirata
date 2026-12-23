@@ -4,6 +4,93 @@ Minijuego propio sobre `motor/webgpu/` (reglas en `docs/MOTOR-WEBGPU.md`, que si
 
 El personaje, el túnel, los niveles y la música son originales. No se usan personajes, objetos, niveles, sonidos ni melodías de Nintendo ni parecidos, y no se suben texturas de Minecraft ni ficheros del servidor: el repositorio es público.
 
+## El juego nuevo: una carrera que huye de una madeja gigante
+
+Brinco **corre solo**, cuesta abajo, y una madeja de lana de ocho metros rueda detrás. Dos minutos de principio a fin, sin pantallas que leer.
+
+**Mandos: tres.** `A` y `D` van de lado (o flechas). `ESPACIO` salta en el acto; si se mantiene, salta más. **En el aire, `ESPACIO` otra vez da volteretas** mientras se mantenga. `R` vuelve a empezar al instante.
+
+**El truco es apostar.** Cada voltereta acabada antes de caer da turbo; caer a media vuelta es un tortazo. Más vueltas, mucho más turbo. Con turbo se rompen los muros.
+
+| Regla | Qué pasa |
+| --- | --- |
+| Voltereta entera | turbo: 0,7 s con una, 1,7 con dos, 3 con tres |
+| Caer a media vuelta | tortazo: se queda a un tercio de la velocidad |
+| Caer encima de una oveja o un almiar | rebota y encadena trucos sin tocar el suelo |
+| Chocar de frente | tropieza y pierde la mitad; con turbo, lo revienta y sigue |
+| La madeja gigante lo alcanza | lo lía, da una vuelta con ella y lo escupe: 1,5 s perdidos. No se muere nunca |
+| Caer al vacío | reaparece un poco más allá: 1,2 s perdidos |
+| Madeja pequeña | quita 0,1 s al tiempo final: por eso compensa desviarse |
+
+**Se gana** llamando a la puerta. Tiempo final = reloj − 0,1 × madejas. Medallas de bronce, plata y oro, y el récord guardado en el ordenador. **Se repite** porque la mejor carrera sale de fantasma corriendo al lado, porque hay una ruta alta en cada tramo que solo se coge si se llega con turbo, y porque se pasa el teclado al siguiente.
+
+### Recorrido, segundo a segundo
+
+Cada 2 o 3 segundos hay que decidir algo. Velocidad normal: 18 m/s en el prado, 24 en el túnel, 18 en los cubos; el turbo suma 12.
+
+| Segundos | Metro | Qué pasa | Qué se decide |
+| --- | --- | --- | --- |
+| **Prado** 0–2 | 0 | ya corriendo; ¡PUM!, la madeja gigante cae detrás | nada: huir |
+| 2–5 | 60 | rampa grande y dos segundos de vuelo | cuántas vueltas |
+| 6–9 | 115–165 | rebaño de ovejas | esquivar o ir botando por encima |
+| 10 | 190 | muro con un hueco a un lado | hueco, salto o reventarlo con turbo |
+| 12–16 | 215–290 | dos caminos: tejados por la derecha, prado por la izquierda | tejados con turbo y madejas, o lo fácil |
+| 17 | 305 | ovejas que cruzan | cuándo pasar |
+| 19 | 335 | barranco: rampa en medio, puente estrecho a un lado | trucos o seguro |
+| 21–25 | 375–450 | eses con tiras de turbo a un lado y a otro | trazada |
+| 26–29 | 460–520 | tres muros seguidos a compás | saltar a ritmo |
+| 30–34 | 545–640 | almiares que lanzan, rampa final y vuelo hasta dentro del cencerro | la apuesta mayor |
+| *Paso* | | la madeja gigante se encaja en la boca: TOLÓN. Se deshace, y ese hilo es la carretera del túnel | |
+| **Túnel** 0–27 | 0–640 | aros que dan turbo, agujas que se cruzan, saltos, el tornillo y el rizo | en cada cambio de dibujo, línea fácil abajo o aros altos |
+| **Cubos** 0–50 | 0–900 | la torre, la cruz, el pasillo y el jardín, por un camino que lleva a la casa | en cada construcción, un camino seguro y uno alto con turbo |
+| Final | | la puerta: el reloj se para al llamar | |
+
+### Lo que cuesta un tramo de carrera: solo números
+
+`partida.js` corre cualquier `forma` que traiga `curva`. Prado, túnel y cubos usan la misma, así que saltos, trucos, turbo, choques y reapariciones ya están hechos.
+
+```js
+export const forma = {
+  id, largo: 640, punta: 18,                                  // metros y velocidad normal
+  curva: (d) => ({ p, t, n }),                                // centro, hacia delante y hacia arriba, unitarios. Si salta de sitio (portal), poner ese metro en «cortes»
+  cortes: [412],                                              // la cámara corta y avisa «portal»
+  ancho: (d, total) => 8,                                     // media anchura
+  piso: (d, lado, alto) => 0,                                 // alto del suelo sobre la curva; -Infinity es vacío. Una rampa es un piso que sube y se corta: lanza sola
+  madejas: [{ d, lado, alto, color, pos }],                   // pos: ese mismo sitio en el mundo
+  cosas: [{ que: 'muro', d, lado, medio: 4, largo: 0.5, alto: 1, mueve: (s) => lado }],
+  madeja: true,                                               // la gigante persigue en este tramo
+  paso: (e, dt, di) => {},                                    // opcional, para lo que no quepa arriba: se llama en cada paso fijo
+  mira: (ve, aspecto) => camara, final: { pos, target, fov }, // opcionales, como ahora
+};
+```
+
+`medio`: media anchura; `largo`: medio grosor a lo largo; `alto`: por encima se pasa. `mueve(s)`, si está, da el lado en cada segundo del tramo y tiene que ser una función pura. Tipos de `que`:
+
+| `que` | Qué hace |
+| --- | --- |
+| `muro` | se salta o se revienta con turbo |
+| `duro` | se salta; no se revienta |
+| `oveja` | de frente, empujón; por encima, rebote |
+| `bota` | almiar, bloque de slime…: por encima lanza muy alto (`fuerza`, m/s, 17 si no se dice); de frente se esquiva |
+| `turbo` | tira en el suelo: 0,8 s de turbo |
+| `aro` | se cruza por dentro (`alto` es la altura del centro, `medio` el radio): 0,6 s de turbo |
+
+Las que se rompen o ya se han usado: `juego.gastada(i)`, con `i` su sitio en `forma.cosas`. Cada tramo dibuja sus cosas; hasta entonces las dibuja el juego en feo (`cosas.js`).
+
+**Nuevo en `juego.ve`:** `turbo` (segundos que quedan), `vueltas` (trucos de este salto), `giraEnAire` (true mientras gira), `total`, `reloj` (segundos de toda la carrera), `caza: { d, lejos, giro, radio }` (la gigante: metro en el que va, metros hasta Brinco, radianes rodados), `fantasma: { tramo, d, lado, alto, voltereta }` o `null`. Estados nuevos: `'tropieza'`, `'liado'` (rueda con la gigante). `voltereta` va de 0 a 2π y vuelve a empezar en cada vuelta. `d`, `lado` y `alto` valen ya en los tres tramos.
+
+**Avisos nuevos:** `truco` (`vueltas`, `turbo`), `tortazo`, `rompe` (`i`), `choca` (`i`), `bota` (`i`, `que2`), `turbo`, `aro`, `lia`, `escupe`, `portal`, `peligro` (la gigante está a menos de 8 m), `meta` (`tiempo`, `medalla`, `record`).
+
+### Quién hace qué ahora
+
+| Hilo | Qué |
+| --- | --- |
+| Juego | reglas, `prado/forma.js`, cámara, marcador, fantasma, récord |
+| Brinco | madejas pequeñas y la gigante (dentro de `prado/`), ovejas, tropiezo, liado y turbo del modelo, y `prado/zona.js` entera |
+| Túnel | paisaje del prado con el hilo de Brinco; en `tunel/forma.js`, aros, agujas y rutas altas |
+| Casa | el camino por el mundo de cubos hasta la puerta, unos 50 s |
+| Sonido | trucos, turbo, golpes y la gigante, que se oye venir por detrás |
+
 ## Quién hace qué
 
 | Parte | Carpeta | La pone |
@@ -130,7 +217,7 @@ Hasta que esté, el juego lleva uno provisional hecho con bolas y cilindros, con
 
 ## Teclas
 
-W A S D o flechas para moverse, ESPACIO mantenido para el muelle, ESC para salir. En el túnel va solo hacia delante: A y D cambian de lado y ESPACIO salta. En móvil, pulgar izquierdo mueve y pulgar derecho es el muelle.
+A y D o flechas de lado, ESPACIO para saltar y girar, R para volver a empezar, ESC para salir. En móvil, pulgar izquierdo mueve y pulgar derecho salta. En un tramo sin `curva` se anda libre con W A S D, como antes.
 
 ## Topes
 
