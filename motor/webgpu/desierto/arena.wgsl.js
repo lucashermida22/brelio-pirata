@@ -50,7 +50,8 @@ fn sol(p: vec3f, a: f32) -> f32 {
   let L = M.sol.xyz; let hl = length(L.xz); let y = p.y - onda(p.xz + L.xz / hl * s.y)${surcos ? ' + onda(suya(p.xz) + L.xz / hl * s.y)' : ''}; let dy = y - s.x; let mar = .8 + s.y * .02; if (dy > mar) { return 1.; } if (y < mix(ba, s.x, le) - mar) { return 0.; }
   // borde nítido: se busca la cresta de verdad alrededor de ese sitio, sin dejar que contradiga al mapa más de lo que el mapa puede fallar
   var c = 1e3; if (s.y < 80.) { let ce = max(s.y, 5.) / hl; for (var i = 0; i < 11; i++) { let t = max(ce + (f32(i) - 5.) * 1.25, .5 + f32(i) * .4); let q = p + L * t; c = min(c, q.y - losa(q.xz, 0) - onda(q.xz) + .3 * exp(-t * .6)); } }      // junto al filo la malla recta asoma por encima de la curva suave: ese margen evita que la arena se haga sombra sola
-  let tol = mix(8., .35, le); let an = s.y * .0065 + mix(.03, .12, le) + a * .5${surcos ? ' + .5 * smoothstep(16., 4., s.y)' : ''}; return smoothstep(-1., 1., mix(clamp(c, dy - tol, dy + tol), dy, smoothstep(35., 80., s.y)) / an);
+  let tol = mix(8., .35, le); let an = s.y * .0065 + mix(.03, .12, le) + a * .5${surcos ? ' + .5 * smoothstep(16., 4., s.y)' : ''}; let v = smoothstep(-1., 1., mix(clamp(c, dy - tol, dy + tol), dy, smoothstep(35., 80., s.y)) / an);
+  return mix(v, 1., smoothstep(.35, 1., dy / mar)) * smoothstep(1., .35, (mix(ba, s.x, le) - y) / mar);      // cerca de donde el mapa ya lo da por seguro se funden los dos: con un corte quedan trozos de sombra sueltos
 }
 
 // Brillos de grano: unos pocos cristales por celda miran justo al sol. Cuentas de granos por huella del punto (Deliot y Belcour, 2023), con una sola tirada.
@@ -69,7 +70,9 @@ fn granos(p: vec2f, a: f32) -> f32 {
   let q0 = v.s.xy * M.tam.zw * vec2f(2., -2.) + vec2f(-1., 1.) - vec2f(2., -2.) * M.jit.xy * M.tam.zw; let v0 = M.f.xyz + M.r.xyz * q0.x * M.r.w + M.u.xyz * q0.y * M.u.w; let d = normalize(v0);
   let ia = vec2i(v.s.xy) / 8; let r = marcha(M.cam.xyz, d, textureLoad(tAva, ia, 0).r, 0., 90, D.borde.x); if (r.y < .5) { discard; }
   ${surcos ? `var t = r.x; var p = M.cam.xyz + d * t; let nz = max(log2(2. * M.u.w * M.tam.w * t / SU.t.w), 0.);
-  { let q = liso(p.xz, 0); let k = q.h.x < q.h.y; let g = select(vec2f(q.x.y, q.z.y), vec2f(q.x.x, q.z.x), k) + ondaG(p.xz); t += entraSurco(p, d, g, nz); p = M.cam.xyz + d * t; }
+  { let q = liso(p.xz, 0); let k = q.h.x < q.h.y; let g = select(vec2f(q.x.y, q.z.y), vec2f(q.x.x, q.z.x), k) + ondaG(p.xz); let e = entraSurco(p, d, g, nz);
+    // el relieve se busca como si la duna fuera plana ahí; al ras de una cresta no lo es, y hay que mirar que el sitio encontrado esté de verdad en la arena
+    if (abs(e) > 1.) { let s = p + d * e; let b = liso(s.xz, 0); if (s.y - min(b.h.x, b.h.y) - onda(s.xz) < surco(enSurco(s.xz), nz).x + .3) { t += e; } } else { t += e; } p = M.cam.xyz + d * t; }
   let es = enSurco(p.xz); let su = surco(es, nz); let sg = surcoG(es, nz); let roto = smoothstep(9.5, 5., su.y) * smoothstep(.0, .05, abs(su.x) + length(sg)); let hondo = sat(-su.x / 2.4);` : 'let t = r.x; let p = M.cam.xyz + d * t;'} let a = 2. * M.u.w * M.tam.w * t; let g = grano(v.s.xy); let V0 = -d; let L = M.sol.xyz; let z = dot(p - M.cam.xyz, M.f.xyz);
 
   // ---------- duna ----------
