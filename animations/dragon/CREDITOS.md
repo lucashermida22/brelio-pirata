@@ -15,4 +15,4 @@ Hecho aquí: las montañas del fondo (`assets/sierra.webp`) y dónde va cada pla
 
 ## Árboles
 
-De [Poly Haven](https://polyhaven.com), CC0 (`motor/webgpu/arboles/assets/`, `motor/webgpu/arboles/tools/arbol.py`): `fir_tree_01` (abeto) y `fir_sapling_medium` (abeto joven).
+De [Poly Haven](https://polyhaven.com), CC0 (`motor/webgpu/arboles/assets/`, `motor/webgpu/arboles/tools/arbol.py`): `fir_tree_01` (abeto) y `fir_sapling_medium` (abeto joven). Cortezas: `sakura_bark`, `pine_bark` y `japanese_zelkova_bark`; el cerezo, el pino negro, el árbol de hoja ancha y el seco están hechos aquí (`tools/crecido.py`).

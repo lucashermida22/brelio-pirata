@@ -1,5 +1,5 @@
 // Página para mirar los árboles: la cámara empieza a siete metros de uno y se aleja.
-// ?t=5 para en un segundo, ?especies=abeto elige cuáles, ?escala=0.5 fija la resolución interna
+// ?t=5 para en un segundo, ?especies=cerezo elige cuáles, ?alto=5.5,7.5 entre qué alturas, ?n=60 cuántos, ?escala=0.5 fija la resolución interna
 import { crea } from '../../motor/webgpu/index.js';
 import { compas } from '../../motor/webgpu/compas.js';
 import { claro } from './zonas/arboles/index.js';
@@ -20,4 +20,4 @@ function va(ahora) {
 $('#p').addEventListener('click', () => { corre = !corre; $('#p').textContent = corre ? 'Pausa' : 'Seguir'; });
 $('#f').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()));
 addEventListener('pointermove', () => { quieto = performance.now(); }); addEventListener('resize', mide); requestAnimationFrame(va);
-crea({ canvas: lienzo, zona: claro(base, (q.get('especies') || 'abeto,abeto-joven').split(',')), escala: +(q.get('escala') || 0), avisa: (s) => { paso = s; if (!listo) di(paso); } }).then((x) => { m = x; mide(); listo = true; window.motor = m; }, falla);
+crea({ canvas: lienzo, zona: claro(base, (q.get('especies') || 'abeto,abeto-joven').split(','), +(q.get('n') || 240), { alto: (q.get('alto') || '7,21').split(',').map(Number) }), escala: +(q.get('escala') || 0), avisa: (s) => { paso = s; if (!listo) di(paso); } }).then((x) => { m = x; mide(); listo = true; window.motor = m; }, falla);
