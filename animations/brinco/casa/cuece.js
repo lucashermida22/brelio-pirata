@@ -11,7 +11,7 @@ const TERRENO = { hierba: ['tierra', 'hierba', 'hierba-lado'], nieve: ['piedra',
 const CIELO = 15, TONO = 0xfe8c, TONOS = [[/copper_lantern|pickle/, 0x8ff6], [/ochre_froglight/, 0xff94], [/verdant_froglight/, 0xd7f6], [/pearlescent/, 0xf6de], [/red_candle/, 0xfbe9], [/crimson/, 0xf2a7], [/lava/, 0xfb68], [/end_rod|amethyst/, 0xf6bf], [/./, TONO]];
 const clave = (x, y, z) => ((x + 1024) * 2048 + z + 1024) * 512 + y + 128;
 
-/** sitio: { estructuras: [{ bloques, de, lado, paleta, octetos, en, vale }], luces: [[de, lado]], alto, altoLejos, capaDe, AGUA, anillos, planta, pone, vuelan, nether } */
+/** sitio: { estructuras: [{ bloques, de, lado, paleta, octetos, en, vale }], luces: [[de, lado]], alto, altoLejos, capaDe, AGUA, anillos, planta, pone, vuelan, nether, desde: [[x, z]…] desde dónde se mira } */
 export function cuece(sitio, { avisa } = {}) {
   const { AGUA, alto, altoLejos, capaDe, anillos = ANILLOS } = sitio;
   const { capa, datos: tex } = dibujos(), C = (n) => { const q = capa.get(n); if (q === undefined) throw Error(`Falta el dibujo ${n}`); return q; };
@@ -97,10 +97,13 @@ export function cuece(sitio, { avisa } = {}) {
   // terreno de s metros por bloque; h y tipo salen de las mismas fórmulas
   const DIB = Object.fromEntries(Object.entries(TERRENO).map(([k, l]) => [k, l.map(C)])), dAgua = C('agua');
   const cielo4 = [240, 240, 240, 240], sinAgua = [255, 255, 255];
+  // de lejos sobra casi todo: los costados que dan la espalda al camino no se ven nunca, y el faldón solo hace falta donde cambia el tamaño del bloque
+  const cam = (sitio.desde || [[0, 0]]).reduce((m, [x, z]) => [Math.min(m[0], x - 24), Math.max(m[1], x + 24), Math.min(m[2], z - 24), Math.max(m[3], z + 24)], [1e9, -1e9, 1e9, -1e9]), nadie = (d, x, z, s) => (d === 2 ? cam[2] > z : d === 3 ? cam[3] < z + s : d === 4 ? cam[0] > x : cam[1] < x + s);
+  let junto = () => false;
   const columna = (x, z, s, h, vec) => {      // x, z y h en bloques de s; vec: alto de norte, sur, oeste y este
     const [n, u, o, e] = vec, p = Math.max(Math.abs(n - u), Math.abs(o - e)) / 2, ys = h * s, tipo = capaDe(x * s, z * s, ys, p), [dt, da, dl] = DIB[tipo], c = matiz(x * s, z * s, tipo === 'hierba'), solo = matiz(x * s, z * s, false), cerca = s === 1;
     const arriba = cerca ? hay(x, h + 1, z) : 0; if (!(arriba && est[arriba].macizo)) { const P = [x, h + 1, z], U = [1, 0, 0], V = [0, 0, 1], [L, A, t] = cerca ? suave(x, h, z, 1, P, U, V) : [cielo4, BLANCO, TONO]; cara(1, P, U, V, [0, 0, 16, 16], da, tipo === 'hierba' ? c : solo, 0, L, A, t); }
-    for (let d = 2; d < 6; d++) { let baja = vec[d - 2]; if (s > 1) baja = Math.min(baja, h - 1); for (let y = h; y > baja && y > h - 60; y--) { const nn = NOR[d]; if (cerca && macizo(x + nn[0], y, z + nn[2])) continue; const a = [x, y, z, x + 1, y + 1, z + 1], P = LADO[d][0](a), U = LADO[d][1](a), V = LADO[d][2](a), [L, A, t] = cerca ? suave(x, y, z, d, P, U, V) : [cielo4, BLANCO, TONO]; cara(d, P, U, V, [0, 0, 16, 16], y === h ? dl : tipo === 'hierba' && y < h - 2 ? DIB.piedra[0] : dt, y === h && tipo === 'hierba' ? c : solo, 0, L, A, t); } }
+    for (let d = 2; d < 6; d++) { let baja = vec[d - 2]; if (s > 1) { if (junto(x + NOR[d][0], z + NOR[d][2])) baja = Math.min(baja, h - 1); else if (baja >= h) continue; if (nadie(d, x * s, z * s, s)) continue; } for (let y = h; y > baja && y > h - 60; y--) { const nn = NOR[d]; if (cerca && macizo(x + nn[0], y, z + nn[2])) continue; const a = [x, y, z, x + 1, y + 1, z + 1], P = LADO[d][0](a), U = LADO[d][1](a), V = LADO[d][2](a), [L, A, t] = cerca ? suave(x, y, z, d, P, U, V) : [cielo4, BLANCO, TONO]; cara(d, P, U, V, [0, 0, 16, 16], y === h ? dl : tipo === 'hierba' && y < h - 2 ? DIB.piedra[0] : dt, y === h && tipo === 'hierba' ? c : solo, 0, L, A, t); } }
     if (ys < AGUA) { const y = (AGUA + 0.88) / s; cara(9, [x, y, z], [1, 0, 0], [0, 0, 1], [0, 0, 16, 16], dAgua, sinAgua, F.agua, cielo4, BLANCO); }
   };
   const porGrupo = new Map(); for (const [k, i] of extra) { const y = (k % 512) - 128, r = Math.floor(k / 512), z = (r % 2048) - 1024, x = Math.floor(r / 2048) - 1024, q = `${Math.floor(x / GR)},${Math.floor(z / GR)}`; let l = porGrupo.get(q); if (!l) porGrupo.set(q, (l = [])); l.push([x, y, z, i]); }
@@ -108,6 +111,7 @@ export function cuece(sitio, { avisa } = {}) {
   for (const [s, hasta] of anillos) {
     const n = hasta / s, a = antes / s, w = 2 * n + 2, al = s === 1 ? null : new Int16Array(w * w); if (al) for (let z = 0; z < w; z++) for (let x = 0; x < w; x++) al[z * w + x] = Math.max(Math.abs(x - n - 0.5), Math.abs(z - n - 0.5)) < a - 2 ? 0 : altoLejos((x - n - 1) * s, (z - n - 1) * s, s);
     const q = s === 1 ? suelo : (x, z) => al[(z + n + 1) * w + x + n + 1];
+    junto = (x, z) => { const r = Math.max(Math.abs(x + 0.5), Math.abs(z + 0.5)); return r > n || r < a; };
     for (let gz = -n; gz < n; gz += GR) for (let gx = -n; gx < n; gx += GR) {
       if (gx >= -a && gx < a && gz >= -a && gz < a) continue; empieza(gx * s, gz * s, s);
       if (!sitio.nether) for (let z = gz; z < gz + GR; z++) for (let x = gx; x < gx + GR; x++) columna(x, z, s, q(x, z), [q(x, z - 1), q(x, z + 1), q(x - 1, z), q(x + 1, z)]);
