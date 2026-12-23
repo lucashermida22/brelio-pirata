@@ -15,7 +15,7 @@ const RAYO_S = 'void surf(inout Surface s){ float x=1.-abs(vUV.x*2.-1.),y=vUV.y;
 const ONDA_S = 'void surf(inout Surface s){ float r=length(vOP.xz),d=(r-uR)/(.35+uR*.07); s.albedo=vec3(0.); s.emissive=vec3(1.,.80,.46)*uA*(exp(-d*d*(d>0.?9.:1.6))+.5*exp(-pow((r-uR*.62)/(.3+uR*.05),2.)))*(.8+.4*noise(vOP.xz*.8)); s.alpha=1.; }';
 
 export function buildTraca(E, { root, Jc, K, N, Am, Ct, cab, gno, Si, NS, ciervo, M, NC, g1, rey, pon, luz, poros, Ba, cam, YAW }) {
-  const { W, PISTA } = Ba, Ga = buildGalletas(E, NG), L = poros.lluvia(260, { semilla: 7 }), R = rng(31), sin = { static: false, cull: false, bounds: [0, 0, 0, 1e4] }, luzMat = (name, surf, mas = {}) => E.mat({ name, blend: 'add', unlit: true, side: 'double', cast: false, uniforms: { uA: 0, ...mas }, surf });
+  const { W, PISTA } = Ba, Ga = buildGalletas(E, NG), Mi = buildGalletas(E, NG, true), L = poros.lluvia(260, { semilla: 7 }), R = rng(31), sin = { static: false, cull: false, bounds: [0, 0, 0, 1e4] }, luzMat = (name, surf, mas = {}) => E.mat({ name, blend: 'add', unlit: true, side: 'double', cast: false, uniforms: { uA: 0, ...mas }, surf });
   const bola = E.obj({ geo: E.geo(sphere(1, 48, 28)), mat: luzMat('traca-bola', LUZ_S), order: 7, ...sin }), onda = E.obj({ geo: E.geo(grid(1, 1, (u, v) => [(u - .5) * 120, 0, (v - .5) * 120])), mat: luzMat('traca-onda', ONDA_S, { uR: 0 }), order: 6, ...sin });
   // rayos de luz: cuchillas desde el centro, cada una con su rumbo
   const rayos = (() => { const n = 34, p = [], q = [], uv = [], ix = []; for (let i = 0; i < n; i++) { const a = i * 2.39996, y = lerp(-.25, 1, (i + .5) / n), r = Math.sqrt(Math.max(0, 1 - y * y)), d = [Math.cos(a) * r, y, Math.sin(a) * r], l = .6 + .9 * R(), w = .035 + .06 * R(), t = [-Math.sin(a) * w, 0, Math.cos(a) * w]; for (const [s, k] of [[-1, 0], [1, 0], [1, 1], [-1, 1]]) { for (let j = 0; j < 3; j++) p.push(d[j] * l * k + t[j] * s * (k ? 2.2 : .25)); q.push(0, 0, 1); uv.push(s * .5 + .5, k); } ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); }
@@ -23,7 +23,7 @@ export function buildTraca(E, { root, Jc, K, N, Am, Ct, cab, gno, Si, NS, ciervo
   // polvo: lo que levanta cada caída [x, z, segundo, tamaño, cuánto dura]; el del ¡PUM! va con el reloj frenado
   const cae = [], pum = []; for (const [x, z, t, r, n] of [[-2.6, .9, G.clonc, .35, 2], [1.7, 1.5, G.clonc, .35, 2], [2.9, .7, G.clonc, .35, 2], [-5.4, -2.4, G.clonc, .8, 4], [-3.2, -8.8, G.clonc, 2.2, 6], [0, 0, G.clonc, .9, 6], [4.6, 2.6, G.clonc, .5, 3], [-1.35, 3.0, G.aterriza, .5, 7]]) for (let i = 0; i < n; i++) cae.push([...W(x + (R() - .5) * r * 1.6, .1, z + (R() - .5) * r * 1.6), t + R() * .06, R(), r, .9]);
   for (let i = 0; i < 30; i++) { const a = i / 30 * TAU, r = i % 2 ? 4.6 : 3.0; pum.push([...W(Math.sin(a) * r, .2, Math.cos(a) * r), .02 + R() * .05 + r * .02, R(), 1.1 + .8 * R(), 1.1]); }
-  const polvo = polvos(E, cae), humo = polvos(E, pum); root.add(Ga.o, L.root, bola, rayos, onda, polvo, humo);
+  const polvo = polvos(E, cae), humo = polvos(E, pum); root.add(Ga.o, Mi.o, L.root, bola, rayos, onda, polvo, humo);
 
   // confeti con los colores de las pañoletas: cartulinas que revolotean
   const NF = 420, MF = new Float32Array(NF * 16), DF = new Float32Array(NF * 4), CF = Array.from({ length: NF }, (_, i) => { const a = R() * TAU, y = R() * 1.15 - .15, s = Math.sqrt(1 - Math.min(1, Math.abs(y)) ** 2); DF[i * 4] = i % 5; DF[i * 4 + 1] = R(); return { d: [Math.cos(a) * s, y, Math.sin(a) * s], v: 6 + 17 * R(), g: [R() * 6, R() * 6, R() * 6], w: 4 + 9 * R(), k: [R(), R(), R()], e: .7 + .8 * R() }; });
@@ -123,19 +123,19 @@ export function buildTraca(E, { root, Jc, K, N, Am, Ct, cab, gno, Si, NS, ciervo
     // Ana, en su silla
     const [ax, az] = ANA, giro = smooth(.15, .4, d) * (1 - smooth(-.25, .0, z)), no = Math.sin(z * 8) * .14 * smooth(0, .15, z) * (1 - smooth(.9, 1.2, z)); W(ax, 0, az, q0); const A0 = [...q0], ya = YAW - .12; Si.set(NS - 1, { pos: A0, yaw: ya, talla: 1.05, fase: 0, vivo: 0 }); Si.sube(NS); N.pose('sentada', u, { alto: ASIENTO + .10, brazos: 'regazo' }); N.B.gira('Head', [0, 1, 0], -.75 * giro + no); if (k > 0) N.B.gira('Head', [1, 0, 0], .16 * Math.exp(-k * 6) * Math.cos(k * 20)); N.pon(A0, ya, { mochila: false });
     // el ciervo de siempre, otra vez pequeño
-    g1.pon({ pos: W(ax - 1.0, .05 * Math.abs(Math.sin(u * 7)) * smooth(.3, .6, d), az + .10, q0), yaw: YAW + .95, escala: .50, hincha: .32, cabezon: 1, t: u, ladea: .15 * Math.sin(u * 1.7), saca: smooth(.6, .9, w), panuelo: 1 });
+    g1.pon({ pos: W(ax - 1.0, .05 * Math.abs(Math.sin(u * 7)) * smooth(.3, .6, d), az + .10, q0), yaw: YAW + .95, escala: .50, hincha: .32, cabezon: 1, t: u, ladea: .15 * Math.sin(u * 1.7), saca: smooth(.6, .9, w), panuelo: 1, fino: z >= 0 });
     // el gnomo
     { const y = g < 0 ? 26 * Math.min(1, -g / .55) : 0, a = g > 0 ? .30 * Math.exp(-g * 7) * Math.cos(g * 24) : -.12, habla = d > .05 && d < .75; gno.visible = g > -.55; if (g > -.55) pon(gno, W(GNO[0], y, GNO[1], q0), YAW + lerp(.25, .75, smooth(-.15, .1, d)), 3.3, { aplasta: a + (habla ? .05 * Math.sin(u * 42) : 0), bota: habla ? .06 * Math.abs(Math.sin(u * 21)) : 0, ladeo: habla ? .05 * Math.sin(u * 21) : 0 }); }
     alto(0, 2, 0, boca); L.pon(3.4 + w, { boca, suelo: piso, radio: 17, escala: .46, alto: 9, dura: 2.2, estorba: libre });
     // migas: caen despacio y se quedan en la hierba. La última, entera, en el sombrero
-    let n = 0; for (const q of MIGA) { const t = w - q.t, y = Math.max(.02, 9.5 - 5.2 * t); if (t < 0) continue; const s = y <= .02 ? 1 : 0; Ga.set(n++, W(q.x, y, q.z, q0), s ? [.1, q.y, .1] : [q.g + q.w * t, q.y, q.g * .5 + q.w * .5 * t], q.s); }
-    { const h = N.B.pos('Head'), a = N.sitio.yaw, c = Math.cos(a), s = Math.sin(a), lz = h[2] - .02, top = h[1] + .407, cy = k < 0 ? 5.0 * -k : .10 * Math.max(0, Math.sin(clamp(k / .22) * PI)) * (k < .22); if (k > -.6) Ga.set(n++, [A0[0] + h[0] * c + lz * s, A0[1] + top + cy, A0[2] - h[0] * s + lz * c], [k < 0 ? k * 9 : .08, 0, k < 0 ? k * 5 : .05], 1.7); } Ga.sube(n);
+    let n = 0; for (const q of MIGA) { const t = w - q.t, y = Math.max(.02, 9.5 - 5.2 * t); if (t < 0) continue; const s = y <= .02 ? 1 : 0; Mi.set(n++, W(q.x, y, q.z, q0), s ? [.1, q.y, .1] : [q.g + q.w * t, q.y, q.g * .5 + q.w * .5 * t], q.s); }
+    { const h = N.B.pos('Head'), a = N.sitio.yaw, c = Math.cos(a), s = Math.sin(a), lz = h[2] - .02, top = h[1] + .407, cy = k < 0 ? 5.0 * -k : .10 * Math.max(0, Math.sin(clamp(k / .22) * PI)) * (k < .22); if (k > -.6) Ga.set(0, [A0[0] + h[0] * c + lz * s, A0[1] + top + cy, A0[2] - h[0] * s + lz * c], [k < 0 ? k * 9 : .08, 0, k < 0 ? k * 5 : .05], 1.7); } Mi.sube(n); Ga.sube(k > -.6 ? 1 : 0);
     CF.forEach((f, i) => { const y = Math.max(.02, 1 + f.k[1] * 13 - (1.5 + f.e) * w); W((f.k[0] - .5) * 15 + (y > .02 ? .25 * Math.sin(w * 2 + i) : .25 * Math.sin(i)), y, 7.6 - f.k[2] * 17, q0); if (y > .02) papel(i, q0, w * .7); else { rC[0] = -PI / 2; rC[1] = f.g[1]; rC[2] = 0; trs(MF.subarray(i * 16, i * 16 + 16), q0, rC, f.e); } }); sube();
     polvo.visible = true; polvo.mat.u.uU = u; K.apunta(4.6 + PISTA[0], 8.2 + PISTA[1], z > 0 ? 6 : 12);
     if (d < -.02) { const q = easeOut(clamp(w / 1.8)), t = g > 0 ? .05 * Math.exp(-g * 8) * Math.sin(g * 60) : 0; return S(u, .1, lerp(2.3, 1.95, q), lerp(9.6, 9.0, q), .1, 1.35 + t, 0, 50, { mano: .5 }); }
     if (z < 0) return S(u, -.10, 1.15, 7.2 - .2 * d, -.18, 1.02, 2.8, 38, { foco: [-.2, 1, 2.9], ap: .006, mano: .5 });
     return S(u, ax + .10, 1.32, 5.05 - .12 * z, ax + .05, 1.22, az, 30, { foco: [ax, 1.3, az + .1], ap: .012, mano: .4 });
   }
-  function limpia() { for (const o of [L.root, bola, rayos, onda, polvo, humo, confeti]) o.visible = false; Ga.sube(0); luz.radius = 4; }
+  function limpia() { for (const o of [L.root, bola, rayos, onda, polvo, humo, confeti]) o.visible = false; Ga.sube(0); Mi.sube(0); luz.radius = 4; }
   limpia(); return { escenas: { decima, traca, fin }, limpia };
 }
