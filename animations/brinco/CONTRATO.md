@@ -96,6 +96,7 @@ export const forma = {
   cajas: [{ min: [x,y,z], max: [x,y,z] }],   // con lo que se choca; por encima se puede andar
   madejas: [{ pos: [x, y, z], color: 0 }],
   puerta: { pos: [x, y, z], radio: 2 },      // al llegar se acaba el tramo
+  cubos: [z0, z1],            // opcional: entre qué z pasa ve.cubos de 0 a 1 si no se nace en el aire
   vacio: -20,                      // por debajo de esto, reaparece en el último sitio firme
 };
 
@@ -115,7 +116,7 @@ La derecha de la pista es `cruz(t, n)`. De la pista no se cae nadie: en el borde
 
 Los cambios de estilo del túnel los dispara el juego por metros: si la forma trae `estilo(m, d)`, la llama en cada fotograma; si no, usa `m.estilo(...)` con la lista `estilos`. Si la forma trae `mira(ve, aspecto)`, esa es la cámara del túnel. La zona puede pasar `juego.brinco(k, { ambiente })` para alumbrarlo a su manera.
 
-Entre tramos, el juego prepara la zona siguiente por detrás y cambia con un fundido: a dorado al entrar al cencerro, a blanco al salir a los cubos.
+Los tres tramos se preparan antes de dar el mando y no se sueltan al volver a empezar. Entre tramos se cambia con un fundido: a dorado al entrar al cencerro, a blanco al salir a los cubos.
 
 ## Brinco: `brinco/index.js`
 

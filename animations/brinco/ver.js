@@ -2,7 +2,7 @@
 import { creaBrincoJuego } from './index.js';
 const q = new URLSearchParams(location.search), $ = (x) => document.getElementById(x);
 const cuenta = (n, de) => { $('n').textContent = de ? `🧶 ${n}/${de}` : ''; };
-let quita; const teclas = (tramo) => { for (const x of document.querySelectorAll('.libre')) x.hidden = tramo === 'tunel'; $('que').textContent = tramo === 'tunel' ? 'moverte' : 'correr'; $('t').style.opacity = 1; clearTimeout(quita); quita = setTimeout(() => { $('t').style.opacity = 0; }, 9000); };
+let quita; const teclas = (tramo) => { for (const x of document.querySelectorAll('.libre')) x.hidden = tramo === 'tunel'; $('que').textContent = { tunel: 'moverte', casa: 'baja del tejado y llama a la puerta' }[tramo] || 'correr'; $('t').style.opacity = 1; clearTimeout(quita); quita = setTimeout(() => { $('t').style.opacity = 0; }, tramo === 'casa' ? 16000 : 9000); };
 try {
   const b = await creaBrincoJuego({
     canvas: $('c'), manual: q.has('prueba'), provisional: q.has('provisional'), desde: q.get('desde') || 'prado', avisa: (x) => { if (!window.b) $('a').textContent = x; else console.warn(x); },

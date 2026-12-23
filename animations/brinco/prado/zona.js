@@ -1,7 +1,8 @@
-// El prado de lana: ladera tejida, matas de hebra, pinos de fieltro, muros, casetas, almiares y el cencerro. La forma, en forma.js.
+// El prado de lana: ladera tejida, matas de hebra, pinos de fieltro, muros, casetas y almiares; el cencerro es del túnel. La forma, en forma.js.
 import { v } from '../../../motor/webgpu/mates.js';
 import { CIELO } from '../../../motor/webgpu/mundo/cielo.wgsl.js';
 import { creaFormas, pone, QUIETA, LUZ } from '../formas.js';
+import { creaCencerro } from '../tunel/cencerro.js';
 import { LANA } from '../lana.js';
 import { alto, camino, BARRANCO, LARGO, partes, cencerro, forma } from './forma.js';
 
@@ -74,12 +75,6 @@ function adornos() {
   const F = [[0.85, 0.82, 0.74], [0.36, 0.13, 0.62], [0.88, 0.50, 0.03], [0.80, 0.16, 0.30], [0.10, 0.20, 0.75]];
   for (let i = 0; i < 420; i++) { const z = -8 + r() * (LARGO + 20), la = (r() < 0.5 ? -1 : 1) * (2.4 + r() ** 1.5 * 18), c = F[(r() * F.length) | 0], cx = camino(z) + la; if (z > BARRANCO[0] - 3 && z < BARRANCO[1] + 3) continue; for (let j = 0; j < 7; j++) { const x = cx + (r() - 0.5) * 1.8, w = z + (r() - 0.5) * 1.8, y = alto(x, w), h = 0.2 + r() * 0.25, d = 0.12 + r() * 0.09; pon('bola', pone([x, y + h, w], [d, d * 0.6, d]), varia(c), 'lana', 110); pon('bola', pone([x, y + h + d * 0.25, w], [d * 0.4, d * 0.4, d * 0.4]), [0.9, 0.55, 0.05], 'lana', 40); } }
   for (let i = 0; i < 260; i++) { const z = -10 + r() * (LARGO + 40), la = (r() < 0.5 ? -1 : 1) * (4 + r() * 40), x = camino(z) + la, t = 0.3 + r() * r() * 2.2; if (Math.abs(la) < 5 + t && t > 0.6 || !libre(x, z, 1)) continue; const y = alto(x, z); pon('bola', tumba([x, y + t * 0.1, z], eje(v.norma([r(), r(), r()]), r()), [t * 1.3, t * 0.8, t]), varia([0.28, 0.26, 0.24], 0.5), 'piedra'); pon('bola', pone([x, y + t * 0.38, z], [t * 0.8, t * 0.25, t * 0.7]), varia([0.14, 0.24, 0.04])); }
-  // el cencerro: tumbado, con la boca hacia el camino, hecho de duelas para que por dentro sea hueco
-  { const [cx, cy, cz] = cencerro.pos, R = cencerro.radio, N = 44, A = 9, bronce = [0.50, 0.26, 0.085]; for (let j = 0; j < A; j++) { const k = j / (A - 1), q = R * (1.08 - 0.10 * k ** 0.5 - 0.42 * Math.max(0, k - 0.62) ** 1.2 * 2.2), z = cz - 2 + k * cencerro.largo; for (let i = 0; i < N; i++) { const a = (i / N) * 2 * Math.PI, w = (2 * Math.PI * q / N) * 1.12; pon('caja', tumba([cx + Math.sin(a) * q, cy + 2.2 + Math.cos(a) * q, z + 0.75], eje([0, 0, 1], -a), [w, 0.34, 1.75]), varia(bronce, 0.28), 'metal'); } }
-    for (let i = 0; i < 90; i++) { const a = (i / 90) * 2 * Math.PI; pon('bola', pone([cx + Math.sin(a) * R * 1.1, cy + 2.2 + Math.cos(a) * R * 1.1, cz - 2], [0.6, 0.6, 0.75]), [0.62, 0.35, 0.10], 'metal'); }
-    for (let i = 0; i < 40; i++) { const a = -1.7 + (i / 39) * 3.4; pon('caja', tumba([cx + Math.sin(a) * R * 1.13, cy + 2.2 + Math.cos(a) * R * 1.13, cz + 4.5], eje([0, 0, 1], -a), [0.52, 0.3, 1.7]), [0.13, 0.035, 0.015]); }
-    for (let j = 0; j < 9; j++) for (let i = 0; i < 46; i++) { const a = (i / 46) * 2 * Math.PI + j * 0.32, q = R * (0.93 - j * 0.092); pon('bola', tumba([cx + Math.sin(a) * q, cy + 2.2 + Math.cos(a) * q, cz + 1 + j * 1.15], eje([0, 0, 1], -a), [0.95 * (q / R + 0.12), 0.32, 0.5]), LANA[(i >> 1) % 6].map((x) => x * (0.12 + j * 0.05)), 'luz'); }
-    pon('bola', pone([cx, cy + 2.2, cz + 11.4], [5, 5, 1]), [0.9, 0.5, 0.15], 'luz'); }
   return l;
 }
 
@@ -109,7 +104,7 @@ export const zona = (juego, base) => ({
     k.niveles(t, HDR, 9); k.pon('cielo', t);
     const dibuja = (q, p) => { q.setPipeline(p); q.setVertexBuffer(0, bV); q.setIndexBuffer(bI, 'uint32'); q.drawIndexed(I.length); };
     { const e = G.createCommandEncoder(); for (const x of k.sombras) { const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: x.vista, depthLoadOp: 'load', depthStoreOp: 'store' } }); q.setBindGroup(0, x.g0); dibuja(q, pSol); q.end(); } G.queue.submit([e.finish()]); }
-    const [ad, ma, bicho] = await Promise.all([creaFormas(k, { fijas: adornos() }), creaFormas(k, { tope: forma.madejas.length * 5 }), juego.brinco(k)]);
-    return [bicho, creaMadejas(k, juego, ma), ad, { opaco(q, f) { dibuja(q, pSue); f.cuenta(I.length / 3); q.setPipeline(pFon); q.setBindGroup(0, f.gBase); q.draw(3); } }];
+    const [ad, ma, bicho, cen] = await Promise.all([creaFormas(k, { fijas: adornos() }), creaFormas(k, { tope: forma.madejas.length * 5 }), juego.brinco(k), creaCencerro(k, { pos: [cencerro.pos[0], cencerro.pos[1] + 2.6, 332], radio: 5 })]);
+    return [bicho, creaMadejas(k, juego, ma), ad, cen, { opaco(q, f) { dibuja(q, pSue); f.cuenta(I.length / 3); q.setPipeline(pFon); q.setBindGroup(0, f.gBase); q.draw(3); } }];
   },
 });

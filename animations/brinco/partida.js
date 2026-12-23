@@ -10,7 +10,7 @@ const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[
 
 export function creaPartida(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, avisa = () => {} } = {}) {
   const tunel = forma.id === 'tunel', hay = forma.madejas || [], cogida = hay.map(() => false);
-  const e = { tramo: forma.id, s: 0, pos: [0, 0, 0], arriba: [0, 1, 0], giro: 0, vel: [0, 0, 0], rapidez: 0, zancada: 0, fase: 0, ladea: 0, estado: 'quieto', sEstado: 0, muelle: 0, salto: 0, voltereta: 0, suelo: true, madejas: [...madejas], total: madejas.reduce((a, b) => a + b, 0), de: de || hay.length, d: 0, lado: 0, alto: 0, cubos: 0, aPuerta: undefined };
+  const e = { tramo: forma.id, s: 0, pos: [0, 0, 0], arriba: [0, 1, 0], giro: 0, vel: [0, 0, 0], rapidez: 0, zancada: 0, fase: 0, ladea: 0, estado: 'quieto', sEstado: 0, muelle: 0, salto: 0, voltereta: 0, suelo: true, madejas: [...madejas], total: madejas.reduce((a, b) => a + b, 0), de: de + hay.length, d: 0, lado: 0, alto: 0, cubos: 0, aPuerta: undefined };
   let n = 0, aire = 0, prisa = 0, vuela = 0, vy = 0, vLado = 0, antesSalta = false, firme = null, llega = null, proximoE = 0, acabado = false; const rozadas = new Set();
   const di = (que, mas) => avisa({ que, t: e.s, pos: [...e.pos], ...mas });
   const pon = (q) => { if (e.estado !== q) { e.estado = q; e.sEstado = 0; } };
@@ -62,7 +62,7 @@ export function creaPartida(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, avisa
     else if (vy <= 0 && e.pos[1] <= h) { const v = -vy; e.pos[1] = h; if (llega) { llega = null; e.cubos = 1; } toca(v); }
     if (e.suelo && n % 20 === 0 && [[2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, b]) => Math.abs(piso(e.pos[0] + a, e.pos[2] + b, e.pos[1]) - e.pos[1]) < 1.6)) firme = { pos: [...e.pos], giro: e.giro };
     if (e.pos[1] < (forma.vacio ?? -30)) { const s = firme || forma.nace; e.pos = [...s.pos]; e.giro = s.giro; e.vel = [0, 0, 0]; vy = 0; e.muelle = 0; e.suelo = true; e.voltereta = 0; pon('quieto'); di('vuelve'); }
-    e.vel[1] = e.suelo ? 0 : vy; galope(e.rapidez); asienta();
+    if (forma.cubos) e.cubos = Math.max(e.cubos, lim((e.pos[2] - forma.cubos[0]) / (forma.cubos[1] - forma.cubos[0]), 0, 1)); e.vel[1] = e.suelo ? 0 : vy; galope(e.rapidez); asienta();
     hay.forEach((m, i) => { if (!cogida[i] && (m.pos[0] - e.pos[0]) ** 2 + (m.pos[1] - e.pos[1] - 1) ** 2 + (m.pos[2] - e.pos[2]) ** 2 < 1.7 ** 2) { cogida[i] = true; e.madejas[m.color]++; e.total++; di('madeja', { color: m.color, total: e.total, pos: [...m.pos] }); } });
     const p = forma.puerta; if (p) e.aPuerta = Math.hypot(...p.pos.map((q, i) => q - e.pos[i])); if (p && !acabado && Math.hypot(...p.pos.map((q, i) => q - e.pos[i])) < p.radio + 0.5) { acabado = true; di('puerta', { tramo: e.tramo }); }
   }
@@ -74,6 +74,7 @@ export function creaPartida(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, avisa
     e.ladea = hacia(e.ladea, -vLado / 9, 6 * PASO); muelle(salta);
     if (!e.suelo) { aire += PASO; vy -= G * PASO; e.alto += vy * PASO; cayendo(); if (e.alto <= 0) { const v = -vy; e.alto = 0; toca(v); } }
     coloca(); e.vel = e.pos.map((q, i) => (q - antes[i]) / PASO); galope(e.rapidez); asienta();
+    hay.forEach((m, i) => { if (!cogida[i] && Math.abs(m.d - e.d) < 1.2 && Math.abs(m.lado - e.lado) < 1.4 && Math.abs(m.alto - e.alto) < 1.5) { cogida[i] = true; e.madejas[m.color]++; e.total++; di('madeja', { color: m.color, total: e.total, pos: [...m.pos] }); } });
     (forma.lunas || []).forEach((l, i) => { if (!rozadas.has(i) && e.d >= l.d && Math.abs(l.lado - e.lado) < (l.cerca ?? 4)) { rozadas.add(i); di('roza', { cual: l.cual }); } });
     while (forma.estilos?.[proximoE] && e.d >= forma.estilos[proximoE].d) { const { d, ...q } = forma.estilos[proximoE++]; di('estilo', { estilo: q.todo, cambio: q }); }
     if (!acabado && e.d >= forma.largo) { acabado = true; di('puerta', { tramo: e.tramo }); } if (d0 === e.d) e.rapidez = 0;
@@ -81,7 +82,7 @@ export function creaPartida(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, avisa
 
   if (tunel) { e.rapidez = 12; coloca(); } else { e.pos = [...forma.nace.pos]; e.giro = forma.nace.giro; const h = piso(e.pos[0], e.pos[2], e.pos[1] + 1), alto = forma.nace.pos[1] - h;
     if (alto > 2) { const tarda = forma.nace.tarda || 3; llega = { tarda, g: (2 * alto) / tarda ** 2 }; e.suelo = false; aire = 1; e.estado = 'cae'; } else e.pos[1] = h;      // si nace en lo alto, cae despacio mientras se vuelve de cubos
-    e.cubos = forma.id === 'casa' && !llega ? 1 : 0; firme = { pos: [e.pos[0], h, e.pos[2]], giro: e.giro };
+    e.cubos = forma.id === 'casa' && !llega && !forma.cubos ? 1 : 0; if (forma.cubos) e.vel = [Math.sin(e.giro) * CORRE, 0, Math.cos(e.giro) * CORRE];      // sale del túnel lanzado firme = { pos: [e.pos[0], h, e.pos[2]], giro: e.giro };
   }
   const copia = () => ({ ...e, pos: [...e.pos], vel: [...e.vel], arriba: [...e.arriba], madejas: [...e.madejas] }); let ant = copia();
   return {
