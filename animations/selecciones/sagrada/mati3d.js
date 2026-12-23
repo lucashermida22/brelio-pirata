@@ -8,17 +8,21 @@
 //   M.look({ gafas: 0..1 brillo de las lentes, trama: 0..1, trazo: grosor })
 //   M.muleta({ mano: 'L' | 'R' | null, dir: [x, y, z], pos })      la pone en la mano, con la caña hacia abajo por -dir
 //   M.hueso(nombre)                         matriz del hueso en el grupo, para colgarle cosas
+//   M.careta(1 | 0 | { matrix })            su careta plana de cartón, con la imagen tal cual: puesta, fuera, o suelta con esa matriz en el espacio de M.root
+//   M.caretaPuesta()                        matriz de la careta sobre la cara ahora mismo (para arrancar desde ahí)
+//   M.look({ ojos: 0..1 })                  los ojos se encienden: para cuando se la quita
 //   M.flush(cam)                            una vez por fotograma, al final
 // Modelo: tools/mati3d.py. Licencias en CREDITOS-mati3d.txt.
-import { m4, clamp, norm, sub, cross, dot, len, lerp } from '../engine/math.js';
+import { m4, mulM, invert, clamp, norm, sub, cross, dot, len, lerp } from '../engine/math.js';
 import { cylinder, sphere, merge, transform } from '../engine/shapes.js';
 import { trs } from '../engine/math.js';
 import { POSES } from './mati3d-poses.js';
 import { TELA, telas } from './mati3d-telas.js';
+import { maskGeo } from '../people/players.js';
 import { posador, apoyo, qrot, qmul } from '../memes/cuerpos.js';
 
 export { POSES };
-const U = { pack: new URL('../assets/mati3d.pack', import.meta.url).href, cara: new URL('../assets/mati3d-cara.webp', import.meta.url).href, jug: new URL('../assets/players.pack', import.meta.url).href };
+const U = { pack: new URL('../assets/mati3d.pack', import.meta.url).href, cara: new URL('../assets/mati3d-cara.webp', import.meta.url).href, jug: new URL('../assets/players.pack', import.meta.url).href, foto: new URL('../../../media/mati/hero.jpg', import.meta.url).href };
 const h = (s) => [1, 3, 5].map((i) => { const c = parseInt(s.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
 // por zona: [luz, sombra] · piel, negro, blanco, oro, goma, pelo, ojo, lente, rojo, forro · tinta al final
 const PAL = {
@@ -51,18 +55,21 @@ const SURF = `void surf(inout Surface s){ gDir=1.; int z=int(vCol.r*255./16.+.5)
  if(z==5){ float q=vUV.y*7.+floor(vUV.y*7.)*.3,k=fract(q),br=smoothstep(.30,.36,m+.10*sin(vUV.x*9.+floor(q)*2.1)-.25); vec3 azul=uClaro[5].rgb; c=mix(uOscuro[5].rgb,azul,br); float hilo=smoothstep(.10,.0,abs(k-.5)-.10*(1.-vUV.x)); float bri=smoothstep(.12,.0,abs(dot(N,normalize(uSol+V))-.93+.05*sin(q*3.))-.02); c=mix(c,azul*3.+vec3(.05,.05,.09),bri*step(.02,vUV.x)*step(vUV.x,.9)); c=mix(c,tin,hilo*.8*step(.2,vUV.x)); }
  if(z==3){ float r=dot(reflect(-V,N),normalize(uSol+vec3(0.,.4,0.))); c=mix(c,vec3(1.,.98,.86),smoothstep(.72,.76,r)); c=mix(c,os*.5,smoothstep(.12,.06,abs(r+.05))); }
  if(z==4) c=mix(c,uClaro[4].rgb*2.4,smoothstep(.86,.90,d)*.7);
- if(vUV.x>=0.&&vUV.x<=1.&&(z==0||z==6)){ vec4 t=texture(uCara,vUV); if(z==6){ c=mix(uClaro[6].rgb,uOscuro[6].rgb,1.-luz); } c=mix(c,z==0?mix(os,tin,t.r):tin,t.a); }
+ if(vUV.x>=0.&&vUV.x<=1.&&(z==0||z==6)){ vec4 t=texture(uCara,vUV); if(z==6){ c=mix(uClaro[6].rgb,uOscuro[6].rgb,1.-luz); t.a*=1.-uOjos; } c=mix(c,z==0?mix(os,tin,t.r):tin,t.a); }
  if(uLuzOro>0.){ float f=pow(1.-nv,2.); c=c*(1.+uLuzOro*.6)+uClaro[3].rgb*f*uLuzOro*1.4; }
+ if(z==6) c=mix(c,vec3(3.2,2.7,1.5),uOjos);
  s.albedo=c*uBrillo; }`;
 const LENTE = `void surf(inout Surface s){ gDir=1.; vec2 u=vUV; float f=smoothstep(.02,.05,fract(u.x*.8-u.y*.55+.18)-.30)*smoothstep(.62,.59,fract(u.x*.8-u.y*.55+.18)); vec3 c=mix(uOscuro[7].rgb,uClaro[7].rgb,smoothstep(-.1,1.1,u.y)); s.albedo=mix(c,vec3(1.),max(f*.8,uGafas))*uBrillo; s.alpha=max(mix(.02,.16,f),uGafas); }`;
 const BORDE = `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ P+=N*uGrueso*aCol.a*1.275; }`;
 const BORDE_S = `void surf(inout Surface s){ gDir=1.; s.albedo=uClaro[10].rgb*uBrillo; }`;
 
+// la careta es la misma de siempre: óvalo de cartón de los jugadores e imagen de Mati sin tocar, recortada al cuadrado. Origen en el centro de la lámina, mirando a +Z
+const CENTRO = [0, 1.672, .172], CARETA = `void surf(inout Surface s){ gDir=1.; if(vCol.r>.75) s.albedo=texture(uFoto,vUV).rgb*1.35; else if(vCol.r>.25) s.albedo=mix(vec3(.42,.27,.145),vec3(.30,.18,.09),step(.5,fract(vOP.y*90.))); else s.albedo=vec3(.8); s.albedo*=uBrillo; }`;
 const at = (g, p, r = [0, 0, 0], s = 1) => transform(g, trs(m4(), p, r, s));
 export async function creaMati(E, { pack = null, stand = false } = {}) {
   const [PK, J, iC] = await Promise.all([E.pack(U.pack), pack || E.pack(U.jug), fetch(U.cara).then((r) => r.blob()).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))]), root = E.group(), [cl, os] = plana(stand ? 'oro' : 'normal'), sol = norm([-.5, .75, .6]);
   const com = { uClaro: cl, uOscuro: os, uBrillo: 1 };
-  const MP = E.mat({ name: 'mati3d', unlit: true, side: 'double', glsl: GL + TELA, surf: SURF, uniforms: { ...com, ...telas(E), uSol: sol, uCara: E.tex(iC, { srgb: false, wrap: 'clamp' }), uTrama: 1, uPaso: 95, uLuzOro: stand ? 1 : 0 } });
+  const MP = E.mat({ name: 'mati3d', unlit: true, side: 'double', glsl: GL + TELA, surf: SURF, uniforms: { ...com, ...telas(E), uSol: sol, uCara: E.tex(iC, { srgb: false, wrap: 'clamp' }), uOjos: 0, uTrama: 1, uPaso: 95, uLuzOro: stand ? 1 : 0 } });
   const MB = E.mat({ name: 'mati3d-tinta', unlit: true, side: 'back', cast: false, vert: BORDE, surf: BORDE_S, uniforms: { ...com, uGrueso: .003 } });
   const ML = E.mat({ name: 'mati3d-lentes', unlit: true, blend: 'alpha', side: 'double', cast: false, surf: LENTE, uniforms: { ...com, uGafas: 0 } });
   const crew = E.crew(PK, { count: 1, live: true, meshes: [{ geo: 'mati', mat: MP }, { geo: 'mati', mat: MB }, { geo: 'lentes', mat: ML }] }); root.add(crew);
@@ -88,21 +95,31 @@ export async function creaMati(E, { pack = null, stand = false } = {}) {
   // muleta: caña de aluminio con su botón rojo, dibujada igual que él. Origen en la empuñadura, la punta hacia -Y
   const mu = E.group(), pon = (g, c, s, tr = 1) => { const geo = E.geo(g); const u = { ...com, uZ: c, uSol: sol, uGrueso: .003 }; mu.add(E.obj({ geo, bounds: [0, -.45, 0, .8], mat: E.mat({ name: 'muleta3d', unlit: true, uniforms: u, surf: `void surf(inout Surface s){ gDir=1.; vec3 N=normalize(vN),V=normalize(uCam-vWP); int z=int(uZ+.5); float d=dot(N,uSol)*.5+.5; vec3 c=mix(uOscuro[z].rgb,uClaro[z].rgb,step(.5,d)); float r=dot(reflect(-V,N),uSol); c=mix(c,vec3(1.),step(.82,r)*${s}); s.albedo=c*uBrillo; }` }) })); const b = E.obj({ geo, bounds: [0, -.45, 0, .8], mat: E.mat({ name: 'muleta3d-tinta', unlit: true, side: 'back', cast: false, vert: `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ P+=N*uGrueso*.8; }`, surf: BORDE_S, uniforms: u }) }); mu.add(b); };
   pon(merge([at(cylinder(.0135, .0135, .66, 14), [0, -.45, 0]), at(cylinder(.0100, .0100, .34, 14), [0, -.84, 0])]), 2, '1.'); pon(merge([at(cylinder(.024, .020, .18, 16), [0, -.045, 0]), at(cylinder(.0185, .0185, .026, 14), [0, -.59, 0]), at(cylinder(.0165, .0165, .026, 14), [0, -.77, 0]), at(cylinder(.015, .028, .07, 16), [0, -1.02, 0])]), 4, '.5'); pon(at(sphere(.020, 16, 10), [0, .052, 0]), 8, '1.'); root.add(mu);
-  const mats = [MP, MB, ML, ...mu.children.map((o) => o.mat)]; let esc = 1, muEst = null, grosor = 1; const ult = new Float32Array(X.length);
+  // careta: va suelta, no en el esqueleto, para poder arrancarla
+  const im = await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = U.foto; }), cf = document.createElement('canvas'); cf.width = cf.height = 512; const gf = cf.getContext('2d'); gf.fillStyle = '#eee'; gf.fillRect(0, 0, 512, 512); gf.imageSmoothingQuality = 'high'; if (im) gf.drawImage(im, 200, 8, 170, 170, 0, 0, 512, 512);
+  const gm = maskGeo({ skel: { index: { Head: 0 } } }); delete gm.joints; delete gm.weights; for (let i = 0; i < gm.position.length; i++) gm.position[i] -= CENTRO[i % 3]; for (let i = 0; i < gm.position.length / 3; i++) if (gm.color[i * 4] === 0) { const k = clamp(-gm.position[i * 3 + 2] / .2); gm.position[i * 3] *= 1 - .24 * k; gm.position[i * 3 + 2] *= 1 - .16 * k; }     // la goma, ceñida a su cabeza
+ 
+  const car = E.group(), carG = E.geo(gm), carB = [0, 0, -.1, .3]; car.visible = false; root.add(car);
+  const MC = E.mat({ name: 'mati3d-careta', unlit: true, side: 'double', uniforms: { uFoto: E.tex(cf, { srgb: true, wrap: 'clamp' }), uBrillo: 1 }, surf: CARETA }), MCB = E.mat({ name: 'mati3d-careta-tinta', unlit: true, side: 'back', cast: false, vert: `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ P+=N*uGrueso*.8*step(.25,aCol.r); }`, surf: BORDE_S, uniforms: { ...com, uGrueso: .003 } });
+  car.add(E.obj({ geo: carG, bounds: carB, mat: MC }), E.obj({ geo: carG, bounds: carB, mat: MCB })); let carEst = 0; const SOBRE = mulM(m4(), invert(m4(), PK.skel.bind.subarray(PK.skel.index.Head * 16, PK.skel.index.Head * 16 + 16)), trs(m4(), [0, 1.822, .196], [-.04, 0, 0], 1.04));
+  const mats = [MP, MB, ML, MC, MCB, ...mu.children.map((o) => o.mat)]; let esc = 1, muEst = null, grosor = 1; const ult = new Float32Array(X.length);
   const M = {
     root, P, crew, PK, talla, mu, mats,
     set(o) { if (o.matrix) esc = Math.hypot(o.matrix[0], o.matrix[1], o.matrix[2]); else if (o.scale !== undefined) esc = typeof o.scale === 'number' ? o.scale : o.scale[1]; crew.set(0, { ...o, matrix: o.matrix || null }); root.visible = crew.state[0].visible; return M; },
     pose(n, k = 1, t = 0) { const p = POSES[n]; if (!p) throw new Error('mati3d: no hay pose ' + n); if (k < 1) ult.set(X); const e = { mul: p.mul }; p.f(P, t, e); if (k < 1) mezcla(ult, k); if (k > .5) muEst = p.mul ? { mano: 'L', dir: e.mul, suelo: p.suelo } : null; return M; },
     paleta(n) { const [a, b, k] = Array.isArray(n) ? n : [n, n, 0], A = plana(a), C = plana(b); for (let i = 0; i < cl.length; i++) cl[i] = lerp(A[0][i], C[0][i], k); for (let i = 0; i < os.length; i++) os[i] = lerp(A[1][i], C[1][i], k); return M; },
     luz(d, b) { if (d) sol.splice(0, 3, ...norm(d)); if (b !== undefined) for (const m of mats) m.u.uBrillo = b; return M; },
-    look(o) { if (o.gafas !== undefined) ML.u.uGafas = o.gafas; if (o.trama !== undefined) MP.u.uTrama = o.trama; if (o.trazo !== undefined) grosor = o.trazo; return M; },
+    look(o) { if (o.gafas !== undefined) ML.u.uGafas = o.gafas; if (o.ojos !== undefined) MP.u.uOjos = o.ojos; if (o.trama !== undefined) MP.u.uTrama = o.trama; if (o.trazo !== undefined) grosor = o.trazo; return M; },
     muleta(o) { muEst = o; return M; },
+    careta(o) { carEst = o; return M; },
+    caretaPuesta: () => mulM(m4(), M.hueso('Head'), SOBRE),
     hueso: (b, out = m4()) => crew.joint(0, b, out),
     // dónde sujeta algo la mano, en el grupo: pinza = entre el índice y el pulgar; palma = el centro de la palma, `r` por encima (radio de lo que se apoye)
     pinza(S) { const a = M.hueso(`${S} Finger11`), b = M.hueso(`${S} Finger01`), w = M.hueso(`${S} Hand`), m = [0, 1, 2].map((i) => (a[12 + i] + b[12 + i]) / 2), d = norm([0, 1, 2].map((i) => m[i] - w[12 + i])); return m.map((v, i) => v + d[i] * .035 * esc); },
     palma(S, r = 0) { const f = (n) => { const m = M.hueso(`${S} ${n}`); return [m[12], m[13], m[14]]; }, w = f('Hand'), a = f('Finger2'), n = norm(cross(norm(sub(a, w)), sub(f('Finger1'), f('Finger4')))).map((v) => v * (S === 'L' ? 1 : -1)); return [0, 1, 2].map((i) => w[i] * .25 + a[i] * .75 + n[i] * (.02 * esc + r)); },
     flush(cam = E.cam) {
-      crew.flush(); mu.visible = !!muEst && (muEst.mano || muEst.pos) && !stand;
+      crew.flush(); car.visible = !!carEst; if (carEst) car.matrix = carEst.matrix || M.caretaPuesta();
+      mu.visible = !!muEst && (muEst.mano || muEst.pos) && !stand;
       if (mu.visible) { const [p, e] = muEst.mano ? hueco(muEst.mano) : [null, [0, 1, 0]]; let d = muEst.dir; if (d) { const w = crew.state[0]; if (!w.matrix && w.yaw) { const c = Math.cos(w.yaw), s = Math.sin(w.yaw); d = [c * d[0] + s * d[2], d[1], c * d[2] - s * d[0]]; } } d = norm(d || e.map((v) => v * (muEst.vuelta ? -1 : 1))); const o = muEst.pos || p; mu.matrix = apoyo(o, d, [0, 0, 1], esc);
         if (muEst.suelo && d[1] > .3) { const w = crew.state[0], y0 = w.matrix ? w.matrix[13] : w.pos[1], k = clamp((o[1] - y0) / d[1] / (1.055 * esc), .85, 1.12); for (let i = 4; i < 7; i++) mu.matrix[i] *= k; } }     // la caña telescópica se ajusta para tocar el suelo
       const w = crew.state[0], c = w.matrix ? [w.matrix[12], w.matrix[13], w.matrix[14]] : w.pos, dist = Math.max(.3, len(sub(cam.pos, [c[0], c[1] + esc, c[2]]))), g = grosor * clamp(dist * Math.tan((cam.fov || 40) * Math.PI / 360) * .0030 / esc, .0008, .02); for (const m of mats) if (m.u.uGrueso !== undefined) m.u.uGrueso = g;
