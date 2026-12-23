@@ -3,9 +3,9 @@
 // Todo sale del segundo t: se puede saltar a cualquier instante.
 //
 // Piezas: ficheros aparte que pintan algo dentro del mismo fotograma (piezas.js los lista). Cada una exporta
-//   async crea(k) → { antes?(encoder, f), sombra?(pase, f), opaco?(pase, f), agua?(pase, f), fuera?() }
+//   async crea(k) → { antes?(encoder, f), sombra?(pase, f), opaco?(pase, f), medio?(encoder, f), agua?(pase, f), fuera?() }
 // k trae G (GPUDevice), L0, Lpin y Lpose con su grupo gPose, plano, rit, enT, dr, va, url y los útiles bufer, tex, pila, forma, grupo, modulo, pinta y calcula.
-// f = { t, dt, ta (segundo del agua), cam, corte }. Al entrar, el grupo 0 (comun.wgsl.js) ya está puesto; en agua(), también el 1 (PINTADO: color y fondo ya pintados).
+// f = { t, dt, ta (segundo del agua), cam, corte, w, h, sol, prof, fondo, g0 }. medio() va entre lo opaco y el agua, con prof y fondo ya hechos. Al entrar, el grupo 0 (comun.wgsl.js) ya está puesto; en agua(), también el 1 (PINTADO: color y fondo ya pintados).
 // Profundidad al revés (1 cerca, 0 lejos), matrices por columnas, luz lineal: color = albedo · (indirecta + ESOL · coseno · sol).
 import { camara, plana, v } from './mates.js';
 import { valle, sombra, dragon } from './carga.js';
@@ -163,7 +163,7 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0.67, ajus
     dM.set(c.vp, 0); dM.set(c.vpN, 16); dM.set(p.vpN, 32); dM.set(solVP, 48); dM.set(draVP, 64); o = 80;
     pon(...c.pos, cam.near, ...c.f, cam.far, ...c.r, c.tx, ...c.u, c.ty, ...p.pos, 0, ...p.f, 0, ...p.r, p.tx, ...p.u, p.ty, ...sol, n, w, h, 1 / w, 1 / h, t, ta, Math.max(ta - tb, 0), enT(plano.ritmo, t) / 48, fr, fb, dr.nh, nf, centro[0], centro[1], centro[2], radio(t), ...nie, S.hay ? 0.9 : 0, j[0], j[1], 0, 0);
     G.queue.writeBuffer(uM, 0, dM); G.queue.writeBuffer(S.uP, 0, new Float32Array([w, h, 1 / w, 1 / h, W, H, 1 / W, 1 / H, j[0], j[1], S.hay ? 1 : 0, 0])); G.queue.writeBuffer(S.uR, 0, new Float32Array([W, H, 1 / W, 1 / H, A.exposicion, t, Math.min(1, 1 / 48 / Math.max(dt || 1 / 60, 1 / 240)) * (S.hay ? 0.8 : 0), 0.055]));
-    const i = S.turno, e = G.createCommandEncoder(), lapso = med && med.libre, F = { t, dt, ta, cam: c, corte }; for (const x of piezas) x.antes?.(e, F);
+    const i = S.turno, e = G.createCommandEncoder(), lapso = med && med.libre, F = { t, dt, ta, cam: c, corte, w, h, sol, prof: S.pro, fondo: S.copia, g0: S.gE }; for (const x of piezas) x.antes?.(e, F);
     { const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tDra.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' }, ...(lapso ? { timestampWrites: { querySet: med.q, beginningOfPassWriteIndex: 0 } } : {}) }); q.setPipeline(pDraS); q.setBindGroup(0, gSS); q.setBindGroup(1, gPose); q.setIndexBuffer(bDI, 'uint32'); for (const d of dr.partes) { q.setBindGroup(2, d.g); q.drawIndexed(d.n, 1, d.i); } for (const x of piezas) { q.setBindGroup(0, gSS); x.sombra?.(q, F); } q.end(); }
     { const q = e.beginComputePass(); q.setBindGroup(0, S.gC); q.setPipeline(cIny); q.setBindGroup(1, S.gIny[i]); q.dispatchWorkgroups(...nie.map((x) => Math.ceil(x / 4))); q.setPipeline(cInt); q.setBindGroup(1, S.gInt[i]); q.dispatchWorkgroups(Math.ceil(nie[0] / 8), Math.ceil(nie[1] / 8)); q.end(); }
     { const q = e.beginRenderPass({ colorAttachments: [{ view: S.col.createView(), loadOp: 'clear', storeOp: 'store' }, { view: S.mov.createView(), loadOp: 'clear', storeOp: 'store' }], depthStencilAttachment: { view: S.pro.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } });
@@ -175,9 +175,10 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0.67, ajus
       for (const x of piezas) { q.setBindGroup(0, S.gE); x.opaco?.(q, F); } q.setBindGroup(0, S.gE);
       q.setPipeline(pFon); q.draw(3); q.end(); }
     e.copyTextureToTexture({ texture: S.col }, { texture: S.copia }, [w, h]);
+    for (const x of piezas) x.medio?.(e, F);
     { const q = e.beginRenderPass({ colorAttachments: [{ view: S.col.createView(), loadOp: 'load', storeOp: 'store' }, { view: S.mov.createView(), loadOp: 'load', storeOp: 'store' }] });
-      q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); q.setPipeline(pLago); q.draw(6); q.setPipeline(pCor); q.draw(36, 5);
-      q.setBindGroup(2, gSal); q.setBindGroup(3, gPose); if (t > plano.agua.sombra[0]) { q.setPipeline(pG1); q.draw(4, A.nubes); q.setPipeline(pG0); q.draw(4, A.gotas); q.setPipeline(pG2); q.draw(4, A.escurre); } for (const x of piezas) { q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); x.agua?.(q, F); } q.end(); }
+      q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); q.setPipeline(pLago); q.draw(6); q.setPipeline(pCor); q.draw(36, A.cortinaPuntos ? 4 : 5, 0, A.cortinaPuntos ? 1 : 0);
+      for (const x of piezas) { q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); x.agua?.(q, F); } q.end(); }
     const pasa = (view, p2, gr, carga = 'clear', mas = {}) => { const q = e.beginRenderPass({ colorAttachments: [{ view, loadOp: carga, storeOp: 'store' }], ...mas }); q.setPipeline(p2); q.setBindGroup(0, gr); q.draw(3); q.end(); };
     pasa(S.his[i].createView(), pMem, S.gMem[i]); S.bri.forEach((b, k) => pasa(b.createView(), pBaj, S.gBaj[i][k])); for (let k = S.bri.length - 2; k >= 0; k--) pasa(S.bri[k].createView(), pSub, S.gSub[k], 'load');
     pasa(ctx.getCurrentTexture().createView(), pRev, S.gRev[i], 'clear', lapso ? { timestampWrites: { querySet: med.q, endOfPassWriteIndex: 1 } } : {});
