@@ -65,7 +65,7 @@ export const REAL = MUNDO + VIENTO_ARBOL + PINTA_ARBOL + CUERPO + /* wgsl */`
 const VIENTO = vec3f(3., 0., 1.5);
 struct R { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec3f, @location(2) c: vec3f, @location(3) uv: vec2f, @location(4) l: f32, @location(5) @interpolate(flat) f: u32, @location(6) @interpolate(flat) k: vec2f, @location(7) @interpolate(flat) t: vec3f, @location(8) @interpolate(flat) pie: vec3f };
 fn sitio(e: En, a: Planta, t: f32) -> vec3f { let x = vec4f(e.k) / 255.; return a.p + meceArbol(gira(e.p, a.giro) * a.h, a.p, a.h, VIENTO, x.y, x.z, max(e.n.w, 0.), a.tono, t); }
-fn uvFoto(e: En) -> vec2f { return select(e.uv, e.uv * 8., e.k.x >= Gr.y); }
+fn uvFoto(e: En) -> vec2f { return select(e.uv, e.uv * 8., e.k.x == Gr.y); }
 @vertex fn vs(e: En, @builtin(instance_index) i: u32) -> R {
   let a = Sa[Gr.x + i]; var v: R; v.p = sitio(e, a, M.t.y); v.q = sitio(e, a, M.t.y - M.t.z); v.s = M.vp * vec4f(v.p, 1.); v.c = gira(e.n.xyz, a.giro); v.uv = uvFoto(e); v.l = f32(e.k.w) / 255.; v.f = e.k.x; v.k = vec2f(a.f, a.tono); v.t = E.esp[(a.clase >> 8u) * 2u + 1u].xyz; v.pie = a.p; return v;
 }
@@ -73,7 +73,7 @@ struct RS { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) @i
 @vertex fn vsSol(e: En, @builtin(instance_index) i: u32) -> RS { let a = Sa[Gr.x + i]; return RS(E.cerca * vec4f(a.p + gira(e.p * a.h, a.giro), 1.), uvFoto(e), e.k.x); }
 @fragment fn fsSol(v: RS) { if (textureSampleLevel(aC, sRep, v.uv, v.f, 2.).a < .3) { discard; } }
 @fragment fn fs(v: R) -> Sale {
-  let t = textureSampleBias(aC, sRep, v.uv, v.f, M.jit.z - .4); let rel = textureSample(aN, sRep, v.uv, v.f); let borde = fwidth(t.a); let X = ejesFoto(v.p, v.uv); let dx = max(length(dpdx(v.uv)), length(dpdy(v.uv))) * 512.; let corteza = v.f >= Gr.y;
+  let t = textureSampleBias(aC, sRep, v.uv, v.f, M.jit.z - .4); let rel = textureSample(aN, sRep, v.uv, v.f); let borde = fwidth(t.a); let X = ejesFoto(v.p, v.uv); let dx = max(length(dpdx(v.uv)), length(dpdy(v.uv))) * 512.; let corteza = v.f == Gr.y;
   if (trama(v.k.x, v.s)) { discard; } let g0 = grano(v.s.xy); let g = fract(g0 + dot(v.p - M.cam.xyz, M.f.xyz) * 6.13); let menudo = sat(log2(max(dx, 1.)));
   if (!corteza && mix((t.a - .5) / max(borde, .02) + .5, t.a, menudo) < g) { discard; }      // de lejos, tantos fotogramas como parte del punto tapa la hoja: un corte fijo deja calvas
   let C = normalize(v.c); let luz = luzEn(v.p.xz); let V0 = normalize(M.cam.xyz - v.p); let so = solMundo(v.p + M.sol.xyz * .5, luz, g0) * solDragon(v.p, .008, g0, .001);
