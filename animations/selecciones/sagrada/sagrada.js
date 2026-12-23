@@ -47,7 +47,6 @@ export async function crear(o) {
   const casa = E.group(); casa.visible = false; root.add(casa);      // la basílica cuando ya no está en su barrio
   const { gaudi: G, pavo: P } = Ge, KN = Math.min(K.n, 9), DG = G.dur, DP = P.dur;
 
-  De.abre ||= (k) => De.rompe?.(k); De.calma ||= () => {}; De.camaras.suelo ||= De.camaras.color; De.camaras.piedra ||= De.camaras.bovedas; De.camaras.reza ||= De.camaras.silencio;      // PROVISIONAL: hasta que llegue la nave con puerta que se abre
   // ---- estado de la función ----
   let plano = '', ant = -1, antes = null, tapados = [], cap = null, puntos = null, t0 = 0, zona = '', L = [], foco = [], cam = null, post = null;
   const di = (u, m, f) => { if (u >= m && ant < m) f(); }, fuera = () => { K.quita(cap); cap = null; }, rot = (...a) => { fuera(); cap = K.rotulo(...a); }, dice = (quien, tx) => rot('bocata', tx, quien);
@@ -168,9 +167,9 @@ export async function crear(o) {
     // 14 · Los coches de choque entran en fila y en silencio, por no molestar… hasta que a uno se le escapa el claxon
     puerta(u, v) {
       const w = u - T.claxon, c1 = 2.6, x = fila(3, 9);
-      calma(u); De.abre(smooth(.1, 3.2, v)); coches(u, -1); if (u > 65.85 && u < 66.2) { const q = fila(0, v); L.push({ pos: [q[0], 2.6, q[2]], color: [40, 52, 80].map((c) => c * Math.exp(-(u - 65.85) * 14)), radius: 7 }); }      // chispa tímida de la pértiga, con su chasquido
+      calma(u); De.abre(clamp((v - .1) / 3.4)); coches(u, -1); if (u > 65.85 && u < 66.2) { const q = fila(0, v); L.push({ pos: [q[0], 2.6, q[2]], color: [40, 52, 80].map((c) => c * Math.exp(-(u - 65.85) * 14)), radius: 7 }); }      // chispa tímida de la pértiga, con su chasquido
      
-      cam = v < c1 ? toma(v / c1, { pos: [.9, 1.0, 33.5], target: [0, 2.3, 48], fov: 44 }, { pos: [.6, .9, 35], target: [0, 1.8, 48], fov: 44 }) : w < 0 ? toma((v - c1) / (T.claxon - T.puerta - c1), { pos: [-3.7, .75, 40.5], target: [0, .95, 45.6], fov: 46 }, { pos: [-3.5, .7, 38.2], target: [0, .9, 42.6], fov: 46 }) : c_([x[0] - 1.15, 1.35, x[2] - 2.1 + .1 * smooth(0, 1.2, w)], [x[0] + .02, 1.34, x[2] + .1], 44); post.exposure *= lerp(1, .52, smooth(c1 - 1.4, c1 + .6, v));
+      cam = v < c1 ? toma(v / c1, { pos: [.9, 1.0, 33.5], target: [0, 2.3, 48], fov: 44 }, { pos: [.6, .9, 35], target: [0, 1.8, 48], fov: 44 }) : w < 0 ? toma((v - c1) / (T.claxon - T.puerta - c1), { pos: [-3.7, .75, 40.5], target: [0, .95, 45.6], fov: 46 }, { pos: [-3.5, .7, 38.2], target: [0, .9, 42.6], fov: 46 }) : c_([x[0] - 1.15, 1.35, x[2] - 2.1 + .1 * smooth(0, 1.2, w)], [x[0] + .02, 1.34, x[2] + .1], 44); post.exposure *= lerp(1, .34, smooth(c1 - 1.4, c1 + .4, v));
       if (w > 0 && w < .3) cam = K.tiembla(cam, u, .5); di(u, T.claxon, () => rot('bocata', '¡MEEEC!')); di(u, T.claxon + .55, () => dice('El de los choques', 'perdón')); di(u, T.choques - .05, fuera);
     },
     choques(u, v) {
@@ -312,7 +311,7 @@ export async function crear(o) {
       const [p, a] = cual(u), v = u - a, z = EN[p] || 'fuera'; if (p !== plano) { const sig = plano; plano = p; if (p !== 'saca') fuera(); if (!(sig === 'para' && p === 'saca') && !(sig === 'chut' && p === 'gol')) E.cut(); mundo(z); }
       son.paso(u); L = []; foco = []; K.apaga(); Ca.visible = false; Ot.apaga(); G.set({ visible: false }); P.set({ visible: false }); nadie();
       Object.assign(E.post, copia(antes.post), NEUTRO, { flash: [1, 1, 1, 0] }); S.lights = 1; S.hype = 1;
-      if (z === 'campo') { E.shadowFocus = antes.sf; M.fondo(t0 + u, dt); E.shadowFocus = { c: [...E.shadowFocus.c], r: E.shadowFocus.r }; post = E.post; Fu.luz(1.6); } else { const W = z === 'fuera' ? Fu : De; for (const n of tapados) n.visible = false; K.ve(W, true); post = copia({ sat: 1, tint: [1, 1, 1], ...W.look.post }); post.flash = [1, 1, 1, 0]; if (z === 'fuera') { Fu.luz(.8); Fu.enciende(0); Fu.crac(0); Fu.entera.pos = [0, 0, 0]; Fu.entera.dirty = true; } else { sinJug(); De.abre(0); De.calma(0); De.feria(0); } }
+      if (z === 'campo') { E.shadowFocus = antes.sf; M.fondo(t0 + u, dt); E.shadowFocus = { c: [...E.shadowFocus.c], r: E.shadowFocus.r }; post = E.post; Fu.luz(1.6); } else { const W = z === 'fuera' ? Fu : De; for (const n of tapados) n.visible = false; K.ve(W, true); post = copia({ sat: 1, tint: [1, 1, 1], ...W.look.post }); post.flash = [1, 1, 1, 0]; if (z === 'fuera') { Fu.luz(.8); Fu.enciende(0); Fu.crac(0); Fu.entera.pos = [0, 0, 0]; Fu.entera.dirty = true; } else { sinJug(); De.abre(0); calma(u); De.feria(0); } }
       E.post.shutter = dt > 0 ? clamp(.0085 / dt, .04, .6) : .5; if (X.gags) { X.gags.root.visible = true; X.gags.libre?.(() => {}); } if (/mati|alvaro|ana|crac|pinball|boton|despega|ciudad|pam|obra|alex/.test(p)) sinJug();
       PLANOS[p](u, v); if (RELLENO[p]) relleno(RELLENO[p]); Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0 }, cam); if (Ge.root.visible) Ge.update(u, dt); if (z !== 'campo') { const W = z === 'fuera' ? Fu : De; W.update(u, dt); Object.assign(E.post, post); luces(W); } else { if (casa.visible) Fu.update(u, dt); if (L.length || casa.visible) E.points = [...(E.points || []), ...L, ...(casa.visible ? Fu.look.points : [])].slice(-8); if (foco.length) E.lights = [...E.lights, ...foco].slice(0, 8); }
       if (SR.root.visible) SR.manda(E.cam); Ot.mira(E.cam); ant = u;
