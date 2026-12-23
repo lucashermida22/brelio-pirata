@@ -1,0 +1,58 @@
+// Página para girar a Mati en 3D: /animations/selecciones/tools/ver-mati.html. Arrastrar gira, la rueda acerca, un botón por pose y por juego de colores.
+import { createEngine } from '../engine/index.js';
+import { creaMati } from '../sagrada/mati3d.js';
+import { sphere } from '../engine/shapes.js';
+import { m4, trs, clamp, lerp, smooth, hex, norm, sub, cross } from '../engine/math.js';
+
+const POSE = [['planta', 'De pie'], ['heroe', 'Muleta al sol'], ['trio', 'La pose'], ['camina', 'Andando'], ['caida', 'Cayendo'], ['stand', 'Brazos abiertos'], ['puños', '¡Mati Mati Mati!'], ['dedos', 'Dos dedos'], ['listo', '«Listo»']];
+// nombre de paleta, texto y los dos colores del fondo
+const COLOR = [['normal', 'Normal', '#f3d24a', '#f0a08a'], ['magenta', 'Magenta', '#f2a03c', '#e23a6a'], ['cian', 'Cian', '#3cc8d8', '#b083cf'], ['naranja', 'Naranja', '#f58a1c', '#7a4a86'], ['noche', 'Noche', '#3a2a8a', '#17123f'], ['sepia', 'Sepia', '#c79c58', '#b98c48']], ORO = ['#6a1f96', '#a8348f'];
+const $ = (id) => document.getElementById(id), c = $('c'), aviso = $('aviso');
+const E = createEngine(c, { quality: 'high' }), mide = () => E.resize(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2));
+const V = { yaw: .45, alt: .06, dist: 5.2, cara: 0, solo: true }, S = { pose: 'planta', ant: null, t0: 0, color: 0, stand: false, careta: 0 };
+let t = 0, antes = 0, vYaw = .45, vAlt = .06, vDist = 5.2, vCara = 0;
+
+const fondo = E.mat({ name: 'rayos', unlit: true, side: 'double', cast: false, uniforms: { uA: [0, 0, 0], uB: [0, 0, 0], uDer: [1, 0, 0], uArr: [0, 1, 0], uAde: [0, 0, 1] }, surf: `void surf(inout Surface s){ vec3 d=normalize(vWP-uCam); vec2 p=vec2(dot(d,uDer),dot(d,uArr))/max(dot(d,uAde),.05); float r=length(p),a=atan(p.y,p.x)*20./6.2832+uTime*.12,f=abs(fract(a)-.5)*2.,w=fwidth(a)*2.; vec3 c=mix(uB,uA,smoothstep(.5-w,.5+w,f)); vec2 q=mat2(.8,.6,-.6,.8)*gl_FragCoord.xy/max(uRes.y*.011,5.); float g=length(fract(q)-.5),k=smoothstep(.25,1.05,r)*.62; c=mix(c,c*.62,1.-smoothstep(k-.08,k+.08,g)); s.albedo=c; }` });
+const suelo = E.mat({ name: 'suelo', unlit: true, blend: 'alpha', cast: false, side: 'double', uniforms: { uB: [0, 0, 0], uPie: [0, 0, 0, 0] }, surf: `void surf(inout Surface s){ vec2 p=vWP.xz; float r=length(p); vec2 u=p-uPie.xy,v=p-uPie.zw; float m=1.-smoothstep(.10,.34,min(length(u),length(v))); float anillo=smoothstep(.02,.0,abs(r-1.32)-.012); s.albedo=mix(uB*.42,uB*.10,max(m,anillo)); s.alpha=max((1.-smoothstep(1.30,1.34,r))*.55,max(m*.9,anillo)); }` });
+
+const boton = (caja, txt, fn, extra = '') => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.className = extra; b.onclick = fn; caja.append(b); return b; }, fila = () => { const d = document.createElement('div'); $('nav').append(d); return d; };
+const marca = () => { bPose.forEach((b, i) => pulsa(b, POSE[i][0] === S.pose)); bColor.forEach((b, i) => pulsa(b, !S.stand && i === S.color)); pulsa(bStand, S.stand); pulsa(bCara, V.cara > 0); if (bCareta) pulsa(bCareta, !!S.careta); }, pulsa = (b, ya) => { b.classList.toggle('ya', ya); b.setAttribute('aria-pressed', ya); };
+const pon = (p) => { S.ant = S.pose; S.tAnt = t - S.t0; S.pose = p; S.t0 = t; marca(); };
+let bPose, bColor, bStand, bCara, bCareta = null, G, O;
+
+function cuadro(ms) {
+  requestAnimationFrame(cuadro); const dt = Math.min(.05, (ms - antes) / 1000); antes = ms; pinta(dt); E.frame(t);
+}
+function pinta(dt) {
+  t += dt; if (V.solo) V.yaw += dt * .35; const s = 1 - Math.exp(-dt * 10); vYaw += (V.yaw - vYaw) * s; vAlt += (V.alt - vAlt) * s; vDist += (V.dist - vDist) * s; vCara += (V.cara - vCara) * s;
+  const M = S.stand ? O : G, k = smooth(0, .32, t - S.t0), pal = S.stand ? ORO : COLOR[S.color].slice(2); if (O) O.set({ visible: S.stand }); G.set({ visible: !S.stand });
+  if (k < 1 && S.ant) { M.pose(S.ant, 1, S.tAnt + t - S.t0); M.pose(S.pose, k, t - S.t0); } else M.pose(S.pose, 1, t - S.t0);
+  M.set({ pos: [0, 0, 0], yaw: 0, visible: true }); if (!S.stand) M.paleta(COLOR[S.color][0]);
+  const cab = M.hueso('Head'), mira = [lerp(0, cab[12], vCara), lerp(1.02, cab[13] - .05, vCara), lerp(0, cab[14] + .06, vCara)], d = lerp(vDist, vDist * .24, vCara), h = Math.cos(vAlt);
+  E.cam.pos = [mira[0] + Math.sin(vYaw) * h * d, Math.max(.08, mira[1] + Math.sin(vAlt) * d), mira[2] + Math.cos(vYaw) * h * d]; E.cam.target = [mira[0], mira[1] - .10 * d * (1 - vCara) * .6, mira[2]]; E.cam.fov = innerWidth < innerHeight ? 44 : 30; E.cam.near = .05;
+  const f = norm(sub(E.cam.target, E.cam.pos)), r = norm(cross(f, [0, 1, 0])), u = cross(r, f); fondo.u.uAde = f; fondo.u.uDer = r; fondo.u.uArr = u; fondo.u.uA = hex(pal[0]); fondo.u.uB = hex(pal[1]); suelo.u.uB = hex(pal[1]);
+  const a = M.hueso('L Foot'), b = M.hueso('R Foot'), lejos = Math.min(a[13], b[13]) > .3 ? 99 : 0; suelo.u.uPie = [a[12] + lejos, a[14] + .06, b[12] + lejos, b[14] + .06];
+  M.flush(E.cam); bola.visible = S.pose === 'dedos' || S.pose === 'listo'; if (bola.visible) { const p = S.pose === 'dedos' ? M.pinza('R').map((v, j) => v + (j === 2 ? .1 : 0)) : M.palma('R', .11); bola.matrix = trs(m4(), p, [t, t * 1.6, 0], .11); }
+}
+// arrastrar, rueda y pellizco
+const dedos = new Map(); let pellizco = 0;
+c.addEventListener('pointerdown', (e) => { c.setPointerCapture(e.pointerId); dedos.set(e.pointerId, [e.clientX, e.clientY]); V.solo = false; $('guia').hidden = true; });
+c.addEventListener('pointermove', (e) => { const a = dedos.get(e.pointerId); if (!a) return; if (dedos.size === 1) { V.yaw -= (e.clientX - a[0]) * .008; V.alt = clamp(V.alt + (e.clientY - a[1]) * .006, -.35, 1.3); } dedos.set(e.pointerId, [e.clientX, e.clientY]); if (dedos.size === 2) { const [p, q] = [...dedos.values()], l = Math.hypot(p[0] - q[0], p[1] - q[1]); if (pellizco) V.dist = clamp(V.dist * pellizco / l, 1.6, 12); pellizco = l; } });
+for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, (e) => { dedos.delete(e.pointerId); pellizco = 0; });
+c.addEventListener('wheel', (e) => { e.preventDefault(); V.dist = clamp(V.dist * Math.exp(e.deltaY * .0012), 1.6, 12); }, { passive: false });
+addEventListener('keydown', (e) => { const d = { ArrowLeft: -.25, ArrowRight: .25 }[e.key]; if (d) { V.yaw += d; V.solo = false; } });
+addEventListener('resize', mide);
+
+let bola;
+try {
+  mide(); const pack = await E.pack(new URL('../assets/players.pack', import.meta.url).href); G = await creaMati(E, { pack }); O = await creaMati(E, { pack, stand: true });
+  bola = E.obj({ geo: E.geo(sphere(1, 32, 20)), mat: E.mat({ name: 'balón', unlit: true, surf: `void surf(inout Surface s){ vec3 p=normalize(vOP); float d=0.; const float g=1.618; for(int i=0;i<12;i++){ float a=(i&1)==0?1.:-1.,b=(i&2)==0?g:-g; vec3 v=normalize(i<4?vec3(0.,a,b):i<8?vec3(a,b,0.):vec3(b,0.,a)); d=max(d,dot(p,v)); } float l=dot(normalize(vN),normalize(vec3(-.5,.75,.6))); vec3 c=mix(vec3(.62,.60,.72),vec3(1.),step(.05,l)); c=mix(c,vec3(.02,.02,.04),step(.945,d)); s.albedo=mix(c,vec3(.02,.01,.03),step(dot(normalize(vN),normalize(uCam-vWP)),.22)); }` }) });
+  const disco = E.obj({ geo: E.geo({ position: new Float32Array([-1.5, 0, -1.5, 1.5, 0, -1.5, -1.5, 0, 1.5, 1.5, 0, 1.5]), normal: new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), uv: new Float32Array(8), index: new Uint32Array([0, 2, 1, 1, 2, 3]) }), mat: suelo, order: -5 });
+  E.scene.add(E.obj({ geo: E.geo(sphere(60, 32, 20)), cull: false, mat: fondo }), disco, G.root, O.root, bola);
+  E.lights = []; E.points = []; E.halos = []; E.fog.density = 0; Object.assign(E.post, { exposure: 1, bloom: .02, streak: 0, vignette: .1, grain: 0, ca: 0, shutter: 0 });
+  const f1 = fila(), f2 = fila(), f3 = fila(); bPose = POSE.map(([p, n]) => boton(f1, n, () => pon(p))); bColor = COLOR.map(([, n], i) => boton(f2, n, () => { S.color = i; S.stand = false; marca(); }));
+  bStand = boton(f3, 'Su Stand dorado', () => { S.stand = !S.stand; marca(); }); bCara = boton(f3, 'Ver la cara', () => { V.cara = V.cara ? 0 : 1; V.solo = false; if (V.cara) { V.yaw = Math.round(V.yaw / (2 * Math.PI)) * 2 * Math.PI + .2; V.alt = .02; V.dist = 5.2; } marca(); });
+  boton(f3, 'Que gire solo', () => { V.solo = !V.solo; }); if (G.careta) { S.careta = 1; G.careta(1); bCareta = boton(f3, 'Careta', () => { S.careta = S.careta ? 0 : 1; G.careta(S.careta); marca(); }); }
+  marca(); pinta(0); await E.calienta(E.scene, { tope: 20000 }); window.VER = { E, S, V, G, O, pon, foto: (o, n = 4) => { Object.assign(V, o); vYaw = V.yaw; vAlt = V.alt; vDist = V.dist; vCara = V.cara; pinta(o.dt ?? 0); E.still(t, n); } };
+  aviso.hidden = true; if (!new URLSearchParams(location.search).has('quieto')) { antes = performance.now(); requestAnimationFrame(cuadro); }
+} catch (e) { aviso.textContent = 'No ha podido arrancar: ' + e.message; console.error(e); }
