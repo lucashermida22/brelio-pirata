@@ -1,17 +1,18 @@
 // El prado en números: una carrera cuesta abajo con la madeja gigante detrás, hasta la boca del cencerro. Lo que se cruza va en metros de carrera (d) y metros a la derecha del centro (lado).
 import { conRampas } from '../carrera.js';
+import { creaAlto } from './monte.js';
 const suave = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 export const LARGO = 600, BAJA = 62, ANCHO = 8, DESDE = -60;      // z de punta a punta, metros que baja y media anchura de lo que se pisa
 // ---- la senda vista desde arriba y de perfil ----
 export const camino = (z) => (15 * Math.sin(z / 47) + 6 * Math.sin(z / 23 + 1)) * suave(20, 90, z) * (1 - suave(LARGO - 110, LARGO - 50, z));
-export const senda = (z) => -BAJA * suave(-40, LARGO + 40, z) + (2.2 * Math.sin(z / 31 + 0.6) + 0.8 * Math.sin(z / 13)) * suave(0, 40, z) * (1 - suave(LARGO - 70, LARGO - 30, z));
+export const perfil = (z) => 117 - BAJA * suave(-40, LARGO + 40, z) + (2.2 * Math.sin(z / 31 + 0.6) + 0.8 * Math.sin(z / 13)) * suave(0, 40, z) * (1 - suave(LARGO - 70, LARGO - 30, z));
 // ---- metros de carrera: la tabla une d con z ----
-const T = []; { let d = DESDE; for (let z = DESDE; z <= LARGO + 60; z += 0.5) { if (z > DESDE) d += Math.hypot(camino(z) - camino(z - 0.5), senda(z) - senda(z - 0.5), 0.5); T.push(d); } const cero = T[-DESDE * 2]; for (let i = 0; i < T.length; i++) T[i] -= cero; }
+const T = []; { let d = DESDE; for (let z = DESDE; z <= LARGO + 60; z += 0.5) { if (z > DESDE) d += Math.hypot(camino(z) - camino(z - 0.5), perfil(z) - perfil(z - 0.5), 0.5); T.push(d); } const cero = T[-DESDE * 2]; for (let i = 0; i < T.length; i++) T[i] -= cero; }
 export const zDe = (d) => { let a = 0, b = T.length - 1; if (d <= T[0]) return DESDE + (d - T[0]); if (d >= T[b]) return DESDE + b / 2 + d - T[b]; while (b - a > 1) { const m = (a + b) >> 1; if (T[m] <= d) a = m; else b = m; } return DESDE + (a + (d - T[a]) / (T[b] - T[a])) / 2; };
 export const dDe = (z) => { const i = Math.min(T.length - 1.001, Math.max(0, (z - DESDE) * 2)), a = Math.floor(i); return T[a] + (T[a + 1] - T[a]) * (i - a); };
 const norma = (a) => { const l = Math.hypot(...a); return a.map((x) => x / l); };
 /** n mira al cielo: los saltos son verticales. t va en llano, con la cuesta aparte, para que «lado» sea horizontal */
-export function curva(d) { const z = zDe(d), e = 0.5, t = norma([camino(z + e) - camino(z - e), senda(z + e) - senda(z - e), 2 * e]), l = Math.hypot(t[0], t[2]), n = norma([-t[1] * t[0] / l, l, -t[1] * t[2] / l]); return { p: [camino(z), senda(z), z], t, n }; }
+export function curva(d) { const z = zDe(d), e = 0.5, t = norma([camino(z + e) - camino(z - e), perfil(z + e) - perfil(z - e), 2 * e]), l = Math.hypot(t[0], t[2]), n = norma([-t[1] * t[0] / l, l, -t[1] * t[2] / l]); return { p: [camino(z), perfil(z), z], t, n }; }
 export const punto = (d, lado = 0, alto = 0) => { const { p, t, n } = curva(d), r = [t[1] * n[2] - t[2] * n[1], t[2] * n[0] - t[0] * n[2], t[0] * n[1] - t[1] * n[0]]; return [0, 1, 2].map((i) => p[i] + r[i] * lado + n[i] * alto); };
 
 // ---- lo que se cruza ----
@@ -44,16 +45,10 @@ const arco = (d0, d1, n, y0, sube, lado, color) => { for (let i = 0; i < n; i++)
 fila(34, 5, 5, 0, 0, 0); arco(74, 100, 5, 4.4, 2.6, 0, 1); fila(120, 5, 6, -6, -6, 2); fila(166, 4, 4, 0, 6, 3); arco(183, 197, 4, 0, 1.6, -2, 4); fila(226, 5, 4, 4.6, 4.6, 5, 3.3); fila(256, 5, 4, 4.6, 4.6, 5, 3.7);
 fila(224, 4, 9, -5, -2, 2); arco(338, 362, 5, 3.6, 2.4, 0, 0); for (let i = 0; i < 9; i++) ovillo(372 + i * 8, 4.6 * Math.cos((i * 8 - 4) / 16 * Math.PI), 0, i % 6); for (const [i, d] of [462, 484, 506].entries()) arco(d - 6, d + 6, 3, 0, 1.7, 0, i + 1); arco(556, 582, 6, 5, 2.6, 0, 5);
 
-/** El terreno entero, para dibujarlo. A menos de 12 m de la senda se pisa; más allá es paisaje */
-export function alto(x, z) {
-  const l = Math.abs(x - camino(z)), lejos = suave(11, 46, l), h = senda(z) + 0.18 * Math.sin(x / 3.1 + 1) * Math.sin(z / 3.7) * suave(3, 7, l);
-  const loma = lejos * (9 + 6 * Math.sin(x / 21 + z / 33) + 4 * Math.sin(z / 14 - x / 18)) + 26 * suave(40, 100, l), borde = 0.6 * Math.sin(x / 5) + 0.35 * Math.sin(x / 2.3);
-  const corte = suave(BARRANCO[0] - 0.4 + borde, BARRANCO[0] + 1.4 + borde, z) * (1 - suave(BARRANCO[1] - 1.4 + borde, BARRANCO[1] + 0.4 + borde, z));
-  return h + loma + 22 * suave(-26, -56, z) + 40 * suave(LARGO + 12, LARGO + 60, z) - corte * (34 + loma);
-}
-export const cencerro = { pos: [0, senda(LARGO - 16), LARGO - 16], radio: 5, largo: 13 };
-export const partes = { muros: [], almiares: [], casetas: [] };      // lo que antes estorbaba en el sitio; ahora todo va en forma.cosas y forma.rampas
+/** El terreno entero, para dibujarlo. A menos de 12 m de la senda se pisa; más allá es paisaje (monte.js) */
+export const alto = creaAlto({ camino, perfil, LARGO, BARRANCO });
+export const cencerro = { pos: [0, perfil(LARGO - 16), LARGO - 16], radio: 5, largo: 13 };
 export const forma = {
-  id: 'prado', largo: FIN, punta: 18, curva, piso, rampas, cosas, madejas, madeja: true, sustos: [[72, 104], [281, 300], [338, 364], [553, 578]], cajas: [], trae: ['cosas', 'rampas', 'gigante'],
+  id: 'prado', largo: FIN, punta: 18, curva, piso, rampas, cosas, madejas, madeja: true, trae: ['cosas', 'rampas', 'gigante'], sustos: [[72, 104], [281, 300], [338, 364], [553, 578]], cajas: [],
   ancho: (d) => (d > FIN - 26 ? ANCHO - 4 * suave(FIN - 26, FIN - 8, d) : ANCHO),
 };
