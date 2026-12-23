@@ -40,6 +40,7 @@ La partida va a pasos fijos de 1/60 s (`partida.js`, sin gráfica ni reloj de pa
   pos: [x, y, z],            // pies de Brinco
   posAnt: [x, y, z],         // lo mismo en el fotograma pintado antes: para vel(), que evita que se emborrone
   arriba: [0, 1, 0],         // hacia dónde quedan los cuernos; en el túnel cambia
+  adelante: [0, 0, 1],       // unitario; en el túnel sigue la curva
   giro: 0, giroAnt: 0,       // radianes
   vel: [x, y, z],            // metros por segundo
   rapidez: 0,                // en el plano, 0 a 9 (túnel, hasta 22)
@@ -108,7 +109,7 @@ export const forma = {
 
 La derecha de la pista es `cruz(t, n)`. De la pista no se cae nadie: en el borde el hilo tira hacia dentro. La carretera se teje delante: a la vista hay unos 60 m hechos, y las agujas van en `d + 60`.
 
-**`zona.js`**: `export const zona = (juego, base) => ({ id, base, ficheros, carga, monta })`, una zona del motor como las demás. En `plano`, una cámara quieta de una hora: la de verdad la pone `camara.js`. En `monta(k)`, la zona pide a Brinco con `await juego.brinco(k)` y lo mete en su lista de piezas: el mismo modelo sale en los tres tramos.
+**`zona.js`**: `export const zona = (juego, base) => ({ id, base, ficheros, carga, monta })`, una zona del motor como las demás. En `plano`, una cámara quieta de una hora (`QUIETA`, en `formas.js`): la de verdad la pone `camara.js`, que en el túnel se ladea con la pista (`cam.arriba`). En `monta(k)`, la zona pide a Brinco con `await juego.brinco(k)` y lo mete en su lista de piezas: el mismo modelo sale en los tres tramos.
 
 Los cambios de estilo del túnel los dispara el juego por metros, con `m.estilo(...)`; la zona no los toca.
 
