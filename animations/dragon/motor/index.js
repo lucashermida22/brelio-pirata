@@ -117,7 +117,7 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes
   const pose3 = POSE.replaceAll('@group(1)', '@group(3)'), gota = (c) => pinta(PINTADO + pose3 + GOTAS.replaceAll('CLASE', String(c)), capa(L0, Lpin, Lsal, Lpose), { n: `gotas ${c}`, mezcla: 1, tira: 1 });
   const compu = (e) => G.createComputePipelineAsync({ layout: capa(L0, Lbru), compute: { module: modulo(comun + BRUMA, 'bruma'), entryPoint: e } });
   const [pRoca, pRocaS, pDra, pDraS, pFon, pLago, pCor, pG0, pG1, pG2, cIny, cInt] = await Promise.all([
-    pinta(ROCA, capa(L0, Lroca), { n: 'roca', buffers: VR, cara: 'back', pro: 'si' }), pinta(ROCA, capa(L0, Lroca), { n: 'roca sombra', buffers: VR, vs: 'vsSol', sin: 1, pro: 'si' }),
+    pinta(ROCA, capa(L0, Lroca), { n: 'roca', buffers: VR, pro: 'si' }), pinta(ROCA, capa(L0, Lroca), { n: 'roca sombra', buffers: VR, vs: 'vsSol', sin: 1, pro: 'si' }),
     pinta(POSE + DRAGON, capa(L0, Lpose, Ldra), { n: 'dragon', pro: 'si' }), pinta(POSE + DRAGON, capa(L0, Lpose, Ldra), { n: 'dragon sombra', vs: 'vsSol', sin: 1, pro: 'si' }),
     pinta(FONDO, capa(L0, Lfon), { n: 'fondo', pro: 'mira' }), pinta(PINTADO + LAGO, capa(L0, Lpin), { n: 'lago' }), pinta(PINTADO + CORTINA, capa(L0, Lpin), { n: 'cortina', mezcla: 1, cara: 'front' }), gota(0), gota(1), gota(2), compu('inyecta'), compu('integra')]);
   const post = (code, format) => { const m = modulo(code); return G.createRenderPipelineAsync({ layout: 'auto', vertex: { module: m }, fragment: { module: m, targets: [{ format }] } }); };

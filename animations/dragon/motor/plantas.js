@@ -31,10 +31,10 @@ struct VS { @builtin(position) s: vec4f, @location(0) uv: vec2f };
   let dx = dpdx(v.uv); let dy = dpdy(v.uv); let tz = vec2f(textureDimensions(pC)); let niv = clamp(.5 * log2(max(dot(dx * tz, dx * tz), dot(dy * tz, dy * tz))), 0., 5.); let g = grano(v.s.xy);
   let t = textureSampleLevel(pC, sFij, v.uv, 0, max(niv - .6, 0.)); if (t.a * (1. + niv * .28) < .26 + .4 * g) { discard; }       // el borde se reparte en el tiempo: el suavizado lo junta
   let q = textureSampleLevel(pN, sFij, v.uv, 0, niv); let xy = (q.xy * 2. - 1.) * .85; let N = normalize(v.r * xy.x + v.u * xy.y + v.n * sqrt(max(.12, 1. - dot(xy, xy))));
-  let V0 = normalize(M.cam.xyz - v.p); let ab = v.z.y < .5; var c = t.rgb * mix(vec3f(.52, .60, .58), vec3f(1.05, .92, .70), v.z.x); if (ab) { c *= vec3f(.62, .72, .78); }
-  let oc = mix(.25, 1., q.b); let so = solMontana(v.p + M.sol.xyz * (.6 + .7 * v.z.z), .0009, g) * solDragon(v.p, .008, g, .001); let ndl = dot(N, M.sol.xyz); let atras = pow(sat(dot(-V0, M.sol.xyz)), 5.);
+  let V0 = normalize(M.cam.xyz - v.p); let ab = v.z.y < .5; var c = t.rgb * mix(vec3f(.52, .60, .58), vec3f(.92, .86, .70), v.z.x); if (v.z.y > 4.5) { c *= vec3f(.68, .76, .85); } if (ab) { c = mix(vec3f(dot(c, vec3f(.3, .6, .1))), c, .7) * vec3f(.50, .56, .60); }
+  let oc = mix(.25, 1., q.b); let so = solMontana(v.p + M.sol.xyz * (.6 + .7 * v.z.z), .0009, g) * solDragon(v.p, .008, g, .001); let ndl = dot(N, M.sol.xyz); let atras = pow(sat(dot(-V0, M.sol.xyz)), 5.) * select(.55, .14, ab);
   var L = c * (v.l.rgb * oc * (.8 + .35 * N.y) + ESOL * so * oc * (sat(ndl) * .75 + .06));
-  L += c * vec3f(1.1, 1.1, .5) * ESOL * so * oc * (sat(-ndl) * .3 + atras * .8);        // a contraluz la hoja se enciende
+  L += mix(c, vec3f(dot(c, vec3f(.3, .6, .1))), .25) * vec3f(.95, 1., .6) * ESOL * so * oc * (sat(-ndl) * select(.24, .08, ab) + atras * .8);        // a contraluz la hoja se enciende
   let moj = sat(1.35 - length(v.p.xz - vec2f(-18., -428.)) / 75.); L += min(brillo(N, V0, M.sol.xyz, .5, vec3f(.03)) * PI, vec3f(.8)) * ESOL * so * moj * .5 + cielo(reflect(-V0, N), 4.) * .03 * oc * v.l.a;
   let z = dot(v.p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conBruma(L, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.q), 0., 1.));
 }`;
