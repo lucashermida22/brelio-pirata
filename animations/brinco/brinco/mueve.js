@@ -35,7 +35,7 @@ export function creaMueve(huesos) {
     const cg = Math.min(1.12, Math.max(0, s.carga.va(est === 'carga' ? 1 : 0, dt))), ap = ve.muelle || 0;
 
     // ---- dónde está y hacia dónde mira ----
-    const gi = ve.giro || 0, ar = ve.arriba || [0, 1, 0], d0 = ve.delante || [Math.sin(gi), 0, Math.cos(gi)], k0 = d0[0] * ar[0] + d0[1] * ar[1] + d0[2] * ar[2], dl = d0.map((x, i) => x - ar[i] * k0), l0 = Math.hypot(...dl) || 1, d = dl.map((x) => x / l0), x0 = [ar[1] * d[2] - ar[2] * d[1], ar[2] * d[0] - ar[0] * d[2], ar[0] * d[1] - ar[1] * d[0]];
+    const gi = ve.giro || 0, ar = ve.arriba || [0, 1, 0], d0 = ve.adelante || [Math.sin(gi), 0, Math.cos(gi)], k0 = d0[0] * ar[0] + d0[1] * ar[1] + d0[2] * ar[2], dl = d0.map((x, i) => x - ar[i] * k0), l0 = Math.hypot(...dl) || 1, d = dl.map((x) => x / l0), x0 = [ar[1] * d[2] - ar[2] * d[1], ar[2] * d[0] - ar[0] * d[2], ar[0] * d[1] - ar[1] * d[0]];
     const base = Float64Array.of(x0[0], ar[0], d[0], ve.pos[0], x0[1], ar[1], d[1], ve.pos[1], x0[2], ar[2], d[2], ve.pos[2]);
     const acL = vuelta(base, ac.map((x) => Math.max(-60, Math.min(60, x)))), velL = vuelta(base, vel), lad = s.ladea.va(ve.ladea || 0, dt), adelante = s.empuja.va(Math.max(-1, Math.min(1, acL[2] / 14)), dt);
 

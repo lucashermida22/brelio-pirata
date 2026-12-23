@@ -1,16 +1,17 @@
 // La partida: a pasos fijos, sin gráfica ni reloj de pared. Mismas teclas, misma partida. Contrato en CONTRATO.md.
 //   const p = creaPartida(forma);  p.paso({ x, z, salta }, rumbo)      x: derecha, z: delante, de -1 a 1; rumbo: hacia dónde mira la cámara
 //   p.estado(k)   lo que ven las piezas, entre el paso anterior (0) y el último (1)
+import { metros, PISA } from './brinco/mueve.js';
 export const PASO = 1 / 60;
-const G = 26, CORRE = 9, TUNEL = 22, BAJO = 1.5, ALTO = 7, CARGA = 0.8, RADIO = 0.75, CUERPO = 1.6, PISA = 0.6, ZANCADA = 2.6;
+const G = 26, CORRE = 9, TUNEL = 22, BAJO = 1.5, ALTO = 7, CARGA = 0.8, RADIO = 0.75, CUERPO = 1.6, PISA = 0.6;
 const lim = (x, a, b) => Math.min(b, Math.max(a, x)), mezcla = (a, b, k) => a + (b - a) * k, mezcla3 = (a, b, k) => a.map((x, i) => mezcla(x, b[i], k));
 const corto = (a) => Math.atan2(Math.sin(a), Math.cos(a)), hacia = (x, meta, paso) => (x < meta ? Math.min(meta, x + paso) : Math.max(meta, x - paso));
 const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 export function creaPartida(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, avisa = () => {} } = {}) {
   const tunel = forma.id === 'tunel', hay = forma.madejas || [], cogida = hay.map(() => false);
-  const e = { tramo: forma.id, s: 0, pos: [0, 0, 0], arriba: [0, 1, 0], giro: 0, vel: [0, 0, 0], rapidez: 0, zancada: 0, ladea: 0, estado: 'quieto', sEstado: 0, muelle: 0, salto: 0, voltereta: 0, suelo: true, madejas: [...madejas], total: madejas.reduce((a, b) => a + b, 0), de: de || hay.length, d: 0, lado: 0, alto: 0, cubos: 0 };
-  let n = 0, aire = 0, prisa = 0, vuela = 0, vy = 0, vLado = 0, antesSalta = false, firme = null, pata = 0, proximoE = 0, acabado = false; const rozadas = new Set();
+  const e = { tramo: forma.id, s: 0, pos: [0, 0, 0], arriba: [0, 1, 0], giro: 0, vel: [0, 0, 0], rapidez: 0, zancada: 0, fase: 0, ladea: 0, estado: 'quieto', sEstado: 0, muelle: 0, salto: 0, voltereta: 0, suelo: true, madejas: [...madejas], total: madejas.reduce((a, b) => a + b, 0), de: de || hay.length, d: 0, lado: 0, alto: 0, cubos: 0 };
+  let n = 0, aire = 0, prisa = 0, vuela = 0, vy = 0, vLado = 0, antesSalta = false, firme = null, proximoE = 0, acabado = false; const rozadas = new Set();
   const di = (que, mas) => avisa({ que, t: e.s, pos: [...e.pos], ...mas });
   const pon = (q) => { if (e.estado !== q) { e.estado = q; e.sEstado = 0; } };
 
@@ -38,7 +39,10 @@ export function creaPartida(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, avisa
     else if (e.suelo && (e.muelle > 0 || prisa > 0) || tarde && prisa > 0) despega();
     antesSalta = salta;
   }
-  const galope = (v) => { e.zancada += v * PASO; if (e.suelo && v > 0.6) while (e.zancada > pata * ZANCADA / 4) { di('pisa', { pata: pata % 4, fuerza: lim(v / CORRE, 0.2, 1) }); pata++; } else pata = Math.ceil(e.zancada / (ZANCADA / 4)); };
+  const galope = (v) => {      // cada pata suena en el punto de la zancada en que el modelo la apoya
+    const f0 = e.fase; e.zancada += v * PASO; e.fase += (v * PASO) / metros(v); if (!e.suelo || v <= 0.6) return;
+    PISA.forEach((q, pata) => { if (Math.floor(e.fase - q) > Math.floor(f0 - q)) di('pisa', { pata, fuerza: lim(v / CORRE, 0.2, 1) }); });
+  };
   const cayendo = () => { if (e.salto > 0.35) e.voltereta = 2 * Math.PI * suave(lim((aire - 0.08) / Math.max(0.2, vuela * 0.8), 0, 1)); };
   const suave = (x) => x * x * (3 - 2 * x);
   const toca = (v) => { e.suelo = true; aire = 0; e.voltereta = 0; vy = 0; pon('posa'); di('cae', { fuerza: lim(v / 20, 0, 1) }); };
@@ -80,6 +84,6 @@ export function creaPartida(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, avisa
   return {
     forma, cogida, e, get acabado() { return acabado; },
     paso(teclas, rumbo = 0) { ant = copia(); n++; e.s = n * PASO; e.sEstado += PASO; (tunel ? pista : libre)(teclas, rumbo); },
-    estado(k) { const o = { ...e, madejas: e.madejas }; for (const q of ['pos', 'vel', 'arriba']) o[q] = mezcla3(ant[q], e[q], k); for (const q of ['s', 'rapidez', 'zancada', 'ladea', 'muelle', 'd', 'lado', 'alto']) o[q] = mezcla(ant[q], e[q], k); o.giro = ant.giro + corto(e.giro - ant.giro) * k; o.adelante = tunel ? [...e.adelante] : [Math.sin(o.giro), 0, Math.cos(o.giro)]; o.voltereta = e.voltereta < ant.voltereta ? e.voltereta : mezcla(ant.voltereta, e.voltereta, k); if (Math.hypot(...e.pos.map((q, i) => q - ant.pos[i])) > 3) o.pos = [...e.pos]; return o; },
+    estado(k) { const o = { ...e, madejas: e.madejas }; for (const q of ['pos', 'vel', 'arriba']) o[q] = mezcla3(ant[q], e[q], k); for (const q of ['s', 'rapidez', 'zancada', 'fase', 'ladea', 'muelle', 'd', 'lado', 'alto']) o[q] = mezcla(ant[q], e[q], k); o.giro = ant.giro + corto(e.giro - ant.giro) * k; o.adelante = tunel ? [...e.adelante] : [Math.sin(o.giro), 0, Math.cos(o.giro)]; o.voltereta = e.voltereta < ant.voltereta ? e.voltereta : mezcla(ant.voltereta, e.voltereta, k); if (Math.hypot(...e.pos.map((q, i) => q - ant.pos[i])) > 3) o.pos = [...e.pos]; return o; },
   };
 }
