@@ -3,7 +3,7 @@ import { v } from '../../../../motor/webgpu/mates.js';
 import { creaArboles } from '../../../../motor/webgpu/arboles/index.js';
 import { CIELO } from '../../motor/comun.wgsl.js';
 const L = v.norma([-0.8409, 0.3907, -0.3744]), X = v.norma(v.cruz([0, 1, 0], L)), Y = v.cruz(L, X), R = 130;
-const LUZ = 'fn luzArbol(p: vec3f, n: vec3f) -> vec3f { return mix(vec3f(.30, .30, .20), cielo(n, 6.) * .55 + vec3f(.25, .32, .45), n.y * .5 + .5); }\n';
+const LUZ = 'fn luzArbol(p: vec3f, n: vec3f) -> vec3f { return mix(vec3f(.12, .13, .08), cielo(normalize(n + vec3f(0., .6, 0.)), 6.) * .75, n.y * .5 + .5); }\n';
 const SUELO = LUZ + /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f };
 fn ru(p: vec2f) -> vec4f { return textureSampleLevel(tRui, sRep, vec3f(p, .37), 0.); }
@@ -18,13 +18,13 @@ fn ru(p: vec2f) -> vec4f { return textureSampleLevel(tRui, sRep, vec3f(p, .37), 
 @fragment fn fsF(v: V) -> Sale { let d = normalize(v.p); return Sale(vec4f(conBruma(cielo(d, 0.), v.s.xy * M.tam.zw, LEJOS * .9), 1.), vec4f(vel(M.cam.xyz + d * 9000., M.cam.xyz + d * 9000.), 0., 1.)); }`;
 
 const DUR = 20;
-export const claro = (base, especies = ['abeto', 'abeto-joven'], n = 240, mas = {}) => ({
+export const claro = (base, especies = ['abeto', 'abeto-joven'], n = 240, { esol = [10, 7, 4.2], exposicion = 0.62, bruma = 0.0011, ...mas } = {}) => ({
   id: 'arboles', base,
   async carga({ foto, url }) {
     const cielo = await Promise.all(['cielo.webp', 'sierra.webp'].map((f) => foto(url(f)))), pos = [], target = [];
     for (let i = 0; i <= DUR * 30; i++) { const s = i / 30 / DUR, a = 2.6 + s * 1.1, r = 7 + 75 * s ** 1.6; pos.push([Math.cos(a) * r, 2 + 9 * s, Math.sin(a) * r]); target.push([0, 6 + 2 * s, 0]); }
     const plano = { fps: 30, dur: DUR, camara: { pos, target, fov: pos.map((_, i) => 58 - 18 * (i / pos.length)) } };
-    return { plano, cielo, solar: { X, Y, L, x: [-R, R], y: [-R * 0.6, R * 0.8], z: [-R * 1.5, R * 1.5] }, esol: [10, 7, 4.2], lejos: 900, densidad: 'fn densidad(p: vec3f) -> f32 { return .0011 * exp(-max(p.y, 0.) / 18.); }\n', diafragma: [[0, 0.62], [DUR, 0.62]] };
+    return { plano, cielo, solar: { X, Y, L, x: [-R, R], y: [-R * 0.6, R * 0.8], z: [-R * 1.5, R * 1.5] }, esol, lejos: 900, densidad: `fn densidad(p: vec3f) -> f32 { return ${bruma.toFixed(6)} * exp(-max(p.y, 0.) / 18.); }\n`, diafragma: [[0, exposicion], [DUR, exposicion]] };
   },
   async monta(k) {
     const { G, HDR, tex } = k, X2 = GPUTextureUsage, [tCi, tMo] = k.datos.cielo.map((im) => { const t = tex(im.width, im.height, 'rgba8unorm', X2.TEXTURE_BINDING | X2.COPY_DST | X2.RENDER_ATTACHMENT); G.queue.copyExternalImageToTexture({ source: im }, { texture: t }, [im.width, im.height]); return t; });
