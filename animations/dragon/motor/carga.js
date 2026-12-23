@@ -91,19 +91,23 @@ export async function dragon(url, plano, cuenta, piel) {
   g.nodes.forEach((n, i) => (n.children || []).forEach((c) => { padre[c] = i; }));
   const orden = []; const hijos = (i) => { orden.push(i); (g.nodes[i].children || []).forEach(hijos); };
   g.nodes.forEach((_, i) => { if (padre[i] < 0) hijos(i); });
-  const nf = plano.dragon.pos.length, H = new Float32Array(nf * nh * 12), propio = clips[plano.clip];
+  const nf = plano.dragon.pos.length, H = new Float32Array(nf * nh * 12), donde = new Float32Array(nf * nh * 3), propio = clips[plano.clip];
   for (let f = 0; f < nf; f++) {
     const t = f / plano.fps, loc = g.nodes.map((n) => ({ translation: n.translation || [0, 0, 0], rotation: n.rotation || [0, 0, 0, 1], scale: n.scale || [1, 1, 1] }));
     if (propio) pon(loc, propio, Math.min(t, propio.dur), 1);
     else { const c = clips.vuela || Object.values(clips)[0]; if (c) pon(loc, c, (t * 0.8) % c.dur, 1); if (clips.ruge) pon(loc, clips.ruge, Math.min(4.9, Math.max(0, t - 4.6)), Math.min(1, Math.max(0, Math.min(t - 5, 8.4 - t))) * 0.999); }
     const raiz = trs(plano.dragon.pos[f], plano.dragon.quat[f], [1, 1, 1]), M = [];
     for (const i of orden) { const l = loc[i], m = trs(l.translation, l.rotation, l.scale); M[i] = mult(padre[i] < 0 ? raiz : M[padre[i]], m); }
-    S.joints.forEach((j, k) => { const m = mult(M[j], ibm.subarray(k * 16, k * 16 + 16)), o = (f * nh + k) * 12; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) H[o + r * 4 + c] = m[c * 4 + r]; });
+    S.joints.forEach((j, k) => { donde.set(M[j].slice(12, 15), (f * nh + k) * 3); const m = mult(M[j], ibm.subarray(k * 16, k * 16 + 16)), o = (f * nh + k) * 12; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) H[o + r * 4 + c] = m[c * 4 + r]; });
   }
   const pose = (i, f) => {   // un vértice en un fotograma, para saber cuándo toca el agua
     const o = i * 16, x = F[o], y = F[o + 1], z = F[o + 2], r = [0, 0, 0], j = [U[o + 12] & 65535, U[o + 12] >>> 16, U[o + 13] & 65535, U[o + 13] >>> 16], w = [U[o + 14] & 65535, U[o + 14] >>> 16, U[o + 15] & 65535, U[o + 15] >>> 16];
     for (let k = 0; k < 4; k++) if (w[k]) { const h = (f * nh + j[k]) * 12, q = w[k] / 65535; for (let a = 0; a < 3; a++) r[a] += q * (H[h + a * 4] * x + H[h + a * 4 + 1] * y + H[h + a * 4 + 2] * z + H[h + a * 4 + 3]); }
     return r;
   };
-  return { vb, ib, partes, nv, H, nh, nf, pose, propio: !!propio };
+  const hueso = (nombre) => {      // (t) => dónde está ese hueso en el segundo t: para pegarle una zona de estilo, unas chispas…
+    const k = S.joints.findIndex((j) => g.nodes[j].name === nombre); if (k < 0) throw new Error(`El dragón no tiene el hueso ${nombre}`);
+    return (t) => { const x = Math.min(nf - 1.001, Math.max(0, t * plano.fps)), i = Math.floor(x), a = (i * nh + k) * 3, b = a + nh * 3; return [0, 1, 2].map((c) => donde[a + c] + (donde[b + c] - donde[a + c]) * (x - i)); };
+  };
+  return { vb, ib, partes, nv, H, nh, nf, pose, hueso, propio: !!propio };
 }

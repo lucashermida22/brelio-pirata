@@ -87,11 +87,11 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
   if (ala) {      // el sol atraviesa la membrana
     let tr = select(exp(-vec3f(.9, 3.1, 6.5) * (.18 + esp * .75)), pow(max(c / max(max(c.r, max(c.g, c.b)), .02), vec3f(.02)), vec3f(1.15)) * ft.a * .55, D[1].y > .5); let lz = solMontana(v.p, .0009, g); let co = solDragon(v.p + L * .5, .004, g, .004); c1 += tr * ESOL * sat(-ndl * 1.1 + .05) * lz * co * (.42 + .35 * pow(sat(dot(-V0, L)), 6.)); c1 += tr * vec3f(.5, .6, .8) * .25; }
   let z = dot(v.p - M.cam.xyz, M.f.xyz); let uvp = v.s.xy * M.tam.zw; var fin = conBruma(c1, uvp, z);
-  let es = estiloDe(1., v.p, uvp).e; if (es != 0 && es != 5) {      // dibujado: color liso y luz por escalones
+  let es = estiloDe(CAPA, v.p, uvp).e; if (es != 0 && es != 5) {      // dibujado: color liso y luz por escalones
     var li = D[0].rgb; if (D[1].y > .5) { li *= textureSampleLevel(dC, sRep, v.uv, 3.).rgb; } let Nl = normalize(mix(normalize(v.n) * select(1., -1., ala && !cara), N, .35)); let nl = dot(Nl, L);
     var s1 = select(sat(nl) * so, max(sat(nl), sat(-nl) * .8) * (.4 + .6 * so), ala); let K = normalize(normalize(M.r.xyz) * .5 + normalize(M.u.xyz) * .85 - M.f.xyz * .45); s1 = max(s1, (dot(Nl, K) - .32) * .6 * max(1. - solMontana(v.p, .004, g), sat(dot(M.f.xyz, L) * 2.)));      // a la sombra de la montaña o a contraluz, la luz la pone el dibujante
     fin = mix(fin, cel(li, s1, 1. - sat(dot(Nl, V0)), oc, smoothstep(.93, .95, sat(dot(Nl, normalize(V0 + L)))) * so), .9); }
-  return Sale(vec4f(fin, 1.), vec4f(vel(v.p, v.q), 1., 1.));      // el primer 1: capa de la criatura
+  return Sale(vec4f(fin, 1.), vec4f(vel(v.p, v.q), CAPA, 1.));      // CAPA la pone creaDragon: 1, la criatura; 10 a 17, un personaje
 }`;
 
 export const FONDO = /* wgsl */`

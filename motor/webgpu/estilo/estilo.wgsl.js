@@ -11,11 +11,15 @@ struct Estilo {
   franjas: vec4f,  // estilo de cada franja, si el frente es de tipo 3
   bordes: vec4f,   // por dónde va cada borde en la imagen (0 a 1) e inclinación
   foco: vec4f,     // dragón en la imagen (0 a 1), su tamaño y si la zona es solo suya
+  quien: array<vec4f, 2>,      // hasta ocho personajes, cada uno con lo suyo: de qué estilo por 8 más a cuál; -1, como la criatura
 };
 @group(0) @binding(16) var<uniform> Es: Estilo;
 struct Toca { e: i32, d: f32 };    // estilo y distancia con signo al frente; 1e3, si ahí no hay frente
+// Capas: -1 lago, 0 mundo, 1 criatura, 2 criatura ya dibujada; 10 a 17, personajes; 20 a 27, personajes ya dibujados
+fn dibujada(capa: f32) -> bool { return (capa > 1.5 && capa < 2.5) || capa > 19.5; }
 fn estiloDe(capa: f32, p: vec3f, uv: vec2f) -> Toca {
   var par = Es.mundo.xy; if (capa > .5) { par = Es.mundo.zw; } else if (capa < -.5) { par = Es.agua.xy; }
+  if (capa > 9.5) { let n = i32(capa + .5) % 10; let q = Es.quien[n / 4][n % 4]; if (q > -.5) { par = vec2f(floor(q / 8.), q % 8.); } }
   var o: Toca; let k = Es.frente.y;
   if (Es.frente.x > 2.5) {      // hasta cuatro franjas, cada una de un estilo
     let x = uv.x + (uv.y - .5) * Es.bordes.w + .006 * sin(uv.y * 23. + M.t.x * 5.) + .004 * sin(uv.y * 51. - M.t.x * 7.); o.d = 1e3; var n = 0;
@@ -63,7 +67,7 @@ fn plano4(i: vec2i, paso: i32) -> vec3f {        // Kuwahara: de cuatro cuadros 
 }
 @fragment fn fs(v: V) -> @location(0) vec4f {
   let i = vec2i(v.s.xy); let d = pr(i); let capa = ca(i); let uv = v.s.xy * M.tam.zw; let p = M.cam.xyz + rayo(v.s.xy) * lejos(d); let to = estiloDe(capa, p, uv); let c0 = col(i);
-  if (to.e == 0 || to.e == 5 || capa > 1.5) { return vec4f(c0, 1.); }
+  if (to.e == 0 || to.e == 5 || dibujada(capa)) { return vec4f(c0, 1.); }
   let gordo = select(select(1., 2., to.e != 1), 1.5, to.e == 4) * max(M.tam.y / 560., .75); let g = max(1, i32(gordo + .5));
   var c = c0; if (capa < .5) { c = plano4(i, max(1, i32(f32(select(2, 1, to.e == 1)) * M.tam.y / 560. + .5))); }
   // la profundidad al revés es recta sobre un plano: si se dobla, hay canto; si salta, hay silueta
@@ -131,7 +135,7 @@ fn satura(c: vec3f, k: f32) -> vec3f { return clamp(mix(vec3f(lum(c)), c, k), ve
     a = satura(revelada(a), 1.35); let l5 = max(lum(a), .02); a *= (floor(l5 * 10.) + .5) / 10. / l5; let f = fract(px / ce); let b = 1.6 / ce * e; let lu = step(f.x, b) + step(f.y, b); let so = step(1. - b, f.x) + step(1. - b, f.y);
     let g = floor(f * 4.); c = a * (1. + .16 * min(lu, 1.) - .17 * min(so, 1.) + .09 * (h1(dot(g, vec2f(1., 7.)) + dot(floor(px / ce), vec2f(3., 11.))) - .5)); return vec4f(mix(c, U.c.rgb, U.c.a), 1.);
   }
-  if (capa > 1.5 && to.e > 0) { c = pow(clamp(t4.rgb * U.b.x, vec3f(0.), vec3f(1.)), vec3f(1. / 2.2)); }      // ya dibujado por su material: su color, tal cual
+  if (dibujada(capa) && to.e > 0) { c = pow(clamp(t4.rgb * U.b.x, vec3f(0.), vec3f(1.)), vec3f(1. / 2.2)); }      // ya dibujado por su material: su color, tal cual
   else { switch to.e {
     case 1: {      // anime: fondo pintado, luz por escalones, línea fina del color de lo que rodea
       let bandas = .10 + .17 * n1 + .17 * n2 + .2 * n3 + .22 * n4; let k = mix(V0, bandas, select(.55, .3, dra)); c = satura(o * (k / max(V0, .02)), 1.55); c = mix(c, c * vec3f(.80, .88, 1.25), 1. - n3); c = pow(c, vec3f(.80));

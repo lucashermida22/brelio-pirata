@@ -9,7 +9,7 @@ export const NOMBRES = ['foto', 'anime', 'jojo', 'manga', 'grabado', 'cubos', 'n
 const FRENTES = { corte: 0, onda: 1, cortina: 2 }, FOTO = { mundo: 'foto', dragon: 'foto', agua: 'foto', paleta: 0, rayas: 0, letras: 0 };
 const num = (e) => { const i = NOMBRES.indexOf(e); if (i < 0) throw new Error(`Estilo desconocido: ${e}. Hay: ${NOMBRES.join(', ')}`); return i; };
 // lo que no se dice se hereda del cambio anterior; el lago, si no se dice, va con el mundo
-const sigue = (a, { criatura, ...k }) => { if (criatura) k.dragon = criatura; const n = { ...a, ...k }; if (k.todo) n.mundo = n.dragon = n.agua = k.todo; else if (k.mundo && !k.agua) n.agua = k.mundo; for (const c of ['mundo', 'dragon', 'agua']) num(n[c]); if ((k.todo || k.mundo) && !k.franjas) n.franjas = null; n.franjas?.forEach(num); return n; };
+const sigue = (a, { criatura, ...k }) => { if (criatura) k.dragon = criatura; const n = { ...a, ...k }; if (k.todo) n.mundo = n.dragon = n.agua = k.todo; else if (k.mundo && !k.agua) n.agua = k.mundo; for (const c of ['mundo', 'dragon', 'agua']) num(n[c]); if ((k.todo || k.mundo) && !k.franjas) n.franjas = null; n.franjas?.forEach(num); if (k.personajes) n.personajes = { ...a.personajes, ...k.personajes }; else if (k.todo) n.personajes = {}; Object.values(n.personajes || {}).forEach(num); return n; };
 const suave = (x) => x * x * (3 - 2 * x);
 
 // ゴ, la letra que retumba: dibujada aquí, sin tipografía. Rojo, relleno; verde, borde.
@@ -21,7 +21,7 @@ function letra() {
 }
 
 export function creaEstilo({ G, L0, HDR, fin, modulo, forma, grupo, capa }) {
-  const D = new Float32Array(36), u = G.createBuffer({ size: D.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const D = new Float32Array(44), u = G.createBuffer({ size: D.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   const X = GPUTextureUsage, tLet = G.createTexture({ size: [256, 256], format: 'rgba8unorm', usage: X.TEXTURE_BINDING | X.COPY_DST | X.RENDER_ATTACHMENT });
   G.queue.copyExternalImageToTexture({ source: letra() }, { texture: tLet }, [256, 256]);
   const Ltin = forma('t p t', 2), Lrev = forma('b t t t s p t', 2), tubo = (code, l, format) => { const m = modulo(COMUN + ESTILO + code, 'estilo'); return G.createRenderPipelineAsync({ layout: capa(L0, l), vertex: { module: m }, fragment: { module: m, entryPoint: 'fs', targets: [{ format }] } }); };
@@ -41,20 +41,21 @@ export function creaEstilo({ G, L0, HDR, fin, modulo, forma, grupo, capa }) {
     prepara(f) {
       const { t, dt, cam } = f, expo = f.luz.exposicion, asp = f.W / f.H, criatura = f.foco.pos;
       let s = null; if (mano) { mano.x += dt; mano.p = avance(mano.k, mano.x); s = mano; } else for (const q of plan) if (q.t <= t) s = { ...q, p: avance(q.k, t - q.t), t0: q.t };
-      D.fill(0); D[17] = -1; D[21] = expo;
+      D.fill(0); D[17] = -1; D[21] = expo; D.fill(-1, 36);
       if (!s) { actual = FOTO; yo.dibujo = 0; G.queue.writeBuffer(u, 0, D); return false; }
       const { de, a, k, p } = s, punto = (c) => (Array.isArray(c) ? c : typeof c === 'function' ? c(s.t0 ?? t) : criatura); actual = p >= 0.5 ? a : de;
       const z = a.zona, cen = k.frente === 'onda' ? punto(k.centro) : [0, 0, 0], zc = z ? (typeof z.centro === 'function' ? z.centro(t) : punto(z.centro)) : [0, 0, 0];
-      const r = v.menos(criatura, cam.pos), zz = Math.max(v.punto(r, cam.f), 1), fx = v.punto(r, cam.r) / (zz * cam.tx) * 0.5 + 0.5, fy = 0.5 - v.punto(r, cam.u) / (zz * cam.ty) * 0.5, m = suave(p), en = (x) => (de[x] || 0) + ((a[x] || 0) - (de[x] || 0)) * m, dentro = (x) => Math.min(1.2, Math.max(-0.2, x));
+      const rz = z ? (typeof z.radio === 'function' ? z.radio(t) : z.radio) : 0, r = v.menos(criatura, cam.pos), zz = Math.max(v.punto(r, cam.f), 1), fx = v.punto(r, cam.r) / (zz * cam.tx) * 0.5 + 0.5, fy = 0.5 - v.punto(r, cam.u) / (zz * cam.ty) * 0.5, m = suave(p), en = (x) => (de[x] || 0) + ((a[x] || 0) - (de[x] || 0)) * m, dentro = (x) => Math.min(1.2, Math.max(-0.2, x));
       const fr = a.franjas, b0 = de.franjas ? de.bordes : a.bordes;
       D.set([num(de.mundo), num(a.mundo), num(de.dragon), num(a.dragon), num(de.agua), num(a.agua), p >= 0.5 ? a.paleta : de.paleta, en('rayas'),
-        fr ? 3 : FRENTES[k.frente || 'corte'], p, k.angulo || 0, Math.floor((mano ? mano.x + t : t) * 12) % 997, ...cen, k.radio || 700, ...zc, z ? z.radio : 0, z ? num(z.estilo) : 0, expo, en('letras'), asp,
+        fr ? 3 : FRENTES[k.frente || 'corte'], p, k.angulo || 0, Math.floor((mano ? mano.x + t : t) * 12) % 997, ...cen, k.radio || 700, ...zc, rz, z ? num(z.estilo) : 0, expo, en('letras'), asp,
         ...(fr ? [0, 1, 2, 3].map((i) => num(fr[Math.min(i, fr.length - 1)])) : [0, 0, 0, 0]), ...(fr ? [0, 1, 2].map((i) => { const x = a.bordes[i] ?? 1, y = b0[i] ?? 1; return y + (x - y) * m; }) : [0, 0, 0]), a.inclina || 0,
-        dentro(fx), dentro(fy), Math.min(0.5, (0.41 * f.foco.radio) / (zz * cam.ty) * 0.5), z && !z.todo ? 1 : 0]);
+        dentro(fx), dentro(fy), Math.min(0.5, (0.41 * f.foco.radio) / (zz * cam.ty) * 0.5), z && !z.todo ? 1 : 0,
+        ...Array.from({ length: 8 }, (_, i) => { const x = de.personajes?.[i], y = a.personajes?.[i]; return x || y ? num(x || de.dragon) * 8 + num(y || a.dragon) : -1; })]);
       G.queue.writeBuffer(u, 0, D);
-      const foto = (e) => (e.franjas || [e.mundo, e.dragon, e.agua]).every((x) => x === 'foto'), A = foto(de), F = foto(a);
+      const foto = (e) => (e.franjas || [e.mundo, e.dragon, e.agua, ...Object.values(e.personajes || {})]).every((x) => x === 'foto'), A = foto(de), F = foto(a);
       yo.dibujo = (A ? 0 : 1 - m) + (F ? 0 : m);
-      return !!z || !(F && (A || p >= 1 || !!fr)) && !(A && p <= 0 && !fr);
+      return rz > 0 || !(F && (A || p >= 1 || !!fr)) && !(A && p <= 0 && !fr);
     },
     entinta: (e, sale, g0, mas) => pasada(e, sale, pTin, g0, gTin, mas),
     revela: (e, sale, g0, i, mas) => pasada(e, sale, pRev, g0, gRev[i], mas),
