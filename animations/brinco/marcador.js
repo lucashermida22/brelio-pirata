@@ -18,9 +18,9 @@ export function creaMarcador(caja) {
   const grita = (x) => { g.textContent = x; g.classList.remove('va'); void g.offsetWidth; g.classList.add('va'); };
   const ayuda = (html, ms = 5000) => { a.innerHTML = html; a.style.opacity = 1; clearTimeout(quita); quita = setTimeout(() => { a.style.opacity = 0; }, ms); };
   const DICE = {
-    entra: (x) => { f.classList.remove('va'); corre = x.corre; if (!corre) ayuda('<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> llega a la puerta', 12000); else if (x.tramo === 'prado') { hizo = 0; if (!sabe) ayuda('<kbd>A</kbd><kbd>D</kbd> esquiva &nbsp; <kbd>Espacio</kbd> salta', 3200); else a.style.opacity = 0; } },
+    entra: (x) => { f.classList.remove('va'); corre = x.corre; if (!corre) ayuda('<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> llega a la puerta', 12000); else if (x.tramo === 'prado') { hizo = 0; if (!sabe) ayuda('<kbd>A</kbd><kbd>D</kbd> esquiva &nbsp; <kbd>Espacio</kbd> salta &nbsp; <kbd>S</kbd> + <kbd>A</kbd><kbd>D</kbd> derrapa', 5000); else a.style.opacity = 0; } },
     salta: (x) => { if (!sabe && corre && x.fuerza === 1) ayuda('¡Mantén <kbd>Espacio</kbd> en el aire y suelta antes de caer!', 2600); },
-    truco: (x) => { sabe = ++hizo > 0; grita(TRUCO[Math.min(x.vueltas, 5)]); }, tortazo: () => grita('¡Tortazo!'), rompe: () => grita('¡PUM!'), lia: () => grita('¡Te lio!'), vuelve: () => grita('¡Aaaah!'), aro: () => grita('¡Aro!'),
+    truco: (x) => { sabe = ++hizo > 0; grita(TRUCO[Math.min(x.vueltas, 5)]); }, tortazo: () => grita('¡Tortazo!'), rompe: () => grita('¡PUM!'), lia: () => grita('¡Te lio!'), vuelve: () => grita('¡Aaaah!'), aro: () => grita('¡Aro!'), pelo: () => grita('¡Por los pelos!'), derrape: (x) => { if (x.nivel > 1) grita('¡Derrapón!'); },
     parcial: (x) => { p.textContent = `${x.dif > 0 ? '+' : '−'}${Math.abs(x.dif).toFixed(1)}`; p.style.color = x.dif > 0 ? '#ff8f8f' : '#9dff9d'; p.style.opacity = 1; clearTimeout(quitaP); quitaP = setTimeout(() => { p.style.opacity = 0; }, 3500); },
     meta: (x) => { f.innerHTML = `<div>${x.medalla ? MEDALLA[x.medalla] : '🧶'} ${x.record ? '¡Récord!' : 'Has llegado'}</div><b>${enTiempo(x.tiempo)}</b><small>${enTiempo(x.reloj)} menos ${(x.total * 0.1).toFixed(1)} s por ${x.total} madejas${x.antes ? ` · tu mejor: ${enTiempo(Math.min(x.antes, x.tiempo))}` : ''}</small><small>${x.medalla === 'oro' ? '¡Lo has bordado!' : ((q) => `${MEDALLA[q]} por debajo de ${enTiempo(x.metas[q])}. Más volteretas, más turbo`)(x.medalla === 'plata' ? 'oro' : x.medalla === 'bronce' ? 'plata' : 'bronce')}</small><div><kbd>Espacio</kbd> otra vez</div>`; a.style.opacity = 0; f.classList.add('va'); },
   };
@@ -31,7 +31,7 @@ export function creaMarcador(caja) {
     oye(x) { DICE[x.que]?.(x); },
     cuadro(ve) {
       n.textContent = `🧶 ${ve.total}`; r.textContent = enTiempo(ve.reloj || 0); t.style.width = `${Math.min(100, (ve.turbo || 0) * 20)}%`; v.style.opacity = ve.turbo > 0 ? Math.min(0.75, ve.turbo) : 0; v.style.transform = `rotate(${(Math.floor(ve.s * 20) * 47) % 360}deg)`;
-      const c = ve.caza, k = c && ve.estado !== 'liado' ? Math.min(1, Math.max(0, (12 - c.lejos) / 10)) : 0; b.style.transform = `translate(${k ? Math.sin(ve.s * 50) * 5 * k : 0}px, ${110 - k * 34}%)`; som.style.opacity = k * 0.85; b.style.backgroundPositionY = `${c ? (c.giro * 160).toFixed(0) : 0}px`;
+      const c = ve.caza, k = c && ve.estado !== 'liado' ? Math.min(1, Math.max(0, (12 - c.lejos) / 10)) : 0; b.style.transform = `translate(${k ? Math.sin(ve.s * 50) * 5 * k : 0}px, ${110 - k * 18}%)`; som.style.opacity = k * 0.55; b.style.backgroundPositionY = `${c ? (c.giro * 160).toFixed(0) : 0}px`;
     },
     fuera() { clearTimeout(quita); clearTimeout(quitaP); est.remove(); el.remove(); },
   };

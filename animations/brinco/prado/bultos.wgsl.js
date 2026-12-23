@@ -44,17 +44,21 @@ fn centro(q: Nu, t: f32) -> vec3f { return q.p.xyz + vec3f(sin(t * .02 + q.p.w *
 @vertex fn vsHilo(@builtin(vertex_index) k: u32, @builtin(instance_index) i: u32) -> V { let q = Q[i]; let c = centro(q, M.t.x); let d = length(c - M.cam.xyz); let p = c + vec3f(0., f32(k >> 1u) * 6000. + q.e.y * .2, 0.) + M.r.xyz * (f32(k & 1u) - .5) * max(1.4, d * .0024); return V(M.vp * vec4f(p, 1.), p, i); }
 @fragment fn fsHilo(v: V) -> Sale { if (textureLoad(tFon, vec2i(v.s.xy), 0) > v.s.z) { discard; } let c = vec3f(.90, .84, .72) * (.75 + .25 * step(.5, fract(v.p.y / 9.))) * (luzAlta(vec3f(0., .5, .8)) + ESOL * .5); return Sale(vec4f(c, 1.), vec4f(vel(v.p, v.p), 0., 1.)); }
 // cuánta guata hay en un punto (en radios a lo ancho): ocho bolas pegadas, con mechones en la superficie y el borde deshilachado
-fn copo(p: vec3f, s: f32) -> f32 {
+fn bolas(p: vec3f, s: f32) -> f32 {
   var d = 9.; for (var i = 0; i < 8; i++) { let f = f32(i); let z = fract(sin(vec3f(f * 12.99 + s * 71.3, f * 78.2 + s * 31.7, f * 39.4 + s * 53.1)) * 437.58) - .5; var c = vec3f((f - 2.) * .29, -.10, z.z * .22); var r = .33 - .055 * abs(f - 2.) + z.x * .07;
     if (i > 4) { c = vec3f((f - 6.) * .27 + z.x * .16, .13 + z.y * .10, z.z * .26); r = .25 + z.y * .09; } else { c.y += (r - .30) * .7; }
     let e = length(p - c) - r; let h = sat(.5 + .5 * (d - e) / .07); d = mix(d, e, h) - .07 * h * (1. - h); }
+  return d;
+}
+fn copo(p: vec3f, s: f32) -> f32 { return guata(p, s, bolas(p, s)); }
+fn guata(p: vec3f, s: f32, d: f32) -> f32 {
   if (d > .16) { return 0.; } let a = rui(p * .62 + s * 3.1); let b = rui(p * 1.9 + s * 7.7 + a.xyz * .12); return sat((-d - .02 + (a.b - .5) * .20 + (.22 - abs(a.a - .5)) * .16 + (b.b - .5) * .11 + (b.a - .5) * .05) * 9.);
 }
 @fragment fn fs(v: V) -> Sale {
   if (textureLoad(tFon, vec2i(v.s.xy), 0) > v.s.z) { discard; } let q = Q[v.i]; let c = centro(q, M.t.x); let D = normalize(v.p - M.cam.xyz); let o = (M.cam.xyz - c) / q.e.xyz; let d = D / q.e.xyz; let A = dot(d, d); let B = dot(o, d); let h = B * B - A * (dot(o, o) - 1.); if (h <= 0.) { discard; }
   let w = sqrt(h); let t0 = max((-B - w) / A, 0.); let t1 = (-B + w) / A; let n = 26; let dt = (t1 - t0) / f32(n); let es = q.e.xyz / q.e.x; let Sn = M.sol.xyz; let paso = dt / q.e.x; var t = t0 + dt * grano(v.s.xy); var T = 1.; var L = vec3f(0.); var zm = 0.; var pz = 0.;
   let cs = dot(D, M.sol.xyz); let fa = 1. + 1.9 * pow(sat(cs), 6.); let arr = luzAlta(vec3f(0., 1., 0.)); let aba = luzAlta(vec3f(0., -.6, 0.)) + arr * .35;
-  for (var i = 0; i < n; i++) { let p = (o + d * t) * es; let m = copo(p, q.p.w); if (m > .01) {
+  for (var i = 0; i < n; i++) { let p = (o + d * t) * es; let bo = bolas(p, q.p.w); if (bo > .16 + paso) { t += (bo - .16) * q.e.x; if (t > t1) { break; } continue; } let m = guata(p, q.p.w, bo); if (m > .01) {
       let s1 = copo(p + Sn * .07, q.p.w); let s2 = copo(p + Sn * .20, q.p.w); let k = s1 * .6 + s2 * 1.1; let luz = .52 * exp(-k * 1.5) + .34 * exp(-k * .30);
       let a = 1. - exp(-m * paso * 26.); let e = vec3f(.90, .93, .97) * (ESOL * luz * fa * 1.40 + mix(aba, arr, sat(p.y * 1.3 + .60)) * 1.05); L += T * a * e; pz += T * a * t; zm += T * a; T *= 1. - a; }
     t += dt; if (T < .02) { break; } }

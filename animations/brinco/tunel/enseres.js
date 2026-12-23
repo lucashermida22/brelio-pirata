@@ -116,7 +116,7 @@ export async function creaEnseres(k, tunel, juego) {
       for (const x of L) { const r = v.menos(x.p, cam.pos), z = v.punto(r, cam.f), s = (x.r || x.s * 1.8); if (z < -s || z > 330 || abs(v.punto(r, cam.r)) > max(z, 0) * cam.tx + s * 1.5 || abs(v.punto(r, cam.u)) > max(z, 0) * cam.ty + s * 1.5) continue; T.pon(x.m === 'bastidor' || x.s / max(z, 1) / cam.ty > 0.055 ? x.m : `${x.m}-`, una(x, t), una(x, tAnt), x.c); }
       // las madejas por coger: laten, giran y, al cogerlas, dan un respingo hacia los cuernos y se van
       const ve = tunel.ve; forma.madejas.forEach((m, i) => {
-        if (m.d < ve.d - 14 || m.d > ve.d + 95) return; const c = juego.cogida?.(i); if (!c) ida[i] = 0; else ida[i] ||= t; const s = c ? (t - ida[i]) / 0.28 : 0; if (s >= 1 || c && f.corte) return;
+        if (m.d < ve.d - 1.2 || m.d > ve.d + 95) return; const c = juego.cogida?.(i); if (!c) ida[i] = 0; else ida[i] ||= t; const s = c ? (t - ida[i]) / 0.28 : 0; if (s >= 1 || c && f.corte) return;
         const e = curva(m.d), hace = (q) => { const [a, b, z] = girado(e.n, q * 2.4 + i * 0.5), p = v.mas(m.pos, e.n, 0.13 * sin(q * 3 + i * 0.7) + s * 1.3); return filas(a, b, z, c ? v.mas(p, e.t, (ve.d - m.d) * min(1, s * 3)) : p, (0.60 + 0.03 * sin(q * 6 + i)) * (1 - s * s)); };
         T.pon('ovillo-', hace(t), hace(tAnt), [...LANA[m.color].map((q) => q * 1.5 + 0.02), 1]);
       });

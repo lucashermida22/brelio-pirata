@@ -8,7 +8,7 @@ const azar = (s) => () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >
 const PIEDRA = [[0.46, 0.42, 0.46], [0.30, 0.30, 0.40], [0.62, 0.52, 0.42], [0.40, 0.44, 0.50]], PINO = [[0.05, 0.34, 0.11], [0.02, 0.27, 0.20], [0.20, 0.42, 0.05]], OTONO = [[0.85, 0.36, 0.03], [0.80, 0.15, 0.05], [0.88, 0.55, 0.06], [0.75, 0.16, 0.30]], MATA = [[0.18, 0.46, 0.06], [0.05, 0.36, 0.16], [0.42, 0.52, 0.06]];
 const PETALOS = { marga: [[1.1, 1.05, 0.95], [1.0, 0.45, 0.55]], edel: [[1.1, 0.75, 0.12], [1.05, 1.0, 0.9]], gen: [[0.20, 0.26, 0.95], [0.60, 0.18, 0.85], [0.95, 0.16, 0.32]] };
 
-export function siembra({ aparta = 0, orilla = 4.5 + aparta, alto, camino, libre, LARGO, partes, hueco = [1e9, 1e9], bosque = 60, desde = -30 }) {      // orilla: metros del eje de la senda a donde empieza a crecer; aparta: metros de más
+export function siembra({ orilla = 9.5, alto, camino, libre, LARGO, partes, hueco = [1e9, 1e9], bosque = 60, desde = -30 }) {
   const cosas = [], cuerdas = [], muros = [], r = azar(7), de = (l) => l[(r() * l.length) | 0], varia = (c, k = 0.3) => { const f = 1 - k / 2 + r() * k; return c.map((x) => x * f); }, pon = (c) => cosas.push(c), eje = () => v.norma([r() - 0.5, r() - 0.5, r() - 0.5]), vacio = (z, m) => z > hueco[0] - m && z < hueco[1] + m;
   const piedra = (pos, tam, giro, color, tum = 0.5) => pon({ que: `piedra${(r() * 3) | 0}`, m: ponla(pos, giro, tam, [eje(), r() * tum]), color });
   // muros de piedra seca, piedra a piedra, con lana de musgo por arriba

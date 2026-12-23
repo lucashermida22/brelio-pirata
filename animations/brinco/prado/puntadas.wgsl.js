@@ -12,7 +12,6 @@ override TR: u32 = 8u; override CA: u32 = 8u;      // trozos a lo largo y caras
 struct V { @invariant @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) n: vec3f, @location(2) t: vec3f, @location(3) c: vec3f, @location(4) q: vec4f };      // q: torcido, largo, alto en la hebra, distancia
 fn mapa(p: vec2f) -> vec3f { let q = (p - vec2f(U.x0, U.z0)) / U.paso; let i = clamp(vec2i(floor(q)), vec2i(0), vec2i(textureDimensions(tAlt)) - 2); let f = fract(q); let a = textureLoad(tAlt, i, 0); let b = textureLoad(tAlt, i + vec2i(1, 0), 0); let c = textureLoad(tAlt, i + vec2i(0, 1), 0); let d = textureLoad(tAlt, i + vec2i(1, 1), 0); return mix(mix(a, b, f.x), mix(c, d, f.x), f.y).xyz; }
 fn eje(z: f32) -> f32 { let q = max(z - U.z0, 0.); let i = u32(floor(q)); return mix(Ej[i].x, Ej[i + 1u].x, fract(q)); }
-const CARAS = array<vec2f, 6>(vec2f(0., 0.), vec2f(1., 0.), vec2f(0., 1.), vec2f(0., 1.), vec2f(1., 0.), vec2f(1., 1.));
 const COS = .9131; const SEN = .4078;
 struct Punto { centro: vec2f, lado: f32, mide: f32, senda: bool, c: vec3f, az: vec4f, cae: f32, d: f32 };
 fn lee(ii: u32) -> Punto {
@@ -32,12 +31,13 @@ fn viste(o: Punto, a: vec3f, t: vec3f, an: f32, k: f32) -> V {
 }
 @vertex fn vs(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> V {
   let o = lee(ii); var v: V; v.s = vec4f(2., 2., 2., 0.); if (o.cae < 0.) { return v; }
-  let c = CARAS[vi % 6u]; let q = vi / 6u; let k = (f32(q / CA) + c.y) / f32(TR) * 2. - 1.; let an = (f32(q % CA) + c.x) / f32(CA) * 2. * PI; let a = hilo(o, k); let t = normalize(hilo(o, k + .06) - hilo(o, k - .06)); return viste(o, a, t, an, k);
+  let k = f32(vi / (CA + 1u)) / f32(TR) * 2. - 1.; let an = f32(vi % (CA + 1u)) / f32(CA) * (PI + 1.) - .5;      // solo la mitad de arriba: la de abajo no se ve nunca
+  let a = hilo(o, k); let t = normalize(hilo(o, k + .06) - hilo(o, k - .06)); return viste(o, a, t, an, k);
 }
 // la pelusa: pelos sueltos que salen de la hebra y se curvan
 @vertex fn vsPelo(@builtin(vertex_index) vi: u32, @builtin(instance_index) ii: u32) -> V {
-  let o = lee(ii / 44u); var v: V; v.s = vec4f(2., 2., 2., 0.); if (o.cae < 0. || o.d > 10.) { return v; } let h = azar(ii * 31u + u32(i32(o.centro.x) + 9000) * 7919u + u32(i32(o.centro.y) + 9000) * 104729u); let k = h.x * 1.5 - .75; let an = PI * (.02 + .96 * h.y); let t = normalize(hilo(o, k + .06) - hilo(o, k - .06)); let w = viste(o, hilo(o, k), t, an, k);
-  let u = f32(vi / 2u) / 2.; let l = o.mide * (.12 + .30 * h.z * h.z); let sale = normalize(w.n + t * (h.w - .5) * 2.6); let cu = normalize(cross(sale, t) + t * (h.z - .5)); let p = w.p - w.n * .004 + sale * l * u + cu * l * u * u * (h.y - .5) * 1.8; let an2 = max(.0016, o.d * .0006) * (1. - .6 * u);
+  let o = lee(ii / 32u); var v: V; v.s = vec4f(2., 2., 2., 0.); if (o.cae < 0. || o.d > 10.) { return v; } let h = azar(ii * 31u + u32(i32(o.centro.x) + 9000) * 7919u + u32(i32(o.centro.y) + 9000) * 104729u); let k = h.x * 1.5 - .75; let an = PI * (.02 + .96 * h.y); let t = normalize(hilo(o, k + .06) - hilo(o, k - .06)); let w = viste(o, hilo(o, k), t, an, k);
+  let u = f32(vi / 2u) / 2.; let l = o.mide * (.12 + .30 * h.z * h.z); let sale = normalize(w.n + t * (h.w - .5) * 2.6); let cu = normalize(cross(sale, t) + t * (h.z - .5)); let p = w.p - w.n * .004 + sale * l * u + cu * l * u * u * (h.y - .5) * 1.8; let an2 = max(.0018, o.d * .0007) * (1. - .6 * u);
   v = w; v.p = p + normalize(cross(sale, M.cam.xyz - p)) * (f32(vi & 1u) * 2. - 1.) * an2; v.s = M.vp * vec4f(v.p, 1.); v.c = o.c * 1.08 + .02; v.q = vec4f(0., 9., .5 + .5 * u, o.d); return v;
 }
 // los pelos se pintan al final, medio transparentes: así el pase de contacto no los tizna. Aquí no hay profundidad puesta: se compara a mano

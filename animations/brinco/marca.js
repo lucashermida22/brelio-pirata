@@ -7,7 +7,7 @@ export function creaMarca() {
   return {
     get mejor() { return mejor; },
     empieza() { cinta = {}; parciales = {}; n = 0; },
-    apunta(e) { if (e.d === undefined || n++ % CADA) return; (cinta[e.tramo] ??= []).push([e.d, e.lado, e.alto, e.voltereta].map((x) => Math.round(x * 50) / 50)); },
+    apunta(e) { const k = Math.round(e.s * 60); if (e.d === undefined || k === n || (k - 1) % CADA) return; n = k; (cinta[e.tramo] ??= []).push([e.d, e.lado, e.alto, e.voltereta].map((x) => Math.round(x * 50) / 50)); },
     /** Dónde iba la mejor carrera en este segundo del tramo */
     fantasma(tramo, s) { const l = mejor?.cinta?.[tramo], i = (s * 60) / CADA, a = l?.[Math.floor(i)], b = l?.[Math.floor(i) + 1]; if (!a || !b) return null; const k = i - Math.floor(i), m = (j) => a[j] + (b[j] - a[j]) * k; return { tramo, d: m(0), lado: m(1), alto: m(2), voltereta: b[3] < a[3] ? b[3] : m(3) }; },
     /** Cuánto se gana o se pierde contra la mejor al acabar un tramo */
