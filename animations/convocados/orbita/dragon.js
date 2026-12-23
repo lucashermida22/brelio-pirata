@@ -16,15 +16,16 @@ export function creaDragon(T, S, gltf) {
   const gira = (b, q) => { b.parent.getWorldQuaternion(q2); q3.copy(q2).invert().multiply(q).multiply(q2); b.quaternion.premultiply(q3); b.updateMatrixWorld(true); };
   const apunta = (b, hijo, d, k) => { b.getWorldPosition(v1); hijo.getWorldPosition(v2); v2.sub(v1).normalize(); v1.set(...d).normalize(); q1.setFromUnitVectors(v2, v1); gira(b, q1.slerp(YO, 1 - k)); };
   const huesos = Object.values(h).filter((o) => o.isBone), limpio = huesos.map((b) => [b, b.position.clone(), b.quaternion.clone(), b.scale.clone()]);
+  const quieta = h.mandibula.quaternion.clone();
   return { grupo,
     pon(e) {
-      grupo.visible = !!e; if (!e) return; for (const [b, p, q, s] of limpio) { b.position.copy(p); b.quaternion.copy(q); b.scale.copy(s); }
+      grupo.visible = !!e; if (!e) return; for (let i = 0; i < limpio.length; i++) { const l = limpio[i]; l[0].position.copy(l[1]); l[0].quaternion.copy(l[2]); l[0].scale.copy(l[3]); }
       for (const k in clips) clips[k].setEffectiveWeight(k === e.clip ? 1 : 0); mez.setTime(e.t); grupo.position.set(0, 0, 0); grupo.quaternion.set(...e.q); grupo.updateMatrixWorld(true);
       const n = h.cabeza.getWorldPosition(v1); grupo.position.set(e.cabeza[0] - n.x, e.cabeza[1] - n.y, e.cabeza[2] - n.z); grupo.updateMatrixWorld(true);
       if (e.mira) { // el cuello pone una parte y la cabeza el resto
         for (const [b, k] of [['cuello3', .25], ['cuello4', .35], ['cabeza', 1]]) { h.cabeza.getWorldQuaternion(q1); v2.set(0, 0, 1).applyQuaternion(q1); h.cabeza.getWorldPosition(v1); v1.set(e.mira[0] - v1.x, e.mira[1] - v1.y, e.mira[2] - v1.z).normalize(); q1.setFromUnitVectors(v2, v1); gira(h[b], q1.slerp(YO, 1 - k)); } }
       if (e.brazo) { const L = 'D', b1 = h['pataB1' + L]; if (e.alza) { b1.getWorldPosition(v1).addScaledVector(v2.set(...e.alza), e.fuerza); b1.position.copy(b1.parent.worldToLocal(v1)); b1.updateMatrixWorld(true); } apunta(h['pataB1' + L], h['pataB2' + L], e.brazo[0], e.fuerza); apunta(h['pataB2' + L], h['pataB3' + L], e.brazo[1], e.fuerza); apunta(h['pataB3' + L], h['pataBp' + L], e.brazo[2], e.fuerza); }
-      if (e.boca !== undefined) { h.mandibula.quaternion.copy(limpio.find((x) => x[0] === h.mandibula)[2]); h.mandibula.rotateX(e.boca); }
+      if (e.boca !== undefined) { h.mandibula.quaternion.copy(quieta); h.mandibula.rotateX(e.boca); }
       grupo.updateMatrixWorld(true); for (const m of mallas) m.morphTargetInfluences[0] = e.aire; U.rojo.value = e.rojo ?? 0;
     } };
 }
