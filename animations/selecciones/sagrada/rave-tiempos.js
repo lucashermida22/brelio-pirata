@@ -9,13 +9,12 @@ export function pulso(u) { const b = (u - R.decora) / PULSO, suena = u >= R.deco
 export const SALE = { filas: [0, 1, 2, 3].map(golpe), tubos: [4, 5, 6].map(golpe), laseres: golpe(4), banderas: golpe(7) };
 // Sitios, en metros de la basílica (los mismos ejes que tiempos.js). Se mira casi siempre desde la puerta (+Z) hacia el altar
 export const RAVE = {
-  centro: [0, 0, 30],                                                   // donde frena la moto y de donde sale la esfera
-  escena: { x: [-6.4, 6.4], z: [13.4, 20.4], y: 1.2 },                    // tarima delante de la torre
-  torre: { pos: [0, 1.2, 15], caja: 1.75, filas: [4, 4, 3, 2] },          // altavoces; la cara de delante está en z=15,9
-  cima: [0, 8.2, 15],                                                   // Álvaro, de pie encima
-  mesa: { pos: [0, 1.2, 18.4], alto: 1.02 },                              // mesa del DJ, gira sobre este punto; quien pincha va en z=17,5 mirando a +Z
-  pista: { x: [-6.2, 6.2], z: [21.6, 39] },                               // público. Entre columnas (x=±7,5; z=22,5, 30, 37,5 y 45) también cabe
-  jacuzzi: [0, 0, 28],                                                  // dónde aterriza Alex; dejad libres 2,6 m alrededor
-  puerta: { pos: [0, 0, 48], w: 5.2, h: 6.4, mati: [0, 0, 45.6] },         // la de la Gloria: se abre con luz de JoJo y Mati posa ahí, mirando a −Z
-  pavo: [2.3, 0, 31.5], cable: [[-4.4, 1.0, 16], [2.05, .42, 31.7]],      // el capataz con el enchufe; el cable cruza la pista por el suelo
+  centro: [0, 0, 28],                                                   // donde frena la moto y de donde sale la esfera
+  tarima: { x: [-6.6, 6.6], z: [9.6, 17], y: 1.2 },                      // de aquí sale todo; sube la primera
+  torre: { pos: [0, 1.2, 12], caja: [2.2, 2, 2.2], filas: [4, 4, 3, 2] }, // altavoces: ancho, alto y fondo de cada caja; la cara de delante está en z=13,1
+  cima: [0, 9.2, 12],                                                   // Álvaro, de pie encima
+  mesa: [0, 1.2, 15.6],                                                 // mesa de Gaudí (la pone la gente)
+  pista: { x: [-9, 9], z: [17.4, 34], claro: [0, 0, 25, 3] },             // público, con un claro de 3 m para el jacuzzi. Columnas en x=±7,5 y z=22,5, 30, 37,5 y 45 (radio 0,8)
+  puerta: [11, 0, 27],                                                  // puerta de Mati, mirando a −X (la pone la gente)
+  pavo: [2.3, 0, 36.2], cable: [[-4.9, 1.1, 13.4], [2.0, .42, 36.4]],     // el capataz con el enchufe, detrás del público; el cable va por el suelo, por x≈−9,4
 };
