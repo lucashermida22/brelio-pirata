@@ -83,6 +83,29 @@ F=marco(52)
 for q in range(4): # vendaje de la aleta
     y=-.98-q*.045;r0,r1=.80,np.interp(-y,[.86,1.36],[1.02,1.32])+.018
     for s in(1,-1): tira(CI,0,0,r1-r0,-8,cap=q,k=130+q+s,sup=lambda x,yy,s=s,y=y,r0=r0,r1=r1:((F[:,2]*((r0+r1)/2+x)[...,None]+F[:,0]*s*.019+EJE)+np.stack([0*yy,y+yy,0*yy],-1),np.broadcast_to(F[:,0]*s,x.shape+(3,))))
+# por dentro: un depósito forrado de papel dorado, en un eje de acero. Es lo que queda a la vista al desarmarse, y encaja con el kebab de la escena siguiente
+CORTES=[(-32,128),(128,232),(232,328)]   # grados de las tres planchas del cuerpo; la primera es la que se ve
+for y0,y1 in((-.70,1.10),): torno(AC,[(.782,y1),(.782,y0)],EJE,160,esc=.4)
+for t in(128,232,328): F=marco(t);[caja(AC,(.012,1.84,.034),cil(t+s*.45,.205,.786),.002,F) for s in(1,-1)]
+torno(AC,[(.0,1.125),(.79,1.125)],EJE,120,esc=.4);torno(NE,[(.79,-.72),(.0,-.72)],EJE,120)
+De=Nodo('Deposito',[float(EJE[0]),.2,float(EJE[2])]);N.append(De)
+def lonchas(P,th,y): P=arruga(P,th,y);e=nor(P*[1,0,1]);return P+e*(.010*np.sin(y[:,None]*46+1.6*np.sin(th*3+y[:,None]*5))+.007*np.sin(y[:,None]*83+th*2))[...,None]
+torno_s(De['oro'],suave([(.05,-.79),(.30,-.775),(.375,-.70),(.41,-.45),(.455,0),(.49,.42),(.485,.64),(.42,.735),(.05,.76)],16),(0,0,0),260,esc=.45,f=lonchas)
+torno(De['acero'],[(0,-.95),(.032,-.95),(.032,.93),(0,.93)],(0,0,0),30,esc=.3);[torno_s(De['acero'],suave([(.0,y-.03),(.13,y-.025),(.14,y),(.13,y+.025),(0,y+.03)],5),(0,0,0),48,esc=.3) for y in(-.80,.775)]
+def reparte(co):
+    "cada trozo suelto del cohete se va con su parte: Morro, Cuerpo1 a 3 o Cola"
+    from scipy.sparse import coo_matrix as cm;from scipy.sparse.csgraph import connected_components as cc
+    par={k:Nodo(k) for k in('Morro','Cuerpo1','Cuerpo2','Cuerpo3','Cola')}
+    def plancha(c): t=np.degrees(np.arctan2(c[:,2]-EJE[2],c[:,0]-EJE[0]));return np.select([(t-a)%360<b-a for a,b in CORTES],[1,2,3],1)
+    for k,m in co.items():
+        p,n,u,i=(np.concatenate(x) for x in(m.p,m.n,m.u,m.i));t=i.reshape(-1,3);q=len(p);l=cc(cm((np.ones(len(t)*2),(np.r_[t[:,0],t[:,1]],np.r_[t[:,1],t[:,2]])),(q,q)),False)[1]
+        c=p[t].mean(1);cu=np.maximum(np.bincount(l),1);g=np.stack([np.bincount(l,p[:,e]) for e in range(3)],1)/cu[:,None];lo=np.full(len(cu),9.);hi=-lo;np.minimum.at(lo,l,p[:,0]);np.maximum.at(hi,l,p[:,0]);ancho=(hi-lo)[l[t[:,0]]]
+        G=g[l[t[:,0]]];w=np.where(G[:,1]>1.12,0,np.where(G[:,1]<-.715,4,plancha(np.where((ancho>1.2)[:,None],c,G))))
+        for z,d in enumerate(par.values()):
+            f=t[w==z]
+            if len(f): v,j=np.unique(f,return_inverse=True);d[k].pon(p[v],n[v],u[v],j)
+    return list(par.values())
+N[:1]=reparte(co)
 # la chapa que salta: origen en su centro
 cp=cil(20,.14,.808);Ch=Nodo('Chapa',cp.tolist());N.append(Ch);x=np.linspace(-.155,.155,16);yy=np.linspace(-.165,.165,14);X,Y=np.meshgrid(x,yy,indexing='ij')
 def sup(x,y,r=.808): t=np.radians(20)-x/RA;n=np.stack([np.cos(t),0*t,np.sin(t)],-1);p=n*r;p[...,1]=y+.14;return p+EJE-cp,n

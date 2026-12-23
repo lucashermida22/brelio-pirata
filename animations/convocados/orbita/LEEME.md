@@ -1,17 +1,28 @@
 # Lucas en órbita, en «La llamada de la Arenita»
 
-Viñeta 12, cinco segundos, en directo. Se ve en `/animations/convocados/orbita/ver.html` (`?s=3.3` se queda en ese segundo). Hace falta WebGPU.
+Viñeta 12, 16,4 segundos, en directo. Se ve en `/animations/convocados/orbita/ver.html` (`?s=8.7` se queda en ese segundo, `?casco=2.5&lee=4` estira esos planos). Hace falta WebGPU.
 
-Pega cinta en el cohete, en la Tierra se escribe ARENITA con arena, se gira, lo lee, suelta el rollo y salta de cabeza. El último fotograma es la palabra llenando la pantalla.
+| Plano (`RITMO`) | Desde | Qué pasa |
+|---|---|---|
+| `orbita` 4 | 0 | Lucas sujeta el cohete con cinta americana |
+| `lee` 3 | 4 | Corte. En España se escribe ARENITA; está entero en 5,3 |
+| `casco` 1,8 | 7 | Corte. Mira la cinta, mira la Tierra y desde 8,05 mira a cámara: aquí se le reconoce |
+| `suelta` 2,8 | 8,8 | Suelta la cinta en 9,3 y el sello cae en 10,4. Detrás, el cohete se desarma |
+| `carta` 2,8 | 11,6 | Casi parado. Queda libre desde la mitad del cuadro hacia la derecha |
+| `salta` 2 | 14,4 | Salta de cabeza en 15 y la cámara se queda con el depósito dorado, que gira en el centro |
+
+Para estirar un plano: `ritmo({ casco: 2.5 })` en `acto.js`; `MARCA` (los segundos) y `DURA` se recalculan solos.
+
+**Paso al kebab.** En el último fotograma el depósito está de pie en el centro, ocupa el 30 % del ancho y el 90 % del alto, y gira a `GIRO` radianes por segundo (`movimiento.js`). La carne de Jordi tiene que entrar con ese ancho y ese giro.
 
 | Archivo | Qué es |
 |---|---|
-| `acto.js` | Segundos (`MARCA`), cámara, cuánto va escrito de la palabra. El sí de Lucas es `MARCA.suelta` |
+| `acto.js` | Segundos (`MARCA`), cámara, cuánto va escrito de la palabra. El sí de Lucas es `MARCA.sello` |
 | `palabra.js` | ARENITA: los trazos, en qué orden se escriben y en qué sitio de la Tierra |
 | `orbita.wgsl.js` | El fondo en WGSL, sin motor: la Tierra, el aire, el sol y la palabra. También da `SOL`, hacia dónde está |
 | `movimiento.js` | Dónde está cada cosa en el segundo `s`: piezas del cohete, postura de Lucas, rollo, tira de cinta y luces. Sin motor |
 | `escena-three.js` | La escena montada con three.js |
-| `assets/cohete.glb` | `Cohete`, `Chapa` (la que salta), `Caja`, `Rollo`, tuercas, tornillos y `Llave` |
+| `assets/cohete.glb` | `Morro`, `Cuerpo1` a `3` y `Cola` (las partes en que se desarma), `Deposito` (el trozo que gira), `Chapa` (la que salta), `Caja`, `Rollo`, tuercas, tornillos y `Llave` |
 | `assets/tierra-dia.webp`, `tierra-luz.webp` | Las fotos de satélite. Se cargan sin convertir a lineal |
 
 Lucas es `../personajes/glb/lucas-orbita.glb`. De su movimiento se usa el principio; el giro y el salto se los pone `movimiento.js` hueso a hueso.
@@ -20,7 +31,7 @@ Para meterla en otra página:
 
 ```js
 const M = await crea({ canvas }); M.tam(ancho, alto, densidad); await M.calienta();
-M.pinta(s);   // de 0 a 5; se puede saltar a cualquier segundo
+M.pinta(s);   // de 0 a DURA (acto.js); se puede saltar a cualquier segundo
 M.fuera();    // suelta la memoria
 ```
 
