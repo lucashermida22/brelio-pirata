@@ -32,7 +32,7 @@ Desde `tools/`, por este orden. Hacen falta `numpy`, `scipy`, `pillow` y `embree
 ```sh
 python3 terreno.py T.npz
 python3 pueblo.py P.pkl
-python3 texturas.py …                            # solo si cambian los materiales; ver su cabecera
+python3 texturas.py CARPETA_POLYHAVEN ../assets  # solo si cambian los materiales
 python3 arboles.py A.pkl ../assets FERN_02       # carpeta del modelo de Poly Haven, con textures/alpha.png
 python3 cuece.py T.npz P.pkl L.npz --rayos 96    # 45 s
 python3 empaca.py T.npz P.pkl A.pkl L.npz ../assets/japon.pack

@@ -20,14 +20,14 @@ export const japon = (base = new URL('./assets/', import.meta.url).href, { plano
     plano.ambiente ??= { de: 'hora-azul', sol: null, esol: null, exposicion: 1, cielo: 0, indirecta: [0.62, 0.92, 1.35], aire: 0.00022, niebla: 0.005, techo: 60.6, deshace: 4 };
     plano.faroles ??= pack.J.farolillo.sitios.map(([x, y, z, e]) => [x, y - 0.85 * e, z, 7 + 8 * e, 9 * e, 4 * e, 1.25 * e]);
     // no hay sol: la sombra fija tapa todo y la luz viene cocida en el volumen y en los vértices
-    return { plano, dr, pack, fotos, solar: { X: [1, 0, 0], Y: [0, 0, 1], L: [0, 1, 0], x: [-400, 400], y: [-1000, -200], z: [-200, 400] }, esol: [0.02, 0.02, 0.03], lejos: 1100, comun: COMUN(pack.J), densidad: DENSIDAD, diafragma: [[0, 2.1], [4.6, 2.1], [6, 2.3], [7, 2.3]] };
+    return { plano, dr, pack, fotos, solar: { X: [1, 0, 0], Y: [0, 0, 1], L: [0, 1, 0], x: [-400, 400], y: [-1000, -200], z: [-200, 400] }, esol: [0.02, 0.02, 0.03], lejos: 1100, comun: COMUN(pack.J), densidad: DENSIDAD(pack.J.termal), diafragma: [[0, 2.1], [4.6, 2.1], [6, 2.3], [7, 2.3]] };
   },
   async monta(k) {
     const { G, L0, HDR, PRO, tex, capa, pinta, una, niveles, datos: { dr } } = k, X = GPUTextureUsage;
     { const e = G.createCommandEncoder(); e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: k.tSol.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } }).end(); G.queue.submit([e.finish()]); }
     const tCie = tex(512, 256, HDR, X.TEXTURE_BINDING | X.STORAGE_BINDING | X.RENDER_ATTACHMENT, { niveles: 7 }); una(CIELO, [tCie.createView({ mipLevelCount: 1 })], 64, 32); niveles(tCie, HDR, 7); k.pon('cielo', tCie);
-    const [pueblo, poza, aire, criatura, pFon] = await Promise.all([creaPueblo(k), creaPoza(k, POZA, plano.corte?.desde), creaAire(k, { estela: (t) => k.enT(plano.dragon.pos, t), suelo: 61 }), creaDragon(k, dr, { ambiente: AMBIENTE }), pinta(FONDO, capa(L0), { n: 'cielo del pueblo', pro: 'mira' })]);
+    const [pueblo, poza, termal, aire, criatura, pFon] = await Promise.all([creaPueblo(k), creaPoza(k, POZA, plano.corte?.desde), creaPoza(k, k.datos.pack.J.termal), creaAire(k, { estela: (t) => k.enT(plano.dragon.pos, t), suelo: 61 }), creaDragon(k, dr, { ambiente: AMBIENTE }), pinta(FONDO, capa(L0), { n: 'cielo del pueblo', pro: 'mira' })]);
     const particulas = await import('../../motor/particulas.js').then((m) => { m.mezcla(k.ajustes.sinPetalos ? [] : [...PETALOS, ...(plano.corte ? salpica(POZA, plano.corte.desde) : []), ...m.estelaBalon(plano)], { base: [0.7, -0.05, 0.4], turbulencia: 0.8 }); return m.crea({ ...k, dr, va: {} }); });
-    return [criatura, pueblo, poza, aire, particulas, { opaco(q) { q.setPipeline(pFon); q.draw(3); }, fuera: () => tCie.destroy() }];
+    return [criatura, pueblo, poza, termal, aire, particulas, { opaco(q) { q.setPipeline(pFon); q.draw(3); }, fuera: () => tCie.destroy() }];
   },
 });

@@ -45,6 +45,10 @@ for k in range(NT):
         planta(r.choice(['pino0', 'pino2', 'arce0', 'cerezo2'], p=[.4, .2, .15, .25]), g * r.uniform(26, 28), y0 + SUBE, z0 - r.uniform(2, 10), .9); planta(r.choice(['bambu0', 'pino1', 'arce1', 'cerezo1']), g * 38.4, y0 + SUBE, z0 - 11, 1.)
 for x, y, z, q in ((-14, 61.4, -541.5 + 6, 'cerezo1'), (15, 61.4, -513, 'cerezo0'), (-14.5, 61.4, -508, 'pino0'), (13, 61.4, -500, 'pino2'), (-17, 120, -646, 'pino1'), (17.5, 120, -646, 'cerezo1'), (-25, 120, -650, 'cerezo0'), (24, 120, -653, 'pino0')): planta(q, x, y, z)
 for _ in range(26): g = r.choice([-1, 1]); planta(r.choice(['mata0', 'mata1', 'mata2'], p=[.5, .4, .1]), g * r.uniform(9.4, 15.), 61.42, r.uniform(-539.3, -537.6), r.uniform(.6, 1.1))
+tx, tz, tr, _ = TERMAL      # verde alrededor de la poza termal
+for g, k, q, e in ((3.5, 1.5, 'mata0', 1.), (4.1, 1.8, 'mata1', 1.1), (4.9, 1.6, 'mata1', .9), (5.6, 1.7, 'mata0', 1.1), (.1, 1.5, 'mata1', .9), (2.9, 1.5, 'mata0', .8), (3.9, 2.6, 'mata1', 1.2), (5.2, 2.7, 'mata0', 1.)): planta(q, tx + np.cos(g) * (tr + k), 61.42, tz + np.sin(g) * (tr + k), e)
+planta('arce1', tx + 6.6, 61.4, tz - 5.2, .8); planta('cerezo2', tx - 7.4, 61.4, tz - 3.6, .85)
+J['termal'] = dict(x=tx, z=tz, r=tr + .5, y=TERMAL[3])
 q = 'macizo'; V, I, N = te[f'{q}|0|V'], te[f'{q}|0|I'], te[f'{q}|0|N']; f = V[I]; c = f.mean(1); n = np.cross(f[:, 1] - f[:, 0], f[:, 2] - f[:, 0]); ar_ = np.linalg.norm(n, axis=1); ny = n[:, 1] / (ar_ + 1e-9); ok = (ny > .45) & (c[:, 1] > 20) & ~((np.abs(c[:, 0]) < 41) & (c[:, 2] > -668)) & ~(np.hypot(c[:, 0], c[:, 2] + 760) < 48) & ~(np.hypot(c[:, 0] - PAGODA[0], c[:, 2] - PAGODA[1]) < 11); j = np.where(ok)[0]; j = r.choice(j, 420, p=ar_[j] / ar_[j].sum(), replace=False)
 for a in j: planta(r.choice(['pino0', 'pino1', 'pino2', 'cerezo1', 'arce1'], p=[.3, .3, .2, .12, .08]), *(c[a] - [0, .4, 0]), 1.15)
 J['plantas'] = [[a, *[round(float(v), 3) for v in b]] for a, *b in P]

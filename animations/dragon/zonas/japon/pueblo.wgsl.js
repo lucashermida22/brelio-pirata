@@ -22,7 +22,8 @@ fn aire(p: vec3f) -> vec2f { let u = (p - ${f3(J.caja[0])}) / ${f3(J.caja[1].map
 export const AMBIENTE = /* wgsl */`fn ambiente(p: vec3f, N: vec3f) -> vec3f { let a = aire(p + N * .8); return deCielo(N) * a.x * .8 + SUELTA * a.y * (.75 - .55 * N.y); }
 `;
 // niebla baja pegada a la escalera y a la poza, con jirones
-export const DENSIDAD = /* wgsl */`fn densidad(p: vec3f) -> f32 { let T = M.t.y; let su = 61.4 + clamp((-540. - p.z) / 100., 0., 1.) * 58.6; let h = max(p.y - su, 0.); let n = textureSampleLevel(tRui, sRep, vec3f(p.x - T * .5, p.y * 1.6, p.z + T * .35) / 58., 0.); let m = textureSampleLevel(tRui, sRep, vec3f(p.x + T * .3, p.y * 1.5, p.z) / 21., 0.); let nu = sat((n.b * .7 + m.b * .4 - .47) * 3.); return .0001 + .0034 * exp(-h / 4.) * nu + .0005 * exp(-h / 26.) * (.4 + nu); }
+export const DENSIDAD = (o) => /* wgsl */`fn densidad(p: vec3f) -> f32 { let T = M.t.y; let su = 61.4 + clamp((-540. - p.z) / 100., 0., 1.) * 58.6; let h = max(p.y - su, 0.); let n = textureSampleLevel(tRui, sRep, vec3f(p.x - T * .5, p.y * 1.6, p.z + T * .35) / 58., 0.); let m = textureSampleLevel(tRui, sRep, vec3f(p.x + T * .3, p.y * 1.5, p.z) / 21., 0.); let nu = sat((n.b * .7 + m.b * .4 - .47) * 3.); let qt = p.xz - vec2f(${o.x.toFixed(2)}, ${o.z.toFixed(2)}); let ht = max(p.y - ${o.y.toFixed(2)}, 0.); let va = textureSampleLevel(tRui, sRep, vec3f(p.x + sin(p.y * 1.7 + T) * .3, p.y - T * .55, p.z) / 7., 0.); let vapor = .30 * exp(-dot(qt, qt) / 9.) * exp(-ht / 1.7) * sat((va.b * .8 + va.a * .4 - .50) * 4.);      // el vapor de la poza termal
+  return vapor + .0001 + .0034 * exp(-h / 4.) * nu + .0005 * exp(-h / 26.) * (.4 + nu); }
 `;
 export const CIELO = /* wgsl */`fn sat(x: f32) -> f32 { return clamp(x, 0., 1.); }
 ` + HORA + /* wgsl */`@group(0) @binding(0) var sale: texture_storage_2d<rgba16float, write>;
@@ -83,6 +84,9 @@ fn petalos(p: vec3f, n: vec3f, d: f32) -> f32 {      // cuánto pétalo hay en e
     let rg = textureSampleLevel(tRui, sRep, vec3f(v.p.x / 5.3, v.p.y / 17., .4), 0.).b; c *= mix(1., .80, smoothstep(.46, .72, rg));
     let mu = sat(ori * 1.25 * smoothstep(.40, .60, ru2.b * .6 + ru.b * .4 + bajo * .22)); c = mix(c, vec3f(.050, .072, .022) * (.5 + 1.1 * h), mu * .85); xy *= 1. + mu * .6; hum *= 1. - .6 * mu; }
   if (v.c == 6u || v.c == 7u || v.c == 14u || v.c == 5u) { let P = petalos(v.p, N0, distance(M.cam.xyz, v.p)) * smoothstep(.42, .66, ru.b * .6 + ru2.b * .4 + .10 * smoothstep(3., 9., abs(v.p.x))); c = mix(c, vec3f(.62, .47, .50), P); hum *= 1. - P; }
+  if (v.c == 15u) {      // cantos de la poza termal: mojados junto al agua, musgo arriba
+    let mu = smoothstep(.35, .85, N0.y + (ru2.b - .5) * 1.3 - (h - .5) * .4) * smoothstep(.12, .45, v.p.y - 61.62 + (ru2.a - .5) * .3); let ba = 1. - smoothstep(.10, .34, v.p.y - 61.62 + (ru2.b - .5) * .25);
+    c = mix(c * .55 * mix(1., .5, ba), vec3f(.050, .072, .022) * (.5 + 1.1 * h), mu * .8); hum = max(hum, ba); }
   let N = normalize(N0 + (T * xy.x + B * xy.y) * im * .95); let vx = dpdx(N); let vy = dpdy(N); let va = min(.4, dot(vx, vx) + dot(vy, vy)); var rug = mix(RUG[v.c], RUG[v.c] * .62, hum); rug = mix(rug, .09, char_); let r2 = rug * rug; rug = sqrt(sqrt(min(1., r2 * r2 + va * .5)));
   let oc = mix(.45, 1., smoothstep(.0, .6, h)); let F0 = vec3f(select(.04, .25, v.c == 11u)); let ce = cercanos(v.p, N, N0, V0, max(rug, .12), F0);
   var L = c * (deCielo(N) * v.l.x * oc + SUELTA * v.l.y * ce.d * mix(oc, 1., .4));
