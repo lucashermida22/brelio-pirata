@@ -1,6 +1,6 @@
 // «Sagrada Ravemilia», el dominio de Álvaro: marcas en segundos DESDE QUE EMPIEZA LA RAVE (0 a 28). Las comparten el escenario (dominio.js), la gente y la mezcla.
 // Va aparte de tiempos.js a propósito: si la rave se quita, no hay que tocar nada más.
-export const R = { moto: 0, basta: 1.95, senal: 3, llama: 3.9, esfera: 6, nombre: 6.9, decora: 8.5, alex: 12.5, resto: 16, mati: 20, dj: 22, drop: 23.5, pavo: 25.5, tiron: 26.3, rompe: 26.55, balon: 27.1, dur: 28 };
+export const R = { moto: 0, basta: 1.95, senal: 3, llama: 3.9, esfera: 6, nombre: 6.9, decora: 8.5, alex: 11.833, resto: 15.167, mati: 20.167, dj: 21.833, drop: 23.5, pavo: 25.5, tiron: 26.3, rompe: 26.55, balon: 27.1, dur: 28 };
 // 144 pulsos por minuto, uno por año de obra. El primer bombo cae en `decora`; el estribillo (`drop`) es el pulso 36, justo en compás
 export const BPM = 144, PULSO = 60 / BPM, golpe = (n) => R.decora + n * PULSO;
 // b: pulsos desde el primer bombo · k: fuerza del bombo 0–1 (se apaga entre golpes) · suena: hay techno (no antes del primer bombo, ni con Mati en la puerta, ni sin corriente)
