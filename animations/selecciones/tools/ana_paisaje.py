@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Hornea el Alto Aragón para ana/paisaje.js: relieve real de Ordesa y Monte Perdido (SRTM, teselas abiertas «elevation-tiles-prod» de AWS).
-~/venv/bin/python animations/selecciones/tools/ana_paisaje.py [relieve|cielo|texturas|orto|todo]   (orto necesita además rasterio; las matas y los árboles los hace ana_vegetacion.py)
-Salidas en assets/: ana-relieve.bin.gz (alturas), ana-sol.webp (sol directo ya sombreado), ana-capas.webp (bosque/hierba/nieve + oclusión/canchal/roca), ana-cielo.webp, ana-*.webp
+~/venv/bin/python animations/selecciones/tools/ana_paisaje.py [relieve|texturas|orto|todo]   (orto necesita además rasterio; las matas y los árboles los hace ana_vegetacion.py)
+Salidas en assets/: ana-relieve.bin.gz (alturas), ana-sol.webp (sol directo ya sombreado), ana-capas.webp (bosque/hierba/nieve + oclusión/canchal/roca), ana-*.webp
 Mundo: metros, X = este, Z = sur, Y = altura × 1,25 con el 0 en el prado."""
 import gzip, io, json, os, struct, subprocess, sys
 import numpy as np
@@ -147,14 +147,6 @@ def orto():
 BOSQUE = (-3200., -4400., 10., 640, 500)            # rejilla del arbolado: x0, z0, paso, nx, nz (la misma en paisaje.js)
 CAMS = [(-5, 7, -26), (-60, 40, 90), (0, 60, 40), (60, 90, 0), (120, 120, -60), (0, 6, -20), (-10, 8, -30), (100, 60, 90), (200, 60, 80), (240, 60, 20), (60, 50, 60), (-150, 4, 60), (-60, 4, 60), (10, 4, 70), (-100, 3, 30), (30, 140, -160)]
 
-def cielo():      # cúpula: el sol queda en u=.5. Tres cuartos del ancho son los 160° que miran las cámaras y tres cuartos del alto van de −4° a 40°. Codificado como raíz de L/8
-    import bpy; u = json.loads(subprocess.run(['curl', '-sS', '-A', 'generic-client', 'https://api.polyhaven.com/files/evening_road_01_puresky'], capture_output=True, text=True).stdout)['hdri']['8k']['hdr']['url']
-    m = bpy.data.images.load(baja(u, 'cielo8k.hdr')); w, h = m.size; A = np.empty(w * h * 4, np.float32); m.pixels.foreach_get(A); A = A.reshape(h, w, 4)[::-1, :, :3]
-    lu = np.array([.2126, .7152, .0722], np.float32); s = A[::4, ::4] @ lu; k = np.unravel_index(nd.gaussian_filter(s, 6).argmax(), s.shape); A = np.roll(A, w // 2 - k[1] * 4, 1); med = np.median(A[h // 12:h // 2 - 40:4, ::4] @ lu); print('sol a', 90 - k[0] * 4 / h * 180)
-    a = np.clip(np.sqrt(A[:h * 94 // 180 + 4] / med / 8), 0, 1); W, H = 4096, 1024
-    g = (np.arange(W) + .5) / W * 2 - 1; g = np.where(np.abs(g) < .75, g / .75 * 80, np.sign(g) * (80 + (np.abs(g) - .75) / .25 * 100)); x = ((g + 118) / 360 + .5) % 1 * w - .5
-    v = (np.arange(H) + .5) / H; e = np.where(v > .25, (1 - v) / .75 * 44 - 4, 90 - v / .25 * 50); y = (90 - e) / 180 * h - .5; yy, xx = np.meshgrid(y, x, indexing='ij')
-    a = np.stack([nd.map_coordinates(a[..., c], [yy, xx], order=1, mode='grid-wrap') for c in range(3)], -1); p = os.path.join(OUT, 'ana-cielo.webp'); Image.fromarray((a * 255 + .5).astype(np.uint8)).save(p, quality=86, method=6); print('ana-cielo.webp', os.path.getsize(p) // 1024, 'KB')
 def ph(n, m, r='1k'):
     k = {'d': 'Diffuse', 'n': 'nor_gl'}[m]; f = os.path.join(TMP, f'{n}_{m}_{r}.jpg')
     if not os.path.exists(f): baja(json.loads(subprocess.run(['curl', '-sS', '-A', 'generic-client', 'https://api.polyhaven.com/files/' + n], capture_output=True, text=True).stdout)[k][r]['jpg']['url'], f'{n}_{m}_{r}.jpg')
@@ -173,5 +165,4 @@ if __name__ == '__main__':
     q = sys.argv[1] if len(sys.argv) > 1 else 'todo'
     if q in ('relieve', 'todo'): relieve()
     if q in ('orto', 'todo'): orto()
-    if q in ('cielo', 'todo'): cielo()
     if q in ('texturas', 'todo'): texturas()
