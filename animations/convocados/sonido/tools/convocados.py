@@ -2,6 +2,7 @@
 """Sonido de «Convocados», el tráiler de Lerelio: música original, efectos y voces, con los segundos de ../tiempos.json.
 
   python convocados.py --salida /tmp/conv [--solo mati,juntan]     # mezcla para escuchar (mp3 y wav), pistas por grupos y tabla de niveles
+  python convocados.py --salida /tmp/conv --sueltas DIR              # pistas secas para mezclarlo en otro sitio (5.1): una por fuente, música por partes, sitios y segundos
   python convocados.py --salida /tmp/conv --fuentes                 # además, ../assets/*.mp3 y ../assets/guion.json para el motor de sonido
 
 Si una escena cambia de tiempos, se tocan sus segundos en tiempos.json y se vuelve a lanzar: cada escena lleva su trozo de música y el resto sale de la caché.
@@ -11,7 +12,7 @@ Tomas grabadas (ElevenLabs), fuera del repo: /mnt/project-files/lerelio-trailer/
 import argparse, json, os, subprocess, sys
 sys.dont_write_bytecode = True
 AQUI = os.path.dirname(os.path.abspath(__file__)); CASA = os.path.dirname(AQUI); REPO = os.path.abspath(os.path.join(CASA, '../../..'))
-ap = argparse.ArgumentParser(); ap.add_argument('--salida', default='/tmp/conv'); ap.add_argument('--fuentes', action='store_true'); ap.add_argument('--solo'); ap.add_argument('--proyecto', default='/mnt/project-files'); A = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument('--salida', default='/tmp/conv'); ap.add_argument('--fuentes', action='store_true'); ap.add_argument('--sueltas', help='carpeta para las pistas sin mezclar: una por fuente, la música por partes, y sitios.json'); ap.add_argument('--solo'); ap.add_argument('--proyecto', default='/mnt/project-files'); A = ap.parse_args()
 sys.path[:0] = [AQUI, os.path.join(REPO, 'animations/selecciones/tools')]; sys.argv = [sys.argv[0], '--pistas', os.path.join(A.salida, 'cache'), '--tomas', os.path.join(A.proyecto, 'selecciones')]; os.makedirs(os.path.join(A.salida, 'cache'), exist_ok=True)
 import numpy as np, soundfile as sf
 from concurrent.futures import ThreadPoolExecutor
@@ -70,6 +71,29 @@ def main():
     q = lambda x, a, b: 20 * np.log10(np.sqrt((x[n(a):n(b)] ** 2).mean()) + 1e-6); print('  seg   musica  ambien  efecto  criatu     voz     eco  mezcla')
     for a in np.arange(0, DUR, 1.): print('%5.0f ' % a + ' '.join('%7.1f' % q(x, a, a + 1) for x in (m2, amb, G['efectos'], G['criatura'], G['voz'], eco, mz)))
     if A.fuentes: exporta(mus)
+    if A.sueltas: sueltas(mus, m_, m2, f, resto, eco, mz)
+
+def sueltas(mus, m_, m2, f, resto, eco, mz):
+    """todo sin mezclar, para quien tenga más altavoces: cada fuente seca en su pista, la música por partes y el eco común aparte. Se vuelve a sumar aquí para comprobar que no falta nada"""
+    D, BAJA = A.sueltas, -12.; [os.makedirs(os.path.join(D, k), exist_ok=True) for k in ('musica', 'fuentes', 'eco')]; R = lambda v: round(float(v), 3); fuentes, musica = {}, []
+    def graba(k, x): x = x * db(BAJA); assert np.abs(x).max() < .99, (k, np.abs(x).max()); sf.write(os.path.join(D, k + '.flac'), x, SR, subtype='PCM_24'); return sf.read(os.path.join(D, k + '.flac'))[0] * db(-BAJA)
+    suma_m, buses = np.zeros((N, 2)), {g: np.zeros((N, 2)) for g in ('ambiente', 'efectos', 'criatura', 'voz')}
+    for k, (a, x) in mus.items(): y = graba('musica/' + k, x); mete(suma_m, y, a); musica.append(dict(archivo=f'musica/{k}.flac', t=R(a), dura=R(len(x) / SR)))
+    for k, (g, ref, cam) in X.FUENTES.items():
+        L = [e for e in X.EVENTOS if e['fuente'] == k]
+        if not L: continue
+        toques = []; x = np.zeros((N, 2)) if not cam else np.zeros(N)
+        for e in L:
+            q = X.TOMAS[e['toma']] * db(e['nivel'] + 20); q = q if e['vel'] == 1 else (X.cinta(q, e['vel']) if q.ndim == 2 else mono(X.cinta(q, e['vel']))); t0 = e['t'] - e['golpe'] / e['vel']; u = t0 + np.arange(len(q)) / SR
+            if e['curva']: a, b = zip(*e['curva']); w = np.interp(u, a, b); q = q * (w if q.ndim == 1 else w[:, None])
+            i = n(t0); q = q[max(0, -i):]; i = max(0, i); q = q[:N - i]; x[i:i + len(q)] += q if q.ndim == x.ndim else est(q); toques.append(dict(t=R(e['t']), empieza=R(max(0, t0)), acaba=R(min(DUR, i / SR + len(q) / SR)), toma=e['toma'], eco=e['eco'], zona=zona_en(e['t'])))
+        a, b = min(q['empieza'] for q in toques), max(q['acaba'] for q in toques); i = n(a); y = graba('fuentes/' + k, x[i:n(b)]); d = dict(archivo=f'fuentes/{k}.flac', grupo=g, canales=x.ndim, t=R(i / SR), dura=R(len(y) / SR), toques=toques)
+        if cam:
+            d.update(ref_m=ref, camino=cam); u = i / SR + np.arange(len(y)) / SR; p, r = camino(k, u); v = y * (ref / np.maximum(ref, r)) ** .85; h = (np.clip(p[:, 0] / np.maximum(r, .1) * .85, -1, 1) + 1) * np.pi / 4; y = np.stack([v * np.cos(h), v * np.sin(h)], 1) * 2 ** .5
+        buses[g][i:i + len(y)] += est(y); fuentes[k] = d
+    e_ = graba('eco/eco-comun', eco); paso = n(.01); dB = lambda a, b: [round(float(v), 2) for v in 20 * np.log10(np.clip((np.abs(a).sum(1)[::paso] + 1e-7) / (np.abs(b).sum(1)[::paso] + 1e-7), 1e-3, 1))]
+    json.dump(dict(dur=DUR, frecuencia=SR, los_archivos_van_a_db=BAJA, escenas=T['escenas'], tiempos=T, silencios=X.silencios(T), zonas=[[a, z] for a, z in X.zonas(T)], ecos={k: dict(dura=a, primero=b, brillo=q) for k, (a, b, q) in X.ZONAS.items()}, musica=musica, fuentes=fuentes, apartarse=dict(cada_s=.01, musica_db=dB(m2, m_), efectos_y_criatura_db=dB(resto, f))), open(os.path.join(D, 'sitios.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    f2 = buses['efectos'] + buses['criatura']; m3, r3 = B.aparta(suma_m, f2, buses['voz']); s = m3 + r3 + buses['ambiente'] + e_ + buses['voz']; s0 = m2 + resto + eco + (buses['ambiente'] + buses['voz']); print('sueltas', len(fuentes), 'fuentes ·', len(musica), 'músicas · lo que se pierde al volver a sumarlas', round(20 * np.log10(np.sqrt(((m3 + r3 - m2 - resto) ** 2).mean()) / np.sqrt((s0 ** 2).mean()) + 1e-9), 1), 'dB')
 
 def exporta(mus):
     """las tomas secas, en mono si tienen sitio, y el guion con lo que hay que tocar"""
