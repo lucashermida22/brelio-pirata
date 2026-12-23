@@ -151,6 +151,11 @@ def clips(rig):
     f = {'L': (B[IX['L Foot'], :3, 3] + [.05, 0, .20], f['L'][1]), 'R': (B[IX['R Foot'], :3, 3] + [-.05, 0, -.14], f['R'][1])}; pies(p, f)
     for S, s in lados: p.turn(f'{S} Clavicle', [0, 1, 0], -s * .35); mano(p, S, BAL + s3(-s * .015, (.055 if s > 0 else -.075) + .004 * np.sin(TAU * 12 * u), .165 + 0 * u), [s * 1.2, -.35 if s > 0 else -.8, .1]); p.hand(S, [-s * 1., .1, -.12], [0, -s * .05, -1]); p.curl(S, .45, .3)
     pon('abraza', p, g=[.35, 0, .85, 0, .1 + .2 * ti])
+    # tira: el mismo balón, a tirones: un pie contra el muro, el culo atrás y los brazos estirados
+    n = 48; p, u, f = base(n, .02); ph = (u * 2) % 1; ti = keys(ph, (0, 0.), (.30, 1.), (.52, .85), (.62, .95), (.80, .1), (1, 0.)); p.T[:, 2] += -.20 - .15 * ti; p.T[:, 1] -= .20 + .05 * ti; p.T[:, 0] += .03 * np.sin(TAU * u); p.up(); p.turn('Pelvis', [1, 0, 0], .12 - .22 * ti); p.turn('Spine1', [1, 0, 0], .34 - .30 * ti); p.turn('Neck', [1, 0, 0], .10); p.turn('Head', [1, 0, 0], -.20 - .35 * ti); p.turn('Head', [0, 1, 0], .30 * np.sin(TAU * u)); p.turn('Head', [0, 0, 1], .05 * np.sin(TAU * 12 * u) * ti)
+    p.limb('L Thigh', 'L Calf', 'L Foot', s3(.10 + 0 * u, .55, .30), np.array([.5, .6, .7])); p.setr('L Foot', rot([1, 0, 0], -1.15) @ pie['L'][:3, :3]); p.limb('R Thigh', 'R Calf', 'R Foot', B[IX['R Foot'], :3, 3] + [-.02, 0, -.04], np.array([-.25, .1, 1.])); p.setr('R Foot', f['R'][1])
+    for S, s in lados: p.turn(f'{S} Clavicle', [0, 1, 0], -s * .30); mano(p, S, BAL + s3(s * .118 + .004 * np.sin(TAU * 12 * u), -.01, .02 + 0 * u), [s * 1., -.8, -.1]); p.hand(S, [-s * .30, .05, 1.], [-s * 1., 0, -.1]); p.curl(S, .40, .25)
+    pon('tira', p, g=[.15, 0, .55 + .45 * ti, 0, .15 + .55 * ti])
     # vacio: sigue abrazado a la nada; abre los brazos, se mira las manos, mira el hueco y se las lleva a la cabeza
     n = 84; p, u, f = base(n, .10); t = np.arange(n) / FPS; q = 1 - st(t, .3, 1.0); p.T[:, 2] -= .12 * q; p.T[:, 1] -= .08 * q; p.up(); p.turn('Pelvis', [1, 0, 0], .22 * q); p.turn('Spine1', [1, 0, 0], .2 * q); p.turn('Head', [1, 0, 0], keys(t, (0, -.15), (.8, .42), (1.5, .45), (1.95, -.18), (3.5, -.28))); pies(p, f); h0 = np.array([0, 1.20, .43])
     for S, s in lados:
@@ -185,4 +190,4 @@ if __name__ == '__main__':
     os.makedirs(EX, exist_ok=True)
     if not os.path.exists(f'{EX}/gaudi.npz') or not os.path.exists(f'{EX}/m_run_funny_02.npz'): extrae()
     if len(sys.argv) < 4: texturas()
-    rig = G.Rig(f'{EX}/gaudi.npz'); M = mallas(rig); Cl, ex = clips(rig); ex['gestos'] = list(GESTOS); write_pack(f'{OUT}/sagrada-gaudi.pack', M, dict(names=KEEP, bind=rig.bind), Cl, ex); print('alto', M['ropa']['position'][:, 1].min().round(3), M['cara']['position'][:, 1].max().round(3), 'golpe', ex['clips']['chilena']['balon'])
+    rig = G.Rig(f'{EX}/gaudi.npz'); M = mallas(rig); Cl, ex = clips(rig); ex['gestos'] = list(GESTOS); [m.update(nq=127) for m in M.values()]; write_pack(f'{OUT}/sagrada-gaudi.pack', M, dict(names=KEEP, bind=rig.bind), Cl, ex); print('alto', M['ropa']['position'][:, 1].min().round(3), M['cara']['position'][:, 1].max().round(3), 'golpe', ex['clips']['chilena']['balon'])
