@@ -15,7 +15,7 @@ const NS = 2048, PS = .7, XS = -620, ZS = -520;
 
 const COMUN = `
 uniform sampler2D uCentro,uPueblo,uValle,uCielo,uSombra; uniform vec3 uSolD,uSolC;
-vec3 cieloEn(vec3 d,float lod){ float az=atan(d.x,-d.z)-atan(uSolD.x,-uSolD.z); float g=mod(az-2.0594885+3.1415927,6.2831853)-3.1415927,b=abs(g); g=.5+sign(g)*(b<1.3962634?b*.26857:.375+(b-1.3962634)*.0716197); vec3 t=textureLod(uCielo,vec2(g,clamp((1.5707963-asin(clamp(d.y,-1.,1.)))/1.6406095,.002,.985)),lod).rgb; return t*t*4.; }
+vec3 cieloEn(vec3 d,float lod){ float az=atan(d.x,-d.z)-atan(uSolD.x,-uSolD.z); float g=mod(az-2.0594885+3.1415927,6.2831853)-3.1415927,b=abs(g); g=.5+sign(g)*(b<1.3962634?b*.26857:.375+(b-1.3962634)*.0716197); float el=asin(clamp(d.y,-1.,1.)),v=el<.6981317?1.-(el+.0698132)*.976684:(1.5707963-el)*.286479; vec3 t=textureLod(uCielo,vec2(g,clamp(v,.002,.99)),lod).rgb; return t*t*3.6; }
 vec3 brumaC(vec3 rd){ vec3 h=normalize(vec3(rd.x,.075,rd.z)); vec3 c=cieloEn(h,4.); float mu=max(dot(rd,uSolD),0.); c=mix(c,vec3(.42,.52,.68),.35); return c*vec3(1.02,1.,1.02)+vec3(1.1,.62,.28)*(pow(mu,5.)*.22+pow(mu,28.)*.7); }
 vec3 aire(vec3 c,vec3 p){ vec3 rd=p-uCam; float t=length(rd); rd/=t; float b=1./420.,q=rd.y*b,h=exp(-clamp((uCam.y+60.)*b,-2.,20.)); float od=h*(abs(q*t)<1e-3?t:(1.-exp(-clamp(q*t,-30.,30.)))/q); vec3 T=exp(-(vec3(.42,.62,1.)*.42e-4*t+vec3(.9,.95,1.05)*1.25e-4*od)); return c*T+brumaC(rd)*(1.-T); }
 vec3 ambiente(vec3 n){ vec3 c=mix(vec3(.30,.25,.19),vec3(.50,.66,.95),n.y*.5+.5); return c+vec3(.42,.27,.15)*max(dot(n,normalize(vec3(uSolD.x,.25,uSolD.z))),0.); }
@@ -191,9 +191,11 @@ export async function buildJaca(E, { q = 1 } = {}) {
     root.add(E.obj({ geo: E.geo({ position: new Float32Array(p), uv: new Float32Array(u), index: new Uint16Array(ix) }), mat: mat({ name: 'jaca-senera', side: 'double', vert: BANDERA_V, surf: BANDERA_S }), pos: [X, y + 18, Z], rot: [0, .5, 0], bounds: [4.5, -3, 0, 8] }), E.obj({ geo: E.geo(cylinder(.1, .16, 18.4, 8)), mat: mat({ name: 'jaca-mastil', surf: `void surf(inout Surface s){ s.emissive=aire(pinta(vec3(.7),normalize(vN),vWP),vWP); s.albedo=vec3(0.); }` }), pos: [X, y + 9.2, Z] })); }
 
   const look = { lights: [], points: [], halos: [], fog: { color: [.45, .5, .6], density: 0, falloff: .01, base: 0 }, ambient: [.02, .025, .035], envSpec: .8, envDiff: 1, clear: [.4, .45, .55], capture: [0, 60, 0], shadowFocus: { c: [0, 0, 0], r: 60 },
-    post: { exposure: .92, bloom: .06, streak: 0, vignette: .34, contrast: .2, sat: 1.06, tint: [1.02, 1, .975], lift: [.004, .005, .010], grain: .02 } };
+    post: { exposure: .54, bloom: .045, streak: 0, vignette: .22, contrast: .84, sat: 1, tint: [.96, 1, 1.07], lift: [.001, .001, .002], grain: .018, sharpen: .15, contacto: [.45, .8], rebote: .8, aoSombra: .8, pelicula: 1 } };
   // la subida: arranca en el fondo del foso, junto al ciervo, sube por delante de los muros y se echa atrás hasta que cabe la Ciudadela, Jaca entera y Oroel. u: segundos (movimiento), k: 0 a 1 (recorrido)
   const cam = { pos: [0, 0, 0], target: [0, 0, 0], fov: 40, roll: 0, focus: 0, aperture: 0, near: .1, far: 60000 }, cams = { vuelo(u, k) { const e = k * k * k * (k * (6 * k - 15) + 10) * .85 + k * k * .15, a = e * e;
     cam.pos[0] = lerp(-155.8, -275, a); cam.pos[2] = lerp(-205, -372, a); cam.pos[1] = lerp(-1.85, 112, a * .5 + e * .5) + wobble(u * .6, 1) * .15 * e; cam.target[0] = lerp(-150, 60, a); cam.target[2] = lerp(-204.2, 60, a); cam.target[1] = lerp(-1.2, 0, e) + cam.pos[1] * .7 * (1 - e) ** 3 * Math.min(1, e * 12); cam.fov = lerp(36, 46, e); cam.roll = -.015 * e; E.cam.pos = cam.pos; vive(u); return cam; } };
-  return { root, look, cams, sol: { dir: D, color: SOL }, height, update: vive, sitio: SITIO, ciervo: vida.ciervos.ciervo, ciervos: vida.ciervos };
+  // Dentro del foso se mira a contraluz y todo lo cercano queda en sombra: se abre el diafragma, y se cierra al asomar por encima de la muralla. Se llama con la cámara ya puesta
+  const abierto = look.post.exposure, duro = look.post.contrast, revela = (c) => { const k = clamp((c.pos[1] - SITIO.pos[1] - 2) / 16), e = k * k * (3 - 2 * k); E.post.exposure = look.post.exposure = lerp(.9, abierto, e); E.post.contrast = look.post.contrast = lerp(.55, duro, e); return c; };
+  return { root, look, revela, cams, sol: { dir: D, color: SOL }, height, update: vive, sitio: SITIO, ciervo: vida.ciervos.ciervo, ciervos: vida.ciervos };
 }
