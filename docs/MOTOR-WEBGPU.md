@@ -110,3 +110,12 @@ Sin receta no hay pieza y la imagen no cambia. Quien pinte superficies multiplic
 ## Ficheros de una zona
 
 Una zona puede traer `ficheros`: un objeto de nombre a dirección, con cada dirección escrita entera en un `ficheros.js` (`new URL('./assets/x.pack', import.meta.url).href`). Así Vite los copia al construir. Con solo `base`, la zona se ve en local, pero sus ficheros no llegan a la web publicada. `url(f)` mira primero en `ficheros` y luego en `base`.
+
+## Imagen y luz: cómo está hecho
+
+- **Se pinta más pequeño y se amplía** (`acabado.wgsl.js`), como FSR 2: cada punto guarda cuántas imágenes lleva juntadas y a qué distancia estaba; si lo que hay ahora detrás es otra cosa, empieza de cero. Las texturas se leen un paso más nítidas de lo normal (`M.jit.z` en `textureSampleBias`, `M.jit.w` multiplicando las derivadas de `textureSampleGrad`): **toda superficie nueva tiene que hacerlo** o se verá borrosa.
+- **Desenfoque de movimiento** por baldosas, con obturador a media imagen (`ajustes.obturador`).
+- **Rincones**: `contacto.wgsl.js` los calcula y `REPOSA` los promedia entre vecinos de la misma superficie.
+- **Sombra cercana**: con `cerca: <metros>` en la zona, segundo mapa de sombra alrededor del recorrido de la cámara. Quien pinte sombra fija recorre `k.sombras`; quien la lea en una superficie, `solPared(p, N, r, g)`.
+- **Brillos**: `entorno(F0, aspereza, N·V)` para lo que refleja del entorno y `asienta()` para que no chispee de lejos.
+- Para medir por separado: `ver.html?sin=cerca`, `?sin=reposo`, `?sin=cerca,reposo`.

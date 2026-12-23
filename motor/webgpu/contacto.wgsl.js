@@ -32,6 +32,7 @@ fn dentro(s: vec2f) -> bool { return all(s >= vec2f(0.)) && all(s < M.tam.xy); }
   return vec4f(ao, cor, par, 1.);
 }`;
 export const REPOSA = PINTADO + /* wgsl */`
+override VECINOS: i32 = 2;      // 0 lo deja con su ruido, para comparar
 struct V { @builtin(position) s: vec4f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { return V(vec4f(vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1., 0., 1.)); }
 fn zz(q: vec2i) -> f32 { return lejos(textureLoad(tPro, clamp(q, vec2i(0), vec2i(M.tam.xy) - 1), 0)); }
@@ -40,7 +41,7 @@ fn menos(a: f32, b: f32) -> f32 { return select(b, a, abs(a) < abs(b)); }
   let c = vec2i(v.s.xy); if (textureLoad(tPro, c, 0) <= 0.) { discard; } let z = zz(c); if (z > 260.) { discard; } let u = vec2i(1, 0); let w = vec2i(0, 1);
   let gr = vec2f(menos(zz(c + u) - z, z - zz(c - u)), menos(zz(c + w) - z, z - zz(c - w))); let tol = 1. / (z * .004 + .5 * (abs(gr.x) + abs(gr.y)));      // la cuesta de la superficie: sin ella, lo inclinado no se promedia
   var s = vec3f(0.); var k = vec2f(0.);
-  for (var y = -2; y <= 2; y++) { for (var x = -2; x <= 2; x++) { let o = vec2i(x, y); let q = c + o; if (any(q < vec2i(0)) || any(q >= vec2i(M.tam.xy))) { continue; }
+  for (var y = -VECINOS; y <= VECINOS; y++) { for (var x = -VECINOS; x <= VECINOS; x++) { let o = vec2i(x, y); let q = c + o; if (any(q < vec2i(0)) || any(q >= vec2i(M.tam.xy))) { continue; }
     let e = abs(zz(q) - z - dot(gr, vec2f(o))) * tol; let r = f32(x * x + y * y); let p = sat(1.5 - e) * exp(-r * .16); let p2 = p * step(r, 2.5); let m = textureLoad(tCol, q, 0); s += vec3f(m.x * p, m.yz * p2); k += vec2f(p, p2); } }
   let m = s / max(k.xyy, vec3f(1e-4)); let baja = mix(1., mix(m.x, m.y, m.z), smoothstep(260., 150., z));
   return vec4f(bruma(v.s.xy * M.tam.zw, z).rgb * (1. - baja), baja);
