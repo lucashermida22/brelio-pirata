@@ -66,7 +66,8 @@ fn bajoMatas(p: vec2f) -> f32 { var o = 1.; let sh = M.sol.xz / max(M.sol.y, .25
 export const PINTA = (materia, mt) => relieve(1, 0) + color(1, 2) + V + '@group(1) @binding(5) var tVer: texture_2d_array<f32>;' + (mt ? PLANTA(mt) : 'fn bajoMatas(p: vec2f) -> f32 { return 1.; }') + /* wgsl */`
 @group(1) @binding(4) var tLuz: texture_2d_array<f32>; @group(1) @binding(6) var tDet: texture_2d_array<f32>;
 // Roca fotografiada (0 columnas, 1 estratos, 2 bloques, 3 granito): xy, cuánto tuerce la normal; z, claro u oscuro alrededor de 1. Filtrada como cualquier foto: lejos queda su media.
-fn det(i: i32, u: vec2f, dx: vec2f, dy: vec2f, tam: vec2f) -> vec3f { let t = textureSampleGrad(tDet, sRep, u / tam, i, dx / tam, dy / tam).rgb; return vec3f(t.xy * 2. - 1., t.z * 2.5); }
+fn det(i: i32, u: vec2f, dx: vec2f, dy: vec2f, tam: vec2f) -> vec3f { let a = length(dx / tam); let b = length(dy / tam); if (max(min(a, b), max(a, b) * .125) > .3) { return vec3f(0., 0., 1.); }      // ya no se distingue: su media, sin leerla
+  let t = textureSampleGrad(tDet, sRep, u / tam, i, dx / tam, dy / tam).rgb; return vec3f(t.xy * 2. - 1., t.z * 2.5); }
 struct Pared { n: vec3f, y: f32 };
 fn enPared(i: i32, p: vec3f, dx: vec3f, dy: vec3f, Ng: vec3f, tam: vec2f) -> Pared {      // de lado: la cara que mire más a este o a sur manda
   let k = smoothstep(.42, .58, abs(Ng.x) / (abs(Ng.x) + abs(Ng.z) + 1e-5)); var r = Pared(vec3f(0.), 0.); let s = vec2f(1., -1.);
@@ -94,29 +95,44 @@ ${materia}
   let nube = nubeSol(v.p); let sol = ESOL * dir * nube;
   // indirecta: cielo que ve y suelo alumbrado de alrededor
   let q = enDatos(v.p.xz); let le = NL * Lu.niv[1].x; let suelo = textureSampleLevel(tCol, sRep, clamp(q / le, vec2f(-.48), vec2f(.48)) + .5, 1, 6.5).rgb;
-  let alto = cielo(vec3f(.35, .87, .35), 6.); let lado = cielo(normalize(vec3f(Nd.x, max(Nd.y, 0.) + .45, Nd.z)), 6.); let ci = mix(alto, lado, .6); let ve = l.cielo * mix(1., .5 + .5 * sat(Nd.y), pared) ;
+  let alto = cielo(vec3f(.35, .87, .35), 6.); let nh = length(Nd.xz) + 1e-4; let lado = mix(alto, cielo(normalize(vec3f(Nd.x / nh, .8, Nd.z / nh)), 6.), smoothstep(0., .7, nh));      // nunca cerca del cenit: ahí la panorámica cambia de columna de golpe
+  let ci = mix(alto, lado, .6); let ve = l.cielo * mix(1., .5 + .5 * sat(Nd.y), pared) ;
   let ind = ci * ve + suelo * (ESOL * L.y * mix(.55, .9, nube) + alto) * (1. - ve) * .85;
   // arena y roca a contraluz devuelven algo más de luz rasante (Oren y Nayar 1994)
   let c = m.alb * (sol + ind * (1. - m.hueco)); let uv = v.s.xy * M.tam.zw; let zc = dot(d, M.f.xyz);
   return Sale(vec4f(conBruma(lejania(c, d), uv, min(zc, LEJOS)), 1.), vec4f(vel(v.p, v.p), 0., 1.));
 }`;
 
-export const PINTA_MATAS = (mt) => relieve(1, 0) + '@group(1) @binding(5) var tVer: texture_2d_array<f32>;' + PLANTA(mt) + /* wgsl */`
-struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec2f, @location(2) @interpolate(flat) r: vec4f, @location(3) @interpolate(flat) ra: f32 };
+// Un paso de cálculo por fotograma elige las que se ven y las planta: se calculan una vez, no una por esquina, y las de fuera de cuadro no cuestan.
+const VISTA = 'struct Vista { p: vec3f, al: f32, r: vec3f, cual: f32 };';
+export const ELIGE_MATAS = (mt) => relieve(1, 0) + '@group(1) @binding(5) var tVer: texture_2d_array<f32>;' + PLANTA(mt) + VISTA + /* wgsl */`
+struct Orden { v: u32, n: atomic<u32>, a: u32, b: u32 };
+@group(1) @binding(3) var<storage, read_write> sale: array<Vista>; @group(1) @binding(7) var<storage, read_write> orden: Orden; @group(1) @binding(4) var tLuz: texture_2d_array<f32>;
+@compute @workgroup_size(8, 8, 1) fn main(@builtin(global_invocation_id) g: vec3u) {
+  let i = g.z; let K = CLASE[i]; let l = u32(K.y) * 2u; if (g.x >= l || g.y >= l) { return; } let c = floor(M.cam.xz / K.x) + vec2f(g.xy) - K.y;
+  let d = (c + .5) * K.x - M.cam.xz; let f = normalize(M.f.xz + 1e-5); let an = K.x + K.w * 3.; if (abs(M.f.y) < .6 && (dot(d, f) < -an || abs(dot(d, vec2f(-f.y, f.x))) > dot(d, f) * M.r.w * 1.6 + an * 2.)) { return; }      // rápido, por la planta
+  let m = mata(c, i); if (m.ra <= 0.) { return; } let a = m.p; let y = fondoAlto(a); let D = a - M.cam.xz; let al = m.ra * CLASE2[i].x; let p = vec3f(a.x, y - dot(D, D) * 6.8e-8 + al * .96, a.y);
+  let e = p - M.cam.xyz; let z = dot(e, M.f.xyz); let R = max(m.ra, al) * 2.; if (z < -R || abs(dot(e, M.r.xyz)) > z * M.r.w + R * 1.5 || abs(dot(e, M.u.xyz)) > z * M.u.w + R * 1.5) { return; }
+  let gx = fondoAlto(a + vec2f(4., 0.)) - y; let gz = fondoAlto(a + vec2f(0., 4.)) - y; if (length(vec2f(gx, gz)) > 1.9) { return; }      // en pared no crece nada
+  let qd = enDatos(a); let j = select(select(2u, 1u, pesoNivel(qd, 1u) > .5), 0u, pesoNivel(qd, 0u) > .5); let lu = textureSampleLevel(tLuz, sRep, qd / (NL * Lu.niv[j].x) + .5, j, 0.); let so = sat(lu.x / max(M.sol.y, .1) * 1.3);      // si ahí da sombra una montaña
+  let n = atomicAdd(&orden.n, 1u); if (n >= arrayLength(&sale)) { atomicSub(&orden.n, 1u); return; } sale[n] = Vista(p, al, m.r.xyz, floor(${mt.cual}) + .98 * so);
+}`;
+// Cada una es la foto de una planta escaneada, hecha desde un lado (tools/planta.py): color con lo que tapa, y normal con hueco para que le dé la luz de la zona
+export const PINTA_MATAS = (mt) => VISTA + /* wgsl */`
+@group(1) @binding(0) var<storage, read> matas: array<Vista>; @group(1) @binding(1) var tPc: texture_2d_array<f32>; @group(1) @binding(2) var tPn: texture_2d_array<f32>;
+struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) u: vec2f, @location(2) @interpolate(flat) i: vec4f, @location(3) @interpolate(flat) sol: vec3f, @location(4) @interpolate(flat) ci: vec3f };      // i: cuál, si va del revés, tono, metros de alto
 @vertex fn vs(@builtin(vertex_index) v: u32, @builtin(instance_index) n: u32) -> V {
-  var i = 0u; var j = n; loop { let l = u32(CLASE[i].y) * 2u; if (j < l * l || i == NC - 1u) { break; } j -= l * l; i++; } let K = CLASE[i]; let l = u32(K.y) * 2u; let c = floor(M.cam.xz / K.x) + vec2f(f32(j % l), f32(j / l)) - K.y; let m = mata(c, i);
-  if (m.ra <= 0. || dot(vec3f(m.p.x, M.cam.y, m.p.y) - M.cam.xyz, M.f.xyz * vec3f(1., 0., 1.)) < -3.) { return V(vec4f(0., 0., -1., 1.), vec3f(0.), vec2f(0.), vec4f(0.), 0.); }
-  let q = vec2f(f32(v & 1u), f32(v >> 1u)) * 2. - 1.; let a = m.p; let y = fondoAlto(a); let gx = fondoAlto(a + vec2f(4., 0.)) - y; let gz = fondoAlto(a + vec2f(0., 4.)) - y; let baja = select(0., 1e4, length(vec2f(gx, gz)) > 1.9);      // en pared no crece nada
-  let D = m.p - M.cam.xz; let al = m.ra * CLASE2[i].x; var p = vec3f(m.p.x, y - dot(D, D) * 6.8e-8 - baja + al * ${mt.pino ? '1.2' : '.72'}, m.p.y); p += M.r.xyz * q.x * m.ra * 1.25 + normalize(mix(M.u.xyz, vec3f(0., 1., 0.), .7)) * q.y * al * 1.25; p.x += sin(M.t.x * 1.7 + m.p.x * .05 + m.r.x * 6.) * .02 * (q.y + 1.) * m.ra;
-  return V(M.vp * vec4f(p, 1.), p, q * 1.25, m.r, m.ra);
+  let m = matas[n]; let q = vec2f(f32(v & 1u), f32(v >> 1u)) * 2. - 1.; let rev = select(-1., 1., m.r.y > .5);
+  var p = m.p + M.r.xyz * q.x * rev * m.al * ${mt.ancho} + normalize(mix(M.u.xyz, vec3f(0., 1., 0.), .7)) * q.y * m.al; p.x += sin(M.t.x * 1.7 + m.p.x * .05 + m.r.x * 6.) * .008 * (q.y + 1.) * m.al;
+  return V(M.vp * vec4f(p, 1.), p, vec2f(q.x, -q.y) * .5 + .5, vec4f(floor(m.cual), rev, m.r.z, m.al), ESOL * nubeSol(m.p) * fract(m.cual) * 1.02, cielo(vec3f(.3, .9, .3), 6.));
 }
 @fragment fn fs(v: V) -> Sale {
-  let u = v.q * .5 + v.r.yz * 9.; let n = textureSampleLevel(tRui, sRep, vec3f(u * .35, v.r.w), 0.).b - .5; let n2 = textureSampleLevel(tRui, sRep, vec3f(u * 1.3, v.r.w), 0.).b - .5; let gr = fwidth(v.q.x); let lej = smoothstep(.5, .1, gr);
-  let n3 = textureSampleLevel(tRui, sRep, vec3f(u * 3.9, v.r.w), 0.).b - .5; let gru = (n * 1.3 + n2 * 1.5 + n3 * 1.6 * smoothstep(.12, .03, gr)) * lej * .8;
-  ${mt.pino ? 'let hy = v.q.y * .4 + .5; let r = abs(v.q.x) / max((1. - hy) * mix(.95, 1.25, v.r.y) + .04, .01) + gru * .8 + .22 * sin(hy * 46. + v.r.x * 40. + abs(v.q.x) * 5.) * lej; if (r > .92 || hy > .985 || (hy < .10 && abs(v.q.x) > .06)) { discard; }' : 'let r = length(v.q * vec2f(1., select(1.12, .95, v.q.y < 0.))) + gru; if (r > .92) { discard; }'}
-  let z = sqrt(max(1. - min(dot(v.q, v.q), 1.), .0)); let N = normalize(M.r.xyz * v.q.x + vec3f(0., 1., 0.) * (v.q.y * .8 + .35) - M.f.xyz * z + vec3f(n, n2, -n) * 1.4 * lej);
-  let alb = ${mt.color} * (1. + (1.1 * n2 + 1.6 * n3 * smoothstep(.12, .03, gr)) * lej); let ao = mix(.35, 1., smoothstep(-1., .5, v.q.y)) * (1. - .5 * sat(-n * 2.) * lej); let L = M.sol.xyz;
-  let sol = ESOL * nubeSol(v.p) * (max(dot(N, L), 0.) * .75 + .16 * sat(dot(M.f.xyz, L)) + .05) * mix(.55, 1., ao); let ci = mix(cielo(vec3f(.3, .9, .3), 6.), cielo(normalize(vec3f(N.x, abs(N.y) + .4, N.z)), 6.), .5); let c = alb * (sol + (ci + ESOL * L.y * .05) * ao);
+  let i = i32(v.i.x); let dx = dpdx(v.u); let dy = dpdy(v.u); let t = textureSampleGrad(tPc, sRep, v.u, i, dx * .7, dy * .7);
+  // de cerca, borde limpio; de lejos, tantos fotogramas como parte del punto tapan las ramas, y el suavizado lo funde
+  let lej = smoothstep(.6, 2., length(dy) * 512.); let a = mix(smoothstep(.35, .65, t.a), sat(t.a * 1.25), lej); if (a < grano(v.s.xy) * .96 + .02) { discard; }
+  let h = textureSampleGrad(tPn, sRep, v.u, i, dx, dy); let xy = h.xy * 2. - 1.; let F = normalize(vec3f(M.f.x, 0., M.f.z)); let nz = sqrt(max(1. - dot(xy, xy), .02)); let N = normalize(M.r.xyz * xy.x * v.i.y + vec3f(0., 1., 0.) * xy.y - F * nz);
+  let alb = min(mix(vec3f(dot(t.rgb, vec3f(.3, .59, .11))), t.rgb, ${mt.viveza}) * ${mt.tono} * mix(.72, 1.25, v.i.z), vec3f(.5)); let ao = h.z * mix(.55, 1., smoothstep(1., .45, v.u.y)); let L = M.sol.xyz;
+  let sol = v.sol * (max(dot(N, L), 0.) * .8 + .22 * pow(sat(dot(M.f.xyz, L)), 2.) + .04) * ao; let c = alb * (sol + (v.ci * (.65 + .35 * N.y) + ESOL * L.y * .05) * ao);
   let d = v.p - M.cam.xyz; let zc = dot(d, M.f.xyz); return Sale(vec4f(conBruma(lejania(c, d), v.s.xy * M.tam.zw, min(zc, LEJOS)), 1.), vec4f(vel(v.p, v.p), 0., 1.));
 }`;
 

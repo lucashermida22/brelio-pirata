@@ -10,13 +10,13 @@
 //   f.alto(x, z)            altura del fondo en JS, para choques o cámara
 //   f.capa, f.grupo         grupo de WebGPU para leerlo desde otra pieza: RELIEVE(g) en su WGSL da fondoAlto(xz) y fondoColor(xz, dFdx, dFdy)
 // La zona tiene que llevar aire({...}) de aire.wgsl.js en su `comun`. Fuentes y papers, en LEEME.md.
-import { N, relieve, color, LUZ, PINTA, PINTA_MATAS, FONDO, ABRE_CIELO } from './lejos.wgsl.js';
+import { N, relieve, color, LUZ, PINTA, ELIGE_MATAS, PINTA_MATAS, FONDO, ABRE_CIELO } from './lejos.wgsl.js';
 import { v } from '../mates.js';
 import monumento, { matas as mM } from './lugares/monumento.js';
 import yosemite, { matas as mY } from './lugares/yosemite.js';
 export { aire } from './aire.wgsl.js';
 
-const FICHEROS = import.meta.glob('./assets/**/*.{json,bin,pack,webp}', { eager: true, query: '?url', import: 'default' }), LUGARES = { monumento, yosemite }, MATAS = { monumento: mM, yosemite: mY }, DETALLE = ['columnas', 'estratos', 'bloques', 'granito'];
+const FICHEROS = import.meta.glob('./assets/**/*.{json,bin,pack,webp}', { eager: true, query: '?url', import: 'default' }), LUGARES = { monumento, yosemite }, MATAS = { monumento: mM, yosemite: mY }, PLANTAS = 8, DETALLE = ['columnas', 'estratos', 'bloques', 'granito'];
 export const RELIEVE = (g) => relieve(g, 0) + color(g, 2);
 
 async function abre(bytes) { return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()); }
@@ -30,7 +30,8 @@ function alturas(b) {
 export async function cargaFondo({ baja, foto }, lugar = 'monumento') {
   const u = (f) => FICHEROS[`./assets/${lugar}/${f}`], tres = (f) => Promise.all([0, 1, 2].map(f));
   const [info, arbol, alto, col, ver] = await Promise.all([baja(u('lugar.json')).then((b) => JSON.parse(new TextDecoder().decode(b))), baja(u('arbol.bin')), tres(async (i) => alturas(await abre(await baja(u(`alto${i}.pack`))))), tres((i) => foto(u(`color${i}.webp`))), tres((i) => foto(u(`cielo${i}.webp`)))]), deta = await Promise.all(DETALLE.map((n) => foto(FICHEROS[`./assets/detalle/${n}.webp`])));
-  return { ...info, deta, arbol: new Uint16Array(arbol.buffer ? arbol.slice().buffer : arbol), alto, col, ver, materia: LUGARES[lugar], matas: MATAS[lugar] };
+  const mt = MATAS[lugar], lam = mt && await Promise.all(['color', 'normal'].map(async (f) => { const im = await foto(FICHEROS[`./assets/plantas/${mt.lamina}-${f}.webp`]), w = im.width / PLANTAS; return Promise.all(Array.from({ length: PLANTAS }, (_, i) => createImageBitmap(im, i * w, 0, w, im.height, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))); }));
+  return { ...info, lam, deta, arbol: new Uint16Array(arbol.buffer ? arbol.slice().buffer : arbol), alto, col, ver, materia: LUGARES[lugar], matas: MATAS[lugar] };
 }
 export async function cargaCielo({ baja, foto }, cual) {
   const u = (f) => FICHEROS[`./assets/cielos/${cual}.${f}`], [info, im] = await Promise.all([baja(u('json')).then((b) => JSON.parse(new TextDecoder().decode(b))), foto(u('webp'))]); return { ...info, im };
@@ -47,7 +48,7 @@ export async function creaCielo(k, c, sol, fuerza = 1) {
   return { opaco(q, f) { q.setPipeline(p); q.setBindGroup(0, f.gBase); q.draw(3); } };
 }
 
-const MAX = 3000, cuantas = (mt) => mt.clases.reduce((a, x) => a + (x[1] * 2) ** 2, 0);
+const MAX = 3000, MATAS_MAX = 120000;
 export async function creaFondo(k, D, { sol, centro = [0, 0], cero = 1560, escala = 1, desde = 0, error = 1.5, tope = 600, matas = D.matas } = {}) {
   const { G } = k, B = GPUBufferUsage, X = GPUTextureUsage, VF = 3, L = v.norma(sol), nL = Math.min(N, k.ajustes.lejos || N), niv = D.niveles, topeAlto = Math.max(...niv.map((x) => x.max));
   // ---------- datos en la gráfica ----------
@@ -70,7 +71,14 @@ export async function creaFondo(k, D, { sol, centro = [0, 0], cero = 1560, escal
   const g1 = G.createBindGroup({ layout: L1, entries: [{ buffer: uLu }, arrT(tAlt), arrT(tCol), { buffer: bTr }, arrT(tLuz), arrT(tVer), arrT(tDet)].map((resource, binding) => ({ binding, resource })) });
   const capa = G.createBindGroupLayout({ entries: [{ binding: 0, visibility: VF | 4, buffer: {} }, { ...tex2(1, { sampleType: 'uint' }), visibility: VF | 4 }, { ...tex2(2), visibility: VF | 4 }] }), grupo = G.createBindGroup({ layout: capa, entries: [{ buffer: uLu }, arrT(tAlt), arrT(tCol)].map((resource, binding) => ({ binding, resource })) });
   const pipe = await k.pinta(PINTA(D.materia, matas), k.capa(k.Lbase, L1), { n: 'lejos', pro: true });
-  const pMat = matas && await k.pinta(PINTA_MATAS(matas), k.capa(k.Lbase, L1), { n: 'matas', pro: true, tira: true });
+  // Matas: la gráfica elige las que se ven y deja escrito cuántas pintar
+  let pMat, cMat, gMat, gEli, bOrd; if (matas) {
+    const bMat = k.bufer(new Float32Array(MATAS_MAX * 8), B.STORAGE), buf = (binding, visibility, type) => ({ binding, visibility, buffer: { type } }); bOrd = k.bufer(new Uint32Array([4, 0, 0, 0]), B.STORAGE | B.INDIRECT | B.COPY_DST);
+    const LE = G.createBindGroupLayout({ entries: [buf(0, 4, 'uniform'), { ...tex2(1, { sampleType: 'uint' }), visibility: 4 }, buf(3, 4, 'storage'), { ...tex2(4), visibility: 4 }, { ...tex2(5), visibility: 4 }, buf(7, 4, 'storage')] }), LM = G.createBindGroupLayout({ entries: [buf(0, 1, 'read-only-storage'), { ...tex2(1), visibility: 2 }, { ...tex2(2), visibility: 2 }] });
+    gEli = G.createBindGroup({ layout: LE, entries: [[0, { buffer: uLu }], [1, arrT(tAlt)], [3, { buffer: bMat }], [4, arrT(tLuz)], [5, arrT(tVer)], [7, { buffer: bOrd }]].map(([binding, resource]) => ({ binding, resource })) }); gMat = G.createBindGroup({ layout: LM, entries: [{ binding: 0, resource: { buffer: bMat } }, { binding: 1, resource: arrT(k.pila(D.lam[0], 'rgba8unorm-srgb')) }, { binding: 2, resource: arrT(k.pila(D.lam[1], 'rgba8unorm')) }] });
+    [cMat, pMat] = await Promise.all([k.calcula(ELIGE_MATAS(matas), k.capa(k.Lbase, LE), 'main', 'elige matas'), k.pinta(PINTA_MATAS(matas), k.capa(k.Lbase, LM), { n: 'matas', pro: true, tira: true })]);
+  }
+  const quita = {}, ladoM = matas && Math.ceil(Math.max(...matas.clases.map((x) => x[1])) / 4);
   const tam = D.trozos, ini = tam.map((_, i) => tam.slice(0, i).reduce((a, n) => a + n * n * 3, 0)); let cuantos = 0; const lista = [];
   function elige(c, alto, error) {
     cuantos = 0; const cx = (c.pos[0] - centro[0]) / escala, cz = (c.pos[2] - centro[1]) / escala, cy = c.pos[1] / escala + cero, per = alto / (2 * c.ty) / error, nx = Math.hypot(1, c.tx), ny = Math.hypot(1, c.ty), { f, r, u } = c;
@@ -95,7 +103,9 @@ export async function creaFondo(k, D, { sol, centro = [0, 0], cero = 1560, escal
       for (let e = error, i = 0; i < 12; i++, e *= 1.25) { elige(f.cam, f.h, e); if (cuantos <= tope) break; }
       lista.length = cuantos; lista.sort((a, b) => a[4] - b[4]).forEach((x, i) => dTr.set(x, i * 8));      // de cerca a lejos: lo tapado no se llega a pintar
       if (cuantos) G.queue.writeBuffer(bTr, 0, dTr, 0, cuantos * 8); f.cuenta(cuantos * 2312); },
-    opaco(q, f) { if (!cuantos) return; q.setPipeline(pipe); q.setBindGroup(0, f.gBase); q.setBindGroup(1, g1); q.setIndexBuffer(bIdx, 'uint16'); q.drawIndexed(idx.length, cuantos); if (pMat) { q.setPipeline(pMat); q.draw(4, cuantas(matas)); } },
+    quita,      // { suelo, matas }: para medir cuánto cuesta cada cosa
+    antes(e, f) { if (!pMat || quita.matas) return; G.queue.writeBuffer(bOrd, 4, new Uint32Array(1)); const q = e.beginComputePass(f.mide('previo')); q.setPipeline(cMat); q.setBindGroup(0, f.gBase); q.setBindGroup(1, gEli); q.dispatchWorkgroups(ladoM, ladoM, matas.clases.length); q.end(); },
+    opaco(q, f) { if (!cuantos || quita.suelo) return; q.setPipeline(pipe); q.setBindGroup(0, f.gBase); q.setBindGroup(1, g1); q.setIndexBuffer(bIdx, 'uint16'); q.drawIndexed(idx.length, cuantos); if (pMat && !quita.matas) { q.setPipeline(pMat); q.setBindGroup(1, gMat); q.drawIndirect(bOrd, 0); } },
     fuera() { bTr.destroy(); },
   };
 }

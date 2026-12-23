@@ -24,6 +24,6 @@ fn materia(p0: vec3f, dx: vec3f, dy: vec3f, N: vec3f, Ng: vec3f, base: vec3f, ve
 }`;
 
 export const matas = {
-  pino: true, clases: [[7, 140, 1.3, 4.0, 3.1], [13, 240, 2.2, 5.6, 2.7, 900]], color: 'mix(vec3f(.040, .046, .021), vec3f(.021, .029, .015), v.r.z)',
+  lamina: 'pino', ancho: .40, clases: [[7, 140, 1.3, 4.0, 3.1], [13, 240, 2.2, 5.6, 2.7, 900]], cual: 'm.r.x * 97. % 8.', viveza: .55, tono: 'vec3f(.52, .50, .46)',
   hay: /* wgsl */`fn hayMata(p: vec2f, i: u32) -> f32 { let q = enDatos(p); let j = select(1u, 0u, pesoNivel(q, 0u) > .5); let v = textureSampleLevel(tVer, sRep, q / (NL * Lu.niv[j].x) + .5, j, 1.); return smoothstep(.24, .52, v.g) * .92 * smoothstep(.55, .75, v.b); }`,
 };
