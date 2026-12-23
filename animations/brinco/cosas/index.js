@@ -16,7 +16,7 @@ const FL = 32, CAPAS = 9, cabe = (n) => Math.max(1, n);
 let leido = null;
 const lee = (baja) => (leido ??= (async () => {
   const b = await baja(ficheros['cosas.pack']), a = b.buffer ? b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) : b, n = new Uint32Array(a, 0, 1)[0], c = JSON.parse(new TextDecoder().decode(new Uint8Array(a, 4, n))), de = 4 + n;
-  return { ...c, vertices: new Uint8Array(a, de, c.nv * 28), indices: new Uint32Array(a.slice(de + c.nv * 28)) };
+  return { ...c, vertices: new Uint8Array(a, de, c.nv * 36), indices: new Uint32Array(a.slice(de + c.nv * 36)) };
 })().catch((e) => { leido = null; throw e; }));
 
 /** Matriz por columnas: sitio, giro alrededor de Y y tamaño (número o tres). Con tumba = [eje, ángulo], además se ladea. */
@@ -44,7 +44,7 @@ export async function creaCosas(k, { fijas = [], tope = 0 } = {}) {
   const bV = bufer(d.vertices, U.VERTEX), bI = bufer(d.indices, U.INDEX), bC = bufer(D, U.STORAGE), bO = bufer(O, U.STORAGE), bS = bufer(O, U.STORAGE), bM = bufer(mo, U.STORAGE);
   const ro = { buffer: { type: 'read-only-storage' } }, te = { texture: { viewDimension: '2d-array' } }, Lb = G.createBindGroupLayout({ entries: [ro, ro, ro, te, te, te].map((x, binding) => ({ binding, visibility: binding < 3 ? 3 : 2, ...x })) });
   const grupo = (o, t) => G.createBindGroup({ layout: Lb, entries: [{ buffer: bC }, { buffer: o }, { buffer: bM }, enLista(im.lan), enLista(im.tel), enLista(t)].map((resource, binding) => ({ binding, resource })) }), g1 = grupo(bO, im.ovi), g2 = grupo(bO, im.gig), gs = grupo(bS, im.ovi);
-  const buffers = [{ arrayStride: 28, attributes: ['float32x3', 'snorm8x4', 'snorm8x4', 'unorm8x4', 'uint8x4'].map((format, shaderLocation) => ({ format, shaderLocation, offset: [0, 12, 16, 20, 24][shaderLocation] })) }], W = SOL_BOLA + COSAS.replace('PALETA[k]', `${PALETA}[k]`), dis = capa(L0, Lb);
+  const buffers = [{ arrayStride: 36, attributes: ['float32x3', 'snorm8x4', 'snorm8x4', 'unorm8x4', 'uint8x4', 'float32x2'].map((format, shaderLocation) => ({ format, shaderLocation, offset: [0, 12, 16, 20, 24, 28][shaderLocation] })) }], W = SOL_BOLA + COSAS.replace('PALETA[k]', `${PALETA}[k]`), dis = capa(L0, Lb);
   const [pP, pS, pC] = await Promise.all([pinta(W, dis, { n: 'cosas', buffers, pro: 'si' }), pinta(W, dis, { n: 'cosas sombra', buffers, vs: 'vsSol', sin: 1, pro: 'si' }), pinta(W, dis, { n: 'cosas sombra viva', buffers, vs: 'vsCria', sin: 1, pro: 'si' })]);
   const todas = new Array(total), fuera = new Set(); let vivas = 0, cambia = true, tandas = [], cria = [];
   const escribe = (i, c) => {
