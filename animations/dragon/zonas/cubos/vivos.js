@@ -18,14 +18,14 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: v
 }`;
 
 /** quien: [nombre, clip, segundo del clip al empezar, sitio, giro] */
-export const leeFigura = (url, [, clip, s, pos, g], n, fps, cuenta) => lee(url, { fps, clip, dragon: { pos: Array(n).fill(pos), quat: Array(n).fill([0, Math.sin(g / 2), 0, Math.cos(g / 2)]) }, tramos: [{ desde: -99, clip }, { desde: -s, clip }] }, cuenta).then((f) => ({ ...f, sitio: pos }));
+export const leeFigura = (url, [, clip, s, pos, g, hasta = Infinity], n, fps, cuenta) => lee(url, { fps, clip, dragon: { pos: Array(n).fill(pos), quat: Array(n).fill([0, Math.sin(g / 2), 0, Math.cos(g / 2)]) }, tramos: [{ desde: -99, clip }, { desde: -s, clip }] }, cuenta).then((f) => ({ ...f, sitio: pos, hasta: hasta - s }));
 
 export async function creaFiguras(k, figuras) {
   if (!figuras.length) return null;
   const { G, plano, forma, grupo, bufer, pila, capa, pinta, L0 } = k, B = GPUBufferUsage, Lp = forma('r r b', 3), Lt = forma('t', 2), l = capa(L0, Lp, Lt), [piel, sombra] = await Promise.all([pinta(FIGURA, l, { n: 'figuras', pro: 'si' }), pinta(FIGURA, l, { n: 'figuras sombra', vs: 'vsDra', sin: 1, pro: 'si' })]);
   const todas = figuras.map((f) => { const bD = bufer(new Float32Array(4), B.UNIFORM); return { f, bD, g: grupo(Lp, [bufer(new Float32Array(f.vb), B.STORAGE), bufer(f.H, B.STORAGE), bD]), i: bufer(f.ib, B.INDEX), t: f.partes.map((p) => ({ ...p, g: grupo(Lt, [pila([p.fotos.color], 'rgba8unorm-srgb')]) })) }; });
-  const traza = (q, p) => { q.setPipeline(p); for (const x of todas) { q.setBindGroup(1, x.g); q.setIndexBuffer(x.i, 'uint32'); for (const p of x.t) { q.setBindGroup(2, p.g); q.drawIndexed(p.n, 1, p.i); } } }, en = (f, t) => Math.min(f.nf - 1.01, Math.max(0, t * plano.fps));
-  return { prepara(f) { for (const x of todas) G.queue.writeBuffer(x.bD, 0, new Float32Array([en(x.f, f.t), en(x.f, f.tAnt), x.f.nh, 0])); }, sombra: (q) => traza(q, sombra), opaco: (q) => traza(q, piel) };
+  let t = 0; const traza = (q, p) => { q.setPipeline(p); for (const x of todas) { if (t >= x.f.hasta) continue; q.setBindGroup(1, x.g); q.setIndexBuffer(x.i, 'uint32'); for (const p of x.t) { q.setBindGroup(2, p.g); q.drawIndexed(p.n, 1, p.i); } } }, en = (f, t) => Math.min(f.nf - 1.01, Math.max(0, t * plano.fps));
+  return { prepara(f) { t = f.t; for (const x of todas) G.queue.writeBuffer(x.bD, 0, new Float32Array([en(x.f, f.t), en(x.f, f.tAnt), x.f.nh, 0])); }, sombra: (q) => traza(q, sombra), opaco: (q) => traza(q, piel) };
 }
 
 /** Lo que hace falta para sacar los cubos: la piel del dragón en pequeño, leída antes de que pase a la gráfica */
