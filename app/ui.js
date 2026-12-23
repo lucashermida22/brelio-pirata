@@ -6,6 +6,7 @@ import { avatarHTML } from './photos.js';
 import { teamCount, makeTeams, assignLanes, LANE_COLORS } from './teams.js';
 import * as api from './api.js';
 import { openPicker, initPicker, refreshLibrary } from './picker.js';
+import * as previa from './versus/previa.js';
 import { play, isOpen, pickAnim, prefetch, saveData, animIds, animLabel, animModos, winMessage } from './versus/runtime.js';
 
 let lastAnim = null;
@@ -87,9 +88,7 @@ export function showTeams(teams) {
 function generate() {
   if (state.players.length < 2) { toast('Faltan pacientes en la sala de espera'); return; }
   if (isOpen()) return;
-  const teams = makeTeams($('#num').value);
-  if (state.lolMode) assignLanes(teams);
-  const id = state.animPref === 'random' && nextRand ? nextRand : pickAnim(state.animPref, lastAnim);
+  const id = tocaAnim(), hecha = previa.toma(id), teams = hecha ? hecha.teams : reparte();
   nextRand = null;
   lastAnim = id;
   teams.anim = id;
@@ -99,8 +98,10 @@ function generate() {
     showTeams(teams);
     $('#result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     prefetchNext();
-  }, { anim: id });
+  }, { anim: id, previa: hecha?.mano });
 }
+const reparte = () => { const teams = makeTeams($('#num').value); if (state.lolMode) assignLanes(teams); return teams; };
+const tocaAnim = () => (state.animPref === 'random' && nextRand ? nextRand : pickAnim(state.animPref, lastAnim));
 
 // ---- ganador: repite la animación solo con el equipo ganador ----
 function pickWinner(e) {
@@ -213,4 +214,6 @@ export function initUI() {
   render();
   refreshLibrary().catch(() => {});
   prefetchNext();
+  // el siguiente reparto se sortea ya, y su animación se va montando sin que se note. Si cambia algo de lo que hay en la firma, se empieza otra vez
+  previa.initPrevia({ anim: tocaAnim, reparte, firma: () => (state.players.length < 2 ? null : [state.players.map((p) => [p.name, p.photo_key]), state.mode, $('#num').value, state.lolMode]) });
 }

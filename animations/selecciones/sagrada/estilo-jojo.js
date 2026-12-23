@@ -18,19 +18,21 @@ void main(){
   // viñeta inclinada: fuera no se pinta nada, y el borde va en negro
   if(uPanel.w>.5){ float x=uv.x+(uv.y-.5)*uPanel.z, b=5.*px*e.x, m=min(x-uPanel.x,uPanel.y-x); if(m<0.) discard; if(m<b*2.){ o=vec4(.03,.02,.05,1.); return; } }
   float d=texture(uDepth,q).r; vec3 W=mundo(q,d), rd=normalize(W-uCam); float z=length(W-uCam); bool cielo=d>=.999999||z>3500.;
-  // manchas planas: de cuatro cuadrantes, la media del más liso
+  bool dib=!cielo&&all(greaterThan(W,uDib0))&&all(lessThan(W,uDib1));
+  // manchas planas: de cuatro cuadrantes, la media del más liso. Es lo más caro del pase: solo donde se va a ver
+  vec3 c=cru; if(!cielo&&!dib){
   vec3 a0=vec3(0.),a1=a0,a2=a0,a3=a0; float v0=0.,v1=0.,v2=0.,v3=0.; vec2 s=e*1.5*px;
   for(int j=-2;j<=2;j++) for(int i=-2;i<=2;i++){ vec3 c=texture(uImg,uv+vec2(i,j)*s).rgb; float l=lu(c); l*=l;
     if(i<=0&&j<=0){ a0+=c; v0+=l; } if(i>=0&&j<=0){ a1+=c; v1+=l; } if(i<=0&&j>=0){ a2+=c; v2+=l; } if(i>=0&&j>=0){ a3+=c; v3+=l; } }
   a0/=9.; a1/=9.; a2/=9.; a3/=9.; v0=v0/9.-lu(a0)*lu(a0); v1=v1/9.-lu(a1)*lu(a1); v2=v2/9.-lu(a2)*lu(a2); v3=v3/9.-lu(a3)*lu(a3);
-  vec3 c=a0; float v=v0; if(v1<v){ v=v1; c=a1; } if(v2<v){ v=v2; c=a2; } if(v3<v) c=a3; float l=lu(c);
+  c=a0; float v=v0; if(v1<v){ v=v1; c=a1; } if(v2<v){ v=v2; c=a2; } if(v3<v) c=a3; }
+  float l=lu(c);
   // tinta
   float lw=1.35*px, i0=inv(q), sal=0.; vec2 dx=vec2(e.x*lw,0.),dy=vec2(0.,e.y*lw);
   float ix=inv(q-dx)+inv(q+dx)-2.*i0, iy=inv(q-dy)+inv(q+dy)-2.*i0, id=inv(q-dx-dy)+inv(q+dx+dy)-2.*i0, ie=inv(q-dx+dy)+inv(q+dx-dy)-2.*i0;
   sal=max(max(abs(ix),abs(iy)),max(abs(id),abs(ie)))/i0; float tz=cielo?.0:smoothstep(.018,.05,sal); if(cielo) tz=smoothstep(1.,3.,sal)*step(1./uLejos,(sal+1.)*i0);
   float gx=lu(texture(uImg,uv+dx).rgb)-lu(texture(uImg,uv-dx).rgb), gy=lu(texture(uImg,uv+dy).rgb)-lu(texture(uImg,uv-dy).rgb), tl=smoothstep(.13,.30,length(vec2(gx,gy)));
   bool suj=!cielo&&all(greaterThan(W,uCaja0))&&all(lessThan(W,uCaja1));
-  bool dib=!cielo&&all(greaterThan(W,uDib0))&&all(lessThan(W,uDib1));
   vec2 fp=uv*uOut/px; float fino=smoothstep(500.,30.,z);
   mat2 g45=mat2(.7071,.7071,-.7071,.7071); vec2 t=g45*fp/8.5; float pun=length(fract(t)-.5), ray=abs(fract((fp.x+fp.y)/9.)-.5);
   vec3 r;

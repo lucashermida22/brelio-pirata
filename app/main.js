@@ -2,6 +2,8 @@
 import './styles/base.css';
 import './styles/app.css';
 import './styles/recursos.css';
+import { recupera } from './pwa/actualiza.js';
+import { initPwa } from './pwa/index.js';
 import { $, toast } from './util.js';
 import { state } from './state.js';
 import * as api from './api.js';
@@ -64,6 +66,8 @@ async function boot() {
   initPrecarga(); // y su pareja: bajar todas las animaciones de una vez
   addEventListener('hashchange', route);
   route();
+  recupera(showTeams);   // si se acaba de recargar por una versión nueva
+  initPwa().catch((e) => console.warn('[pwa]', e));
   warmAll(state.animPref !== 'random' ? state.animPref : null);
   window.__brelio = { state, api, showTeams };   // para depurar desde la consola
   if (mode === 'local') console.info('[brelio] Sin Worker: jugadores y pachangas en localStorage.');
