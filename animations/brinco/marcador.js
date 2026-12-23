@@ -31,7 +31,7 @@ export function creaMarcador(caja) {
     oye(x) { DICE[x.que]?.(x); },
     cuadro(ve) {
       n.textContent = `🧶 ${ve.total}`; r.textContent = enTiempo(ve.reloj || 0); t.style.width = `${Math.min(100, (ve.turbo || 0) * 20)}%`; v.style.opacity = ve.turbo > 0 ? Math.min(0.75, ve.turbo) : 0; v.style.transform = `rotate(${(Math.floor(ve.s * 20) * 47) % 360}deg)`;
-      const c = ve.caza, k = c && ve.estado !== 'liado' ? Math.min(1, Math.max(0, (12 - c.lejos) / 10)) : 0; b.style.transform = `translate(${k ? Math.sin(ve.s * 50) * 5 * k : 0}px, ${110 - k * 34}%)`; som.style.opacity = k * 0.85; b.style.backgroundPositionY = `${c ? (c.giro * 160).toFixed(0) : 0}px`;
+      const c = ve.caza, k = c && ve.estado !== 'liado' ? Math.min(1, Math.max(0, (12 - c.lejos) / 10)) : 0; b.style.transform = `translate(${k ? Math.sin(ve.s * 50) * 5 * k : 0}px, ${110 - k * 18}%)`; som.style.opacity = k * 0.55; b.style.backgroundPositionY = `${c ? (c.giro * 160).toFixed(0) : 0}px`;
     },
     fuera() { clearTimeout(quita); clearTimeout(quitaP); est.remove(); el.remove(); },
   };

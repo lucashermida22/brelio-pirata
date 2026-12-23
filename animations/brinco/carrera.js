@@ -2,7 +2,7 @@
 //   const p = creaCarrera(forma, { madejas, de, reloj, avisa });  p.paso({ x, salta });  p.estado(k)
 import { metros, PISA as APOYA } from './brinco/mueve.js';
 export const PASO = 1 / 60;
-const G = 26, MAS = 12, SALTO = 9.2, SOSTIENE = 0.24, VUELTA = 0.5, PREMIO = [0, 0.7, 1.7, 3, 4.2, 5], TOPE = 5, R = 4, DOS = 2 * Math.PI;
+const G = 26, MAS = 12, SALTO = 9.2, SOSTIENE = 0.24, VUELTA = 0.5, PREMIO = [0, 0.7, 1.7, 3, 4.2, 5], TOPE = 5, R = 4, DOS = 2 * Math.PI, COSTADO = [Math.cos(0.96), Math.sin(0.96)];
 const lim = (x, a, b) => Math.min(b, Math.max(a, x)), mezcla = (a, b, k) => a + (b - a) * k, corto = (a) => Math.atan2(Math.sin(a), Math.cos(a)), hacia = (x, meta, paso) => (x < meta ? Math.min(meta, x + paso) : Math.max(meta, x - paso));
 const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norma = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
 
@@ -43,7 +43,7 @@ export function creaCarrera(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, reloj
       if ((c.que === 'oveja' || c.que === 'bota') && !e.suelo && vy < 0 && a > y * 0.3) { bota(i, c.fuerza ?? (c.que === 'bota' ? 17 : 11.5)); continue; }
       if (a > y - 0.3) continue;
       if (e.turbo > 0 && c.que !== 'duro') { gastada[i] = true; di('rompe', { i }); continue; }
-      if (libreDe > 0) continue;
+      if (libreDe > 0) { if (c.que === 'muro') { gastada[i] = true; di('rompe', { i }); } continue; }
       if (c.que === 'oveja' || c.que === 'muro') gastada[i] = true; tropieza(c.que === 'oveja' ? 0.65 : 0.5, 'choca', { i });
     }
   }
@@ -59,10 +59,10 @@ export function creaCarrera(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, reloj
     if (!lio && c.y < 1.5 && c.lejos < 0.6 && !acabado && libreDe <= 0) { lio = 1.3; e.turbo = 0; e.vueltas = 0; llano(); e.suelo = false; let q = 5; while (q-- && e.total > 0) { const k = e.madejas.indexOf(Math.max(...e.madejas)); e.madejas[k]--; e.total--; } di('lia', { total: e.total }); }
     const cerca = c.lejos < 8; if (cerca && !avisado) di('peligro'); avisado = cerca;
   }
-  function liado() {      // pegado a la gigante: baja por delante, pasa por debajo, sube por detrás y sale disparado desde arriba
-    lio -= PASO; const c = e.caza, k = 1 - Math.max(0, lio) / 1.3, a = Math.PI / 2 - k * DOS * 0.95; e.d = c.d + Math.sin(a) * (R + 0.2); e.alto = c.y + R + Math.cos(a) * (R + 0.2); e.rapidez = 9; pon('liado');
-    const q = forma.curva(e.d), n0 = q.n.map((x, i) => x * Math.cos(a) + q.t[i] * Math.sin(a)); coloca(n0, q.t.map((x, i) => x * Math.cos(a) - q.n[i] * Math.sin(a)));
-    if (lio <= 0) { lio = 0; e.d = c.d + R + 5; e.alto = 6; e.rapidez = punta + 6; vy = 9; vLado = 0; saltado = true; sube = 0; aire = 0; libreDe = 2; pon('vuela'); coloca(); di('escupe'); }
+  function liado() {      // pegado al costado de la gigante, el que da a la cámara: baja por delante, pasa por debajo, sube por detrás y sale disparado
+    lio -= PASO; const c = e.caza, k = 1 - Math.max(0, lio) / 1.3, a = Math.PI / 2 - k * DOS * 0.95, s = e.lado < 0 ? -1 : 1, r = (R + 0.2) * COSTADO[0]; e.d = c.d + Math.sin(a) * r; e.alto = c.y + R + Math.cos(a) * r; e.lado = s * (R + 0.2) * COSTADO[1]; e.rapidez = 9; pon('liado');
+    const q = forma.curva(e.d), w = cruz(q.t, q.n), n0 = q.n.map((x, i) => (x * Math.cos(a) + q.t[i] * Math.sin(a)) * COSTADO[0] + w[i] * s * COSTADO[1]); coloca(n0, q.t.map((x, i) => x * Math.cos(a) - q.n[i] * Math.sin(a)));
+    if (lio <= 0) { lio = 0; e.d = c.d + R + 5; e.alto = 6; e.lado = s * 1.5; e.rapidez = punta + 6; vy = 9; vLado = 0; saltado = true; sube = 0; aire = 0; libreDe = 2; pon('vuela'); coloca(); di('escupe'); }
   }
   function coloca(arriba, adelante) {
     const c = forma.curva(e.d), r = cruz(c.t, c.n), v = Math.max(6, e.rapidez); e.pos = [0, 1, 2].map((i) => c.p[i] + r[i] * e.lado + c.n[i] * e.alto); e.arriba = arriba || [...c.n];

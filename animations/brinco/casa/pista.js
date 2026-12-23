@@ -22,6 +22,7 @@ export function creaForma({ pista, ancho = 4, huecos = [], rampas = [], altas = 
   const enSitio = (o) => { const { p, t, n } = pista.curva(o.d), r = cruz(t, n); return p.map((x, i) => x + r[i] * o.lado + n[i] * o.alto); };
   const techo = (d) => { let m = 1e3; for (const [a, b, h] of techos) m = Math.min(m, h + Math.max(0, a - d, d - b) * 0.7); return m; };
   const bajo = techos.length && {
+    techo,
     paso(e) { const h = techo(e.d) - 1; if (e.alto > h) { const { n } = pista.curva(e.d); e.pos = e.pos.map((x, i) => x + n[i] * (h - e.alto)); e.alto = h; } },
     mira(ve, aspecto) {
       const al = ve.alto * 0.8, l = ve.lado, v = Math.max(0, ve.rapidez - 14), d = ve.d - 6.8 - v * 0.08, en = (d, lado, alto) => enSitio({ d, lado, alto });

@@ -16,7 +16,7 @@ export async function creaMadejas(k, juego, { sitios, alcance = 90 } = {}) {
     prepara(f) {
       const ve = juego.ve, dt = Math.min(f.dt, 0.05), l = [], h = [], C = f.cam.pos; reloj += dt; const ahora = new Map(), t = reloj;
       const bola = (clave, i, pos, a, b, tam) => { const m = [...gira(a, b, tam), ...pos, 1]; l.push({ que: 'ovillo', m, antes: f.corte ? m : antes.get(clave) || m, color: LANA[sitios[i].color], azar: azar(i), capa: 1 }); ahora.set(clave, m); };
-      const lista = []; sitios.forEach((m, i) => { if (juego.cogida?.(i)) return; const d = Math.hypot(m.pos[0] - C[0], m.pos[1] - C[1], m.pos[2] - C[2]); if (d < alcance) lista.push([d, i]); }); lista.sort((a, b) => a[0] - b[0]);
+      const lista = []; sitios.forEach((m, i) => { if (juego.cogida?.(i) || m.d < (juego.ve.d ?? -1e3) - 1.2) return; const d = Math.hypot(m.pos[0] - C[0], m.pos[1] - C[1], m.pos[2] - C[2]); if (d < alcance) lista.push([d, i]); }); lista.sort((a, b) => a[0] - b[0]);
       lista.forEach(([d, i], j) => {
         const m = sitios[i], g = azar(i) * 6.28, y = m.pos[1] + Math.sin(t * 2.3 + i) * 0.10, a = t * 1.1 + g, b = 0.35 + Math.sin(t * 1.3 + i) * 0.12; bola(i, i, [m.pos[0], y, m.pos[2]], a, b, TAM); if (j >= 44 || d > 45) return;
         // el cabo suelto: sale por un lado, cae por delante y acaba en rizo
