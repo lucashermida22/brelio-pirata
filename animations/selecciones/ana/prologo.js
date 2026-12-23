@@ -86,12 +86,12 @@ export async function buildPrologo(E, { sitio: { pos: SITIO, yaw: YAW } = { pos:
         if (a > 0) { B.gira('Spine', [1, 0, 0], .55 * a).gira('Spine1', [1, 0, 0], .32 * a).gira('Head', [1, 0, 0], .18 * a); piernas(.44 * a, .10 * a); const c = B.pos('Head'); for (const s of ['L', 'R']) { const z = s === 'L' ? 1 : -1, m = B.pos(s + ' Hand'); B.alcanza(s, [lerp(m[0], c[0] + z * .06, a), lerp(m[1], c[1] + .235, a), lerp(m[2], c[2] + .02, a)], [z, .25, .45]); } } B.puño('R', .8).puño('L', .3 + .3 * a);
         const pasa = Math.exp(-(((u - T.salto - 1) / .55) ** 2)); o = { alza: .10 + .9 * pasa, viento: .35 + 2.2 * pasa, giro: 0 };
       }
-      planta(u, SITIO, YAW + (u < T.foco ? 0 : .18), o);
+      planta(u, SITIO, YAW + (u < T.foco ? -.2 * smooth(3.3, 4.2, u) : .18), o);
     },
     calma(v) {                         // y, al final, se encoge de hombros
       root.visible = true; B.clip('idle', v + 3); const k = smooth(.9, 1.15, v) * (1 - smooth(1.75, 2.1, v)); B.gira('Head', [0, 0, 1], .12 * k);
       for (const s of ['L', 'R']) { const z = s === 'L' ? 1 : -1, m = B.pos(s + ' Hand'), c = s + ' Clavicle'; B.gira(c, [0, 0, 1], z * .20 * k); if (k) B.alcanza(s, [lerp(m[0], z * .42, k), lerp(m[1], 1.12, k), lerp(m[2], .20, k)], [z * .3, -1, -.3]); B.puño(s, s === 'R' ? .8 : .35 * (1 - k)); }
-      planta(v, SITIO, YAW, { alza: .10, viento: .55, giro: 0 });
+      planta(v, SITIO, YAW - .2, { alza: .10, viento: .55, giro: 0 });
     },
     fuera() { root.visible = false; grito = poder = null; capa?.querySelectorAll('.mm.de-ana').forEach((e) => e.remove()); },
   };
