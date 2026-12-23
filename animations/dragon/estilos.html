@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>El dragón, cambiando de estilo</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#eee;font:15px system-ui;overflow:hidden}
+  canvas{position:absolute;inset:0;margin:auto;display:block;touch-action:none}
+  #m{position:absolute;left:0;right:0;bottom:0;padding:14px;display:flex;gap:10px 22px;align-items:center;justify-content:center;flex-wrap:wrap;transition:opacity .4s}
+  body.solo #m{opacity:0}
+  .g{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+  button{font:600 15px system-ui;padding:10px 16px;border:0;border-radius:99px;background:#222d;color:#fff;cursor:pointer}
+  button.si{background:#e8842a}
+  button:focus-visible{outline:2px solid #fff}
+  #d{width:100%;text-align:center;font-size:12px;opacity:.8;min-height:1.3em;white-space:pre-line;text-shadow:0 1px 3px #000}
+</style>
+<body>
+<div id="m">
+  <div class="g" id="e"><button data-e="demo">Demo</button><button data-e="foto">Real</button><button data-e="anime">Anime</button><button data-e="jojo">JoJo</button><button data-e="manga">Manga</button><button data-e="grabado">Grabado japonés</button><button data-e="cubos">Cubos</button><button data-e="neon">Neón</button></div>
+  <div class="g" id="a"><button data-a="todo">Todo</button><button data-a="dragon">Solo el dragón</button><button data-a="mundo">Solo el mundo</button><button data-a="mitad">Mitad y mitad</button><button data-a="cuatro">Cuatro a la vez</button><button id="c">Plano JoJo</button></div>
+  <div class="g"><button id="p">Pausa</button></div>
+  <div id="d"></div>
+</div>
+<script type="module" src="./estilos.js"></script>
+</body>
+</html>

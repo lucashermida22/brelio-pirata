@@ -8,6 +8,7 @@ import { creaDragon } from './dragon.js';
 import { PIEZAS } from './piezas.js';
 import { crea as creaAire } from '../../../motor/webgpu/ambiente/index.js';
 import { luz, LUZ, AMBIENTE_LUZ, enchufa } from './luz.js';
+import { guion } from './caida.js';
 
 const sube = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 // Casi fija, como la de una cámara de verdad: solo baja un pelo al mirar al sol. [segundo, exposición]
@@ -23,14 +24,17 @@ function agujero(plano) {
   return { radio, rompe: rit[i] + (rit[i + 1] - rit[i]) * (x - i), centro: [c.x, c.y, c.z].map((q, j) => (typeof q === 'number' ? q : c[j])), datos: Float32Array.from({ length: Math.ceil((rit[nf - 1] + 1) * 100) }, (_, j) => radio(clip(j / 100))) };
 }
 
-export const cascada = (base) => ({
-  id: 'cascada', base,
+// Sin más, el plano 1. Con carpeta, el mismo valle visto por otra cámara: de ahí salen plano, roca, plantas y movimiento, y lo demás se comparte.
+// Ahí el dragón no rompe el agua: no hay agujero en la cascada.
+export const cascada = (base, { id = 'cascada', carpeta = '', piezas = PIEZAS, diafragma = DIAFRAGMA } = {}) => ({
+  id, base,
   async carga({ url, baja, foto, ajustes }) {
-    const plano = JSON.parse(new TextDecoder().decode(await baja(url('plano.json')))), cuenta = baja.cuenta, lado = ajustes.textura < 2048 ? { resizeWidth: ajustes.textura, resizeHeight: ajustes.textura } : {};
-    const [lu, va, so, dr, rocas, cielo] = await Promise.all([luz(url('./'), cuenta), valle(url('valle.pack'), cuenta), sombra(url('sombra.pack'), cuenta), dragon(url('dragon.glb'), plano, cuenta), Promise.all(['c', 'n'].flatMap((q) => [0, 1, 2, 3].map((i) => foto(url(`roca${i}-${q}.webp`), lado)))), Promise.all(['cielo.webp', 'sierra.webp'].map((f) => foto(url(f))))]);
-    const ag = agujero(plano);
+    const plano = JSON.parse(new TextDecoder().decode(await baja(url(`${carpeta}plano.json`)))), cuenta = baja.cuenta, lado = ajustes.textura < 2048 ? { resizeWidth: ajustes.textura, resizeHeight: ajustes.textura } : {};
+    const [lu, va, so, dr, rocas, cielo] = await Promise.all([luz(url('./'), cuenta), valle(url(`${carpeta}valle.pack`), cuenta), sombra(url('sombra.pack'), cuenta), dragon(url(`${carpeta}dragon.glb`), plano, cuenta, carpeta && url('dragon.glb')), Promise.all(['c', 'n'].flatMap((q) => [0, 1, 2, 3].map((i) => foto(url(`roca${i}-${q}.webp`), lado)))), Promise.all(['cielo.webp', 'sierra.webp'].map((f) => foto(url(f))))]);
+    if (carpeta) guion(plano, dr);
+    const ag = plano.agua ? agujero(plano) : { radio: () => 0, rompe: 1e4, centro: [0, 0, 0], datos: new Float32Array(4) };
     const ambiente = ajustes.ambiente ?? plano.ambiente; if (ambiente) plano.ambiente = ambiente;      // sin receta no hay pieza de aire ni gasta nada
-    return { plano, lu, va, so, dr, rocas, cielo, ag, solar: so, esol: [10, 7, 4.2], lejos: 1100, comun: `${CASCADA}${LUZ(lu)}const ROMPE = ${ag.rompe.toFixed(4)};\n`, densidad: DENSIDAD, datos: ag.datos, diafragma: DIAFRAGMA };
+    return { plano, lu, va, so, dr, rocas, cielo, ag, solar: so, esol: [10, 7, 4.2], lejos: 1100, comun: `${CASCADA}${LUZ(lu)}const ROMPE = ${ag.rompe.toFixed(4)};\n`, densidad: DENSIDAD, datos: ag.datos, diafragma };
   },
   async monta(k) {
     const { G, L0, Lpin, HDR, PRO, ajustes: A, tex, bufer, forma, grupo, capa, pinta, modulo, una, niveles, pila, tSol, gSS } = k, { lu, va, so, dr, rocas, cielo, ag } = k.datos, B = GPUBufferUsage, X = GPUTextureUsage;
@@ -44,7 +48,7 @@ export const cascada = (base) => ({
       pinta(ROCA, capa(L0, Lroca), { n: 'roca', buffers: VERTICE, pro: 'si' }), pinta(ROCA, capa(L0, Lroca), { n: 'roca sombra', buffers: VERTICE, vs: 'vsSol', sin: 1, pro: 'si' }),
       pinta(FONDO, capa(L0, Lfon), { n: 'fondo', pro: 'mira' }), pinta(PINTADO + LAGO, capa(L0, Lpin), { n: 'lago' }), pinta(PINTADO + CORTINA, capa(L0, Lpin), { n: 'cortina', mezcla: 1, cara: 'front' }),
       // empapado al romper el agua, hasta que escurre; y el agua blanca que estalla alrededor también lo alumbra
-      creaDragon(k, dr, { ambiente: AMBIENTE_LUZ, luz: lu, relleno: 1.5, estallido: .3, estado: (t) => [sube(3.3, 3.8, t) * (1 - 0.6 * sube(5.8, 8.5, t)), sube(3.4, 4.6, t) * (1 - sube(6.6, 8, t)), 0, 0] })]);
+      creaDragon(k, dr, { ambiente: AMBIENTE_LUZ, luz: carpeta ? null : lu, relleno: 1.5, estallido: .3, estado: carpeta ? null : (t) => [sube(3.3, 3.8, t) * (1 - 0.6 * sube(5.8, 8.5, t)), sube(3.4, 4.6, t) * (1 - sube(6.6, 8, t)), 0, 0] })]);
 
     { // sombra de la montaña: lo cocido y, encima, la roca con todo su detalle
       const t = tex(so.n, so.n, 'r16uint', X.TEXTURE_BINDING | X.COPY_DST); G.queue.writeTexture({ texture: t }, so.d, { bytesPerRow: so.n * 2 }, [so.n, so.n]);
@@ -63,7 +67,7 @@ export const cascada = (base) => ({
     } };
     const fondo = { opaco(q) { q.setPipeline(pFon); q.setBindGroup(1, gFon); q.draw(3); } };
     const uno = A.cortinaPuntos === false ? 0 : 1, agua = { prepara(f) { f.boca = [...ag.centro, ag.radio(f.t)]; }, agua(q) { q.setPipeline(pLago); q.draw(6); q.setPipeline(pCor); q.draw(36, 5 - uno, 0, uno); } };      // la grande va por puntos
-    const mas = await Promise.all(PIEZAS.map(async (abre) => { try { return await (await abre()).crea({ ...k, dr, va, Lpose: criatura.Lpose, gPose: criatura.gPose }); } catch (e) { console.error(e); k.avisa(`Falta una pieza: ${e.message}`); return null; } }));
+    const mas = await Promise.all(piezas.map(async (abre) => { try { return await (await abre()).crea({ ...k, url: (f) => k.url(f === 'plantas.pack' ? carpeta + f : f), dr, va, Lpose: criatura.Lpose, gPose: criatura.gPose }); } catch (e) { console.error(e); k.avisa(`Falta una pieza: ${e.message}`); return null; } }));
     const aire = k.plano.ambiente ? await creaAire(k, { estela: (t) => k.enT(k.plano.dragon.pos, t) }) : null;      // sus nubes tapan el lago y quedan detrás de las gotas
     return [criatura, roca, agua, aire, ...mas, fondo];      // el fondo, al final: solo se pinta donde no hay nada
   },

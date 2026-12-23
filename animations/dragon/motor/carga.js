@@ -35,8 +35,8 @@ export async function sombra(url, cuenta) {
 
 const N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }, T = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
 
-/** Dragón: vértices empaquetados, texturas si las trae, y su pose en cada fotograma del plano ya en el mundo. */
-export async function dragon(url, plano, cuenta) {
+/** Dragón: vértices empaquetados, texturas si las trae, y su pose en cada fotograma del plano ya en el mundo. piel: otro GLB del que sacar las texturas, si este solo trae el movimiento. */
+export async function dragon(url, plano, cuenta, piel) {
   const b = (await baja(url, cuenta)).buffer, dv = new DataView(b);
   if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('El dragón no es un GLB');
   const nj = dv.getUint32(12, true), g = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, nj))), bin = 28 + nj;
@@ -67,10 +67,12 @@ export async function dragon(url, plano, cuenta) {
     partes.push({ i: i0, n: I.length, v: v0, nv: n, ala: /ala|wing/i.test(m.name || ''), nombre: m.name, mat: m });
     v0 += n; i0 += I.length;
   }
+  let gt = g, bt = b, bint = bin;
+  if (piel) { bt = (await baja(piel, cuenta)).buffer; const n = new DataView(bt).getUint32(12, true); gt = JSON.parse(new TextDecoder().decode(new Uint8Array(bt, 20, n))); bint = 28 + n; for (const p of partes) p.mat = gt.materials.find((m) => m.name === p.nombre) || p.mat; }
   const foto = async (r) => {
     if (!r) return null;
-    const x = g.textures[r.index], im = g.images[x.extensions?.EXT_texture_webp?.source ?? x.source], w = g.bufferViews[im.bufferView];
-    return createImageBitmap(new Blob([new Uint8Array(b, bin + (w.byteOffset || 0), w.byteLength)], { type: im.mimeType }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    const x = gt.textures[r.index], im = gt.images[x.extensions?.EXT_texture_webp?.source ?? x.source], w = gt.bufferViews[im.bufferView];
+    return createImageBitmap(new Blob([new Uint8Array(bt, bint + (w.byteOffset || 0), w.byteLength)], { type: im.mimeType }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   };
   for (const p of partes) { const m = p.mat, r = m.pbrMetallicRoughness || {}; p.fotos = { color: await foto(r.baseColorTexture), normal: await foto(m.normalTexture), orm: await foto(r.metallicRoughnessTexture) }; p.color = r.baseColorFactor || [1, 1, 1, 1]; }
 
@@ -89,19 +91,23 @@ export async function dragon(url, plano, cuenta) {
   g.nodes.forEach((n, i) => (n.children || []).forEach((c) => { padre[c] = i; }));
   const orden = []; const hijos = (i) => { orden.push(i); (g.nodes[i].children || []).forEach(hijos); };
   g.nodes.forEach((_, i) => { if (padre[i] < 0) hijos(i); });
-  const nf = plano.dragon.pos.length, H = new Float32Array(nf * nh * 12), propio = clips[plano.clip];
+  const nf = plano.dragon.pos.length, H = new Float32Array(nf * nh * 12), donde = new Float32Array(nf * nh * 3), propio = clips[plano.clip];
   for (let f = 0; f < nf; f++) {
     const t = f / plano.fps, loc = g.nodes.map((n) => ({ translation: n.translation || [0, 0, 0], rotation: n.rotation || [0, 0, 0, 1], scale: n.scale || [1, 1, 1] }));
     if (propio) pon(loc, propio, Math.min(t, propio.dur), 1);
     else { const c = clips.vuela || Object.values(clips)[0]; if (c) pon(loc, c, (t * 0.8) % c.dur, 1); if (clips.ruge) pon(loc, clips.ruge, Math.min(4.9, Math.max(0, t - 4.6)), Math.min(1, Math.max(0, Math.min(t - 5, 8.4 - t))) * 0.999); }
     const raiz = trs(plano.dragon.pos[f], plano.dragon.quat[f], [1, 1, 1]), M = [];
     for (const i of orden) { const l = loc[i], m = trs(l.translation, l.rotation, l.scale); M[i] = mult(padre[i] < 0 ? raiz : M[padre[i]], m); }
-    S.joints.forEach((j, k) => { const m = mult(M[j], ibm.subarray(k * 16, k * 16 + 16)), o = (f * nh + k) * 12; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) H[o + r * 4 + c] = m[c * 4 + r]; });
+    S.joints.forEach((j, k) => { donde.set(M[j].slice(12, 15), (f * nh + k) * 3); const m = mult(M[j], ibm.subarray(k * 16, k * 16 + 16)), o = (f * nh + k) * 12; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) H[o + r * 4 + c] = m[c * 4 + r]; });
   }
   const pose = (i, f) => {   // un vértice en un fotograma, para saber cuándo toca el agua
     const o = i * 16, x = F[o], y = F[o + 1], z = F[o + 2], r = [0, 0, 0], j = [U[o + 12] & 65535, U[o + 12] >>> 16, U[o + 13] & 65535, U[o + 13] >>> 16], w = [U[o + 14] & 65535, U[o + 14] >>> 16, U[o + 15] & 65535, U[o + 15] >>> 16];
     for (let k = 0; k < 4; k++) if (w[k]) { const h = (f * nh + j[k]) * 12, q = w[k] / 65535; for (let a = 0; a < 3; a++) r[a] += q * (H[h + a * 4] * x + H[h + a * 4 + 1] * y + H[h + a * 4 + 2] * z + H[h + a * 4 + 3]); }
     return r;
   };
-  return { vb, ib, partes, nv, H, nh, nf, pose, propio: !!propio };
+  const hueso = (nombre) => {      // (t) => dónde está ese hueso en el segundo t: para pegarle una zona de estilo, unas chispas…
+    const k = S.joints.findIndex((j) => g.nodes[j].name === nombre); if (k < 0) throw new Error(`El dragón no tiene el hueso ${nombre}`);
+    return (t) => { const x = Math.min(nf - 1.001, Math.max(0, t * plano.fps)), i = Math.floor(x), a = (i * nh + k) * 3, b = a + nh * 3; return [0, 1, 2].map((c) => donde[a + c] + (donde[b + c] - donde[a + c]) * (x - i)); };
+  };
+  return { vb, ib, partes, nv, H, nh, nf, pose, hueso, propio: !!propio };
 }
