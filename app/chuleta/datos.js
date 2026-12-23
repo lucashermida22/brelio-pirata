@@ -14,4 +14,10 @@ export const cartas = (nombre) => MAZO.map((c, i) => {
   const L = ATAJOS.filter((a) => visible(a) && (a.carta || 'demas') === c.id), anims = [...new Set(L.map((a) => a.anim))];
   return { ...c, num: ROMANOS[i], lista: c.id === 'demas' ? anims.flatMap((id) => [{ sub: nombre(id).split(' · ')[0] }, ...lista(L.filter((a) => a.anim === id))]) : lista(L) };
 });
-export const SORPRESAS = { palabras: ATAJOS.filter((a) => a.secreta).length, fondo: FONDO };
+const S = ATAJOS.filter((a) => a.secreta);
+export const SORPRESAS = { palabras: S.length, fondo: FONDO.length };
+// lo que se gana con la revancha
+export const SECRETAS = [
+  { num: '★', titulo: 'Las secretas', donde: 'Noche de Selecciones', tono: 'noche', lista: [...new Set(S.map((a) => a.anim))].flatMap((id) => lista(S.filter((a) => a.anim === id))) },
+  { num: '?', titulo: 'Las de fondo', donde: 'Salen solas, detrás de los himnos y en la final', tono: 'noche', lista: FONDO.map((que) => ({ nota: que })) },
+];

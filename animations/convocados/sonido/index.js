@@ -17,7 +17,7 @@ function alMundo({ pos, target }) { const f = norma(target.map((x, i) => x - pos
 export function guion(G, sitios, cortes = []) {
   const ejes = {}, fuentes = { musica: { grupo: 'musica', plana: true } }; for (const [k, f] of Object.entries(G.fuentes)) {
     const L = G.toques.filter((q) => q.fuente === k); if (f.camino) ejes[k] = [1, 2, 3].map((i) => tramos(f.camino.map((c) => [c[0], c[i]])));
-    fuentes[k] = f.camino ? { grupo: f.grupo, ref: f.ref, caida: .85, ancho: f.ref * .06, eco: L.reduce((s, q) => s + q.eco, 0) / (L.length || 1), vol: 3 } : { grupo: f.grupo, plana: true };
+    fuentes[k] = f.camino ? { grupo: f.grupo, ref: f.ref, caida: .85, ancho: f.ref * .06, eco: L.reduce((s, q) => s + q.eco, 0) / (L.length || 1), vol: 3 } : { grupo: f.grupo, plana: true, centro: f.grupo === 'voz' };
   }
   // cada fuente solo cuenta mientras suena: con cincuenta moviéndose a la vez, el hilo de sonido no daría abasto
   const ratos = {}; for (const q of G.toques) { const v = q.vel ?? 1, a = q.t - (q.golpe ?? 0) / v; (ratos[q.fuente] ??= []).push([a - .4, a + G.segundos[q.toma] / v + .3]); } const suena = (k, t) => ratos[k]?.some(([a, b]) => t >= a && t <= b);
@@ -28,12 +28,12 @@ export function guion(G, sitios, cortes = []) {
   return { dur: G.dur, fuentes, donde, toques, cortes, silencios: G.silencios };
 }
 
-// solo: lista de fuentes, para medir o escuchar una sola
-export async function creaSonidoConvocados({ ac, volumen, reloj, salida = 'altavoces', margen, sitios, cortes, solo, ganancia = 0 } = {}) {
+// solo: lista de fuentes, y sin: lista de tomas, para medir o escuchar una sola
+export async function creaSonidoConvocados({ ac, volumen, reloj, salida = 'altavoces', margen, sitios, cortes, solo, sin = [], ganancia = 0 } = {}) {
   ac ??= new AudioContext({ latencyHint: 'playback' }); let destino = ac.destination; if (volumen) { destino = ac.createGain(); volumen(destino, .92); destino.connect(ac.destination); }
   const G = await (await fetch(GUION)).json(), g = guion(G, sitios, cortes); if (solo) g.toques = g.toques.filter((q) => solo.includes(q.fuente));
-  const eco = Object.fromEntries(Object.entries(G.ecos).map(([k, e]) => [k, { ...e, vol: -4 }])), motor = await creaMotor({ ac, destino, grupos: GRUPOS, reglas: REGLAS, eco, salida, ganancia, techo: -1.5 });
+  g.toques = g.toques.filter((q) => !sin.includes(q.toma)); const eco = Object.fromEntries(Object.entries(G.ecos).map(([k, e]) => [k, { ...e, vol: -4 }])), motor = await creaMotor({ ac, destino, grupos: GRUPOS, reglas: REGLAS, eco, salida, ganancia, techo: -1.5 });
   await motor.carga(Object.fromEntries([...new Set(g.toques.map((q) => q.toma))].map((k) => [k, toma(k)])));
   const son = await creaPelicula({ motor, guion: g, reloj, margen });
-  return Object.assign(son, { ac, guion: g, tiempos: G.tiempos, calla(k, v) { motor.grupo(k, v ? 0 : 1); }, salida(v) { motor.salida(v); son.ve(son.oye() ?? 0); } });
+  return Object.assign(son, { ac, guion: g, tiempos: G.tiempos, calla(k, v) { motor.grupo(k, v ? 0 : 1); }, salida(v) { if (!motor.salida(v)) return false; son.ve(son.oye() ?? 0); return true; } });
 }
