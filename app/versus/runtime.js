@@ -137,9 +137,9 @@ export async function play(teams, onDone, opts = {}) {
   if (A.gl) layer.classList.add('gl');
   const is3D = (A.gl || A.needsWebGL) && webglOK();
   // pantalla de carga de las 3D: el chico original girando; la música espera al primer fotograma
-  let ready = !is3D, startSong = null;
+  let ready = !is3D || !!opts.previa?.lista, startSong = null;
   const goReady = () => { if (ready) return; ready = true; layer.classList.remove('loading'); vs.onReady = null; startSong && startSong(); };
-  if (is3D) {
+  if (!ready) {
     let ld = $('#vsLoad');
     if (!ld) { ld = document.createElement('div'); ld.id = 'vsLoad'; ld.innerHTML = '<img alt=""><b>Cargando Brelio Pirata<i>.</i><i>.</i><i>.</i></b>'; layer.appendChild(ld); }
     ld.querySelector('img').src = urlOf('comun/hero.jpg');
@@ -169,7 +169,7 @@ export async function play(teams, onDone, opts = {}) {
     if (ready) startSong();
   }
 
-  if (!win && A.rename) A.rename(teams);
+  if (!win && A.rename && !opts.previa) A.rename(teams);      // lo montado por adelantado ya trae los nombres puestos
 
   const ctx = {
     id, A, key, variant, teams, win, matchWin: !!opts.matchWin, opts,
@@ -193,7 +193,7 @@ export async function play(teams, onDone, opts = {}) {
     fallback: (to) => {                       // p. ej. sin WebGL → otra animación
       vs.open = false; clearTimers(); runTeardown(); layer.className = '';
       if (vs.fxStop) { vs.fxStop(); vs.fxStop = null; }
-      return play(teams, vs.pending, { ...opts, anim: to });
+      return play(teams, vs.pending, { ...opts, previa: null, anim: to });
     },
   };
   vs.onClosing = null;

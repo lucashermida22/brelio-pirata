@@ -121,7 +121,7 @@ function curva(k, t) {
   return k[k.length - 1][1];
 }
 
-export function createAudio(ctx, { ac: propio = null, F = null, paises = [], larga = !!F?.larga, win = !!ctx.win, gana: indice = ctx.opts?.winIdx ?? 0 } = {}) {
+export function createAudio(ctx, { ac: propio = null, F = null, paises = [], larga = !!F?.larga, adelantado = false, win = !!ctx.win, gana: indice = ctx.opts?.winIdx ?? 0 } = {}) {
   const offline = !!propio, cod = paises.map((p) => String(p?.code || p || '').toLowerCase()), SALIDA = win && cod[indice] && cod[indice] !== 'es' ? 'salida-' + cod[indice] : null;      // España sale con victoria.mp3
   let ac = propio;
   if (!ac) {
@@ -129,6 +129,7 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
     try { ac = new AC({ latencyHint: 'interactive', sampleRate: 44100 }); } catch (e) { try { ac = new AC(); } catch (e2) { ac = null; } }
   }
   if (!ac) return mudo();
+  if (adelantado) ac.suspend().catch(() => {});                           // montado por adelantado (previa.js): no se despierta hasta start()
   const lat = offline ? () => 0 : latencia(ac);                         // lo que tarda en oírse lo que se manda ahora
 
   // ---------- buses ----------
@@ -190,7 +191,7 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
     return p > .1 ? i0 / b.sampleRate : MAPA.marca;
   }
   const load = () => {
-    despierta();
+    if (!adelantado) despierta();
     const musica = !win ? trae('himno') : SALIDA ? trae(SALIDA).then((b) => b || trae('victoria')) : trae('victoria');
     return Promise.all([...['ambientes', 'efectos', 'narrador'].map(trae), musica]).then(() => {      // lo de cada selección no hace falta hasta la fila: llega detrás
       const p = traeTrozos(); if (offline) return p; p.then(() => trae('sintonias')).then(() => trae('dep'));
@@ -409,11 +410,11 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
 
   const volume = (v = 1) => mezcla.gain.setTargetAtTime(clamp(v, 0, 1.5), ac.currentTime, .05);
 
-  return { start: despierta, dispose: close, volume, plan, load, at, win: gana, play, loop, heli, music, duck, muffle, stopAll, close, ac, CORO, PULSO, oye, recoloca, get pista() { return pista; }, get t0() { return T0; }, nombres: Object.keys(MAPA.sonidos) };
+  return { start() { adelantado = false; despierta(); }, trae, dispose: close, volume, plan, load, at, win: gana, play, loop, heli, music, duck, muffle, stopAll, close, ac, CORO, PULSO, oye, recoloca, get pista() { return pista; }, get t0() { return T0; }, nombres: Object.keys(MAPA.sonidos) };
 }
 
 // sin Web Audio: misma interfaz, en silencio
 function mudo() {
   const nada = () => null;
-  return { start: nada, dispose: nada, volume: nada, plan: nada, load: async () => {}, at: nada, win: nada, play: nada, loop: nada, heli: nada, music: nada, duck: nada, muffle: nada, stopAll: nada, close: nada, oye: nada, recoloca: nada, pista: null, ac: null, CORO, PULSO, t0: null, nombres: [] };
+  return { start: nada, trae: nada, dispose: nada, volume: nada, plan: nada, load: async () => {}, at: nada, win: nada, play: nada, loop: nada, heli: nada, music: nada, duck: nada, muffle: nada, stopAll: nada, close: nada, oye: nada, recoloca: nada, pista: null, ac: null, CORO, PULSO, t0: null, nombres: [] };
 }

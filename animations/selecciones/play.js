@@ -1,5 +1,6 @@
 // Dirección en la página: reloj, rótulos, sonido, pantallas del estadio y teclas secretas. La imagen la pone pelicula.js.
 import { photoFor, emojiFor, quality, toast } from '@kit';
+import { recuerda } from './previa.js';
 import { vs } from '../../app/versus/state.js';
 import { crearPelicula, precarga } from './pelicula.js';
 import { heliAt, BAR, CORO, T_FILA, GOL, PODIO, ALZA } from './camaras.js';
@@ -14,20 +15,41 @@ const OTROS = import.meta.glob(['./hud/hud.js', './hud/pantallas.js', './audio/a
 const otro = async (k) => { try { return OTROS[k] ? await OTROS[k]() : {}; } catch (e) { console.error('[selecciones] ' + k, e); return {}; } };
 export const warm = () => Promise.all([precarga(), ...Object.keys(OTROS).map(otro)]);
 
-export async function play(ctx) {
-  const T0 = performance.now(), hito = (k) => console.debug(`[selecciones] ${k}: ${Math.round(performance.now() - T0)} ms`); const { fx, teams, win, opts } = ctx, all = (win && opts.all?.length ? opts.all : teams), Q = quality();
+const esLarga = (win) => !win && ls.get('selecciones-larga') === '1';      // se elige en la portada (modos, en index.js)
+// Monta la película, los rótulos y el sonido, sin arrancar nada. Lo hace play() al lanzarla, o antes previa.js, con la portada en pantalla (previa: { turno, size, alMotor }).
+// Devuelve null si ya no hace falta; si el navegador no puede, falla
+export async function monta(ctx, previa = null) {
+  const T0 = performance.now(), hito = (k) => console.debug(`[selecciones] ${previa ? 'por adelantado, ' : ''}${k}: ${Math.round(performance.now() - T0)} ms`); const { fx, teams, win, opts } = ctx, all = (win && opts.all?.length ? opts.all : teams), Q = quality();
   const canvas = document.createElement('canvas'); canvas.className = 'sel-cv'; fx.appendChild(canvas);
   const [{ createHud }, { createAudio }, PAN] = await Promise.all([otro('./hud/hud.js'), otro('./audio/audio.js'), otro('./hud/pantallas.js')]);
-  if (!ctx.isOpen()) return;
-  const larga = !win && ls.get('selecciones-larga') === '1';      // se elige en la portada (modos, en index.js)
-  let M; try { M = await crearPelicula({ canvas, teams, all, win, larga, photoFor, emojiFor, quality: Q.mob ? 'low' : 'high' }); }
-  catch (e) { console.error('[selecciones]', e); toast('Este navegador no puede con el estadio. Va otra.'); return ctx.fallback('kawaii'); }
-  if (!ctx.isOpen()) return M.dispose(); hito('película montada');
-  const { E, S, X, gente } = M, partida = () => Math.min(1, Math.sqrt((Q.mob ? 1280 * 720 : 1920 * 1080) / (canvas.width * canvas.height))); E.setScale(partida());      // el motor reconstruye la nitidez con los fotogramas anteriores
-  const F = M.F, equipos = S.teams, capitan = gente.find((p) => p.team === M.wi && p.captain) || gente[0];
+  if (!ctx.isOpen()) return null;
+  const larga = esLarga(win), M = await crearPelicula({ canvas, teams, all, win, larga, photoFor, emojiFor, quality: Q.mob ? 'low' : 'high', turno: previa?.turno, size: previa?.size, alMotor: previa?.alMotor });
+  if (!ctx.isOpen()) { M.dispose(); return null; } hito('película montada');
+  const { E, S, gente } = M, F = M.F, equipos = S.teams; if (!previa) E.setScale(partida(E, Q));
   const seguro = (o, n) => new Proxy({}, { get: (_, k) => o && k in o && typeof o[k] !== 'function' ? o[k] : (...a) => { try { return typeof o?.[k] === 'function' ? o[k](...a) : undefined; } catch (e) { console.error(`[selecciones] ${n}.${String(k)}`, e); } } });
-  const hud = seguro(createHud?.(ctx, { teams: equipos, people: gente, win: win ? M.wi : null }), 'rótulos'), au = seguro(createAudio?.(ctx, { F, paises: M.paises.map((p) => p.id), larga, win, gana: M.wi }), 'sonido');
-  await Promise.race([au.load() || 0, new Promise((r) => setTimeout(r, 6000))]); if (!ctx.isOpen()) return M.dispose(); hito('sonido listo');
+  const hud = seguro(createHud?.(ctx, { teams: equipos, people: gente, win: win ? M.wi : null }), 'rótulos'), au = seguro(createAudio?.(ctx, { F, paises: M.paises.map((p) => p.id), larga, win, gana: M.wi, adelantado: !!previa }), 'sonido');
+  await Promise.race([au.load() || 0, new Promise((r) => setTimeout(r, 6000))]); if (!ctx.isOpen()) { au.close(); hud.dispose(); M.dispose(); return null; } hito('sonido listo');
+  const P = { M, hud, au, canvas, PAN, Q, all, win, hechas: new Map(), haciendo: new Map(), mandos: {} };      // hechas: escenas secretas ya montadas · haciendo: las que están en ello · mandos: lo que pone play() y necesitan las escenas
+  P.tira = () => { au.stopAll(0); for (const e of P.hechas.values()) e.dispose?.(); au.close(); hud.dispose(); M.dispose(); }; return P;
+}
+// resolución de partida: el motor reconstruye la nitidez con los fotogramas anteriores
+const partida = (E, Q) => Math.min(1, Math.sqrt((Q.mob ? 1280 * 720 : 1920 * 1080) / (E.canvas.width * E.canvas.height)));
+
+// Monta una escena secreta una sola vez, la pida quien la pida: al teclearla (play) o antes (previa.js)
+export function montaEscena(ctx, P, d, { k = d.teclas[0], t = 0, antes } = {}) {
+  if (!d.vario) { if (P.hechas.has(d)) return Promise.resolve(P.hechas.get(d)); if (P.haciendo.has(d)) return P.haciendo.get(d); }
+  const { M, hud, au, win } = P, { E, S, X, gente } = M, faena = (async () => {
+    const m = await d.cargar(); if (!ctx.isOpen()) return null; antes?.(); await E.turno();
+    const e = await m.crear({ k, t, E, M, S, X, ctx, hud, au, people: gente, equipos: S.teams, win, wi: M.wi, url: ctx.url, foto: photoFor, pantalla: (...a) => P.mandos.pantalla?.(...a), tele: (o) => P.mandos.tele(o), canvas: P.canvas }); if (!e) return null;
+    if (!ctx.isOpen()) { e.dispose?.(); return null; } if (e.root) { E.scene.add(e.root); e.root.visible = false; await E.compile(e.root); } if (!d.vario) P.hechas.set(d, e); return e;
+  })(); if (!d.vario) { P.haciendo.set(d, faena); const fin = () => P.haciendo.delete(d); faena.then(fin, fin); } return faena;
+}
+
+// P: lo que devuelve monta(). Si viene de previa.js, entre teclear y el primer fotograma no hay nada que esperar
+export async function play(ctx, P = null) {
+  const T0 = performance.now(), hito = (k) => console.debug(`[selecciones] ${k}: ${Math.round(performance.now() - T0)} ms`);
+  if (P) P.M.E.setScale(partida(P.M.E, P.Q)); else { try { P = await monta(ctx); } catch (e) { console.error('[selecciones]', e); toast('Este navegador no puede con el estadio. Va otra.'); return ctx.fallback('kawaii'); } if (!P) return; }
+  const { fx, win } = ctx, { M, hud, au, canvas, PAN, Q, all, hechas } = P, { E, S, X, gente } = M, F = M.F, equipos = S.teams, capitan = gente.find((p) => p.team === M.wi && p.captain) || gente[0];
 
   // ---- rótulos: un estado por tramo, solo se llama al cambiar ----
   let rot = null; const rotulo = (k, fn) => { if (rot === k) return; rot = k; fn(); };
@@ -88,13 +110,13 @@ export async function play(ctx) {
   const tele = ({ n = 16, w = 256, h = 144, cols = 4, paso = .1 } = {}) => { const c = document.createElement('canvas'); c.width = w * cols; c.height = h * Math.ceil(n / cols); const g = c.getContext('2d'); for (let i = 0; i < n; i++) { M.frame(Math.max(0, t - (n - i) * paso), paso); g.drawImage(canvas, (i % cols) * w, Math.floor(i / cols) * h, w, h); } return c; };
   // Montar una escena pesada con el partido a toda resolución en un monitor grande tarda mucho más: la tarjeta ya va llena y cada material espera su turno. Mientras se monta, detrás del aviso, el partido
   // baja a la resolución de partida, y la que tenía vuelve con la cortina echada
-  let nitidez = 0; const aligera = () => { const b = partida(); if (!nitidez && b < E.scale * .95) { nitidez = E.scale; E.setScale(b); } }, repone = () => { if (nitidez) E.setScale(nitidez); nitidez = 0; };
-  const hechas = new Map(), encima = []; let ocupado = false, luego = null;      // luego: palabra tecleada antes de tiempo, a la espera de que haya jugadores
+  let nitidez = 0; const aligera = () => { const b = partida(E, Q); if (!nitidez && b < E.scale * .95) { nitidez = E.scale; E.setScale(b); } }, repone = () => { if (nitidez) E.setScale(nitidez); nitidez = 0; };
+  const encima = []; Object.assign(P.mandos, { pantalla, tele }); let ocupado = false, luego = null;      // luego: palabra tecleada antes de tiempo, a la espera de que haya jugadores
   async function secreto(d, k = d.teclas[0]) {
     if (!libre() || encima.some((x) => x.d === d)) return; ocupado = true; let e = hechas.get(d);
-    try { await espera(async () => { await M.completa(); if (e) return; const m = await d.cargar(); if (!ctx.isOpen()) return; if (d.pesada) aligera(); e = await m.crear({ k, t, E, M, S, X, ctx, hud, au, people: gente, equipos, win, wi: M.wi, url: ctx.url, foto: photoFor, pantalla, tele, canvas }); if (e.root) { E.scene.add(e.root); e.root.visible = false; await E.compile(e.root); } if (!d.vario) hechas.set(d, e); }, d.pesada && !e); if (!e || !ctx.isOpen()) return; if (e.encima && !e.dur) { if (!win && t < T_FILA) { luego = { d, k }; hud.breaking('Hay alguien calentando en la banda'); ctx.later(() => hud.breaking(null), 2600); } return; } } catch (x) { console.error('[selecciones] ' + d.id, x); return; } finally { ocupado = false; if (ctx.isOpen() && (!e || e.encima || modo)) repone(); }
+    try { await espera(async () => { P.corre?.(); await M.completa(); if (e) return; if (d.pesada && P.haciendo.has(d)) aligera(); e = await montaEscena(ctx, P, d, { k, t, antes: () => { if (d.pesada) aligera(); } }); }, d.pesada && !e); if (!e || !ctx.isOpen()) return; if (e.encima && !e.dur) { if (!win && t < T_FILA) { luego = { d, k }; hud.breaking('Hay alguien calentando en la banda'); ctx.later(() => hud.breaking(null), 2600); } return; } } catch (x) { console.error('[selecciones] ' + d.id, x); return; } finally { ocupado = false; if (ctx.isOpen() && (!e || e.encima || modo)) repone(); }
     if (modo) return; if (e.encima) { if (e.root) e.root.visible = true; e.entra?.(t, k); encima.push({ d, e, u: 0 }); return; }
-    const [entrada = 'tele', salida = 'tele'] = e.corte || []; corta(entrada, () => { repone(); empieza(e, k, salida); });
+    if (d.previa) recuerda(d.id); const [entrada = 'tele', salida = 'tele'] = e.corte || []; corta(entrada, () => { repone(); empieza(e, k, salida); });
   }
   function empieza(e, k, sale) {
     if (e.root) e.root.visible = true; if (!e.sinFondo) M.congela('campo'); const antes = e.aparte ? E.scene.children.filter((o) => o !== e.root && o.visible) : []; for (const o of antes) o.visible = false; freno.pon(); lentos = 0; desde = performance.now(); e.entra?.(t, k);
@@ -108,7 +130,7 @@ export async function play(ctx) {
   const SON_DEP = [[2.38, 'paso', {}], [2.86, 'paso', { pan: .2 }], [3.33, 'paso', { pan: -.2 }], [10.9, 'ataud', {}], [11.05, 'publico_ooh', { gain: .5 }], [14.7, 'publico_uh', { gain: .6 }], [15.4, 'voz_dep', {}], [17, 'palmas', { gain: .5 }]];
   async function dep() {
     if (!libre()) return; ocupado = true;
-    try { await espera(async () => { await M.completa(); if (D) return; const m = await import('./dep/dep.js'); D = await m.createDep(E, { teams: equipos, people: gente, stadium: X.est, pitch: X.campo, loser: win && all.length > 1 ? equipos[(M.wi + 1) % all.length] : undefined }); E.scene.add(D.root); if (D.compile) await D.compile(); else await E.compile(D.root); }); } catch (e) { console.error('[selecciones] dep', e); ocupado = false; return; }
+    try { await espera(async () => { P.corre?.(); await M.completa(); if (D) return; const m = await import('./dep/dep.js'); D = await m.createDep(E, { teams: equipos, people: gente, stadium: X.est, pitch: X.campo, loser: win && all.length > 1 ? equipos[(M.wi + 1) % all.length] : undefined }); E.scene.add(D.root); if (D.compile) await D.compile(); else await E.compile(D.root); }); } catch (e) { console.error('[selecciones] dep', e); ocupado = false; return; }
     ocupado = false; if (ctx.isOpen() && !modo) corta('negro', entierro);
   }
   function entierro() {
@@ -135,7 +157,7 @@ export async function play(ctx) {
   const limpio = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-zñ]/g, ''); for (const p of M.elenco) { const k = limpio(p.name.split(' ')[0]); if (k.length >= 3 && !teclas.has(k)) ctx.onType(k, () => primerPlano(p), { jugador: true }); }
 
   const noVigila = vigilaPestana(() => { last = 0; }); const tam = () => E.resize(); addEventListener('resize', tam); let ro = null; if (globalThis.ResizeObserver) { ro = new ResizeObserver(tam); ro.observe(canvas); }
-  const alto = () => { if (!vivo) return; vivo = false; noVigila(); freno.tira(); cancelAnimationFrame(raf); removeEventListener('resize', tam); telon.dispose(); ro?.disconnect(); au.stopAll(0); for (const e of hechas.values()) e.dispose?.(); au.close(); hud.dispose(); M.dispose(); }; ctx.onClosing(() => au.stopAll(.4)); ctx.setStop(alto); ctx.onClose(alto);
+  const alto = () => { if (!vivo) return; vivo = false; noVigila(); freno.tira(); cancelAnimationFrame(raf); removeEventListener('resize', tam); telon.dispose(); ro?.disconnect(); au.stopAll(0); P.tira(); }; ctx.onClosing(() => au.stopAll(.4)); ctx.setStop(alto); ctx.onClose(alto);
   canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (vivo && ctx.isOpen()) { alto(); ctx.close(); } });
   // primer fotograma: fuera la pantalla de carga
   M.frame(0, 0); hito('primer fotograma'); requestAnimationFrame(() => { if (!vivo) return; ctx.stage.classList.remove('loading'); vs.onReady?.(); raf = requestAnimationFrame(cuadro); M.sigue(); });

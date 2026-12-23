@@ -5,6 +5,7 @@ import { urlOf } from '../media.js';
 import { state } from '../state.js';
 import { makeTeams } from '../teams.js';
 import { contextoComun, trackGain } from '../volume.js';
+import * as previa from '../versus/previa.js';
 import { play, prefetch, animLabel } from '../versus/runtime.js';
 import { quality } from '../versus/kit.js';
 import { vs } from '../versus/state.js';
@@ -41,7 +42,7 @@ for (const l of lineas) if (!porPalabra.has(l.k)) porPalabra.set(l.k, l);
 // lanza la animación con los equipos de ahora mismo, sin guardar pachanga, y teclea la palabra en cuanto se pueda
 function lanza(l) {
   if (vs.open) return; if (state.players.length < 2) return toast('Faltan pacientes en la sala de espera');
-  play(makeTeams($('#num').value), () => {}, { anim: l.anim }); const run = vs.run, t0 = performance.now(); let desde = 0;
+  const hecha = previa.toma(l.anim); play(hecha ? hecha.teams : makeTeams($('#num').value), () => {}, { anim: l.anim, previa: hecha?.mano }); const run = vs.run, t0 = performance.now(); let desde = 0;
   const id = setInterval(() => {
     if (!vs.open || vs.run !== run || performance.now() - t0 > 60000) return clearInterval(id);
     if ($('#vsLayer').classList.contains('loading') || !vs.types.some((h) => h.seq === l.k)) return;

@@ -112,6 +112,7 @@ Campos opcionales que lee el runtime:
 | `rename(teams)` | cambia nombres de equipo al repartir (Feria: Gitanos/Payos…) |
 | `winMessage({ team, matchWin })` | texto del aviso cuando eliges ganador |
 | `warm()` | calienta en segundo plano lo pesado (Three.js, la escena…) al elegir la animación y cuando el navegador está libre, para que `play()` arranque sin esperas. Ej.: `warm: () => Promise.all([loadThree(), import('./scene.js')])` |
+| `prepara(ctx, { espera, cuantas })` | opcional: la monta entera de fondo, con la portada en pantalla, para que arranque en el acto. Devuelve `{ lista, play(ctx), tira() }`. Ej.: [Noche de Selecciones](docs/MOTOR-SELECCIONES.md#montada-antes-de-pulsar) |
 | `modos` | versiones a elegir en la portada al seleccionar la animación: `{ clave, titulo, lista: [{ v, t, nota }] }`. Lo elegido queda en `ls.get(clave)` y lo lee la animación |
 | `three: false` | con `needsWebGL`/`gl`, avisa de que no usa Three.js para no bajarlo por adelantado |
 
