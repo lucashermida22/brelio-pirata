@@ -11,7 +11,7 @@ const min = +(a.min || 50), seg = +(a.seg || 40), [width, height] = (a.size || '
 await build({ logLevel: 'error', build: { outDir: dir, emptyOutDir: true, minify: false } });      // sin comprimir, para que las funciones tengan nombre
 const srv = await preview({ logLevel: 'error', build: { outDir: dir }, preview: { port: 0, host: '127.0.0.1' } }), url = `http://127.0.0.1:${srv.httpServer.address().port}/`;
 const b = await chromium.launch(a.gpu ? { channel: 'chrome', args: ['--ignore-gpu-blocklist', '--enable-gpu', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] } : { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--no-sandbox'] });
-const p = await b.newPage({ viewport: { width, height } }), t0 = Date.now(); p.on('console', (m) => { if (/por adelantado/.test(m.text())) console.log(((Date.now() - t0) / 1000).toFixed(1) + ' s', m.text()); }); p.on('pageerror', (e) => console.log('ERROR', e.message));
+const p = await b.newPage({ viewport: { width, height } }), t0 = Date.now(); p.on('console', (m) => { if (/por adelantado/.test(m.text()) || m.type() === 'error' || m.type() === 'warning' && !/GPU stall/.test(m.text())) console.log(((Date.now() - t0) / 1000).toFixed(1) + ' s', m.text().slice(0, 400)); }); p.on('pageerror', (e) => console.log('ERROR', e.message));
 await p.addInitScript(({ sinDibujar, escenas }) => {
   const G = WebGL2RenderingContext.prototype; if (sinDibujar) for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced']) G[k] = () => {};
   if (escenas) localStorage.setItem('selecciones-escenas', JSON.stringify(escenas.split(',')));

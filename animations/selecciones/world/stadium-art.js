@@ -2,7 +2,8 @@
 const FONT = '"Plus Jakarta Sans","Arial Black","Helvetica Neue",Arial,sans-serif';
 const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 function fit(g, txt, x, y, max, size, { weight = 800, align = 'center', font = FONT, italic = '' } = {}) {
-  let s = size; do { g.font = `${italic} ${weight} ${s}px ${font}`; s -= 1; } while (g.measureText(txt).width > max && s > 8);
+  // el ancho va casi en proporción al cuerpo: con una medida se sabe por dónde anda y solo se afina, en vez de bajar de uno en uno desde arriba
+  const mide = (s) => { g.font = `${italic} ${weight} ${s}px ${font}`; return g.measureText(txt).width; }; let s = size; const w = mide(s); if (w > max) { s = Math.min(size - 1, Math.floor(size * max / w) + 2); while (mide(s) > max && s > 8) s--; }
   g.textAlign = align; g.textBaseline = 'middle'; g.fillText(txt, x, y);
   return g.measureText(txt).width;
 }
@@ -56,9 +57,9 @@ function wave(g) { g.strokeStyle = '#ffffff55'; g.lineWidth = 9; g.beginPath(); 
 function bars(g) { for (let i = 0; i < 128; i++) { g.fillStyle = `hsla(${280 + i},100%,65%,.35)`; const h = 12 + 34 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.37)); g.fillRect(i * 8, 96 - h, 5, h); } }
 function bricks(g) { g.strokeStyle = '#00000055'; g.lineWidth = 2; for (let y = 0; y < 4; y++) for (let x = -1; x < 17; x++) g.strokeRect(x * 64 + (y % 2) * 32, y * 24, 64, 24); }
 
-export function ledAtlas() {
+export async function ledAtlas(respira = () => {}) {
   const c = canvas(LED_W, ROWS * ROW_H), g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, c.width, c.height);
-  ADS.forEach((f, i) => { g.save(); g.translate(0, i * ROW_H); g.beginPath(); g.rect(0, 0, LED_W, ROW_H); g.clip(); f(g); g.restore(); });
+  for (const [i, f] of ADS.entries()) { g.save(); g.translate(0, i * ROW_H); g.beginPath(); g.rect(0, 0, LED_W, ROW_H); g.clip(); f(g); g.restore(); await respira(); }
   return c;
 }
 /** Máscara del texto gigante: dos filas (nombre del estadio / evento). */

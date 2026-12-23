@@ -19,7 +19,7 @@ export function createEngine(canvas, opts = {}) {
   const maxAF = AF ? gl.getParameter(AF.MAX_TEXTURE_MAX_ANISOTROPY_EXT) : 1, maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
   const emptyVAO = gl.createVertexArray();
   const stats = { draws: 0, tris: 0, programs: 0, shadowDraws: 0, w: 0, h: 0, ow: 0, oh: 0 };
-  let dead = false;
+  let dead = false, relevo = 0;
 
   // ---- geometría ----
   function geo(d) {
@@ -61,6 +61,22 @@ export function createEngine(canvas, opts = {}) {
   }
 
   // ---- texturas ----
+  // Subida por franjas (solo con E.poco): quien pide la textura puede cerrar la imagen enseguida, que se cierra de verdad al terminar. compile() y compilaPoco() esperan a que la cola esté vacía.
+  const FRANJA = 1 << 19, cola = []; let subiendo = null, porFranjas = null;
+  // ¿sabe este navegador subir solo unas filas de una imagen? Se prueba una vez, con una de dos píxeles
+  const sabeFranjas = async () => {
+    const b = await createImageBitmap(new ImageData(new Uint8ClampedArray([0, 0, 0, 255, 255, 255, 255, 255]), 1, 2)); if (dead) return false; const x = gl.createTexture(), fb = gl.createFramebuffer(), o = new Uint8Array(4);
+    gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, x); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 1, 1); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 1); try { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); } catch { /* no sabe */ } gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, x, 0); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, o); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(x); b.close(); return o[0] > 200;
+  };
+  function aplaza(t, s, k) { const cierra = s.close; let cerrada = false; s.close = () => { cerrada = true; }; cola.push({ t, s, k, fin() { delete s.close; if (cerrada) cierra.call(s); } }); subeCola(); }
+  const subeCola = () => subiendo ||= (async () => {
+    porFranjas ??= await sabeFranjas(); while (cola.length && !dead) {
+      const { s, k, fin } = cola[0], filas = Math.max(16, Math.floor(FRANJA / s.width)); await E.respira();
+      if (!porFranjas) k.deGolpe(s); else { for (let y = 0; y < s.height && !dead; y += filas) { if (y) await E.respira(); const h = Math.min(filas, s.height - y); k.bind(); k.store(); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); gl.texSubImage2D(k.tg, 0, 0, y, s.width, h, k.f[1], k.f[2], s); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); } if (!dead) { k.bind(); k.done(); } }
+      fin(); cola.shift();
+    } for (const c of cola.splice(0)) c.fin(); subiendo = null;
+  })();
   const FMT = { rgba8: [gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE], srgb8: [gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE], rg8: [gl.RG8, gl.RG, gl.UNSIGNED_BYTE], r8: [gl.R8, gl.RED, gl.UNSIGNED_BYTE], rgba16f: [gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT], rgba32f: [gl.RGBA32F, gl.RGBA, gl.FLOAT], r16f: [gl.R16F, gl.RED, gl.HALF_FLOAT] };
   // source: canvas, ImageBitmap, <img>, <video> o {width,height,data,format}. Con {width,height,layers} es un sampler2DArray y se rellena con tex.layer(i, source)
   function tex(src, o = {}) {
@@ -80,6 +96,8 @@ export function createEngine(canvas, opts = {}) {
       if (!s) return t; const [w, h] = size(s); if (!w || !h || (s.readyState !== undefined && s.videoWidth !== undefined && s.readyState < 2)) return t;
       bind(); if (!t.w) alloc(w, h); store(); if (s.data) gl.texSubImage2D(tg, 0, 0, 0, w, h, f[1], f[2], s.data); else gl.texSubImage2D(tg, 0, 0, 0, Math.min(w, t.w), Math.min(h, t.h), f[1], f[2], s); done(); return t;
     };
+    // montando por adelantado, una imagen grande no se sube de golpe: queda en la cola de subeCola() y se hace por franjas
+    const deGolpe = t.update; t.update = (s) => { if (!(s instanceof ImageBitmap) || !E.poco || s.width * s.height < FRANJA * 1.5) return deGolpe(s); bind(); if (!t.w) alloc(s.width, s.height); aplaza(t, s, { bind, store, done, f, tg, deGolpe }); return t; };
     t.layer = (i, s, mip = true) => { bind(); store(); const [w, h] = size(s); gl.texSubImage3D(tg, 0, 0, 0, i, w, h, 1, f[1], f[2], s.data || s); if (mip) done(); return t; };
     t.mipmap = () => { bind(); done(); return t; };
     t.dispose = () => gl.deleteTexture(t.tex);
@@ -304,6 +322,8 @@ export function createEngine(canvas, opts = {}) {
     scale: opts.scale ?? 1, blend: .1,
     // montaje por adelantado (previa.js): turno() espera a que se pueda trabajar sin estorbar; poco: los programas se piden de dos en dos y no todos de golpe
     turno: opts.turno || (async () => {}), poco: !!opts.turno,
+    // para ir intercalando en un montaje largo: por adelantado, cada 8 ms de faena suelta el hilo y espera turno; el resto de las veces no hace nada
+    respira: async () => { if (!E.poco || performance.now() - relevo < 8) return; await E.turno(); relevo = performance.now(); },
     time: 0, viewProj: VPn, view: V, proj: PR,
   };
   E.presetEnv = presetEnv; E.captureEnv = captureEnv; E.envs = envs; E.white = white;
@@ -385,12 +405,13 @@ export function createEngine(canvas, opts = {}) {
     const L = []; const go = (n) => { if (vistos && !n.visible) return; if (n.isObj && n.mat) { L.push(variant(n.mat, n, false)); if (n.mat.blend === 'opaque' && n.mat.cast !== false) L.push(variant(n.mat, n, true)); } n.children.forEach(go); }; go(root); for (const k in P) if (k !== 'sky' && k !== 'pre' && (E.post.pelicula || !['aoR', 'fogF', 'finalP'].includes(k))) L.push(P[k]()); return [...new Set(L)];
   };
   E.compile = async (root = scene) => {
+    await subiendo;
     if (E.poco && !Array.isArray(root)) { await E.compilaPoco(root, 2, () => E.poco); await E.turno(); if (dead) return; }      // montando por adelantado: sin prisa y sin ráfagas
     const L = Array.isArray(root) ? root : E.programas(root), t0 = performance.now(); if (PAR) while (!dead && L.some((p) => !p.u && !p.ready()) && performance.now() - t0 < 30000) await new Promise((r) => setTimeout(r, 16)); let n = 0; for (const p of L) { if (dead) return; if (!p.u) { p.init(); cur = null; if (++n % (E.poco ? 2 : 12) === 0) { await new Promise((r) => setTimeout(r)); await E.turno(false); } } } gl.useProgram(null); cur = null;
   };
   // Lo mismo sin tirones, con la película en marcha: pide un par de programas por fotograma y remata cada uno cuando el navegador lo tiene listo
   E.compilaPoco = async (root = scene, porFoto = 2, sigue = () => true) => {
-    const obs = [], cola = new Set(), foto = () => new Promise((r) => { const id = setTimeout(r, 50); requestAnimationFrame(() => { clearTimeout(id); r(); }); }); const anda = (o) => { if (o.isObj && o.mat) obs.push(o); o.children.forEach(anda); }; anda(root); let n = 0;
+    const obs = [], cola = new Set(), foto = () => new Promise((r) => { const id = setTimeout(r, 50); requestAnimationFrame(() => { clearTimeout(id); r(); }); }); const anda = (o) => { if (o.isObj && o.mat) obs.push(o); o.children.forEach(anda); }; await subiendo; anda(root); let n = 0;
     const pide = (p) => { if (cola.has(p)) return; cola.add(p); if (!p.u) n++; };
     for (const o of obs) { if (dead || !sigue()) return; if (!n) await E.turno(false); pide(variant(o.mat, o, false)); if (o.mat.blend === 'opaque' && o.mat.cast !== false) pide(variant(o.mat, o, true)); if (n >= porFoto) { n = 0; await foto(); } }
     const t0 = performance.now(); let faltan = [...cola].filter((p) => !p.u);

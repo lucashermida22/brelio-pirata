@@ -247,20 +247,24 @@ export async function buildCrowd(E, { seats, teams = [], colors, q = E.hi === fa
     const c = lo.map((v, k) => (v + hi[k]) / 2);
     root.add(E.obj({ geo, mat: people, instances: idents(b.length), inst: d, count: b.length, bounds: [c[0], c[1] + 1, c[2], Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2 + 3] }));
   }
+  await E.respira();
   const pick = (N, ok) => { const r = []; for (let i = 0; i < n && r.length < N; i++) { const o = i * 4; if (ok(S0[o], S0[o + 1], S0[o + 2])) r.push(i); } return r; };
   const inst = (ids) => { const d = new Float32Array(ids.length * 4); ids.forEach((i, k) => { d[k * 4] = S0[i * 4]; d[k * 4 + 1] = S0[i * 4 + 1]; d[k * 4 + 2] = S0[i * 4 + 2]; d[k * 4 + 3] = packW(S0[i * 4 + 3], (R() * 65536) | 0); }); return d; };
 
+  await E.respira();
   // banderas: muchas en los fondos, sueltas en el resto
   const fTex = E.tex(flagAtlas(teams, cols), { srgb: true, mips: true, wrap: 'clamp' });
   const ends = pick(Math.round(110 * q), (x, y, z) => Math.abs(x) > 62 && y < 10 && Math.abs(z) < 32), rest = pick(Math.round(120 * q), (x, y, z) => y > 1.5 && !(z < 0 && Math.abs(x) < 33 && y < 12));
   const fm = E.mat({ name: 'banderas', side: 'double', cast: false, receive: false, uniforms: { ...shared, uFlags: fTex, uSolo: 0, uHype: .5, uFill: [.05, .055, .07] }, glsl: PEOPLE_GLSL, vert: FLAG_VERT, surf: FLAG_SURF });
   const fd = inst([...ends, ...rest]), flags = E.obj({ geo: flagGeo(E), mat: fm, instances: idents(fd.length / 4), inst: fd, count: fd.length / 4, cull: false }); root.add(flags);
 
+  await E.respira();
   // banderas negras con la aleta del tiburón, a los lados del tifo y en los fondos
   const am = E.mat({ name: 'banderas-tiburon', side: 'double', cast: false, receive: false, uniforms: { ...shared, uFlags: E.tex(banderaAleta(), { srgb: true, mips: true, wrap: 'clamp' }), uSolo: 1, uHype: .5, uFill: [.05, .055, .07] }, glsl: PEOPLE_GLSL, vert: FLAG_VERT, surf: FLAG_SURF });
   const ad = inst([-34, -25, 25, 36].flatMap((X, i) => pick(1, (x, y, z) => z < 0 && Math.abs(x - X) < 1 && y > 2.5 + i % 2 * 2 && y < 9)).concat([-1, 1].flatMap((k) => [-14, 9].flatMap((Z) => pick(1, (x, y, z) => x * k > 63 && Math.abs(z - Z) < 1 && y > 3 && y < 9)))));
   root.add(E.obj({ geo: flags.geo || flagGeo(E), mat: am, instances: idents(ad.length / 4), inst: ad, count: ad.length / 4, cull: false }));
 
+  await E.respira();
   // pancartas: ORA en un fondo y MUDA en el de enfrente; el resto, repartidas
   const L = [], C = [], put = (list, id, k, t, r) => { const T = TIERS[t], o = at(k / SECTIONS, rowD(T, r) + .25), y = rowY(T, r); list.push([o.x, y, o.z, packW(o.phi + Math.PI, shadeOf(y) * 256 + id * 16 + (list.length * 7 & 15))]); };
   for (const [id, k0] of [[0, 11], [1, 33]]) for (const [k, r] of [[-1.1, 5], [-.36, 9], [.36, 4], [1.1, 8]]) put(L, id, k0 + k, 0, r);
@@ -268,11 +272,12 @@ export async function buildCrowd(E, { seats, teams = [], colors, q = E.hi === fa
   const resto = LARGAS.map((_, i) => i).slice(2); let nl = 0, nc = 0;
   for (const [t, ks, rows] of [[0, [2.3, 3.1, 4, 6.5, 8.6, 13.4, 16, 18.2, 19, 25, 25.8, 28, 30.6, 35.4, 38, 40, 41, 41.7], [7, 3, 9, 5]], [1, [3, 7, 10, 13, 17, 20, 22, 24, 27, 31, 34, 38, 41], [3, 7, 5]], [2, [2, 6, 11, 15, 19, 23, 26, 30, 33, 37, 42], [11, 14, 10]]])
     ks.forEach((k, i) => { if (q < .75 && i % 2) return; put(L, resto[(nl++ * 3) % resto.length], k, t, rows[i % rows.length]); if (i % 2 === 0) put(C, nc++ % CORTAS.length, k + 5.4 / ancho(k, TIERS[t]), t, rows[(i + 1) % rows.length]); });
-  const bGeo = bannerGeo(E), bMats = [[L, false, LARGAS, [6.6, .84, 1.78]], [C, true, CORTAS, [2.3, 1.15, 1.75]]].map(([list, cortas, dib, size]) => {
+  const bGeo = bannerGeo(E), bMats = []; for (const [list, cortas, dib, size] of [[L, false, LARGAS, [6.6, .84, 1.78]], [C, true, CORTAS, [2.3, 1.15, 1.75]]]) {
+    await E.respira();
     const m = E.mat({ name: cortas ? 'pancartas-cortas' : 'pancartas', side: 'double', cast: false, receive: false, uniforms: { uDib: E.tex(pancartas(cortas, rng(5)), { srgb: true, mips: true, wrap: 'clamp', aniso: 8 }), uSize: size, uRows: Math.ceil(dib.length / 2), uHype: .5, uFill: [.05, .055, .07] }, vert: BANNER_VERT, surf: BANNER_SURF });
-    root.add(E.obj({ geo: bGeo, mat: m, instances: idents(list.length), inst: new Float32Array(list.flat()), count: list.length, cull: false })); return m;
-  });
-
+    root.add(E.obj({ geo: bGeo, mat: m, instances: idents(list.length), inst: new Float32Array(list.flat()), count: list.length, cull: false })); bMats.push(m);
+  }
+  await E.respira();
   // tifos: el tiburón en la grada baja del fondo (-Z) y el del balón enfrente, en la segunda, para no tapar el túnel
   let tifo = null; const tifos = [];
   if (tifoOn) {
@@ -280,7 +285,7 @@ export async function buildCrowd(E, { seats, teams = [], colors, q = E.hi === fa
     for (let j = 0, k = 0; j <= gy; j++) for (let i = 0; i <= gx; i++, k++) { p[k * 3] = (i / gx - .5) * 40; p[k * 3 + 1] = 5; p[k * 3 + 2] = -50; u[k * 2] = i / gx; u[k * 2 + 1] = j / gy; if (i < gx && j < gy) ix.push(k, k + gx + 1, k + 1, k + 1, k + gx + 1, k + gx + 2); }
     const g = E.geo({ position: p, uv: u, index: new Uint32Array(ix) });
     for (const [dib, side, t, d0, d1, w] of [[tifoTiburon, -1, 0, 1.6, 21.6, 40], [tifoBalon, 1, 1, 20.2, 30.6, 23]]) {
-      const T = TIERS[t], m = E.mat({ name: 'tifo', map: E.tex(dib(), { srgb: true, mips: true, wrap: 'clamp', aniso: 8 }), side: 'double', cast: false, receive: false, roughness: .7,
+      await E.respira(); const T = TIERS[t], m = E.mat({ name: 'tifo', map: E.tex(dib(), { srgb: true, mips: true, wrap: 'clamp', aniso: 8 }), side: 'double', cast: false, receive: false, roughness: .7,
         uniforms: { uOpen: 0, uHype: .5, uSide: side, uTier: [T.d0, T.y0, T.rise, T.acc / 2], uTB: [d0, d1, w], uFill: [.05, .055, .07] }, vert: TIFO_VERT,
         surf: `void surf(inout Surface s){ vec2 w=vUV*vec2(900.,450.); s.albedo*=.86+.14*noise(vUV*vec2(60.,30.)); s.normal=normalize(s.normal+(vec3(noise(w*.12),noise(w*.12+9.),noise(w*.12+31.))-.5)*.35); s.rough=.6; s.sheen=.35; s.emissive=s.albedo*uFill*(.6+.4*s.normal.y); }` });
       const o = E.obj({ geo: g, mat: m, cull: false }); o.visible = false; root.add(o); tifos.push({ obj: o, mat: m });
@@ -288,11 +293,13 @@ export async function buildCrowd(E, { seats, teams = [], colors, q = E.hi === fa
     tifo = { ...tifos[0], open: 0, aspect: 40 / 21.5 };
   }
 
+  await E.respira();
   // flashes y linternas
   const fl = inst(pick(Math.round(2600 * Math.max(.4, q)), () => true));
   const flashM = E.mat({ name: 'flashes', blend: 'add', side: 'double', depthWrite: false, cast: false, unlit: true, uniforms: { ...shared, uFlash: [0, 0] }, glsl: PEOPLE_GLSL, vert: FLASH_VERT, surf: FLASH_SURF });
   const flashes = E.obj({ geo, mat: flashM, instances: idents(fl.length / 4), inst: fl, count: fl.length / 4, cull: false, order: 5 }); root.add(flashes);
 
+  await E.respira();
   // bengalas y humo en los dos fondos
   const seeds = []; for (const s of [-1, 1]) for (let i = 0; i < 7; i++) seeds.push([s * (65 + (i % 3) * 3.1), 0, (i - 3) * 5.2 + R() * 2]);
   for (const s of seeds) { const d = Math.abs(s[0]) - 61; s[1] = rowY(TIERS[0], Math.max(0, Math.round((d - TIERS[0].d0) / .8))); }
