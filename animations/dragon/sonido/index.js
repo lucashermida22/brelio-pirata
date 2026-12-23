@@ -4,6 +4,7 @@
 // Los sitios salen de assets/rutas.json (tools/rutas.py): si cambian el plano o el vuelo, se vuelve a lanzar y todo se recoloca.
 import { creaMotor } from '../../../motor/sonido/index.js';
 import { creaPelicula } from '../../../motor/sonido/pelicula.js';
+import { montaje } from '../../../motor/sonido/montaje.js';
 const U = (f) => f.href;
 export const TOMAS = {
   agua1: U(new URL('./assets/agua-1.mp3', import.meta.url)), agua2: U(new URL('./assets/agua-2.mp3', import.meta.url)), agua3: U(new URL('./assets/agua-3.mp3', import.meta.url)),
@@ -35,7 +36,7 @@ export function guion(R, D) {
   const agua = { grupo: 'ambiente', ref: 42, caida: .9, ancho: 5, eco: .25 }, ala = { grupo: 'criatura', ref: 10, caida: .9, ancho: 3, eco: .6 };
   const fuentes = {
     aguaI: { ...agua, vol: niv('agua', 0) - 5 }, aguaC: { ...agua, vol: niv('agua', 1) - 5 }, aguaD: { ...agua, vol: niv('agua', 2) - 5 }, pie: { ...agua, ref: 70, ancho: 14, vol: niv('agua') - 5 }, lejosI: { ...agua, vol: niv('agua') - 7 }, lejosD: { ...agua, vol: niv('agua') - 6 },
-    presencia: { grupo: 'criatura', ref: 50, caida: .9, ancho: 8, eco: .4, vol: niv('presencia') + 21 },
+    presencia: { grupo: 'criatura', ref: 50, caida: .9, ancho: 8, eco: .4, vol: niv('presencia') + 14 },
     rugido: { grupo: 'criatura', ref: D.rugido.distancia, caida: .8, ancho: 1.4, eco: 1, vol: niv('rugido') },
     alaI: { ...ala, vol: niv('aletazo') - 2 }, alaD: { ...ala, vol: niv('aletazo') - 2 },
     aire: { grupo: 'criatura', ref: D.paso.distancia, caida: 1.3, ancho: 5, eco: .3, vol: niv('paso') - 2 }, rafaga: { grupo: 'criatura', ref: D.paso_golpe.distancia, caida: 1, ancho: 5, eco: .5, vol: niv('paso_golpe') + 5 },
@@ -49,7 +50,7 @@ export function guion(R, D) {
   const toques = [
     corre('aguaI', 0), corre('aguaC', 1), corre('aguaD', 2), { ...corre('pie', 1), vel: .55 }, { ...corre('lejosI', 2), vel: 1.08 }, { ...corre('lejosD', 0), vel: .93 },
     { t: D.presencia.variantes[0].en, fuente: 'presencia', toma: 'presencia', dura: rompe - .07 - D.presencia.variantes[0].en, clavado: true },
-    { t: rompe, fuente: 'golpe', toma: 'estallido', golpe: gol('estallido'), clavado: true }, { t: rompe + .06, fuente: 'golpe', toma: 'estallido', vel: .4, vol: -8, dura: 4 },
+    { t: rompe, fuente: 'golpe', toma: 'estallido', golpe: gol('estallido'), clavado: true }, { t: rompe + .06, fuente: 'golpe', toma: 'estallido', vel: .4, vol: -11, dura: 4 },
     { t: D.rugido.variantes[0].en, fuente: 'rugido', toma: 'rugido', clavado: true },
     { t: rompe - .1, fuente: 'aire', toma: 'paso', bucle: bucle('paso'), curva: vuela }, { t: R.pasa.cuerpo + .08, fuente: 'rafaga', toma: 'rafaga', golpe: gol('paso_golpe'), clavado: true },
     ...R.aletazos.flatMap(([t, v]) => ['alaI', 'alaD'].map((fuente, i) => ({ t: t + i * .012, fuente, toma: 'ala', golpe: gol('aletazo'), vol: 20 * Math.log10(pinza(v / 17, .2, 1)), azar: .35 }))),
@@ -61,13 +62,18 @@ export function guion(R, D) {
 }
 const REGLAS = [{ manda: 'criatura', aparta: { musica: 3.5, ambiente: 5 }, desde: -30, hasta: -16, baja: .08, sube: .4 }, { manda: 'efectos', aparta: { musica: 2, ambiente: 4 }, desde: -24, hasta: -12, baja: .02, sube: .3 }];
 
+// zonas: los mundos que vienen después de la cascada, en orden. Todo se carga al principio, y pasar de uno a otro es solo un corte.
+//   { nombre: 'pueblo', en: 12, dur: 7, tomas: { grillos: url }, eco: { dura: 1.2, brillo: .6, vol: -10 }, guion: { dur, fuentes, donde, toques, cortes }, adelanto }
+//   guion con el tiempo del plano, desde 0, y las coordenadas de su mundo; puede usar también las TOMAS de aquí (ala, rugido, paso...). zona: 'cascada' en vez de eco, para volver al valle.
+// La duración total queda en son.guion.dur.
 // unica: dirección de una mezcla ya hecha, para poder compararla con las fuentes sueltas en el mismo segundo (son.compara) · solo: lista de fuentes, y sinEco, para medir
-export async function creaSonidoDragon({ ac, volumen, reloj, salida = 'altavoces', margen, unica, solo, sinEco, ganancia = 1 } = {}) {
+export async function creaSonidoDragon({ ac, volumen, reloj, salida = 'altavoces', margen, unica, solo, sinEco, ganancia = 1, zonas = [] } = {}) {
   ac ??= new AudioContext({ latencyHint: 'playback' }); let destino = ac.destination; if (volumen) { destino = ac.createGain(); volumen(destino, .92); destino.connect(ac.destination); }
-  const lee = async (u) => (await fetch(u)).json(), [R, D] = await Promise.all([lee(RUTAS), lee(DATOS)]), g = guion(R, D);
+  const lee = async (u) => (await fetch(u)).json(), [R, D] = await Promise.all([lee(RUTAS), lee(DATOS)]), valle = { urls: ECO, vol: -8 }; let g = guion(R, D);
   if (solo) g.toques = g.toques.filter((q) => solo.includes(q.fuente));
+  if (zonas.length) g = montaje([{ nombre: 'cascada', en: 0, guion: g }, ...zonas]);
   if (unica) { g.fuentes.unica = { grupo: 'unica', plana: true, vol: -ganancia }; g.toques.push({ t: 0, fuente: 'unica', toma: 'unica' }); }
-  const motor = await creaMotor({ ac, destino, grupos: unica ? [...GRUPOS, 'unica'] : GRUPOS, reglas: REGLAS, eco: sinEco ? null : { urls: ECO, vol: -8 }, salida, ganancia }); await motor.carga({ ...TOMAS, ...(unica ? { unica } : {}) });
+  const motor = await creaMotor({ ac, destino, grupos: unica ? [...GRUPOS, 'unica'] : GRUPOS, reglas: REGLAS, eco: sinEco ? null : zonas.length ? { cascada: valle, ...Object.fromEntries(zonas.filter((z) => z.eco).map((z) => [z.nombre, z.eco])) } : valle, salida, ganancia }); await motor.carga({ ...TOMAS, ...Object.assign({}, ...zonas.map((z) => z.tomas)), ...(unica ? { unica } : {}) });
   const son = await creaPelicula({ motor, guion: g, reloj, margen }); let sola = false, cascos = salida === 'auriculares'; const calladas = new Set(), /* con HRTF sale 1 dB más fuerte: se iguala para que la comparación sea justa */ pon = () => { for (const k of [...GRUPOS, 'eco']) motor.grupo(k, sola || calladas.has(k) ? 0 : cascos ? .88 : 1); if (unica) motor.grupo('unica', sola ? 1 : 0); }; pon();
   return Object.assign(son, { ac, guion: g, compara(v) { sola = v; pon(); }, calla(k, v) { calladas[v ? 'add' : 'delete'](k); pon(); }, salida(v) { cascos = v === 'auriculares'; pon(); motor.salida(v); son.ve(son.oye() ?? 0); } });
 }
