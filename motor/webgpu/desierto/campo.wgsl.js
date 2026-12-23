@@ -75,7 +75,7 @@ const N = 2048;
 export const SOMBRA = CAMPO(0) + /* wgsl */`
 @group(0) @binding(1) var<uniform> U: vec4f;      // hacia el sol en planta, lo que baja por metro, salto (negativo en la primera pasada)
 @group(0) @binding(2) var antes: texture_2d<f32>; @group(0) @binding(3) var sale: texture_storage_2d<rgba16float, write>;
-fn lee(p: vec2f) -> vec2f { let q = p / VUELTA * ${N}. - .5; let i = vec2i(floor(q)); let f = fract(q); var v = vec2f(0.); var w = 0.; var m = -1e4; for (var k = 0; k < 4; k++) { let o = vec2i(k & 1, k >> 1); let e = textureLoad(antes, (i + o) & vec2i(${N - 1}), 0).rg; let g = mix(1. - f, f, vec2f(o)); if (e.x > -900.) { v += e * g.x * g.y; w += g.x * g.y; } } if (w < .3) { return vec2f(-1e3, 0.); } return v / w; }
+fn lee(p: vec2f) -> vec2f { let q = p / VUELTA * ${N}. - .5; let i = vec2i(floor(q)); let f = fract(q); var v = 0.; var w = 0.; var m = vec2f(-1e4, 0.); for (var k = 0; k < 4; k++) { let o = vec2i(k & 1, k >> 1); let e = textureLoad(antes, (i + o) & vec2i(${N - 1}), 0).rg; let g = mix(1. - f, f, vec2f(o)); if (e.x > -900.) { v += e.x * g.x * g.y; w += g.x * g.y; if (e.x > m.x) { m = e; } } } if (w < .3) { return vec2f(-1e3, 0.); } return vec2f(v / w, m.y); }
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) {
   let p = (vec2f(g.xy) + .5) * VUELTA / ${N}.; let s = abs(U.w); let q = p + U.xy * s; var r = vec2f(-1e3, 0.);
   if (U.w < 0.) { r = vec2f(losa(q, 0) - U.z * s, s); } else { r = lee(p); let e = lee(q); if (e.x - U.z * s > r.x) { r = vec2f(e.x - U.z * s, e.y + s); } }

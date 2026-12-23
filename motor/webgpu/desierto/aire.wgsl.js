@@ -50,4 +50,4 @@ fn mira(d: vec3f, tope: f32) -> Ve {
 export const FONDO = /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) q: vec2f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1.; return V(vec4f(q, 0., 1.), q); }
-@fragment fn fs(v: V) -> Sale { let q = v.q - vec2f(2., -2.) * M.jit.xy * M.tam.zw; let d = normalize(M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w); let p = M.cam.xyz + d * 60000.; let a = acos(clamp(dot(d, M.sol.xyz), -1., 1.)); let r = sat(1. - a / .0047); let so = ESOL * 34. * smoothstep(0., .08, r) * (.5 + .5 * sqrt(r)); return Sale(vec4f(cielo(vec3f(d.x, max(d.y, .0015), d.z), 0.) + so, 1.), vec4f(vel(p, p), 0., 1.)); }`;
+@fragment fn fs(v: V) -> Sale { let q = v.q - vec2f(2., -2.) * M.jit.xy * M.tam.zw; let d = normalize(M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w); let p = M.cam.xyz + d * 60000.; let a = acos(clamp(dot(d, M.sol.xyz), -1., 1.)); let r = sat(1. - a / .0047); let so = ESOL * 700. * smoothstep(0., .08, r) * (.5 + .5 * sqrt(r)); return Sale(vec4f(cielo(vec3f(d.x, max(d.y, .0015), d.z), 0.) + so, 1.), vec4f(vel(p, p), 0., 1.)); }`;

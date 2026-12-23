@@ -25,7 +25,7 @@ async function abre(bin) {
   return h;
 }
 
-export async function creaDesierto(k, { base, sol, viento = [0.95, -0.31], arena = [0.465, 0.243, 0.122], cenital = [1, 1.3, 1.8], cupula = [cenital, [0, 0, 0], [0, 0, 0]], orilla = null, fondo = null, tope = 30000 }) {
+export async function creaDesierto(k, { base, sol, viento = [0.95, -0.31], arena = [0.49, 0.225, 0.098], cenital = [1, 1.3, 1.8], cupula = [cenital, [0, 0, 0], [0, 0, 0]], orilla = null, fondo = null, tope = 30000 }) {
   const { G, Lbase } = k, B = GPUBufferUsage, X = GPUTextureUsage, VF = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, C = GPUShaderStage.COMPUTE, U = X.TEXTURE_BINDING | X.STORAGE_BINDING;
   const H = await abre(await k.baja(`${base}/dunas.bin`)); const suelto = [], tex = (n, format, usage, niveles = 1) => { const t = G.createTexture({ size: [n, n], format, usage, mipLevelCount: niveles }); suelto.push(t); return t; };
   const tDun = tex(LADO, 'rg32float', U | X.COPY_DST, 8), tCima = tex(1024, 'r32float', U, 10), tPla = tex(1024, 'r32float', U, 10), tSom = [0, 1].map(() => tex(N, 'rgba16float', U)), tReb = [0, 1].map(() => tex(1024, 'rgba16float', U));

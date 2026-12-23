@@ -42,10 +42,13 @@ fn hapke(A: vec3f, mu0: f32, mu: f32, cg: f32) -> vec3f {
 
 // Sol en un punto: el mapa dice a qué distancia está la cresta que tapa; ahí se mira la cresta de verdad y la penumbra sale del tamaño del sol.
 fn sol(p: vec3f, a: f32) -> f32 {
-  let s = textureSampleLevel(tSom, sRep, p.xz / VUELTA, 0.).rg; let y = p.y - onda(p.xz); let L = M.sol.xyz; let hl = length(L.xz); let mar = .7 + s.y * .02;
-  if (y > s.x + mar) { return 1.; } if (y < s.x - mar) { return 0.; }
-  var c = 1e3; let ce = max(s.y, 5.) / hl; for (var i = 0; i < 9; i++) { let t = max(ce + (f32(i) - 4.) * 1.15, .5 + f32(i) * .4); let q = p + L * t; c = min(c, (q.y - losa(q.xz, 0) - onda(q.xz)) / (t * .0065 + .02 + a * .5)); }
-  return smoothstep(-1., 1., c);
+  // de los cuatro puntos del mapa manda el de la sombra más alta: mezclar distancias de dos crestas distintas da escalones
+  let u = p.xz / VUELTA * 2048. - .5; let i0 = vec2i(floor(u)); var s = vec2f(-1e9, 0.); var ba = 1e9; for (var k = 0; k < 4; k++) { let e = textureLoad(tSom, (i0 + vec2i(k & 1, k >> 1)) & vec2i(2047), 0).rg; if (e.x > s.x) { s = e; } ba = min(ba, e.x); }
+  let y = p.y - onda(p.xz); let L = M.sol.xyz; let hl = length(L.xz); let mar = .7 + s.y * .02;
+  if (y > s.x + mar) { return 1.; } if (y < ba - mar) { return 0.; }
+  var c = 1e3; let ce = max(s.y, 5.) / hl; for (var i = 0; i < 11; i++) { let t = max(ce + (f32(i) - 5.) * 1.25, .5 + f32(i) * .4); let q = p + L * t; c = min(c, (q.y - losa(q.xz, 0) - onda(q.xz)) / (t * .0065 + .02 + a * .5)); }
+  // de lejos la cresta ya no se busca: vale la altura de sombra del mapa, que cambia suave
+  let li = (y - textureSampleLevel(tSom, sRep, p.xz / VUELTA, 0.).r) / (s.y * .0065 + .12 + a * .5); return smoothstep(-1., 1., mix(c, li, smoothstep(35., 80., s.y)));
 }
 
 // Brillos de grano: unos pocos cristales por celda miran justo al sol. Cuentas de granos por huella del punto (Deliot y Belcour, 2023), con una sola tirada.
@@ -53,6 +56,11 @@ fn destellos(p: vec2f, a: f32, H: vec3f, nh: f32) -> f32 {
   let n = log2(max(a, .0012) * 1.3); let e = floor(n); var r = 0.;
   for (var k = 0; k < 2; k++) { let c = exp2(e + f32(k)); let i = vec2i(floor(p / c)); let z = h22(i, i32(e) + k + 40); let gr = c * c * 5200.; let pr = 1. - exp(-gr * .012 * exp(-(1. - nh) * 5.)); let v = fract(z.x + dot(H, z.yzw - .5) * 34.); r += select(0., (1. - abs(v / pr * 2. - 1.)) * 2. / max(gr * .012, .22), v < pr) * select(1. - (n - e), n - e, k == 1); }
   return r;
+}
+
+// Granos sueltos: una octava de celdas del tamaño del punto, para que haya detalle nuevo a cualquier distancia
+fn granos(p: vec2f, a: f32) -> f32 {
+  let n = log2(max(a, .0006) * 1.5); let e = floor(n); var r = 0.; for (var k = 0; k < 2; k++) { let c = exp2(e + f32(k)); let q = p / c; let i = vec2i(floor(q)); let f = smoothstep(vec2f(0.), vec2f(1.), fract(q)); let s = i32(e) + k + 90; r += (mix(mix(h22(i, s).x, h22(i + vec2i(1, 0), s).x, f.x), mix(h22(i + vec2i(0, 1), s).x, h22(i + 1, s).x, f.x), f.y) - .5) * 2. * select(1. - (n - e), n - e, k == 1); } return r;
 }
 
 @fragment fn fs(v: V) -> Pinta {
@@ -74,8 +82,8 @@ fn destellos(p: vec2f, a: f32, H: vec3f, nh: f32) -> f32 {
   let pisa = vec2f(a * abs(dot(dv, vec2f(-vh.y, vh.x))), a * abs(dot(dv, vh)) / nv0); var s = vec2f(0.); var hh = 0.; var va = 0.; let on = 1. - cara;
   if (on > .01) {
     let f1 = on * mix(.65, 1.15, zon3.b); let l1 = .17; if (a < l1 * 1.5) { let o = ondas(p.xz, F, G, l1, pisa, 1); s += o.xy * f1; hh += o.z * f1; va += o.w * f1 * f1; } else { va += .0062 * f1 * f1; }
-    let f2 = on * smoothstep(.40, .62, zon2.b) * .6; if (f2 > .01) { let l2 = .74; if (a < l2 * 1.5) { let o = ondas(p.xz + 3.7, F, G, l2, pisa, 2); s += o.xy * f2; hh += o.z * f2 * .6; va += o.w * f2 * f2; } else { va += .0062 * f2 * f2; } }
-    let f3 = on * smoothstep(.40, .68, zona.b) * .5; if (f3 > .01) { let l3 = 4.3; if (a < l3 * 1.5) { let o = ondas(p.xz + 9.1, F, G, l3, pisa, 3); s += o.xy * f3; hh += o.z * f3 * .4; va += o.w * f3 * f3; } else { va += .0062 * f3 * f3; } }
+    let f2 = on * smoothstep(.50, .66, zon2.b) * .5; if (f2 > .01) { let l2 = .74; if (a < l2 * 1.5) { let o = ondas(p.xz + 3.7, F, G, l2, pisa, 2); s += o.xy * f2; hh += o.z * f2 * .6; va += o.w * f2 * f2; } else { va += .0062 * f2 * f2; } }
+    let f3 = on * smoothstep(.42, .70, zona.b) * .42; if (f3 > .01) { let l3 = 4.3; if (a < l3 * 1.5) { let o = ondas(p.xz + 9.1, F, G, l3, pisa, 3); s += o.xy * f3; hh += o.z * f3 * .4; va += o.w * f3 * f3; } else { va += .0062 * f3 * f3; } }
   }
   // lenguas de arena que ha resbalado: vetas por la línea de máxima caída
   var le = 0.;
@@ -94,9 +102,9 @@ fn destellos(p: vec2f, a: f32, H: vec3f, nh: f32) -> f32 {
   // ---------- color ----------
   // barreales claros en las hoyas, arena roja y vieja arriba, granos pesados y oscuros en el valle de las ondas
   let hoya = losa(p.xz, 6); var A = D.arena.rgb * mix(vec3f(.90, .86, .80), vec3f(1.08, 1.12, 1.18), smoothstep(.36, .64, zona.b * .6 + zon2.b * .4)); A *= mix(vec3f(1.), vec3f(1.04, .95, .86), smoothstep(-10., 40., hoya)); A *= 1. - .10 * (zon3.a - .4) - .07 * hh - .06 * le; A = mix(A, A * vec3f(1.05, 1.07, 1.1), cara * .6);
-  let ba = smoothstep(-13., -19., y + (zon2.b - .5) * 9. + (zon3.b - .5) * 3.) * smoothstep(.16, .06, pe); A = mix(A, vec3f(.50, .40, .29) * mix(.86, 1.08, zon3.b), ba);
+  let ba = smoothstep(-13., -19., y + (zon2.b - .5) * 9. + (zon3.b - .5) * 3.) * smoothstep(.16, .06, pe); A = mix(A, vec3f(.46, .285, .155) * mix(.86, 1.08, zon3.b), ba);
   ${fondo ? `if (afuera(p.xz) > -.1) { let gor = p.y - fondoAlto(p.xz); let ff = fondoColor(p.xz, vec2f(a / nv0, 0.), vec2f(0., a / nv0)); A = mix(A, ff, max(smoothstep(0., 1., afuera(p.xz)) * .5, smoothstep(7., 0., gor + (zon2.b - .5) * 14. + (zon3.b - .5) * 6.))); }` : ''}
-  if (a < .03) { let gs = textureSampleLevel(tRui, sRep, vec3f(p.xz / .21, .9), max(log2(a * 128. / .21), 0.)); let gt = textureSampleLevel(tRui, sRep, vec3f(p.zx / .057, .2), max(log2(a * 128. / .057), 0.)); A *= 1. + ((gs.b - .5) * .5 + (gt.b - .5) * .7) * smoothstep(.03, .004, a); }
+  if (a < .03) { let u1 = vec2f(.8 * p.x + .6 * p.z, .8 * p.z - .6 * p.x) / 1.13; let u2 = vec2f(.38 * p.x - .925 * p.z, .38 * p.z + .925 * p.x) / .29; let gs = textureSampleLevel(tRui, sRep, vec3f(u1, .9 + zon3.b * .3), max(log2(a * 128. / 1.13), 0.)); let gt = textureSampleLevel(tRui, sRep, vec3f(u2, .2 + gs.b * .4), max(log2(a * 128. / .29), 0.)); A *= 1. + ((gs.b - .5) * .3 + (gt.b - .5) * .45) * smoothstep(.03, .003, a) + granos(p.xz, a) * .20 * smoothstep(.03, .004, a); }
 
   // ---------- luz ----------
   let so = sol(p + N0 * .02, a) * solDragon(p + N0 * .05, .008, g, .0005); let cg = dot(L, V0);

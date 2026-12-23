@@ -26,8 +26,8 @@ fn i32_(x: f32) -> u32 { return bitcast<u32>(i32(floor(x))); }
   let hi = (v.uv.y - .32) / mix(.20, .66, v.uv.x); var d = exp(-hi * hi * 2.2) * smoothstep(0., .06, v.uv.x) * exp(-2.6 * v.uv.x) * smoothstep(1., .7, v.uv.x) * smoothstep(0., .1, v.uv.y) * smoothstep(1., .8, v.uv.y);
   d *= smoothstep(.36, .74, n1 * .5 + n2 * .34 + n3 * .16) * 2.2;
   let zp = textureLoad(tPro, vec2i(v.s.xy), 0); let zf = 1. / max(zp * (M.f.w - M.cam.w) / (M.f.w * M.cam.w) + 1. / M.f.w, 1e-6); d *= smoothstep(0., 1.6, zf - z);
-  let a = (1. - exp(-d * v.a.x * viento.w)); if (a < .002) { discard; }
-  let m = dot(c / dis, M.sol.xyz); let A = vec3f(.86, .54, .30); let lu = A * (ESOL * PI * (fase(m, .72) * .55 + fase(m, .1) * .45) * 1.25 + cielo(vec3f(0., 1., 0.), 7.) * .55 + ESOL * .06);
+  let al = solMontana1(v.p); let a = (1. - exp(-d * v.a.x * viento.w * mix(.35, 1., al))); if (a < .002) { discard; }
+  let m = dot(c / dis, M.sol.xyz); let A = vec3f(.86, .54, .30); let lu = A * (ESOL * PI * mix(.12, 1., al) * (fase(m, .72) * .55 + fase(m, .1) * .45) * 1.25 + cielo(vec3f(0., 1., 0.), 7.) * .55 + ESOL * .06);
   return Sale(vec4f(lejania(lu, c) * a, a), vec4f(vel(v.p, v.p), 0., a * .5));
 }`;
 
@@ -41,7 +41,7 @@ export function buscaFilos(H, lado, paso, viento) {
   return new Float32Array(L);
 }
 
-export async function creaVuela(k, { filos, viento, orilla, fuerza = 1.1, corre = 9 }) {
+export async function creaVuela(k, { filos, viento, orilla, fuerza = 0.8, corre = 9 }) {
   const { G } = k, B = GPUBufferUsage, c = Array.from({ length: CASILLAS * CASILLAS }, () => []), al = (v) => Math.min(CASILLAS - 1, Math.floor(v / CASILLA));
   for (let i = 0; i < filos.length; i += 4) c[al(filos[i + 1]) * CASILLAS + al(filos[i])].push(i);
   const dat = new Float32Array(MAX * 4), b = G.createBuffer({ size: dat.byteLength, usage: B.STORAGE | B.COPY_DST }), VF = 3;
