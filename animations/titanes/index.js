@@ -7,7 +7,7 @@ const DROP = 22 * 1.6552;      // el golpe: 22 compases desde el principio del r
 export default {
   label: 'Ataque a la pachanga · Maniobras 3D',
   order: 99,
-  needsWebGL: true, gl: true,
+  needsWebGL: true, gl: true, webAudio: true,
   song: 'titanes/rumbling-largo.mp3', soundAt: 0, winAt: DROP - 1.35,
   title: 'ATAQUE A LA PACHANGA', winTitle: 'VICTORIA', sub: '', btn: 'Replegar los cables',
   pops: [], hold: 6000,
