@@ -7,7 +7,7 @@ import url from '../../animations/dragon/assets/dragon.glb?url';
 export const DUR = 2.6, NF = 78;
 const quieto = { fps: 30, clip: 'vuela', dragon: { pos: Array(NF).fill([0, 0, 0]), quat: Array(NF).fill([0, 0, 0, 1]) } };
 let leido;      // se lee una vez y vale para todas las zonas
-const AMBIENTE = 'fn ambiente(p: vec3f, N: vec3f) -> vec3f { return cielo(normalize(N + vec3f(0., .5, 0.)), 6.) * 1.5 + ESOL * .05; }\n';
+const AMBIENTE = 'fn ambiente(p: vec3f, N: vec3f) -> vec3f { return cielo(normalize(N + vec3f(0., .5, 0.)), 6.) * 1.5 + ESOL * .05; }\nfn reflejo(p: vec3f, d: vec3f, rug: f32, momento: f32) -> vec3f { return mix(ESOL * .06, cielo(d, 1. + rug * 6.), smoothstep(-.25, .35, d.y)); }\n';
 
 /** estado: { pos, quat, fase } del dragón ahora mismo, o null si no se ve */
 export async function dragonLibre(k, estado) {

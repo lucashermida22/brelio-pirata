@@ -1,0 +1,20 @@
+// Vuelo de prueba sobre las nubes: el dragón va rasante, se hunde, sale y sube. Tiene la misma forma que plano.json.
+import { v } from '../../../../motor/webgpu/mates.js';
+const curva = (K, t) => { const n = K.length; let i = 0; while (i < n - 2 && t > K[i + 1][0]) i++; const u = Math.min(1, Math.max(0, (t - K[i][0]) / (K[i + 1][0] - K[i][0]))), g = (j) => K[Math.min(n - 1, Math.max(0, j))][1], a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2); return b.map((_, e) => 0.5 * (2 * b[e] + (c[e] - a[e]) * u + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * u * u + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * u * u * u)); };
+// lo que se aparta de la línea de vuelo: [segundo, [lado, altura]]
+const RUTA = [[0, [0, 30]], [2, [10, 12]], [4, [22, -4]], [6, [14, -10]], [8, [-8, -26]], [9.5, [-16, -8]], [11, [-14, 30]], [13, [0, 52]], [16, [22, 60]]];
+// cámara respecto al dragón: [segundo, [lado, arriba, delante]]
+const CAM = [[0, [24, 9, -50]], [3, [16, 6, -36]], [6, [-14, 5, -30]], [8.5, [-34, 9, 0]], [11, [-22, 4, 40]], [14, [16, 0, 56]], [16, [30, 2, 62]]];
+export function vuelo(ambiente, dur = 16, fps = 30) {
+  const R = [-0.62, 0, -0.785], L = [0.785, 0, -0.62], V = 25, n = dur * fps + 1, sitio = (t) => { const [s, y] = curva(RUTA, t); return [R[0] * V * t + L[0] * s, y, R[2] * V * t + L[2] * s]; };
+  const pos = [], quat = [], cp = [], ct = [], fov = [];
+  for (let i = 0; i < n; i++) {
+    const t = i / fps, p = sitio(t), a = sitio(t + 0.05), b = sitio(t - 0.05), f = v.norma(v.menos(a, b)), f2 = v.norma(v.menos(sitio(t + 0.5), sitio(t + 0.4))), gira = v.cruz(f, f2)[1], ala = Math.max(-0.7, Math.min(0.7, gira * 3.2));
+    let x = v.norma(v.cruz([0, 1, 0], f)), y = v.cruz(f, x); const c = Math.cos(-ala), s = Math.sin(-ala); [x, y] = [v.mas(v.por(x, c), y, s), v.mas(v.por(y, c), x, -s)];
+    // giro a partir de los ejes (delante = +z)
+    const m = [x, y, f], tr = x[0] + y[1] + f[2]; let q; if (tr > 0) { const k = Math.sqrt(tr + 1) * 2; q = [(y[2] - f[1]) / k, (f[0] - x[2]) / k, (x[1] - y[0]) / k, k / 4]; } else { const j = x[0] > y[1] && x[0] > f[2] ? 0 : y[1] > f[2] ? 1 : 2, e = (j + 1) % 3, h = (j + 2) % 3, k = Math.sqrt(1 + m[j][j] - m[e][e] - m[h][h]) * 2; q = [0, 0, 0, 0]; q[j] = k / 4; q[e] = (m[j][e] + m[e][j]) / k; q[h] = (m[j][h] + m[h][j]) / k; q[3] = (m[e][h] - m[h][e]) / k; }
+    pos.push(p); quat.push(q); const [cs, cy, cz] = curva(CAM, t), al = Math.max(p[1], 9);
+    cp.push([p[0] + L[0] * cs + R[0] * cz, al + cy, p[2] + L[2] * cs + R[2] * cz]); const k = Math.min(1, Math.max(0, (t - 1) / 3)); ct.push([p[0] + R[0] * (12 - 10 * k), p[1] * 0.8 + 5, p[2] + R[2] * (12 - 10 * k)]); fov.push(46);
+  }
+  return { plano: 'vuelo de prueba', fps, dur, clip: '', ambiente, camara: { pos: cp, target: ct, fov }, dragon: { pos, quat }, ritmo: new Array(n).fill(1), agua: { sombra: [1e6, 1e6], rompe: 1, centro: [0, -9999, 0], hueco_radio: [[0, 0], [1, 0]], escurre: [0, 0] } };
+}

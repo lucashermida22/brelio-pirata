@@ -1,6 +1,6 @@
 // Una zona completa del motor hecha con el mundo grande: relieve, bosque, cielo, aire y sombra del monte.
 //   const sierra = zonaMundo(describe, { plano, mas });      y luego m.prepara(sierra), m.cambia(sierra)
-//     describe  objeto de zonas/ (sierra.js, dunas.js);  plano: cámara y ritmo, si hay recorrido
+//     describe  objeto de zonas/ (yosemite.js);  plano: cámara y ritmo, si hay recorrido
 //     mas       async (k, mundo) → piezas que viven en ella (dragón, edificios, partículas)
 import { v } from '../mates.js';
 import { creaMundo } from './index.js';
@@ -15,7 +15,8 @@ const AIRE = (a) => /* wgsl */`
 fn lejania(c: vec3f, d0: vec3f) -> vec3f {
   let s = length(d0); let d = d0 / max(s, .001); let H = ${num([a.alto])}; let k = d.y / H * s; let y0 = max(M.cam.y, 0.);
   let dens = ${num([a.densidad])} * exp(-y0 / H) * s * select((1. - exp(-k)) / k, 1., abs(k) < 1e-3); let ex = exp(-(dens * vec3f(1., 1.05, 1.12) + s * vec3f(4e-6, 9e-6, 2.1e-5))); let mu = sat(dot(d, M.sol.xyz));
-  return c * ex + (cielo(normalize(vec3f(d.x, max(d.y, 0.) + .035, d.z)), 5.) * vec3f(${num(a.color)}) + ESOL * (pow(mu, 8.) * .10 + pow(mu, 40.) * .2)) * (1. - ex);
+  let q = M.cam.xyz + d0; let fin = smoothstep(9000., 15500., max(abs(q.x), abs(q.z)));      // donde se acaba el terreno ya es todo aire: sin esto queda una raya
+  let ho = cielo(normalize(vec3f(d.x, max(d.y, 0.) + .012, d.z)), 3.); let r = c * ex + (cielo(normalize(vec3f(d.x, max(d.y, 0.) + .035, d.z)), 5.) * vec3f(${num(a.color)}) + ESOL * (pow(mu, 8.) * .10 + pow(mu, 40.) * .2)) * (1. - ex); return mix(r, ho, fin);
 }
 `;
 
@@ -32,7 +33,7 @@ export function zonaMundo(z, { plano = LIBRE, mas, base = '.' } = {}) {
       const { G, HDR } = k, U = GPUTextureUsage, cw = k.ajustes.cielo || 2048, t = k.tex(cw, cw / 2, HDR, U.TEXTURE_BINDING | U.STORAGE_BINDING | U.RENDER_ATTACHMENT, { niveles: 9 }), sRep = G.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
       const [cCie, pFon, mundo] = await Promise.all([G.createComputePipelineAsync({ layout: 'auto', compute: { module: k.modulo(CIELO, `cielo ${z.id}`) } }), k.pinta(FONDO, k.capa(k.Lbase), { n: 'fondo del mundo', pro: 'mira' }), creaMundo(k, { zona })]);
       for (let y = 0; y < cw / 2; y += 256) for (let x = 0; x < cw; x += 256) {      // a tiras, para no parar lo que se esté viendo
-        const e = G.createCommandEncoder(), q = e.beginComputePass(); q.setPipeline(cCie); q.setBindGroup(0, k.grupo(cCie.getBindGroupLayout(0), [t.createView({ mipLevelCount: 1 }), k.ruido, sRep, k.bufer(new Float32Array([...L, 0, ...z.sol.color, 26, z.aire.nubes, 1.6, 0, 0, x, y, 0, 0]), GPUBufferUsage.UNIFORM)])); q.dispatchWorkgroups(32, 32); q.end(); G.queue.submit([e.finish()]); await G.queue.onSubmittedWorkDone();
+        const e = G.createCommandEncoder(), q = e.beginComputePass(); q.setPipeline(cCie); q.setBindGroup(0, k.grupo(cCie.getBindGroupLayout(0), [t.createView({ mipLevelCount: 1 }), k.ruido, sRep, k.bufer(new Float32Array([...L, 0, ...z.sol.color, z.cielo ?? 26, z.aire.nubes, 1.6, 0, 0, x, y, 0, 0]), GPUBufferUsage.UNIFORM)])); q.dispatchWorkgroups(32, 32); q.end(); G.queue.submit([e.finish()]); await G.queue.onSubmittedWorkDone();
       }
       k.niveles(t, HDR, 9); k.pon('cielo', t);
       return [...(mas ? await mas(k, mundo) : []), mundo, { opaco(q, f) { q.setPipeline(pFon); q.setBindGroup(0, f.gBase); q.draw(3); }, fuera: () => t.destroy() }];
