@@ -9,7 +9,7 @@ import { ESCENAS, enPantalla } from '../guion.js';
 const son = await creaSonidoConvocados({ volumen: trackGain, reloj: { latencia, freno, sonando }, guion: { ESCENAS, enPantalla }, sitios, cortes });
 ```
 
-- **`guion`** es el de la imagen. `ESCENAS` da `{ id, de, a }` y `segundo(id, s)` dice en qué segundo de la película cae el segundo `s` de una escena. Cada golpe, curva y silencio pasa por ahí. Si la escena se alarga, los ambientes dan la vuelta y la música deja sonar la sala, dos segundos como mucho.
+- **`guion`** es el de la imagen. `ESCENAS` da `{ id, de, a }` y `enPantalla(id, s)` dice en qué segundo de la película cae el segundo `s` de una escena, contado en pantalla. Cada golpe, curva y silencio pasa por ahí. Si la escena se alarga, los ambientes dan la vuelta y la música deja sonar la sala, dos segundos como mucho.
 - Las escenas que no estén en `ESCENAS` no suenan. Las que estén y no tengan sonido avisan en la consola.
 - Sin `guion` van los tiempos de `tiempos.json`. Para probar un orden: `salen: ['cutre', 'mati']` o `salen: { mati: 80.5, jordi: null }`.
 - `son.tiempos.golpes.alex.sello` y compañía dicen dónde ha quedado cada golpe, para que la imagen no lo escriba otra vez.
