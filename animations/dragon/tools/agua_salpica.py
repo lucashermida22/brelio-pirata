@@ -62,6 +62,7 @@ def trozo(rng, hilos):
     lejos = np.min([np.hypot((i - x) / .15, (j - y) / .19) for x, y, _ in focos], 0)
     tela = np.clip(foto * 1.3 - .16 - np.clip(lejos - .1 + r * .4, 0, 9) * .6, 0, 1)
     dens = np.clip(np.maximum(np.where(h > 0, .34 + h * 45, 0), tela), 0, 1)
+    dens = np.clip(dens / np.percentile(dens[dens > .1], 96), 0, 1) ** .75
     dens *= np.clip((.49 - np.hypot(i - .5, j - .5)) * 14, 0, 1)
     al = gaussian_filter(h, .8) * M * 1.2 + gaussian_filter(tela, 1.6) * 9
     gy, gx = np.gradient(al)

@@ -4,6 +4,7 @@
 export const FICHEROS = {
   'acantilados.pack': new URL('./assets/acantilados.pack', import.meta.url).href,
   'agua.bin': new URL('./assets/agua.bin', import.meta.url).href,
+  'agua-salpica.webp': new URL('./assets/agua-salpica.webp', import.meta.url).href,
   'caida/dragon.glb': new URL('./assets/caida/dragon.glb', import.meta.url).href,
   'caida/plano.json': new URL('./assets/caida/plano.json', import.meta.url).href,
   'caida/plantas.pack': new URL('./assets/caida/plantas.pack', import.meta.url).href,

@@ -11,6 +11,8 @@ De [Poly Haven](https://polyhaven.com), CC0:
 - Plantas (`assets/plantas-*.webp`, `tools/plantas_fotos.py`): `fir_sapling_medium`, `fern_02`, `shrub_02`, `grass_medium_01`, `grass_medium_02`. Lo que cuelga se compone aquí.
 - Cielo (`assets/cielo.webp`, `tools/cielo.py`): `evening_road_01_puresky`.
 
+El agua blanca (`assets/hilos.webp` y `assets/agua-salpica.webp`, `tools/agua_hilos.py` y `tools/agua_salpica.py`) está tejida con recortes de una foto de [High Falls State Park](https://commons.wikimedia.org/wiki/File:Gfp-georgia-high-falls-state-park-streams-of-water.jpg), Wikimedia Commons, dominio público.
+
 Las montañas del fondo (`assets/sierra.webp`) son Yosemite de verdad: relieve de USGS 3DEP (dominio público) y color de Copernicus Sentinel-2 (contains modified Copernicus Sentinel data 2023-2025), con roca de Poly Haven (CC0). Más en `motor/webgpu/lejos/LEEME.md`.
 
 Hecho aquí: dónde va cada planta (`assets/plantas.pack`, `tools/siembra.py`).
