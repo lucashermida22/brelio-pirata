@@ -76,7 +76,15 @@ function barra(PK) {
 // pasillo = [x0, z0, x1, z1, radio al principio, radio al final]: la gente que taparía la cámara no sale en ese plano
 const estorba = (p, [a, b, c, d, r0, r1]) => { const x = c - a, z = d - b, k = clamp(((p[0] - a) * x + (p[2] - b) * z) / (x * x + z * z || 1)); return Math.hypot(p[0] - a - x * k, p[2] - b - z * k) < lerp(r0, r1, k); };
 
-export function createPublico(E, PK, { mapa, normal }, { n = 150, sitios }) {
+// la misma malla con menos triángulos, para quien está lejos: se juntan los vértices que caen en el mismo dado de `c` metros y en el mismo trozo de la foto
+function aligera(g, c) {
+  const P = g.position, U = g.uv, n = P.length / 3, V = new Map(), Q = new Map(), de = new Uint16Array(n), pos = new Float32Array(P), I = [];
+  for (let i = 0; i < n; i++) { const d = `${Math.round(P[i * 3] / c)},${Math.round(P[i * 3 + 1] / c)},${Math.round(P[i * 3 + 2] / c)},${g.color[i * 4]}`, k = `${d},${Math.floor(U[i * 2] * 24)},${Math.floor(U[i * 2 + 1] * 24)}`; if (!Q.has(d)) Q.set(d, i); if (!V.has(k)) { V.set(k, i); const q = Q.get(d); for (let j = 0; j < 3; j++) pos[i * 3 + j] = P[q * 3 + j]; } de[i] = V.get(k); }
+  for (let t = 0; t < g.index.length; t += 3) { const a = de[g.index[t]], b = de[g.index[t + 1]], d = de[g.index[t + 2]]; if (a !== b && b !== d && a !== d) I.push(a, b, d); }
+  return { ...g, position: pos, index: new Uint16Array(I) };
+}
+
+export function createPublico(E, PK, { mapa, normal }, { n = 150, sitios, cerca = 6.5 }) {
   const nb = PK.skel.names.length, W = nb * 8, foto = {}, R = rng(144);
   for (const [k, f] of Object.entries(PASOS)) { const D = foto[k] = new Float32Array(W * (FOTOS + 1)); for (let i = 0; i <= FOTOS; i++) escribe(PK, D.subarray(i * W, (i + 1) * W), f((i % FOTOS) / FOTOS * COMPAS)); }
   const quieto = new Float32Array(W * 3); escribe(PK, quieto.subarray(0, W), { y: -.52, abre: .10, inclina: .55, cabeza: .12, L: [.30, .98, .46], R: [-.30, .98, .46] }); escribe(PK, quieto.subarray(W, 2 * W), { y: .1, aire: 1, inclina: -.12, cabeza: -.30, abre: .09, L: [.40, 1.93, .04], R: [-.40, 1.93, .04] }); escribe(PK, quieto.subarray(2 * W), { y: -.02, inclina: -.10, cabeza: -.12, L: [.30, 1.50, .32], R: [-.30, 1.46, .32] });
@@ -84,24 +92,28 @@ export function createPublico(E, PK, { mapa, normal }, { n = 150, sitios }) {
   const mat = E.mat({ name: 'público de la rave', side: 'double', map: mapa, normalMap: normal, roughness: .7, cast: false, glsl: ROPA, uniforms: { uRopa: PK.extras.ropa, uMorado: 0, uGolpe: 0 }, vert: `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float k=floor(aCol.r*255./16.+.5); if(k==3.||k==4.||(k>8.&&aCol.b<.02&&iData.w<.5)) P=vec3(0.,1.2,0.); }`, surf: PIEL });
   const vara = E.geo(barra(PK)), L = [], crews = [[], [], [], []], root = E.group();
   for (let i = 0; i < Math.min(n, sitios.length); i++) { const c = i % 4, p = sitios[i], d = { c, i: crews[c].length, pos: [p[0], 0, p[1]], yaw: Math.PI + (R() - .5) * .5 + p[0] * .02, baile: BAILES[Math.floor(R() * BAILES.length)], fase: (R() - .5) * .16 + (R() < .5 ? 1 : 0), talla: .95 + R() * .10, alto: .75 + R() * .7, tarde: R(), barra: R() < .30 ? 1 : 0, tela: Math.floor(R() * 8), neon: Math.floor(R() * 4), lleva: 0, bandera: false }; crews[c].push(d); L.push(d); }
-  const C = crews.map((l, k) => { if (!l.length) return null; const c = E.crew(PK, { count: l.length, live: true, meshes: [{ geo: 'g' + k, mat, cast: false }, { geo: vara, mat, cast: false }] }); for (const d of l) { d.pose = c.pose(d.i); c.set(d.i, { pos: d.pos, yaw: d.yaw, scale: d.talla, visible: true, data: [d.tela, d.neon, d.tarde, d.barra] }); } root.add(c); return c; });
+  // dos cuadrillas por cuerpo, la de cerca y la ligera; en cada fotograma se compactan para dibujar solo a los que salen
+  const cuadrilla = (l, geo) => { if (!l.length) return null; const c = E.crew(PK, { count: l.length, live: true, meshes: [{ geo, mat, cast: false }, { geo: vara, mat, cast: false }] }); root.add(c); return c; };
+  const C = crews.map((l, k) => [cuadrilla(l, 'g' + k), cuadrilla(l, l.length && E.geo(aligera(PK.data['g' + k], .026)))]);
   return {
     root, mat, gente: L, foto, W,
     /** mano derecha de alguien, en el mundo */
-    mano(d, o) { return C[d.c].joint(d.i, 'R Finger2', o); },
-    paso(b, { agacha = 0, salto = -1, para = 0, golpe = 0, pasillo = null } = {}) {
+    mano(d, o) { return d.crew.joint(d.i, 'R Finger2', o); },
+    paso(b, { agacha = 0, salto = -1, para = 0, golpe = 0, pasillo = null, ojo = pasillo || [0, 34] } = {}) {
       mat.u.uMorado = para; mat.u.uGolpe = golpe;
+      for (const p of C) for (const c of p) if (c) c.van = 0;
       for (const d of L) {
-        if (pasillo && estorba(d.pos, pasillo)) { C[d.c].set(d.i, { visible: false }); continue; }
+        d.sale = !(pasillo && estorba(d.pos, pasillo)); if (!d.sale) continue;
+        const cr = d.crew = C[d.c][Math.hypot(d.pos[0] - ojo[0], d.pos[2] - ojo[1]) < cerca ? 0 : 1]; d.i = cr.van++; d.pose = cr.pose(d.i);
         const f = ((((b + d.fase) / COMPAS) % 1) + 1) % 1 * FOTOS, i = Math.floor(f), k = d.bandera ? 'puño' : d.baile, D = foto[k]; mezcla(PK, d.pose, D.subarray(i * W, (i + 1) * W), D.subarray((i + 1) * W, (i + 2) * W), f - i);
         if (d.lleva > .01) { tmp.set(d.pose); const Q = foto.lleva; mezcla(PK, d.pose, tmp, Q.subarray(i * W, (i + 1) * W), d.lleva); }
         const g = smooth(d.tarde * .35, .55 + d.tarde * .45, agacha); let y = 0;
         if (g > .001) { tmp.set(d.pose); mezcla(PK, d.pose, tmp, agachado, g); }
         if (salto >= 0 && salto < 4) { const v = salto - d.tarde * .12, s = smooth(-.12, .22, v) * (1 - smooth(1.5, 2.4, v)); tmp.set(d.pose); mezcla(PK, d.pose, tmp, arriba, s); const a = clamp(v / 1.75); y = 4 * a * (1 - a) * .62 * d.alto; }      // el salto del estribillo dura casi dos pulsos
         if (para > .001) { tmp.set(d.pose); mezcla(PK, d.pose, tmp, pasmado, smooth(0, 1, para) * (.55 + .45 * d.tarde)); }
-        d.pos[1] = y; C[d.c].set(d.i, { pos: d.pos, yaw: d.yaw, visible: true });
+        d.pos[1] = y; cr.set(d.i, { pos: d.pos, yaw: d.yaw, scale: d.talla, visible: true, data: [d.tela, d.neon, d.tarde, d.barra] });
       }
-      for (const c of C) c?.flush();
+      for (const p of C) for (const c of p) { if (!c) continue; c.visible = c.van > 0; if (!c.van) continue; for (let i = c.van; i < c.count; i++) c.state[i].visible = false; for (const o of c.objs) o.count = c.van; c.flush(); }
     },
   };
 }

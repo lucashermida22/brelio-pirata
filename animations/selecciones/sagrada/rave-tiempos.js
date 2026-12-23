@@ -6,7 +6,7 @@ export const BPM = 144, PULSO = 60 / BPM, golpe = (n) => R.decora + n * PULSO;
 // b: pulsos desde el primer bombo · k: fuerza del bombo 0–1 (se apaga entre golpes) · suena: hay techno (no antes del primer bombo, ni con Mati en la puerta, ni sin corriente)
 export function pulso(u) { const b = (u - R.decora) / PULSO, suena = u >= R.decora && u < R.tiron && !(u >= R.mati && u < R.dj), f = b - Math.floor(b); return { b, suena, k: suena ? Math.exp(-f * 4.2) : 0 }; }
 // Cuándo sale cada cosa del decorado (para que la gente no se ponga antes de tiempo)
-export const SALE = { filas: [0, 1, 2, 3].map(golpe), tubos: [4, 5, 6].map(golpe), laseres: golpe(4), banderas: golpe(7) };
+export const SALE = { filas: [0, 1, 2, 3].map(golpe), tubos: [4, 5, 6].map(golpe), laseres: golpe(4), banderas: golpe(5) };
 // Sitios, en metros de la basílica (los mismos ejes que tiempos.js). Se mira casi siempre desde la puerta (+Z) hacia el altar
 export const RAVE = {
   centro: [0, 0, 28],                                                   // donde frena la moto y de donde sale la esfera
