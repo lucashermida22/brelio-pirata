@@ -6,10 +6,11 @@
 import { m4, mulM, fromQT, trs, clamp, lerp, smooth, norm, sub, cross } from '../engine/math.js';
 import { montaAna } from '../ana/prologo.js';
 import { buildMochila } from './scout.js';
+import { viajero } from './viajero.js';
 
 const TAU = Math.PI * 2;
 export async function buildAna(E, { url = null, T }) {
-  const { C, B, P, conFoto } = await montaAna(E, { url, scout: T }), root = E.group(), M = buildMochila(E, T), bulto = E.group(); bulto.add(M.root); root.add(C, bulto);
+  const { C, B, P, conFoto } = await montaAna(E, { url, scout: T }), root = E.group(), V = viajero(C.objs), M = buildMochila(E, T), bulto = E.group(); bulto.add(M.root); root.add(C, bulto);
   const st = { pos: [0, 0, 0], yaw: 0, scale: 1, visible: true }, m = m4(), m1 = m4(), m2 = m4(), m3 = m4(), cab = [0, 0, 0], ma = { L: [0, 0, 0], R: [0, 0, 0] }, X = C.pose(0), iS = P.skel.index.Spine2 * 8;
   const espalda = trs(m4(), [0, 1.03, -.150], [.05, Math.PI, 0], .95), lado = (s) => (s === 'L' ? 1 : -1), mix3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
   // lleva una mano desde donde esté hasta `q`
@@ -47,10 +48,10 @@ export async function buildAna(E, { url = null, T }) {
   };
   const mundo = (p, o) => { const c = Math.cos(st.yaw) * st.scale, s = Math.sin(st.yaw) * st.scale; o[0] = st.pos[0] + p[0] * c + p[2] * s; o[1] = st.pos[1] + p[1] * st.scale; o[2] = st.pos[2] - p[0] * s + p[2] * c; return o; };
   const api = {
-    root, B, M, lata: M.L, conFoto, /** dónde está ahora: { pos, yaw, scale, visible } */ sitio: st,
+    root, B, M, lata: M.L, conFoto, foto: V.foto, /** dónde está ahora: { pos, yaw, scale, visible } */ sitio: st,
     pose(n, t, o) { POSES[n](t, o); return api; },
     pon(pos, yaw, { escala = 1, mochila = true, visible = true } = {}) {
-      for (let i = 0; i < 3; i++) st.pos[i] = pos[i]; st.yaw = yaw; st.scale = escala; st.visible = visible; C.set(0, st); C.flush(); root.visible = visible; bulto.visible = mochila; if (mochila) { fromQT(m, X[iS], X[iS + 1], X[iS + 2], X[iS + 3], X[iS + 4], X[iS + 5], X[iS + 6]); mulM(m2, trs(m3, pos, [0, yaw, 0], escala), mulM(m1, m, espalda)); bulto.matrix = m2; } return api;
+      for (let i = 0; i < 3; i++) st.pos[i] = pos[i]; st.yaw = yaw; st.scale = escala; st.visible = visible; C.set(0, st); C.flush(); V.en(pos); root.visible = visible; bulto.visible = mochila; if (mochila) { fromQT(m, X[iS], X[iS + 1], X[iS + 2], X[iS + 3], X[iS + 4], X[iS + 5], X[iS + 6]); mulM(m2, trs(m3, pos, [0, yaw, 0], escala), mulM(m1, m, espalda)); bulto.matrix = m2; } return api;
     },
     mano(s) { const a = B.pos(s + ' Finger11'), b = B.pos(s + ' Finger01'), c = B.pos(s + ' Finger21'); return mundo([0, 1, 2].map((i) => (a[i] + b[i] + c[i]) / 3), ma[s]); },
     // cuelga un objeto del sitio donde esté ella (metros de su cuerpo)

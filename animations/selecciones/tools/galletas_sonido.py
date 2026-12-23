@@ -148,7 +148,7 @@ def partes():
     # 6 bis · la partida: su propia melodía, orquesta y sintetizadores a medias; se para en seco para el grito y termina en mayor
     mz, ul, vi, vu, z = (*(F[k] for k in ('mazazo', 'ulti', 'victoria', 'vuelve')), e1['tablero']); P.append(pelea(F['combate'], mz, ul - .14, li))
     p = Parte(ul, vi, -16, .1, 2.2, .32, 42); p.toca('coro', [(ul, vi - ul - .1, k, 118) for k in (57, 62, 66, 69, 74, 78)], -15, 0, [(ul, 127), (vi - .1, 60)]); p.toca('trombones', [(ul, .3, k, 118) for k in (38, 45, 50)], -17, .3); P.append((p, ((0, 1), (vi - .06, 1), (vi, 0)), -21))
-    w = .15; p = Parte(vi, z, -15, .3, 2.6, .3, 43); p.toca('trompetas', [(vi + i * w, .12, k, 116) for i in range(3) for k in (69, 74)] + [(vi + 3 * w, 1., k, 120) for k in (69, 74, 78, 81)], -15, -.25); p.toca('trompas', [(vi + 3 * w, 1., k, 112) for k in (57, 62, 66)], -17, .1); p.toca('trombones', [(vi, .35, 38, 114), (vi + 3 * w, 1., 38, 118), (vi + 3 * w, 1., 50, 112)], -17, .3); p.toca('timbal', redoble(vi, vi + 3 * w, 45, 80, 116) + [(vi + 3 * w, .6, 38, 124)], -17); p.toca('maquina', [(vi + 3 * w + i * .075, .07, k, 104) for i, k in enumerate((74, 78, 81, 86, 90, 93))], -21, .3, azar=0); p.bate([(vi + 3 * w, 49, 112)], -21); x = sum(M.M.oscila(M.M.hz(k), 1.3, 7, .012, 6500, k) for k in (62, 69, 74, 78)); p.pon(x * M.M.adsr(len(x), .004, .5, .3, .3), vi + 3 * w, -19, .3); p.pon(M.M.bombo(), vi + 3 * w, -17, .1)
+    w = .25 / 3; p = Parte(vi, z, -15, .3, 2.6, .3, 43); p.toca('trompetas', [(vi + i * w, .07, k, 116) for i in range(3) for k in (69, 74)] + [(vi + 3 * w, 1., k, 120) for k in (69, 74, 78, 81)], -15, -.25); p.toca('trompas', [(vi + 3 * w, 1., k, 112) for k in (57, 62, 66)], -17, .1); p.toca('trombones', [(vi, .35, 38, 114), (vi + 3 * w, 1., 38, 118), (vi + 3 * w, 1., 50, 112)], -17, .3); p.toca('timbal', redoble(vi, vi + 3 * w, 45, 80, 116) + [(vi + 3 * w, .6, 38, 124)], -17); p.toca('maquina', [(vi + 3 * w + i * .075, .07, k, 104) for i, k in enumerate((74, 78, 81, 86, 90, 93))], -21, .3, azar=0); p.bate([(vi + 3 * w, 49, 112)], -21); x = sum(M.M.oscila(M.M.hz(k), 1.3, 7, .012, 6500, k) for k in (62, 69, 74, 78)); p.pon(x * M.M.adsr(len(x), .004, .5, .3, .3), vi + 3 * w, -19, .3); p.pon(M.M.bombo(), vi + 3 * w, -17, .1)
     p.toca('arpa', [(vu + i * .09, 1.4, k, 88 - 3 * i) for i, k in enumerate((93, 90, 86, 81, 78, 74, 69, 66, 62, 57))], -20, .2, azar=.004); p.toca('cuerda_lenta', [(vu, z - vu - .1, k, 84) for k in (50, 57, 62, 66)], -23, -.2, [(vu, 90), (z - .1, 30)]); P.append((p, ((0, 1), (z - .3, 1), (z, 0)), -14.5))
     # 7 · secuestro superado: armónica, guitarra y ni una prisa
     a, z, ll = e0['campamento'], e1['campamento'], g['lata']; q = (z - a - .2) / 15; mel, cs = versos(3); mel = [(0, 1.5, 69), (1.5, .5, 71), (2, 1, 73)] + [(t + 3, d, k) for t, d, k in mel]; cs = ['A7'] + cs; p = Parte(a, z, -19, .5, 1.4, .2, 14)
@@ -250,24 +250,31 @@ def miga(sem): r = np.random.default_rng(sem); a = .44 + r.uniform(0, .06); retu
 def partida(ef, muerde, r):
     """la pelea del tablero; cada golpe, en su segundo de tiempos.json"""
     c, ch, fa, ca, ra, pi, bo, pl, mz, ul, vi, vu = (F[k] for k in ('combate', 'choque', 'farol', 'carga', 'rayo', 'pisoton', 'bocado', 'plegado', 'mazazo', 'ulti', 'victoria', 'vuelve'))
+    [ef(golpe(0, .4, .6, 90 + i, .7), t, -21 + .4 * i, p_) for i, (t, p_) in enumerate(((c - .9, -.6), (c - .8, .6), (c - .72, .3), (c - .62, .75), (c - .5, .5), (c - .4, -.4)))]; ef(aire(.5, 3000, 400, .8, .5, 90), c - 1.25, -23); ef(golpe(0, .5, 1.1, 97, 1.4), c - .2, -15, .3)      # caen los rivales; el último, el jefe
     ef(golpe(0, .6, .7, 51, 1.2), c, -16); ef(X.metal(((740, .6, .3), (1110, .4, .22), (1970, .3, .15)), .9, .3), c, -20)                              # gong de asalto
-    [ef(madera(r.uniform(330, 620), i), c + .15 + i * .085 + r.normal(0, .012), -27, r.uniform(-.7, .7)) for i in range(14)]                       # galletas con patas, a la carrera
-    ef(golpe(0, .8, 1., 52, 1.6), ch, -13); ef(X.metal(((520, .6, .12), (1430, .5, .1), (2890, .4, .07)), .4, .5), ch, -17); ef(aire(.35, 400, 2600, .8, .5, 52), ch - .3, -22)
-    t = ch + .35                                                                                                            # golpes básicos, sin tapar los grandes
-    while t < mz - .3:
-        if min(abs(t - k) for k in (fa, ca, ra, ra + .4, pi, bo, pl)) > .2: k = r.integers(3); ef(carta() if k == 0 else miga(int(t * 100)) if k == 1 else X.dardo()[:n(.4)], t, -24 + r.uniform(-1.5, 1), r.uniform(-.7, .7))
-        t += r.uniform(.17, .30)
-    ef(aire(.4, 500, 2200, .7, .5, 53), fa - .4, -22, .3, hasta=fa); ef(cristal(4), fa, -16, .2); ef(X.S.leer('llama')[:n(1.)], fa + .02, -19, .2, sal=.5)                        # el gnomo tira el farol
-    ef(X.caballo(ca - .8, ca + .1, lambda t: env(t, (ca - .8, 7), (ca, 1.2)), lambda t: env(t, (ca - .8, -.7), (ca, .1)), 2.6, .8, 54), ca - .8, -18, hasta=ca + .1); ef(golpe(0, .7, 1.2, 54, 1.8), ca, -12.5); ef(toma('relincho', .28, 1.5), ca + .1, -20, .2, sal=.2)                                # el rey carga
-    ef(inverso(.4, 3000), ra - .4, -22, hasta=ra); ef(rayo(1.), ra, -15.5, -.2); ef(golpe(0, .5, .6, 55, 1.), ra, -18)                                                      # el cabezón mira fijo
-    ef(np.tanh(golpe(0, .6, 1.6, 56, 2.8) * 1.3), pi, -10.5); ef(terrones(1.1, 60, 56), pi + .06, -22); ef(X.toma('muralla', .6, 1.5), pi + .02, -19, sal=.3)                                  # el castillo pisa
-    muerde(bo, -16, 1.05); ef(hincha(.4, 150, 330, 57), bo + .08, -19.5); ef(din(86), bo + .06, -23)                                                                      # galleta para el ciervo
-    ef(muelle(.3, 260), pl - .12, -21, .3); ef(madera(310, 58), pl, -14, .3); ef(madera(240, 59), pl + .09, -16, .35); ef(X.metal(((880, .5, .06), (2210, .4, .05)), .25, .4), pl, -19, .3)                      # la silla se cierra encima de alguien
-    ef(aire(.4, 160, 900, .85, .6, 60), mz - .38, -19, hasta=mz); m = S.recorta(toma('mazazo'), -9, .002); ef(m, mz, -12); ef(golpe(0, .5, 1.3, 60, 2.), mz, -12)
-    ef(inverso(.6, 3600), ul - .74, -19, hasta=ul - .13); g = mia('no_vendemos'); ef(tono(g, 1.14), ul - .06, -7, capa='voces'); ef(np.tanh(golpe(0, 1., 1.5, 61, 1.) * 1.2), ul, -19, hasta=ul + .6)
-    [ef(miga(200 + i), t, -26 - 3 * (t - ul - 1.4) / (vi - ul), r.uniform(-.9, .9)) for i, t in enumerate(np.sort(ul + 1.45 + r.beta(1, 1.3, 34) * (vi - ul - .9)))]                       # y se hacen migas
-    ef(golpe(0, .8, .8, 63, 1.8), vi, -14.5); [ef(moneda(k), vi + .45 + .1 * i, -20, -.4 + .2 * i) for i, k in enumerate((0, 4, 7, 12, 16))]; ef(tintin(), vi + .5, -20); ef(X.S.leer('confeti'), vi + .45, -23, sal=.4)
-    ef(aire(1.1, 5200, 260, .25, .4, 62), vu - .05, -21); ef(X.S.leer('brillo'), vu, -24, sal=.6)
+    [ef(madera(r.uniform(330, 620), i), c + .15 + i * .085 + r.normal(0, .012), -27, r.uniform(-.7, .7)) for i in range(12)]                       # galletas con patas, a la carrera
+    ef(aire(.35, 400, 2600, .8, .5, 52), ch - .3, -22); ef(golpe(0, .8, 1., 52, 1.6), ch, -13); ef(X.metal(((520, .6, .12), (1430, .5, .1), (2890, .4, .07)), .4, .5), ch, -17)
+    ex, sl = fa + .58, pl + .22; grandes = [ch, ex, ca + .22, ca + .36, ca + .5, ra, ra + .22, ra + .78, pi, bo, sl, mz]; t = ch - .1                                  # golpes básicos, sin tapar los grandes
+    while t < ul - .25:
+        if min(abs(t - k) for k in grandes) > .16: k = r.integers(3); ef(carta() if k == 0 else miga(int(t * 100)) if k == 1 else X.dardo()[:n(.4)], t, (-24 if t < mz else -28) + r.uniform(-1.5, 1), r.uniform(-.7, .7))
+        t += r.uniform(.15, .27)
+    for i, t in enumerate((fa, ca, ra, pi, bo, pl)): ef(din(81 + (0, 2, 4, 5, 7, 9)[i]), t - .42, -24); ef(pop(520, .09), t - .42, -24)                              # el letrero de cada habilidad
+    ef(aire(.6, 400, 2400, .8, .5, 53), fa - .02, -20, .1, hasta=ex); ef(cristal(4), ex, -16, .3); ef(np.tanh(golpe(0, .9, 1., 53, 1.6) * 1.2), ex, -12, .2)                      # el gnomo tira el farol, y arde
+    ef(X.S.leer('llama')[:n(1.2)], ex + .02, -18, .3, sal=.5); ef(X.S.leer('crepitar')[:n(2.6)], ex + .1, -26, .3, sal=.8)
+    ef(X.caballo(ca - .7, ca + .3, lambda t: env(t, (ca - .7, 6), (ca + .2, 1.2)), lambda t: env(t, (ca - .7, -.7), (ca + .3, .2)), 2.8, .8, 54), ca - .7, -18, hasta=ca + .55); ef(toma('relincho', .28, 1.3), ca - .1, -20, -.1, sal=.2)         # el rey carga y se lleva a cinco
+    for i, t in enumerate((.22, .32, .36, .42, .50)): ef(golpe(0, .7, .9, 54 + i, .9), ca + t, (-13, -17, -16.5, -16, -14)[i], -.2 + .15 * i); ef(miga(300 + i), ca + t, -20, -.2 + .15 * i)
+    ef(inverso(.4, 3000), ra - .4, -22, hasta=ra); ef(rayo(.9), ra, -15.5, -.2); ef(golpe(0, .5, .6, 55, .8), ra, -18); [ef(golpe(0, .4, .8, 65 + i, .8), ra + t, -16, .3 + .2 * i) for i, t in enumerate((.22, .78))]; [ef(miga(310 + i), ra + t, -19, .3) for i, t in enumerate((.22, .78))]      # el cabezón mira fijo, y caen dos
+    ef(aire(.55, 180, 1400, .5, .6, 56), pi - .55, -19, hasta=pi); ef(np.tanh(golpe(0, .6, 1.6, 56, 2.8) * 1.3), pi, -9.5); ef(terrones(1.1, 60, 56), pi + .06, -22); ef(X.toma('muralla', .6, 1.5), pi + .02, -19, sal=.3)                                  # el castillo salta y pisa
+    muerde(bo, -16, 1.05); ef(hincha(.32, 150, 330, 57), bo + .24, -18.5); ef(din(86), bo + .25, -23)                                                                      # galleta para el ciervo, que crece
+    ef(muelle(.26, 260), pl, -21, .3); ef(madera(310, 58), sl, -13.5, .3); ef(madera(240, 59), sl + .07, -16, .35); ef(X.metal(((880, .5, .06), (2210, .4, .05)), .25, .4), sl, -18, .3)                      # la silla se cierra encima de alguien
+    ef(aire(.75, 120, 1000, .92, .6, 60), mz - .75, -18, hasta=mz); m = S.recorta(toma('mazazo'), -9, .002); ef(m, mz, -12); ef(golpe(0, .5, 1.3, 60, 1.2), mz, -11, hasta=ul - .14)
+    ef(aire(.3, 700, 6000, .6, .5, 61), ul - 1.05, -21); ef(inverso(.7, 3600), ul - .84, -19, hasta=ul - .13)                                             # Ana llena la pantalla, y se calla todo
+    g = mia('no_vendemos'); ef(tono(g, 1.14), ul - .06, -7, capa='voces'); ef(np.tanh(golpe(0, 1., 1.5, 61, 1.) * 1.2), ul, -17, hasta=ul + .5)
+    ef(miga(320), ul + .34, -18, -.5); je = ul + .62; ef(np.tanh(golpe(0, .5, 1.5, 98, 1.6) * 1.2), je, -13, .2); [ef(miga(330 + i), je + .012 * i, -19, .2 - .1 * i) for i in range(4)]             # se rompe una galleta, y el jefe
+    [ef(miga(200 + i), t, -26 - 3 * (t - je) / (vi - ul), r.uniform(-.9, .9)) for i, t in enumerate(np.sort(je + .15 + r.beta(1.6, 1.2, 34) * (vi - je)))]                       # y las demás se hacen migas
+    lt = vi + .25; ef(golpe(0, .8, .8, 63, 1.8), lt, -14.5); [ef(moneda(k), lt + .2 + .1 * i, -20, -.4 + .2 * i) for i, k in enumerate((0, 4, 7, 12, 16))]; ef(tintin(), lt + .05, -20); ef(X.S.leer('confeti'), lt, -23, sal=.4)
+    x = aire(1.7, 5200, 320, .35, .5, 62).mean(1)[:, None]; k = np.linspace(0, 1, len(x)); ef(x * np.stack([np.cos(k * np.pi / 2), np.sin(k * np.pi / 2)], 1), vu - .1, -19)                             # la línea de luz vuelve y lo deja todo como estaba
+    for i in range(18): u = i / 17; ef(X.metal(((2350 * 2 ** (-(0, 3, 5, 7, 10)[i % 5] / 12 - i // 5 * .25), .4, .07), (4100, .12, .03)), .2, .05), vu + 1.4 * u, -28, -.9 + 1.8 * u)
 
 def mochila():
     """lo que sale de la mochila: (segundo, sonido, LUFS, lado). Cosas de Jaca y del Alto Aragón"""
@@ -326,7 +333,7 @@ def efectos():
     for i in range(22): u = i / 21; ef(X.metal(((1175 * 2 ** ((0, 3, 5, 7, 10)[i % 5] / 12 + i // 5 * .25), .4, .07), (4100, .12, .03)), .2, .05), ln + u * (lf - ln), -27, -.9 + 1.8 * u)
     ef(pop(260, .2), EN['rey'], -19, -.1); ef(alerta(5), EN['sola'] + .1, -21); ef(aire(.4, 500, 3000, .7, .5, 71), EN['cruza'] - .25, -21)
     # 6 · se congela y es un tablero
-    si, li = g['sinergia'], g['listos']; ef(frenazo(), co, -13); x = X.S.leer('brillo'); ef(x, co + .35, -24, sal=.5); ef(aire(.9, 300, 5200, .75, .4, 50), F['transforma'] - .1, -21); [ef(pop(300 * 2 ** (i / 6), .1), F['transforma'] + .05 * i, -24, -.6 + .12 * i) for i in range(11)]
+    si, li = g['sinergia'], g['listos']; ef(frenazo(), co, -13); ef(golpe(0, 1., .5, 99, 1.), co, -17); x = X.S.leer('brillo'); ef(x, co + .35, -24, sal=.5); ef(aire(.9, 300, 5200, .75, .4, 50), F['transforma'] - .1, -21); [ef(pop(300 * 2 ** (i / 6), .1), F['transforma'] + .05 * i, -24, -.6 + .12 * i) for i in range(11)]
     for i in range(12): ef(X.metal(((1240 * 2 ** (i / 12), .4, .06), (3300, .15, .03)), .15, .05), co + .42 + i * .035, -27, -.8 + 1.6 * i / 11)                 # se encienden las casillas
     for i, t in enumerate(g['compra']): ef(moneda((0, 2, 4, 7, 9)[i]), t, -16, -.5 + .25 * i); ef(carta(), t + .10, -16.5, -.5 + .25 * i); ef(din(74 + (0, 2, 4, 7, 9)[i]), t + .12, -24)
     ef(inverso(.8, 2600), si - .8, -21, hasta=si); ef(golpe(0, .8, .9, 13, 2.), si, -13); ef(tintin(), si + .1, -20); ef(X.S.leer('brillo'), si + .2, -21, sal=.5)

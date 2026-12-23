@@ -67,21 +67,22 @@ export async function buildPoros(E) {
   const piel = (m) => (mats['p' + m] ||= E.mat({ name: 'poro' + m, glsl, uniforms: { ...U, uMacho: m }, vert: VERT, surf: PIEL })), pelo = (m) => (mats['l' + m] ||= E.mat({ name: 'poro-pelo' + m, side: 'double', cast: false, glsl, uniforms: { ...U, uMacho: m }, vert: PELO_V, surf: PELO_S }));
   const pano = E.mat({ name: 'pañoleta de ciervo', side: 'double', uniforms: { uPano: PANOLETA.pano, uCenefa: PANOLETA.cenefa }, surf: S_PANO }), carne = E.mat({ name: 'lengua', side: 'double', surf: S_LENGUA }), geos = {};
   const capas = (g, K) => (geos[g + K] ||= (() => { const G = P.data[g], n = G.position.length / 3, m = G.index.length, rep = (a, T) => { const o = new T(a.length * K); for (let k = 0; k < K; k++) o.set(a, k * a.length); return o; }, uv = new Float32Array(n * K * 2), ix = new Uint32Array(m * K), e = G.normal.length / n === 4 ? 4 : 3, f = G.normal instanceof Int16Array ? 1 / 32767 : G.normal instanceof Int8Array ? 1 / 127 : 1, nor = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) nor[i * 3 + j] = G.normal[i * e + j] * f; for (let k = 0; k < K; k++) { for (let i = 0; i < n; i++) uv[(k * n + i) * 2] = (k + 1) / K; for (let i = 0; i < m; i++) ix[k * m + i] = G.index[i] + k * n; }
+    for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) nor[i * 3 + j] = G.normal[i * e + j] * f; for (let k = 0; k < K; k++) { for (let i = 0; i < n; i++) uv[(k * n + i) * 2] = (K - k) / K;      // de fuera adentro: lo que ya tapa una capa no se vuelve a pintar
+      for (let i = 0; i < m; i++) ix[k * m + i] = G.index[i] + k * n; }
     return E.geo({ position: rep(G.position, Float32Array), normal: rep(nor, Float32Array), uv, color: rep(G.color, Uint8Array), joints: rep(G.joints, Uint8Array), weights: rep(G.weights, Uint8Array), index: ix }); })());
   const cuello = (g) => (geos['c' + g] ||= E.geo(pega(pañoleta(P.data[g], g === 'macho' ? .020 : .012), IX.cuello)));
   // la pañoleta y la lengua llevan su propio tropel con los mismos clips, porque sus datos son otros
   const doble = (meshes, n, live, extra) => ({ C: E.crew(P, { count: n, live, meshes }), Z: extra && E.crew(P, { count: n, live, meshes: extra }) });
 
   function gloton() {
-    const root = E.group(), { C, Z } = doble([{ geo: 'macho', mat: piel(1) }, { geo: capas('macho', 12), mat: pelo(1), cast: false }], 1, true, [{ geo: cuello('macho'), mat: pano }]), B = E.crew(P, { count: 1, live: true, meshes: [{ geo: E.geo(pega(lengua(), IX.mand)), mat: carne }] }); root.add(C, Z, B); for (const k of [C, Z, B]) for (const o of k.objs) o.cull = false;      // gigante no cabe en la caja que calcula el tropel
+    const root = E.group(), { C, Z } = doble([{ geo: 'macho', mat: piel(1) }, { geo: capas('macho', 12), mat: pelo(1), cast: false }, { geo: capas('macho', 5), mat: pelo(1), cast: false }], 1, true, [{ geo: cuello('macho'), mat: pano }]), B = E.crew(P, { count: 1, live: true, meshes: [{ geo: E.geo(pega(lengua(), IX.mand)), mat: carne }] }); root.add(C, Z, B); for (const k of [C, Z, B]) for (const o of k.objs) o.cull = false;      // gigante no cabe en la caja que calcula el tropel
    
     const x = [C.pose(0), Z.pose(0), B.pose(0)], H = posa(P, x[0]), st = { pos: [0, 0, 0], yaw: 0, scale: 1, visible: true, data: [0, 0, 0, 0] }, s2 = { ...st, data: [0, 0, 0, 0] }, s3 = { ...st, data: [0, 0, 0, 0] }, bo = m4(), v = [0, 0, 0];
     return {
       root, boca() { C.joint(0, 'morro' in IX ? 'morro' : 'cabeza', bo); return v; },
-      /** mastica: abre y cierra la boca (0–1) · baja: agacha la cabeza (rad) · ladea: mira a un lado (rad) · sube: despega del suelo */
-      pon({ pos, yaw = 0, escala = 1, hincha = 0, cabezon = 0, clip = 'mira', t = 0, clip2 = null, t2 = 0, blend = 0, mastica = 0, baja = 0, ladea = 0, oro = 0, panuelo = 0, saca = 0, visible = true }) {
-        H.clip(clip, t, 1); if (clip2 && blend > 0) H.clip(clip2, t2, blend); if (baja || ladea) H.cabeza(baja, ladea); if (mastica || saca) H.mandibula(.30 * mastica + .16 * saca, .03 * Math.sin(t * 17) * mastica);
+      /** fino: pelo de 12 capas, para verlo de cerca; sin él, 5 · mastica: abre y cierra la boca (0–1) · baja: agacha la cabeza (rad) · ladea: mira a un lado (rad) · sube: despega del suelo */
+      pon({ pos, yaw = 0, escala = 1, hincha = 0, cabezon = 0, clip = 'mira', t = 0, clip2 = null, t2 = 0, blend = 0, mastica = 0, baja = 0, ladea = 0, oro = 0, panuelo = 0, saca = 0, fino = true, visible = true }) {
+        C.objs[1].visible = fino; C.objs[2].visible = !fino; H.clip(clip, t, 1); if (clip2 && blend > 0) H.clip(clip2, t2, blend); if (baja || ladea) H.cabeza(baja, ladea); if (mastica || saca) H.mandibula(.30 * mastica + .16 * saca, .03 * Math.sin(t * 17) * mastica);
         x[1].set(x[0]); x[2].set(x[0]); for (const s of [st, s2, s3]) { for (let i = 0; i < 3; i++) s.pos[i] = pos[i]; s.yaw = yaw; s.scale = escala; s.visible = visible; }
         st.data[0] = .1; st.data[1] = hincha; st.data[2] = cabezon; st.data[3] = oro; s2.data[1] = panuelo; s2.visible = visible && panuelo > 0; s3.data[0] = saca > .05 ? 1 : 0; s3.visible = visible && saca > .05; C.set(0, st); Z.set(0, s2); B.set(0, s3); C.flush(); Z.flush(); B.flush();
         const e = typeof escala === 'number' ? [escala, escala, escala] : escala, m = H.punto('cabeza', X.eje.map((q, i) => X.cabeza[i] + q * .31)), c = Math.cos(yaw), s = Math.sin(yaw); v[0] = pos[0] + m[0] * e[0] * c + m[2] * e[2] * s; v[1] = pos[1] + m[1] * e[1]; v[2] = pos[2] - m[0] * e[0] * s + m[2] * e[2] * c; return v;
@@ -96,13 +97,16 @@ export async function buildPoros(E) {
     const root = E.group(), g = macho ? 'macho' : 'hembra', d = [0, 0, 0, 0], e = [0, 1, 0, 0], tropel = (geo, mat, o) => { const c = E.crew(P, { count: n, meshes: [{ geo, mat, ...o }] }); root.add(c); return c; };
     const C = tropel(lejos ? g + 'l' : g, piel(macho)), Z = panuelo ? tropel(cuello(g), pano) : null, L = pelos && !lejos ? tropel(g + 'l', piel(macho)) : null, F = L && tropel(capas(g, largo), pelo(macho), { cast: false }), Q = L && C.state.map((s) => ({ ...s, pos: [0, 0, 0], data: [0, 0, 0, 0] })), v = [0, 0, 0], k = [0, 0, 0];
     const cierra = (c, j) => { for (let i = j; i < n; i++) if (c.state[i].visible) c.set(i, { visible: false }); c.objs[0].count = j; c.flush(); };
+    // el grupo viaja con el primer ciervo y los demás van medidos desde él: así el motor sabe cuánto se ha movido la manada y no le borra los cuernos con el desenfoque cuando la cámara corre a su lado
+    const o = [0, 0, 0], ancla = (p) => { for (let j = 0; j < 3; j++) o[j] = p[j]; root.pos = [...o]; root.dirty = true; }, va = (c, i, s) => { for (let j = 0; j < 3; j++) v[j] = s.pos[j] - o[j]; c.set(i, { ...s, pos: [v[0], v[1], v[2]] }); };
     function reparte() {
+      const guia = Q.find((s) => s.visible); if (guia) ancla(guia.pos);
       const c = E.cam, w = E.gl.canvas, tv = Math.tan(c.fov * Math.PI / 360), th = tv * Math.max(1, w.width / w.height), ab = Math.atan(Math.hypot(tv, th)) * 1.12; let a = 0, b = 0, f = 0, m = 0; for (let j = 0; j < 3; j++) m += (k[j] = c.target[j] - c.pos[j]) ** 2; m = Math.sqrt(m) || 1;
       for (const s of Q) { if (!s.visible) continue; const t = typeof s.scale === 'number' ? s.scale : s.scale[1]; let D = 0, h = 0; for (let j = 0; j < 3; j++) { v[j] = s.pos[j] + (j === 1 ? .9 * t : 0) - c.pos[j]; D += v[j] * v[j]; h += v[j] * k[j] / m; } D = Math.sqrt(D); const q = D * tv / t, r = 2 * t;
-        if (q > PIEL_HASTA) { L.set(b++, s); continue; } C.set(a++, s); if (q < PELO_HASTA && (D < r || Math.acos(clamp(h / D, -1, 1)) < ab + Math.asin(Math.min(1, r / D)))) F.set(f++, s); }
-      cierra(C, a); cierra(L, b); cierra(F, f);
+        if (q > PIEL_HASTA) { va(L, b++, s); continue; } va(C, a++, s); if (q < PELO_HASTA && (D < r || Math.acos(clamp(h / D, -1, 1)) < ab + Math.asin(Math.min(1, r / D)))) va(F, f++, s); }
+      cierra(C, a); cierra(L, b); cierra(F, f); if (Z) Q.forEach((s, i) => va(Z, i, { ...s, data: [0, s.cuello, 0, 0], visible: s.visible && s.cuello > 0 }));
     }
-    return { root, crew: C, n, set(i, s, { tono = ((i * .618) % 1) * 2 - 1, hincha = 0, cabezon = 0, oro = 0, panuelo: p = 1 } = {}) { d[0] = tono; d[1] = hincha; d[2] = cabezon; d[3] = oro; if (Q) { const q = Q[i]; for (const x in s) if (s[x] !== undefined && x !== 'pos') q[x] = s[x]; if (s.pos) for (let j = 0; j < 3; j++) q.pos[j] = s.pos[j]; for (let j = 0; j < 4; j++) q.data[j] = d[j]; } else C.set(i, { ...s, data: d }); if (Z) { e[1] = p; Z.set(i, { ...s, data: e, visible: s.visible !== false && p > 0 }); } }, sube() { if (Q) reparte(); else C.flush(); Z?.flush(); } };
+    return { root, crew: C, n, set(i, s, { tono = ((i * .618) % 1) * 2 - 1, hincha = 0, cabezon = 0, oro = 0, panuelo: p = 1 } = {}) { d[0] = tono; d[1] = hincha; d[2] = cabezon; d[3] = oro; if (Q) { const q = Q[i]; for (const x in s) if (s[x] !== undefined && x !== 'pos') q[x] = s[x]; if (s.pos) for (let j = 0; j < 3; j++) q.pos[j] = s.pos[j]; for (let j = 0; j < 4; j++) q.data[j] = d[j]; q.cuello = p; } else C.set(i, { ...s, data: d }); if (Z && !Q) { e[1] = p; Z.set(i, { ...s, data: e, visible: s.visible !== false && p > 0 }); } }, sube() { if (Q) reparte(); else C.flush(); Z?.flush(); } };
   }
 
   // los pequeños: salen del centro en todas direcciones, dan vueltas, botan dos veces y se quedan mirando
