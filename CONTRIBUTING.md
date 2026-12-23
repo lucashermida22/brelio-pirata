@@ -7,4 +7,4 @@ Esto es entre amigos: no hay reglas ni revisiones.
 - **Canciones, fotos, imágenes y gifs**: súbelas desde la página «Recursos» de la web, sin pasar por git.
 - **Ideas**: abre un issue o cuéntalo en el grupo.
 
-Para meter una animación: una carpeta en `animations/` (mira «Añadir una animación» en el [`README.md`](README.md)) y `npm run dev` para verla. El plan de Cloudflare está en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
+Para meter una animación: una carpeta en `animations/` (mira «Añadir una animación» en el [`README.md`](README.md)) y `npm run dev` para verla. Dónde va cada cosa está en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md), y la parte de servidor, en [`docs/CLOUDFLARE.md`](docs/CLOUDFLARE.md).

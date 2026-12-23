@@ -1,172 +1,70 @@
-# Arquitectura: Lerelio entre amigos
+# Lerelio por dentro: dónde va cada cosa
 
-> **Propuesta.** Nada de esto está montado todavía. Hoy Lerelio es un único `index.html` generado por los scripts de `build/` (animaciones en `src/`, canciones y fotos incrustadas en base64), y la lista de jugadores y las fotos asignadas viven en el `localStorage` de cada navegador.
-
-Lerelio lo usamos y lo hacemos un grupo de amigos, así que el objetivo es **cero fricción**:
-
-- el **código** está en GitHub y cualquiera del grupo lo cambia sin pedir permiso;
-- los **recursos** (canciones, fotos, imágenes, gifs, vídeos) se suben desde la propia web a **R2**, sin pasar por git ni por revisiones;
-- lo **compartido** (jugadores, fotos, historial de pachangas) vive en **D1**;
-- todo se despliega solo con **Cloudflare Workers**.
+Lerelio es una app: portada, animaciones, instalación y descarga, sonido y servidor. «Noche de Selecciones» es una animación más. Lo que sirve a varias animaciones no vive dentro de ninguna.
 
 ```
- GitHub (código) ──push──▶ Workers Builds ──▶ Worker "brelio"
-   main  = producción                          ├─ sirve la web (static assets)
-   ramas = URL de preview                      ├─ /api/*    ──▶ D1  (jugadores, recursos, pachangas)
-                                               └─ /media/*  ──▶ R2  (canciones, fotos, gifs, vídeo)
- Amigo en la web ──arrastra un fichero──▶ /api/media ──▶ R2 + apunta en D1
-
- Cloudflare Access delante de todo: solo entran los emails del grupo
+app/          la web: portada, jugadores, recursos, atajos y chuleta
+  versus/     lanzar una animación: ctx, música, cierre y preparación por adelantado
+  pwa/  precarga/   instalar, guardar y descargar
+motor/        lo que comparten las animaciones          (carpeta nueva)
+  webgpu/     motor propio nuevo, para fotorrealismo
+  webgl/      motor propio de Noche de Selecciones
+  three/      base de three.js
+  comun/      reloj, calidad automática, matemáticas
+  sonido/     volumen general y pistas
+piezas/       personajes y cosas que salen en varias    (carpeta nueva)
+animations/<id>/    lo propio de cada una: guion, escenas, assets/ y tools/
+pruebas/      capturas, medir fluidez y sincronía, grabar  (carpeta nueva)
+media/        canciones, fotos y vídeos, por clave
+worker/       servidor
+scripts/      lo que usa el build
+docs/         documentos
 ```
 
-## 1. Código en GitHub
+## Las reglas
 
-- Los amigos son **colaboradores** del repo, con permiso de escritura.
-- Cada uno trabaja en una rama; **Workers Builds** le da una URL de preview para enseñarla al grupo.
-- Cuando le gusta, la mezcla él mismo en `main` y se despliega sola. Sin revisiones.
+1. **Las dependencias van hacia abajo.** `app/` y `animations/` usan `piezas/` y `motor/`; `piezas/` usa `motor/`. `motor/` no importa nada de los demás.
+2. **Una animación no importa de otra.** Si dos necesitan lo mismo, sube a `motor/` (dibujar, sonar, medir) o a `piezas/` (personajes, objetos). Mientras solo lo use una, se queda en su carpeta.
+3. **Un motor no sabe qué escena dibuja.** La escena le pasa sus piezas y sus ajustes. Si un fichero de `motor/` nombra al dragón o a un estadio, está mal puesto.
+4. **Todos los motores se usan igual desde la app**: por `play(ctx)` (el contrato está en el [`README`](../README.md#añadir-una-animación)) y, si quiere montarse por adelantado, `prepara(ctx, { espera, cuantas })`. La app no pregunta qué motor hay debajo.
+5. **Las herramientas que fabrican los recursos de una animación** van en `animations/<id>/tools/`. Las que sirven para probar cualquiera, en `pruebas/`.
+6. **Un solo service worker**, `app/pwa/sw.js`, y una sola caché. Ninguna animación trae el suyo.
 
-Para que nadie se pise, cada animación es una carpeta independiente:
+## Para que se publique y se descargue solo
 
-```
-app/                  # la web: generador de equipos, LOL, versus, botón «Ganador», página «Recursos»
-animations/
-  furious/index.js    # export default { label, song, play(ctx) }
-  jojo/index.js
-  …
-worker/index.js       # API + servir R2
-schema.sql            # tablas de D1
-wrangler.jsonc
-```
+El build saca del propio código qué necesita cada animación (`scripts/pwa.mjs`), así que cada fichero tiene que verse escrito:
 
-El selector de animaciones se genera solo con lo que haya en `animations/`. Añadir una animación es añadir una carpeta; no hay que tocar nada más.
+- Bien: `new URL('./assets/valle.pack', import.meta.url).href`, o `ctx.url('clave')` para lo de `media/`.
+- Mal: formar la dirección a trozos (`base + 'assets/' + nombre`). En desarrollo funciona, pero el build no copia el fichero ni la PWA lo descarga.
+- Máximo 25 MB por fichero (límite de Cloudflare).
 
-### El contrato de una animación
+## Qué motor uso
 
-```js
-export default {
-  label: 'Fast & Furious',
-  song: 'furious/last_ride.mp3',   // clave en R2: se cambia desde «Recursos» sin tocar código
-  async play(ctx) {
-    // ctx.teams            equipos ya repartidos (nombre, miembros, roles LOL, capitán)
-    // ctx.win              true si es la repetición solo con el ganador
-    // ctx.stage            <div> a pantalla completa donde pintar
-    // ctx.three()          Three.js listo para usar (escena, cámara, renderer)
-    // ctx.media(clave)     imagen/vídeo de R2 ya cargado: await ctx.media('furious/paul.jpg')
-    // ctx.song             el <audio> con la canción
-    // ctx.later(fn, ms)    setTimeout que se cancela solo al cerrar
-    // ctx.onType('mati', fn)  huevo de pascua: se dispara al teclear «mati»
-    // ctx.done()           revelado terminado (habilita «Ganador»)
-    // ctx.close()          cierra la animación
-  },
-};
-```
+| Quiero | Motor | Guía |
+|---|---|---|
+| Algo rápido de montar con modelos y luces | `three` | [`MOTOR-3D.md`](MOTOR-3D.md) |
+| Mucha gente, estadio, escenas como las de Selecciones | `webgl` | [`MOTOR-SELECCIONES.md`](MOTOR-SELECCIONES.md) |
+| Fotorrealismo: agua, bruma, luz que rebota | `webgpu` (en pruebas) | se escribirá al publicarlo |
 
-La app se encarga de lo aburrido (limpiar al cerrar, música, tecla Esc, móvil). La animación solo cuenta su historia.
+WebGPU no está en todos los navegadores: la animación que lo use debe decir qué se ve cuando falta. Mientras se elige entre el motor propio y three.js con WebGPU, las dos versiones de la prueba viven en `animations/dragon/`.
 
-## 2. Recursos en R2 (sin revisión)
+## Dónde está hoy y adónde va
 
-Página **«Recursos»** dentro de la web:
+Lo nuevo va directo a su sitio. Lo ya publicado se mueve después, en PR pequeñas que no cambien nada de lo que se ve, por este orden y cuando las PR 14 y 17 estén resueltas. **Mientras una fila siga aquí, el fichero está en la columna «Hoy»**; quien la mueva, la borra.
 
-1. Arrastras un mp3, jpg, png, gif o webm (o varios a la vez).
-2. Eliges carpeta (`furious`, `jugadores`, `comun`…) o creas una.
-3. Se sube al momento y te da la clave (`furious/last_ride.mp3`) con botón de copiar y vista previa (se escucha o se ve).
+| Orden | Hoy | Va a |
+|---|---|---|
+| 1 | `animations/selecciones/engine/` | `motor/webgl/` |
+| 1 | `animations/selecciones/{reloj,calidad}.js`, `app/versus/ritmo.js`, `animations/perf.js` | `motor/comun/` |
+| 2 | `app/volume.js`, `animations/selecciones/audio/pista.js` | `motor/sonido/` |
+| 3 | `app/versus/gl.js` | `motor/three/` |
+| 4 | `animations/selecciones/sagrada/mati3d*.js` y sus `assets/mati3d*` (los usa la chuleta), `animations/ring/boxer.js` | `piezas/` |
+| 5 | de `animations/selecciones/tools/`, lo que prueba cualquier animación (`ui`, `shot`, `rodar`, `grabar*`, `desfase`, `mezcla`); `scripts/shot.cjs` | `pruebas/` |
+| 6 | `animations/titanes/motor.js` cambia trozos del texto de `engine/glsl.js` | opciones del motor, sin parches |
 
-Además, en la lista de jugadores, **tocar un avatar → «Subir foto»** sube la foto a R2 y la deja asignada para todo el grupo.
+Al mover algo:
 
-Las animaciones usan los recursos **por clave**. Si quieres otra canción, la subes y cambias la clave en `song`, o la reemplazas bajo la misma clave y no tocas el código.
-
-Por debajo:
-
-- `POST /api/media`: el Worker guarda el fichero en R2 (`carpeta/nombre-abc12.ext`) y apunta en D1 quién lo subió.
-- `GET /media/<clave>`: sirve desde R2 con caché larga.
-- `DELETE /api/media/<clave>`: cualquiera del grupo puede borrar o reemplazar.
-
-Si estás dentro de la web, puedes subir. Nadie revisa nada.
-
-## 3. Quién puede entrar
-
-**Cloudflare Access**:
-
-- Una aplicación de Access delante del dominio con los emails del grupo.
-- Login con código de un solo uso por email: no hay contraseñas que repartir.
-- El Worker verifica la cabecera `Cf-Access-Jwt-Assertion` y saca el email, así sabe quién subió cada cosa o creó cada pachanga.
-- `workers_dev: false`, para que no se pueda entrar por la URL `*.workers.dev` saltándose Access.
-
-> Alternativa más simple: una **clave del grupo** guardada como secreto del Worker (`wrangler secret put GROUP_KEY`) y pedida una vez en la web. Funciona igual de bien para mantener fuera a extraños, pero no sabes quién subió qué.
-
-## 4. Datos compartidos en D1
-
-```sql
--- schema.sql
-CREATE TABLE players (
-  id         TEXT PRIMARY KEY,
-  name       TEXT NOT NULL,
-  photo_key  TEXT,                 -- clave en R2
-  created_by TEXT,
-  created_at INTEGER
-);
-CREATE TABLE media (
-  key         TEXT PRIMARY KEY,    -- carpeta/nombre-abc12.ext
-  folder      TEXT,
-  type        TEXT,                -- audio/mpeg, image/jpeg, image/gif, video/webm…
-  size        INTEGER,
-  uploaded_by TEXT,
-  created_at  INTEGER
-);
-CREATE TABLE matches (
-  id         TEXT PRIMARY KEY,
-  played_at  INTEGER,
-  animation  TEXT,
-  teams      TEXT,                 -- JSON: equipos, miembros, roles LOL, capitanes
-  winner     INTEGER,              -- índice del equipo ganador (NULL si no se eligió)
-  created_by TEXT
-);
-```
-
-Qué ganamos: la lista de jugadores y sus fotos es la misma para todos (hoy cada uno tiene la suya en `localStorage`), y un **historial**: quién ganó cada pachanga, rachas, quién pierde más… y se puede repetir la animación del ganador otro día.
-
-### API del Worker
-
-| Ruta | Qué hace |
-|---|---|
-| `GET/POST/PATCH/DELETE /api/players` | jugadores y su foto |
-| `GET /api/media` | listar recursos (por carpeta) |
-| `POST /api/media` | subir un recurso a R2 |
-| `DELETE /api/media/:clave` | borrar un recurso |
-| `GET /media/*` | servir recursos desde R2 |
-| `GET/POST /api/matches` | historial y guardar una pachanga |
-| `PATCH /api/matches/:id` | marcar ganador |
-
-## 5. Configuración de Cloudflare
-
-```jsonc
-// wrangler.jsonc
-{
-  "name": "brelio",
-  "main": "worker/index.js",
-  "compatibility_date": "2026-10-01",
-  "workers_dev": false,
-  "assets": { "directory": "./dist", "run_worker_first": ["/api/*", "/media/*"] },
-  "r2_buckets":   [{ "binding": "MEDIA", "bucket_name": "brelio-media" }],
-  "d1_databases": [{ "binding": "DB", "database_name": "brelio", "database_id": "<id>" }],
-  "vars": { "ACCESS_TEAM": "<equipo>.cloudflareaccess.com", "ACCESS_AUD": "<aud de la app de Access>" }
-}
-```
-
-Pasos, una sola vez (los hace el dueño):
-
-1. `wrangler r2 bucket create brelio-media`
-2. `wrangler d1 create brelio`, pegar el `database_id` en `wrangler.jsonc` y `wrangler d1 execute brelio --remote --file schema.sql`
-3. Conectar el repo en **Workers Builds**: `main` → producción, el resto de ramas → previews.
-4. Dominio propio + aplicación de **Access** con los emails del grupo.
-
-## 6. Migración
-
-1. Montar Worker + R2 + D1 con la web tal cual está hoy (el `index.html` pasa a ser `app/`, sin cambiar lo que hace).
-2. Subir a R2 las canciones y fotos actuales (`assets/*.mp3`, `p1…p8.jpg`, `ff_*.jpg`, `mati_*.jpg`) y los jugadores a D1. Quitarlas del repo, que es público, y dejar de incrustarlas en base64: la página deja de pesar ~5 MB y cada recurso baja solo cuando se usa.
-3. Una vez, al abrir la web, importar el `localStorage` actual (`brelio-assign`, `brelio-photos-extra`) a D1 para no perder las fotos ya asignadas.
-4. Página «Recursos» y subir foto desde el avatar.
-5. Pasar las animaciones a `animations/<id>/`, una a una, con el contrato de arriba.
-6. Historial de pachangas.
-
-Los pasos 4 a 6 se pueden hacer en cualquier orden, y por cualquiera del grupo.
+- Un commit solo de `git mv` y rutas, sin tocar nada más, para que las ramas abiertas se puedan juntar.
+- Busca la ruta antigua también en `scripts/`, `docs/` y `AGENTS.md`: `scripts/pwa.mjs` y `scripts/atajos.mjs` llevan rutas escritas a mano.
+- Pasa `npm run build` y compara `dist/descargas.json` con el de antes: cada animación debe pedir lo mismo.
+- Prueba Noche de Selecciones y Titanes, que comparten shaders.
