@@ -88,6 +88,10 @@ Una escena puede pedir en su `post` un acabado más fotográfico. Sin pedirlo, l
 
 La luz de los montes de «ana» se cuece con `tools/ana_luz.py`: mide sol y cielo en una foto HDR (`ana/luz-monte.js`, `ana-cielo.webp`) y calcula sobre el relieve real la luz que rebota y hasta qué altura está en sombra el aire (`ana-rebote.webp`). La exposición del monte la mide `P.revela(cam)` según la altura de la cámara (sin saltos en una grúa); llámala al terminar de colocar una cámara nueva. Jaca y El Pilar usan el mismo cielo y el mismo revelado; si cambias `ana-cielo.webp`, su `cieloEn` tiene que leerlo igual que el de `ana/paisaje.js`.
 
+## Un pase propio al final (opcional, apagado de serie)
+
+`E.filtro(glsl, uniforms)` crea un pase que recibe la imagen ya revelada y la profundidad, y se enciende con `E.post.filtro`. Sin él, el fotograma es exactamente el de siempre. El fragment declara lo que use de `uImg`, `uDepth`, `uNF`, `uIVP`, `uCam`, `uJit` (la profundidad se lee en `uv + uJit`), `uOut` y `uT`. Con `lienzo: true` pinta sobre lo que dejó en fotogramas anteriores (`discard` conserva). Se prepara antes de salir con `await E.compile([f.programa()])`. Ejemplo: el estilo JoJo, `sagrada/estilo-jojo.js`.
+
 ## Añadir una pieza
 
 1. Crea `world/mi-pieza.js`:
