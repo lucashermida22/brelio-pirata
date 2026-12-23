@@ -43,6 +43,8 @@ const son = await creaPelicula({ motor, guion, reloj: { latencia, freno, sonando
 
 ## Más de dos altavoces
 
+`libres: ['tinta']` deja esos grupos fuera de la mesa: no los callan los `silencios` de la película, ni pasan por el techo.
+
 `creaMotor({ salida: '5.1' })`, `'7.1'` o `'7.1.4'`: un canal por altavoz, en el orden de WAV (delante izquierda, delante derecha, centro, subwoofer, detrás, lados, techo). `motor.cabe('5.1')` dice si el equipo elegido en el ordenador los tiene, y `motor.salida(...)` cambia en marcha. Cada fuente con sitio suena entre los dos altavoces más cercanos (`reparto.js`); la música y los ambientes sin sitio van delante, con una copia floja detrás; el grave de efectos y criatura va también al subwoofer.
 
 `salida: 'envolvente'` es para dos altavoces: binaural quitando lo que cada altavoz mete en el otro oído (`cruce.js`). Depende de estar sentado en el centro y nadie lo ha juzgado de oído.
