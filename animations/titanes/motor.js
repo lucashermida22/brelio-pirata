@@ -132,6 +132,8 @@ function monta({ T, g, q, U, sun, key, calm }) {
     full('fog', I.fog, { uC: I.col.texture, uDepth: I.dep, uAOt: hi ? I.ao2.texture : blanco, uIVP: IVP, uCam: camP, uFogC: FOGC, uFogP: FOGP, uGP: GP, uGC: GC, uNG: ng, uAOK: hi ? .9 : 0, uFar: 100, uInk: S.ink, uJ: n % 64, uNF: NF }); R.setRenderTarget(I.tras); R.autoClear = ac; };
   gancho.onBeforeRender = (r, s, c) => { if (c === cam && R.getRenderTarget() === I?.col) entre(); };
   const AOP = new T.Vector2(1, 1.7), FOGC = new T.Vector4(.46, .15, .055, 0), FOGP = new T.Vector4(.004, .10, -30, 0), UNO = new T.Vector3(1, 1, 1), LIFT = new T.Vector3(.004, .001, .003), UD = new T.Vector4(), UG = new T.Vector4(), UG2 = new T.Vector4(), UGS = new T.Vector2(.22, 1.03), UFL = new T.Vector4(), RK = new T.Vector3(), SOL = new T.Vector2(), T2 = [0, 1, 2].map(() => new T.Vector2());
+  // el color de cada tramo, como el LOOK por zonas de Selecciones: tinte, sombras, contraste, saturación, exposición y niebla
+  const MIRADAS = { choque: [], calle: [[.93, .99, 1.12], [.0, .012, .026], .40, .98, 1.12, .0022, [.20, .12, .11]], muro: [[.92, 1, 1.13], [.0, .013, .030], .40, .96, 1.14, .0016, [.22, .13, .12]], llano: [[.97, 1, 1.07], [.002, .005, .016], .44, .90, 1.02, .0021, [.40, .14, .07]], boca: [[1.06, .92, .9], [.012, .0, .002], .36, 1.05, 1.0, .001, [.3, .08, .05]], silencio: [[.84, .95, 1.18], [.0, .008, .02], .55, .5, .9, .002, [.2, .12, .12]], noche: [[.74, .86, 1.24], [.0, .005, .022], .55, .86, .86, .003, [.16, .07, .10]], bestia: [[.98, .97, 1.05], [.003, .004, .014], .46, 1.02, .98, .0026, [.36, .12, .07]], triunfo: [[1.05, 1, .95], [.006, .003, .004], .28, 1.05, 1.04, .0034, [.46, .17, .07]] }; let mir = '';
   const v2 = (x, y) => T2[0].set(x, y);
 
   function pinta() {
@@ -154,7 +156,7 @@ function monta({ T, g, q, U, sun, key, calm }) {
       if (k > .02) { SOL.set(sp.x * .5 + .5, sp.y * .5 + .5); full('r0', B.r0, { uC: img.texture, uZ: zt, uSol: SOL, uAs: W / H }); full('r1', B.r1, { uC: B.r0.texture, uSol: SOL, uK: .55, uFrame: n % 64 }); full('r1', B.r0, { uC: B.r1.texture, uSol: SOL, uK: .3, uFrame: (n + 7) % 64 }); full('sum', B.sum, { uC: img.texture, uR: B.r0.texture, uK: RK.set(.27, .20, .14).multiplyScalar(k) }); img = B.sum; } }
     let s = img; B.dn.forEach((d, j) => { full('down', d, { uC: s.texture, uPx: v2(1 / s.width, 1 / s.height), uFirst: j ? 0 : 1 }); s = d; }); for (let j = B.dn.length - 1; j > 0; j--) { const u = B.up[j - 1]; full('up', u, { uC: s.texture, uP: B.dn[j - 1].texture, uPx: v2(1 / s.width, 1 / s.height), uK: 1 }); s = u; }
     let st = B.dn[1]; if (S.streak > 0) [[1.5, 4], [5, 0], [14, 0]].forEach(([k, th], j) => { const d = j % 2 ? B.s1 : B.s0; full('streak', d, { uC: st.texture, uStep: k, uTh: th, uPx: v2(1 / d.width, 1 / d.height) }); st = d; });
-    const ca = g.post.ca ? g.post.ca.offset.x * 9 : .008, mo = globalThis.__impacto || S.imp, im = mo > 0; UG.set(1.24 * S.exp, .095, .5, .028); UG2.set(ca, 0, .35, S.streak * 2.4);
+    const ca = g.post.ca ? g.post.ca.offset.x * 9 : .008, mo = globalThis.__impacto || S.imp, im = mo > 0; UG.set(1.24 * S.exp * (S.mex || 1), .095, .5, .028); UG2.set(ca, 0, .35, S.streak * 2.4);
     full('fin', im ? B.fin : null, { uC: img.texture, uB: s.texture, uS: st.texture, uG: UG, uG2: UG2, uTint: UNO, uLift: LIFT, uGS: UGS, uFrame: n % 1024, uOut: sz, uFlash: UFL, uBar: 0, uBN: 1 / B.dn.length });
     if (im) full('imp', null, { uC: B.fin.texture, uDepth: I.dep, uNF: NF, uOut: sz, uP: v2(S.ix, S.iy), uS: S.is, uM: mo });
     R.setRenderTarget(null); R.autoClear = ac;
@@ -165,6 +167,7 @@ function monta({ T, g, q, U, sun, key, calm }) {
     // corte de plano o salto grande: el TAA y el desenfoque olvidan lo anterior
     set(c, t, k = 1) { c.updateMatrixWorld(); c.getWorldDirection(dir); const dt = Math.max(1 / 240, Math.abs(t - lt)); if (primera || last.distanceTo(c.position) > Math.max(1.2, 95 * dt) || ld.dot(dir) < Math.cos(Math.min(.5, 9 * dt)) || Math.abs(lf - c.fov) > 6) { hist = 0; cortado = true; } S.shut = calm ? 0 : k * Math.min(1.4, .8 / 48 / dt); last.copy(c.position); ld.copy(dir); lt = t; lf = c.fov; primera = false; },
     focus(d, a = 0) { S.foco = d; S.ap = a; }, ink(k) { S.ink = k; }, streak(k) { S.streak = k; }, exposicion(k) { S.exp = k; },
+    mirada(k) { if (k === mir || !MIRADAS[k]) return; mir = k; const [t = [1, 1, 1], l = [.004, .001, .003], c = .22, s = 1.03, e = 1, d = .004, f = [.46, .15, .055]] = MIRADAS[k]; UNO.set(...t); LIFT.set(...l); UGS.set(c, s); S.mex = e; FOGP.x = d; FOGC.set(...f, 0); },
     impacto(m, x = .5, y = .5, s = 1) { S.imp = calm ? 0 : m; S.ix = x; S.iy = y; S.is = s; },
     // luz que se queda en el aire: posición del mundo, color lineal [r,g,b] y radio del núcleo. Sin color se apaga
     halo(i, p, c, r = 2) { HL[i] = c ? { p: p.isVector3 ? [p.x, p.y, p.z, r] : [...p, r], c: [...c, 0] } : null; },

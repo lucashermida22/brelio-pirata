@@ -1,0 +1,22 @@
+// Titanes que actúan: postura mezclada, manos que alcanzan un punto del mundo, boca, mirada y muerte por la nuca,
+// estén donde estén y con el tamaño que tengan. También las piernas de quien corre (jugadores).
+import { POSE, mixPose } from '../ring/boxer.js';
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), sm = (x) => { x = cl(x); return x * x * (3 - 2 * x); };
+export function makeActor(T, H) {
+  const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), B = H.bones, buf = new Float32Array(POSE.sit.length), a1 = v3(), a2 = v3(), a3 = v3(), q = new T.Quaternion(), UP = v3(0, 1, 0), YAX = v3(0, 1, 0), M_ = H.d ? H.d.h.mouth : [0, 1.54, .115], L1 = .28, L2 = .26, HAND = .105, sc0 = H.root.scale.x, hz0 = H.st ? H.st.uHz.value : 0;
+  function brazo(obj, sd) {      // sd: -1 derecha, 1 izquierda
+    const o = sd > 0 ? 11 : 17, U_ = sd > 0 ? B.uaL : B.uaR, h = sd > 0 ? B.haL : B.haR;
+    for (let n = 0; n < 3; n++) { H.pose(buf); H.root.updateMatrixWorld(true); const s = H.inner.worldToLocal(U_.getWorldPosition(a1)), w = H.inner.worldToLocal(a2.copy(obj)); w.sub(a3.set(buf[o + 3], buf[o + 4], buf[o + 5]).normalize().multiplyScalar(n ? HAND : 0)); w.sub(s); const d = cl(w.length(), .1, .535); w.normalize(); const c = cl((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1), po = v3(sd * .75, -.65, -.1); po.addScaledVector(w, -po.dot(w)).normalize(); const e = w.clone().multiplyScalar(c * L1).addScaledVector(po, Math.sqrt(1 - c * c) * L1), f = w.clone().multiplyScalar(d).sub(e); buf.set([e.x, e.y, e.z, f.x, f.y, f.z], o); }
+    H.pose(buf); h.quaternion.identity(); }
+  return { H, buf, sc0,
+    pon(x, y, z, yaw = 0, sc = sc0) { H.root.visible = true; H.root.position.set(x, y, z); H.root.quaternion.setFromAxisAngle(YAX, yaw); H.root.scale.setScalar(sc); H.sc = sc; if (H.st) H.st.uHz.value = .03; },
+    vuelve() { H.root.scale.setScalar(sc0); H.sc = sc0; H.root.position.x = H.x; H.root.quaternion.identity(); H.root.visible = true; if (H.st) { H.st.uHz.value = hz0; H.st.uBl.value = 0; H.st.uNape.value = 0; H.st.uEv.value = 0; H.st.uGrip.value = 0; } if (H.nape) H.nape.off(); },
+    // A→Z son nombres de postura; R y L, sitios del mundo para cada mano; tuerce, giros sueltos del tronco
+    actua(A, Z, k, { R, L, jaw = .1, grip = 0, mira, w = .6, nod = 0, tuerce, cabeza = 0 } = {}) { mixPose(POSE[A], POSE[Z], k, buf); if (tuerce) for (let i = 0; i < 9; i++) buf[2 + i] += tuerce[i] || 0; if (R) brazo(R, -1); if (L) brazo(L, 1); H.pose(buf); if (!R) B.haR.quaternion.identity(); if (mira) H.look(mira, w, nod); if (cabeza) B.head.rotateZ(cabeza); if (H.st) { H.st.uJaw.value = jaw; H.st.uGrip.value = grip; if (mira) { const h = B.head.worldToLocal(a1.copy(mira)); h.y -= H.d.h.eyes[0][1] - 1.58; h.z -= H.d.h.eyes[0][2]; const m = Math.max(.3, h.z / Math.max(1e-3, h.length())), c = (x) => cl(x, -1.3, 1.3); H.st.uLook.value.set(c(h.x / h.length() / m * 1.4), c(h.y / h.length() / m * 1.4)); } } H.root.updateMatrixWorld(true); },
+    boca: (x = 0, y = 0, z = 0) => B.head.localToWorld(v3(M_[0] + x, M_[1] - 1.58 + y, M_[2] + z)), nuca: () => B.neck.localToWorld(v3(0, .02, -.06)), punto: (n, x = 0, y = 0, z = 0) => B[n].localToWorld(v3(x, y, z)),
+    // cae hacia delante (o hacia atrás con sent = -1), se dobla y echa humo. a = segundos desde el tajo
+    muere(a, yaw, sent = 1) { if (a < 0) return; if (H.kit && !H.nape) H.nape = H.kit.nape(H); mixPose(buf, POSE.limp, sm(a / .5), buf); mixPose(buf, POSE.kneel, sm((a - .35) / .7) * .8, buf); H.pose(buf); H.root.quaternion.setFromAxisAngle(YAX, yaw); H.root.updateMatrixWorld(true); if (H.nape) H.nape.chunk0(H); q.setFromAxisAngle(a2.set(1, 0, 0), sent * 1.5 * Math.pow(cl((a - .45) / 1.1), 2.2)); H.root.quaternion.multiply(q); B.head.rotateX(.6 * sm(a / .5)); H.root.updateMatrixWorld(true); if (H.st) { H.st.uBl.value = Math.min(1, a * .75); H.st.uJaw.value = .4 * Math.exp(-a); } if (H.nape) H.nape.fly(H, a, 1); },
+  };
+}
+// zancada: 0..1 es un ciclo entero
+export function corre(out, f, brio = 1) { const s = Math.sin(f * 6.283), c = Math.cos(f * 6.283); out.set(POSE.ready2); out[2] = .42; out[3] = s * .18; out[8] = .1; out[9] = -s * .3; const pierna = (o, sg) => { const a = sg * s, u = sg * c; out.set([.1 * sg, -1, a * 1.1 * brio, .04 * sg, -1, -.35 - Math.max(0, u) * 1.7 * brio], o); }; pierna(23, 1); pierna(29, -1); out.set([.55, -.6, -.75 - s * .15, .35, -.35, -.95], 11); out.set([-.55, -.6, -.75 + s * .15, -.35, -.35, -.95], 17); return out; }
