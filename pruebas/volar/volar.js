@@ -6,10 +6,11 @@ import { zonaMundo } from '../../motor/webgpu/mundo/zona.js';
 import sierra from '../../motor/webgpu/mundo/zonas/yosemite.js';
 import { zonaDesierto, eje as ejeDesierto } from '../../motor/webgpu/desierto/zona.js';
 import { creaEstela } from '../../motor/webgpu/desierto/estela.js';
+import { ENCIMA } from '../../motor/webgpu/desierto/encima.wgsl.js';
 import { dragonLibre, DUR } from './dragon.js';
 
 const q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), mundos = {}; let drag = null;      // drag: dónde está el dragón en este fotograma
-const mas = (id) => async (k, mundo) => { mundos[id] = mundo; return q.has('sinDragon') ? [] : [await dragonLibre(k, () => drag)]; };
+const mas = (id) => async (k, mundo) => { mundos[id] = mundo; return q.has('sinDragon') ? [] : [await dragonLibre(k, () => drag, id === 'desierto' ? { ambiente: ENCIMA } : {})]; };
 // por dónde ha pasado el dragón en los últimos segundos: de ahí sale la arena que levanta
 const pasos = []; function huella(s) { const i = pasos.findIndex((x) => x.t >= s); if (i < 1) return null; const a = pasos[i - 1], b = pasos[i], d = b.t - a.t, k = (s - a.t) / d; return { pos: a.p.map((x, j) => x + (b.p[j] - x) * k), vel: a.p.map((x, j) => (b.p[j] - x) / d) }; }
 const ZONAS = [

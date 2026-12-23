@@ -3,12 +3,13 @@
 import { crea, MAXIMA } from '../../motor/webgpu/index.js';
 import { zonaDesierto } from '../../motor/webgpu/desierto/zona.js';
 import { creaEstela } from '../../motor/webgpu/desierto/estela.js';
+import { ENCIMA } from '../../motor/webgpu/desierto/encima.wgsl.js';
 import { dragonLibre, DUR } from '../volar/dragon.js';
 
 const q = new URLSearchParams(location.search), canvas = document.createElement('canvas'); document.body.prepend(canvas);
 const TOTAL = 2, CRUZA = +(q.get('cruza') || 0.95), V = 46, RAS = +(q.get('ras') || 5.5), SITIO = (q.get('sitio') || '-2204.2,1045.6').split(',').map(Number);      // cresta que salta
 const G = (+(q.get('mira') || 141) * Math.PI) / 180, MIRA = [Math.cos(G), Math.sin(G)], VA = [MIRA[1], -MIRA[0]];      // la cámara mira a las mesas y el dragón vuela hacia la izquierda
-const LEJOS = +(q.get('lejos') || 50), VIENTO = [0.95, -0.31]; let alto, techo = null; const T0 = -4, HZ = 60;
+const POLVO = +(q.get('polvo') || 0.02), LEJOS = +(q.get('lejos') || 50), VIENTO = [0.95, -0.31]; let alto, techo = null; const T0 = -4, HZ = 60;
 
 // Altura de vuelo: lo más alto del suelo bajo las alas, suavizado a lo largo del recorrido
 function prepara() {
@@ -29,7 +30,11 @@ function camara(t) {
 }
 
 let ahora = 0;
-const zona = zonaDesierto({ base: new URL('../../motor/webgpu/desierto/assets', location.href).href, mas: async (k, d) => { alto = d.alto; prepara(); return [{ prepara(f) { ahora = f.t - 10; } }, await dragonLibre(k, () => dragon(ahora)), await creaEstela(k, { alto, viento: VIENTO, ruta: (t) => ruta(t - 10) })]; } });
+// El polvo que lo envuelve: un tubo de aire sucio que corre con él, también entre él y la cámara. La altura se cuenta desde la cámara, que va a ras de cresta.
+const wg = (l) => `vec2f(${l.map((x) => x.toFixed(4)).join(', ')})`;
+const NIEBLA = `let dq = p.xz - ${wg(SITIO)}; let dl = dot(dq, ${wg(VA)}) - ${V.toFixed(1)} * (M.t.x - ${(10 + CRUZA).toFixed(3)}); let dw = dot(dq, ${wg(MIRA)}); let dh = p.y - M.cam.y;
+  if (dl < 24. && dl > -170. && abs(dw) < 60.) { let dn = textureSampleLevel(tRui, sRep, vec3f(p.x + 3. * M.t.x, p.y * 1.6, p.z) / 46., 0.).b * .6 + textureSampleLevel(tRui, sRep, p / 15., 0.).b * .4; d += ${POLVO} * smoothstep(24., -14., dl) * smoothstep(-170., -60., dl) * exp(-dw * dw / 520.) * exp(-max(dh + 3., 0.) / 5.5) * smoothstep(.28, .72, dn) * 1.9; }`;
+const zona = zonaDesierto({ niebla: NIEBLA, base: new URL('../../motor/webgpu/desierto/assets', location.href).href, mas: async (k, d) => { alto = d.alto; prepara(); return [{ prepara(f) { ahora = f.t - 10; } }, await dragonLibre(k, () => dragon(ahora), { ambiente: ENCIMA }), await creaEstela(k, { alto, viento: VIENTO, ruta: (t) => ruta(t - 10) })]; } });
 try {
   const m = await crea({ canvas, zona, escala: +(q.get('escala') || 1), ajustes: { ...(q.has('foto') ? { ...MAXIMA, lejos: 2048, cielo: 4096, rebotes: 3 } : { sombra: 2048, lejos: +(q.get('luz') || 1024), cielo: +(q.get('cielo') || 1024), rebotes: +(q.get('rebotes') || 2) }) } }); m.tam(+(q.get('w') || 1280), +(q.get('h') || 720), 1);
   // el segundo del motor va diez por delante, para que lo de antes del corte también tenga su arena en el aire

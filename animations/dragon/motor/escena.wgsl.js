@@ -65,6 +65,9 @@ export const AMBIENTE = /* wgsl */`fn ambiente(p: vec3f, N: vec3f) -> vec3f { le
 fn reflejo(p: vec3f, d: vec3f, rug: f32, momento: f32) -> vec3f { return mix(vec3f(.2, .24, .26) * factorInd(), cielo(d, 1. + rug * 6.), smoothstep(-.25, .35, d.y)); }
 `;
 
+// Lo que el sitio le deja en la piel: polvo, barro. Quien da `ambiente` puede traer también su fn piel.
+export const PIEL = 'fn piel(c: vec3f, o: vec3f, N: vec3f, ala: bool) -> vec3f { return c; }\n';
+
 export const DRAGON = /* wgsl */`
 @group(2) @binding(0) var dC: texture_2d<f32>; @group(2) @binding(1) var dN: texture_2d<f32>; @group(2) @binding(2) var dO: texture_2d<f32>; @group(2) @binding(3) var<uniform> D: array<vec4f, 2>;   // color; ala, con fotos
 @group(1) @binding(2) var<storage, read> dQ: array<u32>; @group(1) @binding(3) var<uniform> dT: array<vec4f, 25>;      // luz propia: formas por vértice y tabla del momento; al final, momento del reflejo y relleno
@@ -82,7 +85,7 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
   if (D[1].y > .5) { c *= ft.rgb; let nn = fn0.xyz * 2. - 1.; N = normalize(T * nn.x + B * nn.y + N * max(nn.z, .2)); rug = fo.g; oc = fo.r; esp = 1. - ft.a; }
   else if (!ala) { let e = escama(v.uv * vec2f(60., 90.)); let ds = vec2f(dpdx(e.y), dpdy(e.y)); let r1 = cross(dpdy(v.p), N); let r2 = cross(N, dpdx(v.p)); let det = dot(dpdx(v.p), r1); N = normalize(N * abs(det) - sign(det) * (ds.x * r1 + ds.y * r2) * .035); let vi = sat(-v.n.y * .8 + .1); c = mix(vec3f(.035, .043, .038), vec3f(.13, .1, .062), vi) * (.7 + .6 * e.z) * (.35 + .65 * e.x); rug = .42 + .2 * e.z; oc = .5 + .5 * e.x; }
   else { let r = textureSampleLevel(tRui, sRep, v.o / 2.7, 0.); let ve = abs(fract(r.b * 6.) - .5) * 2.; esp = .35 + .45 * smoothstep(.12, .0, ve) + .3 * r.a; c = vec3f(.16, .06, .03) * (.6 + .6 * r.b); rug = .5; }
-  let foto = c; if (ala) { c = mix(vec3f(lum(c)) * vec3f(1.12, .98, .86), c, .5); }      // el cuero del ala, por fuera, tira a pardo
+  c = piel(c, v.o, N, ala); let foto = c; if (ala) { c = mix(vec3f(lum(c)) * vec3f(1.12, .98, .86), c, .5); }      // el cuero del ala, por fuera, tira a pardo
   // empapado hasta que escurre
   let moj = M.cria.x; c *= mix(1., .62, moj); rug = asienta(mix(rug, rug * .5 + .02, moj), dpdx(N), dpdy(N));
   let so = solMontana(v.p, .0009, g) * solDragon(v.p + v.n * .06, .0035, g, .0025); let ndl = dot(N, L);
