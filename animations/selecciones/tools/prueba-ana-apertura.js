@@ -44,7 +44,7 @@ export async function apertura(E, { solo } = {}) {
   };
   const g = { pos: [0, 0, 0] }, medio = [0, 0, 0];
   const climax = (u) => {      // El Pilar: el rey llega y se para; letras, corona y final van en metros del oro
-    const v = u - T.pilar; Pi.spots.galope(v, g); for (let i = 0; i < 3; i++) o.pos[i] = g.pos[i]; o.yaw = g.yaw; o.t = g.s / 12; o.encabrita = u > T.final ? DE.final.fuerte - .3 : 0; rey.visible = true; cabalga(u, 1, null, g.frena); gO.visible = u >= T.ana; if (u < T.ana) return Pi.cams.llegada(u, v / (T.ana - T.pilar));
+    const v = u - T.pilar; Pi.spots.galope(v, g); for (let i = 0; i < 3; i++) o.pos[i] = g.pos[i]; o.yaw = g.yaw; o.t = g.s / 12; o.encabrita = u > T.corona ? DE.final.fuerte - 1.06 : 0; rey.visible = true; cabalga(u, 1, null, g.frena); gO.visible = u >= T.ana; if (u < T.ana) return Pi.cams.llegada(u, v / (T.ana - T.pilar));
     O.update(u); O.letras((u - T.ana - .8) / .9); O.corona((u - T.corona) / (DE.corona.fuerte - T.corona)); O.banderas((u - T.final) / 1.2); O.confeti(u - T.final, u > T.final ? 1 : 0); Pi.apunta(sO.pos[0], sO.pos[1] + 3, sO.pos[2], 17);
     const c = u < T.corona ? letras(u) : u < T.final ? corona(u) : final(u), l = u < T.final ? 22 : 45; sO.mundo([0, 0, u < T.final ? 7.5 : 11], medio); Pi.siembra(medio[0], medio[2], l, l); return enSitio(c, { pos: [sO.pos[0], sO.pos[1] + .12, sO.pos[2]], yaw: sO.yaw });
   };
