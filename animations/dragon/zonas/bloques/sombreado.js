@@ -68,7 +68,7 @@ void main(){vec4 t=texture(T,vT);vec4 ci=floor(vL/16.),la=vL-ci*16.;float c=bil(
   vec3 ab=exp(-ho*vec3(.30,.085,.055));vec3 tinte=mix(vK,vec3(.02,.20,.30),.45);vec3 dif=tinte*((amb*.8+borde*.25)*cc+luz*max(sol.y,.15)*sh*.32+L*.6)*(.75+.35*t.r);
   vec3 dentro=fo*ab+dif*(1.-exp(-ho*.17))*.75;
   float F=.02+.98*pow(1.-max(dot(-dir,n),0.),5.);vec3 r=reflect(dir,n);r.y=abs(r.y)+.005;vec3 re=cielo(r)*smoothstep(0.,.5,c);if(F>.03&&abs(vN.y)>.5)re=ssr(vW,r,re);
-  float sp=pow(max(dot(r,sol),0.),700.)*60.+pow(max(dot(r,sol),0.),90.)*1.2;vec3 col=mix(dentro,re,F)+luz*sh*sp*(F+.05);float es=(1.-smoothstep(0.,.45,hz))*smoothstep(.35,.9,.5+.5*ond(w.xz*2.6)+.3*t.r)*step(.5,abs(vN.y));col=mix(col,(amb*cc+luz*sh*.4+L)*.75,es*.45);o=vec4(min(col,vec3(60.)),1.);return;}
+  float sp=pow(max(dot(r,sol),0.),700.)*60.+pow(max(dot(r,sol),0.),90.)*1.2;sp*=1.-.8*step(.5,estrellas);vec3 col=mix(dentro,re,F)+luz*sh*sp*(F+.05);float es=(1.-smoothstep(0.,.45,hz))*smoothstep(.35,.9,.5+.5*ond(w.xz*2.6)+.3*t.r)*step(.5,abs(vN.y));col=mix(col,(amb*cc+luz*sh*.4+L)*.75,es*.45);o=vec4(min(col,vec3(60.)),1.);return;}
  float a=max(t.a,.10);vec3 E=(amb*.8+borde*.3)*cc+luz*sh*(.35+.65*max(dot(n,sol),0.))+L;if(nether>.5)E+=vec3(.3,.13,.1);vec3 r=reflect(dir,n);float F=.04+.8*pow(1.-max(dot(-dir,n),0.),5.);vec3 col=t.rgb*vK*E*a+(cielo(r)*cc*F*.7+luz*sh*pow(max(dot(r,sol),0.),300.)*3.);if((vF&2)!=0)col+=t.rgb*vK*2.*a;o=vec4(col,min(a+F*.5,1.));}`
 
 const CIELO_F = COMUN + `uniform vec3 F,R,U;uniform float nube,lejos;in vec2 uv;layout(location=0)out vec4 o;layout(location=1)out vec4 oN;
