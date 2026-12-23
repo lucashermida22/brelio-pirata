@@ -2,6 +2,7 @@
 import { CAPS_BESTIA } from './cuerpos.js';
 import { wetStone } from './cine.js';
 import { buildEscenario, makeSky } from './escenario.js';
+import { makeCasas } from './casas.js';
 import { makeTitanKit } from './titan.js';
 import { beastJaw, boxerGeometry, makeBoxer, mixPose, POSE } from '../ring/boxer.js';
 const rnd = (i) => { const s = Math.sin(i * 127.1 + 31.7) * 43758.5453; return s - Math.floor(s); };
@@ -18,7 +19,7 @@ export function buildWorld(g, U, win = false, carne = null, cabeza = null) {
   const { T, scene, tex, q } = g, std = (o) => new T.MeshStandardMaterial(o);
   const rep = (c, x, y) => { const t = tex(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(x, y); return t; };
   const sky = makeSky(T, U, q.mob); scene.add(sky);
-  const { wet } = buildEscenario(g, U, { wetStone, tex, GROUND, STREET, PERCH });
+  const { wet, casas } = buildEscenario(g, U, { wetStone, tex, GROUND, STREET, PERCH });
 
   // ---- titanes en marcha, a contraluz ----
   // variantes: piel, hueso/dientes, pelo, tamaño, cabeza, brazos y encorvado
@@ -125,7 +126,7 @@ const KIND = [
           for (let i = 0; i <= S; i++) { const q0 = i / S; let q = q0, t_ = th * (1 + 1.6 * Math.pow(Math.abs(q0 - .5) * 2, 3)); if (sn > 0) { const h = q0 < .5 ? q0 / .5 : (1 - q0) / .5, l = .5 * Math.max(0, 1 - sn); q = q0 < .5 ? h * l : 1 - h * l; t_ *= (1 - h * .85) * Math.max(0, 1 - sn * .7); } c0.lerpVectors(A, B, q); c0.y -= Math.sin(q * 3.1416) * sc * .02 * Math.min(1, L * 6); c0.addScaledVector(u, Math.sin(q * 7 + k * 2 + a * 9) * sc * .004);
             for (let c = 0; c < C; c++) { const g_ = c / C * 6.283, o = ((k * (S + 1) + i) * C + c) * 3, cs = Math.cos(g_), si = Math.sin(g_); N[o] = u.x * cs + w.x * si; N[o + 1] = u.y * cs + w.y * si; N[o + 2] = u.z * cs + w.z * si; P[o] = c0.x + N[o] * t_; P[o + 1] = c0.y + N[o + 1] * t_; P[o + 2] = c0.z + N[o + 2] * t_; } } }
         m.visible = any; pa.needsUpdate = na.needsUpdate = true; } }; })();
-  const api = { giants, sky, kit, wet,
+  const api = { giants, sky, kit, wet, casas: makeCasas(T, casas, GROUND),
   // ---- la Bestia ----
   beast: boss[0] && { ...fur(boss[0]), key: 'bestia', caps: CAPS_BESTIA, sc: boss[0].sc, y0: GROUND - .5, z0: -100 },
   beastPose(p, { pos, jaw, eye, w, nod, sight, cut, yaw = 0, pitch = 0, roll = 0, ladeo = 0 }) {
@@ -154,7 +155,7 @@ const KIND = [
     b.root.updateMatrixWorld(true); H.getWorldPosition(hW); H.getWorldQuaternion(hQ); const cx = b.cx || 1, sc = b.sc, im = Math.exp(-4.2 * a) * Math.sin(12 * a), sg = (x, y) => Math.max(0, Math.min(1, x / y)), sm = (x) => x * x * (3 - 2 * x), p = b.buf;
     if (!b.fly) b.fly = simHead({ cx, ez: b.id % 3 === 1 ? -.25 : .4, hd: H.scale.x, ground: -1.5 });
     mixPose(p, POSE.limp, sm(sg(a - .1, .55)), p); mixPose(p, POSE.kneel, Math.pow(sg(a - .5, .7), 1.6), p); p[9] += cx * .62 * im; p[10] -= cx * .34 * im; p[7] -= cx * .2 * im; p[8] += .16 * im; p[4] -= cx * .1 * im; b.pose(p);
-    const T_ = sg(a - 1.1, 1), th = 1.5 * Math.pow(T_, 2.4) - (T_ === 1 ? .07 * Math.abs(Math.sin((a - 2.1) * 9)) * Math.exp(-(a - 2.1) * 6) : 0), s_ = b.id % 3 === 0 ? .25 : .9; b.root.quaternion.setFromAxisAngle(dv.set(Math.sqrt(1 - s_ * s_), 0, -cx * s_), th); b.root.position.x += cx * .02 * sc * sm(sg(a, .25));
+    const ini = b.prisa ?? 1.1, T_ = sg(a - ini, 1), th = 1.5 * Math.pow(T_, 2.4) - (T_ === 1 ? .07 * Math.abs(Math.sin((a - ini - 1) * 9)) * Math.exp(-(a - ini - 1) * 6) : 0), s_ = b.cae ?? (b.id % 3 === 0 ? .25 : .9); b.root.quaternion.setFromAxisAngle(dv.set(Math.sqrt(1 - s_ * s_), 0, -cx * s_), th); b.root.position.x += cx * .02 * sc * sm(sg(a, .25));
     if (!dec) b.nape.chunk0(b);
     b.root.updateMatrixWorld(true); if (dec) headTo(b, b.fly, a, hW, hQ, sc); else { const lo = sm(sg(a - .06, .6)), sw = Math.exp(-a * 3) * Math.sin(a * 9); H.quaternion.multiply(tilt.setFromAxisAngle(dv.set(1, 0, 0), .62 * lo + .12 * sw)).multiply(tilt.setFromAxisAngle(dv.set(0, 0, 1), -cx * (.5 * lo + .2 * sw))); H.updateMatrixWorld(true); b.nape.fly(b, a, cx); }
     const o = 1 - sm(sg(a - 2.5, 1.1)); b.carne ? (b.st.uEv.value = 1 - o) : b.mats.forEach((m) => { m.opacity = o; }); b.caps.forEach((m) => { m.visible = a > .02 && (!b.carne || o > .45); m.material.uniforms.uO.value = o; });
@@ -168,7 +169,7 @@ const KIND = [
       // cada uno anda a su manera: brazos tendidos, desbocado, uno que intenta cazar algo al vuelo, y los que solo cuelgan
       { const g_ = (b.id * 7 + 2) % 5, s_ = Math.sin(t * 1.9 + b.id * 1.7), c_ = Math.cos(t * 1.3 + b.id * 2.3), P_ = g_ === 0 ? [.34, -.18 + s_ * .12, .92, .06, .16 + c_ * .2, 1, -.40, .02 - s_ * .14, .9, -.02, .3 - c_ * .2, 1] : g_ === 1 ? [.6, -.55, -.62, .5, -.35, -.8 + s_ * .3, -.62, -.5, -.62, -.5, -.3, -.8 - s_ * .3] : g_ === 2 ? [.35, -.9, .2, .1, -.8, .5, -.4, .72 + s_ * .1, .5, -.05, .75 + c_ * .15, .65] : g_ === 3 ? [.92, -.2 + s_ * .15, .3, .55, .2, .8, -.92, -.25 - s_ * .15, .3, -.5, .3, .8] : null;
         if (P_) for (let i_ = 0; i_ < 12; i_++) b.buf[11 + i_] += (P_[i_] - b.buf[11 + i_]) * .88; b.buf[4] += s_ * .05; b.buf[10] += c_ * .10; b.buf[9] += s_ * .16; if (g_ === 1) b.buf[2] += .2; b.gesto = (g_ - 2) * .13 + c_ * .06; }
-      b.pose(b.buf); b.root.position.z = b.z0 + Math.min(14, t * .35); b.root.position.y = GROUND - .4 + Math.sin(e * Math.PI) * .7; eye ? b.look(eye, .55, .05) : b.look(far, .15, .12); if (b.carne) b.bones.head.rotateZ(b.gesto || 0); if (b.carne) { b.st.uJaw.value = .05 + .05 * Math.sin(t * 1.3 + b.id * 2) + (b.bite || 0); if (eye) { const h = b.bones.head.worldToLocal(dv.copy(eye)); h.y -= b.d.h.eyes[0][1] - 1.58; h.z -= b.d.h.eyes[0][2]; const m = Math.max(.3, h.z / Math.max(1e-3, h.length())), c_ = (x) => Math.max(-1.3, Math.min(1.3, x)); b.st.uLook.value.set(c_(h.x / h.length() / m * 1.4), c_(h.y / h.length() / m * 1.4)); } else b.st.uLook.value.set(Math.sin(t * .4 + b.id) * .4, .15); } });
+      b.pose(b.buf); b.root.position.x = b.x; b.root.quaternion.identity(); b.root.position.z = b.z0 + Math.min(14, t * .35); b.root.position.y = GROUND - .4 + Math.sin(e * Math.PI) * .7; eye ? b.look(eye, .55, .05) : b.look(far, .15, .12); if (b.carne) b.bones.head.rotateZ(b.gesto || 0); if (b.carne) { b.st.uJaw.value = .05 + .05 * Math.sin(t * 1.3 + b.id * 2) + (b.bite || 0); if (eye) { const h = b.bones.head.worldToLocal(dv.copy(eye)); h.y -= b.d.h.eyes[0][1] - 1.58; h.z -= b.d.h.eyes[0][2]; const m = Math.max(.3, h.z / Math.max(1e-3, h.length())), c_ = (x) => Math.max(-1.3, Math.min(1.3, x)); b.st.uLook.value.set(c_(h.x / h.length() / m * 1.4), c_(h.y / h.length() / m * 1.4)); } else b.st.uLook.value.set(Math.sin(t * .4 + b.id) * .4, .15); } });
   } };
   if (boss[0]) { const b = boss[0]; b.pose(POSE.slam); b.root.position.set(0, 0, 0); b.root.updateMatrixWorld(true); api.handOff = b.bones.haR.localToWorld(new T.Vector3(-.12, 0, 0)); b.root.visible = false; }
   return api;
