@@ -189,7 +189,7 @@ export async function play(teams, onDone, opts = {}) {
     url: urlOf,
     media: (k) => loadMedia(k),
     audio: async (k, o) => { const a = await loadAudio(k, o); if (a) vs.sounds.add(a); return a; },
-    three: async (o) => { await kit.loadThree(); return kit.glInit(o); },
+    three: async (o) => { await kit.loadThree({ ao: !!(o && o.ao) }); return kit.glInit(o); },
     fallback: (to) => {                       // p. ej. sin WebGL → otra animación
       vs.open = false; clearTimers(); runTeardown(); layer.className = '';
       if (vs.fxStop) { vs.fxStop(); vs.fxStop = null; }
@@ -231,6 +231,7 @@ export function initRuntime() {
     if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeVersus(); return; }
     if (e.key.length !== 1) return;
     vs.keyBuf = (vs.keyBuf + e.key.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')).slice(-16);   // «álvaro» = «alvaro»
+    vs.onLetra?.(vs.anim, vs.keyBuf);      // con las primeras letras ya se empieza a bajar la escena (app/pwa/descargas.js)
     vs.types.forEach((h) => { if (vs.keyBuf.endsWith(h.seq)) h.fn(); });
   });
 }
