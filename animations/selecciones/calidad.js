@@ -5,7 +5,7 @@
 //     porque cuando se sabe que lo era ya ha terminado, y emborronar los siguientes no lo arregla.
 //   · Una pantalla de 60 Hz nunca baja de 16,7 ms, así que no se ve cuánto margen queda. Para recuperar lo bajado se prueba:
 //     se sube un escalón en un corte y, si en el medio segundo siguiente se atasca, se deja como estaba y se tarda cada vez más en volver a probar (20 s, 40 s, 80 s…).
-//     Después de una bajada normal se prueba antes (4 s, 8 s, 16 s…).
+//     Después de una bajada normal se prueba antes (4 s, 8 s y, como mucho, 12 s): si no, dos planos pesados dejan borroso el resto de una escena larga.
 //   · Se parte bajo y se sube probando, no al revés: así un monitor grande acaba nítido si la gráfica puede, y un equipo justo no arranca a tirones.
 // tope: hasta dónde se puede subir. En un móvil, la resolución de partida, para no calentarlo
 export function createCalidad(E, tope = 1) {
@@ -20,7 +20,7 @@ export function createCalidad(E, tope = 1) {
     const mal = (n > 40 && media > 30) || (n > 90 && media > 22);      // en mitad de un plano, solo si va mal de verdad
     if (!mal && (!nuevo || n <= 25)) return;
     const flojo = m > (n > 90 ? 19 : n > 45 ? 21 : 24); if (flojo && !mal && m < 25 && ++flojos < 2) { cuenta(); return; } if (!flojo) flojos = 0;
-    if (mal || flojo) { flojos = 0; const v = Math.max(m, mal ? media : 0); if (E.scale <= .5 && v > 26) { E.recorta(.6); cuenta(); } else pon(E.scale * (v > 28 ? .72 : .86)); media = Math.min(media, 24); espera = pausa; pausa = Math.min(pausa * 2, 6e4); }
+    if (mal || flojo) { flojos = 0; const v = Math.max(m, mal ? media : 0); if (E.scale <= .5 && v > 26) { E.recorta(.6); cuenta(); } else pon(E.scale * (v > 28 ? .72 : .86)); media = Math.min(media, 24); espera = pausa; pausa = Math.min(pausa * 2, 1.2e4); }
     else if (m < 13.5 && E.scale < tope) pon(Math.min(tope, E.scale * 1.1));
     else if (m < 17.8 && E.scale < tope && espera <= 0) { const s = E.scale; pon(Math.min(tope, s * 1.18)); antes = s; }
     else if (m <= 19) cuenta();      // si hay duda, se sigue sumando con el plano siguiente
