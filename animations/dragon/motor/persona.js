@@ -4,12 +4,13 @@
 //     ambiente   WGSL con ambiente(p, N) y reflejo(p, d, rug, momento), el mismo que pide el dragón
 //     luces      { color: [r, g, b], sitios: [[x, y, z, fuerza], …] }: las cuatro que más cerca tiene. Reparten la luz cálida, no la suman
 //     pantalla   { p: [x, y, z], n: [x, y, z], color }: lo que alumbra de verdad el portátil, en metros del mundo
+//   En leePersona, hora: (t) => segundo del clip, y mueve: (de, t) => {…}, que retoca huesos: de('Head').rotation = […]
 import { dragon as lee } from './carga.js';
 import { POSE } from './escena.wgsl.js';
 
-export async function leePersona(url, { pos, giro = 0, dur, clip = 'escena', fps = 30 }, cuenta) {
+export async function leePersona(url, { pos, giro = 0, dur, clip = 'escena', fps = 30, hora, mueve }, cuenta) {
   const n = Math.round(dur * fps) + 2, quat = [0, Math.sin(giro / 2), 0, Math.cos(giro / 2)];
-  return { ...(await lee(url, { fps, clip, dragon: { pos: Array(n).fill(pos), quat: Array(n).fill(quat) } }, cuenta)), fps, pos };
+  return { ...(await lee(url, { fps, clip, hora, mueve, dragon: { pos: Array(n).fill(pos), quat: Array(n).fill(quat) } }, cuenta)), fps, pos };
 }
 
 const PERSONA = POSE.replaceAll('M.pose', 'Pe[0]') + /* wgsl */`
