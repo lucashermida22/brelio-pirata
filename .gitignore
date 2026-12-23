@@ -5,5 +5,5 @@ dist/
 .claude/
 __pycache__/
 
-# Convocados: el video base y los datos de Minecraft (dibujos del juego, mundo del servidor) no van al repo
+# Convocados: el video base, los datos de Minecraft y las fotos no van al repo
 media/convocados/
