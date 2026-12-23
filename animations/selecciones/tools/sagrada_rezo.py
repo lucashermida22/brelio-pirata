@@ -252,7 +252,12 @@ def arma(salida):
     V, = guarda('rebeca', lambda: [RO.cae(V, f1, fijo, [piernas, falda], crece=.045, pasos=42, rigidez=7, dobla=12, masa=.3)]); V = V + ((A2 := suaviza(f1, len(V))) @ V - V) * .5 * (1 - fijo)[:, None]; V = V + (A2 @ V - V) * .5 * (1 - fijo)[:, None]; V = RO.saca(V, RO.arbol([piernas, falda]), .0022)
     l0 = {'cuerpo': V0[f1[mg1 == 0]][..., 1].min()}
     for l, s_ in (('L', 1), ('R', -1)): a = c.H['lowerarm01.' + l]; l0[l] = ((V0[f1[mg1 == s_]] - a) @ nrm(c.H['wrist.' + l] - a)).max()
-    uv = punto_uv(c, V0, f1, mg1, l0); f, V, pa, (uv,) = dobladillo(V, f1, .0028, .016, [uv]); m['rebeca'] = malla(V, f, w[pa], uv); reb = (V, f); T = arb(V, f1)
+    uv = punto_uv(c, V0, f1, mg1, l0); f, V, pa, (uv,) = dobladillo(V, f1, .0028, .016, [uv]); T = arb(V, f1); n0 = len(V0)
+    for i in range(n0 + (len(V) - n0) // 2, len(V)):      # la vuelta del dobladillo, siempre por dentro de la lana
+        r_ = T.find_nearest(V[i].tolist()); n_ = np.array(r_[1]); s_ = (V[i] - np.array(r_[0])) @ n_
+        V[i] -= n_ * max(s_ + .0025, 0)
+    b2 = np.arange(n0 + (len(V) - n0) // 2, len(V)); r2 = V0[pa[b2], 1] < .86; b2 = b2[r2 & (np.abs(V0[pa[b2], 0]) < .25)]; V[b2] = V[b2 - (len(V) - n0) // 2] + (V[b2] - V[b2 - (len(V) - n0) // 2]) * .25      # abajo, junto a la falda, muy corta
+    m['rebeca'] = malla(V, f, w[pa], uv); reb = (V, f)
     for k, desde in (('blusa', n_cuello), ('cabeza', 0)):      # la blusa y la piel, siempre por debajo de la lana
         p_ = m[k]['position']
         for i in range(desde, len(p_)):

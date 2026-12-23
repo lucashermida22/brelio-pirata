@@ -65,4 +65,4 @@
 - `sagrada-grano.webp`: grano de piedra a partir de tres texturas CC0 de [Poly Haven](https://polyhaven.com) (`seaside_rock`, `worn_rock_natural_01`, `rock_2`), preparado con `tools/sagrada_grano.py`.
 
 ## Mujer que reza (`sagrada-rezo*`)
-- Es una persona inventada. La malla base del cuerpo y sus formas son de [MakeHuman](https://github.com/makehumancommunity/makehuman) (malla y formas con licencia CC0). La postura, la ropa, el pelo, las texturas y el movimiento son propios: `tools/sagrada_rezo.py`.
+- Es una persona inventada. La malla base del cuerpo y sus formas son de [MakeHuman](https://github.com/makehumancommunity/makehuman) (malla y formas con licencia CC0). La postura, la ropa, el pelo, las texturas y el movimiento son propios: `tools/sagrada_rezo.py` y `tools/rezo_*.py`. El pelo usa el atlas propio `ana-jinete-pelo.webp`.

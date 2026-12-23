@@ -30,7 +30,7 @@ def cara(V, F, n=1024):
     idx = np.argwhere((m > 0) & (y > 1.33) & (y < 1.49)); man = np.zeros_like(h)
     for _ in range(46): j, i = idx[rng.integers(len(idx))]; r = rng.choice([.0009, .0016, .0028, .0042], p=[.45, .3, .18, .07]); man = np.maximum(man, ss(1.3, .6, np.linalg.norm(P - P[j, i], axis=-1) / r + R2) * rng.uniform(.25, .7))
     C = mez(C, (.50, .335, .245), .6 * man * (1 - lab)); C = mez(C, (.50, .29, .235), .40 * np.clip(hondo, 0, 1)); h += .00006 * R3 + .00010 * R2; cu = ss(-.006, .008, y - linpelo(an) + .006 * R1); C = mez(C, (.47, .44, .405), .9 * cu); C *= (1 - .25 * cu * (np.abs(np.sin(an * 170 + 9 * R1))))[..., None]; return np.clip(C, 0, 1), h, P
-def pelo(c, A, V, F, n=325):
+def pelo(c, A, V, F, n=318):
     """tiras de pelo cano peinadas hacia atrás hasta un moño bajo. A: árbol de la cabeza en reposo. Devuelve posición, normal, uv, color, índices"""
     rng = np.random.default_rng(11); B = np.array([0, 1.443, -.030]); pos, nor, uv, col, idx = [], [], [], [], []; T = V[F[:, [0, 1, 2]]]; T = np.concatenate([T, V[F[:, [0, 2, 3]]]]); ar = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1)
     def tira(q, nn, ancho, colu, tono, a0=.9, v0=0., v1=.69):
