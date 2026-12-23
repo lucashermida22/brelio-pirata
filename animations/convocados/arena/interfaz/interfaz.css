@@ -2,6 +2,7 @@
 .pa{position:absolute;inset:0;overflow:hidden;pointer-events:none;font-family:"Avenir Next Condensed","Roboto Condensed","Liberation Sans Narrow","Arial Narrow",system-ui,sans-serif;color:#fff}
 .pa-fila{position:absolute;left:50%;top:calc(var(--u)*14);transform:translateX(-50%);display:flex;gap:calc(var(--u)*34)}
 .pa-pareja{display:flex;gap:calc(var(--u)*4)}
+.pa-mitad{margin-left:calc(var(--u)*520)}/* deja ver el portal */
 .pa-retrato{--lado:calc(var(--u)*92);--cara:calc(var(--lado)*.72);position:relative;width:var(--lado);height:calc(var(--lado)*1.18);filter:drop-shadow(0 calc(var(--u)*3) calc(var(--u)*4) #1c0f2ab0)}
 .pa-cara{position:absolute;left:14%;top:calc(var(--lado)*.14);width:var(--cara);height:var(--cara);background:#241a3c no-repeat;clip-path:polygon(50% -4%,96% 20%,100% 50%,96% 80%,50% 104%,4% 80%,0 50%,4% 20%)}
 .pa-retrato svg{position:absolute;left:0;top:0;width:var(--lado);height:var(--lado);overflow:visible}
