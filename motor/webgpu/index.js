@@ -144,11 +144,11 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   const [pMem, pBaj, pSub, pRev] = await acabado; await est.lista;
 
   // ---------- tamaños ----------
-  let W = 0, H = 0, w = 0, h = 0, S = null, esc = escala, puntos = 1.35e6, repaso = 0;
+  let W = 0, H = 0, w = 0, h = 0, S = null, esc = escala, puntos = 2.4e6, repaso = 0;
   const ata = () => { S.gE = Z.g0(S.br[2], Z.tSol, tDra); S.gB = Z.g0(S.br[2], Z.tSol, tDra, corto); S.gC = Z.g0(vNada, Z.tSol, tDra); };
   function tam(cw, ch, dpr = 1) {
     const a = Math.max(64, Math.round(cw * dpr)), b = Math.max(64, Math.round(ch * dpr)); if (a === W && b === H && S) return;
-    W = a; H = b; const k = esc || Math.min(0.8, Math.max(0.36, Math.sqrt(puntos / (W * H)))); w = Math.max(32, Math.round(W * k)); h = Math.max(32, Math.round(H * k)); /* sin escala fija, unos 1,35 M de puntos; menos si la gráfica no llega */ canvas.width = W; canvas.height = H;
+    W = a; H = b; const k = esc || Math.min(1, Math.max(0.36, Math.sqrt(puntos / (W * H)))); w = Math.max(32, Math.round(W * k)); h = Math.max(32, Math.round(H * k)); /* sin escala fija, unos 2,4 M de puntos; menos si la gráfica no llega */ canvas.width = W; canvas.height = H;
     if (S) for (const t of S.todo) t.destroy();
     const todo = [], T = (...a2) => { const t = tex(...a2); todo.push(t); return t; };
     nie[1] = Math.max(8, Math.round((nie[0] * H) / W));
