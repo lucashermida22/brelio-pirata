@@ -5,7 +5,7 @@ const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), sm = (x) => { x = c
 const rnd = (i) => { const s = Math.sin(i * 91.17 + 7.3) * 43758.5453; return s - Math.floor(s); };
 
 import { makeCaza, CAZA } from './caza.js';
-import { makeSiega } from './batalla.js';
+import { makeAsalto, makeSiega } from './asalto.js';
 export { makeStrokes } from './cortes.js';
 
 // ---- estela en espiral: cinta blanca con canto negro ----
@@ -129,7 +129,7 @@ export function makeFinale({ T, scene, cam, g, W, F, q, wTeam, set, portrait, at
       // el anillo de luz que van cerrando entre todos
       const q_ = cl((t - PASS[6].t + .08) / (LAST - PASS[6].t + .02)), f0 = PASS[6].f[0], span = -6.4 * q_; if (q_ > .02) coil.set((x, o) => o.copy(rest(f0 + span * (1 - x), 1.45, .262 + z * .05)), cam, .5 + z * 1.1); if (t > LAST) { flash(t - LAST, .035); S.sh = .5 * Math.exp(-(t - LAST) * 7); } }]);
   const presa = kills.find((k) => k.presa), CZ = presa && makeCaza({ T, scene, cam, W, wTeam, hero: presa.o, otros: W.giants, K: { put, face, look, hide, gore, flash, boxer }, S, ST, BAR, at_, portrait }); if (CZ) SHOTS.push(...CZ.SHOTS);
-  SHOTS.push(...makeSiega({ T, cam, W, wTeam, kills, S, ST, BAR, at_, set, portrait, desde: 8.62, hasta: 10.1 }));
+  SHOTS.push(...makeAsalto({ ...arguments[0], S, K: { gore, flash, puff, dust, rock, hide } }), ...makeSiega({ ...arguments[0], S, K: { gore, puff, dust, hide }, desde: 8.62, hasta: 10.1 }));
   SHOTS.sort((a, b) => a[0] - b[0]);
   function nape() { return bp('neck', 0, .06, -.12); }
   function back() { const c0 = bp('chest', 0, 0, 0), n = bp('chest', 0, 0, -1).sub(c0).normalize(), f = bp('chest', 0, 1, 0).sub(c0).normalize(), p = W.beastSkin(.0, 1.36, -.26, v3()).addScaledVector(n, .3); return [p, n, f]; }

@@ -15,6 +15,8 @@ export function makeCuerpos(T) {
   const hondo = (p, H, r = 0, fuera = null, partes = null) => { let peor = 0; const s = H.root.scale.x; for (const c of CAPS) { if (partes && !partes.includes(c[0])) continue; if (!lado(H, c, a, b_)) continue; d.subVectors(b_, a); const k = Math.max(0, Math.min(1, q.subVectors(p, a).dot(d) / Math.max(1e-9, d.lengthSq()))), R = (c[3] + (c[4] - c[3]) * k) * s + r; q.copy(a).addScaledVector(d, k); const l = q.distanceTo(p); if (R - l > peor) { peor = R - l; if (fuera) { fuera.subVectors(p, q); if (l < 1e-4) fuera.set(0, 1, 0); else fuera.multiplyScalar(1 / l); } } } return peor; };
   const sacar = (p, H, r = 0, partes = null) => { let tot = 0; for (let i = 0; i < 4; i++) { const h = hondo(p, H, r, m, partes); if (h <= 1e-3) break; p.addScaledVector(m, h + 1e-3); tot += h; } return tot; };
   const sacarDeTodos = (p, L, r = 0) => { let t = 0; for (const H of L) if (H.root.visible) t += sacar(p, H, r); return t; };
+  // con la postura ya puesta: cabeza, pecho y cadera fuera de todos, moviendo el cuerpo entero
+  const l0 = v(), l1 = v(), libre = (b, L) => { const s = b.root.scale.x; for (let i = 0; i < 3; i++) { let m = 0; b.root.updateMatrixWorld(true); for (const n of ['head', 'chest', 'hips']) { l0.setFromMatrixPosition(b.bones[n].matrixWorld); l1.copy(l0); m += sacarDeTodos(l1, L, .17 * s); b.root.position.add(l1.sub(l0)); b.root.updateMatrixWorld(true); } if (m < .02) break; } };
   const suelo = (x, z) => (Math.abs(z) < 4.9 ? 0 : -30);
   const BOLAS = [['head', [0, .15, .02], .17], ['chest', [0, .1, 0], .15], ['hips', [0, 0, 0], .15], ['haL', [.05, 0, 0], .05], ['haR', [-.05, 0, 0], .05], ['shL', [0, 0, 0], .06], ['shR', [0, 0, 0], .06], ['ftL', [0, -.03, .05], .055], ['ftR', [0, -.03, .05], .055]];
   const bajo = (b) => { let y = 1e9; const s = b.root.scale.x; for (const [n, o, r] of BOLAS) { a.set(...o).applyMatrix4(b.bones[n].matrixWorld); y = Math.min(y, a.y - r * s); } return y; };
@@ -30,5 +32,5 @@ export function makeCuerpos(T) {
     ti.forEach((H, i) => { p1.setFromMatrixPosition(H.bones.chest.matrixWorld); if (!Number.isFinite(p1.x)) mal('nan-titan', H.key || H.id, 0); ti.slice(i + 1).forEach((G) => { p2.setFromMatrixPosition(G.bones.chest.matrixWorld); const l = p1.distanceTo(p2), R = .24 * (H.root.scale.x + G.root.scale.x) / 2 * 1; if (l < R) mal('titanes-solapados', (H.id ?? H.key) + '+' + (G.id ?? G.key), R - l); }); const h = hondo(cam.position, H, .12); if (h > 0 && !H.camaraDentro) mal('camara-en-titan', H.key || H.id, h); });
     if (cam.position.y < suelo(cam.position.x, cam.position.z) + .05) mal('camara-bajo-suelo', '', cam.position.y);
     return E; }
-  return { hondo, sacar, sacarDeTodos, apoya, bajo, suelo, auditoria, CAPS };
+  return { hondo, sacar, sacarDeTodos, libre, apoya, bajo, suelo, auditoria, CAPS };
 }

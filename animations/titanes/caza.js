@@ -3,11 +3,12 @@
 // Sus compases van del 100 al 104 para no mover la numeración del resto de la victoria.
 import { makeCarne } from './cortes.js';
 import { POSE, mixPose } from '../ring/boxer.js';
+import { makeCuerpos } from './cuerpos.js';
 const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), sm = (x) => { x = cl(x); return x * x * (3 - 2 * x); }, eo = (x, p = 3) => 1 - Math.pow(1 - cl(x), p), ei = (x, p = 3) => Math.pow(cl(x), p), lerp = (a, b, k) => a + (b - a) * k;
 export const CAZA = { desde: 100, hasta: 104, talon: 101.4, presa: 101.62, mano: 102.86, nuca: 103.66 };
 
 export function makeCaza({ T, scene, cam, W, wTeam, hero, otros, K, S, ST, BAR, at_, portrait }) {
-  const { put, face, look, hide, gore, flash } = K, v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = v3(0, 1, 0), cap = wTeam[0], solo = wTeam.length < 2, pres = solo ? cap : wTeam[1], wide = () => (portrait() ? 1.45 : 1), C = CAZA;
+  const { face, gore, flash } = K, CU = makeCuerpos(T), vivos = () => W.giants.filter((g) => g.root.visible), hide = () => { K.hide(); wTeam.forEach((b) => { b.agarrado = false; }); hero.camaraDentro = false; }, look = (p, l, f, r) => { if (!hero.camaraDentro) { CU.sacarDeTodos(p, vivos(), .8); p.y = Math.max(p.y, -28.8); } K.look(p, l, f, r); }, put = (b, p, f, u, pose, o = {}) => { if (!b.agarrado) CU.sacarDeTodos(p, vivos(), .34 * (o.s || 1)); K.put(b, p, f, u, pose, o); if (!b.agarrado) CU.libre(b, vivos()); }, v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = v3(0, 1, 0), cap = wTeam[0], solo = wTeam.length < 2, pres = solo ? cap : wTeam[1], wide = () => (portrait() ? 1.45 : 1), C = CAZA;
   const H = hero, sc = H.sc, B = H.bones, buf = new Float32Array(POSE.sit.length), R0 = v3(), hx = H.x, M_ = H.d ? H.d.h.mouth : [0, 1.54, .115], a1 = v3(), a2 = v3(), a3 = v3(), q = new T.Quaternion();
   const TMAN = at_(C.mano), TNUCA = at_(C.nuca);
   // la mano cortada es otro titán igual del que solo se dibuja la mano
@@ -24,7 +25,7 @@ export function makeCaza({ T, scene, cam, W, wTeam, hero, otros, K, S, ST, BAR, 
   // postura fija para comer: la mirada clavada delante, y la mano se coloca respecto a la boca
   const IZQ = [.5, -.85, -.12, .22, -.95, .2], frente = () => a3.set(H.root.position.x - 7, H.root.position.y + M_[1] * sc - 9, H.root.position.z + 40), cara = (w, nod) => { H.pose(buf); H.look(frente(), w, nod); H.root.updateMatrixWorld(true); };
   const titan = (A, Z, k, { obj, grip = 0, jaw = .1, mira, w = .7, nod = 0 } = {}) => { aparta(); H.root.visible = true; mixPose(POSE[A], POSE[Z], k, buf); if (obj) buf.set(IZQ, 11); if (typeof obj === 'function') { cara(w, nod); brazo(obj()); } else if (obj) brazo(obj); else H.pose(buf); if (mira) H.look(mira, w, nod); H.st && (H.st.uJaw.value = jaw, H.st.uGrip.value = grip, mira && H.st.uLook.value.set(-.25, -.5)); H.root.updateMatrixWorld(true); };
-  const enMano = (t, p, k = 1, f = v3(-.35, .15, 1), sube = .06) => { const u = v3(0, 0, 1).transformDirection(B.haR.matrixWorld), s = 2.5; put(pres, palma().addScaledVector(u, sube * s), f, u.lerp(UP, .3), 'hit', { s, look: .7, wind: .4 }); pres.inner.rotation.y = Math.sin(t * 17) * .16 * k; };
+  const enMano = (t, p, k = 1, f = v3(-.35, .15, 1), sube = .06) => { const u = v3(0, 0, 1).transformDirection(B.haR.matrixWorld), s = 2.5; pres.agarrado = true; put(pres, palma().addScaledVector(u, sube * s), f, u.lerp(UP, .3), 'hit', { s, look: .7, wind: .4 }); pres.inner.rotation.y = Math.sin(t * 17) * .16 * k; };
   const cielo = v3(), pies = otros.filter((b) => b !== H).sort((a, b) => a.x - b.x);
   const fila = pies.filter((b) => b.row === (hero.row || 0)), Z = (x) => { let m = 1e9, z = -50; [...fila, H].forEach((b) => { const d = Math.abs(b.root.position.x - x); if (d < m) { m = d; z = b.root.position.z; } }); return z; };
   // eslalon a ras de suelo: pasa por delante de uno, entre las piernas del siguiente
@@ -44,7 +45,7 @@ export function makeCaza({ T, scene, cam, W, wTeam, hero, otros, K, S, ST, BAR, 
     // hacia la boca
     [101.82, 102.24, (k, t) => { hide(); H.root.updateMatrixWorld(true); const m0 = v3(H.root.position.x, H.root.position.y + M_[1] * sc, H.root.position.z), r = H.root.position, e = sm(k * .95), obj = v3(r.x - 8, r.y + 1.12 * sc, r.z + .33 * sc).lerp(v3(m0.x - .8, m0.y, m0.z), 0); titan('swatA', 'swatB', .5, { obj: () => obj.lerp(boca(-.012, -.07, .24), e), grip: 1, jaw: lerp(.2, .62, sm(k * 1.1)), w: .5, nod: .05 }); enMano(t, 0); const m = boca(), p = palma(); look(v3(m.x - lerp(17, 12, k) * wide(), m.y + lerp(-5, -.6, k), m.z + lerp(15, 11, k)), m.clone().lerp(p, .55), 46, lerp(.12, -.03, k)); S.foco = .012; S.sh = .025; }],
     // desde dentro: los dientes, y al fondo la luz
-    [102.24, 102.58, (k, t) => { hide(); titan('swatA', 'swatB', .5, { obj: () => boca(-.012, lerp(-.138, -.142, k), lerp(.21, .115, sm(k))), grip: 1, jaw: lerp(.78, .5, sm((k - .7) / .3)), w: .5, nod: .05 }); enMano(t, 0, 2, v3(.15, .1, -1), .22); if (H.st) H.st.uDen.value = 1; look(boca(0, -.012, -.058), boca(0, -.02, .2), 72, Math.sin(t * 3) * .05); S.vin = 1; S.sh = .02 + .05 * k; }],
+    [102.24, 102.58, (k, t) => { hide(); titan('swatA', 'swatB', .5, { obj: () => boca(-.012, lerp(-.138, -.142, k), lerp(.21, .115, sm(k))), grip: 1, jaw: lerp(.78, .5, sm((k - .7) / .3)), w: .5, nod: .05 }); enMano(t, 0, 2, v3(.15, .1, -1), .22); H.camaraDentro = true; if (H.st) H.st.uDen.value = 1; look(boca(0, -.012, -.058), boca(0, -.02, .2), 72, Math.sin(t * 3) * .05); S.vin = 1; S.sh = .02 + .05 * k; }],
     // unos ojos
     [102.58, 102.74, (k, t) => { hide(); W.beastHide(); const p = v3(H.root.position.x - 22, 26, H.root.position.z + 22); const b = solo ? pres : cap; put(b, p, v3(.7, -.3, -.6), v3(.2, .95, 0), 'cross', { look: .8, wind: 1 }); face(b, lerp(1.35, 1.1, eo(k)), .2, .03, 36, lerp(.2, .1, k)); const y = lerp(-.45, .4, k); ST.add([-1.2, y - .5], [0, y], [1.2, y + .5], .05, k * .26, .28, { seed: 3 }); S.red = .55; S.lines = .5; }],
     // el corte: la mano se queda en el aire
