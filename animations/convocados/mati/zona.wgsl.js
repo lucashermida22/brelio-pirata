@@ -236,10 +236,11 @@ struct T { @builtin(position) s: vec4f, @location(0) w: vec3f, @location(1) wP: 
 @group(2) @binding(0) var tCarta: texture_2d<f32>;      // el relieve de la carta: la cara a la izquierda y el dorso a la derecha
 @fragment fn fsCarta(v: T) -> Sale {
   let n = normalize(v.n); let vi = normalize(M.cam.xyz - v.w); let r = dot(reflect(-vi, n), A.sol.xyz); let atras = step(2., v.uv.x); let u = vec2f(v.uv.x - 4. * atras, v.uv.y); let m = max(abs(u.x), abs(u.y)); let q = u * vec2f(.075, .1125);
-  let tu = vec2f((u.x * mix(1., -1., atras) * .5 + .5 + atras) * .5, .5 - u.y * .5); let re = textureSample(tCarta, sFij, tu).r; let so = textureSample(tCarta, sFij, tu + vec2f(-.0035, -.0045)).r; let e = max(fwidth(re), .04) * .8; let al = smoothstep(.5 - e, .5 + e, re); let sm = smoothstep(.5 - e, .5 + e, so) * (1. - al);
-  // prisma: láminas de color que corren con la luz y con el giro de la carta, en bandas secas
-  let ca = fract((q.x * 1.1 + q.y) * 3.4 + r * .55 + A.viento.w * .06); let ba = floor(ca * 6.) / 6.; let ir = .5 + .5 * cos(6.2832 * (ba + vec3f(.02, .36, .68))); let fi = step(.86, fract(ca * 6.)); let luz = step(-.2, r);
-  var c = mix(vec3f(.42, .20, .62), vec3f(.95, .92, 1.05), .30 + .30 * luz) * (.45 + .75 * ir); c = mix(c, vec3f(1.2, 1.15, 1.2), fi * .7); c = mix(c, vec3f(.10, .03, .20), sm); c = mix(c, vec3f(1.3, 1.22, 1.05), al); c = mix(c, vec3f(.03, .008, .05), step(.985, m));
+  let tu = vec2f((u.x * mix(1., -1., atras) * .5 + .5 + atras) * .5, .5 - u.y * .5); let re = textureSample(tCarta, sFij, tu).rgb; let so = textureSample(tCarta, sFij, tu + vec2f(-.0035, -.0045)).r; let e = max(fwidth(re.r), .04) * .8; let al = smoothstep(.55 - e, .55 + e, re.r); let es = smoothstep(.4, .6, re.b); let sm = smoothstep(.5 - e, .5 + e, so) * (1. - al);
+  // prisma: láminas de color que corren con la luz y con el giro de la carta, en bandas secas; el relieve, en tres tonos, y el esmalte, casi negro
+  let ca = fract((q.x * 1.1 + q.y) * 3.4 + r * .55 + re.g * .35 + A.viento.w * .06); let ba = floor(ca * 6.) / 6.; let ir = .5 + .5 * cos(6.2832 * (ba + vec3f(.02, .36, .68))); let fi = step(.9, fract(ca * 6.)) * (1. - es); let luz = step(-.2, r);
+  let eg = max(fwidth(re.g), .02); let to = .34 + .36 * smoothstep(.36 - eg, .36 + eg, re.g) + .42 * smoothstep(.62 - eg, .62 + eg, re.g);
+  var c = mix(vec3f(.42, .20, .62), vec3f(.95, .92, 1.05), .30 + .30 * luz) * (.45 + .75 * ir) * to; c = mix(c, vec3f(1.2, 1.15, 1.2) * to, fi * .5); c = mix(c, vec3f(.13, .05, .30) + .10 * ir, es); c = mix(c, vec3f(.05, .015, .11), sm * .8); c = mix(c, vec3f(1.3, 1.22, 1.05), al); c = mix(c, vec3f(.03, .008, .05), step(.985, m));
   return da(noche(mix(vec3f(1., .55, .07), vec3f(1., .8, .4), al), n, vi, v.w, .28, 1.) + vec3f(.32, .10, .005) * .8, c, dibujado(v.w, uvDe(v.s)), vel(v.w, v.wP)); }
 `;
 export const ARENA = ACTO + /* wgsl */`

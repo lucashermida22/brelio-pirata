@@ -16,7 +16,7 @@ Nada de esto lo carga todavía la web.
 | `assets/fondo-*.webp` | Los fondos pintados: `ciudad`, `fuego` y `vortice`, uno por plano; `azotea`, recortada, y `suelo`, las losas, que se repiten sin costura |
 | `assets/ciudad-*.webp` | La ciudad desde arriba: `alto`, la pintura; `relieve`, la altura de cada punto (blanco, 34 m sobre la calle); `azotea` y `fachada`, la casa de Mati. Se levanta desde `PROYECTOR`, en `acto.js`: la cámara tiene que acabar cerca de ese punto, o la pintura se estira |
 | `dragon.js`, `assets/dragon-tinta.bin` | El dragón que asoma detrás del Stand y de Mati, dibujado con la misma tinta. Sitio, tamaño y segundos, en `DRAGON` y `dragon(s)` de `acto.js`; colores, en `paletas.js`. Solo motor propio |
-| `assets/carta-mati.webp` | Relieve de la carta que caza: cara y dorso |
+| `assets/carta-mati.webp` | La carta que caza: cara y dorso. Rojo, el trazo; verde, la luz; azul, el esmalte. La saca `../carta/tools/chicas.py` |
 | `tools/hornea-dragon.mjs` | Lo saca del `dragon.glb` del tráiler. Hay que repetirlo si cambia `DRAGON.clip` o el modelo |
 | `tools/hornea.mjs` | Vuelve a sacar el GLB: `node animations/convocados/mati/tools/hornea.mjs`. Las poses, en `tools/poses.mjs` |
 

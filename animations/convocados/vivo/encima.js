@@ -2,6 +2,7 @@
 // Y lo común a toda la película, que sale de ../guion.json: el marcador «¿ARENITA? n/8», las cartas de aumento, los rótulos y la interfaz de partida (partida.js).
 import * as MATI from '../mati/acto.js';
 import { TRAMOS, cual, escena } from './tramos.js';
+import { creaCarta, pose } from '../carta/carta.js';
 import { partida } from './partida.js';
 import { ROTULOS, crea, pinza } from './util.js';
 
@@ -32,25 +33,32 @@ function cubos(lienzo, foto) {
 }
 
 // ---------- lo común a todas las escenas: el marcador, las cartas de aumento y los rótulos ----------
-const COLOR = { oro: ['#ffc65c', '#fff0c4', '#b9771d'], plata: ['#cfd9ea', '#ffffff', '#76849d'], prisma: ['#d58bff', '#ffffff', '#7b5cff'] };
 const sua = (k) => { const x = pinza(k); return x * x * (3 - 2 * x); }, bota = (k) => (k <= 0 ? 0 : 1 - Math.exp(-7 * k) * Math.cos(9 * k));
+
+/** La carta de cada amigo, de metal y en directo (../carta). Se carga unos segundos antes y al irse suelta el lienzo, que la memoria va justa. */
+function cartas(dentro, url) {
+  const L = TRAMOS.map((T) => T.E).filter((E, i, a) => E.carta && a.indexOf(E) === i).map((E) => ({ ...E.carta, de: E.de + E.carta.de, a: E.de + E.carta.a, id: E.id === 'ocho' ? 'jordi' : E.id, centro: E.estilo === 'partida' }));
+  const lienzo = crea('canvas', 'cv-carta', dentro); let c, pide = '', lista = '', suelto = true; lienzo.width = lienzo.height = 1; creaCarta(lienzo, { fotos: url('convocados/cartas/') }).then((x) => { c = x; }, (e) => console.warn('carta', e));
+  return (t) => {
+    const A = L.find((q) => t >= q.de - 5 && t < q.a), va = A && lista === A.nombre && t >= A.de - 1; lienzo.style.visibility = va ? 'visible' : 'hidden'; if (!c) return;
+    if (A && pide !== A.nombre) { pide = A.nombre; c.prepara(A.id, A.color).then((ya) => { if (ya) lista = A.nombre; else if (pide === A.nombre) pide = ''; }, () => {}); }
+    if (!va) { if (!A && !suelto) { suelto = true; lienzo.width = lienzo.height = 1; c.limpia(); } return; }
+    const h = Math.round(Math.min(1440, lienzo.clientHeight * Math.min(2, devicePixelRatio || 1))), w = Math.round(h * lienzo.clientWidth / Math.max(1, lienzo.clientHeight)); if (lienzo.height !== h || lienzo.width !== w) { lienzo.width = w; lienzo.height = h; }
+    // un segundo antes ya se pinta, casi transparente: hacerlo por primera vez al entrar costaría un tirón
+    suelto = false; lienzo.classList.toggle('centro', A.centro); const k = t - A.de, p = pose(Math.max(0, k), A.a - t); lienzo.style.opacity = k < 0 ? 0.002 : p.ve; c.pinta({ ...p, alto: 0.7 * p.tam, y: p.sube });
+  };
+}
 
 function comunes(caja, url) {
   const juego = partida(caja, url), todo = crea('div', 'cv-comun', caja), marca = crea('div', 'cv-marca', todo), pide = crea('b', '', marca), cuantos = crea('i', '', marca);
-  const carta = crea('div', 'cv-carta', todo), dentro = crea('div', '', carta), quien = crea('small', '', dentro), que = crea('p', '', dentro), brillo = crea('span', '', carta), letra = crea('p', '', todo), dice = crea('span', '', letra), debajo = crea('small', '', letra); let puesta = '', iba = '';
+  const carta = cartas(todo, url), letra = crea('p', '', todo), dice = crea('span', '', letra), debajo = crea('small', '', letra); let iba = '';
   const di = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   return (t, cabezas) => {
     const E = escena(t), x = t - E.de, R = E.letras?.find(([q, a, b]) => ROTULOS[q] && x >= a && x < b); juego(E, x, cabezas);
     // el marcador (en la partida cuentan los retratos): entra, y con cada sí el número salta
     const M = E.estilo === 'partida' ? null : E.marca, i = M ? M.reduce((k, [s], n) => (x >= s ? n : k), -1) : -1; marca.style.visibility = i >= 0 ? 'visible' : 'hidden';
     if (i >= 0) { const [s, n] = M[i], k = x - s, golpe = i ? Math.exp(-k * 7) * Math.cos(k * 22) : 0; di(pide, '¿ARENITA?'); di(cuantos, `${n}/8`); marca.style.opacity = pinza((x - M[0][0]) / 0.18) * pinza((E.dura - x) / 0.25); marca.style.transform = `translateX(${(1 - sua((x - M[0][0]) / 0.3)) * -14}%) scale(${1 + 0.16 * golpe})`; cuantos.style.transform = `scale(${1 + 0.5 * Math.max(0, golpe)})`; cuantos.style.background = i && k < 0.35 ? '#fff4d8' : ''; cuantos.style.color = i && k < 0.35 ? '#251604' : ''; }
-    // la carta de aumento: se da la vuelta en 0,3 s, se queda quieta y se va. Un segundo antes ya está puesta, casi transparente: pintarla entera por primera vez costaba un tirón
-    const A = E.carta, va = A && x >= A.de - 1 && x < A.a; carta.style.visibility = va ? 'visible' : 'hidden';
-    if (va) {
-      if (puesta !== A.nombre) { puesta = A.nombre; const [c, l, o] = COLOR[A.color] || COLOR.oro; for (const [n, v] of [['--c', c], ['--l', l], ['--o', o]]) carta.style.setProperty(n, v); carta.classList.toggle('centro', E.estilo === 'partida'); carta.classList.toggle('prisma', A.color === 'prisma'); di(quien, A.nombre); di(que, A.titulo); }
-      const k = Math.max(0, x - A.de), e = x < A.de ? 1 : sua(k / 0.3), f = sua((A.a - x) / 0.22); carta.style.opacity = x < A.de ? 0.002 : Math.min(1, e * 1.6) * f; carta.style.transform = `perspective(calc(var(--alto) * 1.6)) translateY(${(1 - e) * 10 + (1 - f) * -6}%) rotateY(${(1 - e) * 86}deg) scale(${0.9 + 0.1 * e + 0.05 * Math.exp(-k * 9)})`;
-      brillo.style.transform = `translateX(${-160 + 320 * sua((k - 0.3) / 0.75)}%) skewX(-18deg)`;
-    }
+    carta(t);
     // los rótulos
     const forma = R ? ROTULOS[R[0]] : ''; if (forma !== iba) { iba = forma; letra.className = forma ? `cv-${forma}` : ''; letra.style.visibility = forma ? 'visible' : 'hidden'; }
     if (forma) { const [frase, a, b] = R, sub = E.letras.find(([, c, , que]) => que === 'sub' && c === a); di(dice, frase); di(debajo, sub ? sub[0] : ''); debajo.hidden = !sub; const k = x - a; letra.style.opacity = pinza(k / (forma === 'titulo' ? 0.5 : 0.08)) * pinza((b - x) / 0.35); letra.style.transform = forma === 'titulo' ? `scale(${1.05 - 0.05 * sua(k / 2.5)})` : `scale(${0.6 + 0.4 * bota(k / 0.4)})`; if (forma === 'titulo') letra.style.letterSpacing = `${0.05 + 0.012 * k}em`; }
