@@ -2,7 +2,7 @@
 // La cámara casi no se mueve del sitio y lo más cercano está a 60 m: una lámina con su volumen y su sombra propia basta, y cuesta 8 triángulos.
 import { COMUN } from './comun.wgsl.js';
 import { HOJA } from '../../../motor/webgpu/arboles/hoja.wgsl.js';
-import { vientoDe, PASO } from './viento.js';
+import { vientoDe, PASO } from '../../../motor/webgpu/particulas/viento.js';
 
 const PLANTA = HOJA + /* wgsl */`
 @group(1) @binding(0) var pC: texture_2d_array<f32>; @group(1) @binding(1) var pN: texture_2d_array<f32>; @group(1) @binding(2) var<storage, read> Fo: array<vec4f>;   // 0: origen; 1: medida, lmax; luego dos por foto: hueco y (ancho, alto, clase)
