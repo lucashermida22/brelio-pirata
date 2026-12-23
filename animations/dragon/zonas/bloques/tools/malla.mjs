@@ -18,8 +18,12 @@ const T = 128, MG = 16, GR = 32, CARA = 32      // losa, margen para la luz, gru
 const CLIMA = { plains: [.8, .4], sunflower_plains: [.8, .4], beach: [.8, .4], snowy_plains: [0, .5], ice_spikes: [0, .5], desert: [2, 0], forest: [.7, .8], flower_forest: [.7, .8], birch_forest: [.6, .6], old_growth_birch_forest: [.6, .6], dark_forest: [.7, .8], pale_garden: [.7, .8], taiga: [.25, .8], snowy_taiga: [-.5, .4], old_growth_pine_taiga: [.3, .8], old_growth_spruce_taiga: [.25, .8], savanna: [2, 0], savanna_plateau: [2, 0], windswept_savanna: [2, 0], windswept_hills: [.2, .3], windswept_gravelly_hills: [.2, .3], windswept_forest: [.2, .3], jungle: [.95, .9], sparse_jungle: [.95, .8], bamboo_jungle: [.95, .9], meadow: [.5, .8], cherry_grove: [.5, .8], grove: [-.2, .8], snowy_slopes: [-.3, .9], frozen_peaks: [-.7, .9], jagged_peaks: [-.7, .9], stony_peaks: [1, .3], mushroom_fields: [.9, 1], badlands: [2, 0], wooded_badlands: [2, 0], eroded_badlands: [2, 0], swamp: [.8, .9], mangrove_swamp: [.8, .9], stony_shore: [.2, .3], lush_caves: [.5, .5] }
 const FIJA = { swamp: ['6a7039', '6a7039', '617b64'], mangrove_swamp: ['6a7039', '8db127', '3a7a6a'], cherry_grove: ['b6db61', 'b6db61', '5db7ef'], badlands: ['90814d', '9e814d'], wooded_badlands: ['90814d', '9e814d'], eroded_badlands: ['90814d', '9e814d'], pale_garden: ['778272', '878d76', '76889d'], meadow: [, , '0e4ecf'], warm_ocean: [, , '43d5ee'], lukewarm_ocean: [, , '45adf2'], cold_ocean: [, , '3d57d6'], frozen_ocean: [, , '3938c9'], frozen_river: [, , '3938c9'] }
 const TINTADAS = /^(grass_block|short_grass|tall_grass|grass|fern|large_fern|potted_fern|bush|sugar_cane|vine|water|bubble_column|water_cauldron|pink_petals|wildflowers|(oak|jungle|acacia|dark_oak|mangrove)_leaves)$/
+// color de la luz de cada bloque que alumbra; el resto, cálida como una antorcha
+const LUCES = [[/ochre_froglight|glowstone/, 'ffc878'], [/verdant_froglight/, 'b4ff9a'], [/pearlescent_froglight/, 'ffb0f0'], [/^soul|crying/, '40d0ff'], [/^redstone|_ore$/, 'ff3018'], [/lava|magma|fire$/, 'ff7024'], [/sea_lantern|beacon|conduit/, 'a8ecff'], [/end_rod|end_portal/, 'ffeaff'], [/portal/, 'a040ff'], [/shroomlight|jack_o/, 'ff9a4c'], [/glow_lichen|sea_pickle|copper_(wall_)?torch|copper_lantern/, '8cffb0'], [/amethyst/, 'd090ff'], [/./, 'ffa85c']]
+const LISO = /ice$|glass|^(iron|gold|diamond|emerald|lapis|quartz|netherite|copper|cut_copper|amethyst)_?(block)?|polished_|smooth_quartz|quartz_|waxed_|copper|_glazed_|prismarine|obsidian/
 const hex = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)), az3 = (x, y, z) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 2147483647 - 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296 }
 
+const TONO = LUCES.map(q => { const [r, g, b] = hex(q[1]); return r >> 3 << 11 | g >> 2 << 5 | b >> 3 })
 class Mallador {
   constructor({ recursos, dim, y0, y1, ficheros, todo }) {
     Object.assign(this, { dim, y0, ny: y1 - y0, ficheros, todo }); this.r = new Recursos(recursos); this.est = [null]; this.num = new Map()
@@ -32,7 +36,7 @@ class Mallador {
     const n = e.split('|')[0]; if (/^((cave_|void_)?air|barrier|light|structure_void|moving_piston)$/.test(n)) { this.num.set(e, 0); return 0 }
     const c = this.r.caras(e, 0); let tapa = 0; for (const f of c) if (f.llena && !f.hueco) tapa |= 1 << f.dir
     const agua = /^(water|bubble_column|seagrass|tall_seagrass|kelp|kelp_plant)$/.test(n) || /waterlogged=true/.test(e), niv = n === 'water' || n === 'lava' ? +(/level=(\d+)/.exec(e)?.[1] || 0) : 0
-    i = this.est.length; this.est.push({ e, n, tapa, macizo: tapa === 63, luz: luz(e), agua, lava: n === 'lava', alto: niv >= 8 ? 1 : (8 - niv) / 9, frena: agua || /leaves|cobweb|ice$/.test(n) ? 1 : 0, liquido: n === 'water' || n === 'lava' || n === 'bubble_column', igual: /glass|ice$|slime|honey|portal|grate/.test(n), hoja: /leaves$/.test(n), planta: c.length && c.every(f => !f.recta), corre: /grass$|fern|poppy|dandelion|tulip|orchid|allium|bluet|daisy|cornflower|lily_of|bush$|roots$|fungus|eyeblossom/.test(n), varia: /^(grass_block|dirt|stone|sand|netherrack|bedrock|deepslate|podzol|coarse_dirt|red_sand|dirt_path|lily_pad|pink_petals|wildflowers|leaf_litter|\w+_leaves)$/.test(n) })
+    i = this.est.length; this.est.push({ e, n, tapa, macizo: tapa === 63, luz: luz(e), agua, lava: n === 'lava', alto: niv >= 8 ? 1 : (8 - niv) / 9, frena: agua || /leaves|cobweb|ice$/.test(n) ? 1 : 0, liquido: n === 'water' || n === 'lava' || n === 'bubble_column', igual: /glass|ice$|slime|honey|portal|grate/.test(n), hoja: /leaves$/.test(n), liso: LISO.test(n), tono: LUCES.findIndex(q => q[0].test(n)), planta: c.length && c.every(f => !f.recta), corre: /grass$|fern|poppy|dandelion|tulip|orchid|allium|bluet|daisy|cornflower|lily_of|bush$|roots$|fungus|eyeblossom/.test(n), varia: /^(grass_block|dirt|stone|sand|netherrack|bedrock|deepslate|podzol|coarse_dirt|red_sand|dirt_path|lily_pad|pink_petals|wildflowers|leaf_litter|\w+_leaves)$/.test(n) })
     this.num.set(e, i); return i
   }
   color(bio, que) {      // 0 hierba, 1 hoja, 2 agua
@@ -65,9 +69,9 @@ class Mallador {
       }) }
     if (!hay) return null
     // luz: del cielo hacia abajo y de cada lámpara, perdiendo uno por bloque, como en el juego
-    const N = g.length, PY = W * W, cielo = new Uint8Array(N), lamp = new Uint8Array(N), mac = new Uint8Array(est.length), fre = new Uint8Array(est.length), luc = new Uint8Array(est.length)
+    const N = g.length, PY = W * W, cielo = new Uint8Array(N), lamp = new Uint8Array(N), tono = new Uint8Array(N), mac = new Uint8Array(est.length), fre = new Uint8Array(est.length), luc = new Uint8Array(est.length)
     est.forEach((s, i) => { if (s) { mac[i] = s.macizo ? 1 : 0; fre[i] = s.frena; luc[i] = s.luz } })
-    const cola = new Int32Array(N * 2), llena = (L, n) => { let i = 0; const M = cola.length; while (i !== n) { const c = cola[i]; i = (i + 1) % M; const v = L[c]; if (v < 2) continue; const x = c % W, r = c - x, z = r / W % W, y = Math.floor(c / PY); for (let d = 0; d < 6; d++) { let k; if (d === 0) { if (!y) continue; k = c - PY } else if (d === 1) { if (y === H - 1) continue; k = c + PY } else if (d === 2) { if (!z) continue; k = c - W } else if (d === 3) { if (z === W - 1) continue; k = c + W } else if (d === 4) { if (!x) continue; k = c - 1 } else { if (x === W - 1) continue; k = c + 1 } const e = g[k]; if (mac[e]) continue; const w = v - 1 - fre[e]; if (w > L[k]) { L[k] = w; cola[n] = k; n = (n + 1) % M } } } }
+    const cola = new Int32Array(N * 2), llena = (L, n) => { let i = 0; const M = cola.length; while (i !== n) { const c = cola[i]; i = (i + 1) % M; const v = L[c]; if (v < 2) continue; const x = c % W, r = c - x, z = r / W % W, y = Math.floor(c / PY); for (let d = 0; d < 6; d++) { let k; if (d === 0) { if (!y) continue; k = c - PY } else if (d === 1) { if (y === H - 1) continue; k = c + PY } else if (d === 2) { if (!z) continue; k = c - W } else if (d === 3) { if (z === W - 1) continue; k = c + W } else if (d === 4) { if (!x) continue; k = c - 1 } else { if (x === W - 1) continue; k = c + 1 } const e = g[k]; if (mac[e]) continue; const w = v - 1 - fre[e]; if (w > L[k]) { L[k] = w; if (L === lamp) tono[k] = tono[c]; cola[n] = k; n = (n + 1) % M } } } }
     let n = 0
     if (this.dim === 'normal') {
       const pie = new Int32Array(PY)
@@ -75,26 +79,26 @@ class Mallador {
       for (let c = 0; c < PY; c++) { const x = c % W, z = (c - x) / W; let h = pie[c] + 1; for (const v of [x ? c - 1 : c, x < W - 1 ? c + 1 : c, z ? c - W : c, z < W - 1 ? c + W : c]) h = Math.max(h, pie[v] + 1); h = Math.min(H - 1, h + 1); for (let y = Math.max(0, pie[c] + 1); y <= h; y++) { cola[n++] = y * PY + c } }
       llena(cielo, n)
     }
-    n = 0; for (let k = 0; k < N; k++) if (luc[g[k]]) { lamp[k] = luc[g[k]]; cola[n++] = k } llena(lamp, n)
+    n = 0; for (let k = 0; k < N; k++) if (luc[g[k]]) { lamp[k] = luc[g[k]]; tono[k] = est[g[k]].tono; cola[n++] = k } llena(lamp, n)
 
     // caras
     const fondo = Math.max(0, 40 - y0), grupos = [], est0 = { macizo: false, tapa: 0 }, S = i => est[i] || est0, PASO = [-PY, PY, -W, W, -1, 1]
     for (let gz = 0; gz < T; gz += GR) for (let gx = 0; gx < T; gx += GR) {
-      let cap = 4096, bufs = [Buffer.alloc(cap * CARA), Buffer.alloc(cap * CARA)], cu = [0, 0], a0 = H, a1 = 0
+      let cap = 4096, bufs = [Buffer.alloc(cap * CARA), Buffer.alloc(cap * CARA)], cu = [0, 0], cub = [], a0 = H, a1 = 0
       const pon = (cx, y, cz, p, u, v, uv, capa, col, fl, pase, dir, recta, propia) => {
         if (cu[pase] * CARA >= bufs[pase].length) bufs[pase] = Buffer.concat([bufs[pase], Buffer.alloc(bufs[pase].length)])
-        const b = bufs[pase], o = cu[pase] * CARA, L = [0, 0, 0, 0], A = [255, 255, 255, 255], nn = NORMAL[dir], ej = dir < 2 ? 1 : dir < 4 ? 2 : 0; let algo = this.todo ? 1 : 0
-        if (!recta || propia) { const k = (y * W + cz) * W + cx; L.fill(cielo[k] << 4 | lamp[k]); if (cielo[k] || lamp[k] && y >= fondo) algo = 1 }
+        const b = bufs[pase], o = cu[pase] * CARA, L = [0, 0, 0, 0], A = [255, 255, 255, 255], nn = NORMAL[dir], ej = dir < 2 ? 1 : dir < 4 ? 2 : 0; let algo = this.todo ? 1 : 0, ml = 0, mt = 0
+        if (!recta || propia) { const k = (y * W + cz) * W + cx; L.fill(cielo[k] << 4 | lamp[k]); mt = tono[k]; if (cielo[k] || lamp[k] && y >= fondo) algo = 1 }
         else for (let i = 0; i < 4; i++) {
           const q = [cx, y, cz].map((c, j) => c + p[j] + (i === 1 || i === 3 ? u[j] : 0) + (i > 1 ? v[j] : 0)), capa2 = Math.floor(q[ej] + nn[ej] * .49), j1 = (ej + 1) % 3, j2 = (ej + 2) % 3, f1 = q[j1] - .5, f2 = q[j2] - .5, b1 = Math.floor(f1 + 1e-4), b2 = Math.floor(f2 + 1e-4), w1 = Math.max(0, f1 - b1), w2 = Math.max(0, f2 - b2); let s = 0, l = 0, w = 0, tapado = 0
-          for (let h = 0; h < 4; h++) { const pe = (h & 1 ? w1 : 1 - w1) * (h & 2 ? w2 : 1 - w2); if (pe < .001) continue; const t = [0, 0, 0]; t[ej] = capa2; t[j1] = b1 + (h & 1); t[j2] = b2 + (h >> 1); if (t[1] >= H) { s += 15 * pe; w += pe; continue } if (t[1] < 0) { tapado += pe; continue } const k = (t[1] * W + t[2]) * W + t[0]; if (mac[g[k]]) { tapado += pe; continue } s += cielo[k] * pe; l += lamp[k] * pe; w += pe }
+          for (let h = 0; h < 4; h++) { const pe = (h & 1 ? w1 : 1 - w1) * (h & 2 ? w2 : 1 - w2); if (pe < .001) continue; const t = [0, 0, 0]; t[ej] = capa2; t[j1] = b1 + (h & 1); t[j2] = b2 + (h >> 1); if (t[1] >= H) { s += 15 * pe; w += pe; continue } if (t[1] < 0) { tapado += pe; continue } const k = (t[1] * W + t[2]) * W + t[0]; if (mac[g[k]]) { tapado += pe; continue } s += cielo[k] * pe; l += lamp[k] * pe; if (lamp[k] > ml) { ml = lamp[k]; mt = tono[k] } w += pe }
           if (w > 0) { s /= w; l /= w } if (s > .3 || l > .3 && y >= fondo) algo = 1
           L[i] = Math.round(s) << 4 | Math.round(l); A[i] = Math.round(255 * (1 - tapado * .8))
         }
         if (!algo) return
         for (let i = 0; i < 3; i++) { b.writeInt16LE(Math.round((p[i] + [cx - MG - gx, y + y0, cz - MG - gz][i]) * 64), o + i * 2); b.writeInt8(Math.max(-127, Math.min(127, Math.round(u[i] * 64))), o + 6 + i); b.writeInt8(Math.max(-127, Math.min(127, Math.round(v[i] * 64))), o + 9 + i); b[o + 18 + i] = col[i]; }
         for (let i = 0; i < 4; i++) { b[o + 12 + i] = Math.max(0, Math.min(255, Math.round(uv[i] * 8))); b[o + 22 + i] = L[i]; b[o + 26 + i] = A[i] }
-        b.writeUInt16LE(capa, o + 16); b[o + 21] = fl; cu[pase]++; if (y < a0) a0 = y; if (y > a1) a1 = y
+        b.writeUInt16LE(TONO[mt], o + 30); b.writeUInt16LE(capa, o + 16); b[o + 21] = fl; if (!pase) cub.push(fl & 8 ? 7 : recta ? dir : 6); cu[pase]++; if (y < a0) a0 = y; if (y > a1) a1 = y
       }
       for (let y = 0; y < H; y++) for (let z = MG + gz; z < MG + gz + GR; z++) for (let x = MG + gx; x < MG + gx + GR; x++) {
         const k = (y * W + z) * W + x, i = g[k]; if (!i) continue; const s = est[i], ve = d => d === 0 && !y ? est0 : d === 1 && y === H - 1 ? est0 : S(g[k + PASO[d]])
@@ -108,10 +112,11 @@ class Mallador {
         const az = s.varia ? az3(x + ox, y + y0, z + oz) : 0, dx = s.corre ? (az3(x + ox, 7, z + oz) - .5) * .5 : 0, dz = s.corre ? (az3(x + ox, 11, z + oz) - .5) * .5 : 0
         for (const f of this.r.caras(s.e, az)) {
           if (f.tapa >= 0) { const q = ve(f.tapa); if (q.tapa >> (f.tapa ^ 1) & 1 || s.igual && q.n === s.n || s.hoja && q.hoja && !(cielo[k] > 9)) continue }
-          pon(x, y, z, dx || dz ? [f.p[0] + dx, f.p[1], f.p[2] + dz] : f.p, f.u, f.v, f.uv, f.capa, this.tinte(s, f.tinte, x, y, z), f.cruza | (s.luz >= 7 ? 2 : 0) | (s.planta ? 8 : 0) | (s.hoja ? 16 : 0) | (f.hueco ? 32 : 0), f.hueco === 2 ? 1 : 0, f.dir, f.recta, false)
+          pon(x, y, z, dx || dz ? [f.p[0] + dx, f.p[1], f.p[2] + dz] : f.p, f.u, f.v, f.uv, f.capa, this.tinte(s, f.tinte, x, y, z), f.cruza | (s.luz >= 7 ? 2 : 0) | (s.planta ? 8 : 0) | (s.hoja ? 16 : 0) | (f.hueco ? 32 : 0) | (s.liso ? 64 : 0), f.hueco === 2 ? 1 : 0, f.dir, f.recta, false)
         }
       }
-      if (cu[0] + cu[1]) grupos.push({ x: X + gx, z: Z + gz, y0: a0 + y0, y1: a1 + y0 + 1, n: cu[0], nt: cu[1], b: Buffer.concat([bufs[0].subarray(0, cu[0] * CARA), bufs[1].subarray(0, cu[1] * CARA)]) })
+      const orden = Array.from({ length: 8 }, () => []); cub.forEach((q, i) => orden[q].push(i)); const op = Buffer.alloc(cu[0] * CARA); let po = 0; for (const i of orden.flat()) { bufs[0].copy(op, po, i * CARA, i * CARA + CARA); po += CARA }      // por orientación, luego las torcidas y las plantas: así se salta lo que no se ve
+      if (cu[0] + cu[1]) grupos.push({ x: X + gx, z: Z + gz, y0: a0 + y0, y1: a1 + y0 + 1, n: cu[0], nd: orden.map(q => q.length), nt: cu[1], b: Buffer.concat([op, bufs[1].subarray(0, cu[1] * CARA)]) })
     }
     return grupos
   }
