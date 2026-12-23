@@ -10,6 +10,8 @@ const mv = (e, n) => [e - 581500, 4097500 - n];
 export const VISTAS = {
   monumento: {
     mitten: { nombre: 'West Mitten', cam: quieta(...mv(578980, 4093390), 14, 62, 38, 0.03) },
+    // el mismo sitio que la foto «Monument Valley 2» de Wikimedia, sacado de lo que asoma detrás: Sentinel Mesa a la izquierda, las agujas y Brigham's Tomb
+    foto: { nombre: 'Como la foto', cam: quieta(...mv(579768, 4092876), 16, 28, 35, 0.058) },
     carretera: { nombre: 'Milla 13', cam: quieta(...mv(589790, 4106730), 4, 222, 24, 0.012) },
     vuelo: { nombre: 'Vuelo', cam: (t, f) => { const a = mv(585500, 4101500), x = a[0] - t * 38, z = a[1] + t * 30, y = f.alto(x, z) * 0 + 190 + 25 * Math.sin(t * 0.13), r = NORTE(228 + 10 * Math.sin(t * 0.07)); return { pos: [x, y, z], target: [x + r[0] * 1000, y - 45, z + r[1] * 1000], fov: 48 }; } },
     alto: { nombre: 'Desde arriba', cam: (t) => { const a = mv(584000, 4096200), r = NORTE(290 + t * 0.6); return { pos: [a[0], 900, a[1]], target: [a[0] + r[0] * 1000, 720, a[1] + r[1] * 1000], fov: 50 }; } },

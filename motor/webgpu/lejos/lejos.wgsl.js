@@ -112,10 +112,10 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: v
 }
 @fragment fn fs(v: V) -> Sale {
   let u = v.q * .5 + v.r.yz * 9.; let n = textureSampleLevel(tRui, sRep, vec3f(u * .35, v.r.w), 0.).b - .5; let n2 = textureSampleLevel(tRui, sRep, vec3f(u * 1.3, v.r.w), 0.).b - .5; let gr = fwidth(v.q.x); let lej = smoothstep(.5, .1, gr);
-  let gru = (n * 1.5 + n2 * 1.5) * lej * .8;
+  let n3 = textureSampleLevel(tRui, sRep, vec3f(u * 3.9, v.r.w), 0.).b - .5; let gru = (n * 1.3 + n2 * 1.5 + n3 * 1.6 * smoothstep(.12, .03, gr)) * lej * .8;
   ${mt.pino ? 'let hy = v.q.y * .4 + .5; let r = abs(v.q.x) / max((1. - hy) * mix(.95, 1.25, v.r.y) + .04, .01) + gru * .8 + .22 * sin(hy * 46. + v.r.x * 40. + abs(v.q.x) * 5.) * lej; if (r > .92 || hy > .985 || (hy < .10 && abs(v.q.x) > .06)) { discard; }' : 'let r = length(v.q * vec2f(1., select(1.12, .95, v.q.y < 0.))) + gru; if (r > .92) { discard; }'}
   let z = sqrt(max(1. - min(dot(v.q, v.q), 1.), .0)); let N = normalize(M.r.xyz * v.q.x + vec3f(0., 1., 0.) * (v.q.y * .8 + .35) - M.f.xyz * z + vec3f(n, n2, -n) * 1.4 * lej);
-  let alb = ${mt.color} * (1. + 1.1 * n2 * lej); let ao = mix(.35, 1., smoothstep(-1., .5, v.q.y)) * (1. - .5 * sat(-n * 2.) * lej); let L = M.sol.xyz;
+  let alb = ${mt.color} * (1. + (1.1 * n2 + 1.6 * n3 * smoothstep(.12, .03, gr)) * lej); let ao = mix(.35, 1., smoothstep(-1., .5, v.q.y)) * (1. - .5 * sat(-n * 2.) * lej); let L = M.sol.xyz;
   let sol = ESOL * nubeSol(v.p) * (max(dot(N, L), 0.) * .75 + .16 * sat(dot(M.f.xyz, L)) + .05) * mix(.55, 1., ao); let ci = mix(cielo(vec3f(.3, .9, .3), 6.), cielo(normalize(vec3f(N.x, abs(N.y) + .4, N.z)), 6.), .5); let c = alb * (sol + (ci + ESOL * L.y * .05) * ao);
   let d = v.p - M.cam.xyz; let zc = dot(d, M.f.xyz); return Sale(vec4f(conBruma(lejania(c, d), v.s.xy * M.tam.zw, min(zc, LEJOS)), 1.), vec4f(vel(v.p, v.p), 0., 1.));
 }`;
