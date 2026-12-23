@@ -1,5 +1,5 @@
 """Une los fotogramas del ojo: rellena los que falten, pone la chispa y el resplandor y saca el video.
-python3 une.py CARPETA salida.mp4"""
+python3 une.py CARPETA salida.mp4      FUNDE=0 no acaba en negro"""
 import sys, os, math, subprocess, numpy as np
 from PIL import Image, ImageFilter
 from concurrent.futures import ProcessPoolExecutor
@@ -43,7 +43,7 @@ def hace(i):
         nuc = np.clip(n, 0, 1)[..., None]*np.array([1, .86, .55])*oro
     G = Image.fromarray((np.clip(g, 0, 1)*255).astype(np.uint8)).resize((W, H), Image.BICUBIC); a = np.asarray(im, np.uint8); r = np.empty_like(a)
     N = None if nuc is None else np.asarray(Image.fromarray((np.clip(nuc, 0, 1)*255).astype(np.uint8)).resize((W, H), Image.BICUBIC)); G = np.asarray(G)
-    luz = SV(-.15, .45, s)*(1-SV(3.62, 3.9, s)); gr = np.random.default_rng(i)
+    luz = SV(-.15, .45, s)*(1-SV(3.62, 3.9, s)*(os.environ.get('FUNDE', '1') == '1')); gr = np.random.default_rng(i)
     for q in range(0, H, 135):
         v = 1-(1-a[q:q+135]/255.)*(1-G[q:q+135]/255.)
         if N is not None: v = 1-(1-v)*(1-N[q:q+135]/255.)
@@ -52,4 +52,4 @@ def hace(i):
 if __name__ == '__main__':
     q = list(map(int, sys.argv[3].split(','))) if len(sys.argv) > 3 else range(120)
     with ProcessPoolExecutor(int(os.environ.get('HILOS', 4))) as ex: list(ex.map(hace, q))
-    if len(sys.argv) < 4: subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', '30', '-i', f'{D}/f%04d.jpg', '-c:v', 'libx264', '-crf', '14', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-movflags', '+faststart', SAL], check=True)
+    if len(sys.argv) < 4: subprocess.run(['ffmpeg', '-v', 'error', '-y', '-framerate', '30', '-i', f'{D}/f%04d.jpg', '-vf', 'scale=out_color_matrix=bt709:out_range=tv', '-c:v', 'libx264', '-crf', '14', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-movflags', '+faststart', SAL], check=True)
