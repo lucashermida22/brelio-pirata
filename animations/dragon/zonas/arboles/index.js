@@ -18,7 +18,7 @@ fn ru(p: vec2f) -> vec4f { return textureSampleLevel(tRui, sRep, vec3f(p, .37), 
 @fragment fn fsF(v: V) -> Sale { let d = normalize(v.p); return Sale(vec4f(conBruma(cielo(d, 0.), v.s.xy * M.tam.zw, LEJOS * .9), 1.), vec4f(vel(M.cam.xyz + d * 9000., M.cam.xyz + d * 9000.), 0., 1.)); }`;
 
 const DUR = 20;
-export const claro = (base, especies = ['abeto', 'abeto-joven'], n = 240, { esol = [10, 7, 4.2], exposicion = 0.62, bruma = 0.0011, ...mas } = {}) => ({
+export const claro = (base, especies = ['abeto', 'abeto-joven'], n = 240, { esol = [10, 7, 4.2], exposicion = 0.62, bruma = 0.0011, alto = [7, 21], ...mas } = {}) => ({
   id: 'arboles', base,
   async carga({ foto, url }) {
     const cielo = await Promise.all(['cielo.webp', 'sierra.webp'].map((f) => foto(url(f)))), pos = [], target = [];
@@ -29,8 +29,8 @@ export const claro = (base, especies = ['abeto', 'abeto-joven'], n = 240, { esol
   async monta(k) {
     const { G, HDR, tex } = k, X2 = GPUTextureUsage, [tCi, tMo] = k.datos.cielo.map((im) => { const t = tex(im.width, im.height, 'rgba8unorm', X2.TEXTURE_BINDING | X2.COPY_DST | X2.RENDER_ATTACHMENT); G.queue.copyExternalImageToTexture({ source: im }, { texture: t }, [im.width, im.height]); return t; });
     const tCie = tex(2048, 1024, HDR, X2.TEXTURE_BINDING | X2.STORAGE_BINDING | X2.RENDER_ATTACHMENT, { niveles: 9 }); k.una(CIELO, [tCie.createView({ mipLevelCount: 1 }), tCi, tMo, k.sRep, k.bufer(new Float32Array([...L, 0]), GPUBufferUsage.UNIFORM)], 256, 128); k.niveles(tCie, HDR, 9); k.pon('cielo', tCie);
-    let s = 7; const az = () => (s = (s * 16807) % 2147483647) / 2147483647, sitios = [{ p: [0, 0, 0], especie: especies[0], cual: 0, alto: 17, giro: 0.6, azar: 0.43 }];
-    while (sitios.length < n) { const a = az() * 6.283, r = 11 + 107 * Math.sqrt(az()), p = [Math.cos(a) * r, 0, Math.sin(a) * r], e = especies[Math.floor(az() * especies.length)]; if (Math.abs(a - 3.1) < 1 && r < 95) continue; if (sitios.every((q) => Math.hypot(q.p[0] - p[0], q.p[2] - p[2]) > 4.2)) sitios.push({ p, especie: e, cual: Math.floor(az() * 9), alto: 7 + 14 * az() ** 0.7, giro: az() * 6.283, azar: az() }); }
+    let s = 7; const az = () => (s = (s * 16807) % 2147483647) / 2147483647, sitios = [{ p: [0, 0, 0], especie: especies[0], cual: 0, alto: alto[0] + (alto[1] - alto[0]) * 0.71, giro: 0.6, azar: 0.43 }];
+    while (sitios.length < n) { const a = az() * 6.283, r = 11 + 107 * Math.sqrt(az()), p = [Math.cos(a) * r, 0, Math.sin(a) * r], e = especies[Math.floor(az() * especies.length)]; if (Math.abs(a - 3.1) < 1 && r < 95) continue; if (sitios.every((q) => Math.hypot(q.p[0] - p[0], q.p[2] - p[2]) > 4.2)) sitios.push({ p, especie: e, cual: Math.floor(az() * 9), alto: alto[0] + (alto[1] - alto[0]) * az() ** 0.7, giro: az() * 6.283, azar: az() }); }
     const capa = k.capa(k.L0), [pS, pF, bosque] = await Promise.all([k.pinta(SUELO, capa, { n: 'suelo', pro: 'si' }), k.pinta(SUELO, capa, { n: 'cielo', vs: 'vsF', fs: 'fsF', pro: 'mira' }), creaArboles(k, { especies, sitios, luz: LUZ, ...mas })]);
     return [bosque, { opaco(q) { q.setPipeline(pS); q.draw(6); q.setPipeline(pF); q.draw(3); } }];
   },
