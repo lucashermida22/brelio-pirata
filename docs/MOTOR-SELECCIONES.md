@@ -152,6 +152,8 @@ La larga añade los himnos antes de las fichas: 10 s por equipo hasta 4 equipos,
 
 ## Teclas secretas
 
+Las que se cuentan salen en la chuleta del pie de la portada: al añadir una, apúntala también en `app/chuleta/datos.js`. Las secretas solo se cuentan ahí (`SORPRESAS`).
+
 Se teclean con la animación abierta:
 
 | Teclas | Qué pasa |
