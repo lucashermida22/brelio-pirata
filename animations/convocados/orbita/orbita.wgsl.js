@@ -2,6 +2,7 @@
 //   COMUN + FONDO: orbitaFondo(d, s, px, tDia, tLuz, sm) → color lineal
 //     d: hacia dónde mira el píxel, en los ejes de la escena (Y arriba, la cámara mira a -Z) · s: segundo de la escena · px: radianes que ocupa un píxel
 //     tDia: assets/tierra-dia.webp (raíz cuadrada del color) · tLuz: assets/tierra-luz.webp (R luces de noche, G relieve de las nubes, B mar). Las dos, sin convertir a lineal al cargarlas
+//     tPal, pal, pC, pX, pY: la palabra escrita en la Tierra (palabra.js). pX y pY ya van divididos por su medio tamaño en radios de la Tierra
 // Va detrás de todo. Las fotos están en acimut y ángulo bajo el horizonte alrededor de 39,5 N 7 E: ver tools/geo.py.
 const n = (x) => { const s = x.map((v) => v.toFixed(6)); return `vec3f(${s.join(', ')})`; }, G = Math.PI / 180;
 const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norma = (a) => { const l = Math.hypot(...a); return a.map((v) => v / l); };
@@ -33,7 +34,7 @@ fn oLlega(h: f32, e: f32) -> vec3f {
   return exp(-(oRAY * k.x + oMIE * k.y + oOZO * min(cR, 38.) * 6.)) * tierra;
 }
 `;
-export const FONDO = /* wgsl */`fn orbitaFondo(d0: vec3f, s: f32, px: f32, tDia: texture_2d<f32>, tLuz: texture_2d<f32>, sm: sampler) -> vec3f {
+export const FONDO = /* wgsl */`fn orbitaFondo(d0: vec3f, s: f32, px: f32, tDia: texture_2d<f32>, tLuz: texture_2d<f32>, sm: sampler, tPal: texture_2d<f32>, pal: vec4f, pC: vec3f, pX: vec3f, pY: vec3f) -> vec3f {
   let d = normalize(d0); let ro = oUP * (oR + oH); let b = dot(ro, d); let c = dot(ro, ro) - oR * oR; let disc = b * b - c; let toca = disc > 0. && b < 0.;
   let TOP = 85.; let cT = dot(ro, ro) - (oR + TOP) * (oR + TOP); let dT = b * b - cT;
   var col = vec3f(0.);
@@ -47,7 +48,7 @@ export const FONDO = /* wgsl */`fn orbitaFondo(d0: vec3f, s: f32, px: f32, tDia:
   if (dT > 0.) {
     let t0 = max(0., -b - sqrt(dT)); let t1 = select(-b + sqrt(dT), -b - sqrt(max(disc, 0.)), toca);
     let fR = .0597 * (1. + mu * mu); let g = .8; let fM = .1194 * ((1. - g * g) * (1. + mu * mu)) / ((2. + g * g) * pow(1. + g * g - 2. * g * mu, 1.5));
-    let N = 28; let dt = (t1 - t0) / f32(N);
+    let N = 18; let dt = (t1 - t0) / f32(N);
     for (var i = 0; i < N; i++) {
       let t = t0 + (f32(i) + .5) * dt; let p = ro + d * t; let l = length(p); let h = l - oR; let u = p / l;
       let den = vec2f(exp(-h / 8.), exp(-h / 1.3)); let lej = acos(clamp(dot(u, oUP), -1., 1.)) / oGH; let e = asin(clamp(dot(u, oSOL), -1., 1.)) + ELEVA * max(0., 1. - lej);
@@ -74,5 +75,14 @@ export const FONDO = /* wgsl */`fn orbitaFondo(d0: vec3f, s: f32, px: f32, tDia:
   let br = exp(-ta / .018) * .9 + exp(-ta / .09) * .10; su += k.b * (min(fr, .5) * cielo * .5 + oLlega(.05, max(e, .015)) * br * 1.6 * smoothstep(-.1, .02, e));
   // ciudades
   let no = 1. - smoothstep(-.10, .10, e); let ci = pow(k.r, 2.3); su += mix(vec3f(1., .55, .22), vec3f(1., .82, .58), smoothstep(.15, .9, k.r)) * ci * 5.5 * (.12 + .88 * no);
+  // ARENITA, de arena que todavía brilla. pal: x cuánto va escrito (0 a 1), y brillo
+  let pg = v - pC; let pu = vec2f(dot(pg, pX), dot(pg, pY));
+  if (pal.x > 0. && dot(v, pC) > .9 && abs(pu.x) < 1. && abs(pu.y) < 1.) {
+    let w = textureSampleLevel(tPal, sm, pu * .5 + .5, 0.).rg; let gr = pu * vec2f(620., 150.); let g1 = oHash(vec3f(floor(gr), 3.)); let g2 = oHash(vec3f(floor(gr * .37), 9.));
+    let hay = 1. - smoothstep(pal.x - .012, pal.x, w.g); let di = w.r + (g2 - .5) * .10; let surco = 1. - smoothstep(.20, .34, di); let borde = exp(-pow((di - .30) / .09, 2.)); let polvo = pow(max(0., 1. - w.r), 2.2);
+    let reciente = exp(-max(0., pal.x - w.g) * 16.); let marco = smoothstep(1., .9, abs(pu.x)) * smoothstep(1., .8, abs(pu.y));
+    let arena = vec3f(1., .56, .17) * (surco * (.55 + .5 * g1 + 1.6 * step(.965, g1)) + borde * .9 + polvo * .13); let ascua = vec3f(1., .42, .10) * reciente * (surco * 3.2 + polvo * .5);
+    su = mix(su, su * .35, surco * hay * marco) + (arena * pal.y + ascua) * hay * marco * (1. - .45 * nub);
+  }
   return su * tr + luz;
 }`.replaceAll('ELEVA', '.215');
