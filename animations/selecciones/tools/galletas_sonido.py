@@ -289,6 +289,14 @@ def mochila():
             *[(f + 1.16 + .045 * i, madera(700 + 60 * (i % 2), 80 + i), -19, .1) for i in range(4)], (f + 1.6, silbo(), -21, .1)]                       # y un sarrio encima
 def silbo(): x = tt(.28); u = x / .28; return S.reverb(est(np.sin(2 * np.pi * np.cumsum(2900 + 900 * np.sin(np.pi * u) ** .7) / SR) * np.sin(np.pi * u) ** .5 + pbanda(np.random.default_rng(6).standard_normal(len(x)), 2500, 5000) * .15 * np.sin(np.pi * u)), 1.3, .25, 800, 7000)
 
+def insignias(ef, a):
+    """la aguja que cose las insignias, desde el segundo a: siete puntadas a medio compás de la canción, y Ana abre la tapa"""
+    for i in range(7):
+        t = a + .4685 * (i + 1); g = i == 6; lado = -.35 + .11 * i; x = tt(.05); r = np.random.default_rng(400 + i)
+        ef((pa(r.standard_normal(len(x)), 1400) * np.exp(-x / .007) + .7 * np.sin(2 * np.pi * (150 if g else 210) * x) * np.exp(-x / .016)) * np.minimum(1, x / .0008), t, -24 if g else -28, lado); ef(X.metal(((3900, .4, .03), (6700, .2, .02)), .12, .1), t, -32, lado)     # pinchazo en la lona
+        x = tt(.4); u = x / .4; ef(pbanda(r.standard_normal(len(x)), 1500, 6500) * (.5 + .5 * np.sin(2 * np.pi * np.cumsum(60 + 70 * u) / SR)) * env(u, (0, 0), (.15, .7), (.8, 1), (1, 0)), t + .04, -23 if g else -26, lado)                                          # y el hilo que corre
+    ef(din(86), a + 3.28, -21, .3); ef(roce(.12, 60, 41), a + 3.935, -23); ef(cuerda_sale(.4, 42), a + 4., -22); ef(lonja(.55, 43), a + 4.0, -16); ef(pa(golpe(0, .2, .6, 44, .5), 400), a + 4.45, -17)       # agarra la tapa, la despega y bate
+
 def efectos():
     P = {k: np.zeros((n(FIN) + n(8), 2)) for k in ('efectos', 'voces', 'ambiente')}; g = G; e0, e1 = E0, E1; r = np.random.default_rng(219)
     def ef(x, t, niv, pan=None, capa='efectos', ent=0., sal=0., hasta=None):
