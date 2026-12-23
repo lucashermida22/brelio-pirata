@@ -14,7 +14,7 @@ function toma(ve, forma, m, aspecto) {
   return { ...o, toma: 'detras', pos, target: sitio(forma, d + 9, m('ladoT') * 0.62 + m('derra') * 0.8, 0.9 + Math.max(y * 0.84, y - 1)), arriba: a.n, fov: Math.min(96, m('fov') * pie) };
 }
 // Vistas: trozos del tramo donde la cámara se abre y mira a algo grande, sin perder a Brinco ni lo que viene. En la forma:
-//   vistas: [{ de, a, mira: [x, y, z], atras: 7, sube: 4, peso: 0.6, fov: 10, funde: 14 }]      metros de carrera; mira, un punto del mundo; atras y sube, metros de más; peso, de 0 a 1; funde, metros de entrada y de salida
+//   vistas: [{ de, a, mira: [x, y, z], atras: 7, sube: 4, peso: 0.6, fov: 10, funde: 14 }]      metros de carrera; mira, un punto del mundo; atras y sube, metros de más; peso, de 0 a 1; funde, metros de entrada y de salida; gira, cuánto puede irse Brinco hacia el borde, de 0 a 1
 const menos = (a, b) => a.map((x, i) => x - b[i]), punto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], uno = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); }, suave = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
 function abre(o, ve, forma, aspecto) {
   if (o.toma !== 'detras' && o.toma !== 'suya') return o;
@@ -22,7 +22,7 @@ function abre(o, ve, forma, aspecto) {
     const f = q.funde ?? 14, k = suave((ve.d - q.de) / f) * suave((q.a - ve.d) / f); if (!k) continue;
     const c = forma.curva(ve.d), pos = o.pos.map((x, i) => x + (o.arriba?.[i] ?? 0) * (q.sube ?? 4) * k - c.t[i] * (q.atras ?? 7) * k), fov = Math.min(100, o.fov + (q.fov ?? 10) * k);
     // hacia dónde: entre la pista y lo que se enseña, pero nunca tan de lado que Brinco se salga del cuadro
-    const pista = uno(menos(sitio(forma, ve.d + 7, ve.lado * 0.5, 1), pos)), alli = uno(menos(q.mira, pos)), w = (q.peso ?? 0.6) * k, dir = uno(pista.map((x, i) => x * (1 - w) + alli[i] * w)), medio = Math.atan(Math.tan((fov * Math.PI) / 360) * Math.min(1, aspecto)), tope = medio * 0.62, an = Math.acos(Math.min(1, punto(pista, dir)));
+    const pista = uno(menos(sitio(forma, ve.d + 7, ve.lado * 0.5, 1), pos)), alli = uno(menos(q.mira, pos)), w = (q.peso ?? 0.6) * k, dir = uno(pista.map((x, i) => x * (1 - w) + alli[i] * w)), medio = Math.atan(Math.tan((fov * Math.PI) / 360) * Math.min(1, aspecto)), tope = medio * (q.gira ?? 0.62), an = Math.acos(Math.min(1, punto(pista, dir)));
     const va = an > tope ? uno(pista.map((x, i) => x * Math.sin(an - tope) + dir[i] * Math.sin(tope))) : dir, base = uno(menos(o.target, pos)), fin = uno(base.map((x, i) => x * (1 - k) + va[i] * k)); return { ...o, pos, target: pos.map((x, i) => x + fin[i] * 20), fov };
   }
   return o;
@@ -52,12 +52,12 @@ function sinTapar(o, ve, forma, alza = 0) {
 // ---- de paseo ----
 // Para no marear: horizonte siempre recto, campo de visión fijo, nada tiembla ni se tumba, y la cámara va más atrás y llega a los sitios despacio.
 // Lo que se suaviza es dónde está respecto a la pista, no respecto a Brinco: así ni sus saltos ni sus quiebros mueven el cuadro de golpe.
-const ARRIBA = [0, 1, 0], media = (forma, l) => l.map((d) => forma.curva(d)).reduce((a, c) => ({ p: a.p.map((x, i) => x + c.p[i] / l.length), n: a.n.map((x, i) => x + c.n[i] / l.length) }), { p: [0, 0, 0], n: [0, 0, 0] });
+const ARRIBA = [0, 1, 0], lim = (x, a, b) => Math.min(b, Math.max(a, x)), media = (forma, l) => l.map((d) => forma.curva(d)).reduce((a, c) => ({ p: a.p.map((x, i) => x + c.p[i] / l.length), n: a.n.map((x, i) => x + c.n[i] / l.length) }), { p: [0, 0, 0], n: [0, 0, 0] });
 const cruza = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 function calmada(e, forma, lado, y) {
   const d = e.d, tapa = cerrado(forma, d), atras = mezcla(9.5, 7.5, tapa), c = media(forma, [d - atras - 3, d - atras, d - atras + 3]), n = uno(c.n), r = cruza(forma.curva(d - atras).t, n), encima = [d - 7, d - 3, d].some((x) => { const h = forma.piso?.(Math.max(0, x), lado, 1e3); return h > y + 2 && h > 2.5 && forma.piso(Math.max(0, x), lado, y + 0.5) < h - 2; }), alto = (encima ? 1.9 : mezcla(4.4, 3.4, tapa)) + Math.max(0, y) * 0.85;      // encima: va por debajo de un tejado, y la cámara también
   const m = media(forma, [d + 5, d + 9, d + 13]), nm = uno(m.n), rm = cruza(forma.curva(d + 9).t, nm); let o = { toma: 'detras', arriba: ARRIBA, fov: 60, pos: c.p.map((x, i) => x + n[i] * alto + r[i] * lado * 0.5), target: m.p.map((x, i) => x + nm[i] * (1.2 + Math.max(y, -1) * 0.85) + rm[i] * lado * 0.45) };
-  const v = abre(o, e, forma, 16 / 9); o = { ...o, pos: v.pos, target: v.target, fov: 60 + (v.fov - 60) * 0.5 };
+  const v = abre(o, e, forma, 16 / 9); o = { ...o, pos: v.pos, target: v.target, fov: 60 + (v.fov - 60) * 0.8 };
   // un rizo se mira de lado y de lejos, entero, en vez de darse la vuelta con él
   for (const q of forma.rizos || []) { const k = suave((d - q.de + 34) / 40) * suave((q.a + 26 - d) / 40); if (!k) continue; const aqui = sitio(forma, d, 0, 1); o = { ...o, pos: o.pos.map((x, i) => mezcla(x, q.pos[i], k)), target: o.target.map((x, i) => mezcla(x, q.centro[i] + (aqui[i] - q.centro[i]) * 0.55, k)) }; }
   return o;
@@ -66,7 +66,7 @@ function creaCalmada({ e, forma }) {
   let ladoL = e.lado || 0, y = Math.max(0, e.alto), q = null, ant = null, corte = false, dAnt = e.d, signo = 1;
   const rel = (o) => { const p = sitio(forma, e.d), f = uno(menos(o.target, o.pos)); return { pos: menos(o.pos, p), dir: f, fov: o.fov }; };
   // en un salto alto el cuadro se inclina lo justo para que Brinco no se salga; si se cae por un hueco no se le sigue, que vuelve enseguida
-  const alcanza = (o) => { const p = q ? q.pos : o.pos, b = sitio(forma, e.d), el = uno([0, 1, 2].map((i) => e.pos[i] - b[i] + e.arriba[i] * 1.2 - p[i])), an = Math.acos(Math.min(1, punto(o.dir, el))), tope = 0.3; if (an <= tope || e.alto < -1) return o; const g = an - tope; return { ...o, dir: uno(o.dir.map((x, i) => x * Math.sin(an - g) + el[i] * Math.sin(g))) }; };
+  const alcanza = (o) => { const p = q ? q.pos : o.pos, b = sitio(forma, e.d), el = uno([0, 1, 2].map((i) => e.pos[i] - b[i] + e.arriba[i] * 1.2 - p[i])), alza = Math.asin(o.dir[1]), sobra = Math.asin(el[1]) - alza; if (Math.abs(sobra) <= 0.3 || e.alto < -1) return o; const a = lim(alza + sobra - Math.sign(sobra) * 0.3, -1.3, 1.3), l = Math.hypot(o.dir[0], o.dir[2]) || 1; return { ...o, dir: [(o.dir[0] / l) * Math.cos(a), Math.sin(a), (o.dir[2] / l) * Math.cos(a)] }; };
   const yo = {
     get rumbo() { return e.giro; }, golpe() {},
     /** 1 si la derecha de la pista cae a la derecha de la pantalla, -1 si está del revés: A y D son siempre los lados de la pantalla */
