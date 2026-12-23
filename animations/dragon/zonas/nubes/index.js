@@ -9,7 +9,7 @@ import { vuelo, amanecer } from './vuelo.js';
 export const nubes = (base, aire = 'mar-de-nubes') => ({
   id: 'nubes', base,
   async carga({ url, baja }) {
-    const plano = aire === 'plano-amanecer' ? amanecer() : vuelo(aire), a = plano.ambiente, r = receta(Array.isArray(a) ? a[0][1] : a), L = v.norma(r.sol), X = v.norma(v.cruz([0, 1, 0], L));
+    const plano = typeof aire === 'string' && aire.startsWith('plano-') ? amanecer(aire) : vuelo(aire), a = plano.ambiente, r = receta(Array.isArray(a) ? a[0][1] : a), L = v.norma(r.sol), X = v.norma(v.cruz([0, 1, 0], L));
     return { plano, dr: await dragon(url('dragon.glb'), plano, baja.cuenta), solar: { X, Y: v.cruz(L, X), L, x: [-1, 1], y: [-1, 1], z: [-1, 1] }, esol: r.esol };
   },
   async monta(k) {

@@ -12,19 +12,26 @@ const AMANECER = {
   ruta: [[0, [0, 11]], [1.2, [2, 6]], [2.4, [6, 5]], [3.2, [9, 7]]], cam: [[0, [9, 6, -52]], [1.6, [8, 5, -48]], [3.2, [6, 5, -45]]],
   mira: (p, R, L) => [p[0] + R[0] * 60 - L[0] * 6, 3.5, p[2] + R[2] * 60 - L[2] * 6],
 };
-export const amanecer = () => vuelo(AMANECER.aire, AMANECER.dur, 30, AMANECER);
+// Segunda versión: roza la cresta de una nube, abre surco y sale al vacío; la cámara arranca a su lado, se queda atrás y sube.
+const RASANTE = {
+  ...AMANECER, hunde: 0, rumbo: [-0.8117, 0, -0.5841], origen: [160, 0, -100], V: 28, sale: -36, libre: true,
+  ruta: [[-0.6, [-3, 13]], [0, [-2, 9]], [0.8, [1, 10]], [1.6, [3, 9]], [2.4, [3, 8]], [3.2, [1, 9]]],
+  cam: [[0, [15, 3, -15]], [0.9, [12, 7, -24]], [2, [5, 12, -36]], [3.2, [-3, 15, -42]]],
+  mira: (p, R, L, t) => { const k = Math.min(1, t / 2.4), e = k * k * (3 - 2 * k), d = 6 + 14 * e; return [p[0] + R[0] * d, p[1] + 1 - 5 * e, p[2] + R[2] * d]; },
+};
+export const amanecer = (cual) => { const p = cual === 'plano-amanecer' ? AMANECER : RASANTE; return vuelo(p.aire, p.dur, 30, p); };
 
 export function vuelo(ambiente, dur = 16, fps = 30, plan = null) {
   const RU = plan?.ruta || RUTA, CA = plan?.cam || CAM;
-  const R = [-0.62, 0, -0.785], L = [0.785, 0, -0.62], V = 25, n = dur * fps + 1, sitio = (t) => { const [s, y] = curva(RU, t); return [R[0] * V * t + L[0] * s, y, R[2] * V * t + L[2] * s]; };
+  const R = plan?.rumbo || [-0.62, 0, -0.785], L = [-R[2], 0, R[0]], O = plan?.origen || [0, 0, 0], V = plan?.V || 25, s0 = plan?.sale || 0, n = dur * fps + 1, sitio = (t) => { const [s, y] = curva(RU, t); const d = s0 + V * t; return [O[0] + R[0] * d + L[0] * s, y, O[2] + R[2] * d + L[2] * s]; };
   const pos = [], quat = [], cp = [], ct = [], fov = [];
   for (let i = 0; i < n; i++) {
     const t = i / fps, p = sitio(t), a = sitio(t + 0.05), b = sitio(t - 0.05), f = v.norma(v.menos(a, b)), f2 = v.norma(v.menos(sitio(t + 0.5), sitio(t + 0.4))), gira = v.cruz(f, f2)[1], ala = Math.max(-0.7, Math.min(0.7, gira * 3.2));
     let x = v.norma(v.cruz([0, 1, 0], f)), y = v.cruz(f, x); const c = Math.cos(-ala), s = Math.sin(-ala); [x, y] = [v.mas(v.por(x, c), y, s), v.mas(v.por(y, c), x, -s)];
     // giro a partir de los ejes (delante = +z)
     const m = [x, y, f], tr = x[0] + y[1] + f[2]; let q; if (tr > 0) { const k = Math.sqrt(tr + 1) * 2; q = [(y[2] - f[1]) / k, (f[0] - x[2]) / k, (x[1] - y[0]) / k, k / 4]; } else { const j = x[0] > y[1] && x[0] > f[2] ? 0 : y[1] > f[2] ? 1 : 2, e = (j + 1) % 3, h = (j + 2) % 3, k = Math.sqrt(1 + m[j][j] - m[e][e] - m[h][h]) * 2; q = [0, 0, 0, 0]; q[j] = k / 4; q[e] = (m[j][e] + m[e][j]) / k; q[h] = (m[j][h] + m[h][j]) / k; q[3] = (m[e][h] - m[h][e]) / k; }
-    pos.push(p); quat.push(q); const [cs, cy, cz] = curva(CA, t), al = Math.max(p[1], 9);
-    cp.push([p[0] + L[0] * cs + R[0] * cz, al + cy, p[2] + L[2] * cs + R[2] * cz]); const k = Math.min(1, Math.max(0, (t - 1) / 3)); ct.push(plan ? plan.mira(p, R, L) : [p[0] + R[0] * (12 - 10 * k), p[1] * 0.8 + 5, p[2] + R[2] * (12 - 10 * k)]); fov.push(plan?.fov || 46);
+    pos.push(p); quat.push(q); const [cs, cy, cz] = curva(CA, t), al = plan?.libre ? p[1] : Math.max(p[1], 9);
+    cp.push([p[0] + L[0] * cs + R[0] * cz, al + cy, p[2] + L[2] * cs + R[2] * cz]); const k = Math.min(1, Math.max(0, (t - 1) / 3)); ct.push(plan ? plan.mira(p, R, L, t) : [p[0] + R[0] * (12 - 10 * k), p[1] * 0.8 + 5, p[2] + R[2] * (12 - 10 * k)]); fov.push(plan?.fov || 46);
   }
   return { plano: 'vuelo de prueba', hunde: plan?.hunde || 0, fps, dur, clip: '', ambiente, camara: { pos: cp, target: ct, fov }, dragon: { pos, quat }, ritmo: new Array(n).fill(1), agua: { sombra: [1e6, 1e6], rompe: 1, centro: [0, -9999, 0], hueco_radio: [[0, 0], [1, 0]], escurre: [0, 0] } };
 }

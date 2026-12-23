@@ -53,12 +53,12 @@ fn aireLejano(c: vec3f, d: vec3f, dist: f32) -> vec3f {
 `;
 
 // Forma de las nubes. La usan la pieza (con el surco del dragón) y, sin detalle, quien quiera su sombra.
-const FORMA = /* wgsl */`
+export const FORMA = /* wgsl */`
 @group(2) @binding(0) var tEst: texture_2d<f32>;
 fn surco(p: vec3f) -> f32 {       // el paso del dragón: abre un canal y levanta los bordes
   let u = (p.xz - Am.est.xy) / Am.est.z; if (Am.est.w <= 0. || any(abs(u) > vec2f(.98))) { return 0.; }
   let e = textureSampleLevel(tEst, sFij, u * .5 + .5, 0.); if (e.r + e.b < .004) { return 0.; }
-  return -e.r * 3.4 * smoothstep(e.g - 46., e.g - 8., p.y) + e.b * 1.5 * smoothstep(e.g - 60., e.g - 25., p.y) * smoothstep(e.g + 16., e.g, p.y);
+  return -e.r * 3.4 * smoothstep(e.g - 46., e.g - 8., p.y) + e.b * 2.3 * smoothstep(e.g - 60., e.g - 25., p.y) * smoothstep(e.g + 16., e.g, p.y);
 }
 // Positivo dentro de la nube. fino: 1 con todo el detalle, 0 sin lo más pequeño, -1 solo el bulto (para la luz que llega de lejos).
 fn nube(p: vec3f, fino: f32) -> f32 {
@@ -87,7 +87,7 @@ export const SURCO = /* wgsl */`
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) {
   let n = f32(textureDimensions(sale).x); let p = Am.est.xy + ((vec2f(g.xy) + .5) / n * 2. - 1.) * Am.est.z; var o = vec4f(0., 0., 0., 0.); var pe = 0.; let ru = textureSampleLevel(tRui, sRep, vec3f(p.x, 0., p.y) / 61., 0.);
   for (var i = 0u; i + 1u < arrayLength(&Ca); i++) { let a = Ca[i]; let b = Ca[i + 1u]; if (b.w < 0.) { continue; } let ab = b.xz - a.xz; let k = clamp(dot(p - a.xz, ab) / max(dot(ab, ab), 1e-3), 0., 1.); let q = mix(a, b, k); let l = distance(p, q.xz) * (1. + (ru.a - .5) * 1.1);
-    let ed = max(q.w, 0.); let R = 7. + 5.5 * sqrt(ed); let roce = exp(-max(q.y - Am.nub.z - 6., 0.) / 16.); let vive = exp(-ed / 5.) * smoothstep(7.6, 4.5, ed) * smoothstep(0., .35, ed) * roce; let s = exp(-pow(l / R, 2.) * 1.3) * vive; let bo = exp(-pow((l - R * 1.5) / (R * .42), 2.)) * vive * smoothstep(0., 1.2, ed);
+    let ed = max(q.w, 0.); let R = 4.5 + 3.6 * sqrt(ed); let roce = exp(-max(q.y - Am.nub.z - 6., 0.) / 16.); let vive = exp(-ed / 5.) * smoothstep(7.6, 4.5, ed) * smoothstep(0., .35, ed) * roce; let s = exp(-pow(l / R, 2.) * 1.3) * vive; let bo = exp(-pow((l - R * 1.5) / (R * .42), 2.)) * vive * smoothstep(0., 1.2, ed);
     o.r = max(o.r, s); o.b = max(o.b, bo); let w = s + bo * .3 + 1e-5 * exp(-l * .02); o.g += min(q.y, Am.nub.z + 14.) * w; pe += w; }
   o.g /= max(pe, 1e-9); o.b *= 1. - o.r; textureStore(sale, g.xy, o);
 }`;
