@@ -44,12 +44,6 @@ def techo(x, tope, ms=5):
     from scipy.ndimage import minimum_filter1d, uniform_filter1d
     from scipy.signal import resample_poly
     e = np.abs(resample_poly(x, 4, 1, axis=0)).max(1)[:len(x) * 4].reshape(-1, 4).max(1); w = n(ms / 1000) * 2 + 1; g = np.minimum(1, db(tope) / (np.maximum(e, np.roll(e, -1)) + 1e-9)); return x * uniform_filter1d(minimum_filter1d(g, w), w)[:, None]
-def rebobina(mus):
-    """los últimos segundos de música, marcha atrás y cada vez más deprisa, como una cinta"""
-    z = T['rebobina']; L = T['clac'] - z; y = np.zeros((n(z), 2)); [mete(y, x[:max(0, n(z) - n(a))], a) for a, x in mus.values() if a < z]; w = n(.05); y = y[:len(y) // w * w].reshape(-1, w, 2); r = np.sqrt((y ** 2).mean((1, 2))); y = y[r > r.max() * .03].reshape(-1, 2)      # sin sus silencios, que a esta velocidad sonarían a corte
-    v = np.interp(np.arange(n(L)) / SR, [0, .1, L * .6, L - .08, L], [1, 4, 13, 15, 1]); p = len(y) - 1 - np.cumsum(v); q = np.stack([np.interp(p, np.arange(len(y)), y[:, c]) for c in (0, 1)], 1)
-    x = np.arange(len(q)) / SR; k = np.interp(x + z, [T['altavoz'] - .25, T['altavoz']], [0, 1])[:, None]; q = q * (1 - k) + est(np.tanh(pbanda(mono(q), 650, 3800, 3) * 2.2)) * .55 * k      # al encogerse en la pantalla, sale por el altavoz del móvil
-    return pbanda(q, 180, 7500) + est(np.sin(2 * np.pi * np.cumsum(160 * v) / SR) * .02 * np.abs(q).max())
 def zona_en(s): return [z for a, z in X.zonas(T) if a <= s + .06][-1]
 
 def main():
@@ -57,7 +51,7 @@ def main():
     FD['rugido2'] = B.toma('rugido2'); P.DRAGON['musica'] = leer('musica'); solo = A.solo.split(',') if A.solo else list(P.TROZOS)
     for k in ('agua', 'presencia', 'estallido', 'alas', 'rugido', 'paso'): x, h = sf.read(os.path.join(A.proyecto, 'lerelio-trailer/sonido/pistas', k + '.flac'), always_2d=True); assert h == SR; FD['cascada-' + k] = x * 2      # la cascada, con las pistas de su plano (vienen a −6 dB) y sin la del balón
     with ThreadPoolExecutor(4) as ex: mus = {k: P.toca(k, T, ex) for k in solo}
-    FD['rebobina'] = rebobina(mus); X.monta(T, FD); X.pasos(T, FD); X.remate(T)
+    X.monta(T, FD); X.pasos(T, FD); X.remate(T)
     G = {g: np.zeros((N, 2)) for g in ('ambiente', 'efectos', 'criatura', 'voz', 'tinta')}; ecos = {z: np.zeros((N, 2)) for z in X.ZONAS}
     for ev in X.EVENTOS: pinta(ev, G, ecos, zona_en(ev['t']))
     eco = np.zeros((N, 2))

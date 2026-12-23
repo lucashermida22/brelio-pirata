@@ -2,7 +2,7 @@
 import { creaSonidoConvocados } from './index.js';
 import { trackGain } from '../../../app/volume.js';
 import { avanza, latencia, freno, sonando } from '../../selecciones/reloj.js';
-const $ = (s) => document.querySelector(s), quieta = new URLSearchParams(location.search).has('quieta'), NOMBRE = { arranque: 'De 8 bits a real', valle: 'El valle', ojo: 'El ojo', cascada: 'La cascada', mundo: 'El mundo', pueblo: 'El pueblo', alex: 'Alex y la gota', cubos: 'Hecho cubos', vuelo: 'Las construcciones', nether: 'El pasillo', ciervo: 'El ciervo', alvaro: 'Álvaro', mati: 'Mati', juntan: 'Se juntan', todos: 'Todos', boton: 'Sale del móvil', lucas: 'Lucas', jordi: 'Jordi', fin: 'Fin' };
+const $ = (s) => document.querySelector(s), quieta = new URLSearchParams(location.search).has('quieta'), NOMBRE = { arranque: 'De 8 bits a real', valle: 'El valle', ojo: 'El ojo', cascada: 'La cascada', mundo: 'El mundo', pueblo: 'El pueblo', alex: 'Alex y la gota', cubos: 'Hecho cubos', vuelo: 'Las construcciones', nether: 'El pasillo', ciervo: 'El ciervo', alvaro: 'Álvaro', mati: 'Mati', lucas: 'Lucas', jordi: 'Jordi', juntan: 'Se juntan', arena: 'Falta Jordi', contodo: '¿Con todo?', ocho: 'Ocho de ocho', fin: 'Jordi se ha desconectado', continuara: 'El ojo' };
 let son = null, corre = false, t = 0, antes = 0, escenas = [];
 const di = () => { const e = escenas.findLast(([, a]) => a <= t) || escenas[0]; $('#tit').textContent = NOMBRE[e[0]]; $('#que').textContent = `Segundo ${t.toFixed(1).replace('.', ',')} de ${String(son.guion.dur).replace('.', ',')}`; $('#b').value = t; };
 const marcha = (v) => { corre = v; $('#p').textContent = v ? 'Pausa' : 'Escuchar'; if (v) son.entra(); else son.sal(); }, salta = (v) => { t = v; if (corre) son.ve(t); di(); };
