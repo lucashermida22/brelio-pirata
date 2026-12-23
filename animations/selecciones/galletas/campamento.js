@@ -1,17 +1,17 @@
-// El campamento junto a la Ciudadela de Jaca: portada de troncos atados que dice ANA, con la muralla y el Pirineo detrás, y la mochila sin fondo en la senda. Escenas «campamento» y «mochila» de tiempos.json (y vale de decorado para los hilos y la ronda).
+// El campamento junto a la Ciudadela de Jaca: la muralla y el Pirineo detrás, y la mochila sin fondo en la senda. Escena «mochila» de tiempos.json; antes va el plano de insignias.js (y vale de decorado para los hilos y la ronda).
 //   const C = await buildCampamento(E, { Jc, scout })     Jc: buildJaca(E) · scout: cargaScout(E)
 //   C.root                       añadir a la escena junto a Jc.root
 //   C.look                       luz, revelado y niebla de aquí, con la forma de Jc.look. Con esta luz no se llama a Jc.revela
-//   C.pon(t)                     t en segundos del especial (tiempos.json): mueve la portada, las telas, el fuego y lo que sale de la mochila. Se puede rebobinar
+//   C.pon(t)                     t en segundos del especial (tiempos.json): mueve las telas, el fuego y lo que sale de la mochila. Se puede rebobinar
 //   C.camara(t)                  la cámara de ese instante, ya en el mundo; de paso lleva la sombra a donde mira
 //   C.luces                      luces puntuales para E.points (el fuego y la boca de la mochila)
 //   C.sitios                     dónde poner a la gente: { pos, yaw } en el mundo · C.sitios.ronda: ocho puestos alrededor del fuego · C.mundo([a, y, b]) pasa de metros del campamento a mundo · C.suelo(a, b) altura de la hierba
-// Metros del campamento: a hacia la derecha de quien lee ANA, b hacia quien lo lee; la portada está en b = 0.
+// Metros del campamento: a hacia la derecha de quien mira a la muralla, b hacia él.
 import { box, card, grid, lathe, merge, paint, sphere, torus, transform, tube } from '../engine/shapes.js';
 import { add, clamp, lerp, lerp3, m4, rng, smooth, sub, trs, wobble } from '../engine/math.js';
 import { matMadero, matSoga, obra, tocon, BULTO } from './amarres.js';
 import { buildTienda } from './tienda.js';
-import { buildTrastos, polvos } from './trastos.js';
+import { buildTrastos } from './trastos.js';
 import { buildPradera } from './pradera.js';
 import { lienzo, PANOLETA } from './scout.js';
 import TIEMPOS from './tiempos.json';
@@ -45,23 +45,9 @@ const HUMO_S = `void surf(inout Surface s){ float k=fract(uTime*.085+vInst.x),n=
 
 export async function buildCampamento(E, { Jc, scout }) {
   const oro = buildPradera(E, Jc, { calvas: [[...MOCHILA, 2.3], [...FUEGO, 1.5]] }), root = E.group(), W = [0, 0, 0], mundo = oro.mundo, suelo = oro.alto, s0 = (a, b, h = 0) => [a, suelo(a, b) + h, b]; root.pos = [...oro.pos]; root.rot = [0, oro.yaw, 0]; const todo = E.group(); todo.add(oro.root, root);
-  const mM = matMadero(E), mS = matSoga(E), mT = E.mat({ name: 'tablones', uniforms: { uLetras: E.tex(letras(), { wrap: 'clamp', srgb: false }) }, glsl: BULTO, surf: TABLA_S }), mC = E.mat({ name: 'cacharros', uniforms: { uFuego: 1 }, glsl: BULTO, surf: COSAS_S }), mL = E.mat({ name: 'telas del campamento', side: 'double', uniforms: { uSacude: 0 }, vert: TELA_V, surf: TELA_S }), de = (gs, mat, o) => E.obj({ geo: E.geo(Array.isArray(gs) ? merge(gs) : gs), mat, ...o });
+  const mM = matMadero(E), mS = matSoga(E), mT = E.mat({ name: 'tablones', uniforms: { uLetras: E.tex(letras(), { wrap: 'clamp', srgb: false }) }, glsl: BULTO, surf: TABLA_S }), mC = E.mat({ name: 'cacharros', uniforms: { uFuego: 1 }, glsl: BULTO, surf: COSAS_S }), mL = E.mat({ name: 'telas del campamento', side: 'double', uniforms: { uSacude: .4 }, vert: TELA_V, surf: TELA_S }), de = (gs, mat, o) => E.obj({ geo: E.geo(Array.isArray(gs) ? merge(gs) : gs), mat, ...o });
 
-  // ── la portada: A, N y A. Gira por su pie: los tirantes de atrás van con ella
-  const puerta = E.group(), y0 = suelo(0, 0); puerta.pos = [0, y0, 0]; root.add(puerta);
-  { const O = obra(7), T = [], Q = [], H = 4.45;
-    for (const [i, x] of [-2.72, 2.72].entries()) {
-      const pata = (s, z) => { const a = [x + s * 1.30, -.10, z * .31], b = [x, H - .30, z * .122], k = 1 + .42 / H; return O.palo(a, a.map((v, j) => v + (b[j] - v) * k), .150, .112); }, l = pata(-1, 1), r = pata(1, -1), Y = 1.86, ex = 1.30 * (1 - (Y + .10) / (H - .20)), tr = O.palo([x - ex - .30, Y - .02, .012], [x + ex + .30, Y + .02, -.012], .088, .080, { corteza: .45 });
-      O.ata(l, r, { vueltas: 5 }); O.ata(tr, l); O.ata(tr, r);
-      for (const [q, e] of [[l, -1], [r, 1]]) { const c = O.pto(q, .76), t = O.palo([x + e * 1.22, -.05, -2.3], [c[0] + e * .02, c[1] + .25, c[2] - .10], .060, .046, { corteza: .5 }); O.ata(t, q, { vueltas: 3 }); }
-      T.push(en(tabla(1.50, .30, i, .3 + i * .4), [x, 1.30, .03], [0, 0, i ? -.018 : .022])); for (const s of [-.52, .52]) { const c = []; for (let j = 0; j <= 40; j++) { const g = j / 40 * TAU * 2; c.push([x + s + .012 * (j / 20 - 1), Y + Math.sin(g) * .094, .012 + Math.cos(g) * .094]); } c.push([x + s, 1.62, .06], [x + s, 1.44, .032]); O.cuerda(c, .006); }
-    }
-    const p = [-.86, .86].map((x, i) => O.palo([x, -.10, 0], [x + (i ? .02 : -.02), H + .16 - i * .08, 0], .145, .115)), d = O.palo([-1.02, 4.33, .245], [1.02, .24, .270], .105, .125, { corteza: .2 }); O.ata(p[0], d, { vueltas: 4 }); O.ata(p[1], d, { vueltas: 4 });
-    p.forEach((q, i) => { const e = i ? 1 : -1, t = O.palo([e * .90, -.05, -2.4], [e * .87, 3.55, -.10], .060, .046, { corteza: .5 }); O.ata(t, q, { vueltas: 3 }); });
-    // banderines de punta a punta
-    const cima = [[-2.72, 4.10, .22], [-.86, 4.30, .12], [.86, 4.22, .12], [2.72, 4.10, .22]], R = rng(5), COL = [PANOLETA.pano, PANOLETA.cenefa, [.045, .12, .33], [.70, .66, .56], [.04, .20, .07]]; let n = 0;
-    for (let i = 0; i < 3; i++) { const a = cima[i], b = cima[i + 1], f = (k) => [lerp(a[0], b[0], k), lerp(a[1], b[1], k) - Math.sin(k * Math.PI) * .30, lerp(a[2], b[2], k) + Math.sin(k * Math.PI) * .10]; O.cuerda(Array.from({ length: 15 }, (_, j) => f(j / 14)), .0045); for (let j = 0; j < 6; j++) { const c = f((j + .75) / 6.5), g = grid(3, 4, (u, v) => [(u - .5) * .19 * (1 - v), -v * .25, 0], { flip: true }); Q.push(tela(en(g, c), COL[n++ % 5], -.16, n * 1.7)); } }
-    puerta.add(...O.objetos(E, mM, mS), de(T, mT), de(Q, mL, { cull: false })); }
+  const puerta = E.group();      // aquí iba la portada ANA; ahora abre insignias.js. Se queda vacía por quien la esconda
 
   // ── el campamento
   const O = obra(21), T = [], K = [], Q = [], R = rng(12), cosa = (g, k, b = .5, tizne = 0, ao = 1) => paint(g, [k / 8, b, tizne], ao), tr = trs;
@@ -100,27 +86,24 @@ export async function buildCampamento(E, { Jc, scout }) {
   const [ma, mb] = MOCHILA, pos = s0(ma, mb, -.01), X = await buildTrastos(E, { T: scout, pos, boca: [ma, pos[1] + .435, mb + .10], suelo, mundo, yaw: oro.yaw }); root.add(X.root); todo.add(X.enMundo);
   // la senda, vista de cerca: arena, grava y pisadas alrededor de la mochila
   root.add(E.obj({ geo: E.geo(grid(24, 24, (u, v) => { const a = ma + (u - .5) * 5.6, b = mb + (v - .5) * 5.6; return [a, suelo(a, b) + .010, b]; }, { flip: true })), order: 1, mat: E.mat({ name: 'arena de la senda', blend: 'alpha', cast: false, glsl: BULTO, surf: SENDA_S }) }));
-  const golpe = polvos(E, [-4, -2.7, -1.4, -.86, .86, 1.4, 2.7, 4].flatMap((x, i) => [0, 1, 2].map((j) => [x + (R() - .5) * .8, y0 + .05, .3 + j * .35, G.portada + R() * .06, R(), .5 + R() * .5, 1.0 + R() * .8])).concat([-2.9, 0, 2.9].flatMap((x) => [0, 1, 2].map(() => [x + (R() - .5) * .5, y0 + .05, -2.3, G.portada + R() * .04, R(), .5, 1.1])))); root.add(golpe);
   const lf = { pos: mundo([FUEGO[0], fg.pos[1] + .45, FUEGO[1]]), color: [0, 0, 0], radius: 7, on: 1 }, lm = X.luz; lm.pos = mundo(lm.pos); const luces = [lf, lm];
 
   // ── cámaras, en metros del campamento: [segundo, posición, mira, lente]
   const plano = (...k) => (t) => { let i = 0; while (i < k.length - 2 && t > k[i + 1][0]) i++; const a = k[i], b = k[i + 1], q = smooth(0, 1, clamp((t - a[0]) / (b[0] - a[0]))); return [lerp3(a[1], b[1], q), lerp3(a[2], b[2], q), lerp(a[3], b[3], q)]; };
-  const c0 = S.campamento[0], m0 = S.mochila[0], h0 = S.hilos[0], [q1, , q3, , q5, q6] = G.saca, cae = q6 + 1.65, PL = [      // desde · cámara · centro y radio de la sombra · enfoque [punto, apertura]
-    { t: c0, f: plano([c0, [-2.4, .62, 11.2], [.1, 2.75, 0], 48], [G.portada + .1, [-2.3, .65, 11.4], [.1, 2.75, 0], 48], [m0, [1.3, 2.3, 16.6], [.1, 2.65, 0], 48]), c: [0, 5], r: 13 },
-    { t: m0, f: plano([m0, [-.42, .62, 20.1], [ma, .34, mb], 34], [q1 - .1, [-.30, .56, 19.85], [ma, .38, mb], 34]), c: [ma, mb - 2], r: 6, e: [ma, .35, mb, .012] },
-    { t: q1 - .1, f: plano([q1 - .1, [-.12, .34, 20.45], [ma - .02, .98, mb - .5], 58], [q3 - .06, [.02, .38, 21.0], [ma, 1.10, mb - .7], 60]), c: [ma, mb - 4], r: 9 },
+  const [m0, h0] = S.mochila, [q1, , q3, , q5, q6] = G.saca, cae = q6 + 1.65, PL = [      // desde · cámara · centro y radio de la sombra · enfoque [punto, apertura]
+    { t: m0, f: plano([m0, [-.12, .34, 20.45], [ma - .02, .98, mb - .5], 58], [q3 - .06, [.02, .38, 21.0], [ma, 1.10, mb - .7], 60]), c: [ma, mb - 4], r: 9 },
     { t: q3 - .06, f: plano([q3 - .06, [.75, .40, 21.3], [ma + .15, 1.05, mb - .8], 54], [q5 - .04, [-.10, .44, 21.0], [ma - .05, .95, mb - 1.0], 52]), c: [ma, mb - 4], r: 9 },
     { t: q5 - .04, f: plano([q5 - .04, [1.25, .42, 21.6], [ma - .5, 1.35, mb - .8], 62], [q5 + .42, [1.45, .42, 21.9], [-1.5, 2.3, 15.5], 64], [q6 - .06, [1.5, .42, 22.0], [-2.3, 2.9, 14.5], 64]), c: [-1, 12], r: 13 },
     { t: q6 - .06, f: plano([q6 - .06, [.75, .50, 21.4], [ma - 1.05, 1.15, mb - 1.6], 54], [cae, [.60, .56, 21.1], [ma - 1.45, 1.15, mb - 2.0], 50]), c: [-.8, mb - 3.5], r: 9 },
     { t: cae, f: plano([cae, [ma + .35, 1.38, mb + 1.05], [ma, .50, mb + .09], 38], [h0, [ma + .03, 1.02, mb + .30], [ma, .40, mb + .095], 34], [h0 + .2, [ma + .02, .98, mb + .27], [ma, .40, mb + .095], 34]), c: [ma, mb], r: 3 },
   ];
-  const cam = { pos: [0, 0, 0], target: [0, 0, 0], fov: 40, roll: 0, focus: 0, aperture: 0, near: .05, far: 60000 }, suma = [y0, 0];
+  const cam = { pos: [0, 0, 0], target: [0, 0, 0], fov: 40, roll: 0, focus: 0, aperture: 0, near: .05, far: 60000 }, suma = [0, 0];
   function camara(t) {
-    let p = PL[0]; for (const q of PL) if (t >= q.t) p = q; const [a, b, f] = p.f(t), y = suelo(p.c[0], p.c[1]); a[1] += y; b[1] += y; const g = t - G.portada, k = p === PL[0] && g > 0 ? Math.exp(-g * 6) * .07 : 0; a[1] += k * Math.sin(g * 55); b[1] += k * 1.5 * Math.sin(g * 47 + 1); a[0] += wobble(t * .9, 4) * .012; a[1] += wobble(t * .8, 9) * .010; mundo(a, cam.pos); mundo(b, cam.target); cam.fov = f; cam.roll = k * .1 * Math.sin(g * 40); cam.focus = cam.aperture = 0; if (p.e) { const e = mundo([p.e[0], y + p.e[1], p.e[2]]); cam.focus = Math.hypot(...sub(e, cam.pos)); cam.aperture = p.e[3]; }
+    let p = PL[0]; for (const q of PL) if (t >= q.t) p = q; const [a, b, f] = p.f(t), y = suelo(p.c[0], p.c[1]); a[1] += y; b[1] += y; a[0] += wobble(t * .9, 4) * .012; a[1] += wobble(t * .8, 9) * .010; mundo(a, cam.pos); mundo(b, cam.target); cam.fov = f; cam.roll = 0; cam.focus = cam.aperture = 0; if (p.e) { const e = mundo([p.e[0], y + p.e[1], p.e[2]]); cam.focus = Math.hypot(...sub(e, cam.pos)); cam.aperture = p.e[3]; }
     mundo([p.c[0], y + 1, p.c[1]], W); oro.apunta(W[0], W[1], W[2], p.r); return cam;
   }
   const sitio = (a, b, yaw, h = 0) => ({ pos: mundo(s0(a, b, h)), yaw: oro.yaw + yaw });
-  const sitios = {      // yaw 0: de cara a quien lee la portada
+  const sitios = {      // yaw 0: de cara a la cámara
     portada: { ana: sitio(1.15, 2.3, -.05), ciervos: [sitio(-4.6, 2.6, .95), sitio(5.0, 2.8, -.95)], pequenos: [sitio(-.55, 2.7, .3), sitio(-1.15, 2.2, .7), sitio(-.05, 3.3, -.2)], rey: sitio(-3.0, 3.6, .35) },
     mochila: { rey: sitio(ma - 1.15, mb - .15, .95), ana: sitio(ma + 1.05, mb - .25, -.75) }, fuego: sitio(...FUEGO, 0),
     ronda: Array.from({ length: 8 }, (_, i) => { const g = (118 + i * 43.5) * Math.PI / 180, a = Math.cos(g), b = Math.sin(g); return sitio(FUEGO[0] + a * 2.6, FUEGO[1] + b * 2.6, Math.atan2(-a, -b)); }),      // ocho alrededor del fuego, de cara a él y con hueco para la cámara
@@ -129,9 +112,7 @@ export async function buildCampamento(E, { Jc, scout }) {
   return {
     root: todo, look: oro.look, luces, sitios, mundo, suelo, trastos: X, puerta, PLANOS: PL.map((p) => p.t), camara, /** sombra nítida alrededor de [a, b], con radio r, para cámaras de fuera */ apunta: (a, b, r) => oro.apunta(...mundo([a, suelo(a, b) + 1, b]), r), fuego: (v) => { for (const m of [mC, lla.mat, hum.mat]) m.u.uFuego = v; suma[1] = v - 1; },
     pon(t) {
-      // la portada entra por delante, cae a plomo sobre sus tirantes y rebota una vez
-      const g = t - G.portada, k = clamp((t - G.portada + .62) / .62), a = g < 0 ? .95 * (1 - k * k) : .055 * Math.exp(-g * 7) * Math.abs(Math.sin(g * 15)); puerta.rot[0] = a; puerta.dirty = true; mL.u.uSacude = g > 0 ? 2.2 * Math.exp(-g * 2.6) : .4; golpe.mat.u.uU = t; golpe.visible = g > -.1 && g < 2.2;
-      const f = (1 + suma[1]) * (1 + .22 * wobble(t * 9, 2)); lf.color[0] = 3.4 * f; lf.color[1] = 1.5 * f; lf.color[2] = .42 * f; Ti.pon(t, { viento: .13 }); X.pon(t, G, S.hilos[0]);
+      const f = (1 + suma[1]) * (1 + .22 * wobble(t * 9, 2)); lf.color[0] = 3.4 * f; lf.color[1] = 1.5 * f; lf.color[2] = .42 * f; Ti.pon(t, { viento: .13 }); X.pon(t, G, h0);
     },
   };
 }
