@@ -31,6 +31,7 @@ fn pon(q: u32, x: Planta) { let i = atomicAdd(&Ar[q * 5u + 1u], 1u); if (i < TOP
 @compute @workgroup_size(1) fn cierra() { let T = TOPE; for (var i = 0u; i < ${topes.length}u; i++) { atomicMin(&Ar[i * 5u + 1u], T[i]); } }`;
 
 const CUERPO = PLANTA + /* wgsl */`
+fn forma(a: Planta) -> vec3f { let c = a.clase >> 8u; let t = fract(a.tono * vec3f(7.31, 13.17, 23.7)); if (c == 2u) { return .8 + vec3f(.55, .35, .55) * t; } if (c != 4u) { return vec3f(1.); } return vec3f(1.05 + .8 * t.x, .6 + .5 * t.y, .95 + .6 * t.z); }      // los frondosos (clase 2) y las matas (4), cada uno a su manera
 @group(2) @binding(0) var<storage, read> Sa: array<Planta>; @group(2) @binding(1) var<uniform> Gr: vec4u; 
 struct En { @location(0) p: vec3f, @location(1) n: vec4f, @location(2) uv: vec2f, @location(3) k: vec4u };
 fn gira(p: vec3f, a: f32) -> vec3f { let c = cos(a); let s = sin(a); return vec3f(p.x * c - p.z * s, p.y, p.x * s + p.z * c); }
@@ -64,13 +65,13 @@ export const REAL = MUNDO + VIENTO_ARBOL + PINTA_ARBOL + CUERPO + /* wgsl */`
 @group(2) @binding(2) var aC: texture_2d_array<f32>; @group(2) @binding(3) var aN: texture_2d_array<f32>;      // Gr.y: qué foto es la corteza
 const VIENTO = vec3f(3., 0., 1.5);
 struct R { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec3f, @location(2) c: vec3f, @location(3) uv: vec2f, @location(4) l: f32, @location(5) @interpolate(flat) f: u32, @location(6) @interpolate(flat) k: vec2f, @location(7) @interpolate(flat) t: vec3f, @location(8) @interpolate(flat) pie: vec3f };
-fn sitio(e: En, a: Planta, t: f32) -> vec3f { let x = vec4f(e.k) / 255.; return a.p + meceArbol(gira(e.p, a.giro) * a.h, a.p, a.h, VIENTO, x.y, x.z, max(e.n.w, 0.), a.tono, t); }
+fn sitio(e: En, a: Planta, t: f32) -> vec3f { let x = vec4f(e.k) / 255.; return a.p + meceArbol(gira(e.p * forma(a), a.giro) * a.h, a.p, a.h, VIENTO, x.y, x.z, max(e.n.w, 0.), a.tono, t); }
 fn uvFoto(e: En) -> vec2f { return select(e.uv, e.uv * 8., e.k.x == Gr.y); }
 @vertex fn vs(e: En, @builtin(instance_index) i: u32) -> R {
   let a = Sa[Gr.x + i]; var v: R; v.p = sitio(e, a, M.t.y); v.q = sitio(e, a, M.t.y - M.t.z); v.s = M.vp * vec4f(v.p, 1.); v.c = gira(e.n.xyz, a.giro); v.uv = uvFoto(e); v.l = f32(e.k.w) / 255.; v.f = e.k.x; v.k = vec2f(a.f, a.tono); v.t = E.esp[(a.clase >> 8u) * 2u + 1u].xyz; v.pie = a.p; return v;
 }
 struct RS { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) @interpolate(flat) f: u32 };
-@vertex fn vsSol(e: En, @builtin(instance_index) i: u32) -> RS { let a = Sa[Gr.x + i]; return RS(E.cerca * vec4f(a.p + gira(e.p * a.h, a.giro), 1.), uvFoto(e), e.k.x); }
+@vertex fn vsSol(e: En, @builtin(instance_index) i: u32) -> RS { let a = Sa[Gr.x + i]; return RS(E.cerca * vec4f(a.p + gira(e.p * forma(a) * a.h, a.giro), 1.), uvFoto(e), e.k.x); }
 @fragment fn fsSol(v: RS) { if (textureSampleLevel(aC, sRep, v.uv, v.f, 2.).a < .3) { discard; } }
 @fragment fn fs(v: R) -> Sale {
   let t = textureSampleBias(aC, sRep, v.uv, v.f, M.jit.z - .4); let rel = textureSample(aN, sRep, v.uv, v.f); let borde = fwidth(t.a); let X = ejesFoto(v.p, v.uv); let dx = max(length(dpdx(v.uv)), length(dpdy(v.uv))) * 512.; let corteza = v.f == Gr.y;
@@ -103,8 +104,8 @@ export const LEJANA = (reales, rocas) => MUNDO + HOJA + CUERPO + ANGULO + /* wgs
 struct W { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec3f, @location(2) uv: vec2f, @location(3) @interpolate(flat) c: vec2f, @location(4) @interpolate(flat) k: vec4f, @location(5) @interpolate(flat) t: vec3f, @location(6) @interpolate(flat) g: f32, @location(7) @interpolate(flat) i: u32 };
 const RADIO = 0.62;
 @vertex fn vs(@builtin(vertex_index) j: u32, @builtin(instance_index) i: u32) -> W {
-  let a = Sa[Gr.x + i]; let e = vec2f(f32(j & 1u), f32(j >> 1u)) * 2. - 1.; let m = a.p + vec3f(0., a.h * .5, 0.); let D = normalize(M.cam.xyz - m); let d = gira(D, -a.giro); let b = ejes(normalize(vec3f(d.x, max(d.y, .02), d.z))); let c = a.clase >> 8u; var v: W;
-  let o = gira(b.r * e.x + b.u * e.y, a.giro) * a.h * RADIO; let al = e.y * .5 + .5; v.p = m + o + sopla(a.p, a.h, M.t.y) * al * al; v.q = m + o + sopla(a.p, a.h, M.t.y - M.t.z) * al * al; v.s = M.vp * vec4f(v.p + D * a.h * .12, 1.); v.uv = e * vec2f(.5, -.5) + .5; v.c = aCara(d); v.g = a.giro; v.i = i;
+  let a = Sa[Gr.x + i]; let e = vec2f(f32(j & 1u), f32(j >> 1u)) * 2. - 1.; let fo = forma(a); let m = a.p + vec3f(0., a.h * .5 * fo.y, 0.); let D = normalize(M.cam.xyz - m); let d = gira(D, -a.giro); let b = ejes(normalize(vec3f(d.x, max(d.y, .02), d.z))); let c = a.clase >> 8u; var v: W;
+  let o = gira((b.r * e.x + b.u * e.y) * fo, a.giro) * a.h * RADIO; let al = e.y * .5 + .5; v.p = m + o + sopla(a.p, a.h, M.t.y) * al * al; v.q = m + o + sopla(a.p, a.h, M.t.y - M.t.z) * al * al; v.s = M.vp * vec4f(v.p + D * a.h * .12, 1.); v.uv = e * vec2f(.5, -.5) + .5; v.c = aCara(d); v.g = a.giro; v.i = i;
   v.k = vec4f(f32(a.clase & 255u), a.tono, a.f, f32(c)); v.t = mix(E.esp[c * 2u + 1u].xyz, E.esp[c * 2u + 1u].xyz * vec3f(1.5, 1.25, .9), a.tono * a.tono); return v;
 }
 @fragment fn fs(v: W) -> Sale {

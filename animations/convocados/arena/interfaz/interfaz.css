@@ -1,0 +1,25 @@
+@font-face{font-family:"Cinzel Convocados";src:url(../../vivo/assets/cinzel.ttf) format("truetype");font-display:swap}
+.pa{position:absolute;inset:0;overflow:hidden;pointer-events:none;font-family:"Avenir Next Condensed","Roboto Condensed","Liberation Sans Narrow","Arial Narrow",system-ui,sans-serif;color:#fff}
+.pa-fila{position:absolute;left:50%;top:calc(var(--u)*14);transform:translateX(-50%);display:flex;gap:calc(var(--u)*34)}
+.pa-pareja{display:flex;gap:calc(var(--u)*4)}
+.pa-retrato{--lado:calc(var(--u)*92);--cara:calc(var(--lado)*.72);position:relative;width:var(--lado);height:calc(var(--lado)*1.18);filter:drop-shadow(0 calc(var(--u)*3) calc(var(--u)*4) #1c0f2ab0)}
+.pa-cara{position:absolute;left:14%;top:calc(var(--lado)*.14);width:var(--cara);height:var(--cara);background:#241a3c no-repeat;clip-path:polygon(50% -4%,96% 20%,100% 50%,96% 80%,50% 104%,4% 80%,0 50%,4% 20%)}
+.pa-retrato svg{position:absolute;left:0;top:0;width:var(--lado);height:var(--lado);overflow:visible}
+.pa-marco{fill:none;stroke:#2a1630;stroke-width:9;stroke-linejoin:round}.pa-fino{fill:none;stroke:#ffcf63;stroke-width:4.5;stroke-linejoin:round}
+.falta .pa-fino{stroke:#8ff4ff}.apagado .pa-cara{filter:grayscale(1) brightness(.4)}.apagado .pa-fino{stroke:#7d7391}
+.pa-quien{position:absolute;left:-12%;right:-12%;bottom:0;text-align:center;font-weight:800;font-size:calc(var(--u)*19);text-shadow:0 0 calc(var(--u)*3) #1c0f2a,0 calc(var(--u)*1.5) calc(var(--u)*2) #1c0f2a,0 0 calc(var(--u)*5) #1c0f2a}
+.pa-rueda{position:absolute;inset:24%;border-radius:50%;border:calc(var(--u)*6) solid #8ff4ff33;border-top-color:#8ff4ff;border-right-color:#8ff4ffb0;animation:pa-gira 1.1s linear infinite}
+@keyframes pa-gira{to{transform:rotate(1turn)}}
+.pa-barra{--w:calc(var(--u)*94);position:absolute;width:var(--w);height:calc(var(--u)*25);transform:translate(-43%,-100%);background:#1d1230;border-radius:calc(var(--u)*4);box-shadow:0 0 0 calc(var(--u)*1.6) #ffcf63,0 0 0 calc(var(--u)*3.4) #1d1230,0 calc(var(--u)*5) calc(var(--u)*8) #0006}
+.pa-nombre{position:absolute;left:-30%;right:-30%;bottom:calc(100% + var(--u)*5);text-align:center;font-weight:800;font-size:calc(var(--u)*22);line-height:1;text-shadow:0 0 calc(var(--u)*3) #1c0f2a,0 0 calc(var(--u)*4) #1c0f2a,0 calc(var(--u)*2) calc(var(--u)*2) #1c0f2a}
+.pa-barra b{position:absolute;right:calc(100% - var(--u)*3);top:50%;width:calc(var(--u)*29);height:calc(var(--u)*29);transform:translateY(-50%);display:grid;place-items:center;font-size:calc(var(--u)*17);background:#2b1c49;clip-path:none;border-radius:calc(var(--u)*6);box-shadow:0 0 0 calc(var(--u)*1.6) #ffcf63,0 0 0 calc(var(--u)*3.4) #1d1230}
+.pa-vida{position:absolute;left:calc(var(--u)*3);right:calc(var(--u)*3);top:calc(var(--u)*3);height:calc(var(--u)*12)}
+.pa-vida i{position:absolute;inset:0;width:calc(var(--vida)*100%);background:linear-gradient(#b8ff8f,#46d45f 45%,#1f9c49);transition:width .25s}
+.pa-vida::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#0000 0 calc(10% - var(--u)*1.6),#123a22 calc(10% - var(--u)*1.6) 10%)}
+.pa-mana{position:absolute;left:calc(var(--u)*3);right:calc(var(--u)*3);bottom:calc(var(--u)*3);height:calc(var(--u)*5);background:linear-gradient(#9fdcff,#3f8ff0)}
+.pa-mapa{position:absolute;right:calc(var(--u)*18);bottom:calc(var(--u)*18);width:calc(var(--u)*300);height:calc(var(--u)*250);border-radius:calc(var(--u)*10);box-shadow:0 0 0 calc(var(--u)*4) #ffcf63,0 0 0 calc(var(--u)*8) #2a1630,0 calc(var(--u)*10) calc(var(--u)*20) #0008}
+.pa-mapa svg{width:100%;height:100%;border-radius:inherit;display:block}
+.pa-ping{position:absolute}.pa-ping i{position:absolute;left:calc(var(--u)*-20);top:calc(var(--u)*-20);width:calc(var(--u)*40);height:calc(var(--u)*40);box-sizing:border-box;border-radius:50%;border:calc(var(--u)*4) solid #8ff4ff;animation:pa-late 1.4s ease-out infinite}.pa-ping i+i{animation-delay:-.7s}
+@keyframes pa-late{from{transform:scale(.2);opacity:1}to{transform:scale(1.25);opacity:0}}
+.pa-aviso{position:absolute;left:50%;top:calc(var(--u)*166);transform:translateX(-50%);display:flex;gap:.55em;align-items:baseline;white-space:nowrap;padding:.12em 1.6em .2em;font:900 calc(var(--u)*50)/1.1 "Cinzel Convocados",serif;letter-spacing:.02em;color:#fff6da;background:linear-gradient(90deg,#24123800,#241238e6 18% 82%,#24123800);text-shadow:0 calc(var(--u)*3) 0 #2a1630}.pa-aviso em{font-style:normal;color:#8ff4ff}
+.pa-frase{position:absolute;left:calc(var(--u)*24);bottom:calc(var(--u)*30);font-weight:700;font-size:calc(var(--u)*25);padding:.35em .8em;background:#1c1030c8;border-radius:calc(var(--u)*6);border-left:calc(var(--u)*5) solid #6ff08a}.pa-frase b{color:#6ff08a}
