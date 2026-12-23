@@ -8,16 +8,17 @@ import * as A from './acto.js';
 import * as W from './orbita.wgsl.js';
 import * as V from './movimiento.js';
 import * as Pal from './palabra.js';
+import { creaDragon } from './dragon.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 const { uniform, positionWorld, cameraPosition, texture, wgslFn, sampler, normalize, vec3, vec4, pass } = S;
 const DIA = new URL('./assets/tierra-dia.webp', import.meta.url).href, LUZ = new URL('./assets/tierra-luz.webp', import.meta.url).href;
-const COHETE = new URL('./assets/cohete.glb', import.meta.url).href, LUCAS = new URL('../personajes/glb/lucas-orbita.glb', import.meta.url).href;
+const COHETE = new URL('./assets/cohete.glb', import.meta.url).href, DRAGON = new URL('./assets/dragon.glb', import.meta.url).href, LUCAS = new URL('../personajes/glb/lucas-orbita.glb', import.meta.url).href;
 const foto = async (u) => { const t = new T.Texture(await createImageBitmap(await (await fetch(u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })); t.flipY = false; t.colorSpace = T.NoColorSpace; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.wrapS = t.wrapT = T.ClampToEdgeWrapping; t.needsUpdate = true; return t; };
 
 export async function crea({ canvas, avisa = () => {} }) {
   if (!navigator.gpu) throw new Error('este navegador no tiene WebGPU');
   const R = new T.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); await R.init(); R.toneMapping = T.AgXToneMapping; R.toneMappingExposure = 1;
-  avisa('Bajando la Tierra…'); const car = new GLTFLoader(), [tD, tL, gC, gL] = await Promise.all([foto(DIA), foto(LUZ), car.loadAsync(COHETE), car.loadAsync(LUCAS)]);
+  avisa('Bajando la Tierra…'); const car = new GLTFLoader(), [tD, tL, gC, gL, gD] = await Promise.all([foto(DIA), foto(LUZ), car.loadAsync(COHETE), car.loadAsync(LUCAS), car.loadAsync(DRAGON)]);
   const E = new T.Scene(), cam = new T.PerspectiveCamera(32, 16 / 9, .05, 200), U = { s: uniform(0), px: uniform(.0004), pal: uniform(new T.Vector4()) }, { SITIO } = Pal, RT = 6371;
   const dp = Pal.dibuja(), tP = new T.DataTexture(dp.datos, dp.ancho, dp.alto); tP.minFilter = tP.magFilter = T.LinearFilter; tP.needsUpdate = true; const en = (e, m) => new T.Vector3(...e).multiplyScalar(RT / m);
   const fondo = wgslFn(W.FONDO, [S.wgsl(W.COMUN)]), mF = new T.MeshBasicNodeMaterial({ side: T.BackSide, depthWrite: false, fog: false, toneMapped: false });
@@ -33,6 +34,8 @@ export async function crea({ canvas, avisa = () => {} }) {
   const relleno = new T.DirectionalLight(new T.Color(.62, .74, 1), 1.5); relleno.position.set(-2.2, 1.2, 4); E.add(relleno);
   const oro = new T.DirectionalLight(new T.Color(1, .56, .18), 0); oro.position.set(...Pal.HACIA).multiplyScalar(5); E.add(oro); // lo que brilla la palabra
   const cinta = creaCinta(gC.scene); E.add(cinta.malla); 
+  const drag = creaDragon(T, S, gD), aire = creaAire(); E.add(drag.grupo, aire.malla);
+  const frente = new T.DirectionalLight(new T.Color(1, .93, .84), 0); E.add(frente, frente.target); // cuando está el dragón, un poco más de luz desde la cámara
   // Lucas: su clip empieza en el mismo segundo 0; el rollo de cinta cuelga de su mano izquierda
   const luc = gL.scene, mez = new T.AnimationMixer(luc); mez.clipAction(gL.animations[0]).play(); mez.setTime(0); E.add(luc); const palma = luc.getObjectByName('palma_L'), pp = new T.Vector3(), pq = new T.Quaternion();
   luc.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; const m = o.material, cr = m.name === 'cristal'; if (m.name === 'piel' || m.name === 'pelo') { o.visible = false; return; } /* la cara es la foto; la cabeza de debajo asomaba por la barbilla */ o.castShadow = !cr; o.receiveShadow = !cr; if (cr) { L.cristal = m; m.depthWrite = false; m.color.set(.05, .04, .03); m.roughness = .04; m.metalness = 0; m.opacity = .1; o.renderOrder = 5; } if (m.name === 'careta') { L.cara = m; m.emissive = new T.Color(1, 1, 1); m.emissiveMap = m.map; m.emissiveIntensity = .55; } });
@@ -64,9 +67,9 @@ export async function crea({ canvas, avisa = () => {} }) {
       const c = A.camara(s, asp); cam.position.set(...c.pos); cam.lookAt(...c.mira); cam.fov = c.fov; cam.updateProjectionMatrix(); U.px.value = cam.fov * Math.PI / 180 / alto; cie.position.copy(cam.position);
       U.s.value = s; U.pal.value.set(A.escrito(s), A.brillo(s), 0, 0); for (const [k, { p, q }] of Object.entries(V.nodos(s))) { nodo[k].position.set(...p); nodo[k].quaternion.set(...q); }
       suelta(); postura(V.lucas(s)); if (s < A.MARCA.suelta) { palma.getWorldPosition(pp); palma.getWorldQuaternion(pq); nodo.Rollo.position.copy(pp); nodo.Rollo.quaternion.copy(pq); } else { const r = V.rollo(s, SUELTA); pp.set(...r.p); nodo.Rollo.position.copy(pp); nodo.Rollo.quaternion.set(...r.q); }
-      cuello.pon(); const l = V.luces(s); foco.intensity = 22 * l.foco * (1 + 1.3 * l.queda); foco.target.position.set(.1, .05, .1).lerp(nodo.Deposito.position, l.queda); foco.position.set(-.72, 1.0, .92 + 1.1 * l.queda); L.vidrio.emissiveIntensity = 30 * l.foco; oro.intensity = 2.6 * l.oro; L.cara.emissiveIntensity = .55 + .5 * l.cara; L.cristal.opacity = .1 - .07 * l.cara; cinta.pon(V.cinta(s, pp.toArray())); P.render(); },
+      cuello.pon(); const l = V.luces(s); foco.intensity = 22 * l.foco * (1 + 1.3 * l.queda); foco.target.position.set(.1, .05, .1).lerp(nodo.Deposito.position, l.queda); foco.position.set(-.72, 1.0, .92 + 1.1 * l.queda); L.vidrio.emissiveIntensity = 30 * l.foco; oro.intensity = 2.6 * l.oro; L.cara.emissiveIntensity = .55 + .5 * l.cara; L.cristal.opacity = .1 - .07 * l.cara; cinta.pon(V.cinta(s, pp.toArray())); const d = V.dragon(s); drag.pon(d); aire.pon(V.chorro(s), cam); frente.intensity = d ? 1.5 : 0; frente.position.set(cam.position.x + 1.5, cam.position.y + 2, cam.position.z + 2); frente.target.position.set(cam.position.x, cam.position.y, cam.position.z - 3); P.render(); },
     async cuadro(s) { M.pinta(s); await R.backend.device.queue.onSubmittedWorkDone(); },
-    async calienta() { const m = A.MARCA; for (const s of [0, m.escrito, m.cara + .3, m.carta, m.salta + .1, A.DURA - .05]) await M.cuadro(s); },
+    async calienta() { const m = A.MARCA; for (const s of [0, m.asoma + 1, m.escrito, m.cara + .3, m.carta, m.escapa + .4, m.salta + .1, A.DURA - .05]) await M.cuadro(s); },
     fuera() { E.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [o.material].flat()) { for (const t of Object.values(m)) if (t?.isTexture) t.dispose(); m.dispose(); } }); for (const t of [tD, tL, tP]) t.dispose(); amb.dispose(); gen.dispose(); P.dispose(); R.dispose(); },
   };
   return M;
@@ -82,6 +85,13 @@ function creaFuelle(abajo, arriba) {
     [[A, ca, puntas[0]], [B, cb, puntas[1]]].forEach(([L, m, [h, pts]]) => { m.set(0, 0, 0); L.forEach((w, i) => m.add(w.copy(pts[i]).applyMatrix4(h.matrixWorld))); m.multiplyScalar(1 / K); });
     for (let j = 0; j < N; j++) { const k = j / (N - 1), r = 1 + .05 * Math.cos(k * Math.PI * 10) + .04 * Math.sin(k * Math.PI); c.lerpVectors(ca, cb, k); for (let i = 0; i < K; i++) { v.lerpVectors(A[i], B[i], k).sub(c).multiplyScalar(r).add(c); P.set([v.x, v.y, v.z], (j * K + i) * 3); } }
     G.attributes.position.needsUpdate = true; G.computeVertexNormals(); } };
+}
+
+// El aire que se le escapa al dragón: bocanadas suaves de cara a la cámara
+function creaAire() {
+  const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending }), n = V.BOCANADAS, malla = new T.InstancedMesh(new T.PlaneGeometry(2, 2), m, n), r = S.uv().sub(.5).length().mul(2), O = new T.Object3D(), c = new T.Color();
+  m.colorNode = S.vec4(vec3(.75, .86, 1).mul(S.smoothstep(1, 0, r).pow(1.6)), 1); malla.frustumCulled = false; for (let i = 0; i < n; i++) malla.setColorAt(i, c.setScalar(0));
+  return { malla, pon(b, cam) { malla.visible = b.some((x) => x[4] > .002); b.forEach(([x, y, z, k, l, f], i) => { O.position.set(x, y, z); O.quaternion.copy(cam.quaternion); O.scale.setScalar(k || 1e-4); O.updateMatrix(); malla.setMatrixAt(i, O.matrix); malla.setColorAt(i, c.setRGB(l * (1 + .5 * f), l * (1 - .25 * f), l * (1 - .7 * f))); }); malla.instanceMatrix.needsUpdate = malla.instanceColor.needsUpdate = true; } };
 }
 
 // Tira de cinta suelta entre dos sitios: V.cinta(s) da el eje, los anchos y la opacidad
