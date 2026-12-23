@@ -25,7 +25,7 @@ const FOCO = curve(H0, 1.3, H0 + 0.5, .8, H0 + 0.9, .42, H0 + 1.4, .42, H0 + 2.1
 export function entrada(u, P) {
   const e = AVANCE(u), v = u - H0, golpe = Math.exp(-v * 5) * Math.sin(v * 46); c.pos[0] = lerp(X0, X1, e); c.pos[2] = lerp(Z0, Z1, e); const y0 = P.height(c.pos[0], c.pos[2]), y = lerp(P.height(X0, Z0), 0, smooth(H0 + 2.6, H0 + 6.6, u));
   const h = ALTO(u); c.pos[1] = Math.max(y0 + Math.min(h, .12), y + h) + .018 * golpe; mira(RUMBOS(u), CABECEO(u) + .8 * golpe); c.fov = LENTE(u); c.roll = .02 * Math.sin((u - H0) * .6) + .012 * golpe; c.near = h < 1 ? .02 : .3; c.far = 60000;
-  const d = DIAF(u); c.focus = d > .0005 ? FOCO(u) : 0; c.aperture = d > .0005 ? d : 0; const cerca = h < 4, g = cerca ? 1.6 : 20; P.siembra(c.pos[0] + DX * g, c.pos[2] + DZ * g, 40, 40, .42, h > 15 ? null : cerca); return c;
+  const d = DIAF(u); c.focus = d > .0005 ? FOCO(u) : 0; c.aperture = d > .0005 ? d : 0; const cerca = h < 4, g = cerca ? 1.6 : 20; P.siembra(c.pos[0] + DX * g, c.pos[2] + DZ * g, 40, 40, .42, h > 15 ? null : cerca); P.revela?.(c); return c;
 }
 
 // ---- utilidades de los demás planos ----
@@ -80,9 +80,9 @@ export function reyCresta(u, P, o) {
 export function cresta(u, P, { rey, cabeza, casco, ojos }) {
   const p = P.spots.cresta;
   // de cerca y a ras de las puntas: más lejos, las matas de la ladera tapan la cima
-  if (u < CC[0]) { const v = u - T.cresta, z = -26.5, x = p.pos[0] + .9; pon(x, P.height(x, z) + .62, z, p.pos[0] + .05, lerp(5.6, 6.0, smooth(.6, 1.9, v)), -37, lerp(25, 22, v / 1.9), 11.5, .02, 0, .1); P.apunta(p.pos[0], 6, -40, 14, 1.4); P.siembra(x, -32, 22, 22, .30, false); return c; }
-  if (u < CC[1]) { const g = golpe(u, CC[0] + .16, .02), k = (u - CC[0]) / .7, h = casco || rey; pon(rey[0] + 1.5, P.height(rey[0] + 1.5, p.pos[2] + 1.6) + .17, p.pos[2] + 1.75, rey[0] - .1, P.height(rey[0], p.pos[2] + .5) + .22, p.pos[2] + .35, lerp(30, 27, k), 0, .035, .03, .03); c.focus = lejosDe([rey[0], c.target[1], p.pos[2] + .4]); void h; P.apunta(p.pos[0], p.pos[1] + 1, p.pos[2], 5, 1.4); P.siembra(rey[0] + .6, p.pos[2] + 1, 9, 9, .30); return sacude(g); }
-  if (u < CC[2]) { const k = (u - CC[1]) / .65, y = p.yaw + .42, d = lerp(2.5, 2.3, k), h = ojos || cabeza; pon(cabeza[0] + Math.sin(y) * d, h[1] + .02, cabeza[2] + Math.cos(y) * d, cabeza[0], h[1] + .035, cabeza[2], 8.6, d - .1, .035, .01, .1); P.apunta(p.pos[0], p.pos[1] + 2, p.pos[2], 4, 1.4); P.siembra(p.pos[0], p.pos[2] - 4, 26, 26, .36); return c; }
+  if (u < CC[0]) { const v = u - T.cresta, z = -26.5, x = p.pos[0] + .9; pon(x, P.height(x, z) + .62, z, p.pos[0] + .05, lerp(5.6, 6.0, smooth(.6, 1.9, v)), -37, lerp(25, 22, v / 1.9), 11.5, .02, 0, .1); P.apunta(p.pos[0], 6, -40, 14, 1.4); P.siembra(x, -32, 22, 22, .30, false); P.revela?.(c); return c; }
+  if (u < CC[1]) { const g = golpe(u, CC[0] + .16, .02), k = (u - CC[0]) / .7, h = casco || rey; pon(rey[0] + 1.5, P.height(rey[0] + 1.5, p.pos[2] + 1.6) + .17, p.pos[2] + 1.75, rey[0] - .1, P.height(rey[0], p.pos[2] + .5) + .22, p.pos[2] + .35, lerp(30, 27, k), 0, .035, .03, .03); c.focus = lejosDe([rey[0], c.target[1], p.pos[2] + .4]); void h; P.apunta(p.pos[0], p.pos[1] + 1, p.pos[2], 5, 1.4); P.siembra(rey[0] + .6, p.pos[2] + 1, 9, 9, .30); P.revela?.(c); return sacude(g); }
+  if (u < CC[2]) { const k = (u - CC[1]) / .65, y = p.yaw + .42, d = lerp(2.5, 2.3, k), h = ojos || cabeza; pon(cabeza[0] + Math.sin(y) * d, h[1] + .02, cabeza[2] + Math.cos(y) * d, cabeza[0], h[1] + .035, cabeza[2], 8.6, d - .1, .035, .01, .1); P.apunta(p.pos[0], p.pos[1] + 2, p.pos[2], 4, 1.4); P.siembra(p.pos[0], p.pos[2] - 4, 26, 26, .36); P.revela?.(c); return c; }
   const v = u - CC[2], k = v / (T.nino - CC[2]); copia(P.cams.cresta(v, .15 + k * .85)); c.fov = lerp(25.5, 22.5, suave(clamp(k))) - 1.6 * Math.exp(-Math.max(0, u - GRITO) * 5) * (u >= GRITO); return sacude(golpe(u, GRITO, .07));
 }
 

@@ -241,7 +241,7 @@ export async function buildMapa(E, { q = 1 } = {}) {
   const look = {
     lights: [llave, frio], points: velas.filter((_, i) => i % 3 === 0).map(([x, z, h]) => ({ pos: [x, h + .25, z], color: [1.5, .78, .30], radius: 10, soft: .12 })).concat(luzPez), halos: velas.filter((_, i) => i % 3 === 2).map(([x, z, h]) => ({ pos: [x, h + .15, z], color: [.050, .026, .010], radius: .6 })),
     fog: { color: [.010, .0068, .0050], density: .008, falloff: .10, base: 0 }, ambient: [.010, .009, .010], envSpec: 1, envDiff: .75,
-    post: { exposure: 1.0, bloom: .075, streak: .03, vignette: .55, contrast: .16, sat: 1.04, tint: [1.02, 1, .97], lift: [.004, .003, .006], grain: .022, ao: .8, aoRadius: .12 },
+    post: { exposure: .9, bloom: .035, streak: .0, vignette: .30, contrast: .55, sat: .98, tint: [.97, 1, 1.05], lift: [.001, .001, .002], grain: .020, sharpen: .15, ao: .9, aoRadius: .12, contacto: [.08, .7], rebote: .7, aoSombra: .5, pelicula: 1 },
     clear: [.0045, .0032, .0028], capture: [-2, 2.2, 1.5], shadowFocus: { c: [0, 0, 0], r: 5 },
   };
   function alumbra(x, z, dist) { const r = clamp(dist * .85, 2.4, 20); for (let i = 0; i < 3; i++) { const c = i === 0 ? x : i === 1 ? 0 : z; llave.target[i] = c; llave.pos[i] = c + LUZ[i] * DL; llave.focus.c[i] = c; look.shadowFocus.c[i] = c; } llave.focus.r = look.shadowFocus.r = r; llave.angle = Math.atan(clamp(dist * 1.6, 5.5, 24) / DL) * 180 / Math.PI; for (let i = 0; i < 3; i++) llave.color[i] = KC[i] * (1 + .30 * smooth(8, 20, dist)); frio.target[0] = x; frio.target[2] = z; frio.pos[0] = x + 40; frio.pos[2] = z + 30; const g = 1 + smooth(7, 24, dist) * 1.2; if (Math.abs(g - gordo) > .01) { gordo = g; for (const n in est) clava(n); } }
