@@ -10,7 +10,7 @@ import { m4, clamp, lerp, smooth } from '../engine/math.js';
 import { grid } from '../engine/shapes.js';
 import { posador } from '../memes/cuerpos.js';
 import { careta, alHueso, mueve } from '../secretos/lucas-cosas.js';
-import { ropaScout } from '../galletas/scout.js';
+import { ropaScout, sombreroScout } from '../galletas/scout.js';
 
 const FOTO = 'selecciones/ana-foto.jpg';      // recorte cuadrado de la foto que dio Joan, sin la franja derecha (hay otra gente): el troquel no llega hasta ahí
 const RT = { asoma: 3.12, grito: 3.7, poder: 4.35, quita: 5.75, quita2: 6.35 };      // segundos del principio; lo demás sale de la tabla
@@ -22,6 +22,7 @@ const PIEL = `void surf(inout Surface s){ int k=int(vCol.r*2.55+.5); vec3 a=text
  if(uScout>.5&&k==0){ // de scout: camisa azul con tapeta y bolsillos, pantalón azul marino
   if(vUV.x>.224&&vUV.x<.443&&vUV.y<.753){ float l=clamp(a.r/.72,.35,1.25),x=abs(q.x),ta=smoothstep(.0165,.0155,x)*step(0.,q.z),bo=0.; vec2 b=vec2(x-.078,q.y-1.262); if(q.z>0.){ vec2 d=abs(b)-vec2(.039,.044); float e=max(d.x,d.y),so=abs(b.y-.030)-.014; bo=smoothstep(.0022,.0,abs(e))*.5+smoothstep(.002,.0,abs(so))*step(e,0.)*.4; }
    float pe=smoothstep(.0012,.0004,abs(x-.0135))*step(.4,fract(q.y/.0055))*step(0.,q.z); a=vec3(.225,.385,.560)*l*(1.-.35*bo)*(1.-.35*smoothstep(.0025,.0,abs(x-.0165))*step(0.,q.z)); a=mix(a,vec3(.42,.56,.70)*l,pe*.6); }
+  else if(abs(q.x)<.20&&q.y>.90&&q.y<1.02&&a.r>a.b*1.5&&a.r<.30){ a=vec3(.016,.022,.050)*(.5+.5*sin(q.y*2600.))*(.7+3.*a.r)+.004; }
   else if(q.y<1.02&&q.y>.14){ float l=dot(a,vec3(.3,.5,.2)); if(a.b>a.r*1.05||(q.y>.25&&q.y<.80)) a=vec3(.020,.030,.066)*(.35+pow(clamp(l,0.,.16)/.10,.7)); } }
  s.albedo=a; s.ao=1.; float piel=smoothstep(1.12,1.32,a.r/max(a.g,.004))*smoothstep(1.02,1.18,a.g/max(a.b,.004))*smoothstep(.03,.10,a.r); if(k==2||vOP.y<.95) piel=0.;
  s.sss=.5*piel; s.rough=mix(.8,.47,piel); s.sheen=(1.-piel)*.3; if(k==2){ s.sheen=.35; s.rough=.46; } }`;
@@ -45,11 +46,17 @@ function dibuja(cv, im) {        // la foto, tal cual; si no cargara, careta de 
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `italic 400 ${Math.round(S * .36)}px Anton,Impact,"Arial Black",sans-serif`; g.lineJoin = 'round'; g.lineWidth = S * .07; g.strokeStyle = '#120612'; g.strokeText('ANA', S / 2, S / 2); g.fillStyle = '#ffe14d'; g.fillText('ANA', S / 2, S / 2);
 }
 
-export async function buildPrologo(E, { sitio: { pos: SITIO, yaw: YAW } = { pos: [0, 0, 0], yaw: 0 }, T = { foco: 9.4, salto: 11.6 }, url = null, capa = null, scout = null } = {}) {      // scout: lo que devuelve cargaScout(E)
-  const [P, c, n, im] = await Promise.all([E.pack(U.p), bmp(U.c), bmp(U.n), imagen(url && url(FOTO))]), root = E.group(), cv = document.createElement('canvas'); cv.width = cv.height = 512; dibuja(cv, im);
+// el cuerpo de Ana con su foto en la careta. scout: lo que devuelve cargaScout(E), para ponerle el uniforme. → { C: tropel de uno, B: posador, P, conFoto }
+export async function montaAna(E, { url = null, scout = null } = {}) {
+  const [P, c, n, im] = await Promise.all([E.pack(U.p), bmp(U.c), bmp(U.n), imagen(url && url(FOTO))]), cv = document.createElement('canvas'); cv.width = cv.height = 512; dibuja(cv, im);
   const K = 1.42, molde = mueve(careta(), [0, 1.61 - K * 1.628, .108 - K * .178], [0, 0, 0], K);
   const piel = E.mat({ name: 'ana', side: 'double', alphaTest: .45, map: E.tex(c, { wrap: 'clamp' }), normalMap: E.tex(n, { srgb: false, wrap: 'clamp' }), uniforms: { uScout: scout ? 1 : 0 }, surf: PIEL }), carton = E.mat({ name: 'careta de Ana', uniforms: { uF: E.tex(cv, { wrap: 'clamp' }) }, surf: CARTON });
-  const C = E.crew(P, { count: 1, live: true, meshes: [{ geo: 'cuerpo', mat: piel }, { geo: alHueso(molde, P, 'Head'), mat: carton }, ...(scout ? [ropaScout(E, scout)] : [])] }); root.add(C); const B = posador(P, C.pose(0));
+  const ropa = scout && ropaScout(E, scout), C = E.crew(P, { count: 1, live: true, meshes: [{ geo: 'cuerpo', mat: piel }, { geo: alHueso(molde, P, 'Head'), mat: carton }, ...(ropa ? [ropa, sombreroScout(P, ropa.mat, E)] : [])] });
+  return { C, B: posador(P, C.pose(0)), P, conFoto: !!im };
+}
+
+export async function buildPrologo(E, { sitio: { pos: SITIO, yaw: YAW } = { pos: [0, 0, 0], yaw: 0 }, T = { foco: 9.4, salto: 11.6 }, url = null, capa = null, scout = null } = {}) {
+  const { C, B, conFoto } = await montaAna(E, { url, scout }), root = E.group(); root.add(C);
   const plano = (nx, ny, x0) => { const g = grid(nx, ny, (a, b) => [lerp(x0, 1, a), x0 ? b : b * 2 - 1, 0]); return g; };
   const uC = { uL: [0, 0, 0], uR: [0, 0, 0], uB: [0, 0, -1], uV: [0, 1, 0, SITIO[1]] }, uP = { uM: [0, 0, 0], uG: [0, 1, 0] }, caja = [0, 0, 0, 1e4];
   const bandera = E.obj({ geo: E.geo(plano(44, 40, -1)), cull: false, mat: E.mat({ name: 'señera', side: 'double', uniforms: uC, ...CAPA, surf: S_CAPA }), bounds: caja }), pano = E.obj({ geo: E.geo(plano(26, 12, 0)), cull: false, mat: E.mat({ name: 'cachirulo', side: 'double', uniforms: uP, ...PANO, surf: S_PANO }), bounds: caja }); root.add(bandera, pano); if (scout) bandera.visible = false;
@@ -79,7 +86,7 @@ export async function buildPrologo(E, { sitio: { pos: SITIO, yaw: YAW } = { pos:
   }
 
   const api = {
-    root, sitio: SITIO, conFoto: !!im, cabeza: () => cab,
+    root, sitio: SITIO, conFoto, cabeza: () => cab,
     paso(u, rey = null) {
       root.visible = u > RT.asoma - .15; rotulos(u); let o;
       if (u < T.foco) {                // el meme: agachada detrás del ciervo, se levanta de golpe con la señera al vuelo y agita el cachirulo

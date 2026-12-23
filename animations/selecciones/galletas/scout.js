@@ -2,8 +2,9 @@
 //   const T = await cargaScout()                      bitmaps y paquete, una vez
 //   const L = buildLata(E, T)                         L.root (base en y = 0, 19 cm) · L.abre(k) 0–1 levanta la tapa y la deja al lado
 //   const M = buildMochila(E, T)                      M.root (espalda en z = 0, frente a +Z) · M.lata: grupo con la lata en el bolsillo
-//   ropaScout(E, T, P)                                { geo, mat } para el E.crew de Ana (P: paquete de su cuerpo)
-import { box, cylinder, grid, lathe, merge, paint, sphere, torus, transform, tube } from '../engine/shapes.js';
+//   ropaScout(E, T)                                   { geo, mat } para el E.crew de Ana; sombreroScout(P, mat, E) lo mismo para el sombrero (P: paquete de su cuerpo)
+import { alHueso } from '../secretos/lucas-cosas.js';
+import { box, cylinder, extrude, grid, lathe, merge, paint, sphere, torus, transform, tube } from '../engine/shapes.js';
 import { m4, trs, rng, lerp, smooth, clamp } from '../engine/math.js';
 
 const PACK = new URL('../assets/galletas.pack', import.meta.url).href, TAU = Math.PI * 2;
@@ -110,6 +111,14 @@ void surf(inout Surface s){ vec3 q=vOP; int z=int(vCol.r*255./25.+.5); float d=v
   else if(z==3){ float r=length(vUV); s.albedo=vec3(.60,.64,.68); if(min(length(abs(vUV)-vec2(.0012)),1.)<.0005) s.albedo=vec3(.05); s.rough=.3; s.clear=.4; }
   else if(z==5){ float g=noise(q*160.); s.metal=1.; s.albedo=vec3(.72,.52,.25)*(.65+.5*g); s.rough=.30+.2*g; s.sheen=0.; }
   else if(z==6){ float n=noise(q*70.),p=noise(q*330.); s.albedo=mix(vec3(.030,.075,.115),vec3(.055,.115,.165),n)*(.8+.3*p)*mix(.4,1.,ao); s.rough=.92; s.normal=bulto(s.normal,vWP,.0007*p+.0009*n,1.); }
+  else if(z==8){ // fieltro azul marino, con el ala ribeteada y algo de monte encima
+    float n=noise(q*620.),p=fbm(q*38.); vec3 c=vec3(.021,.038,.092)*(.75+.45*ma+.35*n); c=mix(c,vec3(.10,.085,.060),smoothstep(.55,.95,fbm(q*11.+3.))*smoothstep(.35,1.,d)*.16); s.albedo=c*mix(.35,1.,ao); s.rough=.95; s.sheen=.55; s.normal=bulto(s.normal,vWP,.00022*n+.0011*p,1.);
+    if(d>.955){ s.albedo=vec3(.014,.022,.050)*(.7+.6*n); s.rough=.7; s.sheen=.1; } }
+  else if(z==9){ // botas de monte: cuero engrasado, suela de goma y collarín
+    float g=noise(q*420.)*.5+noise(q*170.)*.5,ba=smoothstep(.075,.0,q.y)*smoothstep(.35,.75,fbm(q*31.)); if(d>.2&&d<.4){ s.albedo=vec3(.018,.017,.016)*(.7+.6*g); s.rough=.75; s.sheen=0.; if(q.y>.0235) s.albedo=vec3(.36,.25,.12)*step(.35,fract((q.x+q.z)/.0068))*.8+.02; }
+    else if(d>.4){ s.albedo=vec3(.060,.040,.028)*(.7+.5*ma); s.rough=.85; s.normal=bulto(s.normal,vWP,.0012*abs(sin(atan(q.x,q.z)*40.)),1.); } else { float pt=smoothstep(.0009,.0003,min(abs(vUV.y-.118-vUV.x*vUV.x*9.),abs(abs(vUV.x)-.033+.1*max(0.,.10-vUV.y))+step(.12,vUV.y)))*step(.35,fract((vUV.x+vUV.y)/.0050)); s.albedo=mix(vec3(.190,.085,.030)*(.45+.85*ma+.2*g),vec3(.55,.40,.20),pt); s.rough=.46+.2*g; s.clear=.12; s.sheen=0.; s.normal=bulto(s.normal,vWP,g*.0004+.0014*fbm(q*vec3(60.,24.,60.))-pt*.0005,1.); }
+    s.albedo=mix(s.albedo,vec3(.13,.095,.055),ba*.6)*mix(.4,1.,ao); s.rough=mix(s.rough,.95,ba); }
+  else if(z==10){ float h=abs(sin(vUV.x*900.))*abs(sin(vUV.y*700.)); if(d>.5){ float t=sin((q.x+q.y+q.z)*900.); s.albedo=mix(vec3(.50,.035,.03),vec3(.75,.55,.10),step(.55,t)); s.rough=.8; } else { s.albedo=vec3(.46,.43,.38)*(.55+.5*h)*(.8+.3*ma)*mix(.5,1.,ao); if(abs(vUV.y-.020)<.0030) s.albedo=vec3(.45,.03,.03)*(.6+.4*h); s.rough=.95; s.sheen=.5; s.normal=bulto(s.normal,vWP,.0009*h,1.); } }
   else { float h=.5+.5*sin(vUV.x*18.85+vUV.y*560.),w=1.-smoothstep(.5,1.5,fwidth(vUV.y*560.)); s.albedo=vec3(.52,.40,.24)*(.7+.4*ma)*mix(1.,.55+.6*h,w)*mix(.4,1.,ao); if(fract(vUV.x*3.+vUV.y*89.)<.12) s.albedo=mix(s.albedo,vec3(.45,.03,.03),w*.8); s.rough=.9; s.normal=bulto(s.normal,vWP,h*w*.0012,1.); } }`;
 const uTelas = (T) => ({ uDib: T.dib, uCamisa: [.225, .385, .560], uPano: PANOLETA.pano, uCenefa: PANOLETA.cenefa, uInsig: [6, 0] });
 
@@ -119,3 +128,22 @@ export function buildMochila(E, T, { lata = true } = {}) {
   return { root, lata: g, L };
 }
 export const ropaScout = (E, T) => ({ geo: E.geo(T.P.data.ropa), mat: E.mat({ name: 'ropa scout', side: 'double', uniforms: uTelas(T), surf: S_TELAS(true) }) });
+
+// ── el sombrero: fieltro de ala ancha con las cuatro abolladuras de toda la vida, cinta de cuero y cordón. Va en el hueso de la cabeza, apoyado en el canto de la careta, sin tapar la foto ──
+function sombrero() {
+  const L = [], RX = .122, RZ = .146, H = .158, pon = (g, z, f) => { const n = g.position.length / 3, C = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { const [d, o] = f ? f(g.uv[i * 2], g.uv[i * 2 + 1], i) : [0, 1]; C[i * 4] = z * 25; C[i * 4 + 1] = clamp(d) * 255; C[i * 4 + 3] = clamp(o) * 255; } g.color = C; L.push(g); };
+  const copa = (a, h, e = 0) => { const pz = (.5 + .5 * Math.cos(4 * a - Math.PI)) ** 1.6, x = clamp((h - .74) / .26), r = (1 - .13 * h) * Math.sqrt(Math.max(0, 1 - x ** 2.3)) * (1 - .40 * smooth(.30, .86, h) * pz) + .012 * Math.sin(a * 3 + 1) * h; return [Math.sin(a) * (RX * r + e), h * H - .010 * smooth(.6, 1, h) * pz + e * .3, Math.cos(a) * (RZ * r + e)]; };
+  pon(grid(96, 30, (u, v) => copa(u * TAU, 1 - v ** 1.5)), 8, (u, v) => [.2 * v, .45 + .55 * smooth(1, .72, v)]);
+  // ala: algo caída por delante y por detrás, levantada a los lados, con ondas de haber viajado en la mochila
+  const ala = (a, r, g) => { const s = Math.sin(a), c = Math.cos(a), w = .118 + .008 * Math.sin(a * 2 + .6), y = .034 * s * s * r * r + .014 * r ** 3 - .010 * Math.max(c, 0) * r + .0045 * Math.sin(a * 5 + 1.2) * r * r + .003 * Math.sin(a * 9) * r * r; return [s * (RX + w * r), y + g, c * (RZ + w * r)]; };
+  pon(grid(120, 16, (u, v) => ala(u * TAU, v, .0016 * (1 - .8 * v ** 8))), 8, (u, v) => [v, .55 + .45 * smooth(0, .3, v)]); pon(grid(120, 16, (u, v) => ala(u * TAU, 1 - v, -.0016 * (1 - .8 * (1 - v) ** 8))), 8, (u, v) => [1 - v, .55]);
+  pon(grid(120, 6, (u, v) => { const p = ala(u * TAU, 1, 0), a = v * TAU; return [p[0] + Math.sin(u * TAU) * .0022 * Math.cos(a), p[1] + .0026 * Math.sin(a), p[2] + Math.cos(u * TAU) * .0022 * Math.cos(a)]; }), 8, () => [1, 1]);
+  // cinta de cuero y cordón de dos cabos con sus puntas colgando por un lado del ala
+  pon(grid(96, 5, (u, v) => copa(u * TAU, .03 + .145 * (1 - v), .0034 + .0012 * Math.sin(v * Math.PI))), 2, (u, v) => [0, .5 + .5 * v]);
+  for (const k of [0, 1]) { const N = 150, P = []; for (let i = 0; i <= N; i++) { const u = i / N, a = 1.02 + u * TAU, g = u * 60 + k * Math.PI, p = copa(a, .215 + .017 * Math.sin(g), .0055 + .0024 * Math.cos(g)); P.push(p); } pon(tube(P, .0026, 6), 7); }
+  for (const k of [-1, 1]) { const a = 1.02 + k * .10, p = copa(a, .20, .008), q = ala(a + k * .03, .30, .006), r = ala(a + k * .07, .74, .0055); pon(tube([p, [(p[0] + q[0]) / 2 + .002, (p[1] + q[1]) / 2 + .003, (p[2] + q[2]) / 2], q, [(q[0] + r[0]) / 2, (q[1] + r[1]) / 2 + .001, (q[2] + r[2]) / 2], r], .0030, 8), 7); pon(transform(sphere(.0068, 14, 10), trs(m4(), r, [0, a, 0], [1, .8, 1.5])), 2); }
+  // y una estrella dorada en la copa
+  const E5 = Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU, r = i % 2 ? .0062 : .0145; return [Math.sin(a) * r, Math.cos(a) * r]; }), e = extrude(E5, .004), b = copa(.0, .30, .006); pon(transform(e, trs(m4(), b, [-.16, 0, 0], 1)), 5);
+  return merge(L);
+}
+export const sombreroScout = (P, mat, E) => ({ geo: E.geo(alHueso(transform(sombrero(), trs(m4(), [0, 1.816, -.022], [-.15, 0, 0], 1.12)), P, 'Head')), mat });
