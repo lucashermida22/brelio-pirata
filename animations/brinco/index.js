@@ -12,7 +12,7 @@ import { creaMarca } from './marca.js';
 
 // Cada hilo deja su carpeta; el tramo que aún no está se salta.
 const TRAMOS = import.meta.glob(['./prado/{forma,zona}.js', './tunel/{forma,zona}.js', './torre/{forma,zona}.js', './nether/{forma,zona}.js', './casa/{forma,zona}.js']), OTROS = import.meta.glob(['./brinco/index.js', './sonido/index.js']);
-const ORDEN = ['prado', 'tunel', 'torre', 'nether', 'casa'], TUNEL = 0.75, CUBOS = new Set(['torre', 'nether', 'casa']), FUNDE = 0.45;
+const ORDEN = ['prado', 'tunel', 'torre', 'nether', 'casa'], TAPADO = 0.35 /* lo que sigue el color puesto con el tramo nuevo ya pintándose debajo: lo que tarde la gráfica en cogerlo no se ve */, TUNEL = 0.75, CUBOS = new Set(['torre', 'nether', 'casa']), FUNDE = 0.45;
 // En el túnel a Brinco lo alumbra la nebulosa, con un reflejo rosa de la pista
 const ALLI = `fn ambienteB(p: vec3f, N: vec3f) -> vec3f { return cielo(N, 6.) * .9 + vec3f(.34, .30, .42) + vec3f(.55, .22, .40) * sat(-N.y * .6 + .3) + vec3f(.5, .8, 1.) * .8 * pow(1. - abs(dot(N, M.f.xyz)), 3.); }\n`;
 
@@ -49,7 +49,7 @@ export async function creaBrincoJuego({ canvas, avisa = () => {}, oye, alSalir =
     if (!otra) { const x = calma ? { total } : marca.acaba({ reloj: van, total, metas: await metas() }); await espera(partida.forma.final ? 2.4 : 0.6); if (!vivo) return; dice({ que: 'meta', t: van, pos: [...partida.e.pos], ...(calma ? {} : { metas: await metas() }), ...x }); await new Promise((r) => { repite = r; }); marca.empieza(); }
     funde = { ...funde, a: 1, color: !otra ? [0, 0, 0] : tramo === 'prado' ? [1.4, 0.7, 0.2] : tramo === 'tunel' ? [1, 1, 1] : [0.5, 0.12, 0.9] }; await espera(FUNDE * (otra ? 0.9 : 1.1)); if (!vivo) return;
     if (!otra) dice({ que: 'fin', t: van, pos: [...partida.e.pos], total, de });
-    await abre(otra || hay[0], otra ? { madejas, de, reloj: van } : undefined); funde.a = 0; cambiando = false;
+    await abre(otra || hay[0], otra ? { madejas, de, reloj: van } : undefined); await espera(TAPADO); if (!vivo) return; funde.a = 0; cambiando = false;
   }
   // todo se prepara antes de dar el mando, y cada tramo pinta un fotograma: así no hay tirones jugando, ni al volver a empezar
   if (!hay.includes(desde)) desde = hay[0];

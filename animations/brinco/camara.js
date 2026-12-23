@@ -55,7 +55,7 @@ function sinTapar(o, ve, forma, alza = 0) {
 const ARRIBA = [0, 1, 0], media = (forma, l) => l.map((d) => forma.curva(d)).reduce((a, c) => ({ p: a.p.map((x, i) => x + c.p[i] / l.length), n: a.n.map((x, i) => x + c.n[i] / l.length) }), { p: [0, 0, 0], n: [0, 0, 0] });
 const cruza = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 function calmada(e, forma, lado, y) {
-  const d = e.d, tapa = cerrado(forma, d), atras = mezcla(9.5, 7.5, tapa), c = media(forma, [d - atras - 3, d - atras, d - atras + 3]), n = uno(c.n), r = cruza(forma.curva(d - atras).t, n), alto = mezcla(4.4, 3.4, tapa) + Math.max(0, y) * 0.85;
+  const d = e.d, tapa = cerrado(forma, d), atras = mezcla(9.5, 7.5, tapa), c = media(forma, [d - atras - 3, d - atras, d - atras + 3]), n = uno(c.n), r = cruza(forma.curva(d - atras).t, n), encima = [d - 7, d - 3, d].some((x) => { const h = forma.piso?.(Math.max(0, x), lado, 1e3); return h > y + 2 && h > 2.5 && forma.piso(Math.max(0, x), lado, y + 0.5) < h - 2; }), alto = (encima ? 1.9 : mezcla(4.4, 3.4, tapa)) + Math.max(0, y) * 0.85;      // encima: va por debajo de un tejado, y la cámara también
   const m = media(forma, [d + 5, d + 9, d + 13]), nm = uno(m.n), rm = cruza(forma.curva(d + 9).t, nm); let o = { toma: 'detras', arriba: ARRIBA, fov: 60, pos: c.p.map((x, i) => x + n[i] * alto + r[i] * lado * 0.5), target: m.p.map((x, i) => x + nm[i] * (1.2 + Math.max(y, -1) * 0.85) + rm[i] * lado * 0.45) };
   const v = abre(o, e, forma, 16 / 9); o = { ...o, pos: v.pos, target: v.target, fov: 60 + (v.fov - 60) * 0.5 };
   // un rizo se mira de lado y de lejos, entero, en vez de darse la vuelta con él
@@ -65,17 +65,19 @@ function calmada(e, forma, lado, y) {
 function creaCalmada({ e, forma }) {
   let ladoL = e.lado || 0, y = Math.max(0, e.alto), q = null, ant = null, corte = false, dAnt = e.d, signo = 1;
   const rel = (o) => { const p = sitio(forma, e.d), f = uno(menos(o.target, o.pos)); return { pos: menos(o.pos, p), dir: f, fov: o.fov }; };
+  // en un salto alto el cuadro se inclina lo justo para que Brinco no se salga; si se cae por un hueco no se le sigue, que vuelve enseguida
+  const alcanza = (o) => { const p = q ? q.pos : o.pos, b = sitio(forma, e.d), el = uno([0, 1, 2].map((i) => e.pos[i] - b[i] + e.arriba[i] * 1.2 - p[i])), an = Math.acos(Math.min(1, punto(o.dir, el))), tope = 0.3; if (an <= tope || e.alto < -1) return o; const g = an - tope; return { ...o, dir: uno(o.dir.map((x, i) => x * Math.sin(an - g) + el[i] * Math.sin(g))) }; };
   const yo = {
     get rumbo() { return e.giro; }, golpe() {},
     /** 1 si la derecha de la pista cae a la derecha de la pantalla, -1 si está del revés: A y D son siempre los lados de la pantalla */
     get signo() { return signo; },
     paso() {
       const salto = Math.abs(e.d - dAnt) > 1.2; dAnt = e.d; ladoL = mezcla(ladoL, e.lado, cerca(0.22)); y = salto ? Math.max(0, e.alto) : mezcla(y, e.alto, cerca(0.2));
-      const o = rel(calmada(e, forma, ladoL, y)), k = cerca(0.22); ant = q; if (!q || salto) { q = o; ant = o; corte = !!salto; } else q = { pos: q.pos.map((x, i) => mezcla(x, o.pos[i], k)), dir: uno(q.dir.map((x, i) => mezcla(x, o.dir[i], k))), fov: mezcla(q.fov, o.fov, k) };
+      const o = alcanza(rel(calmada(e, forma, ladoL, y))), k = cerca(0.22); ant = q; if (!q || salto) { q = o; ant = o; corte = !!salto; } else q = { pos: q.pos.map((x, i) => mezcla(x, o.pos[i], k)), dir: uno(q.dir.map((x, i) => mezcla(x, o.dir[i], k))), fov: mezcla(q.fov, o.fov, k) };
       const c = forma.curva(e.d), s = punto(cruza(c.t, c.n), uno(cruza(q.dir, ARRIBA))); if (Math.abs(s) > 0.3) signo = Math.sign(s);
     },
     vista(ve, k = 1, aspecto = 16 / 9) {
-      if (!q) yo.paso(); const m = (n) => ant[n].map((x, i) => mezcla(x, q[n][i], k)), p = sitio(forma, ve.d), pos = m('pos').map((x, i) => x + p[i]), dir = uno(m('dir')), s = forma.piso?.(Math.max(0, ve.d - 9), ladoL * 0.5, 1e3), c = corte; corte = false;
+      if (!q) yo.paso(); const m = (n) => ant[n].map((x, i) => mezcla(x, q[n][i], k)), p = sitio(forma, ve.d), pos = m('pos').map((x, i) => x + p[i]), dir = uno(m('dir')), s = forma.piso?.(Math.max(0, ve.d - 9), ladoL * 0.5, ve.alto + 1.6), c = corte; corte = false;
       if (Number.isFinite(s) && s > 0.5) { const a = forma.curva(ve.d - 9), h = punto(menos(pos, a.p), a.n), falta = s + 1.2 - h; if (falta > 0 && s < 8) pos.forEach((x, i) => { pos[i] = x + a.n[i] * falta; }); }
       return { toma: 'detras', near: 0.2, far: 6000, pos, target: pos.map((x, i) => x + dir[i] * 20), arriba: ARRIBA, fov: mezcla(ant.fov, q.fov, k) * (aspecto < 1 ? 1.3 : 1), corte: c, obturador: 0 };
     },
