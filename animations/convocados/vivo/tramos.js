@@ -7,10 +7,10 @@ export { DUR, escena } from '../guion.js';
 export const CUBOS = [[0, 1.5], [1.5, 3], [3, 3.8], [3.8, 5], [5, 6.4], [6.4, 8.6], [8.6, 9], [9, 12], [12, 18]];
 const bloques = CUBOS.map(([a, b], i) => ({ zona: `cubos${i}`, a, b, menos: a, encima: 'cubos' }));
 // zona de cada escena. alto: para qué forma se encuadró, 'cine' (2,39 a 1) o 'tele' (16:9). Si la escena usa varias zonas, cada una con los segundos que le tocan.
-// La que no está aquí aún no tiene quien la pinte: se ve negro
+// bandas: las negras las pinta la propia escena. La que no está aquí aún no tiene quien la pinte: se ve negro
 const RODAJE = {
-  grupo: { zona: 'grupo' }, cascada: { zona: 'cascada', alto: 'cine' }, desierto: { zona: 'desierto' }, pueblo: { zona: 'pueblo', alto: 'cine' }, alex: { zona: 'poza' },
-  cubos: bloques, pol: bloques, joan: bloques, ana: bloques, alvaro: { zona: 'alvaro' }, mati: { zona: 'mati', encima: 'mati' },
+  grupo: { zona: 'grupo' }, cutre: { zona: 'cutre', bandas: true }, cascada: { zona: 'cascada' }, desierto: { zona: 'desierto' }, pueblo: { zona: 'pueblo', alto: 'cine' }, alex: { zona: 'poza' },
+  cubos: bloques, pol: bloques, joan: bloques, ana: bloques, alvaro: { zona: 'alvaro' }, mati: { zona: 'mati', encima: 'mati' }, lucas: { zona: 'lucas' },
 };
 
 function corta(E) {
@@ -29,9 +29,10 @@ export const cual = (t) => { let i = TRAMOS.length - 1; while (i && t < TRAMOS[i
 
 // Las bandas de cine. Al abrirse o cerrarse tardan ABRE segundos
 export const ABRE = 0.5;
-const BANDAS = ESCENAS.flatMap((E) => (E.cine === true ? [[E.de, E.a]] : E.cine ? [[E.de + E.cine[0], E.de + E.cine[1]]] : [])).reduce((L, [a, b]) => { const u = L[L.length - 1]; if (u && a - u[1] < 0.01) u[1] = b; else L.push([a, b]); return L; }, []);
+const BANDAS = ESCENAS.flatMap((E) => (RODAJE[E.id]?.bandas ? [] : E.cine === true ? [[E.de, E.a]] : E.cine ? [[E.de + E.cine[0], E.de + E.cine[1]]] : [])).reduce((L, [a, b]) => { const u = L[L.length - 1]; if (u && a - u[1] < 0.01) u[1] = b; else L.push([a, b]); return L; }, []);
+const yaPuestas = (a) => ESCENAS.some((E) => E.a === a && RODAJE[E.id]?.bandas && E.cine);      // la de antes ya las traía
 /** { cine: si la sala va en 2,39 a 1; tapa: de 0 a 1, cuánto muerden las bandas sobre la imagen entera mientras se mueven } */
 export function bandas(t) {
-  for (const [a, b] of BANDAS) { if (t >= a && t < a + ABRE && a > 0) return { cine: false, tapa: (t - a) / ABRE }; if (t >= a && t < b) return { cine: true, tapa: 0 }; if (t >= b && t < b + ABRE) return { cine: false, tapa: 1 - (t - b) / ABRE }; }
+  for (const [a, b] of BANDAS) { if (t >= a && t < a + ABRE && a > 0 && !yaPuestas(a)) return { cine: false, tapa: (t - a) / ABRE }; if (t >= a && t < b) return { cine: true, tapa: 0 }; if (t >= b && t < b + ABRE) return { cine: false, tapa: 1 - (t - b) / ABRE }; }
   return { cine: false, tapa: 0 };
 }

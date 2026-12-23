@@ -19,7 +19,13 @@ async function todos(lienzo, { ancho, alto, dpr }) {
   return { tam, pinta: (s, dt) => e.cuadro(Math.min(s, 6.95), dt), fuera: () => e.fuera() };
 }
 
-export const ESCENAS = { alvaro, todos };
+async function lucas(lienzo, { ancho, alto, dpr }) {
+  const { crea } = await import('../orbita/escena-three.js'), e = await crea({ canvas: lienzo });
+  const tam = (w, h, d) => e.tam(w, h, justa(w, h, d)); tam(ancho, alto, dpr); await e.calienta();
+  return { tam, pinta: (s) => e.pinta(Math.min(s, 4.99)), fuera: () => e.fuera() };
+}
+
+export const ESCENAS = { alvaro, todos, lucas };
 
 export const aparte = (nombre) => (lienzo, medidas) => new Promise((bien, mal) => {
   const o = new Worker(new URL('./otros.obrero.js', import.meta.url), { type: 'module' }); let fallo = null; const cae = (m) => { fallo = new Error(m); mal(fallo); };
@@ -30,3 +36,7 @@ export const aparte = (nombre) => (lienzo, medidas) => new Promise((bien, mal) =
   o.onmessage = ({ data: d }) => { if (d.listo) bien(e); else if (d.error) cae(d.error); }; o.onerror = (x) => cae(x.message || 'no arranca su hilo');
   const fuera = lienzo.transferControlToOffscreen(); fuera.width = medidas.ancho; fuera.height = medidas.alto; o.postMessage({ monta: nombre, lienzo: fuera, ...medidas }, [fuera]);
 });
+
+// Estas dos van en el hilo de la página: el grupo es un dibujo, y el juego cutre necesita al lado la cascada del motor común, que se la presta el director
+export const grupo = async (lienzo, m) => (await import('./grupo.js')).grupo(lienzo, m);
+export const cutre = async (lienzo, m) => { const { crea } = await import('../cambio/cambio.js'); return crea({ canvas: lienzo, ancho: m.ancho, alto: m.alto, dpr: m.dpr, real: m.presta('cascada') }); };

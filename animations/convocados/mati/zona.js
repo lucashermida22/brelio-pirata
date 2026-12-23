@@ -30,7 +30,7 @@ export function mati({ carta = true } = {}) {
     },
     async monta(k) {
       const { G, L0 } = k, B = GPUBufferUsage, U = B.UNIFORM, VB = B.VERTEX, Lacto = k.forma('b p', 3), Lfig = k.forma('r b t t', 3), Lim = k.forma('t', 2), Lpin = k.forma('t t t', 2), Lcine = k.forma('t t t t p', 2), RT = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING;
-      const dA = new Float32Array(NACTO + 16), uA = k.bufer(dA, U), tSom = k.tex(SOMBRA, SOMBRA, k.PRO, RT), gActo = k.grupo(Lacto, [uA, tSom]), gActoS = k.grupo(Lacto, [uA, k.tex(1, 1, k.PRO, RT)]), tCara = k.pila([k.datos.cara], 'rgba8unorm'), tFoto = k.pila([k.datos.careta], 'rgba8unorm-srgb');
+      const dA = new Float32Array(NACTO + 16), uA = k.bufer(dA, U), tSom = k.tex(SOMBRA, SOMBRA, k.SOM, RT), gActo = k.grupo(Lacto, [uA, tSom]), gActoS = k.grupo(Lacto, [uA, k.tex(1, 1, k.SOM, RT)]), tCara = k.pila([k.datos.cara], 'rgba8unorm'), tFoto = k.pila([k.datos.careta], 'rgba8unorm-srgb');
       // ---------- Mati y su Stand ----------
       const figura = (nombre, oro) => { const n = g.figuras[nombre].huesos.length + 1, H = new Float32Array(n * 32), u = new Float32Array(16 * 2 + 4 * 6 + 84), bH = k.bufer(H, B.STORAGE), bU = k.bufer(u, U), bR = k.bufer(u, U); return { nombre, oro, n, H, u, bH, bU, bR, g: k.grupo(Lfig, [bH, bU, tCara, tFoto]), gR: k.grupo(Lfig, [bH, bR, tCara, tFoto]), on: true, aura: false }; };
       const FI = { Mati: figura('Mati', false), Stand: figura('Stand', true) }, hechos = new Map();
