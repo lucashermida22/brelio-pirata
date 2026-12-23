@@ -172,7 +172,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     const corte = !ant || Math.abs(t - tAnt) > 0.25 || cam.corte; if (corte) S.hay = false;
     const j = [halton((n % 32) + 1, 2) - 0.5, halton((n % 32) + 1, 3) - 0.5], c = camara(cam, W / H, [(2 * j[0]) / w, (-2 * j[1]) / h]), p = corte ? c : ant, ta = enT(rit, t), tb = corte ? ta - 1 / 60 : enT(rit, tAnt);
     const i = S.turno, e = G.createCommandEncoder(), lapso = med && med.libre; if (lapso) usados = new Set(); tri = 0;
-    const F = { t, dt, ta, tAnt: corte ? t : tAnt, cam: c, corte, n, w, h, W, H, prof: S.pro, fondo: S.copia, color: S.col, mov: S.mov, g0: S.gE, gBase: S.gB, mide: (k) => reloj(lapso, k), cuenta: (x) => { tri += x; },
+    const F = { t, dt, ta, tAnt: corte ? t : tAnt, cam: c, corte, n, w, h, W, H, prof: S.pro, fondo: S.copia, color: S.col, mov: S.mov, g0: S.gE, gBase: S.gB, mide: (k, trozo) => reloj(lapso, k, trozo), cuenta: (x) => { tri += x; },
       luz: { sol: Z.sol, esol: D.esol, lejos: D.lejos, exposicion: A.exposicion * curva(D.diafragma, t), indirecta: [1, 1, 1] }, foco: { pos: [0, 0, 0], radio: 17, fondo: 22 }, pose: [0, 0, 0, 0], boca: [0, 0, 0, 0], cria: [0, 0, 0, 0] };
     for (const x of piezas) x.prepara?.(F); F.sol = F.luz.sol;
     const [eX, eY, eL] = F.luz.sol === Z.sol ? [so.X, so.Y, so.L] : ejes(F.luz.sol), ce = [eX, eY, eL].map((q) => v.punto(q, F.foco.pos)), R = F.foco.radio, R2 = F.foco.fondo, criaVP = plana(eX, eY, eL, [ce[0] - R, ce[0] + R], [ce[1] - R, ce[1] + R], [ce[2] - R2, ce[2] + R2]);
