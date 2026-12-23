@@ -1,13 +1,15 @@
 // Página para probar el cambio de estilo en vivo.  /animations/dragon/estilos.html?t=6.2&estilo=jojo&a=dragon
 import { crea } from './motor/index.js';
+import { compas } from '../../motor/webgpu/compas.js';
+const toca = compas();
 const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), base = import.meta.url.replace(/[^/]*$/, 'assets/');
 // la demo: el mismo plano, con los cambios escritos en el segundo en que caen
 const DEMO = [
-  { t: 4.7, todo: 'jojo', paleta: 0, rayas: 0.9, letras: 1, frente: 'onda', centro: 'dragon', radio: 60, dura: 1.3 },
+  { t: 4.7, todo: 'jojo', paleta: 0, rayas: 0.9, letras: 1, frente: 'onda', radio: 60, dura: 1.3 },
   { t: 6.4, paleta: 1 }, { t: 6.8, paleta: 2 }, { t: 7.2, todo: 'manga', letras: 0 },
   { t: 7.8, todo: 'anime', rayas: 0, frente: 'cortina', angulo: 0.35, dura: 0.7 },
   { t: 9.2, mundo: 'grabado', dragon: 'foto', frente: 'cortina', angulo: 2.6, dura: 0.7 },
-  { t: 10.8, todo: 'foto', frente: 'onda', centro: 'dragon', radio: 60, dura: 0.9 },
+  { t: 10.8, todo: 'foto', frente: 'onda', radio: 60, dura: 0.9 },
 ];
 let m = null, t = +(q.get('t') || 0), corre = !q.has('t'), antes = 0, salto = true, fps = 0, quieto = 0, estilo = q.get('estilo') || 'demo', a = q.get('a') || 'todo', paso = 'Cargando', x = 0.5, paleta = 0;
 const lienzo = document.createElement('canvas'), di = (s) => { $('#d').textContent = s; }, desde = performance.now(); document.body.prepend(lienzo);
@@ -18,16 +20,17 @@ function aplica(primera) {
   document.querySelectorAll('[data-e]').forEach((b) => b.classList.toggle('si', b.dataset.e === estilo)); document.querySelectorAll('[data-a]').forEach((b) => { b.classList.toggle('si', estilo !== 'demo' && b.dataset.a === a); });
   if (!m) return; if (estilo === 'demo') { m.estilo(null); return; }
   const tinta = { paleta, rayas: estilo === 'jojo' || estilo === 'manga' ? 0.9 : 0, letras: estilo === 'jojo' ? 1 : 0 };
-  if (a === 'mitad') m.estilo({ de: { todo: 'foto' }, todo: estilo, ...tinta, frente: 'cortina', angulo: 0.12, avance: x });
-  else m.estilo({ mundo: a === 'dragon' ? 'foto' : estilo, dragon: a === 'mundo' ? 'foto' : estilo, ...tinta, ...(primera ? {} : { frente: 'onda', centro: 'dragon', radio: 60, dura: 1.1 }) });
+  if (a === 'cuatro') m.estilo({ franjas: ['foto', 'cubos', 'neon', 'grabado'], bordes: [0.27, 0.52, 0.76], inclina: 0.16 });
+  else if (a === 'mitad') m.estilo({ de: { todo: 'foto' }, todo: estilo, ...tinta, frente: 'cortina', angulo: 0.12, avance: x });
+  else m.estilo({ mundo: a === 'dragon' ? 'foto' : estilo, dragon: a === 'mundo' ? 'foto' : estilo, ...tinta, ...(primera ? {} : { frente: 'onda', radio: 60, dura: 1.1 }) });
 }
 function mide() { const w = Math.min(innerWidth, innerHeight * 2.39), h = w / 2.39; lienzo.style.width = `${w}px`; lienzo.style.height = `${h}px`; m?.tam(w, h, Math.min(devicePixelRatio, 2)); }
 function va(ahora) {
-  requestAnimationFrame(va); const dt = Math.min(0.1, (ahora - (antes || ahora)) / 1000), otro = Math.floor(ahora / 500) !== Math.floor(antes / 500); antes = ahora; if (!m) { return; }
+  requestAnimationFrame(va); if (!toca(ahora)) return; const dt = Math.min(0.1, (ahora - (antes || ahora)) / 1000), otro = Math.floor(ahora / 500) !== Math.floor(antes / 500); antes = ahora; if (!m) { return; }
   if (dt) fps = fps ? fps * 0.95 + 0.05 / dt : 1 / dt;
   if (corre) { t += dt; if (t >= 12) { t = 0; salto = true; } }
   m.cuadro(t, dt || 1 / 60, { ...m.cam(t), corte: salto }); salto = false;
-  if (otro) { const g = m.detalle().gpu; di(`${t.toFixed(1)} s · ${fps.toFixed(0)} fps · ${m.datos()}${g ? `\ntinta ${g.tinta.toFixed(1)} · revelado ${g.revelado.toFixed(1)} ms` : ''}`); }
+  if (otro) { const g = m.detalle().gpu; di(`${t.toFixed(1)} s · ${fps.toFixed(0)} fps · ${m.datos()}${g ? `\nestilo ${(g.estilo || 0).toFixed(1)} · revelado ${(g.revelado || 0).toFixed(1)} ms` : ''}`); }
   document.body.classList.toggle('solo', corre && ahora - quieto > 2500);
 }
 $('#e').addEventListener('click', (e) => { const b = e.target.closest('[data-e]'); if (!b) return; if (b.dataset.e === estilo && estilo === 'jojo') paleta = (paleta + 1) % 3; estilo = b.dataset.e; aplica(); });
