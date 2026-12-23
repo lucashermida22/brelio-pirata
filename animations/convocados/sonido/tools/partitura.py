@@ -51,8 +51,8 @@ def cascada(T):
     def junta(ex): y = DRAGON['musica'].copy(); g = p.suena(ex)[:len(y)]; g *= db(-3 + momento(y) - momento(g)); y[:len(g)] += g; return y
     return trozo(junta, -10.8, 0, 12.9, .9)
 def nubes(T):
-    """sale el sol: el tema entero en mayor, a lo ancho. Al hundirse en la nube solo queda el coro"""
-    z = T['nubes']['hunde']; f = 7.5; p = Parte(0, f, -9, 2.6, 4., .45, 62); orquestona(p, 0, z / 8, z, [(0, 4, 'D'), (4, 2, 'G'), (6, 2, 'A')]); e = [(z, 110), (f, 34)]; p.toca('coro_u', [(z, f - z, k, 104) for k in (57, 62, 69, 74)], -17, 0, e); p.toca('bajos', [(z, f - z, 33, 100)], -20, 0, e); return trozo(p, -9.8, 0, f, .5)
+    """sale el sol: el tema entero en mayor, a lo ancho. Al inclinarse para bajar solo queda el coro"""
+    z = T['nubes']['inclina']; f = 7.5; p = Parte(0, f, -9, 2.6, 4., .45, 62); orquestona(p, 0, z / 8, z, [(0, 4, 'D'), (4, 2, 'G'), (6, 2, 'A')]); e = [(z, 110), (f, 34)]; p.toca('coro_u', [(z, f - z, k, 104) for k in (57, 62, 69, 74)], -17, 0, e); p.toca('bajos', [(z, f - z, 33, 100)], -20, 0, e); return trozo(p, -9.8, 0, f, .5)
 def desierto(T):
     """el tema se pone serio y acelera a ras de las dunas. Seis notas: la cresta revienta en el acorde; la séptima no llega y nadie sabe aún que falta"""
     d, z = 0., T['desierto']['cresta']; q = z / 8; s = 4 * q; p = Parte(d, 9.6, -9, 2.6, 4., .42, 23); MEL = O.frase('0 1.5 D5|1.5 .5 A4|2 2 D5|4 1.5 F5|5.5 .5 E5|6 2 A5'); mel = [(d + t * q, l * q * .97, k, 104 + 3 * t) for t, l, k in MEL]; H = [(d, 'Dm'), (d + 2 * q, 'Bb'), (s, 'F'), (s + 2 * q, 'A')]; L = 2 * q; e = [(0, 90), (s, 104), (z, 127)]
@@ -62,7 +62,7 @@ def desierto(T):
     h = [(z, 127), (z + .8, 96), (z + 4.4, 10)]; p.toca('coro', ac('D', z, 4.4, 50, 81, 122), -13.5, 0, h); p.toca('cuerda', ac('D', z, 4.4, 57, 86, 118), -15, -.2, h); p.toca('trompas', ac('D', z, 3., 50, 69, 124), -14, .2, h); p.toca('bajos', [(z, 4.4, k, 118) for k in (26, 38)], -16, 0, h); p.toca('taiko', [(z, 1, 33, 127), (z, 1, 38, 124)], -13); p.bate([(z, 49, 124), (z, 57, 120)], -18)
     return trozo(p, -9.4, 0, 9.4, 1.5)
 def pueblo(T):
-    """koto y flauta de noche, detrás de un grano de oro"""
+    """koto y flauta de noche, mientras el dragón baja por la escalinata"""
     p = Parte(0, 7.5, -14, 2.6, 3., .38, 2); K = [(2.7 + (t - .8) * .72, k) for t, k in [(.05, 38), (.05, 50), (.1, 57), (.8, 74), (1.2, 69), (1.4, 70), (1.6, 69), (2.1, 62), (2.5, 63), (2.8, 62), (2.8, 45), (3.2, 57), (3.4, 62), (3.6, 63), (3.8, 69)] if t > .5]
     p.toca('koto', [(t, 1.5, k, 92 + 10 * (k > 72)) for t, k in K], -14, -.25); p.toca('shaku', [(.9, 1., 69, 88), (2.4, .5, 74, 96), (3., 1.6, 75, 100), (5.3, .5, 74, 92), (5.8, 1.5, 69, 96)], -16, .3); p.toca('coro_u', [(0, 7.4, k, 84) for k in (50, 57)], -23, 0, [(0, 10), (1.6, 90), (5, 80), (7.4, 110)]); p.toca('koto', [(5.4 + i * .16, 1., k, 80 + 3 * i) for i, k in enumerate((50, 57, 62, 63, 69, 70, 74, 75, 81, 82, 86))], -18, -.2); p.toca('bajos', [(1.6, 5.8, 26, 84)], -24, .1); return trozo(p, -16.5, 0, 7.45, .05)
 def alex(T):
