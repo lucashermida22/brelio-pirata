@@ -36,11 +36,11 @@ function sube(k, { w, h, px }) {
 }
 
 /** Zona de primer plano: el dragón solo, con la luz que diga la zona y un telón desenfocado detrás. */
-export const estudio = (base, { id, plano, camara, sol, esol, entorno, foco, exposicion, piezas, detalle, mojado = 0.8, cielo, piel }) => ({
+export const estudio = (base, { id, plano, camara, sol, esol, entorno, foco, exposicion, piezas, detalle, mojado = 0.8, cielo }) => ({
   id, base,
   async carga({ url, baja }) {
     const L = v.norma(sol), X = v.norma(v.cruz([0, 1, 0], L)), T = [-60, 60];
-    const dr = await dragon(url('dragon.glb'), plano, baja.cuenta, piel && url(piel)), c = cada(plano.dur, camara(cabeza(dr, plano)));
+    const dr = await dragon(url('dragon.glb'), plano, baja.cuenta), c = cada(plano.dur, camara(cabeza(dr, plano)));
     plano.camara = { pos: c.map((x) => x.pos), target: c.map((x) => x.target), fov: c.map((x) => x.fov) };      // la cámara se pone respecto a la cabeza, que ya está posada
     return { plano, dr, foto: cielo && await panorama(url(cielo), baja), solar: { X, Y: v.cruz(L, X), L, x: T, y: T, z: T }, esol, lejos: 200, comun: entorno, diafragma: exposicion };
   },
