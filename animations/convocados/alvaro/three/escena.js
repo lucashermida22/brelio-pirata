@@ -16,7 +16,7 @@ import draU from '../../../dragon/assets/dragon.glb?url'; import vuelo from '../
 import pC from '../assets/piedra-c.webp?url'; import pN from '../assets/piedra-n.webp?url'; import aC from '../assets/asfalto-c.webp?url'; import aN from '../assets/asfalto-n.webp?url'; import cC from '../assets/acera-c.webp?url'; import cN from '../assets/acera-n.webp?url';
 const { Fn, vec2, vec3, vec4, float, uniform, attribute, texture, positionWorld: P, cameraPosition, normalize, cross, dot, max, min, mix, smoothstep, pow, exp, abs, length, fract, floor, sin, uv } = S, PI = Math.PI, DER = PI / 2;
 
-export async function crea({ canvas, webgpu = false, reflejo = .5, conMoto = true }) {
+export async function crea({ canvas, webgpu = false, reflejo = .5, conMoto = true, tope = 2.2e6 }) {
   const Rr = new T.WebGPURenderer({ canvas, antialias: false, forceWebGL: !webgpu, powerPreference: 'high-performance' }); await Rr.init(); webgpu = !!Rr.backend.isWebGPUBackend; Rr.toneMapping = T.NoToneMapping; Rr.outputColorSpace = T.SRGBColorSpace;
   const foto = async (f, srgb) => { const t = await abreFoto(f); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
   const [gco, fuC, fuN, fuR, gd, ga, gk, kC, kN, kO, gm, gc, hdr, let_, ...F] = await Promise.all([new GLTFLoader().loadAsync(cochesU), foto(fC, true), foto(fN), foto(fR), new GLTFLoader().loadAsync(draU), new GLTFLoader().loadAsync(alvU), new GLTFLoader().loadAsync(carU), foto(ccU, true), foto(cnU), foto(coU), new GLTFLoader().loadAsync(motoU), new GLTFLoader().loadAsync(calleU), new HDRLoader().loadAsync(nocheU), foto(letU, true), foto(pC, true), foto(pN), foto(aC, true), foto(aN), foto(cC, true), foto(cN)]); let_.flipY = false; let_.needsUpdate = true; for (const t of [fuC, fuN, fuR]) { t.flipY = false; t.needsUpdate = true; }
@@ -119,7 +119,8 @@ export async function crea({ canvas, webgpu = false, reflejo = .5, conMoto = tru
     if (soloColoca) return;
     suelo.visible = false; llu.visible = false; arena.ve(false); Rr.setRenderTarget(esp); Rr.render(E, camE); Rr.setRenderTarget(null); suelo.visible = true; llu.visible = s < 5.4; arena.ve(true); tubo.render();
   }
-  const tam = (w, h, d = 1) => { if (w === W && h === H) return; W = w; H = h; Rr.setPixelRatio(d); Rr.setSize(w, h, false); esp.setSize(Math.round(w * d * reflejo), Math.round(h * d * reflejo)); altoE.value = h * d * reflejo; res.value.set(w * d, h * d); };
+  // tope: puntos que se dibujan como mucho (1080p y poco); si la pantalla tiene más, el lienzo se estira
+  const tam = (w, h, d = 1) => { d = Math.min(d, Math.sqrt(tope / (w * h))); if (w === W && h === H) return; W = w; H = h; Rr.setPixelRatio(d); Rr.setSize(w, h, false); esp.setSize(Math.round(w * d * reflejo), Math.round(h * d * reflejo)); altoE.value = h * d * reflejo; res.value.set(w * d, h * d); };
   // deja hechos los materiales sin parar la página: se compilan aparte, para el reflejo y para la imagen, y luego se pinta un segundo de cada parte (calle, arena, cambio, rave y final). avisa(k): de 0 a 1
   const aire1 = () => new Promise((r) => setTimeout(r)), espera = async () => { const d = Rr.backend.device; if (d) await d.queue.onSubmittedWorkDone(); await aire1(); };
   async function calienta({ en = [0, 2.9, 3.6, 4.05, 4.6, 5.4, 6.5, 8.3, 8.59], avisa = () => {} } = {}) {

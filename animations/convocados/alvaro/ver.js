@@ -7,7 +7,7 @@ const $ = (i) => document.getElementById(i), q = new URLSearchParams(location.se
 // en un Chrome abierto desde hace días, requestAdapter puede no contestar nunca
 const hayGPU = async () => !q.has('webgl') && !!navigator.gpu && !!await Promise.race([navigator.gpu.requestAdapter().catch(() => null), new Promise((r) => setTimeout(r, 3000))]);
 try {
-  const e = await crea({ canvas: cv, webgpu: await hayGPU() }), gr = q.has('graba'), tam = () => !gr && e.tam(innerWidth, innerHeight, q.has('quieta') ? 1 : Math.min(devicePixelRatio, Math.sqrt(3.7e6 / (innerWidth * innerHeight)))); tam(); addEventListener('resize', tam);
+  const e = await crea({ canvas: cv, webgpu: await hayGPU(), tope: q.has('graba') ? Infinity : undefined }), gr = q.has('graba'), tam = () => !gr && e.tam(innerWidth, innerHeight, q.has('quieta') ? 1 : devicePixelRatio); tam(); addEventListener('resize', tam);
   if (gr) window.graba = grabadora(e, cv, { doble: +q.get('doble') || 2, tomas: +q.get('tomas') || 8 });
   let s = 0, anda = !q.has('quieta') && !gr, ult = 0, n = 0, t0 = performance.now(), quieto = 0; await e.calienta({ avisa: (k) => { $('a').textContent = `Montando la calle… ${Math.round(k * 100)} %`; } }); e.pinta(0); $('a').textContent = ''; t0 = performance.now();
   const boton = () => { $('p').textContent = anda ? 'Pausa' : 'Seguir'; }; $('p').onclick = () => { anda = !anda; boton(); }; $('o').onclick = () => { s = 0; anda = true; boton(); }; $('t').oninput = () => { s = +$('t').value; anda = false; boton(); }; addEventListener('keydown', (k) => { if (k.code === 'Space') { k.preventDefault(); $('p').onclick(); } }); addEventListener('pointermove', () => { quieto = 0; $('m').className = ''; });
