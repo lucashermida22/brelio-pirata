@@ -59,3 +59,7 @@ El dragón (`animations/dragon/motor/dragon.js`) acepta la luz de alrededor de c
 - El terreno entrega: malla por trozos con caja (`lo`, `hi`), mapa de alturas para choques y agua, y máscaras (humedad, vegetación, roca).
 - La luz del sol lleva dos mapas: el de la zona, cocido o pintado una vez, y el del dragón, en cada fotograma.
 - Partículas: posición como fórmula de número y segundo (`azar(n)`, `vuela()` en `agua.wgsl.js`). Reciben sol, sombra y bruma como todo lo demás.
+
+## Ritmo
+
+`motor/webgpu/compas.js` reparte unos 60 fotogramas por segundo en cualquier pantalla. `m.cuadro` no pinta si la gráfica lleva dos fotogramas de retraso, y la resolución interna baja sola cuando un fotograma pasa de 15 ms. Para apagar el motor del todo, también a medio arrancar, pásale `senal` (un `AbortSignal`).

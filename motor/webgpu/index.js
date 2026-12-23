@@ -1,5 +1,7 @@
 // Motor gráfico propio sobre WebGPU, sin librerías. No sabe nada de dragones ni de cascadas: eso lo trae cada zona.
 //   const m = await crea({ canvas, zona, avisa }); m.tam(w, h, dpr); m.cuadro(t, dt, m.cam(t)); m.fuera();
+//   m.cuadro devuelve false, sin pintar, si la gráfica aún tiene dos fotogramas pendientes. El ritmo lo lleva compas.js.
+//   senal (AbortSignal) lo para todo, también a medio arrancar.
 //   await m.prepara(otra); await m.cambia(otra);     deja lista otra zona por detrás y pasa a ella
 // Todo sale del segundo t: se puede saltar a cualquier instante.
 //
@@ -36,19 +38,25 @@ const curva = (l, t) => { const i = Math.max(1, Math.min(l.length - 1, l.findInd
 
 // A veces el navegador ni contesta ni falla: sin tope, la página se quedaría esperando para siempre.
 const SIN = 'La gráfica no responde. Cierra el navegador del todo y vuelve a abrirlo';
-const tope = (p, s, que) => { let r; return Promise.race([p, new Promise((_, no) => { r = setTimeout(() => no(Object.assign(new Error(que), { sinGrafica: true })), s * 1000); })]).finally(() => clearTimeout(r)); };
+const tope = (p, s, que, senal) => { let r, para; return Promise.race([p, new Promise((_, no) => {
+  r = setTimeout(() => no(Object.assign(new Error(que), { sinGrafica: true })), s * 1000);
+  para = () => no(senal.reason); if (senal?.aborted) para(); else senal?.addEventListener('abort', para, { once: true });
+})]).finally(() => { clearTimeout(r); senal?.removeEventListener('abort', para); }); };
 
-export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes = {} }) {
+export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes = {}, senal }) {
   const A = { sombra: 4096, sombraCriatura: 1536, ruido: 128, bruma: [176, 96], textura: 2048, exposicion: 1, ...ajustes };
   if (!navigator.gpu) throw Object.assign(new Error('Este navegador no tiene WebGPU'), { sinGrafica: true });
-  const ad = await tope(navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }), 8, SIN);
+  const ad = await tope(navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }), 15, SIN, senal);
   if (!ad) throw Object.assign(new Error('WebGPU no encuentra tarjeta gráfica'), { sinGrafica: true });
   const mide = ad.features.has('timestamp-query');
-  const G = await tope(ad.requestDevice({ requiredFeatures: mide ? ['timestamp-query'] : [], requiredLimits: { maxBufferSize: Math.min(ad.limits.maxBufferSize, 512 << 20) } }), 8, SIN);
+  const pide = ad.requestDevice({ requiredFeatures: mide ? ['timestamp-query'] : [], requiredLimits: { maxBufferSize: Math.min(ad.limits.maxBufferSize, 512 << 20) } });
+  const G = await tope(pide, 15, SIN, senal).catch((e) => { pide.then((x) => x.destroy(), () => {}); throw e; });      // si llega tarde, que no se quede encendido
   let vivo = true, fallos = 0;
   G.lost.then((i) => { if (vivo) avisa(`Se ha perdido la tarjeta gráfica: ${i.message}`); vivo = false; });
   G.addEventListener('uncapturederror', (e) => { if (fallos++ < 6) { console.error(e.error.message); avisa(e.error.message.slice(0, 300)); } });
-  await tope(G.queue.onSubmittedWorkDone(), 8, SIN);
+  const apaga = () => { vivo = false; G.destroy(); }; senal?.addEventListener('abort', apaga, { once: true });
+  try {
+  await tope(G.queue.onSubmittedWorkDone(), 15, SIN, senal);
 
   // ---------- útiles ----------
   const B = GPUBufferUsage, X = GPUTextureUsage, VF = 3, C = 4;
@@ -115,19 +123,19 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     { const e = G.createCommandEncoder(); e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tSol.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } }).end(); G.queue.submit([e.finish()]); }
     const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, gSS, solVP, comun, HDR, MOV, PRO, PRE, PREV, pon: (n, r) => { mas[n] = r; }, bufer, tex, pila, niveles, forma, grupo, modulo, pinta, calcula, una, capa };
     const [piezas, cIny, cInt] = await Promise.all([z.monta(k), ...['inyecta', 'integra'].map((e) => calcula(D.densidad + BRUMA, capa(L0, Lbru), e, 'bruma'))]);
-    await tope(G.queue.onSubmittedWorkDone(), 60, 'La gráfica tarda demasiado en preparar la escena'); fase('sombreadores y piezas');
+    await tope(G.queue.onSubmittedWorkDone(), 60, 'La gráfica tarda demasiado en preparar la escena', senal); fase('sombreadores y piezas');
     return { z, D, plano, so, nf, ritmo, rit, enT, solVP, tSol, g0, gSS, piezas: piezas.filter(Boolean), cIny, cInt, sol: v.norma(so.L), fuera() { for (const x of this.piezas) x.fuera?.(); tSol.destroy(); bDat.destroy(); } };
   }
   const listas = new Map(), prepara = (z) => { if (!listas.has(z)) { const p = abre(z); p.catch(() => listas.delete(z)); listas.set(z, p); } return listas.get(z); };
-  let Z = await prepara(zona);
+  let Z = await tope(prepara(zona), 600, SIN, senal);
   const [pMem, pBaj, pSub, pRev] = await acabado;
 
   // ---------- tamaños ----------
-  let W = 0, H = 0, w = 0, h = 0, S = null, esc = escala;
+  let W = 0, H = 0, w = 0, h = 0, S = null, esc = escala, puntos = 1.35e6, repaso = 0;
   const ata = () => { S.gE = Z.g0(S.br[2], Z.tSol, tDra); S.gB = Z.g0(S.br[2], Z.tSol, tDra, corto); S.gC = Z.g0(vNada, Z.tSol, tDra); };
   function tam(cw, ch, dpr = 1) {
     const a = Math.max(64, Math.round(cw * dpr)), b = Math.max(64, Math.round(ch * dpr)); if (a === W && b === H && S) return;
-    W = a; H = b; const k = esc || Math.min(0.8, Math.max(0.45, Math.sqrt(1.35e6 / (W * H)))); w = Math.max(32, Math.round(W * k)); h = Math.max(32, Math.round(H * k)); /* sin escala fija, unos 1,35 M de puntos */ canvas.width = W; canvas.height = H;
+    W = a; H = b; const k = esc || Math.min(0.8, Math.max(0.36, Math.sqrt(puntos / (W * H)))); w = Math.max(32, Math.round(W * k)); h = Math.max(32, Math.round(H * k)); /* sin escala fija, unos 1,35 M de puntos; menos si la gráfica no llega */ canvas.width = W; canvas.height = H;
     if (S) for (const t of S.todo) t.destroy();
     const todo = [], T = (...a2) => { const t = tex(...a2); todo.push(t); return t; };
     nie[1] = Math.max(8, Math.round((nie[0] * H) / W));
@@ -146,9 +154,11 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   const med = mide ? { q: G.createQuerySet({ type: 'timestamp', count: nq }), r: G.createBuffer({ size: nq * 8, usage: B.QUERY_RESOLVE | B.COPY_SRC }), l: G.createBuffer({ size: nq * 8, usage: B.COPY_DST | B.MAP_READ }), libre: true, ms: 0, de: PASES.map(() => 0) } : null;
   let usados = new Set();
   const reloj = (si, nombre, trozo = 3) => { const k = PASES.indexOf(nombre); if (!si || k < 0) return {}; usados.add(k); return { timestampWrites: { querySet: med.q, ...(trozo & 1 ? { beginningOfPassWriteIndex: k * 2 } : {}), ...(trozo & 2 ? { endOfPassWriteIndex: k * 2 + 1 } : {}) } }; };
-  let cpu = 0, n = 0, ant = null, tAnt = -9, tri = 0;
+  let cpu = 0, enVuelo = 0, n = 0, ant = null, tAnt = -9, tri = 0;
   function cuadro(t, dt, cam) {
-    if (!vivo || !S) return;
+    if (!vivo || !S || enVuelo > 1) return false;
+    // por encima de 15 ms no cabe en 60 por segundo: baja la resolución interna de una vez, y no la vuelve a subir para que no baile
+    if (!esc && med && n - repaso > 90) { repaso = n; if (med.ms > 15 && puntos > 6e5) { puntos = Math.max(6e5, puntos * Math.max(0.6, 12.5 / med.ms)); med.ms = 0; const a = W, b = H; W = 0; tam(a, b); } }
     const c0 = performance.now(), { plano, piezas, enT, rit, so, D } = Z;
     const corte = !ant || Math.abs(t - tAnt) > 0.25 || cam.corte; if (corte) S.hay = false;
     const j = [halton((n % 32) + 1, 2) - 0.5, halton((n % 32) + 1, 3) - 0.5], c = camara(cam, W / H, [(2 * j[0]) / w, (-2 * j[1]) / h]), p = corte ? c : ant, ta = enT(rit, t), tb = corte ? ta - 1 / 60 : enT(rit, tAnt);
@@ -173,9 +183,10 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     pasa(S.his[i].createView(), pMem, S.gMem[i], 'clear', reloj(lapso, 'suavizado')); S.bri.forEach((b, k) => pasa(b.createView(), pBaj, S.gBaj[i][k], 'clear', k ? {} : reloj(lapso, 'brillo', 1))); for (let k = S.bri.length - 2; k >= 0; k--) pasa(S.bri[k].createView(), pSub, S.gSub[k], 'load', k ? {} : reloj(lapso, 'brillo', 2));
     pasa(ctx.getCurrentTexture().createView(), pRev, S.gRev[i], 'clear', reloj(lapso, 'revelado'));
     if (lapso) { e.resolveQuerySet(med.q, 0, nq, med.r, 0); e.copyBufferToBuffer(med.r, 0, med.l, 0, nq * 8); med.libre = false; }
-    G.queue.submit([e.finish()]);
+    G.queue.submit([e.finish()]); enVuelo++; const llega = () => { enVuelo--; }; G.queue.onSubmittedWorkDone().then(llega, llega);
     if (lapso) { const U = usados; med.l.mapAsync(1).then(() => { const b = new BigInt64Array(med.l.getMappedRange()), x = PASES.map((_, k) => (U.has(k) ? Math.max(0, Number(b[k * 2 + 1] - b[k * 2]) / 1e6) : 0)), ms = Math.max(0, Number(b[nq - 1] - b[Math.min(...U) * 2]) / 1e6), z = med.ms ? 0.9 : 0; med.l.unmap(); med.ms = med.ms * z + ms * (1 - z); med.de = med.de.map((a, k) => a * z + x[k] * (1 - z)); med.libre = true; }, () => {}); }
     S.hay = true; S.turno = 1 - i; ant = c; tAnt = t; n++; cpu += (performance.now() - c0 - cpu) * (n < 3 ? 1 : 0.1);
+    return true;
   }
   return {
     get plano() { return Z.plano; }, get zona() { return Z.z; }, tam, cuadro, prepara: async (z) => { await prepara(z); },
@@ -185,6 +196,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     datos: () => `${w}×${h} ampliado a ${W}×${H} · ${(tri / 1e6).toFixed(2)} M de triángulos${med?.ms ? ` · GPU ${med.ms.toFixed(1)} ms` : ''} · procesador ${cpu.toFixed(1)} ms`,
     detalle: () => ({ cpu, gpu: med ? Object.fromEntries(PASES.map((k, q) => [k, med.de[q]]).filter((x) => x[1])) : null, carga: fases }),
     escala: (x) => { esc = x; const a = W, b = H; W = 0; tam(a, b); }, espera: () => G.queue.onSubmittedWorkDone(),
-    fuera: () => { vivo = false; for (const p of listas.values()) p.then((x) => { for (const y of x.piezas) y.fuera?.(); }, () => {}); G.destroy(); },
+    fuera: () => { vivo = false; for (const p of listas.values()) p.then((x) => { for (const y of x.piezas) y.fuera?.(); }, () => {}); senal?.removeEventListener('abort', apaga); G.destroy(); },
   };
+  } catch (e) { apaga(); throw e; }
 }
