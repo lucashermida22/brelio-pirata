@@ -62,11 +62,12 @@ const remolino = () => { const o = new Uint8Array(1024), d = Math.PI / 8; for (l
 function sueltas(G, D, blanca, tostada, morada) {
   const centra = (caras) => caras.map(([p, u, w, uv, dibujo, fl]) => [p.map((x) => x - 0.5), u, w, uv, dibujo, fl & ~32]), C = D.caras.map(centra), S = Object.fromEntries(Object.entries(D.sueltos).map(([n, c]) => [n, centra(c)])), BL = G.bloque ? D.bloques : [], TODO = [255, 255, 255], EJES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
   const pinta = (w, caras, p, R, l, col = TODO, luz = 240, mas = 0) => { for (const [a, b, c, uv, dibujo, fl] of caras) w.cara(ap(R, a).map((x, i) => x * l + p[i]), ap(R, b).map((x) => x * l), ap(R, c).map((x) => x * l), dibujo, uv, col, fl | mas, luz); };
-  // Un bloque quieto da siempre las mismas caras: se guardan sus bytes, antes de caer y ya en el suelo
-  const quietos = [new Map(), new Map(), new Map()], fijo = (w, n, cual, b, q) => { let u = quietos[cual].get(n); if (!u) { const a = w.n * 32; pinta(w, C[b[4]], q ? q.p : [b[0] + 0.5, b[1] + 0.5, b[2] + 0.5], q ? q.R : UNO, 1); quietos[cual].set(n, w.u.slice(a, w.n * 32)); return; } w.u.set(u, w.n * 32); w.n += u.length / 32; };
+  // Un bloque quieto da siempre las mismas caras: se guardan sus bytes, antes de caer y ya en el suelo. Van contados desde el centro de la lista (w.g): si cambia, no valen
+  const quietos = [new Map(), new Map(), new Map()]; let centro = ''; const fijo = (w, n, cual, b, q) => { let u = quietos[cual].get(n); if (!u) { const a = w.n * 32; pinta(w, C[b[4]], q ? q.p : [b[0] + 0.5, b[1] + 0.5, b[2] + 0.5], q ? q.R : UNO, 1); quietos[cual].set(n, w.u.slice(a, w.n * 32)); return; } w.u.set(u, w.n * 32); w.n += u.length / 32; };
   return {
     centro: G.centro || G.actores[0].en(0).p,
     pon(w, t) {
+      const g = `${w.g.x},${w.g.z}`; if (g !== centro) { centro = g; for (const m of quietos) m.clear(); }
       const a = G.arena?.(t); if (a) pinta(w, S[a.dibujo || 'arena'], a.p, UNO, a.lado);
       for (const [p, l, col, g, tipo] of G.trozos(t)) {
         const R = gira([0.6, 0.64, 0.48], g), E = EJES.map((e) => ap(R, e.map((x) => x * l))), fl = tipo & BRILLA ? 2 : 0;
