@@ -1,6 +1,6 @@
 // Los del grupo que «sagrada» necesita sueltos: Lucas, Ana y Alex en su jacuzzi con paracaídas. Son los mismos cuerpos y las mismas caretas de sus escenas; aquí van sin decorado.
 // Las fotos se imprimen tal cual, sin retocar.
-import { m4, clamp, trs, rng } from '../engine/math.js';
+import { m4, mulM, clamp, trs, rng } from '../engine/math.js';
 import { lathe, cylinder, torus, tube, merge, grid, sphere, box } from '../engine/shapes.js';
 import { posador } from '../memes/cuerpos.js';
 import { buildGente } from '../alex/gente.js';
@@ -62,7 +62,7 @@ export async function createAlex(E, url) {
   const cabo = []; for (let i = 0; i < 12; i++) { const a = (i + .5) / 12 * Math.PI * 2; cabo.push(tube([[Math.sin(a) * RC, HC, Math.cos(a) * RC], [Math.sin(a) * RV * .97, YV + .35, Math.cos(a) * RV * .97]], .012, 4)); } const cabos = E.obj({ geo: merge(cabo), mat: E.mat({ name: 'cordinos', color: [.75, .72, .65] }) }); vela.add(cabos);
   // un salpicón: gotas que saltan de la cuba
   const pato = E.obj({ geo: merge([pieza(sphere(1, 18, 12), '#ffd000', GOMA, [0, .045, 0], [0, 0, 0], [.095, .075, .12]), pieza(sphere(.066, 16, 10), '#ffd000', GOMA, [0, .16, .065]), pieza(sphere(1, 12, 8), '#ff6a00', GOMA, [0, .15, .13], [0, 0, 0], [.034, .014, .034])]), mat: E.mat({ name: 'patito', surf: `void surf(inout Surface s){ ${COSAS} }` }), static: false }); cuba.add(pato);
-  return { root, cuba, RC, HC,
+  return { root, cuba, RC, HC, hueso: (b, o = m4()) => mulM(o, root.matrix, G.mat4('alex', b, o)),      // hueso de Alex en el mundo
     // m: dónde está la cuba · vuela: 1 con el paracaídas abierto, 0 sin él · agita: chapuzón 0…1
     set(m, { clip = 'mira', t = 0, vuela = 0, agita = 0, yaw = 0 } = {}) { root.visible = true; root.matrix = m; root.dirty = true; vela.visible = vuela > .02; tela.u.uAire = clamp(vuela); agua.u.uK = agita; G.set('alex', { visible: true, pos: [0, .06 + .05 * agita, 0], yaw, clip, t, clip2: null, blend: 0 }); G.flush(); pato.matrix = trs(m4(), [.66, HC - .14 + .02 * Math.sin(t * 3), .52], [.1 * Math.sin(t * 2), t * .5, .1 * Math.sin(t * 2.7)], 1); pato.dirty = true; } };
 }
