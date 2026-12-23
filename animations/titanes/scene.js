@@ -178,7 +178,7 @@ export async function playTitans(X) {
     const front = W.giants.filter((b) => b.row === 0).sort((a, b) => Math.abs(a.x) - Math.abs(b.x)), back = W.giants.filter((b) => b.row).sort((a, b) => a.x - b.x);
     front.forEach((o, i) => (o.cx = o.x < 0 ? 1 : -1, o.dec = i < 3, kills).push({ o, t: i < 3 ? BIG[i] : at_(REAP + (i - 3) * .375), big: i < 3, b: wTeam[i % wTeam.length], sx: o.x < 0 ? -1 : 1 }));
     back.forEach((o, i) => (o.cx = i % 2 ? -1 : 1, kills).push({ o, t: at_(REAP + .125 + i * .15), b: null, sx: i % 2 ? 1 : -1 }));
-    if (carne) { const L = kills.filter((k, i) => i > 2 && k.o.row === 0 && k.o.carne), pr = ['a', 'b', 'e', 'c'].map((c) => L.find((k) => k.o.key === c)).find(Boolean); if (pr) { pr.presa = 1; pr.b = null; pr.t = at_(CAZA.nuca); pr.big = false; } const Z_ = kills.filter((k, i) => i > 2 && !k.presa).sort((a, b) => a.o.x - b.o.x); if (Z_.length > 1) Z_.forEach((k, i) => { k.siega = 1; k.b = null; k.t = at_(8.75 + i * Math.min(.17, 1.22 / Z_.length)); }); }
+    if (carne) { const L = kills.filter((k, i) => i > 2 && k.o.row === 0 && k.o.carne), pr = ['a', 'b', 'e', 'c'].map((c) => L.find((k) => k.o.key === c)).find(Boolean); if (pr) { pr.presa = 1; pr.b = null; pr.t = at_(CAZA.nuca); pr.big = false; } const Z_ = kills.filter((k, i) => i > 2 && !k.presa).sort((a, b) => a.o.x - b.o.x); if (Z_.length > 1) Z_.forEach((k, i) => { k.siega = 1; k.b = null; k.t = at_(8.75 + i * (Z_.length < 4 ? .95 / (Z_.length - 1) * .8 : Math.min(.17, 1.22 / Z_.length))); }); }
     cuts.push(...kills);
     const M = q.mob ? .4 : 1;
     cuts.forEach((k) => { const z = k.o.sc / 29;
