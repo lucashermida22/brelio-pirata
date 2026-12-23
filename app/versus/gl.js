@@ -12,12 +12,18 @@ import { vs } from './state.js';
 
 let T = null;
 export const threeNS = () => T;
-export async function loadThree() {
-  if (T) return T;
-  const [core, pp, n8, room, rbox, bgu, sky, simplex] = await Promise.all([
+// La oclusión ambiental (n8ao, 85 KB comprimida) solo se baja si la animación la pide: loadThree({ ao: true })
+export async function loadThree({ ao = false } = {}) {
+  const n8 = ao && !(T && T.N8AOPostPass) ? import('n8ao') : null;
+  if (!T) await (nucleo = nucleo || loadCore().catch((e) => { nucleo = null; throw e; }));
+  if (n8) T.N8AOPostPass = (await n8).N8AOPostPass;
+  return T;
+}
+let nucleo = null;
+async function loadCore() {
+  const [core, pp, room, rbox, bgu, sky, simplex] = await Promise.all([
     import('three'),
     import('postprocessing'),
-    import('n8ao'),
     import('three/examples/jsm/environments/RoomEnvironment.js'),
     import('three/examples/jsm/geometries/RoundedBoxGeometry.js'),
     import('three/examples/jsm/utils/BufferGeometryUtils.js'),
@@ -25,11 +31,10 @@ export async function loadThree() {
     import('three/examples/jsm/math/SimplexNoise.js'),
   ]);
   T = {
-    ...core, PP: pp, N8AOPostPass: n8.N8AOPostPass,
+    ...core, PP: pp,
     RoomEnvironment: room.RoomEnvironment, RoundedBoxGeometry: rbox.RoundedBoxGeometry,
     mergeGeometries: bgu.mergeGeometries, mergeVertices: bgu.mergeVertices, Sky: sky.Sky, SimplexNoise: simplex.SimplexNoise,
   };
-  return T;
 }
 
 // GLSL: los colores escritos a mano en los shaders están en sRGB; el pipeline es lineal.
@@ -141,7 +146,7 @@ export function glInit(opts = {}) {
   try {
     composer = new P.EffectComposer(renderer, { frameBufferType: T.HalfFloatType, multisampling: q.msaa });
     composer.addPass(new P.RenderPass(scene, cam));
-    if (opts.ao) {
+    if (opts.ao && T.N8AOPostPass) {
       const ao = new T.N8AOPostPass(scene, cam, W, H), a = opts.ao === true ? {} : opts.ao;
       Object.assign(ao.configuration, { aoRadius: a.radius ?? 2, distanceFalloff: a.falloff ?? 1, intensity: a.intensity ?? 2.2, color: new T.Color(a.color ?? 0x000000), halfRes: !q.hi, aoSamples: q.hi ? 16 : 8, denoiseSamples: q.hi ? 8 : 4, gammaCorrection: false });
       composer.addPass(ao); post.ao = ao;
