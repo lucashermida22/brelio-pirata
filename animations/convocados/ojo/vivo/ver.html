@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>El ojo, en directo</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#fff4dc;font:600 16px/1.4 system-ui,sans-serif;overflow:hidden}
+  canvas{position:absolute;inset:0;margin:auto;display:block}
+  #s{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:20px;text-align:center;background:#000}#s[hidden]{display:none}
+  button{min-height:44px;padding:0 22px;border:0;border-radius:8px;background:#fff4dc;color:#1a120a;font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #ffc65c;outline-offset:3px}
+  #d{position:absolute;left:12px;top:12px;margin:0;font:12px/1.5 ui-monospace,monospace;white-space:pre-wrap}
+</style>
+<body>
+<canvas id="c"></canvas><div id="s"><p id="t">Preparando el ojo</p><button id="b" type="button" hidden>Verlo</button></div><pre id="d"></pre>
+<script type="module" src="./ver.js"></script>
+</body>
+</html>
