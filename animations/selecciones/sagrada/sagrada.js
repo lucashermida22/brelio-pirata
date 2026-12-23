@@ -32,14 +32,14 @@ const REBOTES = [.2, .68, 1.12, 1.52, 1.88, 2.2, 2.48, 2.76, 3, 3.24, 3.44, 3.64
 const NEUTRO = { pelicula: 0, contacto: [0, 0], rebote: 0, aoSombra: 0, streak: 0, flash: [1, 1, 1, 0], black: 0 };
 
 // monta las piezas de tres en tres y deja pasar un fotograma entre medias, para que el partido no se pare
-async function porTurnos(ff) { const r = []; let i = 0; const foto = () => new Promise((f) => { const id = setTimeout(f, 50); requestAnimationFrame(() => { clearTimeout(id); f(); }); }); await Promise.all([0, 1, 2].map(async () => { while (i < ff.length) { const k = i++; r[k] = await ff[k](); await foto(); } })); return r; }
+async function porTurnos(E, ff) { const r = []; let i = 0; const foto = () => new Promise((f) => { const id = setTimeout(f, 50); requestAnimationFrame(() => { clearTimeout(id); f(); }); }); await Promise.all([0, 1, 2].map(async () => { while (i < ff.length) { const k = i++; await E.turno(); r[k] = await ff[k](); await foto(); } })); return r; }
 const copia = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Array.isArray(v) || ArrayBuffer.isView(v) ? Array.from(v) : v]));
 
 export async function crear(o) {
   const { E, M, S, X, ctx } = o, son = crearPista({ ctx, pista: 'sagrada' }), K = createKit({ ...o, au: MUDO }), root = K.root; K.win = false; K.base = [];
   await Promise.race([document.fonts?.load('400 104px Anton'), new Promise((r) => setTimeout(r, 1200))]).catch(() => {});
   const low = E.quality === 'low', q = low ? .45 : 1, NS = low ? 8 : 16;
-  const [Fu, De, Ge, A, Mu, Mo, Ti, Lu, An, Al, C, SR, Dp, Ot, Bo, Ba, Bg, Co, Pp, Pm, Hu, Tp, Re] = await porTurnos([
+  const [Fu, De, Ge, A, Mu, Mo, Ti, Lu, An, Al, C, SR, Dp, Ot, Bo, Ba, Bg, Co, Pp, Pm, Hu, Tp, Re] = await porTurnos(E, [
     () => K.pieza('fuera', () => buildFuera(E, { q, url: undefined })), () => K.pieza('dentro', () => buildDentro(E, { q, url: o.url })), () => K.pieza('gente', () => buildGente(E, { q })), () => K.amigos(), () => K.muleta(), () => K.moto(), () => K.tiburon(),
     () => K.pieza('lucas', () => createLucas(E, o.url)), () => K.pieza('ana', () => createAna(E, o.url)), () => K.pieza('alex', () => createAlex(E, o.url)), () => K.pieza('caballo', () => buildCaballo(E)), () => K.pieza('sarrios', () => buildSarrios(E, { cerca: low ? 2 : 4, total: NS })),
     () => K.pieza('dep', () => createDep(E, { teams: S.teams, stands: false })), () => K.pieza('otras', () => createOtras(E, o.url)), () => K.pieza('boton', () => boton(E)), () => K.pieza('balon', () => buildBall(E)), () => K.pieza('balon grande', () => buildBall(E, { r: 5 })),
@@ -301,7 +301,7 @@ export async function crear(o) {
   const D = { E, M, S, X, K, T, SITIO, H, DY, Z, AGUA, NS, KN, q, low, url: o.url, MM, AA, az, Fu, De, Ge, G, P, DG, DP, A, Mu, Mo, Ti, Lu, An, Al, C, SR, Dp, Ot, Bo, Ba, Bg, Co, Pp, Pm, Hu, Tp,
     di, fuera, rot, dice, c_, toma, relleno, mati, sinJug, jugadores, bola, gaudi, pavo, portadores, amazona, nadie, sombra, mirones, flota, coches, golpeA, golpe, cuerda, parado, caidos, dedos,
     get L() { return L; }, get foco() { return foco; }, get post() { return post; }, get cam() { return cam; }, set cam(c) { cam = c; } };
-  const piezas = []; for (const [n, f] of [['jojo', crearJojo], ['dominio', crearDominio], ['rave', crearRave]]) { const p = await f(D); D[n] = p; piezas.push(p); Object.assign(PLANOS, p.planos); Object.assign(EN, p.en); for (const k in p.planos) delete RELLENO[k]; Object.assign(RELLENO, p.relleno); }
+  const piezas = []; for (const [n, f] of [['jojo', crearJojo], ['dominio', crearDominio], ['rave', crearRave]]) { await E.turno(); const p = await f(D); D[n] = p; piezas.push(p); Object.assign(PLANOS, p.planos); Object.assign(EN, p.en); for (const k in p.planos) delete RELLENO[k]; Object.assign(RELLENO, p.relleno); }
   CUAL = Object.entries(T).filter(([k]) => PLANOS[k]);
   function luces(W) { const K_ = W.look; E.lights = foco.length ? [...K_.lights, ...foco].slice(0, 8) : K_.lights; E.points = [...K_.points, ...L].slice(-8); E.halos = K_.halos || VACIO; E.ambient = K_.ambient; E.envSpec = K_.envSpec; E.envDiff = K_.envDiff; E.clear = K_.clear; E.shadowFocus = K_.shadowFocus; }
 

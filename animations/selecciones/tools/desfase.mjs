@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Mide el desfase entre lo que se ve y lo que se oye en la app de verdad, provocando tirones. Sin tarjeta gráfica no se dibuja (las órdenes de pintar se anulan), así que el ritmo es el de un ordenador normal y los tirones los pone la prueba.
 // node animations/selecciones/tools/desfase.mjs --keys corona [--anim selecciones] [--seg 30] [--tirones 300] [--cada 1500] [--fijo 0] [--tapa 0] [--raiz .]
-//   --tirones ms que se queda bloqueada la página, --cada cuántos ms · --fijo ms de trabajo en todos los fotogramas · --tapa 1: a mitad, esconde la pestaña tres segundos
+//   --tirones ms que se queda bloqueada la página, --cada cuántos ms · --fijo ms de trabajo en todos los fotogramas · --tapa 1: a mitad, esconde la pestaña tres segundos · --previa sagrada: con la película y esa escena (su id en secretos/index.js) montadas de antemano
 // El segundo que se oye se calcula espiando a Web Audio y a los <audio>, sin preguntar al código que se prueba. Positivo: la imagen va por detrás del sonido.
 import { createServer } from 'vite'; import { createRequire } from 'node:module'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const a = {}; for (let i = 2; i < process.argv.length; i++) if (process.argv[i].startsWith('--')) { const k = process.argv[i].slice(2), n = process.argv[i + 1]; a[k] = n === undefined || n.startsWith('--') ? '1' : (i++, n); }
@@ -16,7 +16,9 @@ await p.addInitScript(({ fijo }) => {
   const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => raf((n) => { if (window.__tapada) return void (window.__cola = f); const t = performance.now() + (window.__atasco || 0) + fijo; window.__atasco = 0; while (performance.now() < t); f(n); });
 }, { fijo: +(a.fijo || 0) });
 await p.goto(`http://127.0.0.1:${vite.httpServer.address().port}/`); await p.waitForTimeout(1500);
-await p.evaluate(async (anim) => { const R = await import('/app/versus/runtime.js'); if (!Object.keys(R.registry).length) await R.loadAnimations(); const T = [0, 1].map((i) => ({ name: 'Equipo ' + i, bar: '#e33', members: ['Joan', 'Lucas', 'Mati', 'Álvaro', 'Pau', 'Marc'].slice(i * 3, i * 3 + 3).map((name) => ({ name })) })); window.__V = (await import('/app/versus/state.js')).vs; R.play(T, () => {}, { anim }); }, a.anim || 'selecciones');
+await p.evaluate(async ({ anim, previa }) => { const R = await import('/app/versus/runtime.js'); if (!Object.keys(R.registry).length) await R.loadAnimations(); const T = [0, 1].map((i) => ({ name: 'Equipo ' + i, bar: '#e33', members: ['Joan', 'Lucas', 'Mati', 'Álvaro', 'Pau', 'Marc'].slice(i * 3, i * 3 + 3).map((name) => ({ name })) })); window.__V = (await import('/app/versus/state.js')).vs; let mano = null;
+  if (previa) { window.__nada = true; localStorage.setItem('selecciones-escenas', JSON.stringify([previa])); const kit = { ...await import('/app/versus/kit.js'), dom: (await import('/app/versus/dom.js')).dom }, { urlOf, loadAudio } = await import('/app/media.js'); R.registry[anim].rename?.(T); mano = await R.registry[anim].prepara({ id: anim, teams: T, win: false, opts: {}, kit, url: urlOf, audio: loadAudio }, { espera: async () => {}, cuantas: 1 }); await mano.fin; }
+  R.play(T, () => {}, { anim, previa: mano }); }, { anim: a.anim || 'selecciones', previa: a.previa });
 await p.waitForFunction(() => !document.querySelector('#vsLayer').classList.contains('loading') && window.__sel, null, { timeout: 240000 }); if (a.keys) await p.evaluate(() => window.__sel.M.completa());
 await p.evaluate(() => { window.__nada = true; });
 if (a.keys) { await p.keyboard.type(a.keys); await p.waitForFunction(() => window.__sel.u !== null && window.__sel.u > .02, null, { timeout: 500000 }); }

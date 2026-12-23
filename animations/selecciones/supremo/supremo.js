@@ -25,13 +25,13 @@ const COLORES = [[1, .05, .5], [.1, .3, 1], [.1, 1, .35], [1, .45, .02], [.6, .1
 const MUDO = new Proxy({}, { get: () => () => ({ stop() {}, gain() {} }) });
 
 // monta las piezas de tres en tres y deja pasar un fotograma entre medias: son muchas, y de golpe el partido se quedaría parado
-async function porTurnos(ff) { const r = []; let i = 0; const foto = () => new Promise((f) => { const id = setTimeout(f, 50); requestAnimationFrame(() => { clearTimeout(id); f(); }); }); await Promise.all([0, 1, 2].map(async () => { while (i < ff.length) { const k = i++; r[k] = await ff[k](); await foto(); } })); return r; }
+async function porTurnos(E, ff) { const r = []; let i = 0; const foto = () => new Promise((f) => { const id = setTimeout(f, 50); requestAnimationFrame(() => { clearTimeout(id); f(); }); }); await Promise.all([0, 1, 2].map(async () => { while (i < ff.length) { const k = i++; await E.turno(); r[k] = await ff[k](); await foto(); } })); return r; }
 
 export async function crear(o) {
   const { E, M, S, X, ctx } = o, son = crearPista({ ctx, pista: 'supremo' }), K = createKit({ ...o, au: MUDO }), root = K.root; K.win = false; K.base = [];
   await Promise.race([document.fonts?.load('400 104px Anton'), new Promise((r) => setTimeout(r, 1200))]).catch(() => {});
   const low = E.quality === 'low', SC = X.est?.screens?.[0], NS = low ? 26 : 44;
-  const [A, Gi, Bo, Mo, Mi, Si, Es, Pa, Mu, Ti, Mn, Pl, Lx, Ba, Bg, Tz, Pm, On, Ex, Pp, Cr, Dp, SR, C, J, Pn, Ot] = await porTurnos([
+  const [A, Gi, Bo, Mo, Mi, Si, Es, Pa, Mu, Ti, Mn, Pl, Lx, Ba, Bg, Tz, Pm, On, Ex, Pp, Cr, Dp, SR, C, J, Pn, Ot] = await porTurnos(E, [
     () => K.amigos(), () => K.pieza('gigante', async () => { const { createAmigos } = await import('../memes/cuerpos.js'); return createAmigos(E, X.jug, o.url); }), () => K.pieza('boton', () => boton(E)), () => K.moto(), () => K.pieza('misil', () => Z.createMisil(E)), () => K.pieza('silo', () => Z.createSilo(E)), () => K.pieza('estela', () => Z.createEstela(E, { n: 90 })),
     () => K.polvo('despegue', { n: 60, r: 17, alto: 5, seed: 33, tint: [.80, .78, .76], amb: [.05, .05, .06] }), () => K.muleta(), () => K.tiburon(), () => K.montana(), () => K.pieza('planeta', () => Z.createPlaneta(E)), () => K.explosion('luna', { r: 95, n: 60, seed: 12 }), () => K.pieza('balon', () => buildBall(E)), () => K.pieza('balon gigante', () => buildBall(E, { r: 62 })),
     () => K.trozos('tierra', { n: 200, origen: [0, .2, -6], radio: 7.5, vel: [6, 17], abre: 6, tam: [.07, .5], dura: .7 }), () => K.polvo('monte', { r: 8.5, alto: 3 }), () => K.onda('golpe'), () => K.explosion('golpe', { r: 2.2, n: 50, seed: 4 }), () => K.polvo('pato', { n: 36, r: 5, alto: 1.2, seed: 9 }),
