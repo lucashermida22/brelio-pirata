@@ -7,9 +7,10 @@ import url from '../../animations/dragon/assets/dragon.glb?url';
 
 export const DUR = 2.6, NF = 78;
 const quieto = { fps: 30, clip: 'vuela', dragon: { pos: Array(NF).fill([0, 0, 0]), quat: Array(NF).fill([0, 0, 0, 1]) } };
-let leido, leidoGestos;      // se lee una vez y vale para todas las zonas
+let leido;      // se lee una vez y vale para todas las zonas
 const AMBIENTE = 'fn ambiente(p: vec3f, N: vec3f) -> vec3f { return cielo(normalize(N + vec3f(0., .5, 0.)), 6.) * 1.5 + ESOL * .05; }\nfn reflejo(p: vec3f, d: vec3f, rug: f32, momento: f32) -> vec3f { return mix(ESOL * .06, cielo(d, 1. + rug * 6.), smoothstep(-.25, .35, d.y)); }\n';
 
+let leidoGestos;      // y aparte, con los dedos y los movimientos del suelo
 /** estado: { pos, quat, fase, escala, garra } del dragón ahora mismo, o null si no se ve. garra, de 0 a 1: cuánto estira la pata derecha de atrás; entonces pos es donde está la punta de esa garra, y el cuerpo va a donde le toque
  *  gestos: true  añade lo que hace en el suelo y los dedos: el estado puede traer gesto, lo que pide gestos.js, en vez de fase */
 export async function dragonLibre(k, estado, { ambiente = AMBIENTE, gestos = false } = {}) {
