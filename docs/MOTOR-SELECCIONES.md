@@ -152,7 +152,8 @@ La larga añade los himnos antes de las fichas: 10 s por equipo hasta 4 equipos,
 
 ## Teclas secretas
 
-Las que se cuentan salen en la chuleta del pie de la portada: al añadir una, apúntala también en `app/chuleta/datos.js`. Las secretas solo se cuentan ahí (`SORPRESAS`).
+Todas están en el registro, `app/atajos.js`: de ahí salen estas teclas y la chuleta del pie de la portada. Las que llevan `secreta: true` solo se cuentan.
+`npm run atajos` comprueba que la lista y el código cuadran, y sin eso el build no pasa.
 
 Se teclean con la animación abierta:
 
@@ -167,11 +168,11 @@ Se teclean con la animación abierta:
 | `supremo` | la película se para y entra el de todos (101 s): los easter eggs del estadio y las animaciones del resto de la app en una sola jugada. Tiempos en `supremo/tiempos.js`; si cambian, se rehacen el sonido (`tools/supremo_sonido.py`) y los vídeos (`tools/supremo_video.py`). Los modelos de las otras animaciones salen de `tools/supremo_modelos.mjs` |
 | `sagrada`, `gaudi` | la última piedra de la Sagrada Familia es nuestro balón (113 s): fachada, calma en la nave, forcejeo con Gaudí, despegue y aterrizaje en el estadio. Tiempos en `sagrada/tiempos.js`; si cambian, se rehace el sonido (`tools/sagrada_sonido.py`). La basílica sale de `tools/sagrada_fuera.py` y la nave, de `tools/sagrada_dentro.py`. |
 
-Hay más, en `memes/teclas.js`, y ahí se quedan: la gracia es descubrirlas. Si se teclea antes de que salgan los equipos, la palabra
+Hay más, en el registro con `secreta: true`, y ahí se quedan: la gracia es descubrirlas. Si se teclea antes de que salgan los equipos, la palabra
 espera y entra en cuanto estén en el campo.
 
 `dep`, `var`, `ola` y los nombres están en `play.js`. Las demás son ficheros sueltos que se descargan al teclearlas: para añadir una,
-una línea en `secretos/index.js`, que explica en la cabecera lo que tiene que devolver.
+una línea en `secretos/index.js`, que explica en la cabecera lo que tiene que devolver, y sus palabras en `app/atajos.js` con `escena: '<id>'`.
 
 El cambio entre el partido y una escena lo tapa una cortina (`hud/cortina.js`), a la ida y a la vuelta. Cada escena elige la suya con
 `corte: [entrada, salida]`: `tele` (barras con los colores de los equipos, la de siempre), `ruido`, `negro` o `corte`, para las que ya

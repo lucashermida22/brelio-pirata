@@ -1,42 +1,17 @@
-// Lo que pone en la chuleta. Una carta por grupo; cada línea: palabras que se teclean, qué pasa y en qué animación se lanza al tocarla.
-//   espera: segundos de animación antes de teclearla (si hace falta que haya algo en pantalla)
-//   sin `anim` la línea solo informa: no se puede lanzar sola
-// Al añadir un atajo a una animación, añade aquí su línea. Los que son sorpresa no se escriben: solo se cuentan, en SORPRESAS.
-const S = 'selecciones', T = 'titanes';
-export const CARTAS = [
-  { num: 'I', titulo: 'Los grandes', donde: 'Noche de Selecciones', tono: 'normal', lista: [
-    { k: ['supremo'], que: 'Todo lo de esta chuleta, en una sola jugada', anim: S },
-    { k: ['ana', 'nana'], que: 'No vendemos galletas. Con partida de TFT', anim: S },
-    { k: ['jaca'], que: 'Lo mismo, pero solo el principio', anim: S },
-    { k: ['corona'], que: 'Ana y la Corona de Aragón', anim: S },
-    { k: ['sagrada', 'gaudi'], que: 'La última piedra la ponemos nosotros', anim: S },
-    { k: ['nuclear'], que: 'Álvaro ha encontrado un botón', anim: S },
-    { k: ['sarrio'], que: 'Invasión de campo, con cuernos', anim: S },
-  ] },
-  { num: 'II', titulo: 'Los amigos', donde: 'Noche de Selecciones', tono: 'cian', lista: [
-    { k: ['alex'], que: 'El partido, visto desde un jacuzzi', anim: S },
-    { k: ['lucas'], que: 'Ingeniería aeroespacial aplicada al balón', anim: S },
-    { k: ['mati'], que: 'Cada vez que la escribes, una distinta', anim: S },
-    { k: ['alvaro'], que: 'En moto y sin mirar', anim: S },
-    { k: ['su nombre'], libre: true, que: 'El de quien juegue, y sale su primer plano' },
-  ] },
-  { num: 'III', titulo: 'En pleno partido', donde: 'Noche de Selecciones', tono: 'magenta', lista: [
-    { k: ['dep'], que: 'Entierro con baile', anim: S },
-    { k: ['var'], que: 'Decide Knuckles', anim: S, espera: 6 },
-    { k: ['ola'], que: 'La grada, en pie', anim: S, espera: 5 },
-  ] },
-  { num: 'IV', titulo: 'En las demás', donde: 'Cada una, en su animación', tono: 'naranja', lista: [
-    { sub: 'Mati JoJo' },
-    { k: ['mati'], que: 'O tres toques en su foto', anim: 'mati', espera: 2 },
-    { sub: 'Fast & Furious' },
-    { k: ['mati'], que: 'Se para el tiempo', anim: 'furious', espera: 3 },
-    { k: ['alvaro'], que: '¿Qué podría salir mal?', anim: 'furious', espera: 3 },
-    { k: ['nuclear'], que: 'Lo mismo, pero peor', anim: 'furious', espera: 3 },
-    { sub: 'Approved' },
-    { k: ['alvaro'], que: 'Gana Álvaro y punto', anim: 'approved', espera: 1 },
-    { sub: 'Ataque a la pachanga' },
-    { varias: ['balon', 'patata', 'limpio', 'baile', 'bengala', 'campo'], anim: T, espera: 3 },
-    { k: ['su nombre'], libre: true, que: 'Y pasa a ser un titán' },
-  ] },
-];
-export const SORPRESAS = { palabras: 8, fondo: 11 };
+// Las cartas de la chuleta, montadas con el registro de atajos (app/atajos.js). Aquí no se escribe ninguna palabra: se añaden allí.
+import { ATAJOS, CARTAS as MAZO, FONDO } from '../atajos.js';
+const visible = (a) => !a.secreta && !a.igual && !a.prefijo;
+const linea = (a) => ({ k: [a.palabra, ...ATAJOS.filter((b) => b.anim === a.anim && b.igual === a.palabra).map((b) => b.palabra)], que: a.que, espera: a.espera, ...(a.jugador ? { libre: true } : { anim: a.anim }) });
+// las palabras sin frase van juntas en una línea; el resto, una por línea
+function lista(L) {
+  const sueltas = L.filter((a) => !a.que), R = L.filter((a) => a.que).map(linea);
+  if (sueltas.length) R.unshift({ varias: sueltas.map((a) => a.palabra), anim: sueltas[0].anim, espera: Math.max(...sueltas.map((a) => a.espera || .6)) });
+  return R;
+}
+const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+/** nombre(anim) → cómo se llama la animación en el selector */
+export const cartas = (nombre) => MAZO.map((c, i) => {
+  const L = ATAJOS.filter((a) => visible(a) && (a.carta || 'demas') === c.id), anims = [...new Set(L.map((a) => a.anim))];
+  return { ...c, num: ROMANOS[i], lista: c.id === 'demas' ? anims.flatMap((id) => [{ sub: nombre(id).split(' · ')[0] }, ...lista(L.filter((a) => a.anim === id))]) : lista(L) };
+});
+export const SORPRESAS = { palabras: ATAJOS.filter((a) => a.secreta).length, fondo: FONDO };

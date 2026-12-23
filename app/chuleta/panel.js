@@ -5,12 +5,13 @@ import { urlOf } from '../media.js';
 import { state } from '../state.js';
 import { makeTeams } from '../teams.js';
 import { contextoComun, trackGain } from '../volume.js';
-import { play, prefetch } from '../versus/runtime.js';
+import { play, prefetch, animLabel } from '../versus/runtime.js';
 import { quality } from '../versus/kit.js';
 import { vs } from '../versus/state.js';
-import { CARTAS, SORPRESAS } from './datos.js';
+import { cartas, SORPRESAS } from './datos.js';
 import { SONIDO, quieto } from './index.js';
 
+const CARTAS = cartas(animLabel);
 export const escena = () => import('./escena.js');
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 let visto = false, abierta = null;      // la entrada entera solo sale la primera vez; después, directo a las cartas
