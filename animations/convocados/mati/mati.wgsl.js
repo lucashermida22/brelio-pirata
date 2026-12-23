@@ -7,7 +7,9 @@
 //   n, v      normal hacia la cámara y dirección a la cámara; sol, hacia la luz (unitarios)
 //   brilla    0 Mati, 1 Stand
 // Llámalas fuera de cualquier «if» que dependa del punto: usan derivadas.
+// mSom: 1 a pleno sol, 0 en la sombra que arroja otra parte del cuerpo. Quien no la ponga pinta como si no la hubiera
 export const COMUN = /* wgsl */`
+var<private> mSom: f32 = 1.;
 fn mH21(p: vec2f) -> f32 { var q = fract(vec3f(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 fn mH31(a: vec3f) -> f32 { var p = fract(a * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 fn mR2(x: vec2f) -> f32 { let i = floor(x); var f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mH21(i), mH21(i + vec2f(1., 0.)), f.x), mix(mH21(i + vec2f(0., 1.)), mH21(i + vec2f(1., 1.)), f.x), f.y); }
@@ -33,8 +35,10 @@ fn mOro(c: vec3f, oro: vec3f, nv: f32, k: f32) -> vec3f { let f = (1. - nv) * (1
 // piel, pelo, ojos y metal. cara: textura mati3d-cara.webp en uv (rgba, sin sRGB); fuera de 0…1 no se usa. ojos: 0…1, encendidos. paso: rayado por metro (95)
 export const CUERPO = /* wgsl */`
 fn matiCuerpo(z: i32, uv: vec2f, col: vec4f, p: vec3f, n: vec3f, v: vec3f, sol: vec3f, li: vec3f, os: vec3f, tin: vec3f, oro: vec3f, cara: vec4f, ojos: f32, trama: f32, brilla: f32) -> vec3f {
-  let d = dot(n, sol) * .5 + .5; let nv = max(dot(n, v), 0.); let ao = col.y; let m = d * mix(.55, 1., mSs(.15, .85, ao)) - .10 * col.z; let e = max(fwidth(m), .004);
+  let d = min(dot(n, sol) * .5 + .5, mix(.24, 1., mSom)); let nv = max(dot(n, v), 0.); let ao = col.y; let m = d * mix(.55, 1., mSs(.15, .85, ao)) - .10 * col.z; let e = max(fwidth(m), .004);
   let g = dot(p, normalize(vec3f(.62, 1., .35))) * 95.; let w = fwidth(g); let corte = select(select(.50, .62, z == 1), .60, z == 5); let luz = mSs(corte - e, corte + e, m); var c = mix(os, li, luz);
+  // tercer tono: donde la luz se dobla hacia la sombra, la piel se enciende; y lo más hondo cae un escalón más
+  if (z == 0) { c = mix(c, mix(os, li, .52) * vec3f(1.16, .84, .80), mSs(corte - .085 - e, corte - .085 + e, m) * (1. - luz) * step(.5, mSom)); c = mix(c, os * vec3f(.62, .56, .74), 1. - mSs(.20 - e, .20 + e, m)); }
   let alto = mSs(.90 - e, .90 + e, m); if (z == 0) { c = mix(c, mix(li, vec3f(1., .96, .86), .45), alto * .8); }
   let ray = abs(fract(g + .06 * sin(dot(p, vec3f(31., 17., 23.)))) - .5) * 2.; let hondo = 1. - mSs(corte - .24, corte - .02, m); let tr = (1. - mSs(hondo * .62 - w, hondo * .62 + w, ray)) * trama * (1. - mSs(.5, 1.3, w)) * step(.01, hondo); if (z == 0 || z == 2) { c = mix(c, tin, tr * .72); }
   if (z == 0 && uv.x < 0.) { c = mix(c, tin, mSs(.50, .68, col.z) * .85); }
@@ -52,7 +56,7 @@ fn matiRopa(z: i32, uv: vec2f, uv2: vec2f, col: vec4f, p: vec3f, wp: vec3f, n0: 
   let g = i32(uv2.x + .001); let borde = (uv2.x - f32(g)) * .5; var li = li0; var n = n0; let h0 = mPliegue(p, dobla); let hx = mPliegue(p + ox, dobla) - h0; let hy = mPliegue(p + oy, dobla) - h0;
   if (g == 1) { let a = cross(dy, n); let b = cross(n, dx); let d = dot(dx, a); n = normalize(abs(d) * n - sign(d) * (hx * a + hy * b)); }
   let entre = select(0., (1. - mSs(.07, .16, abs(p.x))) * mSs(.62, .80, p.y) * (1. - mSs(.99, 1.06, p.y)), z == 2); let ao = mix(col.y, 1., entre); let val = (col.z - .5) * 2.; let nv = max(dot(n, v), 0.); let r = dot(reflect(-v, n), normalize(sol + vec3f(0., .4, 0.))); let hu = mSs(.10, .85, ao);
-  let d = dot(n, sol) * .5 + .5 + .22 * entre; let m = d * mix(.52, 1., hu) - select(.16, .34, g == 1) * max(val, 0.) + .05 * max(-val, 0.); let fm = fwidth(m); let e = max(fm, .006);
+  let d = min(dot(n, sol) * .5 + .5, mix(.24, 1., mSom)) + .22 * entre; let m = d * mix(.52, 1., hu) - select(.16, .34, g == 1) * max(val, 0.) + .05 * max(-val, 0.); let fm = fwidth(m); let e = max(fm, .006);
   var hilo = 0.; var veta = 0.; var q = uv; var c = mix(os, li, step(.5, m));
   if (g == 1) { q.x = fract(uv.x * .5) * 1.9; hilo = mTela(1, q, .0016, .62, px); veta = mR2(vec2f(q.x / .0045, q.y / .055)) + mR2(vec2f(q.x / .060, q.y / .0040)) - 1.; }
   else if (g == 0) { hilo = mTela(0, q, .0021, .45, px); veta = (mR3(p * 70.) - .5) * .6; }
@@ -98,9 +102,12 @@ fn matiNace(c0: vec3f, p: vec3f, q: vec3f, nace: f32, t: f32, venas: f32) -> vec
 export const AURA = /* wgsl */`
 fn mCresta(p: vec2f) -> f32 { return 1. - sqrt(abs(mR2(p) * 2. - 1.)); }
 fn matiAura(uv: vec2f, t0: f32, poder: f32, brilla: f32) -> vec4f {
-  let t = floor(t0 * 15.) / 15.; let p = vec2f(uv.x * 2. - 1., 1. - uv.y); let y = p.y; let sx = p.x + .10 * y * (mR2(vec2f(y * 3. - t * 2.6, 1.)) - .5); let x = abs(sx); let w = .52 * pow(max(0., sin(3.14159 * clamp(y * .72 + .20, 0., 1.))), .6) * (1. - .30 * y);
-  let b = mCresta(vec2f(sx * 7.5 + 9., y * 2.8 - t * 4.3)); let n = mCresta(vec2f(sx * 3.4 + 4., y * 1.5 - t * 2.4)) * .62 + b * .38; var d = (w - x) * .85 + (n - .40) * (.10 + .52 * y) - mSs(.50, 1.02, y) * .62; d = min(d, (y - .012 - .30 * x * x + .05 * (b - .5)) * 1.5) - (1. - poder) * .9; let e = fwidth(d) + .002;
-  var c = mix(vec3f(.05, .0, .10), vec3f(.16, .01, .22), brilla); c = mix(c, mix(vec3f(.30, .03, .62), vec3f(.72, .05, .42), brilla), mSs(.016 - e, .016 + e, d)); c = mix(c, mix(vec3f(.92, .10, .42), vec3f(1., .36, .04), brilla), mSs(.085 - e, .085 + e, d)); c = mix(c, mix(vec3f(1., .74, .12), vec3f(1., .80, .22), brilla), mSs(.19 - e, .19 + e, d)); return vec4f(c, mSs(-e, e, d) * mix(.97, .86, mSs(.1, .3, d))); }
+  // llama a pincel, a 15 dibujos por segundo: tres capas cada vez más llenas, transparentes por fuera, y el filo encendido
+  let t = floor(t0 * 15.) / 15.; let p = vec2f(uv.x * 2. - 1., 1. - uv.y); let y = p.y; let sx = p.x + .16 * y * (mR2(vec2f(y * 3. - t * 2.6, 1.)) - .5) + .05 * (mR2(vec2f(y * 9. - t * 6., 4.)) - .5); let x = abs(sx); let w = .56 * pow(max(0., sin(3.14159 * clamp(y * .70 + .20, 0., 1.))), .6) * (1. - .34 * y);
+  let b = mCresta(vec2f(sx * 9.5 + 9., y * 3.4 - t * 5.2)); let a = mCresta(vec2f(sx * 19. + 3., y * 6.5 - t * 8.)); let n = mCresta(vec2f(sx * 3.8 + 4., y * 1.7 - t * 2.9)) * .55 + b * .33 + a * .12; var d = (w - x) * .85 + (n - .42) * (.14 + .66 * y) - mSs(.42, 1.02, y) * .66; d = min(d, (y - .012 - .30 * x * x + .05 * (b - .5)) * 1.5) - (1. - poder) * .9; let e = fwidth(d) + .002;
+  let fu = mix(vec3f(.16, .03, .62), vec3f(1., .16, .02), brilla); let me = mix(vec3f(.74, .10, 1.), vec3f(1., .45, .05), brilla); let vi = mix(vec3f(1.5, .75, 1.9), vec3f(1.9, 1.35, .55), brilla);
+  let k0 = mSs(-e, e, d); let k1 = mSs(.07 - e, .07 + e, d); let k2 = mSs(.16 - e, .16 + e, d); let filo = k0 * (1. - mSs(.008, .020 + e, d)); let filo1 = k1 * (1. - mSs(.076, .084 + e, d));
+  var c = mix(mix(fu, me, k1), mix(me, vi, .35), k2); c = mix(c, vi, max(filo, filo1 * .7)); let al = k0 * mix(.34, .52, k1) * mix(1., .8, k2); return vec4f(c, max(al, max(filo, filo1 * .6)) * mSs(0., .03, uv.y)); }
 `;
 // la imagen hecha añicos: 26 trozos que se abren, giran y caen. uv 0…1 (v = 0 arriba), asp: ancho entre alto, foco: de dónde sale la grieta (uv), k: 0…1
 // devuelve xy: dónde leer la imagen, z: brillo del canto, w: 1 si hay trozo y 0 si se ve lo de detrás
@@ -114,10 +121,7 @@ fn matiRotura(uv: vec2f, asp: f32, foco: vec2f, k: f32) -> vec4f {
     if (borde > 0.) { return vec4f(q.x / asp, q.y, 1. - mSs(w, w * 2.2, borde), 1.); } }
   return vec4f(uv, 0., 0.); }
 `;
-// cielo dibujado. d: punto de la pantalla respecto al centro de los rayos (altos de pantalla); con rayos = 0, tres franjas planas. px: un píxel, en altos de pantalla
+// rayas de velocidad. d: punto de la pantalla respecto al centro (altos de pantalla)
 export const CIELO = /* wgsl */`
-fn matiCielo(d: vec2f, a: vec3f, b: vec3f, rayos: f32, giro: f32, lineas: f32, t: f32, px: f32) -> vec3f {
-  let r = length(d); let an = atan2(d.y, d.x); let y = sin(an * rayos + giro); let w = rayos * 1.3 * px / max(r, .004); let q = mat2x2f(.8, .6, -.6, .8) * d / .011; let g = length(fract(q) - .5); let ra = mix(b, a, mSs(-w, w, y)); let k = mSs(.25, 1.05, r) * .62;
-  let x = d.x + d.y * .12; let fr = mix(a, b, max(1. - mSs(-.36 - px, -.36 + px, x), mSs(.40 - px, .40 + px, x))); var c = select(fr, ra, rayos > .5); let kk = select(mSs(-.1, -.75, d.y) * .55, k, rayos > .5); c = mix(c, c * .62, 1. - mSs(kk - .09, kk + .09, g)); return c; }
 fn matiLineas(d: vec2f, k: f32, t: f32) -> vec4f { let r = length(d); let n = atan2(d.y, d.x) * 38.; let s = floor(n) + floor(t * 14.) * 17.; let h = fract(sin(s * 12.9898) * 43758.5453); let lg = mix(1.2, .42, h * k); let l = (1. - mSs(.2, .5, abs(fract(n) - .5) * mix(3., 1., mSs(lg, 1.3, r)))) * step(lg, r) * step(.45, h) * step(.001, k); return vec4f(select(vec3f(.008, .004, .014), vec3f(1.), h > .75), l * .9); }
 `;
