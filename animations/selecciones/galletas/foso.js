@@ -14,7 +14,7 @@ import { G, ES, rebota, muelle, golpe, entre, comidas } from './reloj.js';
 const PI = Math.PI, A = ES.decima[0], Z = ES.coronita[0], DIEZ = G.comidas[8], TIENDA_POS = [2.35, 0, -1.7], MESETA = .72;      // altura de la lona sobre los lomos
 export function buildFoso(E, { Jc, N, C, T }) {
   let destello = 0, expo = 1, duro = 1;      // expo: a favor del sol el foso se quema y hay que cerrar el diafragma
-  const root = E.group(), { pos: S0, yaw: Y0 } = Jc.sitio, sY = Math.sin(Y0), cY = Math.cos(Y0), luz = luzFoso(E, Jc), g1 = C.gloton(), M = C.manada(22, { macho: 1, largo: 4 }), H = C.manada(10, { macho: 0, largo: 4 }), P = C.manada(9, { macho: 1, panuelo: true, largo: 5 }), L = C.lluvia(320), L2 = C.lluvia(70, { semilla: 9 });
+  const root = E.group(), { pos: S0, yaw: Y0 } = Jc.sitio, sY = Math.sin(Y0), cY = Math.cos(Y0), luz = luzFoso(E, Jc), g1 = C.gloton(), M = C.manada(22, { macho: 1, largo: 3 }), H = C.manada(10, { macho: 0, largo: 3 }), P = C.manada(9, { macho: 1, panuelo: true, largo: 5 }), L = C.lluvia(320), L2 = C.lluvia(70, { semilla: 9 });
   const tienda = buildTienda(E), gal = buildGalleta(E), cor = buildCoronita(E), base = buildBase(E), mano = E.group(), dulce = E.group(); mano.add(dulce); dulce.add(gal.root, cor.root); root.add(luz.root, g1.root, M.root, H.root, P.root, L.root, L2.root, tienda.root, mano, base.root);
   // de metros de Ana al mundo
   const W = (x, y, z, o = [0, 0, 0]) => { o[0] = S0[0] + x * cY + z * sY; o[1] = S0[1] + y; o[2] = S0[2] - x * sY + z * cY; return o; }, suelo = (x, z) => { const q = W(x, 0, z, sq); return Jc.piso(q[0], q[2]) - S0[1]; }, sq = [0, 0, 0], q1 = [0, 0, 0], q2 = [0, 0, 0], q3 = [0, 0, 0];
@@ -69,7 +69,7 @@ export function buildFoso(E, { Jc, N, C, T }) {
       R.aviso('mas', [m[0], m[1] + .65, m[2]], w - .02, 'mas', { dura: .8, sube: 1.4 }); expo = .85; duro = .35; return cam(lerp(2.95, 2.65, v / 4.5), 1.30, lerp(2.75, 2.55, v / 4.5), lerp(-.05, 0, v / 4), 1.46, .74, 42, { foco: [0, 1.4, .7], ap: .008, g: golpe(u - G.crece1, .02) });
     }
     if (u < 19.35) {      // y entonces lo ven los demás
-      mirones(u); glotón(-.1, 0, 3.9, PI - .15, { t: u, escala: 1.16, hincha: .13, mastica: Math.abs(Math.sin(u * 10)) * (1 - smooth(18.4, 18.7, u)), ladea: .1 * Math.sin(u * 3) });
+      mirones(u); glotón(-.1, 0, 3.9, PI - .15, { t: u, fino: false, escala: 1.16, hincha: .13, mastica: Math.abs(Math.sin(u * 10)) * (1 - smooth(18.4, 18.7, u)), ladea: .1 * Math.sin(u * 3) });
       FILA.forEach((q, i) => { if (i % 2 === 0 || i < 6) R.aviso('m' + i, W(q.x, 2.45 * q.e + suelo(q.x, q.z), q.z - .5, q1), u - G.avisos + .30 - q.alza, 'duda', { talla: .62 - .09 * (q.z > 8) - .06 * (q.z > 10) }); }); const w = (u - 17.55) / 1.8; expo = .5; duro = .6; return cam(-.42, lerp(1.42, 1.50, w), lerp(.75, 1.05, w), .05, 1.32, 9, lerp(43, 38, w), { foco: [0, 1.5, 6.6], ap: .008 });
     }
     N.pose('susto', u, { k: smooth(19.35, 19.6, u) }); ana(0, 0, 0, .06 * Math.sin(u * 31)); const w2 = (u - 19.35) / .65; return cam(-.12, 1.5, lerp(1.75, 1.5, w2), .02, 1.52, 0, 30, { foco: cabezaAna, ap: .014, g: .006 * Math.sin(u * 60) * w2 });
