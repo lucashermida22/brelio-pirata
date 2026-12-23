@@ -63,13 +63,12 @@ export function creaCarrera(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, reloj
   }
 
   function persigue() {
-    const c = e.caza; if (!c) return; const encima = (forma.sustos || []).some(([a, b]) => e.d > a - 34 && e.d < b);      // en los sustos llega a tres metros, pero solo pilla a quien tropieza
+    const c = e.caza; if (!c) return; const encima = (forma.sustos || []).some(([a, b]) => e.d > a - 34 && e.d < b);      // en los sustos llega a tres metros (sin girar la cámara: de cara, A y D irían al revés), pero solo pilla a quien tropieza
     const v0 = lio > 0 ? 9 : encima && torpe <= 0 ? Math.max(punta * 0.8, e.rapidez + (c.lejos - 3) * 1.5) : c.lejos > 13 ? e.rapidez + (c.lejos - 13) * 0.9 : punta * (c.lejos < 6 ? 0.97 : 1.05);
     const v = e.s < 0.6 ? 0 : v0; if (n === 36) di('gigante', { fuerza: 1, lejos: c.lejos }); c.d += v * PASO; c.giro += (v * PASO) / R; c.lejos = e.d - c.d - R;
     const h = Math.max(0, piso(c.d, 0, c.y + 0.5)), y0 = c.y;      // también salta por las rampas, y al caer tiembla todo
     if (h >= c.y - 0.05) { if (vBola < -5) di('gigante', { fuerza: lim(-vBola / 16, 0, 1) * lim(1.2 - c.lejos / 24, 0, 1), lejos: c.lejos }); c.y = h; vBola = Math.min(13, Math.max(0, (h - y0) / PASO)); } else { vBola -= G * PASO; c.y = Math.max(h, c.y + vBola * PASO); }
     c.pos = sitio(forma, c.d, 0, R + c.y + (e.s < 0.6 ? 30 * (1 - (e.s / 0.6) ** 2) : 0));
-    e.susto = !e.suelo && !lio && cae <= 0 && (forma.sustos || []).some(([a, b]) => e.d > a && e.d < b) && (e.susto ? vy > 0 || e.alto - Math.max(-3, piso(e.d, e.lado, e.alto)) > 1.8 : vy > 2);
     if (!lio && c.y < 1.5 && c.lejos < 0.6 && !acabado && libreDe <= 0) { suelta(false); lio = 1.3; e.turbo = 0; e.vueltas = 0; llano(); e.suelo = false; let q = 5; while (q-- && e.total > 0) { const k = e.madejas.indexOf(Math.max(...e.madejas)); e.madejas[k]--; e.total--; } di('lia', { total: e.total }); }
     const cerca = c.lejos < 8; if (cerca && !avisado) di('peligro'); avisado = cerca;
   }
