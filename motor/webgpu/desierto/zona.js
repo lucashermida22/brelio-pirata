@@ -7,7 +7,7 @@ import { cargaFondo, creaFondo } from '../lejos/index.js';
 import { LEJANIA, CIELO, FONDO, solSuelo, polvo } from './aire.wgsl.js';
 
 const LIBRE = { fps: 1, camara: { pos: Array(3601).fill([0, 300, 0]), target: Array(3601).fill([0, 300, -1]), fov: Array(3601).fill(52) } };
-export const LUZ = { sol: [-0.80, 0.215, -0.50], fuera: 15, calima: 0.28, alto: 1300, cirros: 0.55, exposicion: 0.52 };
+export const LUZ = { sol: [-0.80, 0.215, -0.50], fuera: 15, calima: 0.15, alto: 1300, cirros: 0.55, exposicion: 0.475 };
 export const eje = (z) => [260 * Math.sin(z / 900), z];
 
 // Al suroeste la arena se acaba al pie de las mesas de Monument Valley. El norte de las paredes queda al sol y el este en sombra.

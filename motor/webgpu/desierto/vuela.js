@@ -19,7 +19,8 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) uv: 
   let up = normalize(cross(W, d) + vec3f(0., 1e-3, 0.)) * sign(cross(W, d).y + 1e-4);
   // visto desde arriba, el ancho corre a lo largo del filo: ahí cada tarjeta se ensancha hasta pisar a sus vecinas y juntas hacen un velo
   let tum = 1. - abs(up.y); let ce = mix(.32, .5, tum); let alto = mix(mix(2.2, 10., tum), mix(7., 13., tum), q.x) * (.7 + .6 * z.y); let p = P.p.xyz + W * (q.x * l - 1.2) + vec3f(0., q.x * q.x * (1.4 - 2.6 * (1. - z.z)), 0.) + up * (q.y - ce) * alto;
-  if (f < .01) { return V(vec4f(0., 0., -1., 1.), p, q, vec4f(0.)); } return V(M.vp * vec4f(p, 1.), p, q, vec4f(f * mix(1., .42, tum), ce, l, alto));
+  // de punta, la tarjeta sería un pelo: ahí se apaga
+  if (f < .01) { return V(vec4f(0., 0., -1., 1.), p, q, vec4f(0.)); } return V(M.vp * vec4f(p, 1.), p, q, vec4f(f * mix(1., .42, tum) * smoothstep(.12, .45, length(cross(W, d))), ce, l, alto));
 }
 fn i32_(x: f32) -> u32 { return bitcast<u32>(i32(floor(x))); }
 @fragment fn fs(v: V) -> Sale {
