@@ -110,8 +110,13 @@ def escalera(m):
     for k in range(NT):
         z0, y0 = Z0 - k * FONDO, 0 + 61.4 + k * SUBE
         for i in range(32):
-            y, z = y0 + i * hu, z0 - i * ta; n = 5; X = np.linspace(-a, a, n + 1) + np.r_[0, AZ.uniform(-.7, .7, n - 1), 0]
-            for j in range(n): t = AZ.uniform(.78, 1.05); q = AZ.uniform(-.012, .012); u = tuple(AZ.random(2)); w = X[j + 1] - X[j] - .012; m.cara((X[j], y - .02, z + q), (w, 0, 0), (0, hu + .02, 0), 'losa', .9, tono=t * .92, uv0=u); m.cara((X[j], y + hu, z + q), (w, 0, 0), (0, 0, -ta - .02), 'losa', .9, tono=t, uv0=u)
+            y, z = y0 + i * hu, z0 - i * ta; X = [-a]
+            while X[-1] < a - 1.5: X.append(X[-1] + AZ.uniform(.85, 2.1))      # piezas de largo desigual
+            X[-1] = a
+            for xa, xb in zip(X[:-1], X[1:]):      # losa con el canto matado que vuela sobre la tabica
+                t = AZ.uniform(.72, 1.08); q, h = AZ.uniform(-.018, .018), hu + AZ.uniform(-.012, .012); u = tuple(AZ.random(2)); w = xb - xa - AZ.uniform(.008, .03); x = xa + AZ.uniform(0, .008); k_ = dict(capa='losa', paso=.9, uv0=u)
+                m.cara((xa, y - .03, z - .045), (xb - xa, 0, 0), (0, h - .07, 0), tono=t * .8, **k_); m.cara((x, y + h - .115, z - .05), (w, 0, 0), (0, 0, .05 + q), tono=t * .6, **k_); m.cara((x, y + h - .115, z + q), (w, 0, 0), (0, .092, 0), tono=t, **k_)
+                m.cara((x, y + h - .023, z + q), (w, 0, 0), (0, .023, -.024), tono=t * 1.1, **k_); m.cara((x, y + h, z + q - .024), (w, 0, 0), (0, 0, -ta - .03), tono=t, **k_)
         zf = z0 - 9.5; m.cara((-15, y0 + SUBE, zf), (30, 0, 0), (0, 0, -3.02), 'adoquin', .8)
         for g in (-1, 1):
             P = np.array([[g * (a + .3), y0 - .1, z0 + .25], [g * (a + .3), y0 + SUBE - .1, zf + .25]]); m.barrido(np.linspace(P[0], P[1], 9), .6, .62, 'losa'); [m.caja((g * (a + .3), yy + .3, zz), (.8, 1.7, .8), 'losa') for yy, zz in ((y0, z0 + .3), (y0 + SUBE, zf + .1))]

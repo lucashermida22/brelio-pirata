@@ -13,7 +13,7 @@ def norm(h, k): gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * k; gy = (np.roll(h
 def foto(q, tinte=(1, 1, 1), sat=1., gana=1.):
     c = lee(q, 'Diffuse'); g = lum(c)[..., None]; c = np.clip((g + (c - g) * sat) * np.array(tinte) * gana, 0, 1); return c, np.dstack([lee(q, 'nor_gl')[..., :2], lee(q, 'Displacement', 'L')])
 S = {}
-S['madera'] = foto('dark_wooden_planks', (1, .86, .72), .8, .95); S['tabla'] = foto('weathered_brown_planks', sat=.8); S['yeso'] = foto('plastered_wall_04', (1.12, 1.04, .92), 1., 1.15); S['muro'] = foto('japanese_stone_wall', (1, .98, .94), .8, .85); S['adoquin'] = foto('mossy_cobblestone', (.95, .97, 1), .6, .82); S['cerezo'] = foto('sakura_bark', sat=.7, gana=.75); S['pino'] = foto('pine_bark', sat=.8); S['suelo'] = foto('forest_leaves_02', (.8, .95, .8), .6, .7); S['roca'] = foto('marble_cliff_02', (.9, .98, 1.08), .3, .95)
+S['madera'] = foto('dark_wooden_planks', (1, .90, .80), .7, 1.2); S['tabla'] = foto('weathered_brown_planks', sat=.75, gana=1.2); S['yeso'] = foto('plastered_wall_04', (1.12, 1.04, .92), 1., 1.15); S['muro'] = foto('japanese_stone_wall', (1, .98, .94), .8, .85); S['adoquin'] = foto('mossy_cobblestone', (.95, .97, 1), .6, .82); S['cerezo'] = foto('sakura_bark', sat=.7, gana=.75); S['pino'] = foto('pine_bark', sat=.8); S['suelo'] = foto('forest_leaves_02', (.8, .95, .8), .6, .7); S['roca'] = foto('marble_cliff_02', (.9, .98, 1.08), .3, .95)
 # yeso: chorretones y desconchado
 c, h = S['yeso']; ch = gaussian_filter(r.normal(size=(n, n)), (90, 3), mode='wrap'); ch /= ch.std(); m = np.clip(ch * .5 + fbm(40, 2) * .4 - .2, 0, 1)[..., None]; S['yeso'] = (c * (1 - m * np.array([.28, .33, .42])), h)
 # bermellón gastado: laca sobre madera, que salta en las juntas

@@ -1,34 +1,53 @@
-// Pueblo japonés: lo construido, el terreno, los árboles, los farolillos y las telas.
-// La luz viene cocida en dos números (cielo y farolillos); la hora la ponen los colores de `HORA`.
-export const HORA = /* wgsl */`
+// Pueblo japonés: lo construido, el terreno, los árboles, los farolillos, las telas y el cielo.
+// La luz viene cocida en dos números (cielo y farolillos); la hora la ponen los colores de aquí.
+const HORA = /* wgsl */`
 const BRI = vec3f(-.38, .0, -.925);                       // por dónde se ha puesto el sol
-fn ruidoC(p: vec2f) -> f32 { var a = 0.; var q = p; var w = .5; for (var i = 0; i < 5; i++) { a += w * textureSampleLevel(tRui, sRep, vec3f(q, .13 * f32(i)), 0.).b; q = mat2x2f(1.6, 1.2, -1.2, 1.6) * q; w *= .5; } return a; }
 fn horaAzul(d: vec3f) -> vec3f {      // sin nubes: luz y reflejos
   let y = max(d.y, 0.); let g = sat(dot(normalize(vec3f(d.x, 0., d.z) + 1e-5), BRI) * .5 + .5); let gg = g * g * g;
-  var c = mix(vec3f(.085, .145, .30), vec3f(.018, .042, .125), pow(y, .55)); c += vec3f(.115, .075, .125) * exp(-y * 5.5) * (.35 + .65 * g); c += vec3f(.62, .235, .085) * exp(-y * 9.) * gg; c += vec3f(.55, .30, .12) * exp(-y * 26.) * gg * g;
+  var c = mix(vec3f(.150, .300, .560), vec3f(.030, .088, .260), pow(y, .5)); c += vec3f(.150, .110, .130) * exp(-y * 5.5) * (.35 + .65 * g); c += vec3f(.62, .235, .085) * exp(-y * 9.) * gg; c += vec3f(.55, .30, .12) * exp(-y * 26.) * gg * g;
   return mix(c, vec3f(.030, .042, .066), sat(-d.y * 6.));
 }
-fn cieloAzul(d: vec3f) -> vec3f {
-  var c = horaAzul(d); let y = max(d.y, 0.); let g = sat(dot(normalize(vec3f(d.x, 0., d.z) + 1e-5), BRI) * .5 + .5);
-  let q = d.xz / (y + .13) * vec2f(.10, .17) + vec2f(.21, .4); let f = ruidoC(q + ruidoC(q * 2.1) * .22); let f2 = ruidoC(q + BRI.xz * .03 + ruidoC(q * 2.1) * .22); let m = smoothstep(.46, .66, f) * smoothstep(.0, .10, y);
-  let bor = exp(-max(0., f2 - .42) * 9.); c = mix(c, vec3f(.040, .058, .110) + vec3f(.42, .150, .115) * bor * pow(g, 2.5) * exp(-y * 1.6) + vec3f(.05, .055, .09) * bor, m * .82);
-  // primeras estrellas
-  let e = d / max(abs(d.x), max(abs(d.y), abs(d.z))) * 130.; let ce = floor(e); let h = fract(sin(vec3f(dot(ce, vec3f(127.1, 311.7, 74.7)), dot(ce, vec3f(269.5, 183.3, 246.1)), dot(ce, vec3f(113.5, 271.9, 124.6)))) * 43758.5453); let r = length(e - ce - .25 - .5 * h); c += vec3f(.75, .85, 1.) * step(.988, h.x) * smoothstep(.13, .02, r) * (.15 + 1.2 * h.y * h.y) * (1. - m) * smoothstep(.18, .6, y);
-  return c;
-}
+`;
+const f3 = (l) => `vec3f(${l.map((x) => x.toFixed(4)).join(', ')})`;
+/** Lo que comparten todas las piezas de la zona, también el dragón: colores de la hora y el volumen de luz (hueco 11). */
+export const COMUN = (J) => HORA + /* wgsl */`
+@group(0) @binding(11) var tLuz: texture_3d<f32>;
 const FUEGO = vec3f(1., .44, .135);                       // color de la llama tras el papel
 const SUELTA = vec3f(1., .47, .16) * 3.4;                 // la que llega a lo demás
-fn deCielo(n: vec3f) -> vec3f { let g = sat(dot(n, BRI) * .5 + .5); return mix(vec3f(.055, .070, .105), vec3f(.125, .200, .400), n.y * .5 + .5) + vec3f(.17, .080, .055) * g * g * (1. - .5 * sat(n.y)); }
+fn deCielo(n: vec3f) -> vec3f { let g = sat(dot(n, BRI) * .5 + .5); return mix(vec3f(.105, .150, .235), vec3f(.250, .430, .820), n.y * .5 + .5) + vec3f(.24, .125, .095) * g * g * (1. - .5 * sat(n.y)); }
 fn tiembla(k: f32) -> f32 { let t = M.t.x; return 1. + .05 * sin(t * 7.3 + k * 40.) + .035 * sin(t * 13.1 + k * 97.); }
+fn aire(p: vec3f) -> vec2f { let u = (p - ${f3(J.caja[0])}) / ${f3(J.caja[1].map((x, i) => x - J.caja[0][i]))}; let q = textureSampleLevel(tLuz, sFij, u, 0.).rg; let f = sat(min(min(u.x, 1. - u.x), min(min(u.y, 1. - u.y), min(u.z, 1. - u.z))) * 12.); return mix(vec2f(1., 0.), q * q * vec2f(${J.lc.toFixed(3)}, ${J.lf.toFixed(3)}), f); }      // cielo y farolillos que llegan a un punto
 `;
-export const BASE = HORA + /* wgsl */`
-@group(1) @binding(0) var tC: texture_2d_array<f32>; @group(1) @binding(1) var tN: texture_2d_array<f32>; @group(1) @binding(2) var hC: texture_2d<f32>; @group(1) @binding(3) var hN: texture_2d<f32>; @group(1) @binding(4) var tLuz: texture_3d<f32>;
-@group(1) @binding(5) var<storage, read> Lu: array<vec4f>;            // farolillos por tramos de z: 16 por tramo
+// para el dragón: el cielo por arriba y los farolillos por abajo
+export const AMBIENTE = /* wgsl */`fn ambiente(p: vec3f, N: vec3f) -> vec3f { let a = aire(p + N * .8); return deCielo(N) * a.x * .8 + SUELTA * a.y * (.75 - .55 * N.y); }
+`;
+// niebla baja pegada a la escalera y a la poza, con jirones
+export const DENSIDAD = /* wgsl */`fn densidad(p: vec3f) -> f32 { let T = M.t.y; let su = 61.4 + clamp((-540. - p.z) / 100., 0., 1.) * 58.6; let h = max(p.y - su, 0.); let n = textureSampleLevel(tRui, sRep, vec3f(p.x - T * .5, p.y * 1.6, p.z + T * .35) / 58., 0.); let m = textureSampleLevel(tRui, sRep, vec3f(p.x + T * .3, p.y * 1.5, p.z) / 21., 0.); let nu = sat((n.b * .7 + m.b * .4 - .47) * 3.); return .0004 + .0050 * exp(-h / 5.) * nu + .0013 * exp(-h / 26.) * (.4 + nu); }
+`;
+export const CIELO = /* wgsl */`fn sat(x: f32) -> f32 { return clamp(x, 0., 1.); }
+` + HORA + /* wgsl */`@group(0) @binding(0) var sale: texture_storage_2d<rgba16float, write>;
+@compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) { let uv = (vec2f(g.xy) + .5) / vec2f(textureDimensions(sale)); let a = (uv.x - .5) * 6.2831853; let b = uv.y * 3.14159265; textureStore(sale, g.xy, vec4f(horaAzul(vec3f(cos(a) * sin(b), cos(b), sin(a) * sin(b))), 1.)); }`;
+export const FONDO = /* wgsl */`
+fn nube(q: vec2f) -> f32 { var s = 0.; var w = .5; var p = q; for (var i = 0; i < 6; i++) { let v = textureSampleLevel(tRui, sRep, vec3f(p, .17 * f32(i) + M.t.y * .0006), 0.); s += w * mix(v.b, v.a, .35); p = mat2x2f(1.62, 1.18, -1.18, 1.62) * p + 3.1; w *= .52; } return s; }
+fn cieloAzul(d: vec3f) -> vec3f {
+  var c = horaAzul(d); let y = max(d.y, 0.); let g = sat(dot(normalize(vec3f(d.x, 0., d.z) + 1e-5), BRI) * .5 + .5);
+  // dos capas: bancos bajos, oscuros por debajo y con el borde encendido, y velos altos
+  let q = d.xz / (y + .10) * vec2f(.055, .10) + vec2f(.21, .4) + M.t.y * vec2f(.0006, .0002); let de = nube(q * .7) - .5; let f = nube(q + de * .12); let f2 = nube(q + de * .12 + BRI.xz * .035); let cu = smoothstep(.44, .60, f) * smoothstep(.02, .14, y); let bor = sat((f - f2) * 9. + .25);
+  let ve = smoothstep(.40, .75, nube(d.xz / (y + .22) * vec2f(.035, .12) + 7.)) * smoothstep(.05, .3, y); c = mix(c, c * 1.25 + vec3f(.10, .070, .085) * pow(g, 2.), ve * .55);
+  let baj = exp(-y * 2.2) * pow(g, 2.); c = mix(c, mix(vec3f(.052, .088, .165), vec3f(.150, .170, .260), bor * .8) + vec3f(.60, .240, .135) * bor * baj + vec3f(.16, .075, .070) * baj, cu * .88);
+  let e = d / max(abs(d.x), max(abs(d.y), abs(d.z))) * 170.; let ce = floor(e); let h = fract(sin(vec3f(dot(ce, vec3f(127.1, 311.7, 74.7)), dot(ce, vec3f(269.5, 183.3, 246.1)), dot(ce, vec3f(113.5, 271.9, 124.6)))) * 43758.5453); let r = length(e - ce - .25 - .5 * h); c += vec3f(.75, .85, 1.) * step(.992, h.x) * smoothstep(.13, .02, r) * (.08 + .8 * h.y * h.y) * (1. - cu) * smoothstep(.25, .7, y);
+  return c;
+}
+struct V { @builtin(position) s: vec4f, @location(0) q: vec2f };
+@vertex fn vs(@builtin(vertex_index) i: u32) -> V { let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1.; return V(vec4f(q, 0., 1.), q); }
+@fragment fn fs(v: V) -> Sale { let d = normalize(M.f.xyz + M.r.xyz * v.q.x * M.r.w + M.u.xyz * v.q.y * M.u.w); let p = M.cam.xyz + d * 3000.; let b = bruma(v.s.xy * M.tam.zw, 500.); return Sale(vec4f(cieloAzul(d) * b.a + b.rgb, 1.), vec4f(vel(p, p), 0., 1.)); }`;
+export const BASE = /* wgsl */`
+@group(1) @binding(0) var tC: texture_2d_array<f32>; @group(1) @binding(1) var tN: texture_2d_array<f32>; @group(1) @binding(2) var hC: texture_2d<f32>; @group(1) @binding(3) var hN: texture_2d<f32>; 
+@group(1) @binding(4) var<storage, read> Lu: array<vec4f>;            // farolillos por tramos de z: 16 por tramo
 struct Datos { lo: vec4f, s: vec4f, tlo: vec4f, ts: vec4f, alo: vec4f, as_: vec4f, flo: vec4f, fs: vec4f, c0: vec4f, c1: vec4f, k: vec4f };
-@group(1) @binding(6) var<uniform> D: Datos;                          // cajas de cada malla; volumen de luz; k: z del primer tramo, paso, cuántos
+@group(1) @binding(5) var<uniform> D: Datos;                          // cajas de cada malla; volumen de luz; k: z del primer tramo, paso, cuántos
 struct E { @location(0) p: vec4u, @location(1) n: vec2f, @location(2) uv: vec2f, @location(3) l: vec4f };
 fn deOct(e: vec2f) -> vec3f { let y = 1. - abs(e.x) - abs(e.y); let t = max(-y, 0.); return normalize(vec3f(e.x - select(-t, t, e.x >= 0.), y, e.y - select(-t, t, e.y >= 0.))); }
-fn aire(p: vec3f) -> vec2f { let u = (p - D.c0.xyz) / (D.c1.xyz - D.c0.xyz); let q = textureSampleLevel(tLuz, sFij, u, 0.).rg; let f = sat(min(min(u.x, 1. - u.x), min(min(u.y, 1. - u.y), min(u.z, 1. - u.z))) * 12.); return mix(vec2f(1., 0.), q * q * vec2f(D.c0.w, D.c1.w), f); }
 fn trozoC(uv: vec2f, k: i32, dx: vec2f, dy: vec2f) -> vec4f { return textureSampleGrad(tC, sRep, uv, k, dx, dy); }
 struct Luces { d: f32, e: vec3f };
 fn cercanos(p: vec3f, N: vec3f, N0: vec3f, V0: vec3f, rug: f32, f0: vec3f) -> Luces {     // relieve y brillos de los farolillos más próximos
@@ -51,8 +70,13 @@ const MOJ = array<f32, 16>(.15, .10, .10, .0, .55, .35, 1., 1., 0., 0., 0., .2, 
   // ejes de la foto sobre la cara
   let px = dpdx(v.p); let py = dpdy(v.p); let q1 = cross(py, N0); let q2 = cross(N0, px); let T = q1 * dx.x + q2 * dy.x; let B = q1 * dx.y + q2 * dy.y; let im = inverseSqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); var xy = nh.rg * 2. - 1.; xy.y = -xy.y;
   // mojado: ha llovido hace un rato. Charcos en lo llano, piedra más oscura
-  let ru = textureSampleLevel(tRui, sRep, v.p / 9.7, 0.); let ru2 = textureSampleLevel(tRui, sRep, v.p / 2.3, 0.); let mo = MOJ[v.c]; let llano = smoothstep(.9, .98, N0.y); let char_ = llano * mo * smoothstep(.50, .62, ru.b * .75 + ru.a * .25 + (.5 - h) * .22 + (ru2.b - .5) * .08); let hum = mo * (.55 + .45 * ru2.b);
+  let ru = textureSampleLevel(tRui, sRep, v.p / 9.7, 0.); let ru2 = textureSampleLevel(tRui, sRep, v.p / 2.3, 0.); let mo = MOJ[v.c]; let llano = smoothstep(.9, .98, N0.y); let char_ = llano * mo * smoothstep(.50, .62, ru.b * .75 + ru.a * .25 + (.5 - h) * .22 + (ru2.b - .5) * .08); var hum = mo * (.55 + .45 * ru2.b);
   c *= v.l.z * mix(1., .58, hum) * mix(vec3f(1.), vec3f(.80, .86, .86) + .3 * (ru.b - .5), .6); xy *= 1. - char_ * .94;
+  if (v.c == 6u && abs(v.p.x) < 8.3 && v.p.z < -539.8 && v.p.z > -640.2) {
+    let fy = fract((v.p.y - 61.4) / .22891); let ori = smoothstep(2.5, 8., abs(v.p.x) + (ru.b - .5) * 7.); let bajo = 1. - smoothstep(.0, .42, fy + (ru2.b - .5) * .35);
+    c *= mix(1., .42, bajo * (.55 + .45 * ori)); c *= 1. + .45 * smoothstep(.80, .97, fy) * (1. - ori) + .22 * (1. - ori) * (ru2.a - .4);
+    let rg = textureSampleLevel(tRui, sRep, vec3f(v.p.x / 2.1, v.p.y / 31., .4), 0.).b; c *= mix(1., .55, smoothstep(.50, .68, rg));
+    let mu = sat(ori * 1.25 * smoothstep(.40, .60, ru2.b * .6 + ru.b * .4 + bajo * .22)); c = mix(c, vec3f(.050, .072, .022) * (.5 + 1.1 * h), mu * .85); xy *= 1. + mu * .6; hum *= 1. - .6 * mu; }
   let N = normalize(N0 + (T * xy.x + B * xy.y) * im * .95); let vx = dpdx(N); let vy = dpdy(N); let va = min(.4, dot(vx, vx) + dot(vy, vy)); var rug = mix(RUG[v.c], RUG[v.c] * .62, hum); rug = mix(rug, .09, char_); let r2 = rug * rug; rug = sqrt(sqrt(min(1., r2 * r2 + va * .5)));
   let oc = mix(.45, 1., smoothstep(.0, .6, h)); let F0 = vec3f(select(.04, .25, v.c == 11u)); let ce = cercanos(v.p, N, N0, V0, max(rug, .12), F0);
   var L = c * (deCielo(N) * v.l.x * oc + SUELTA * v.l.y * ce.d * mix(oc, 1., .4));

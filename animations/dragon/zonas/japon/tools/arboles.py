@@ -17,13 +17,16 @@ def atlas(O):
     # cerezo: racimos de cinco pétalos con escotadura
     a, h = lienzo(); d, dh = ImageDraw.Draw(a), ImageDraw.Draw(h)
     for _ in range(9): w = r.uniform(0, 6.28); ramita(d, dh, [(m, m), (m + np.cos(w) * m * .4, m + np.sin(w) * m * .4), (m + np.cos(w + .3) * m * .75, m + np.sin(w + .3) * m * .75)], 12, (62, 42, 38, 255))
-    for i in range(210):
-        q = i / 210; R = m * .84 * np.sqrt(r.random()) * (1.02 - .3 * q); w = r.uniform(0, 6.28); x, y = m + np.cos(w) * R, m + np.sin(w) * R; t = r.uniform(68, 98); g = r.uniform(0, 6.28); ap = r.uniform(.45, 1); lu = .60 + .40 * q; ro = r.uniform(0, 1)
+    nudos = [(m + np.cos(w) * R, m + np.sin(w) * R) for w, R in zip(r.uniform(0, 6.28, 17), m * .74 * np.sqrt(r.random(17)))]      # ramilletes sueltos, con aire entre ellos
+    for x, y in nudos: ramita(d, dh, [(m, m), ((m + x) / 2 + r.normal(0, 40), (m + y) / 2 + r.normal(0, 40)), (x, y)], 8, (70, 46, 42, 255))
+    for i in range(255):
+        q = i / 255; x, y = np.array(nudos[i % 17]) + r.normal(0, 78, 2); t = r.uniform(42, 60); g = r.uniform(0, 6.28); ap = r.uniform(.4, 1); lu = .62 + .38 * q; ro = r.uniform(0, 1) ** 2
         for k in range(5):
-            b = g + k * 1.2566; ax = np.array([np.cos(b), np.sin(b) * ap]); la = np.array([-np.sin(b), np.cos(b) * ap]); P = [np.array([x, y]) + t * (u * ax + v * la) for u, v in ((.05, 0), (.35, .30), (.72, .40), (.98, .22), (.86, 0), (.98, -.22), (.72, -.40), (.35, -.30))]; f = lu * r.uniform(.93, 1.04); d.polygon([tuple(p) for p in P], fill=tuple(int(min(255, z * f)) for z in (255, 214 - 34 * ro, 226 - 24 * ro)) + (255,)); dh.polygon([tuple(p) for p in P], fill=int(70 + 150 * q + 30 * r.random()))
-            c = np.array([x, y]) + t * .3 * ax; d.line([(x, y), tuple(c)], fill=(214, 96, 130, 255), width=5)
-        d.ellipse((x - 7, y - 7, x + 7, y + 7), fill=(228, 160, 90, 255))
-    fin(a, h, (210, 160, 175))
+            b = g + k * 1.2566; ax = np.array([np.cos(b), np.sin(b) * ap]); la = np.array([-np.sin(b), np.cos(b) * ap]); P = [np.array([x, y]) + t * (u * ax + v * la) for u, v in ((.05, 0), (.35, .30), (.72, .40), (.98, .22), (.86, 0), (.98, -.22), (.72, -.40), (.35, -.30))]; f = lu * r.uniform(.90, 1.04); d.polygon([tuple(p) for p in P], fill=tuple(int(min(255, z * f)) for z in (250, 228 - 30 * ro, 232 - 22 * ro)) + (255,)); dh.polygon([tuple(p) for p in P], fill=int(70 + 150 * q + 30 * r.random()))
+            c = np.array([x, y]) + t * .28 * ax; d.line([(x, y), tuple(c)], fill=(205, 120, 142, 255), width=4)
+        d.ellipse((x - 5, y - 5, x + 5, y + 5), fill=(206, 150, 90, 255))
+        if i % 9 == 0: b = r.uniform(0, 6.28); d.polygon([(x, y), (x + np.cos(b - .3) * t, y + np.sin(b - .3) * t), (x + np.cos(b) * t * 2, y + np.sin(b) * t * 2), (x + np.cos(b + .3) * t, y + np.sin(b + .3) * t)], fill=(118, 72, 48, 255))      # hoja nueva, rojiza
+    fin(a, h, (200, 178, 182))
     # pino: borlas de agujas vistas de lado
     a, h = lienzo(); d, dh = ImageDraw.Draw(a), ImageDraw.Draw(h)
     for i in range(26):
@@ -62,8 +65,13 @@ def cerezo(sem, H=6.5):
             w = g + k * 6.283 / n + r.normal(0, .25); f = np.array([np.cos(w), .42 - .16 * niv + r.normal(0, .15), np.sin(w)]) + d * .55; Q, e = a.camino(p, f, l * r.uniform(.8, 1.15), 4, .15, .015 - .03 * niv); a.rama(Q, R, R * .55, 'cerezo', 7 if niv < 2 else 4)
             if niv < 3: abre(Q[-1], e, l * .70, R * .55, niv + 1)
             if niv >= 1:
-                for q in Q[1 if niv > 1 else 2:]:
-                    for _ in range(2 if niv < 3 else 2): a.penacho(q + r.normal(0, .17 * H / 6.5, 3), r.uniform(.62, .98) * H / 6.5, 0, mece=.4 + .2 * niv)
+                hue = r.random() < .22      # alguna rama casi pelada
+                for q in Q[1 if niv > 1 else 3:]:
+                    if hue and r.random() < .8: continue
+                    for _ in range(3): a.penacho(q + r.normal(0, .15 * H / 6.5, 3), r.uniform(.40, .72) * H / 6.5, 0, mece=.4 + .2 * niv)
+                if niv == 3 and r.random() < .55:      # ramillas finas que cuelgan
+                    T, _ = a.camino(Q[-1], e * .5 + [0, -.35, 0], l * r.uniform(.5, .9), 3, .2, -.10); a.rama(T, R * .3, R * .12, 'cerezo', 3)
+                    for q in T[1:]: a.penacho(q, r.uniform(.30, .5) * H / 6.5, 0, mece=1.)
     abre(P[-1], d, H * .31, R * .8, 0); return a
 def pino(sem, H=9.):
     a = Arbol(sem); r = a.r; P, d = a.camino((0, -.5, 0), (r.normal(0, .5), 1, r.normal(0, .5)), H, 11, .26, .10); R = H * .034; a.rama(P, R * 1.2, R * .2, 'pino', 10); n = 11
@@ -91,7 +99,7 @@ def saca(a):
             if nor is None: f = r.normal(size=3); f /= np.linalg.norm(f)
             else: f = np.array(nor) + r.normal(0, .5 if q else .22, 3); f /= np.linalg.norm(f)
             x = np.cross(f, [np.cos(g), .3, np.sin(g)]); x /= np.linalg.norm(x); y = np.cross(f, x); out = (p - cen) / rad + [0, .25, 0]; out /= np.linalg.norm(out) + 1e-6; n = out if nor is None else np.array(nor) / np.linalg.norm(nor); fl = r.integers(0, 2)
-            for u, v in ((0, 0), (1, 0), (0, 1), (1, 1)): hv.append(p + (x * (u - .5) + y * (v - .5)) * s * 1.15); hn.append(n); hu.append(((tipo % 2 + (1 - u if fl else u)) / 2, (tipo // 2 + v) / 2)); hk.append((min(1, .30 + .75 * den ** 2), min(1, mece), r.random(), 0))
+            for u, v in ((0, 0), (1, 0), (0, 1), (1, 1)): hv.append(p + (x * (u - .5) + y * (v - .5)) * s * 1.15); hn.append(n); hu.append(((tipo % 2 + (1 - u if fl else u)) / 2, (tipo // 2 + v) / 2)); hk.append((min(1, .14 + .90 * den ** 2), min(1, mece), r.random(), 0))
     k = len(hv) // 4; b = np.arange(k)[:, None] * 4; HI = np.concatenate([b + [0, 1, 2], b + [1, 3, 2]], 1).reshape(-1, 3); return dict(V=V, N=N, U=U, I=I, c=c, t=t, hV=np.array(hv), hN=np.array(hn), hU=np.array(hu), hK=np.array(hk), hI=HI)
 if __name__ == '__main__':
     A = dict(cerezo0=cerezo(1), cerezo1=cerezo(5, 7.4), cerezo2=cerezo(9, 5.6), pino0=pino(2), pino1=pino(4, 11.), pino2=pino(8, 7.), bambu0=bambu(3), arce0=arce(6), arce1=arce(12, 6.)); S = {k: saca(a) for k, a in A.items()}; pickle.dump(S, open(sys.argv[1], 'wb')); print({k: (len(s['I']), len(s['hI'])) for k, s in S.items()}); atlas(sys.argv[2]); im = Image.open(f'{sys.argv[2]}/hojas-c.webp'); b = Image.new('RGBA', im.size, (90, 110, 140, 255)); b.alpha_composite(im); b.convert('RGB').resize((1000, 1000)).save('/tmp/j/hojas.jpg')
