@@ -85,7 +85,7 @@ export async function createPlayers(E, { people = [], paintKit = KITS.paintKit, 
     kits: E.tex({ width: size, height: size, layers: n, format: 'rgba8' }, { srgb: true, wrap: 'clamp', aniso: 8 }), fotos: E.tex({ width: photo, height: photo, layers: n, format: 'rgba8' }, { srgb: true, wrap: 'clamp' }) };
   const w = headsN.width, c0 = mk(w), g0 = c0.getContext('2d', { willReadFrequently: true });
   hs.forEach((b, i) => { tx.heads.layer(i, b, i === HEADS - 1); g0.drawImage(headsN, 0, -i * w); tx.headsN.layer(i, c0, i === HEADS - 1); });
-  const hw = hair.width, c1 = mk(hw), g1 = c1.getContext('2d', { willReadFrequently: true }); tx.hair = E.tex({ width: hw, height: hw, layers: 2, format: 'rgba8' }, { srgb: true, wrap: 'clamp' }); for (let i = 0; i < 2; i++) { g1.clearRect(0, 0, hw, hw); g1.drawImage(hair, 0, -i * hw); tx.hair.layer(i, c1, i === 1); }
+  const hw = hair.width, c1 = mk(hw), g1 = c1.getContext('2d', { willReadFrequently: true }); tx.hair = E.tex({ width: hw, height: hw, layers: 2, format: 'rgba8' }, { srgb: true, wrap: 'clamp' }); for (let i = 0; i < 2; i++) { g1.clearRect(0, 0, hw, hw); g1.drawImage(hair, 0, -i * hw); tx.hair.layer(i, c1, i === 1); } [body, bodyN, headsN, hair, ...hs].forEach((b) => b.close());
   const kc = mk(size), kg = kc.getContext('2d'), fc = mk(photo);
   people.forEach((p, i) => { paintKit(kg, p.country, { name: p.shirt || p.name, number: p.number, captain: !!p.captain, keeper: !!p.keeper }, size); tx.kits.layer(i, kc, i === n - 1); printMask(fc, p); tx.fotos.layer(i, fc, i === n - 1); });
   const M = materials(E, tx, P.extras.tones), root = E.group(), R = rng(seed), state = [];

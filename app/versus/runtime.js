@@ -179,7 +179,7 @@ export async function play(teams, onDone, opts = {}) {
     url: urlOf,
     media: (k) => loadMedia(k),
     audio: async (k, o) => { const a = await loadAudio(k, o); if (a) vs.sounds.add(a); return a; },
-    three: async (o) => { await kit.loadThree(); return kit.glInit(o); },
+    three: async (o) => { await kit.loadThree({ ao: !!(o && o.ao) }); return kit.glInit(o); },
     fallback: (to) => {                       // p. ej. sin WebGL → otra animación
       vs.open = false; clearTimers(); runTeardown(); layer.className = '';
       if (vs.fxStop) { vs.fxStop(); vs.fxStop = null; }
