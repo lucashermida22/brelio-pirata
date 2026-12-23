@@ -1,4 +1,4 @@
-// Worker de Lerelio: API (/api/*) y recursos (/media/*). La web estática la sirven los assets.
+// Worker de Lerelio: API (/api/*), recursos (/media/*) y ficheros del build (/assets/*). Lo demás lo sirven los assets estáticos.
 import { authenticate, authMode, safeEqual, unconfigured } from './auth.js';
 import { HttpError, errorJson, json, readJson } from './http.js';
 import players from './routes/players.js';

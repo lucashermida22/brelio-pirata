@@ -134,8 +134,8 @@ async function serveBundled(env, request, key) {
   if (res.ok && (res.headers.get('content-type') || '').startsWith('text/html')) return null;
   const headers = new Headers(res.headers);
   headers.set('accept-ranges', 'bytes');
-  // el nombre no lleva hash: un día sin preguntar y, después, con la etiqueta basta un 304
-  headers.set('cache-control', 'public, max-age=86400, stale-while-revalidate=604800');
+  // con ?v= (huella del contenido, la pone app/api.js) no caduca nunca; sin ella, un día sin preguntar y, después, con la etiqueta basta un 304
+  headers.set('cache-control', new URL(request.url).searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400, stale-while-revalidate=604800');
   if (res.status === 304) return new Response(null, { status: 304, headers });
   headers.set('x-content-type-options', 'nosniff');
   // If-Range: si lo que tenía a medias ya no es lo mismo, va entero
@@ -150,11 +150,12 @@ async function serveBundled(env, request, key) {
   return new Response(request.method === 'HEAD' ? null : buf.slice(start, end + 1), { status: 206, headers });
 }
 
+const vale = (r) => r && (r.ok || r.status === 304 || r.status === 416);
 export async function serveMedia({ request, env, params: [raw] }) {
   const key = keyFrom(raw);
   // Sin R2 (o si el fichero no está en R2): servir la copia empaquetada en los assets (/_media/<clave>)
   const bundled = () => serveBundled(env, request, key);
-  if (!env.MEDIA) { const r = await bundled(); if (r && (r.ok || r.status === 304)) return r; throw new HttpError(404, 'Recurso no encontrado'); }
+  if (!env.MEDIA) { const r = await bundled(); if (vale(r)) return r; throw new HttpError(404, 'Recurso no encontrado'); }
   let obj;
   try {
     // R2 interpreta Range e If-None-Match/If-Match directamente de las cabeceras
@@ -162,7 +163,7 @@ export async function serveMedia({ request, env, params: [raw] }) {
   } catch {
     return new Response('Rango no satisfacible', { status: 416 });
   }
-  if (!obj) { const r = await bundled(); if (r && (r.ok || r.status === 304)) return r; throw new HttpError(404, 'Recurso no encontrado'); }
+  if (!obj) { const r = await bundled(); if (vale(r)) return r; throw new HttpError(404, 'Recurso no encontrado'); }
 
   const headers = new Headers();
   obj.writeHttpMetadata(headers);
