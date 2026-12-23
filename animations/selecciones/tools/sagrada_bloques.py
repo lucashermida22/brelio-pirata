@@ -23,8 +23,8 @@ from sagrada_sonido import F, G, O, Parte, S, SR, acorde, bajo, db, est, golpe, 
 PULSO = 60 / 144
 MARCAS = dict(
     mati1=dict(cae=0, frena=1.78, ficha=2.5, sigue=4.5, bicho=4.75, flecha=5.35, fin=7.5),
-    mati2=dict(corta=0, muleta=[.5, 1.3, 2.1], letras=[.9, 1.7, 2.5], poses=[3., 3.89, 4.78], stand=5.67, ficha=7.3, warudo=10.11, onda=12.2, golpes=12.5, frenan=14.4, plop=15.9, gira=17., listo=17.5, llegan=18.1, silencio=19.8, fin=21.),
-    rave=dict(moto=0, basta=1.95, senal=3., llama=3.9, esfera=6., bombo=8.5, alex=8.5 + 8 * PULSO, espuma=8.5 + 12 * PULSO, resto=8.5 + 16 * PULSO, mati=8.5 + 28 * PULSO, dj=8.5 + 32 * PULSO, drop=8.5 + 36 * PULSO, pavo=25.5, tiron=26.3, rompe=26.55, balon=27.1, fin=28.))
+    mati2=dict(corta=0, muleta=[.5, 1.3, 2.1], letras=[.9, 1.7, 2.5], poses=[3., 3.89, 4.78], stand=5.67, arriba=7., mano=7.02, careta=7.59, ficha=7.97, lineas=8.22, helado=11.56, warudo=10.11, onda=12.2, golpes=12.5, frenan=14.4, plop=15.9, gira=17., listo=17.5, llegan=18.1, silencio=19.8, fin=21.),
+    rave=dict(moto=0, basta=1.95, senal=3., llama=3.9, esfera=6., bombo=8.5, alex=8.5 + 8 * PULSO, banderas=8.5 + 5 * PULSO, espuma=8.5 + 12 * PULSO, resto=8.5 + 16 * PULSO, mati=8.5 + 28 * PULSO, dj=8.5 + 32 * PULSO, drop=8.5 + 36 * PULSO, pavo=25.5, tiron=26.3, rompe=26.55, balon=27.1, fin=28.))
 
 # ---------- la canción de Mati ----------
 GOLPE = .4444
@@ -72,12 +72,18 @@ def mati2(t0, K):
     for i, t in enumerate(K['muleta']): suelta(baston(), t0 + t, -16 + i, pan=.35 - .15 * i, nave=.5, ent=.0004)
     for i, t in enumerate(K['letras']): suelta(metal((196, 165, 131)[i]), t0 + t, -15 + i * .8, pan=(-.6, .5, -.1)[i], nave=.2, ent=.0004, sal=.3)
     suelta(amenaza(a - .5), t0 + .3, -23, ent=.4, sal=.01); suelta(inverso(.4, 1000), t0 + a - .4, -20, sal=.003)
-    m.pon(frenazo(vento(43, w - a + .5), w - a, .45), a, -10.5)
+    # la canción se hunde mientras la mano va a la careta, y vuelve entera cuando se la arranca
+    x = vento(43, w - a + .5); u = np.arange(len(x)) / SR + a; k = np.interp(u, [K['mano'], K['mano'] + .12, K['careta'] - .19, K['careta'] - .18, K['careta'] - .002, K['careta']], [0, 1, 1, 1, 1, 0])[:, None]; h = np.interp(u, [K['mano'], K['mano'] + .12, K['careta'] - .19, K['careta'] - .18, K['careta'] - .002, K['careta']], [1, .6, .4, 0, 0, 1])[:, None]
+    m.pon(frenazo((x * (1 - k) + pa(x, 300) * k) * h, w - a, .45), a, -10.5)
     for i, t in enumerate(K['poses']): suelta(golpe(0, .8, 1., 30 + i, 1.), t0 + t, -13, ent=.0004, sal=.3); suelta(soplo(.3, 900, 4500, .85), t0 + t - .26, -21, pan=(-.6, .6, 0)[i])
-    s = K['stand']; suelta(aura(1.5), t0 + s, -17, ent=.05, sal=.25); suelta(golpe(0, .6, 1.4, 34, 2.6), t0 + s + 1.45, -11.5, ent=.0005, sal=1.); suelta(metal(98, 2.), t0 + s + 1.45, -19, nave=.4, sal=.5)
-    for i in range(6): suelta(tin(880 * 2 ** ((0, 2, 4, 7, 9, 12)[i] / 12), .3, .5), t0 + K['ficha'] + .3 * i, -21, pan=.45, ent=.0005)
+    s, c = K['stand'], K['careta']; L = K['arriba'] - s; suelta(aura(L), t0 + s, -17, ent=.05, sal=.05); suelta(golpe(0, .6, 1.4, 34, .45), T('arriba'), -15, ent=.0005, sal=.25); suelta(metal(98, .5), T('arriba'), -22, sal=.3)
+    # se arranca la careta y sube de poder: es el golpe gordo del plano
+    L = c - K['mano']; suelta(amenaza(L - .18), T('mano'), -25, ent=.1, sal=.004); suelta(inverso(L - .18, 900), T('mano'), -25, sal=.003)
+    suelta(B.crac(), t0 + c, -13, ent=.0003, sal=.2); F('cristal', t0 + c, -17, en=.19, d=.9, ent=.0004, sal=.4); suelta(golpe(0, .9, 1.6, 37, 2.6), t0 + c, -8.5, ent=.0004, sal=1.); suelta(aura(1.3)[::-1], t0 + c, -16, ent=.002, sal=.3); suelta(soplo(1.1, 5500, 250, .06), t0 + c, -18); [suelta(tin(f, .9, .3), t0 + c + .05, -24, pan=q_, nave=.5) for f, q_ in ((1760, -.25), (2217, .25))]
+    suelta(soplo(.3, 700, 3500, .8), T('ficha') - .25, -21, pan=.45)
+    for i in range(5): suelta(tin(880 * 2 ** ((0, 2, 4, 7, 12)[i] / 12), .3, .5), T('lineas') + .25 * i, -20, pan=.45, ent=.0005)
     # ¡za warudo!: la canción se para en seco, la onda cruza la ciudad y solo queda un reloj muy lento
-    F('memes-tiempo', T('warudo') - .02, -11.5, en=.28, d=2.6, sal=.8); suelta(golpe(0, .4, 1.3, 35, 2.2), T('warudo'), -13, sal=.8); suelta(soplo(K['onda'] - w, 5000, 130, .12), T('warudo'), -16); suelta(pa(vento(10, 3.)[::-1], 420), T('warudo') + .3, -25, ent=.3, sal=.2)
+    F('memes-tiempo', T('warudo') - .02, -11.5, en=.28, d=2.6, sal=.8); suelta(tin(3100, .7, .4), T('helado'), -26, nave=.7); suelta(golpe(0, .4, 1.3, 35, 2.2), T('warudo'), -13, sal=.8); suelta(soplo(K['onda'] - w, 5000, 130, .12), T('warudo'), -16); suelta(pa(vento(10, 3.)[::-1], 420), T('warudo') + .3, -25, ent=.3, sal=.2)
     # la lluvia de puñetazos frena a un milímetro
     g, f = K['golpes'], K['frenan']; L = f - g; m.pon(vento(63, L), g, -13, sal=.003); F('mil_golpes', t0 + g, -15, en=.24, d=L, sal=.003, ent=.01); k = 1.4
     v = est(B.mono(toma('voz_mati'))).mean(1); i0 = 2.084; v = deprisa(v[n(i0):n(i0 + L * k + .05)], k)[:n(L)]; v = v / np.abs(v).max(); d = np.zeros((len(v), 2))
@@ -149,7 +155,7 @@ def rave(t0, K):
     # el pavo tira del cable: el plato se muere solo
     cola = frenazo(np.concatenate([mez[-n(b):], mez[n(q(dr)):n(q(dr) + 1)]]), b, .5)[n(b):]; B.mete(m.y, np.concatenate([fuera_sub(mez), fuera_sub(cola)]) * db(-9.5 - momento(mez)), A0)
     # gente, jacuzzi, caballo, sarrios
-    F('publico_rave', T('bombo'), -21, en=.3, d=al - A0, ent=.1, sal=.4, nave=.3); suelta(soplo(es - al, 2600, 200, .8), T('alex'), -22, pan=-.2); F('splash', T('espuma'), -13.5, en=.1, d=1.6, nave=.2, sal=.4); F('publico_rave', T('espuma') + .1, -20, en=.4, d=2., nave=.3, sal=.5)
+    F('publico_rave', T('bombo'), -21, en=.3, d=al - A0, ent=.1, sal=.4, nave=.3); F('bandera', T('banderas'), -17, en=.2, d=1., pan=-.4, nave=.2, sal=.3); F('bandera', T('banderas') + .04, -17, en=.25, d=1., pan=.4, vel=.9, nave=.2, sal=.3); suelta(soplo(es - al, 2600, 200, .8), T('alex'), -22, pan=-.2); F('splash', T('espuma'), -13.5, en=.1, d=1.6, nave=.2, sal=.4); F('publico_rave', T('espuma') + .1, -20, en=.4, d=2., nave=.3, sal=.5)
     F('relincho', T('resto') + .3, -18, en=.3, d=1.2, pan=-.6, nave=.3, sal=.2); F('balido', T('resto') + 4 * b, -19, en=.2, d=.4, pan=.3, nave=.3); F('balido', T('resto') + 6 * b, -19, en=.2, d=.4, vel=1.25, pan=.5, nave=.3); F('pato', T('resto') + 7 * b, -20, pan=.7, nave=.3); suelta(inverso(4 * b, 1500), T('mati') - 4 * b, -20, sal=.003)
     # se abre una puerta: Mati. Se cierra, y Gaudí se hace de rogar un compás antes del estribillo
     m.pon(vento(0, dj - ma - .14), ma, -10.5, sal=.003); suelta(golpe(0, .7, .8, 43, .7), T('mati'), -15, ent=.0004); F('brillo', T('mati') + .9, -21, d=.8, sal=.3); F('portazo', T('dj') - .14, -13, en=.19, d=.13, ent=.001, sal=.01)
