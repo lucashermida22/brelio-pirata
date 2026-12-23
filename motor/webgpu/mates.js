@@ -15,9 +15,9 @@ export function mult(a, b) {
   return o;
 }
 
-/** Cámara: ejes, y las matrices con y sin el temblor del suavizado. */
-export function camara({ pos, target, fov, near, far }, aspecto, tiembla = [0, 0]) {
-  const f = v.norma(v.menos(target, pos)), r = v.norma(v.cruz(f, [0, 1, 0])), u = v.cruz(r, f);
+/** Cámara: ejes, y las matrices con y sin el temblor del suavizado. giro: alabeo en radianes. */
+export function camara({ pos, target, fov, near, far, giro: al = 0 }, aspecto, tiembla = [0, 0]) {
+  const f = v.norma(v.menos(target, pos)), r = v.norma(v.cruz(f, [Math.sin(al), Math.cos(al), 0])), u = v.cruz(r, f);
   const ty = Math.tan((fov * Math.PI) / 360), tx = ty * aspecto;
   const vista = new Float32Array([r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -v.punto(r, pos), -v.punto(u, pos), v.punto(f, pos), 1]);
   const proy = (jx, jy) => new Float32Array([1 / tx, 0, 0, 0, 0, 1 / ty, 0, 0, -jx, -jy, near / (far - near), -1, 0, 0, (far * near) / (far - near), 0]);

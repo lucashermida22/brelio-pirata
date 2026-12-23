@@ -12,6 +12,7 @@
 //       plano      cámara y ritmo por fotograma (plano.json): fps, dur, ritmo[], camara { pos[], target[], fov[] }
 //       solar      desde dónde se mira para las sombras: ejes X, Y, L (hacia el sol) y topes x, y, z
 //       esol       luz del sol dividida por pi;  lejos: hasta dónde llega la bruma, en metros
+//       camara     opcional, (segundo, ancho entre alto) → { pos, target, fov, near, far, giro, toma }: en vez de la del plano. giro, alabeo en radianes; toma, un nombre: al cambiar hay corte seco dentro de la zona
 //       comun      WGSL que comparten las piezas de la zona;  densidad: WGSL con fn densidad(p: vec3f) -> f32, la bruma
 //       datos      Float32Array que se lee como datosZona;  diafragma: [[segundo, exposición], …]
 //   async monta(k)  → lista de piezas. Aquí se pinta una vez la sombra fija en k.tSol y se da el cielo con k.pon('cielo', textura).
@@ -160,13 +161,13 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   const med = mide ? { q: G.createQuerySet({ type: 'timestamp', count: nq }), r: G.createBuffer({ size: nq * 8, usage: B.QUERY_RESOLVE | B.COPY_SRC }), l: G.createBuffer({ size: nq * 8, usage: B.COPY_DST | B.MAP_READ }), libre: true, ms: 0, de: PASES.map(() => 0) } : null;
   let usados = new Set();
   const reloj = (si, nombre, trozo = 3) => { const k = PASES.indexOf(nombre); if (!si || k < 0) return {}; usados.add(k); return { timestampWrites: { querySet: med.q, ...(trozo & 1 ? { beginningOfPassWriteIndex: k * 2 } : {}), ...(trozo & 2 ? { endOfPassWriteIndex: k * 2 + 1 } : {}) } }; };
-  let cpu = 0, enVuelo = 0, n = 0, ant = null, tAnt = -9, tri = 0;
+  let cpu = 0, enVuelo = 0, n = 0, ant = null, toma, tAnt = -9, tri = 0;
   function cuadro(t, dt, cam) {
     if (!vivo || !S || enVuelo > 1) return false;
     // por encima de 15 ms no cabe en 60 por segundo: baja la resolución interna de una vez, y no la vuelve a subir para que no baile
     if (!esc && med && n - repaso > 90) { repaso = n; if (med.ms > 15 && puntos > 6e5) { puntos = Math.max(6e5, puntos * Math.max(0.6, 12.5 / med.ms)); med.ms = 0; const a = W, b = H; W = 0; tam(a, b); } }
     const c0 = performance.now(), { plano, piezas, enT, rit, so, D } = Z;
-    const corte = !ant || Math.abs(t - tAnt) > 0.25 || cam.corte; if (corte) S.hay = false;
+    const corte = !ant || Math.abs(t - tAnt) > 0.25 || cam.corte || cam.toma !== toma; toma = cam.toma; if (corte) S.hay = false;
     const j = [halton((n % 32) + 1, 2) - 0.5, halton((n % 32) + 1, 3) - 0.5], c = camara(cam, W / H, [(2 * j[0]) / w, (-2 * j[1]) / h]), p = corte ? c : ant, ta = enT(rit, t), tb = corte ? ta - 1 / 60 : enT(rit, tAnt);
     const i = S.turno, e = G.createCommandEncoder(), lapso = med && med.libre; if (lapso) usados = new Set(); tri = 0;
     const F = { t, dt, ta, tAnt: corte ? t : tAnt, cam: c, corte, n, w, h, W, H, prof: S.pro, fondo: S.copia, color: S.col, mov: S.mov, g0: S.gE, gBase: S.gB, mide: (k) => reloj(lapso, k), cuenta: (x) => { tri += x; },
@@ -200,7 +201,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     get plano() { return Z.plano; }, get zona() { return Z.z; }, get pintados() { return n; }, tam, cuadro, estilo: est.pon, frente: est.mueve, linea: est.linea, prepara: async (z) => { await prepara(z); },
     lista: (z) => hechas.has(z), entra, cambia: async (z) => { await prepara(z); entra(z); },
     suelta: async (z) => { const p = listas.get(z); if (!p) return; const x = await p; if (x === Z) throw new Error('Esa zona se está viendo'); if (listas.get(z) !== p) return; listas.delete(z); hechas.delete(z); await G.queue.onSubmittedWorkDone(); x.fuera(); },
-    cam: (t) => { const c = Z.plano.camara; return { pos: Z.enT(c.pos, t), target: Z.enT(c.target, t), fov: Z.enT(c.fov, t), near: 0.3, far: 3000 }; },
+    cam: (t) => { if (Z.D.camara) return Z.D.camara(t, W && H ? W / H : 16 / 9); const c = Z.plano.camara; return { pos: Z.enT(c.pos, t), target: Z.enT(c.target, t), fov: Z.enT(c.fov, t), near: 0.3, far: 3000 }; },
     datos: () => `${w}×${h} ampliado a ${W}×${H} · ${(tri / 1e6).toFixed(2)} M de triángulos${med?.ms ? ` · GPU ${med.ms.toFixed(1)} ms` : ''} · procesador ${cpu.toFixed(1)} ms`,
     detalle: () => ({ cpu, gpu: med ? Object.fromEntries(PASES.map((k, q) => [k, med.de[q]]).filter((x) => x[1])) : null, carga: fases }),
     escala: (x) => { esc = x; const a = W, b = H; W = 0; tam(a, b); }, espera: () => G.queue.onSubmittedWorkDone(),

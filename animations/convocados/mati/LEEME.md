@@ -6,14 +6,15 @@ Nada de esto lo carga todavía la web.
 
 | Archivo | Qué es |
 |---|---|
-| `assets/mati.glb` | Mati, su Stand y la careta, con esqueleto. Clips `escena5` (0 a 10 s) y `fila` (en bucle). El nodo vacío `Carta` lleva el sitio y el giro de la carta: de ahí se cuelga la buena |
+| `assets/mati.glb` | Mati, su Stand y la careta, con esqueleto. Clips `escena5` (0 a 10 s) y `fila` (en bucle, sin careta). El nodo vacío `Carta` lleva el sitio y el giro de la carta: de ahí se cuelga la buena |
 | `acto.js` | El guion: segundos, cámaras, colores, onda de foto a anime, rotura. Todo en función de `s = t - INICIO`, sin motor |
 | `mati.wgsl.js` | El dibujo en WGSL, sin motor. `matiRotura` rompe la imagen entera y deja hueco para ver la escena siguiente |
 | `paletas.js` | Los colores por zona |
 | `azotea.js`, `escena-three.js` | La escena montada con three.js |
+| `zona.js`, `zona.wgsl.js`, `esqueleto.js`, `decorado.js`, `escena-motor.js` | La misma escena como zona del motor propio, con su cambio de estilo. En la página, `?motor=propio`. `mati({ carta: false })` deja sitio a la carta del tráiler, y `sitioCarta(s)` da su matriz |
 | `tools/hornea.mjs` | Vuelve a sacar el GLB: `node animations/convocados/mati/tools/hornea.mjs`. Las poses, en `tools/poses.mjs` |
 
-El Stand va en `ESTANTE.pos` a escala `ESTANTE.talla`: el GLB lo trae a tamaño de persona y en el origen. Desde el segundo 5,3 la careta está escondida bajo el suelo.
+El Stand va en `ESTANTE.pos` a escala `ESTANTE.talla`: el GLB lo trae a tamaño de persona y en el origen. Pinta una vez los segundos de `CALIENTA` antes de empezar, y no cambies de destino a mitad de escena: preparar materiales da saltos. Desde el segundo 5,3 la careta está escondida bajo el suelo.
 
 ## De dónde sale
 
