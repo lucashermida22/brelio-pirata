@@ -1,8 +1,9 @@
 // El Pilar de Zaragoza visto desde el Ebro. La basílica la hornea tools/ana_pilar.py; río, paseo, puente de Piedra y manzanas siguen la ortofoto PNOA.
 // Metros, Y arriba, origen en el centro de la basílica: x = eje largo hacia la Seo, z = hacia la plaza (el río queda en -z). Alturas estimadas.
-import { clamp, lerp, rng, wobble } from '../engine/math.js';
+import { clamp, lerp, smooth, rng, wobble } from '../engine/math.js';
 import { sphere } from '../engine/shapes.js';
 import { arbol } from './arbol.js';
+import { buildPrado } from './prado.js';
 
 const URL_ = { pilar: new URL('../assets/ana-pilar.pack', import.meta.url).href, cielo: new URL('../assets/ana-cielo.webp', import.meta.url).href };
 const bitmap = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error('falta ' + u); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
@@ -38,6 +39,8 @@ void fin(inout Surface s,vec3 a,vec3 n,float ao,float rug){ a=max(a,vec3(.004));
 #endif
 `;
 const ONDA = `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float h=max(aPos.y+7.,0.); float w=sin(aPos.y*1.15+uTime*1.7)*.6+sin(aPos.y*2.7-uTime*2.3+aPos.x*.05)*.4; P.x+=w*(.10+h*.006); P.z+=w*(.05+h*.003); }`;
+// los huecos van a ras de muro: se adelantan un palmo para que no parpadeen con la cámara lejos y near pequeño
+const HUECO = 'void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ if(aCol.r>.9) P+=N*.14; }';
 const BASILICA = `
 float hilada(vec2 m,vec2 t,float px,out float h){ float j=floor(m.y/t.y),x=m.x/t.x+.5*mod(j,2.),i=floor(x); h=hash21(vec2(i,j)); vec2 f=vec2(fract(x)*t.x,fract(m.y/t.y)*t.y); f=min(f,t-f); return (1.-smoothstep(.004,.012+px,min(f.x,f.y)))*smoothstep(t.y*.6,t.y*.15,px); }
 void surf(inout Surface s){ vec3 p=vOP,n=normalV(); float tipo=vCol.r,tono=vCol.g,filo=vCol.b,ao=vCol.a,rug=.9; vec2 m=vUV*2.6; float px=length(fwidth(m)); vec3 a; float h=.5,l=p.x*n.z-p.z*n.x;
@@ -54,7 +57,7 @@ void surf(inout Surface s){ vec3 p=vOP,n=normalV(); float tipo=vCol.r,tono=vCol.
     a*=.84+.30*h; a*=.86+.26*man; rug=.30+.25*h; n=normalize(n+(hash33(vec3(floor(te),3.))-.5)*.07); }
   else if(tipo<.68){ float j=floor(p.y/.34),an=atan(p.z+6.,p.x)*36.; h=hash21(vec2(floor(an+.5*mod(j,2.)),j)); a=mix(vec3(.155,.185,.225),vec3(.255,.285,.32),h*.6+man*.4)*(.72+.4*fract(p.y/.34)); rug=.42; }
   else if(tipo<.85){ a=mix(vec3(.13,.27,.215),vec3(.27,.43,.34),man); a=mix(a,vec3(.12,.10,.07),cho*.55); a*=.85+.3*noise(vec2(l*3.,p.y*.7)); rug=.55; }
-  else { a=vec3(.020,.019,.020); rug=.22; }
+  else { vec2 q=vec2(l,p.y); float b=max(smoothstep(.40,.46,abs(fract(q.x/.55)-.5)),smoothstep(.42,.47,abs(fract(q.y/.8)-.5)))*step(p.y,46.),w=length(fwidth(q)); a=mix(vec3(.030,.028,.028),vec3(.10,.085,.065),mix(b*.7,.22*step(p.y,46.),smoothstep(.04,.14,w))); rug=.75; }
   if(tipo<.38){ a=mix(a,a*1.25,filo*filo*.35); a*=mix(vec3(1.),vec3(.80,.78,.76),smoothstep(.55,.85,noise(vec2(l,p.y)/2.7+9.))*.35); a*=mix(.75,1.,smoothstep(-1.,3.,p.y)); }
   fin(s,a,n,ao,rug); }`;
 // manzanas, paseo, muro, ribera y puente: el tipo va en vCol.r (décimas), vUV en metros
@@ -65,7 +68,7 @@ void surf(inout Surface s){ vec3 p=punto(),n=normalV(); float t=floor(vCol.r*10.
   else if(t<2.5){ a=vec3(.40,.35,.29)*(.8+.4*man); float d=p.z; a*=.9+.2*noise(p.xz*1.7); }
   else if(t<3.5){ float j=floor(m.y/.55); vec2 f=vec2(fract(m.x/1.3+.5*mod(j,2.))*1.3,fract(m.y/.55)*.55); float e=min(min(f.x,1.3-f.x),min(f.y,.55-f.y)); a=mix(vec3(.46,.37,.27),vec3(.58,.48,.35),hash21(vec2(floor(m.x/1.3+.5*mod(j,2.)),j)))*(.75+.4*man); a*=1.-.4*smoothstep(.05,.01,e)*q; a*=1.-.38*smoothstep(.45,.8,noise(vec2(m.x*.8,m.y*.10+3.))); a=mix(a,vec3(.12,.13,.07),smoothstep(-4.,-7.2,p.y)*.6); }
   else if(t<4.5){ a=mix(vec3(.075,.095,.030),vec3(.24,.20,.095),fbm(p.xz/2.3)); a*=.6+.8*noise(p.xz*2.3); a=mix(a,vec3(.33,.28,.20),smoothstep(-6.2,-7.1,p.y)*.7); }
-  else if(t<5.5){ a=vec3(.60,.50,.36)*(.85+.3*man); }
+  else if(t<5.5){ a=mix(vec3(.60,.50,.36),mix(vec3(.40,.265,.165),vec3(.50,.37,.24),noise(vec2(m.x*.9,p.y*.5))),step(9.,p.y)*step(.16,fract(p.y/7.3)))*(.85+.3*man); a*=1.-.22*step(9.,p.y)*step(.5,fract((m.x+p.y)*.6))*step(.55,fract(p.y/7.3)); }
   else if(t<6.5){ a=vec3(.13,.22,.18)*(.8+.4*man); }
   else { a=vec3(.025); rug=.3; }
   fin(s,a,n,ao,rug); }`;
@@ -98,9 +101,8 @@ function entorno() {
   const T = taller(), { cara, casa, rect } = T, R = rng(12), UP = [0, 1, 0];
   // ---- suelo, pretil, muro y ribera ----
   const xs = []; for (let x = -900; x <= 900; x += x > -300 && x < 460 ? 10 : 40) xs.push(x);
-  for (let i = 1; i < xs.length; i++) { const a = xs[i - 1], b = xs[i], w = [en(MURO, a), en(MURO, b)], s = [en(SUR, a), en(SUR, b)], n = [en(NORTE, a), en(NORTE, b)], uv = (h) => [[a, 0], [b, 0], [b, h], [a, h]], tira = (z0, y0, z1, y1, t, h, hacia) => cara([a, y0, z0[0]], [b, y0, z0[1]], [b, y1, z1[1]], [a, y1, z1[0]], t, .5, uv(h), undefined, hacia), mas = (z, d) => z.map((v) => v + d), F = [0, 0, -1];
-    tira(w, 0, [1400, 1400], 0, 2, 50, UP); tira(mas(w, -.05), .95, mas(w, .45), .95, 5, .5, UP); tira(mas(w, .45), 0, mas(w, .45), .95, 3, 1, [0, 0, 1]); tira(mas(w, -.05), -4.6, mas(w, -.05), .95, 3, 5.5, F); tira(s, AGUA - .3, w, -4.4, 4, 10, UP);
-    tira(mas(n, -14), -4, n, AGUA - .3, 4, 14, UP); tira(mas(n, -50), 0, mas(n, -14), -4, 4, 36, UP); tira([-1500, -1500], 0, mas(n, -50), 0, 2, 50, UP); }
+  for (let i = 1; i < xs.length; i++) { const a = xs[i - 1], b = xs[i], w = [en(MURO, a), en(MURO, b)], s = [en(SUR, a), en(SUR, b)], uv = (h) => [[a, 0], [b, 0], [b, h], [a, h]], tira = (z0, y0, z1, y1, t, h, hacia) => cara([a, y0, z0[0]], [b, y0, z0[1]], [b, y1, z1[1]], [a, y1, z1[0]], t, .5, uv(h), undefined, hacia), mas = (z, d) => z.map((v) => v + d), F = [0, 0, -1];
+    tira(w, 0, [1400, 1400], 0, 2, 50, UP); tira(mas(w, -.05), .95, mas(w, .45), .95, 5, .5, UP); tira(mas(w, .45), 0, mas(w, .45), .95, 3, 1, [0, 0, 1]); tira(mas(w, -.05), -4.6, mas(w, -.05), .95, 3, 5.5, F); tira(s, AGUA - .3, w, -4.4, 4, 10, UP); }
   // ---- edificios que rodean la basílica, por su planta en la foto ----
   casa([[-200, 18], [-90, -20], [-84, 40], [-190, 42]], 0, 15.4, .2); casa(rect(80, -22, 152, 40), 0, 23, .1, { tejado: 5 }); casa(rect(170, 2, 212, 34), 0, 19, .1, { tejado: 5 }); casa(rect(228, -26, 340, 34), 0, 20, .7); casa(rect(262, 40, 320, 96), 0, 24, .1, { tejado: 6 }); casa([[345, -30], [400, -34], [402, 0], [350, 22]], 0, 17, .5); casa([[410, -34], [470, -40], [474, 0], [412, 12]], 0, 18, .9);
   const torre = (x, z, w, h, t) => { let y = 0; for (const [k, H] of [[1, .42], [.88, .2], [.74, .16]]) { const a = w * k / 2; casa(rect(x - a, z - a, x + a, z + a), y, y + h * H, t, { tipo: 5, tejado: .6, cub: 5 }); y += h * H; cara([x - a * .4, y - h * .12, z - a - .06], [x + a * .4, y - h * .12, z - a - .06], [x + a * .4, y - h * .03, z - a - .06], [x - a * .4, y - h * .03, z - a - .06], 9, 0, null, undefined, [0, 0, -1]); cara([x - a - .06, y - h * .12, z - a * .4], [x - a - .06, y - h * .12, z + a * .4], [x - a - .06, y - h * .03, z + a * .4], [x - a - .06, y - h * .03, z - a * .4], 9, 0, null, undefined, [-1, 0, 0]); } // remate: tambor octogonal, bulbo de cobre y aguja
@@ -120,14 +122,17 @@ function entorno() {
 }
 export async function buildPilar(E) {
   const [PK, bc] = await Promise.all([E.pack(URL_.pilar), bitmap(URL_.cielo)]), root = E.group(), tc = E.tex(bc, { srgb: false }); bc.close?.();
-  const solP = DS.map((v) => v * D0), U = { uCielo: tc, uSolD: DS, uSolC: SOL, uSolP: solP }, mat = (o) => E.mat({ ...o, uniforms: U, glsl: COMUN });
+  const solP = DS.map((v) => v * D0), U = { uCielo: tc, uSolD: DS, uSolC: SOL, uSolP: solP }, mat = (o, glsl = '') => E.mat({ ...o, uniforms: { ...U, ...o.uniforms }, glsl: COMUN + glsl });
+  const prado = await buildPrado(E, { mat, bitmap, orilla: (x) => en(NORTE, x) }), { height } = prado; root.add(prado.root);
   // cada pieza lleva su copia boca abajo bajo el agua
-  const pon = (nombre, geo, o, ex = {}) => { root.add(E.obj({ geo, mat: mat({ name: nombre, ...o }), ...ex })); root.add(E.obj({ geo, mat: mat({ name: nombre + '-reflejo', ...o, vert: o.vert || ONDA, unlit: true, cast: false, receive: false, side: 'double', defines: { ESPEJO: 1 } }), ...ex, pos: [0, 2 * AGUA, 0], scale: [1, -1, 1], order: 1 })); };
-  pon('pilar', PK.geo.pilar, { surf: BASILICA }); pon('pilar-ciudad', E.geo(entorno()), { surf: CIUDAD });
+  const pon = (nombre, geo, o, ex = {}, vert = o.vert) => { root.add(E.obj({ geo, mat: mat({ name: nombre, ...o, vert }), ...ex })); root.add(E.obj({ geo, mat: mat({ name: nombre + '-reflejo', ...o, vert: o.vert || ONDA, unlit: true, cast: false, receive: false, side: 'double', defines: { ESPEJO: 1 } }), ...ex, pos: [0, 2 * AGUA, 0], scale: [1, -1, 1], order: 1 })); };
+  pon('pilar', PK.geo.pilar, { surf: BASILICA }, {}, HUECO); pon('pilar-ciudad', E.geo(entorno()), { surf: CIUDAD });
   { const R = rng(9), M = [], D = [], p = (x, y, z, h, k = 1) => { const a = R() * 6.283, c = Math.cos(a), s = Math.sin(a), w = h * k * (.8 + R() * .5); M.push(c * w, 0, -s * w, 0, 0, h, 0, 0, s * w, 0, c * w, 0, x, y, z, 1); D.push(R(), R(), R(), 0); };
     for (let x = -300; x < 440; x += 8.5) if (Math.abs(x - 214) > 9) p(x + R() * 1.5, 0, en(MURO, x) + 3.4, 8 + R() * 3.5);
-    for (let x = -260; x < 700; x += 2.1) { const a = en(SUR, x), b = en(MURO, x), k = R(); if (Math.abs(x - 214) < 10 || (x < 60 && x > -45 && R() < .3)) continue; p(x, lerp(AGUA, -4.6, k) - .6, lerp(a, b, k * .9), (x > 105 ? 6 : 3.2) * (.6 + R() * .7), 1.5); }
+    for (let x = -260; x < 700; x += 2.1) { const a = en(SUR, x), b = en(MURO, x), k = R(); if (Math.abs(x - 214) < 10 || (x < 60 && x > -45 && R() < .3)) continue; p(x, lerp(AGUA, -4.6, k) - (x > 105 ? .6 : 1.3), lerp(a, b, k * .9), (x > 105 ? 6 : 3.6) * (.6 + R() * .7), 1.5); }
     for (let x = -860; x < -290; x += 9) p(x, -2, en(MURO, x) - 6 + R() * 5, 8 + R() * 6, 1.2); for (let x = 60; x < 860; x += 4.5) { p(x, -5.5, en(NORTE, x) - 5 - R() * 14, 8 + R() * 6, 1.2); }
+    // orilla norte: chopos a los lados del prado
+    for (let x = -250; x < 60; x += 4.2) if (x < -116 || x > 18) p(x + R() * 2, -7, en(NORTE, x) - 2 - R() * 5, 7 + R() * 6, .8);
     for (let i = 0; i < 9; i++) p(168 + R() * 44, 0, -34 + R() * 16, 13 + R() * 4);
     pon('pilar-arboles', E.geo(arbol()), { surf: COPA_S, vert: COPA_V, side: 'double' }, { instances: new Float32Array(M), inst: new Float32Array(D), bounds: [0, 0, 0, 1e4], cull: false }); }
   { const g = { position: new Float32Array([-1600, 0, -1600, 1600, 0, -1600, 1600, 0, 1600, -1600, 0, 1600]), normal: new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), uv: new Float32Array(8), index: new Uint16Array([0, 2, 1, 0, 3, 2]) }; root.add(E.obj({ geo: E.geo(g), pos: [0, AGUA, 0], mat: mat({ name: 'pilar-agua', unlit: true, cast: false, blend: 'alpha', side: 'double', surf: AGUA_S }), cull: false })); }
@@ -145,5 +150,21 @@ export async function buildPilar(E) {
   const c = { pos: [0, 0, 0], target: [0, 0, 0], fov: 36, roll: 0, focus: 0, aperture: 0, near: .5, far: 60000 }, ease = (k) => k * k * (3 - 2 * k);
   // dron a ras de río que se acerca y sube; en el especial dura 2,1 s, así que recorre poco
   const cams = { rio(u, k) { const e = k * .8 + ease(k) * .2; c.pos[0] = lerp(-196, -172, e); c.pos[1] = lerp(1.5, 8.5, e) + wobble(u * .5, 2) * .25; c.pos[2] = lerp(-163, -166, e); c.target[0] = lerp(8, 10, e); c.target[1] = lerp(34, 37, e); c.target[2] = lerp(-26, -18, e); c.fov = lerp(38.5, 40.5, e); return c; } };
-  return { root, look, cams, sol, torres: PK.extras.torres, update() {} };
+  // ---- el final del especial: el rey llega por el prado y las letras suben a su lado, de espaldas a la basílica ----
+  const oro = { pos: [-66, 0, -204], yaw: -2.828 }, sn = Math.sin(oro.yaw), cs = Math.cos(oro.yaw); oro.pos[1] = height(oro.pos[0], oro.pos[2]) - .12;
+  // punto en metros de las letras (x hacia la derecha de quien las lee, z hacia quien las lee) → mundo
+  oro.mundo = (a, b) => { const x = a[0], y = a[1], z = a[2]; b[0] = x * cs + z * sn + oro.pos[0]; b[1] = y + oro.pos[1]; b[2] = -x * sn + z * cs + oro.pos[2]; return b; };
+  const META = oro.mundo([7.2, 0, -1.2], [0, 0, 0]), VA = 12, TF = 2.1, TP = 2.9, LG = VA * (TF + (TP - TF) / 2), DX = .9806, DZ = -.1961;
+  // v = segundos desde que empieza el plano; frena (0..1) de TF a TP y se queda parado en META
+  const spots = { oro, galope(v, o) { const w = clamp((v - TF) / (TP - TF)), s = v < TF ? v * VA : VA * (TF + (TP - TF) * (w - w * w / 2)), l = LG - s; o.pos[0] = META[0] - DX * l; o.pos[2] = META[2] - DZ * l; o.pos[1] = height(o.pos[0], o.pos[2]); o.yaw = Math.atan2(DX, DZ); o.pitch = 0; o.s = s; o.frena = smooth(.45, 1, w); return o; } };
+  // la sombra nítida se lleva a donde pasa la acción; el sol se mueve con ella para no cambiar de ángulo
+  const apunta = (x, y, z, r) => { const f = sol.focus; f.c[0] = sol.target[0] = x; f.c[1] = sol.target[1] = y; f.c[2] = sol.target[2] = z; f.r = r; for (let i = 0; i < 3; i++) solP[i] = f.c[i] + DS[i] * D0; };
+  const siembra = (x, z, lx, lz = lx) => { prado.foco[0] = x; prado.foco[1] = z; prado.foco[2] = lx; prado.foco[3] = lz; };
+  const g0 = { pos: [0, 0, 0] };
+  { const rio = cams.rio; cams.rio = (u, k) => { c.near = .5; c.focus = c.aperture = c.roll = 0; apunta(0, 25, 0, 105); return rio(u, k); }; }
+  Object.assign(cams, {
+    // el rey entra por la derecha, sale de detrás de las cañas (1,1 s) y frena (2,1 a 2,9 s); k 0..1 = 3,7 s: la cámara corre con él, baja, con la basílica entera detrás
+    llegada(u, k) { const v = k * 3.7, g = spots.galope(v, g0).pos, q = ease(clamp(v / TP)); c.pos[0] = g[0] + lerp(4.6, 2.2, q); c.pos[2] = g[2] - lerp(14.5, 13.2, q); c.pos[1] = height(c.pos[0], c.pos[2]) + lerp(.55, .95, q) + wobble(u * 2.2, 3) * .03 * (1 - q * .7); const a = Math.atan2(-c.pos[0], -c.pos[2]) - .20; c.target[0] = c.pos[0] + Math.sin(a) * 50; c.target[1] = c.pos[1] + 9.4; c.target[2] = c.pos[2] + Math.cos(a) * 50; c.fov = 36; c.focus = Math.hypot(g[0] - c.pos[0], g[2] - c.pos[2]); c.aperture = .007; c.roll = wobble(u * 1.1, 5) * .006; c.near = .05; siembra(g[0] + 3, g[2] - 5, 38, 34); apunta(g[0], g[1] + 1.5, g[2], 14); return c; },
+  });
+  return { root, look, cams, sol, spots, height, siembra, apunta, torres: PK.extras.torres, update() {} };
 }
