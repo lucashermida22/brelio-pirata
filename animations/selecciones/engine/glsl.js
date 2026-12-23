@@ -232,13 +232,13 @@ export const FOG = F(`uniform sampler2D uC,uDepth,uAOt; uniform mat4 uIVP; unifo
 #ifdef FINO
 uniform sampler2D uZ; uniform mat4 uVPc; uniform vec4 uSolW; /*hacia el sol, fuerza*/ uniform vec3 uFino; /*alcance m, rebote, oclusión solo de lo indirecto*/ uniform float uFrame;
 // sombra de contacto: un rayo corto hacia el sol por la profundidad de la pantalla; pone la que el mapa de sombras no alcanza a dibujar
-float contacto(vec3 p,float z){ float len=max(uFino.x,z*.016),bi=.006+z*.0012+2.5*max(abs(texture(uZ,uv+vec2(1.,0.)/vec2(textureSize(uZ,0))).r-texture(uZ,uv-vec2(1.,0.)/vec2(textureSize(uZ,0))).r),abs(texture(uZ,uv+vec2(0.,1.)/vec2(textureSize(uZ,0))).r-texture(uZ,uv-vec2(0.,1.)/vec2(textureSize(uZ,0))).r))*.5,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uFrame*.618034),s=0.; for(int i=0;i<9;i++){ float k=(float(i)+j)/9.; vec4 c=uVPc*vec4(p+uSolW.xyz*len*k*k,1.); vec2 u=c.xy/c.w*.5+.5; if(any(lessThan(u,vec2(0.)))||any(greaterThan(u,vec2(1.)))) break; float d=c.w-textureLod(uZ,u,0.).r; if(d>min(bi,len*.3)&&d<len*.55+.05) s=max(s,1.-k*k*.7); } return s; }
+float contacto(vec3 p,float z){ float len=max(uFino.x,z*.016),bi=.006+z*.003+3.*max(abs(texture(uZ,uv+vec2(1.,0.)/vec2(textureSize(uZ,0))).r-texture(uZ,uv-vec2(1.,0.)/vec2(textureSize(uZ,0))).r),abs(texture(uZ,uv+vec2(0.,1.)/vec2(textureSize(uZ,0))).r-texture(uZ,uv-vec2(0.,1.)/vec2(textureSize(uZ,0))).r))*.5,j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))+uFrame*.618034),s=0.; for(int i=0;i<9;i++){ float k=(float(i)+j)/9.; vec4 c=uVPc*vec4(p+uSolW.xyz*len*k*k,1.); vec2 u=c.xy/c.w*.5+.5; if(any(lessThan(u,vec2(0.)))||any(greaterThan(u,vec2(1.)))) break; float d=c.w-textureLod(uZ,u,0.).r; if(d>min(bi,len*.3)&&d<len*.55+.05) s=max(s,1.-k*k*.7); } return s; }
 #endif
 float fogOD(vec3 ro,vec3 rd,float t){ float b=uFogP.y,k=rd.y*b; float h=uFogP.x*exp(-max(ro.y-uFogP.z,-50.)*b); return h*(abs(k)<1e-4?t:(1.-exp(-clamp(k*t,-30.,80.)))/k); }
 vec3 halo(vec3 ro,vec3 rd,float t){ vec3 c=vec3(0.); for(int i=0;i<uNG;i++){ vec3 q=ro-uGP[i].xyz; float b=dot(rd,q),h2=max(dot(q,q)-b*b,0.)+uGP[i].w*uGP[i].w; float s=inversesqrt(h2); c+=uGC[i].rgb*s*(atan((t+b)*s)-atan(b*s)); } return c; }
 void main(){ ivec2 q=ivec2(gl_FragCoord.xy); vec4 c=texelFetch(uC,q,0); float d=texelFetch(uDepth,q,0).r; vec4 w=uIVP*vec4(uv*2.-1.,d*2.-1.,1.); vec3 rd=w.xyz/w.w-uCam; float t=length(rd); rd/=t; bool sky=d>=1.; if(sky) t=uFar;
 #ifdef FINO
- if(!sky){ vec4 g=texture(uAOt,uv); float di=clamp(1.-c.a,0.,1.); if(uSolW.w>0.&&di>.02&&t<400.) c.rgb*=1.-di*uSolW.w*contacto(uCam+rd*t,texture(uZ,uv).r)*smoothstep(400.,150.,t);
+ if(!sky){ vec4 g=texture(uAOt,uv); float di=clamp(1.-c.a,0.,1.); if(uSolW.w>0.&&di>.02&&t<140.) c.rgb*=1.-di*uSolW.w*contacto(uCam+rd*t,texture(uZ,uv).r)*smoothstep(140.,45.,t);
   c.rgb*=mix(1.,g.a,uAOK*mix(1.,1.-di,uFino.z)); c.rgb+=g.rgb*uFino.y*c.rgb/max(dot(c.rgb,vec3(.2126,.7152,.0722)),.02)*.26; }
 #else
  if(uAOK>0.&&!sky){ float a=texture(uAOt,uv).r; c.rgb*=mix(1.,a,uAOK*(1.-smoothstep(1.5,5.,max(c.r,max(c.g,c.b))))); }

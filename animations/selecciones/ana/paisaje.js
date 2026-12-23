@@ -16,7 +16,7 @@ const COMUN = `
 uniform sampler2D uPasto,uSolT,uCapas,uCielo,uRoca,uPared,uParedN,uHierba,uOrto,uRebote; uniform vec3 uSolD,uSolC,uSolP; uniform vec4 uMapa;
 vec3 cieloEn(vec3 d,float lod){ float az=atan(d.x,-d.z)-atan(uSolD.x,-uSolD.z); float g=mod(az-2.0594885+3.1415927,6.2831853)-3.1415927,b=abs(g); g=.5+sign(g)*(b<1.3962634?b*.26857:.375+(b-1.3962634)*.0716197); float el=asin(clamp(d.y,-1.,1.)),v=el<.6981317?1.-(el+.0698132)*.976684:(1.5707963-el)*.286479; vec3 t=textureLod(uCielo,vec2(g,clamp(v,.002,.99)),lod).rgb; return t*t*${TOPE.toFixed(2)}; }
 // a lo lejos el aire tiene el color del horizonte; hacia el sol, la calima brilla
-vec3 brumaC(vec3 rd){ vec3 c=cieloEn(normalize(vec3(rd.x,.055,rd.z)),4.5); float mu=max(dot(rd,uSolD),0.); return c*vec3(.38,.41,.48)+vec3(.42,.32,.20)*(pow(mu,5.)*.30+pow(mu,28.)*.8); }
+vec3 brumaC(vec3 rd){ vec3 c=cieloEn(normalize(vec3(rd.x,.055,rd.z)),4.5); float mu=max(dot(rd,uSolD),0.); c=mix(vec3(lum(c)),c,.65); return c*vec3(.36,.37,.40)+vec3(.42,.32,.20)*(pow(mu,5.)*.30+pow(mu,28.)*.8); }
 // cuánto sol hay en el aire entre la cámara y el punto: la sombra del relieve también cruza el valle (tools/ana_luz.py hornea su altura)
 float aireSol(vec3 ro,vec3 rd,float t){
 #ifdef FRAG
@@ -27,7 +27,7 @@ float aireSol(vec3 ro,vec3 rd,float t){
 }
 vec3 aire(vec3 c,vec3 ro,vec3 p,float k){ vec3 rd=p-ro; float t=length(rd); rd/=t;
   float b=1./900., q=rd.y*b, h=exp(-clamp((ro.y+700.)*b,-2.,20.)); float od=h*(abs(q*t)<1e-3?t:(1.-exp(-clamp(q*t,-30.,30.)))/q);      // bruma de valle
-  vec3 T=exp(-(vec3(5.8,13.5,33.1)*.9e-6*t+vec3(.90,.96,1.05)*.5e-4*od)); return c*T+brumaC(rd)*mix(vec3(.10,.14,.20),vec3(1.),aireSol(ro,rd,t))*(1.-T); }
+  vec3 T=exp(-(vec3(6.5,11.2,19.5)*.6e-6*t+vec3(.93,.97,1.03)*.17e-4*od)); return c*T+brumaC(rd)*mix(vec3(.085,.085,.085),vec3(1.),aireSol(ro,rd,t))*(1.-T); }
 // luz del cielo y rebote del suelo según la orientación, medidos en la foto HDR (nueve armónicos esféricos)
 vec3 ambiente(vec3 n){ return max(${V3(ARM[0])}*.282095+${V3(ARM[1])}*(.488603*n.y)+${V3(ARM[2])}*(.488603*n.z)+${V3(ARM[3])}*(.488603*n.x)+${V3(ARM[4])}*(1.092548*n.x*n.y)+${V3(ARM[5])}*(1.092548*n.y*n.z)+${V3(ARM[6])}*(.315392*(3.*n.z*n.z-1.))+${V3(ARM[7])}*(1.092548*n.x*n.z)+${V3(ARM[8])}*(.546274*(n.x*n.x-n.y*n.y)),vec3(.02)); }
 // lo mismo en un punto del monte lejano: cuenta el trozo de cielo que tapa el relieve y la luz que devuelven las paredes soleadas. n0, normal del relieve; n, con el grano
@@ -69,7 +69,7 @@ vec3 montana(vec3 p,vec3 n,vec3 ro){
   float ce=smoothstep(.30,.52,esc+(g2-.5)*.10+det*.05); a=mix(a,roca*mix(vec3(1.),o/max(lo,.02),.30)*mix(.85,1.12,smoothstep(.1,.45,lo)),ce);
   float vi=vn(p.xz/vec2(23.,9.))*.6+vn(p.xz/vec2(5.,2.3))*.4*n1; float kn=smoothstep(.42,.54,c1.b+(vi-.5)*.45-det*.35*ce)*smoothstep(.66,.42,esc); a=mix(a,vec3(.80,.83,.88)*(1.-.10*vi),kn);
   float roc=ce*(1.-kn); vec3 nb=normalize(n+gN*roc*1.1+vec3(gra,0.,t0.r+t1.b-t2.g*n1)*.75*(1.-ce)*(1.-kn)+vec3(vi-.5,0.,g2-.5)*.22*kn); float n0=max(dot(n,uSolD),0.)+.12; sol*=clamp((max(dot(nb,uSolD),0.)+.12)/n0,.18,2.0); float mod_=clamp(1.+det*.9*roc,.35,1.6);
-  vec3 l=uSolC*sol*mod_+indirecta(p,n,nb)*mix(1.,ao,.4)*clamp(1.+det*.8*roc,.4,1.4); a=mix(vec3(lum(a)),a,.78)*.72; return a*l; }      // sin tanta bruma delante, el color del satélite pide menos fuerza
+  vec3 in_=indirecta(p,n,nb); in_=mix(vec3(lum(in_)),in_,.55)*.45; vec3 l=uSolC*sol*mod_+in_*mix(1.,ao,.4)*clamp(1.+det*.8*roc,.4,1.4); a=mix(vec3(lum(a)),a,.56)*vec3(.70,.70,.75); return a*l; }      // sin tanta bruma delante, el color del satélite pide menos fuerza
 #endif
 `;
 const LEJOS = `void surf(inout Surface s){ gL=log2(max(sqrt(length(dFdx(vWP))*length(dFdy(vWP))),1e-4)); vec3 n=normalize(vN); vec3 c=montana(vWP,n,uCam); s.emissive=aire(c,uCam,vWP,mix(.68,1.,gSol)); s.albedo=vec3(0.); }`;
@@ -211,7 +211,7 @@ export async function buildPaisaje(E, { q = 1, libre = [] } = {}) {
   // ---- luz, revelado y foco de sombra ----
   const kc = (D0 / 100) ** 2, sol = { pos: solP, target: [0, 0, 0], color: SOL.map((c) => c * kc), angle: 24, soft: .25, size: 12, shadow: true, focus: { c: [0, 0, 0], r: 60 }, on: 1 };
   const look = { lights: [sol], points: [], halos: [], fog: { color: [.45, .5, .6], density: 0, falloff: .01, base: 0 }, ambient: [0, 0, 0], envSpec: 1, envDiff: 1, clear: [.4, .45, .55], capture: [4, height(4, -30) + 4, -30], shadowFocus: sol.focus,
-    post: { exposure: .84, bloom: .045, streak: 0, vignette: .22, contrast: .62, sat: 1.06, tint: [1.02, 1, .97], lift: [.001, .001, .002], grain: .018, sharpen: .15, aoRadius: 1.6, contacto: [.45, .8], rebote: .8, aoSombra: .8, pelicula: 1 } };
+    post: { exposure: .74, bloom: .045, streak: 0, vignette: .22, contrast: .80, sat: 1.04, tint: [.96, 1, 1.07], lift: [.001, .001, .002], grain: .018, sharpen: .15, aoRadius: 1.6, contacto: [.45, .8], rebote: .8, aoSombra: .8, pelicula: 1 } };
   // el sol y su sombra siguen al sujeto del plano; giro lo desplaza en azimut (en la cresta, para el contraluz)
   const D2 = [0, 0, 0], apunta = (x, y, z, r, giro = 0) => { const c = Math.cos(giro), s = Math.sin(giro); D2[0] = D[0] * c - D[2] * s; D2[1] = D[1]; D2[2] = D[0] * s + D[2] * c; sol.focus.c[0] = sol.target[0] = x; sol.focus.c[1] = sol.target[1] = y; sol.focus.c[2] = sol.target[2] = z; sol.focus.r = r; solP[0] = x + D2[0] * D0; solP[1] = y + D2[1] * D0; solP[2] = z + D2[2] * D0; };
   const siembra = (x, z, lx, lz, h = .42) => { foco[0] = x; foco[1] = z; foco[2] = lx; foco[3] = lz; mHierba.u.uAltoH = h; mPasto.u.uAltoH = h * 1.05; };
@@ -226,7 +226,7 @@ export async function buildPaisaje(E, { q = 1, libre = [] } = {}) {
   const cams = {
     aerea(u, k) { revela(0.56); const e = k * .8 + ease(k) * .2; ca.pos[0] = lerp(-66, 26, e); ca.pos[2] = lerp(104, -48, e); ca.pos[1] = lerp(16, 58, e) + wobble(u * .5, 1) * .5; mira(ca, lerp(45, 38, e), lerp(-2.5, -6, e)); ca.fov = 36; ca.roll = lerp(.018, -.012, e); apunta(70, 6, 0, 110); siembra(ca.pos[0] + 14, ca.pos[2] - 26, 56, 46); return ca; },
     castillo(u, k) { revela(0.64); camCastillo(cc, K, k); cc.pos[1] += wobble(u * .5, 2) * .3; apunta(K[0] - 22, K[1] + 4, K[2] + 24, 86); siembra(cc.pos[0] + 16, cc.pos[2] - 26, 60, 44, .4); return cc; },
-    cresta(u, k) { revela(0.8); const p = spots.cresta.pos, a = lerp(29, 35, k) * Math.PI / 180, r = lerp(12.8, 10.9, ease(k)); cr.pos[0] = p[0] - Math.sin(a) * r; cr.pos[2] = p[2] + Math.cos(a) * r; cr.pos[1] = height(cr.pos[0], cr.pos[2]) + .8 + wobble(u * .7, 3) * .015; cr.target[0] = p[0]; cr.target[1] = p[1] + 1.95; cr.target[2] = p[2]; cr.fov = 23.5; cr.focus = r; cr.aperture = .008; cr.roll = wobble(u * .4, 5) * .004; apunta(p[0], p[1] + 1, p[2], 15, 1.4); siembra(lerp(p[0], cr.pos[0], .45), lerp(p[2], cr.pos[2], .45), 26, 26, .36); return cr; },
+    cresta(u, k) { revela(0.74); const p = spots.cresta.pos, a = lerp(29, 35, k) * Math.PI / 180, r = lerp(12.8, 10.9, ease(k)); cr.pos[0] = p[0] - Math.sin(a) * r; cr.pos[2] = p[2] + Math.cos(a) * r; cr.pos[1] = height(cr.pos[0], cr.pos[2]) + .8 + wobble(u * .7, 3) * .015; cr.target[0] = p[0]; cr.target[1] = p[1] + 1.95; cr.target[2] = p[2]; cr.fov = 23.5; cr.focus = r; cr.aperture = .008; cr.roll = wobble(u * .4, 5) * .004; apunta(p[0], p[1] + 1, p[2], 15, 1.4); siembra(lerp(p[0], cr.pos[0], .45), lerp(p[2], cr.pos[2], .45), 26, 26, .36); return cr; },
     galope(u, k) { revela(0.72); const g = spots.galope(u, g0).pos, cx = lerp(4, -56, k); cg.pos[0] = cx; cg.pos[2] = 21 + 33; cg.pos[1] = height(cx, cg.pos[2]) + 1.75 + wobble(u * 1.3, 4) * .05; cg.target[0] = g[0] - .9; cg.target[1] = g[1] + 1.75 + wobble(u * 1.6, 7) * .05; cg.target[2] = g[2]; cg.fov = 11; cg.focus = Math.hypot(g[0] - cx, g[2] - cg.pos[2]); cg.aperture = .02; apunta(g[0], g[1] + 1, g[2], 14); siembra(g[0], g[2] + 7, 54, 32, .40); return cg; },
     primer(u, k) { revela(0.82); const p = spots.primer.pos, y = p[1] + 2.65, a = lerp(346, 341, k) * Math.PI / 180, r = lerp(3.9, 3.45, ease(k)); cp.pos[0] = p[0] - Math.sin(a) * r; cp.pos[2] = p[2] + Math.cos(a) * r; cp.pos[1] = y - .16 + wobble(u * .8, 6) * .012; cp.target[0] = p[0] + .05; cp.target[1] = y - .06; cp.target[2] = p[2]; cp.fov = 16.2; cp.focus = r; cp.aperture = .05; apunta(p[0], p[1] + 1.6, p[2], 5); siembra(p[0], p[2] - 6, 30, 30, .4); return cp; },
   };
