@@ -8,7 +8,7 @@ import { buildHuida } from './huida.js';
 import { G, ES } from './reloj.js';
 import { viajero } from './viajero.js';
 
-const PI = Math.PI, VEL = 12, DELANTE = -15, NS = 26, CLARO = 46, SALTO = [-1, 3];      // metros por segundo de todos · por dónde va Ana cuando el prado se congela · cuánto se adelanta el primer plano para no salir detrás de los árboles · y los tres primeros, en segundos de carrera, para no cruzar ningún bosquete
+const PI = Math.PI, CERCA = G.pam + 2.15, VEL = 12, DELANTE = -15, NS = 26, CLARO = 46, SALTO = [-1, 3];      // metros por segundo de todos · por dónde va Ana cuando el prado se congela · cuánto se adelanta el primer plano para no salir detrás de los árboles · y los tres primeros, en segundos de carrera, para no cruzar ningún bosquete
 const busca = (g, n) => { let r = null; const ve = (o) => { if (r) return; if (o.mat?.name === n) r = o; else o.children.forEach(ve); }; ve(g); return r; };
 
 export function buildPersecucion(E, { P, C, J, L, Tb, N, poros }) {
@@ -39,19 +39,19 @@ export function buildPersecucion(E, { P, C, J, L, Tb, N, poros }) {
     HATO.forEach((h, i) => anota(VAN.sillas[i], MS.subarray(i * 16, i * 16 + 16), 0, 0, 0, DS[i * 4] * vuelta)); const n = N.sitio; for (let k = 0; k < 3; k++) VAN.ana.pos[k] = n.pos[k]; VAN.ana.yaw = n.yaw; VAN.ana.talla = n.scale; return VAN;
   }
   function persecucion(u, v, Ro) {
-    const solos = u < G.pam, w0 = u < 32.2 ? u + SALTO[u < G.pam || u > 30.75 ? 1 : 0] : u, x = xAna(w0) - (solos ? CLARO : 0), mira = u > 29.55 && u < 32.2 ? 2.2 * smooth(29.55, 29.8, u) : 0, brazos = u < 29.6 || u > 32.2 ? 'arriba' : 'regazo';
+    const solos = u < G.pam, w0 = u < ES.persecucion[1] ? u + SALTO[u < G.pam || u > CERCA ? 1 : 0] : u, x = xAna(w0) - (solos ? CLARO : 0), mira = u > G.galletaaas + .15 && u < ES.persecucion[1] ? 2.2 * smooth(G.galletaaas + .15, G.galletaaas + .4, u) : 0, brazos = u < G.galletaaas + .2 || u > ES.persecucion[1] ? 'arriba' : 'regazo';
     if (solos) {      // qué paz: ellos solos, de lado, con el Pirineo detrás
       Tb.root.visible = false; C.root.visible = J.root.visible = false; huye(u, x, { brazos, mira });
       const k = v / (G.pam - ES.persecucion[0]); P.apunta(CX + x, P.height(CX + x, CZ) + 1, CZ, 12); P.siembra(CX + x, CZ + 7, 54, 30, .42, false);
       return cam(x + lerp(2, -2.5, k), .75, 13, x - .8, 2.2, 0, 36, { foco: 13, ap: .005, suelo: llano(x, 13), u, tiembla: .010 });
     }
-    if (u < 30.75) {      // ¡PAM! la cámara corre delante de ella y detrás asoma todo lo demás
+    if (u < CERCA) {      // ¡PAM! la cámara corre delante de ella y detrás asoma todo lo demás
       const w = u - G.pam, k = easeOut(clamp(w / .5)), y = -26 * (1 - k); corre(w0, { brazos, mira, gigantes: [[44, -21], [31, 9]], baja: [y * .9, y] }); P.apunta(CX + x + 9, P.height(CX + x, CZ) + 2, CZ, 26); P.siembra(CX + x - 1, CZ, 46, 34, .42, true);
       const q = w < .5 ? Math.exp(-w * 7) * .16 : 0; return cam(x - 8.4 - .4 * w, 2.15, 4.4, x + 6, 3.0 + 1.1 * k, -1.4, 44, { foco: 9.5, ap: .002, suelo: llano(x - 8.4, 4.4), u, tiembla: .03 + q, roll: -.02 });
     }
     corre(w0, { brazos, mira });
     // a su lado: el rey, el gnomo y las sillas, con hambre
-    const w = u - 30.75, xr = 1.2 + VEL * (G.congela - w0); P.apunta(CX + xr, P.height(CX + xr, CZ) + 1, CZ, 12); P.siembra(CX + xr, CZ + 5, 50, 30, .42, true);
+    const w = u - CERCA, xr = 1.2 + VEL * (G.congela - w0); P.apunta(CX + xr, P.height(CX + xr, CZ) + 1, CZ, 12); P.siembra(CX + xr, CZ + 5, 50, 30, .42, true);
     return cam(xr - 7.4 + 1.2 * w, .70, -5.6, xr - .9, 1.75, .3, 42, { foco: 8.8, ap: .003, suelo: llano(xr - 7, -5.6), u, tiembla: .035, roll: .03 });
   }
   function limpia() { for (const o of [M.root, H.root, tienda.root, sillas]) o.visible = false; Tb.sal(); C.root.visible = J.root.visible = false; }

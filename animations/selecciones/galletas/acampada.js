@@ -6,6 +6,7 @@ import { clamp, lerp, lerp3, smooth, easeOut, m4, trs, wobble } from '../engine/
 import { buildLata } from './scout.js';
 import { FUEGO, MOCHILA } from './campamento.js';
 import { G, ES, C as CANCION, rebota, muelle, entre } from './reloj.js';
+import { buildBaile } from './baile.js';
 import { castillo, cabezon, gnomo, sillas, amigos, guitarra } from './figuras.js';
 
 const PI = Math.PI, GR = PI / 180, NS = 7, NC = 5;
@@ -16,7 +17,7 @@ export async function buildAcampada(E, { K, L, Ca, Ji, N, poros, url, T }) {
   const poC = { clip: 'quieto', t: 0, clip2: null, t2: 0, blend: 0 }, poJ = { ...poC }, v3 = [0, 0, 0], r3 = [0, 0, 0];
   function rey(pos, yaw, clip, t, { cabeceo = 0, ladeo = 0, talla = .92, bota = 0 } = {}) { Ca.root.visible = Ji.root.visible = true; v3[0] = pos[0]; v3[1] = pos[1] + bota; v3[2] = pos[2]; r3[0] = cabeceo; r3[1] = yaw; r3[2] = ladeo; trs(Ca.root.matrix, v3, r3, talla); poC.clip = poJ.clip = clip; poC.t = poJ.t = t; Ca.set(poC); Ji.set(poJ); Ca.monta(Ji, talla); Ca.root.dirty = Ji.root.dirty = true; }
   const pon = (g, pos, yaw, talla, { ladeo = 0, cabeceo = 0, bota = 0, aplasta = 0 } = {}) => { g.visible = true; g.pos = [pos[0], pos[1] + bota, pos[2]]; g.rot = [cabeceo, yaw, ladeo]; g.scale = [talla * (1 + aplasta * .4), talla * (1 - aplasta), talla * (1 + aplasta * .4)]; g.dirty = true; };
-  const ciervo = (i, pos, yaw, t, o = {}) => M.set(i, { pos, yaw, scale: o.talla || .98, clip: o.clip || 'mira', t }, { tono: (i * .7) % 2 - 1, panuelo: 1, ...(o.dato || {}) });
+  const mC = Array.from({ length: NC }, () => m4()), ciervo = (i, pos, yaw, t, o = {}) => M.set(i, { ...(o.pie ? { matrix: trs(mC[i], pos, [o.pie, yaw, 0], o.talla || .98) } : { matrix: null }), pos, yaw, scale: o.talla || .98, clip: o.clip || 'mira', t, visible: true }, { tono: (i * .7) % 2 - 1, panuelo: 1, ...(o.dato || {}) });
   const c = { pos: [0, 0, 0], target: [0, 0, 0], fov: 40, roll: 0, focus: 0, aperture: 0, near: .05, far: 60000, up: [0, 1, 0] };
   // cámara en metros del fuego; foco: [x, h, z] y apertura
   function cam(p, q, fov, { foco = null, ap = .010, roll = 0, u = 0, mano = 1 } = {}) { W(p[0] + .012 * mano * wobble(u * .9, 4), p[1] + .010 * mano * wobble(u * .8, 9), p[2], c.pos); W(q[0], q[1], q[2], c.target); c.fov = fov; c.roll = roll; c.focus = c.aperture = 0; if (foco) { const f = W(...foco); c.focus = Math.hypot(f[0] - c.pos[0], f[1] - c.pos[1], f[2] - c.pos[2]); c.aperture = ap; } return c; }
@@ -71,18 +72,10 @@ export async function buildAcampada(E, { K, L, Ca, Ji, N, poros, url, T }) {
     if (no < 1.18) { const [x, z] = GNO, q = no - .86; return cam([x - 1.35 + q, .75, z + 1.5 - q], [x, 1.35, z], 44, { roll: .12, u, mano: 3 }); }
     return cam([-1.75, 1.35, .75 - .15 * (no - 1.18)], [.18, .90, az - .3], 48, { u, foco: [ax, 1.1, az], ap: .003 });      // los amigos se caen redondos
   }
-  function ronda(u, v) {
-    const b = compas(u), t0 = ES.ronda[0], en = (n) => CANCION.compas + n * CANCION.dura; for (let i = 0; i < 3; i++) luz.color[i] = 0; corro(u, 'ronda'); Si.sube(NS - 1); K.apunta(FUEGO[0], FUEGO[1] - 1.8, 9);
-    N.pose('guitarra', b, {}); N.pon(W(ANA[0], .03 * Math.abs(Math.sin(b * PI)), ANA[1]), YAW + .06 * Math.sin(b * PI), { mochila: false }); gui.visible = true; N.cuelga(gui, [-.27, 1.015, .175], [0, .10, -1.246]);
-    const az = ANA[1];
-    if (u < en(2)) { const q = easeOut((u - t0) / (en(2) - t0)); return cam(lerp3([1.15, 1.15, -.55], [.85, 1.28, -.15], q), [.08, 1.22, az], 40, { foco: [0, 1.3, az + .1], ap: .012, u }); }      // Ana y la guitarra
-    if (u < en(4)) { const q = (u - en(2)) / (2 * CANCION.dura); return cam(lerp3([.35, 1.42, .55], [1.35, 1.42, .75], q), lerp3([1.0, 1.36, -2.5], [2.0, 1.32, -2.0], q), 38, { foco: [1.5, 1.4, -2.2], ap: .006, u }); }      // tres amigos
-    if (u < en(6)) { const q = (u - en(4)) / (2 * CANCION.dura); return cam(lerp3([-.2, 1.40, .75], [-1.25, 1.45, .95], q), lerp3([-1.2, 1.38, -2.5], [-2.6, 1.72, -2.1], q), 42, { foco: [-1.4, 1.4, -2.4], ap: .005, u }); }      // los otros dos, y el rey
-    if (u < en(8)) { const q = (u - en(6)) / (2 * CANCION.dura); return cam(lerp3([4.6, .50, 1.4], [3.9, .45, 2.0], q), [-.2, 2.9, -5.0], 54, { u }); }      // por detrás baila hasta el castillo
-    if (u < en(10)) { const q = (u - en(8)) / (2 * CANCION.dura), e = easeOut(q); return cam(lerp3([-3.4, 1.7, 4.4], [-.9, 2.9, 6.3], e), [0, 1.75, -2.4], 48, { u }); }      // el corro entero
-    // el ciervo de siempre asoma por el hombro: aún queda una
-    const w = u - en(10), s = smooth(0, .7, w); g1.root.visible = true; g1.pon({ pos: W(lerp(1.75, 1.30, s), 0, az + .55), yaw: YAW - PI / 2 - .22, escala: .95, hincha: .62, t: u, baja: .1, saca: s, panuelo: 1 }); return cam([-.80, 1.30, -.30 - .1 * w], [.38, 1.24, az], 46, { foco: [.1, 1.35, az + .1], ap: .006, u });
-  }
-  function limpia() { for (const o of [Am.root, Ct.g, cab, gno, Si.o, gui, lata.root, M.root, g1.root, Ca.root, Ji.root, N.root]) o.visible = false; for (let i = 0; i < 3; i++) luz.color[i] = 0; }
-  limpia(); return { root, luces: [luz], limpia, escenas: { campamento, mochila, hilos, ronda } };
+  const Ba = buildBaile(E, { root, K, N, gui, luz, Am, Ct, cab, gno, Si, NS, ciervo, M, NC, g1, rey, pon, W, YAW });
+  function ronda(u) { const b = compas(u); despeja(); Ba.pon(u, b); return Ba.camara(u, b, cam); }
+  // en la pista no estorba nada: ni la portada ni lo que salió de la mochila
+  const despeja = (si = true) => { for (const o of [K.puerta, K.trastos.root, K.trastos.enMundo]) o.visible = !si; };
+  function limpia() { despeja(false); Ba.limpia(); for (const o of [Am.root, Ct.g, cab, gno, Si.o, gui, lata.root, M.root, g1.root, Ca.root, Ji.root, N.root]) o.visible = false; for (let i = 0; i < 3; i++) luz.color[i] = 0; }
+  limpia(); return { root, luces: [luz], limpia, escenas: { campamento, insignias: campamento, mochila, hilos, ronda, decima: ronda, traca: ronda, fin: ronda } };
 }

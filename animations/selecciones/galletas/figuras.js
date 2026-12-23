@@ -1,6 +1,6 @@
 // Los que se apuntan al campamento: el castillo con piernas, la cabeza, el gnomo y las sillas (con los modelos de ana/locuras.js), los amigos con uniforme y foto, y la guitarra de Ana.
 //   castillo(E, L) → { g, pon({ pos, yaw, talla, fase, agacha }) }     cabezon(E, L) · gnomo(E, L) → grupo     sillas(E, L, n) → { o, set(i, { pos, yaw, cabeceo, ladeo, talla, fase, vivo }), sube(n) }
-//   amigos(E, { url, T }) → { root, n, set(i, { pos, yaw, clip, t, ladeo, cabeceo, bota }), flush() }     guitarra(E) → objeto: base de la caja en el origen, mástil hacia +Y, cuerdas hacia +Z
+//   amigos(E, { url, T }) → { root, n, set(i, { pos, yaw, clip, t, ladeo, cabeceo, bota, estira }), flush() }     guitarra(E) → objeto: base de la caja en el origen, mástil hacia +Y, cuerdas hacia +Z
 import { m4, trs, clamp } from '../engine/math.js';
 import { box, cylinder, grid, merge, paint, torus, transform } from '../engine/shapes.js';
 import { createPlayers } from '../people/players.js';
@@ -16,8 +16,8 @@ export function castillo(E, L) {      // en metros del original: 1 = castillo de
   for (const o of busca(L.monte, 'loc-terron').parent.children) cu.add(copia(E, o, { pos: [...o.pos], rot: [...o.rot] }));
   for (const s of [-1, 1]) { const cadera = E.group({ pos: [s * 10, 25.2, 0] }), rodilla = E.group({ pos: [0, -9.6, 0] }), tobillo = E.group({ pos: [0, -9.6, 0] }); cadera.add(copia(E, de('calzon')), copia(E, de('cinta')), rodilla); rodilla.add(copia(E, me[0]), copia(E, ti[0], { pos: [0, -9.6, 0] }), tobillo); tobillo.add(...(ti[1] ? [copia(E, ti[1])] : []), ...(emp ? [copia(E, emp)] : []), copia(E, de('alpargata')), copia(E, de('suela'))); pi.add(cadera); patas.push({ cadera, rodilla, tobillo, s }); }
   const pata = (p, dz, dy) => { const d = Math.min(19.1, Math.hypot(dz, dy)), a = Math.atan2(dz, dy), b = Math.acos(clamp(d / 19.2, -1, 1)); p.cadera.rot[0] = -(a + b); p.rodilla.rot[0] = 2 * b; p.tobillo.rot[0] = a - b; p.cadera.dirty = p.rodilla.dirty = p.tobillo.dirty = true; };
-  return { g, pon({ pos, yaw = 0, talla = .034, fase = null, agacha = 0, ladeo = 0 }) {      // fase: baila, un paso por unidad · agacha 0–1: se sienta de golpe
-    g.pos = [...pos]; g.rot = [0, yaw, ladeo]; g.scale = talla; g.dirty = true; const f = fase === null ? 0 : Math.sin(fase * Math.PI); for (const p of patas) { const k = fase === null ? 0 : Math.max(0, f * p.s); pata(p, k * 4 + agacha * 7, 18.6 - k * 5 - agacha * 9.5); }
+  return { g, pon({ pos, yaw = 0, talla = .034, fase = null, agacha = 0, ladeo = 0, patada = 0 }) {      // fase: baila, un paso por unidad · agacha 0–1: se sienta de golpe · patada 0–1: hasta dónde sube el pie
+    g.pos = [...pos]; g.rot = [0, yaw, ladeo]; g.scale = talla; g.dirty = true; const f = fase === null ? 0 : Math.sin(fase * Math.PI); for (const p of patas) { const k = fase === null ? 0 : Math.max(0, f * p.s); pata(p, k * (4 + 13 * patada) + agacha * 7, 18.6 - k * (5 + 13 * patada) - agacha * 9.5); }
     cu.pos[1] = 29.5 - agacha * 9.5 - (fase === null ? 0 : 1.1 * (1 - Math.abs(f))); cu.rot[2] = f * .06; cu.rot[0] = .10 * agacha; cu.dirty = true; } };
 }
 export function cabezon(E, L) { const g = E.group(); g.add(copia(E, busca(L.campo, 'loc-busto2')), copia(E, busca(L.campo, 'loc-cachirulo2'))); return g; }
@@ -43,9 +43,9 @@ export async function amigos(E, { url = null, T }) {
   const n = AMIGOS.length, fotos = await Promise.all(AMIGOS.map(async ([, f, x, y, l]) => recorte(await imagen(url && url(f)), x, y, l))), people = AMIGOS.map(([name], i) => ({ name, photo: fotos[i], emoji: '🏕️', head: i % 6, country: { led: ['#ffd23f'] } }));
   const J = await createPlayers(E, { people, paintKit: uniforme, seed: 4 }), root = E.group(), P = J.pack, ropa = ropaScout(E, T), pano = E.mat({ name: 'pañoleta de amigo', side: 'double', surf: 'void surf(inout Surface s){ float n=noise(vOP*90.)*.5+noise(vOP*300.)*.5; s.albedo=vCol.rgb*vCol.rgb*(.75+.4*n); s.rough=.88; s.sheen=.35; s.sss=.15; s.ao=1.; }' });
   const gp = panoleta(), co = new Uint8Array(gp.position.length / 3 * 4); for (let i = 0; i < co.length; i++) co[i] = i % 4 === 3 ? 255 : Math.sqrt(gp.color[i] / 255) * 255; gp.color = co;
-  const X = E.crew(P, { count: n, meshes: [{ geo: E.geo(alHueso(transform(gp, trs(m4(), [0, 1.505, .005], [.12, 0, 0], [.118, .20, .150])), P, 'Spine2')), mat: pano }] }), H = E.crew(P, { count: 2, meshes: [sombreroScout(P, ropa.mat, E, .055)] }); root.add(J.root, X, H);
+  const X = E.crew(P, { count: n, meshes: [{ geo: E.geo(alHueso(transform(gp, trs(m4(), [0, 1.505, .005], [.12, 0, 0], [.118, .20, .150])), P, 'Spine2')), mat: pano }] }), H = E.crew(P, { count: 2, meshes: [sombreroScout(P, ropa.mat, E, -.03)] }); root.add(J.root, X, H);
   const v = [0, 0, 0], r = [0, 0, 0];
-  return { root, n, J, set(i, { pos, yaw = 0, clip = 'anthem', t = 0, clip2 = null, t2 = 0, blend = 0, ladeo = 0, cabeceo = 0, bota = 0, visible = true, mask = true }) { v[0] = pos[0]; v[1] = pos[1] + bota; v[2] = pos[2]; r[0] = cabeceo; r[1] = yaw; r[2] = ladeo; const q = { matrix: trs(m4(), v, r, 1), clip, t, clip2, t2, blend, visible, scale: 1 }; J.set(i, { ...q, mask }); X.set(i, q); if (i === 0 || i === 3) H.set(i ? 1 : 0, q); }, flush() { J.flush(); X.flush(); H.flush(); } };
+  return { root, n, J, set(i, { pos, yaw = 0, clip = 'anthem', t = 0, clip2 = null, t2 = 0, blend = 0, ladeo = 0, cabeceo = 0, bota = 0, estira = 0, visible = true, mask = true }) { v[0] = pos[0]; v[1] = pos[1] + bota; v[2] = pos[2]; r[0] = cabeceo; r[1] = yaw; r[2] = ladeo; const q = { matrix: trs(m4(), v, r, estira ? [1 - estira * .5, 1 + estira, 1 - estira * .5] : 1), clip, t, clip2, t2, blend, visible, scale: 1 }; J.set(i, { ...q, mask }); X.set(i, q); if (i === 0 || i === 3) H.set(i ? 1 : 0, q); }, flush() { J.flush(); X.flush(); H.flush(); } };
 }
 
 export function guitarra(E) {
