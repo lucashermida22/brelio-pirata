@@ -2,7 +2,7 @@
 const NORTE = (g) => { const a = g * Math.PI / 180; return [Math.sin(a), -Math.cos(a)]; };      // rumbo de mapa → x, z
 const quieta = (x, z, sobre, rumbo, fov, sube = 0) => (t, f) => { const y = f.alto(x, z) + sobre, d = NORTE(rumbo); return { pos: [x, y, z], target: [x + d[0] * 1000, y + sube * 1000, z + d[1] * 1000], fov }; };
 export const SITIOS = {
-  monumento: { cero: 1590, cielo: 'cumulos', sol: 235, exposicion: 0.25, aire: { turbio: 1.3, nubes: 0.3, alto: 2600, tam: 9000, viento: [10, 0, 3] } },
+  monumento: { cero: 1590, cielo: 'cumulos', sol: 245, exposicion: 0.25, aire: { turbio: 1.3, nubes: 0.3, alto: 2600, tam: 9000, viento: [10, 0, 3] } },
   yosemite: { cero: 1200, cielo: 'cumulos', sol: 230, exposicion: 0.3, aire: { turbio: 1.8, nubes: 0.25, alto: 3200, tam: 6000, viento: [8, 0, 3] } },
 };
 // UTM del sitio a metros desde su centro (este 581500, norte 4097500)

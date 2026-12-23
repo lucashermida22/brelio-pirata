@@ -10,4 +10,6 @@ De [Poly Haven](https://polyhaven.com), CC0:
 - Plantas (`assets/plantas-*.webp`, `tools/plantas_fotos.py`): `fir_sapling_medium`, `fern_02`, `shrub_02`, `grass_medium_01`, `grass_medium_02`. Lo que cuelga se compone aquí.
 - Cielo (`assets/cielo.webp`, `tools/cielo.py`): `evening_road_01_puresky`.
 
-Hecho aquí: las montañas del fondo (`assets/sierra.webp`) y dónde va cada planta (`assets/plantas.pack`, `tools/siembra.py`).
+Las montañas del fondo (`assets/sierra.webp`) son Yosemite de verdad: relieve de USGS 3DEP (dominio público) y color de Copernicus Sentinel-2 (contains modified Copernicus Sentinel data 2023-2025), con roca de Poly Haven (CC0). Más en `motor/webgpu/lejos/LEEME.md`.
+
+Hecho aquí: dónde va cada planta (`assets/plantas.pack`, `tools/siembra.py`).
