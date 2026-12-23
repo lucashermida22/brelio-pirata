@@ -57,8 +57,8 @@ class Copa:
 class Malla:
     def __init__(s): s.v = []; s.i = []; s.n = 0
 
-    def pon(s, p, uv, foto, mece, fase, caras, aleteo=0.):
-        k = len(p); s.v.append(np.column_stack([p, uv, np.full(k, foto), np.broadcast_to(mece, k), np.full(k, fase), np.broadcast_to(aleteo, k)])); s.i.append(np.asarray(caras) + s.n); s.n += k
+    def pon(s, p, uv, foto, mece, fase, caras, aleteo=0., n=0.):
+        k = len(p); s.v.append(np.column_stack([p, uv, np.full(k, foto), np.broadcast_to(mece, k), np.full(k, fase), np.broadcast_to(aleteo, k), np.broadcast_to(n, (k, 3))])); s.i.append(np.asarray(caras) + s.n); s.n += k
 
     def lamina(s, o, u, v, w, fondo, foto, mece, fase, aleteo):
         """Un nervio y dos alas, en una o más filas, dobladas como la ramita de verdad."""
@@ -69,17 +69,19 @@ class Malla:
         q = [(0, 0), (1, 0), (0, 1), (1, 1)]; p = np.array([o + u * b + v * a + w * h for (a, b), h in zip(q, fondo[[0, 2, 3, 5]] * .5 + fondo[[1, 1, 4, 4]] * .5)])
         s.pon(p, np.array([(b, a) for a, b in q]), foto, mece, fase, [[0, 1, 3], [0, 3, 2]], [.1, .1, 1, 1])
 
-    def tubo(s, c, r, lados, foto, vuelta, largo, mece, fase):
-        """Tronco o rama: anillos con centro c y radio r. La corteza se repite cada 'largo' metros."""
-        t = np.gradient(c, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); a = np.cross(t, [.31, .11, .94] if abs(t[0][1]) > .7 else [0, 1, 0]); a /= np.linalg.norm(a, axis=1, keepdims=True); b = np.cross(t, a)
+    def tubo(s, c, r, lados, foto, vuelta, largo, mece, fase, forma=None):
+        """Tronco o rama: anillos con centro c y radio r. La corteza se repite cada 'largo' metros. forma(ángulo, largo): cuánto se aparta el radio del círculo."""
+        t = np.gradient(c, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True); a = np.zeros_like(t); a[0] = np.cross(t[0], [.31, .11, .94] if abs(t[0][1]) > .7 else [0, 1, 0])
+        for k in range(1, len(c)): a[k] = a[k - 1] - t[k] * (a[k - 1] @ t[k])      # el giro pasa de un anillo al siguiente: así no se estrangula en las curvas
+        a /= np.linalg.norm(a, axis=1, keepdims=True); b = np.cross(t, a)
         g = np.linspace(0, 2 * np.pi, lados + 1); L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]); P = []; U = []
         for k in range(len(c)):
-            for j, x in enumerate(g): P.append(c[k] + r[k] * (a[k] * np.cos(x) + b[k] * np.sin(x))); U.append((j / lados * vuelta / 8, L[k] / largo / 8))
-        q = [(k * (lados + 1) + j) for k in range(len(c) - 1) for j in range(lados)]; e = lados + 1
-        s.pon(np.array(P), np.array(U), foto, np.repeat(mece, e) if np.ndim(mece) else mece, fase, [f for i in q for f in ([i, i + e, i + 1], [i + 1, i + e, i + e + 1])])
+            for j, x in enumerate(g): P.append(c[k] + r[k] * (forma(x, L[k]) if forma else 1) * (a[k] * np.cos(x) + b[k] * np.sin(x))); U.append((j / lados * vuelta / 8, L[k] / largo / 8))
+        q = [(k * (lados + 1) + j) for k in range(len(c) - 1) for j in range(lados)]; e = lados + 1; P = np.array(P); R = P.reshape(len(c), e, 3); x = np.roll(R[:, :-1], -1, 1) - np.roll(R[:, :-1], 1, 1); x = np.concatenate([x, x[:, :1]], 1); n = np.cross(x, np.gradient(R, axis=0)); n *= np.sign((n * (R - c[:, None])).sum(-1, keepdims=True)); n = (n / np.maximum(np.linalg.norm(n, axis=-1, keepdims=True), 1e-9)).reshape(-1, 3)
+        s.pon(P, np.array(U), foto, np.repeat(mece, e) if np.ndim(mece) else mece, fase, [f for i in q for f in ([i, i + e, i + 1], [i + 1, i + e, i + e + 1])], n=n)
 
     def saca(s, copa, H):
-        v = np.concatenate(s.v); i = np.concatenate(s.i).astype(np.uint32); luz, n = copa.luz(v[:, :3])
+        v = np.concatenate(s.v); i = np.concatenate(s.i).astype(np.uint32); luz, n = copa.luz(v[:, :3]); q = np.abs(v[:, 9:]).sum(1) > 0; n[q] = v[q, 9:]      # en la corteza, la normal de la madera
         o = np.zeros(len(v), np.dtype([('p', '<f4', 3), ('n', 'i1', 4), ('uv', '<u2', 2), ('e', 'u1', 4)])); o['p'] = v[:, :3] / H
         o['n'][:, :3] = np.round(n * 127); o['n'][:, 3] = np.round(np.clip(v[:, 8], 0, 1) * 127); o['uv'] = np.round(np.clip(v[:, 3:5], 0, 1) * 65535)
         o['e'][:, 0] = v[:, 5]; o['e'][:, 1] = np.round(np.clip(v[:, 6], 0, 1) * 255); o['e'][:, 2] = np.round(v[:, 7] * 255); o['e'][:, 3] = np.round(np.clip(luz, 0, 1) * 255)
@@ -137,7 +139,18 @@ def tronco(P, H, n=11):
     y = np.concatenate([[0, .02, .06], np.linspace(.13, .985, n - 3)]) * P[:, 1].max(); c = []; r = []
     for h in y:
         s = P[np.abs(P[:, 1] - h) < max(.06, .012 * H)]; m = np.median(s, 0); c.append([m[0], h, m[2]]); r.append(np.median(np.hypot(*(s - m)[:, [0, 2]].T)))
-    c = np.array(c); c[0, 1] = -.25; return c, np.array(r)
+    c = np.array(c); c[0, 1] = -.25; r = np.array(r); r[:3] = np.minimum(r[:3], r[3] * np.array([1.7, 1.45, 1.2])); return c, r
+
+
+def guarda(salida, especie, capas, FC, arboles):
+    for d in arboles:
+        A, copa, H = d.pop('partes'), d.pop('copa'), d.pop('H'); d['mallas'] = []
+        with open(f"{salida}/{d['nombre']}.bin", 'wb') as f:
+            for x in A: v, i = x.saca(copa, H); d['mallas'].append(dict(v=[f.tell(), len(v)], i=[f.tell() + v.nbytes, len(i.ravel())])); f.write(v.tobytes()); f.write(i.tobytes()); print(d['nombre'], len(v), 'vértices', len(i), 'triángulos')
+    # la transparencia va al lado, en gris: así el navegador no borra el color de lo transparente al leer la imagen
+    Image.fromarray(np.concatenate([np.concatenate([c['color'], np.repeat(c['alfa'][..., None], 3, 2)], 1) for c in capas])).save(f'{salida}/{especie}-color.webp', quality=88, method=5)
+    Image.fromarray(np.concatenate([np.dstack([c['normal'], c['pasa']]) for c in capas])).save(f'{salida}/{especie}-relieve.webp', quality=86, method=5)
+    json.dump(dict(lado=N, capas=len(capas), corteza=FC, arboles=arboles), open(f'{salida}/{especie}.json', 'w')); print(len(capas), 'fotos', [os.path.getsize(f'{salida}/{especie}-{x}.webp') >> 10 for x in ('color', 'relieve')], 'KB')
 
 
 def haz(raiz, especie, salida):
@@ -198,14 +211,8 @@ def haz(raiz, especie, salida):
         for q, p, *vistas_ in G:
             par = grupos[az.integers(len(grupos))]
             for (o, u, v, w), f in zip(vistas_, par): B.plana(o, u, v, w, fondo(p, o, u, v, w), f, mecer(np.array([o, o + v, o + u, o + u + v])), fase[de[q[0]]])
-        d = dict(nombre=f'{especie}-{num + 1}', alto=round(float(H), 2), radio=round(float(R), 2), mallas=[])
-        with open(f'{salida}/{especie}-{num + 1}.bin', 'wb') as f:
-            for x in (A, B): v, i = x.saca(copa, H); d['mallas'].append(dict(v=[f.tell(), len(v)], i=[f.tell() + v.nbytes, len(i.ravel())])); f.write(v.tobytes()); f.write(i.tobytes()); print(d['nombre'], len(v), 'vértices', len(i), 'triángulos')
-        arboles.append(d)
-    # la transparencia va al lado, en gris: así el navegador no borra el color de lo transparente al leer la imagen
-    Image.fromarray(np.concatenate([np.concatenate([c['color'], np.repeat(c['alfa'][..., None], 3, 2)], 1) for c in capas])).save(f'{salida}/{especie}-color.webp', quality=88, method=5)
-    Image.fromarray(np.concatenate([np.dstack([c['normal'], c['pasa']]) for c in capas])).save(f'{salida}/{especie}-relieve.webp', quality=86, method=5)
-    json.dump(dict(lado=N, capas=len(capas), corteza=FC, arboles=arboles), open(f'{salida}/{especie}.json', 'w')); print(len(capas), 'fotos', [os.path.getsize(f'{salida}/{especie}-{x}.webp') >> 10 for x in ('color', 'relieve')], 'KB')
+        arboles.append(dict(nombre=f'{especie}-{num + 1}', alto=round(float(H), 2), radio=round(float(R), 2), partes=(A, B), copa=copa, H=H))
+    guarda(salida, especie, capas, FC, arboles)
 
 
 if __name__ == '__main__': haz(*sys.argv[1:4])

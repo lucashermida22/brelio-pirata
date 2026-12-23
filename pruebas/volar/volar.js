@@ -15,7 +15,7 @@ const ZONAS = [
 ];
 const toca = compas(), canvas = document.createElement('canvas'); document.body.prepend(canvas);
 const di = (s) => { $('#c').textContent = s; }, avisa = (s) => { if (espera || !/^(Descargando|Preparando)/.test(s)) di(s); };      // lo que se prepara de fondo no se cuenta encima del vuelo
- const falla = (e) => { console.error(e); di(`No arranca: ${e?.message || e}`); };
+const falla = (e) => { console.error(e); di(`No arranca: ${e?.message || e}`); };
 addEventListener('unhandledrejection', (e) => falla(e.reason));
 
 let m, z, mundo, yo = false, quieto = 0, antes = 0, fps = 60, t = 0, corte = true, fase = 0, tirones = 0, espera = true; const raton = [0, 0], teclas = new Set();
@@ -63,7 +63,8 @@ async function arranca() {
   // Toma de la sierra para «Convocados»: 2 s, el dragón cruza el valle hacia la izquierda y se aleja río arriba. i: fotograma, a 30 por segundo
   const toma = (i) => { const t = i / 30; drag = { pos: [-1437 + 26 * t, 172 + 2.2 * t, 1392 - 23.7 * t], quat: quat(0.92 - 0.09 * t, 0.07, -0.3 + 0.08 * t), fase: (0.12 + t / DUR * 0.72) % 1 }; return { pos: [-1500 + 19.7 * t, 170 + 1.5 * t, 1400 - 7.1 * t], target: [-560 + 19.7 * t, 136 + 1.5 * t, 1060 - 7.1 * t], fov: 39 }; };
   const filma = async (i, corte) => { m.cuadro(4 + i / 30, 1 / 30, { near: 0.5, far: 120000, ...toma(i), corte }); await m.espera(); };
-  window.volar = { toma, filma, m, vu, vuela: Object.assign(vuela, { yo: (x) => { yo = x; }, tecla: (k) => { teclas.clear(); if (k) teclas.add(k); } }), mundos, ZONAS, dragon, pasa, foto: async (cam, n = 10, tt = 5, d = null) => { drag = d; for (let i = 0; i < n; i++) { m.cuadro(tt + i / 60, 1 / 60, { fov: 52, near: 0.5, far: 120000, ...cam, corte: i === 0 }); await m.espera(); } } };
+  const adelanta = (s) => { let c; for (; t < s; t += 1 / 60) c = vuela(1 / 60); return { pos: [...c.pos], target: [...c.target], fov: c.fov }; };      // el vuelo solo, hasta ese segundo
+  window.volar = { toma, filma, adelanta, m, vu, vuela: Object.assign(vuela, { yo: (x) => { yo = x; }, tecla: (k) => { teclas.clear(); if (k) teclas.add(k); } }), mundos, ZONAS, dragon, pasa, foto: async (cam, n = 10, tt = 5, d = null) => { drag = d; for (let i = 0; i < n; i++) { m.cuadro(tt + i / 60, 1 / 60, { fov: 52, near: 0.5, far: 120000, ...cam, corte: i === 0 }); await m.espera(); } } };
   if (q.has('quieto')) return; requestAnimationFrame(va); for (const o of ZONAS) if (o !== z) await m.prepara(o.zona);      // la siguiente, de fondo
 }
 $('#solo').addEventListener('click', () => { yo = !yo; $('#solo').blur(); $('#solo').textContent = yo ? 'Que vuele solo' : 'Volar yo'; });
