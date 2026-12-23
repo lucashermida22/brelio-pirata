@@ -1,0 +1,10 @@
+/// Un dragón en Metal, escrito solo en Blood: ni C, ni Objective-C, ni bibliotecas de por medio.
+Package {
+    name: "dragon"
+    entry: "dragon.main"
+    caps: [.Env, .Fs, .Stdio]
+    ffi: Ffi {
+        symbols: ["*"]
+        macos: Link { frameworks: ["Foundation", "AppKit", "Metal", "QuartzCore", "CoreGraphics"] }
+    }
+}

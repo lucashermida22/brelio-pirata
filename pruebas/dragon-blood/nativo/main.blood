@@ -1,0 +1,557 @@
+/// El dragón en una ventana nativa de Mac, solo con Blood: cada función de `Mac` es un mensaje directo a Metal o a la ventana.
+///   dragon                 abre la ventana (Esc o cerrar para salir);  dragon ventana 20   la abre con 20 dragones
+///   dragon banco           mide sin ventana y lo escribe
+///   dragon foto 1.2 f.raw  guarda el fotograma del segundo 1.2 en 2560x1440, BGRA
+/// Lee dragon.pak y dragon.metal de la carpeta en la que se lanza.
+namespace dragon
+
+@derive(Copy)
+@repr(transparent) pub struct Obj { priv raw: u64 }
+@derive(Copy)
+@repr(transparent) pub struct Clase { priv raw: u64 }
+@derive(Copy)
+@repr(C) pub struct Tam { pub w: f64, pub h: f64 }
+@derive(Copy)
+@repr(C) pub struct Caja { pub x: f64, pub y: f64, pub w: f64, pub h: f64 }
+@derive(Copy)
+@repr(C) pub struct Zona { pub x: u64, pub y: u64, pub z: u64, pub w: u64, pub h: u64, pub d: u64 }
+
+priv extern service Mac {
+    fn aparato() -> Option<Obj> = "MTLCreateSystemDefaultDevice"
+    fn piscina() -> u64 = "objc_autoreleasePoolPush"
+    fn vacia(p: u64) = "objc_autoreleasePoolPop"
+    @objc("retain") fn guarda(o: Obj) -> Obj
+    @objc("release") fn suelta(o: Obj)
+    @objc_class("NSString") fn NSString() -> Clase
+    @objc("stringWithUTF8String:") fn texto(c: Clase, s: std.ffi.CStr) -> Obj
+    @objc("alloc") fn alloc(c: Clase) -> Obj
+    @objc("init") fn init(o: Obj) -> Obj
+    // recursos
+    @objc("newBufferWithBytes:length:options:") fn bufer_de(d: Obj, @ptr b: [u8], n: u64, op: u64) -> Obj
+    @objc("newBufferWithLength:options:") fn bufer(d: Obj, n: u64, op: u64) -> Obj
+    @objc("contents") fn contenido(b: Obj) -> u64
+    @objc("newTextureWithDescriptor:") fn textura(d: Obj, t: Obj) -> Obj
+    @objc("replaceRegion:mipmapLevel:withBytes:bytesPerRow:") fn sube(t: Obj, move z: Zona, nivel: u64, @ptr b: [u8], fila: u64)
+    @objc_class("MTLTextureDescriptor") fn MTLTextureDescriptor() -> Clase
+    @objc("setTextureType:") fn tipo(o: Obj, v: u64)
+    @objc("setPixelFormat:") fn formato(o: Obj, v: u64)
+    @objc("setWidth:") fn ancho(o: Obj, v: u64)
+    @objc("setHeight:") fn alto(o: Obj, v: u64)
+    @objc("setMipmapLevelCount:") fn niveles(o: Obj, v: u64)
+    @objc("setSampleCount:") fn muestras(o: Obj, v: u64)
+    @objc("setStorageMode:") fn donde(o: Obj, v: u64)
+    @objc("setUsage:") fn uso(o: Obj, v: u64)
+    @objc_class("MTLSamplerDescriptor") fn MTLSamplerDescriptor() -> Clase
+    @objc("setMinFilter:") fn min_filtro(o: Obj, v: u64)
+    @objc("setMagFilter:") fn mag_filtro(o: Obj, v: u64)
+    @objc("setMipFilter:") fn mip_filtro(o: Obj, v: u64)
+    @objc("setSAddressMode:") fn repite_s(o: Obj, v: u64)
+    @objc("setTAddressMode:") fn repite_t(o: Obj, v: u64)
+    @objc("setMaxAnisotropy:") fn aniso(o: Obj, v: u64)
+    @objc("setCompareFunction:") fn compara(o: Obj, v: u64)
+    @objc("newSamplerStateWithDescriptor:") fn sampler(d: Obj, s: Obj) -> Obj
+    // shaders y tubos
+    @objc("newLibraryWithSource:options:error:") fn biblioteca(d: Obj, s: Obj, op: Option<Obj>, mut e: Option<Obj>) -> Option<Obj>
+    @objc("newFunctionWithName:") fn funcion(l: Obj, n: Obj) -> Obj
+    @objc("localizedDescription") fn descripcion(e: Obj) -> Obj
+    fn apunta(formato: Obj) = "NSLog"
+    @objc_class("MTLRenderPipelineDescriptor") fn MTLRenderPipelineDescriptor() -> Clase
+    @objc("setVertexFunction:") fn con_vertice(o: Obj, f: Obj)
+    @objc("setFragmentFunction:") fn con_fragmento(o: Obj, f: Obj)
+    @objc("setRasterSampleCount:") fn con_muestras(o: Obj, v: u64)
+    @objc("setDepthAttachmentPixelFormat:") fn con_fondo(o: Obj, v: u64)
+    @objc("colorAttachments") fn colores(o: Obj) -> Obj
+    @objc("objectAtIndexedSubscript:") fn elem(o: Obj, i: u64) -> Obj
+    @objc("newRenderPipelineStateWithDescriptor:error:") fn tubo(d: Obj, p: Obj, mut e: Option<Obj>) -> Option<Obj>
+    @objc_class("MTLDepthStencilDescriptor") fn MTLDepthStencilDescriptor() -> Clase
+    @objc("setDepthCompareFunction:") fn fondo_compara(o: Obj, v: u64)
+    @objc("setDepthWriteEnabled:") fn fondo_escribe(o: Obj, v: bool)
+    @objc("newDepthStencilStateWithDescriptor:") fn fondo(d: Obj, p: Obj) -> Obj
+    // pasadas
+    @objc("newCommandQueue") fn cola(d: Obj) -> Obj
+    @objc("commandBuffer") fn ordenes(q: Obj) -> Obj
+    @objc_class("MTLRenderPassDescriptor") fn MTLRenderPassDescriptor() -> Clase
+    @objc("renderPassDescriptor") fn pasada(c: Clase) -> Obj
+    @objc("depthAttachment") fn de_fondo(o: Obj) -> Obj
+    @objc("setTexture:") fn pon_textura(o: Obj, t: Obj)
+    @objc("setResolveTexture:") fn pon_resuelta(o: Obj, t: Obj)
+    @objc("setLoadAction:") fn al_empezar(o: Obj, v: u64)
+    @objc("setStoreAction:") fn al_acabar(o: Obj, v: u64)
+    @objc("renderCommandEncoderWithDescriptor:") fn dibujante(c: Obj, p: Obj) -> Obj
+    @objc("setRenderPipelineState:") fn usa_tubo(e: Obj, p: Obj)
+    @objc("setDepthStencilState:") fn usa_fondo(e: Obj, p: Obj)
+    @objc("setFrontFacingWinding:") fn cara(e: Obj, v: u64)
+    @objc("setCullMode:") fn quita(e: Obj, v: u64)
+    @objc("setDepthBias:slopeScale:clamp:") fn sesgo(e: Obj, a: f32, b: f32, c: f32)
+    @objc("setVertexBytes:length:atIndex:") fn v_bytes(e: Obj, @ptr b: [f32], n: u64, i: u64)
+    @objc("setFragmentBytes:length:atIndex:") fn f_bytes(e: Obj, @ptr b: [f32], n: u64, i: u64)
+    @objc("setVertexBuffer:offset:atIndex:") fn v_bufer(e: Obj, b: Obj, o: u64, i: u64)
+    @objc("setFragmentTexture:atIndex:") fn f_textura(e: Obj, t: Obj, i: u64)
+    @objc("setFragmentSamplerState:atIndex:") fn f_sampler(e: Obj, t: Obj, i: u64)
+    @objc("drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:") fn traza(e: Obj, que: u64, n: u64, tipo: u64, b: Obj, o: u64, veces: u64, bv: i64, bi: u64)
+    @objc("drawPrimitives:vertexStart:vertexCount:") fn traza_suelto(e: Obj, que: u64, a: u64, n: u64)
+    @objc("endEncoding") fn cierra(e: Obj)
+    @objc("commit") fn manda(c: Obj)
+    @objc("waitUntilCompleted") fn espera(c: Obj)
+    @objc("GPUStartTime") fn gpu_a(c: Obj) -> f64
+    @objc("GPUEndTime") fn gpu_b(c: Obj) -> f64
+    @objc("presentDrawable:afterMinimumDuration:") fn ensena(c: Obj, d: Obj, s: f64)
+    // foto
+    @objc("blitCommandEncoder") fn copiador(c: Obj) -> Obj
+    @objc_class("NSData") fn NSData() -> Clase
+    @objc("dataWithBytesNoCopy:length:freeWhenDone:") fn datos(c: Clase, p: u64, n: u64, libera: bool) -> Obj
+    @objc("writeToFile:atomically:") fn escribe(d: Obj, f: Obj, a: bool) -> bool
+    @objc("getBytes:bytesPerRow:fromRegion:mipmapLevel:") fn baja(t: Obj, p: u64, fila: u64, move z: Zona, nivel: u64)
+    // ventana
+    @objc_class("NSApplication") fn NSApplication() -> Clase
+    @objc("sharedApplication") fn app(c: Clase) -> Obj
+    @objc("setActivationPolicy:") fn a_la_vista(a: Obj, v: i64) -> bool
+    @objc("finishLaunching") fn lista(a: Obj)
+    @objc("activateIgnoringOtherApps:") fn delante(a: Obj, v: bool)
+    @objc("nextEventMatchingMask:untilDate:inMode:dequeue:") fn evento(a: Obj, m: u64, hasta: Option<Obj>, modo: Obj, saca: bool) -> Option<Obj>
+    @objc("sendEvent:") fn atiende(a: Obj, e: Obj)
+    @objc("type") fn clase_de(e: Obj) -> u64
+    @objc("keyCode") fn tecla(e: Obj) -> u16
+    @objc_class("NSWindow") fn NSWindow() -> Clase
+    @objc("initWithContentRect:styleMask:backing:defer:") fn ventana(o: Obj, move c: Caja, estilo: u64, b: u64, d: bool) -> Obj
+    @objc("setReleasedWhenClosed:") fn al_cerrar(o: Obj, v: bool)
+    @objc("setTitle:") fn titulo(o: Obj, t: Obj)
+    @objc("center") fn centra(o: Obj)
+    @objc("makeKeyAndOrderFront:") fn abre(o: Obj, q: Option<Obj>)
+    @objc("isVisible") fn visible(o: Obj) -> bool
+    @objc("backingScaleFactor") fn escala(o: Obj) -> f64
+    @objc("contentView") fn vista(o: Obj) -> Obj
+    @objc("bounds") fn medida(o: Obj) -> Caja
+    @objc("setLayer:") fn pon_capa(o: Obj, c: Obj)
+    @objc("setWantsLayer:") fn quiere_capa(o: Obj, v: bool)
+    @objc_class("CAMetalLayer") fn CAMetalLayer() -> Clase
+    @objc("layer") fn capa(c: Clase) -> Obj
+    @objc("setDevice:") fn capa_aparato(o: Obj, d: Obj)
+    @objc("setDrawableSize:") fn capa_tam(o: Obj, move t: Tam)
+    @objc("setContentsScale:") fn capa_escala(o: Obj, v: f64)
+    @objc("nextDrawable") fn siguiente(o: Obj) -> Option<Obj>
+    @objc("texture") fn su_textura(o: Obj) -> Obj
+}
+
+const HDR: u64 = 115
+const PROF: u64 = 252
+const BGRA: u64 = 80
+
+priv fn cadena(s: str) -> Obj needs { Mac } {
+    provide { std.mem.Arena } {
+        match (try std.ffi.CStr.from_str(s)) { .Ok(c) => Mac.texto(Mac.NSString(), c), .Err(_) => Mac.texto(Mac.NSString(), c"?") }
+    }
+}
+
+@derive(Copy)
+pub struct V3 { x: f64, y: f64, z: f64 }
+priv fn v3(x: f64, y: f64, z: f64) -> V3 { V3 { x, y, z } }
+priv fn resta(a: V3, b: V3) -> V3 { v3(a.x - b.x, a.y - b.y, a.z - b.z) }
+priv fn punto(a: V3, b: V3) -> f64 { a.x * b.x + a.y * b.y + a.z * b.z }
+priv fn uni(a: V3) -> V3 { let l = punto(a, a).sqrt(); v3(a.x / l, a.y / l, a.z / l) }
+priv fn cruz(a: V3, b: V3) -> V3 { v3(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x) }
+priv fn fila(mut m: Vec<f32>, i: u64, a: V3, k: f64, d: f64) {
+    m[i] = (a.x * k).to_f32()
+    m[i + 4] = (a.y * k).to_f32()
+    m[i + 8] = (a.z * k).to_f32()
+    m[i + 12] = d.to_f32()
+}
+priv fn cuatro(mut m: Vec<f32>, i: u64, a: V3, w: f64) {
+    m[i] = a.x.to_f32()
+    m[i + 1] = a.y.to_f32()
+    m[i + 2] = a.z.to_f32()
+    m[i + 3] = w.to_f32()
+}
+
+pub struct Escena {
+    d: Obj, q: Obj, v: Obj, i: Obj, h: Obj, env: Obj, fotos: Vec<Obj>, sr: Obj, sc: Obj
+    p_som: Obj, p_cue: Obj, p_ala: Obj, p_fon: Obj, p_fin: Obj, z_si: Obj, z_no: Obj, som: Obj
+    ni: u64, i0: u64, nh: u64, nf: u64, fps: f64, sol: V3, w: u64, a: u64, hdr: Obj, ms: Obj, pz: Obj, m: Vec<f32>
+}
+
+priv fn entero(pak: [u8], i: u64) -> u64 { std.bytes.load_u32_le(pak, i * 4).to_u64() }
+priv fn real(pak: [u8], o: u64) -> f32 { std.f32.from_bits(std.bytes.load_u32_le(pak, o)) }
+
+priv fn textura(d: Obj, w: u64, a: u64, formato: u64, uso: u64, donde: u64, muestras: u64, niveles: u64) -> Obj needs { Mac } {
+    let t = Mac.init(Mac.alloc(Mac.MTLTextureDescriptor()))
+    if muestras > 1 { Mac.tipo(t, 4) }
+    Mac.formato(t, formato)
+    Mac.ancho(t, w)
+    Mac.alto(t, a)
+    Mac.niveles(t, niveles)
+    Mac.muestras(t, muestras)
+    Mac.donde(t, donde)
+    Mac.uso(t, uso)
+    let r = Mac.textura(d, t)
+    Mac.suelta(t)
+    r
+}
+priv fn foto(d: Obj, pak: [u8], desde: u64, w: u64, a: u64, niveles: u64, formato: u64, bloque: u64, bytes: u64) -> Obj needs { Mac } {
+    let t = textura(d, w, a, formato, 1, 0, 1, niveles)
+    let o = desde
+    let x = w
+    let y = a
+    for n in 0..niveles {
+        let una = x / bloque * bytes
+        let todo = una * (y / bloque)
+        Mac.sube(t, Zona { x: 0, y: 0, z: 0, w: x, h: y, d: 1 }, n, pak[o..o + todo], una)
+        o += todo
+        x = x / 2
+        y = y / 2
+    }
+    t
+}
+priv fn exige(o: Option<Obj>, e: Option<Obj>) -> Obj needs { Mac } {
+    match o {
+        .Some(x) => x
+        .None => {
+            if e is .Some(m) { Mac.apunta(Mac.descripcion(m)) }
+            assert false
+            Obj { raw: 0 }
+        }
+    }
+}
+priv fn tubo(d: Obj, l: Obj, vs: str, fs: str, color: u64, muestras: u64, prof: u64) -> Obj needs { Mac } {
+    let p = Mac.init(Mac.alloc(Mac.MTLRenderPipelineDescriptor()))
+    Mac.con_vertice(p, Mac.funcion(l, cadena(vs)))
+    if fs.len() > 0 { Mac.con_fragmento(p, Mac.funcion(l, cadena(fs))) }
+    if color > 0 { Mac.formato(Mac.elem(Mac.colores(p), 0), color) }
+    Mac.con_muestras(p, muestras)
+    Mac.con_fondo(p, prof)
+    let e: Option<Obj> = .None
+    let r = Mac.tubo(d, p, mut e)
+    Mac.suelta(p)
+    exige(r, e)
+}
+priv fn profundidad(d: Obj, compara: u64, escribe: bool) -> Obj needs { Mac } {
+    let p = Mac.init(Mac.alloc(Mac.MTLDepthStencilDescriptor()))
+    Mac.fondo_compara(p, compara)
+    Mac.fondo_escribe(p, escribe)
+    Mac.fondo(d, p)
+}
+
+priv fn carga() -> Escena needs { Mac, std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let d = exige(Mac.aparato(), .None)
+    let pak = std.sys.Fs.read("dragon.pak")?
+    let nv = entero(pak, 1)
+    let ni = entero(pak, 2)
+    let nh = entero(pak, 3)
+    let nf = entero(pak, 4)
+    let tam = entero(pak, 7)
+    let niv = entero(pak, 8)
+    let trozo = entero(pak, 13)
+    let v = Mac.bufer_de(d, pak[trozo..trozo + nv * 64], nv * 64, 0)
+    let oi = entero(pak, 14)
+    let i = Mac.bufer_de(d, pak[oi..oi + ni * 4], ni * 4, 0)
+    let oh = entero(pak, 15)
+    let h = Mac.bufer_de(d, pak[oh..oh + nf * nh * 48], nf * nh * 48, 0)
+    let fotos: Vec<Obj> = []
+    for k in 0..6u64 { fotos.push(foto(d, pak, entero(pak, 16 + k), tam, tam, niv, if k % 3 == 0 { 153 } else { 152 }, 4, 16)) }
+    let env = foto(d, pak, entero(pak, 22), entero(pak, 9), entero(pak, 10), entero(pak, 11), 93, 1, 4)
+
+    let e: Option<Obj> = .None
+    let l = exige(Mac.biblioteca(d, cadena(std.sys.Fs.read_text("dragon.metal")?), .None, mut e), e)
+    let s = Mac.init(Mac.alloc(Mac.MTLSamplerDescriptor()))
+    Mac.min_filtro(s, 1)
+    Mac.mag_filtro(s, 1)
+    Mac.mip_filtro(s, 2)
+    Mac.repite_s(s, 2)
+    Mac.repite_t(s, 2)
+    Mac.aniso(s, 8)
+    let c = Mac.init(Mac.alloc(Mac.MTLSamplerDescriptor()))
+    Mac.min_filtro(c, 1)
+    Mac.mag_filtro(c, 1)
+    Mac.compara(c, 3)
+
+    let m: Vec<f32> = Vec.with_capacity(96)
+    for _ in 0..96u64 { m.push(0.0) }
+    let armonicos = entero(pak, 23)
+    for k in 0..36u64 { m[60 + k] = real(pak, armonicos + k * 4) }
+    let sol = v3(real(pak, 96).to_f64(), real(pak, 100).to_f64(), real(pak, 104).to_f64())
+    cuatro(mut m, 48, sol, 0.0)
+    cuatro(mut m, 52, v3(real(pak, 112).to_f64(), real(pak, 116).to_f64(), real(pak, 120).to_f64()), 0.0)
+    let som = textura(d, 4096, 4096, PROF, 5, 2, 1, 1)
+    Escena {
+        d, q: Mac.cola(d), v, i, h, env, fotos: move fotos, sr: Mac.sampler(d, s), sc: Mac.sampler(d, c)
+        p_som: tubo(d, l, "vsSombra", "", 0, 1, PROF), p_cue: tubo(d, l, "vs", "fsCuerpo", HDR, 4, PROF), p_ala: tubo(d, l, "vs", "fsAla", HDR, 4, PROF)
+        p_fon: tubo(d, l, "vsPantalla", "fsFondo", HDR, 4, PROF), p_fin: tubo(d, l, "vsPantalla", "fsFinal", BGRA, 1, 0)
+        z_si: profundidad(d, 1, true), z_no: profundidad(d, 3, false), som
+        ni, i0: entero(pak, 6), nh, nf, fps: entero(pak, 5).to_f64(), sol, w: 0, a: 0, hdr: som, ms: som, pz: som, m: move m
+    }
+}
+
+priv fn mide(mut s: Escena, w: u64, a: u64) needs { Mac } {
+    if w == s.w && a == s.a { return }
+    if s.w > 0 {
+        Mac.suelta(s.hdr)
+        Mac.suelta(s.ms)
+        Mac.suelta(s.pz)
+    }
+    s.w = w
+    s.a = a
+    s.hdr = textura(s.d, w, a, HDR, 5, 2, 1, 1)
+    s.ms = textura(s.d, w, a, HDR, 4, 3, 4, 1)      // solo viven dentro de la gráfica: no ocupan memoria
+    s.pz = textura(s.d, w, a, PROF, 4, 3, 4, 1)
+}
+
+priv fn marco(mut s: Escena, t: f64, n: u64) {
+    let varios = n > 1
+    let nn = n.to_f64()
+    let an = 0.75 + t * 0.22
+    let lejos = if varios { 34.0 + 16.0 * nn.sqrt() } else { 25.0 }
+    let cam = v3(an.cos() * lejos, if varios { 15.5 } else { 1.5 }, an.sin() * lejos)
+    let ty = 0.33f64.tan()
+    let tx = ty * s.w.to_f64() / s.a.to_f64()
+    let arriba = v3(0.0, 1.0, 0.0)
+    let f = uni(resta(v3(0.0, 2.2, 0.0), cam))
+    let r = uni(cruz(f, arriba))
+    let u = cruz(r, f)
+    let z = 1000.0 / 999.5
+    fila(mut s.m, 0, r, 1.0 / tx, 0.0 - punto(r, cam) / tx)
+    fila(mut s.m, 1, u, 1.0 / ty, 0.0 - punto(u, cam) / ty)
+    fila(mut s.m, 2, f, z, 0.0 - punto(f, cam) * z - 0.5 * z)
+    fila(mut s.m, 3, f, 1.0, 0.0 - punto(f, cam))
+    let radio = if varios { 15.0 + 26.0 * nn.sqrt() } else { 15.0 }
+    let hondo = 2.0 * radio + 20.0
+    let c = v3(0.0, 2.0, 0.0)
+    let o = v3(c.x + s.sol.x * hondo / 2.0, c.y + s.sol.y * hondo / 2.0, c.z + s.sol.z * hondo / 2.0)
+    let sf = uni(resta(c, o))
+    let sr = uni(cruz(sf, arriba))
+    let su = cruz(sr, sf)
+    fila(mut s.m, 16, sr, 1.0 / radio, 0.0 - punto(sr, o) / radio)
+    fila(mut s.m, 17, su, 1.0 / radio, 0.0 - punto(su, o) / radio)
+    fila(mut s.m, 18, sf, 1.0 / hondo, 0.0 - punto(sf, o) / hondo)
+    fila(mut s.m, 19, v3(0.0, 0.0, 0.0), 0.0, 1.0)
+    cuatro(mut s.m, 32, cam, 0.0)
+    cuatro(mut s.m, 36, r, tx)
+    cuatro(mut s.m, 40, u, ty)
+    cuatro(mut s.m, 44, f, 0.0)
+    let dura = s.nf.to_f64() - 1.001
+    let cuadro = t * s.fps
+    cuatro(mut s.m, 56, v3(cuadro - (cuadro / dura).to_u64().to_f64() * dura, s.nh.to_f64(), 0.0), 0.0)
+}
+
+priv fn carne(s: Escena, e: Obj, n: u64, sombra: bool) needs { Mac } {
+    Mac.cara(e, 1)
+    Mac.usa_fondo(e, s.z_si)
+    Mac.v_bytes(e, s.m.view_of(), 384, 0)
+    Mac.v_bufer(e, s.v, 0, 1)
+    Mac.v_bufer(e, s.h, 0, 2)
+    Mac.v_bufer(e, s.v, 0, 3)
+    if sombra {
+        Mac.usa_tubo(e, s.p_som)
+        Mac.sesgo(e, 2.0, 2.0, 0.0)
+    } else {
+        Mac.f_bytes(e, s.m.view_of(), 384, 0)
+        Mac.f_textura(e, s.env, 0)
+        Mac.f_textura(e, s.som, 1)
+        Mac.f_sampler(e, s.sr, 0)
+        Mac.f_sampler(e, s.sc, 1)
+        Mac.usa_tubo(e, s.p_cue)
+        Mac.quita(e, 2)
+        for k in 0..3u64 { Mac.f_textura(e, s.fotos[k], 2 + k) }
+    }
+    for k in 0..n { Mac.traza(e, 3, s.i0, 1, s.i, 0, 1, 0, k) }
+    if !sombra {
+        Mac.usa_tubo(e, s.p_ala)
+        Mac.quita(e, 0)
+        for k in 0..3u64 { Mac.f_textura(e, s.fotos[3 + k], 2 + k) }
+    }
+    for k in 0..n { Mac.traza(e, 3, s.ni - s.i0, 1, s.i, s.i0 * 4, 1, 0, k) }
+}
+
+/// Apunta el fotograma entero y lo devuelve sin mandar, con una referencia propia.
+priv fn pinta(mut s: Escena, t: f64, n: u64, salida: Obj) -> Obj needs { Mac } {
+    marco(mut s, t, n)
+    let c = Mac.guarda(Mac.ordenes(s.q))
+    let p1 = Mac.pasada(Mac.MTLRenderPassDescriptor())
+    let z1 = Mac.de_fondo(p1)
+    Mac.pon_textura(z1, s.som)
+    Mac.al_empezar(z1, 2)
+    Mac.al_acabar(z1, 1)
+    let e1 = Mac.dibujante(c, p1)
+    carne(s, e1, n, true)
+    Mac.cierra(e1)
+
+    let p2 = Mac.pasada(Mac.MTLRenderPassDescriptor())
+    let c2 = Mac.elem(Mac.colores(p2), 0)
+    Mac.pon_textura(c2, s.ms)
+    Mac.pon_resuelta(c2, s.hdr)
+    Mac.al_empezar(c2, 2)
+    Mac.al_acabar(c2, 2)
+    let z2 = Mac.de_fondo(p2)
+    Mac.pon_textura(z2, s.pz)
+    Mac.al_empezar(z2, 2)
+    Mac.al_acabar(z2, 0)
+    let e2 = Mac.dibujante(c, p2)
+    carne(s, e2, n, false)
+    Mac.usa_tubo(e2, s.p_fon)
+    Mac.usa_fondo(e2, s.z_no)
+    Mac.traza_suelto(e2, 3, 0, 3)
+    Mac.cierra(e2)
+
+    let p3 = Mac.pasada(Mac.MTLRenderPassDescriptor())
+    let c3 = Mac.elem(Mac.colores(p3), 0)
+    Mac.pon_textura(c3, salida)
+    Mac.al_empezar(c3, 2)
+    Mac.al_acabar(c3, 1)
+    let e3 = Mac.dibujante(c, p3)
+    Mac.usa_tubo(e3, s.p_fin)
+    Mac.f_textura(e3, s.hdr, 0)
+    Mac.traza_suelto(e3, 3, 0, 3)
+    Mac.cierra(e3)
+    c
+}
+
+priv fn ms(ns: u64) -> f64 { ns.to_f64() / 1000000.0 }
+priv fn corto(x: f64) -> str {
+    let m = (x * 1000.0 + 0.5).to_u64()
+    let r = m % 1000
+    let ceros = if r < 10 { "00" } else if r < 100 { "0" } else { "" }
+    "${m / 1000}.$ceros$r"
+}
+
+priv fn acaba(c: Obj) -> f64 needs { Mac } {
+    Mac.espera(c)
+    let x = (Mac.gpu_b(c) - Mac.gpu_a(c)) * 1000.0
+    Mac.suelta(c)
+    x
+}
+
+priv fn banco(mut s: Escena, t0: u64) needs { Mac, std.sys.Stdio } fails { std.sys.IoError } {
+    mide(mut s, 2560, 1440)
+    let salida = textura(s.d, 2560, 1440, BGRA, 4, 2, 1, 1)
+    let c0 = pinta(mut s, 0.0, 1, salida)
+    Mac.manda(c0)
+    let _ = acaba(c0)
+    std.sys.Stdio.write_out("arranque_ms ${corto(ms(std.perf.now_ns() - t0))}\n")?
+    for vuelta in 0..2u64 {
+        let n: u64 = if vuelta == 0 { 1 } else { 20 }
+        let cuadros: u64 = if vuelta == 0 { 900 } else { 300 }
+        // medio segundo de calentamiento, para que la gráfica suba de marcha
+        for k in 0..60u64 {
+            let p = Mac.piscina()
+            let c = pinta(mut s, k.to_f64() / 60.0, n, salida)
+            Mac.manda(c)
+            let _ = acaba(c)
+            Mac.vacia(p)
+        }
+        let cpu: u64 = 0
+        let gpu = 0.0f64
+        let previa: Option<Obj> = .None
+        let a = std.perf.now_ns()
+        for k in 0..cuadros {
+            let p = Mac.piscina()
+            let b = std.perf.now_ns()
+            let c = pinta(mut s, k.to_f64() / 60.0, n, salida)
+            Mac.manda(c)
+            cpu += std.perf.now_ns() - b
+            if previa is .Some(x) { gpu += acaba(x) }
+            previa = .Some(c)
+            Mac.vacia(p)
+        }
+        if previa is .Some(x) { gpu += acaba(x) }
+        let total = ms(std.perf.now_ns() - a)
+        let q = cuadros.to_f64()
+        std.sys.Stdio.write_out("${n}_dragones ms_por_imagen ${corto(total / q)} procesador_ms ${corto(ms(cpu) / q)} grafica_ms ${corto(gpu / q)}\n")?
+    }
+}
+
+priv fn retrato(mut s: Escena, t: f64, n: u64, f: str) needs { Mac } {
+    mide(mut s, 2560, 1440)
+    let salida = textura(s.d, 2560, 1440, BGRA, 4, 0, 1, 1)
+    let c = pinta(mut s, t, n, salida)
+    Mac.manda(c)
+    let _ = acaba(c)
+    let todo: u64 = 2560 * 1440 * 4
+    let b = Mac.contenido(Mac.bufer(s.d, todo, 0))
+    Mac.baja(salida, b, 2560 * 4, Zona { x: 0, y: 0, z: 0, w: 2560, h: 1440, d: 1 }, 0)
+    let _ = Mac.escribe(Mac.datos(Mac.NSData(), b, todo, false), cadena(f), true)
+}
+
+priv fn ventana(mut s: Escena, n: u64) needs { Mac } {
+    let app = Mac.app(Mac.NSApplication())
+    let _ = Mac.a_la_vista(app, 0)
+    Mac.lista(app)
+    let v = Mac.ventana(Mac.alloc(Mac.NSWindow()), Caja { x: 0.0, y: 0.0, w: 1280.0, h: 720.0 }, 15, 2, false)
+    Mac.al_cerrar(v, false)
+    Mac.titulo(v, cadena("Dragón en Blood"))
+    let capa = Mac.guarda(Mac.capa(Mac.CAMetalLayer()))
+    Mac.capa_aparato(capa, s.d)
+    Mac.formato(capa, BGRA)
+    let vista = Mac.vista(v)
+    Mac.pon_capa(vista, capa)
+    Mac.quiere_capa(vista, true)
+    Mac.centra(v)
+    Mac.abre(v, .None)
+    Mac.delante(app, true)
+    let modo = Mac.guarda(cadena("kCFRunLoopDefaultMode"))
+    let inicio = std.perf.now_ns()
+    let ult = inicio
+    let cuenta: u64 = 0
+    let cpu: u64 = 0
+    let gpu = 0.0f64
+    let previa: Option<Obj> = .None
+    let sigue = true
+    while sigue {
+        let p = Mac.piscina()
+        while Mac.evento(app, std.u64.MAX, .None, modo, true) is .Some(e) {
+            if Mac.clase_de(e) == 10 { if Mac.tecla(e) == 53 { sigue = false } } else { Mac.atiende(app, e) }
+        }
+        if !Mac.visible(v) { sigue = false }
+        let k = Mac.escala(v)
+        let b = Mac.medida(vista)
+        let w = std.num.max((b.w * k).to_u64(), 16)
+        let a = std.num.max((b.h * k).to_u64(), 16)
+        if w != s.w || a != s.a {
+            Mac.capa_escala(capa, k)
+            Mac.capa_tam(capa, Tam { w: w.to_f64(), h: a.to_f64() })
+        }
+        mide(mut s, w, a)
+        if Mac.siguiente(capa) is .Some(d) {
+            let x = std.perf.now_ns()
+            let c = pinta(mut s, ms(x - inicio) / 1000.0, n, Mac.su_textura(d))
+            Mac.ensena(c, d, 1.0 / 60.0)
+            Mac.manda(c)
+            cpu += std.perf.now_ns() - x
+            cuenta += 1
+            if previa is .Some(y) { gpu += acaba(y) }
+            previa = .Some(c)
+        }
+        let ahora = std.perf.now_ns()
+        if ahora - ult > 1000000000 && cuenta > 0 {
+            let q = cuenta.to_f64()
+            Mac.titulo(v, cadena("Dragón en Blood   ${(q * 1000.0 / ms(ahora - ult) + 0.5).to_u64()} fps   procesador ${corto(ms(cpu) / q)} ms   gráfica ${corto(gpu / q)} ms"))
+            ult = ahora
+            cuenta = 0
+            cpu = 0
+            gpu = 0.0
+        }
+        Mac.vacia(p)
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
+    let t0 = std.perf.now_ns()
+    let a = std.os.args()
+    let que = if a.len() > 0 { a[0].clone() } else { "ventana" }
+    provide { Mac } {
+        let p = Mac.piscina()
+        let bien = try {
+            let s = carga()?
+            if que == "banco" {
+                banco(mut s, t0)?
+            } else if que == "foto" {
+                retrato(mut s, std.num.parse_f64(a[1])?, if a.len() > 3 { std.num.parse_u64(a[3])? } else { 1 }, a[2])
+            } else {
+                ventana(mut s, if a.len() > 1 { std.num.parse_u64(a[1])? } else { 1 })
+            }
+            true
+        } catch { _ => false }
+        Mac.vacia(p)
+        if bien { 0 } else {
+            std.sys.Stdio.eprintln("No he podido leer dragon.pak o dragon.metal en esta carpeta.")
+            1
+        }
+    }
+}
