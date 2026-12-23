@@ -87,6 +87,15 @@ El dragón (`animations/dragon/motor/dragon.js`) acepta la luz de alrededor de c
 
 Sin receta no hay pieza y la imagen no cambia. Quien pinte superficies multiplica su luz de alrededor por `factorInd()` y lee `mojadoAire()` y `nevadoAire()`; en JavaScript, `f.luz.indirecta`. Si la receta mueve el sol, la sombra fija de la zona deja de valer y solo quedan la de la criatura y la de las nubes: para conservarla, que el sol de la receta sea el de `solar`.
 
+## Árboles
+
+`motor/webgpu/arboles/` tiene árboles sacados de modelos reales, con la misma luz y el mismo movimiento en todas las zonas. Se miran en `/animations/dragon/arboles.html`.
+
+- **Zona con hasta unos miles de árboles:** `await creaArboles(k, { especies, sitios, luz })` y a la lista de piezas. La cabecera de `index.js` explica cada dato.
+- **Sistema propio de siembra:** `abreFotos()` (`fotos.js`), las mallas `assets/<especie>-<n>.bin` (qué trozo es cada una, en `<especie>.json`), y de `arbol.wgsl.js`, `meceArbol()` y `pintaArbol()`. `VERTICE_ARBOL` describe el vértice. La primera malla es la de cerca y la segunda la de media distancia.
+- **Hojas lejanas:** nada de corte fijo. El sombreador compara la transparencia con un ruido que cambia con el fotograma y con el fondo, y el suavizado lo junta: así la copa tapa de lejos lo mismo que de cerca.
+- **Otra especie:** una línea en `ESPECIES`, de `tools/arbol.py`, con un modelo que tenga las hojas en malla.
+
 ## Mundo
 
 - Origen de cada zona cerca de (0, 0, 0), para no perder precisión lejos.

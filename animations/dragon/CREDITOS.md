@@ -6,6 +6,7 @@ Todo lo que no se ha hecho aquí es de licencia libre.
 
 De [Poly Haven](https://polyhaven.com), CC0:
 
+- Forma de las paredes (`assets/acantilados.pack`, `tools/acantilados.py`): `coastal_cliff_01`, `coastal_cliff_02`, `namaqualand_cliff_02`, `rock_face_01`, `rock_face_02`, `mountainside`.
 - Roca y suelo (`assets/roca*.webp`, `tools/texturas.py`): `marble_cliff_01`, `marble_cliff_03`, `aerial_rocks_04`, `rocky_terrain_02`.
 - Plantas (`assets/plantas-*.webp`, `tools/plantas_fotos.py`): `fir_sapling_medium`, `fern_02`, `shrub_02`, `grass_medium_01`, `grass_medium_02`. Lo que cuelga se compone aquí.
 - Cielo (`assets/cielo.webp`, `tools/cielo.py`): `evening_road_01_puresky`.
@@ -29,3 +30,7 @@ Fotos de materiales de [Poly Haven](https://polyhaven.com), licencia CC0. Van re
 | [Weathered Brown Planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers |
 
 El terreno, los edificios, los árboles y las hojas están hechos con los programas de `zonas/japon/tools`.
+
+## Árboles
+
+De [Poly Haven](https://polyhaven.com), CC0 (`motor/webgpu/arboles/assets/`, `motor/webgpu/arboles/tools/arbol.py`): `fir_tree_01` (abeto) y `fir_sapling_medium` (abeto joven).
