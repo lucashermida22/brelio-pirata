@@ -119,10 +119,10 @@ export const BUILDS = [
   { id: 'campamento', nombre: 'Campamento', piezas: ['silla', 'ciervo', 'ana', 'gnomo', 'galleton', 'tambor', 'cabezon', 'castillo'], lleva: ['ciervo', 'ana', 'gnomo'], quiere: { ciervo: ['jamon', 'caldo', 'muralla'], ana: ['ibon', 'campana', 'baculo'], silla: ['muralla', 'voto'], gnomo: ['baculo', 'lanza'] } },
 ];
 
-// ── tablero ── 8 filas por 7 columnas. La fila 0 es la del fondo del rival y la 7, la nuestra más cercana a la cámara; las impares van media casilla a la derecha
+// ── tablero ── 8 filas por 7 columnas. La fila 0 es la del fondo del rival y la 7, la nuestra más cercana a la cámara; las pares van media casilla a la derecha, como las dibuja partida-laminas.js
 export const FILAS = 8, COLS = 7;
-const cubo = (f, c) => { const q = c - (f - (f & 1)) / 2; return [q, f, -q - f]; };
+const cubo = (f, c) => { const q = c - (f + (f & 1)) / 2; return [q, f, -q - f]; };
 export const dist = (a, b) => { const p = cubo(a.f, a.c), q = cubo(b.f, b.c); return Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1]), Math.abs(p[2] - q[2])); };
-export const vecinas = (f, c) => { const d = f & 1 ? 1 : 0; return [[f, c - 1], [f, c + 1], [f - 1, c - 1 + d], [f - 1, c + d], [f + 1, c - 1 + d], [f + 1, c + d]].filter(([y, x]) => y >= 0 && y < FILAS && x >= 0 && x < COLS); };
-export const enPlano = (f, c) => [c + (f & 1 ? .5 : 0), f * Math.sqrt(3) / 2];
+export const vecinas = (f, c) => { const d = f & 1 ? 0 : 1; return [[f, c - 1], [f, c + 1], [f - 1, c - 1 + d], [f - 1, c + d], [f + 1, c - 1 + d], [f + 1, c + d]].filter(([y, x]) => y >= 0 && y < FILAS && x >= 0 && x < COLS); };
+export const enPlano = (f, c) => [c + (f & 1 ? 0 : .5), f * Math.sqrt(3) / 2];
 export const espejo = (f, c) => [FILAS - 1 - f, COLS - 1 - c];

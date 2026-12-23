@@ -186,7 +186,7 @@ export async function buildTablero(E, { P, C, J, L, capa = null, sitio = [-20, 4
   function sitioBarra(i, w, h) { const o = i < 5 ? st[i] : i === 5 ? mira.ana : mira.ciervo; pun[0] = CX + o.x; pun[1] = YB + o.y + (i < 5 ? PIEZAS[i].alto : i === 5 ? 2.5 : 2.85); pun[2] = CZ + o.z; return E.project(pun, w, h); }
   const Pa = await buildPartida(E, { G, P: T.partida, PIEZAS }); P.root.add(Pa.root); let antes = null;
   const api = {
-    root, nudos: NU, sillas, ana: mira.ana, ciervo: mira.ciervo, PIEZAS, st, F, marca, centro: [CX, YB, CZ],
+    root, nudos: NU, sillas, ana: mira.ana, ciervo: mira.ciervo, PIEZAS, st, F, marca, dibujos: Pa, centro: [CX, YB, CZ],
     entra() { if (antes) return; antes = { points: E.points, C: C.root.visible, J: J.root.visible, flash: [...E.post.flash], tint: [...E.post.tint], sat: E.post.sat, vignette: E.post.vignette }; casa.sat = E.post.sat; casa.vignette = E.post.vignette; casa.tint = [...E.post.tint]; puntos = [...(E.points || []).slice(0, 7), luz]; E.points = puntos; root.visible = true; },
     paso(u) {
       api.entra(); tablero(u); invitado(mira.ana, CASA.ana, u, T0 + 1.05, .12); invitado(mira.ciervo, CASA.ciervo, u, T0 + 1.15, -.35); piezas(u); const c = camara(u); revelado(u);

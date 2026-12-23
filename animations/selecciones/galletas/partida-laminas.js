@@ -4,9 +4,10 @@
 //   K.arena (suelo) · K.barras: poner(i, x, y, z, vida, rastro, mana, clase), cierra(n) · K.mira(cam) antes de dibujar
 // Láminas: tools/ana_laminas.py. Posturas de los nuestros: 0 frente, 1 espalda, 2 corre, 3 ataca, 4 fiesta, 5 mareado · de los rivales: 0 frente, 1 corre, 2 ataca, 3 encaja, 4 roto, 5 espalda
 import LAM from '../assets/partida-laminas.json';
-const NOMBRES = ['ana', 'cabezon', 'castillo', 'ciervo', 'galleta', 'galleton', 'gnomo', 'rey', 'silla'];
+const NOMBRES = ['ana', 'cabezon', 'castillo', 'ciervo', 'galleta', 'galleton', 'gnomo', 'rey', 'sarrio', 'silla', 'tambor'];
 const URLS = { arena: new URL('../assets/partida-arena.webp', import.meta.url).href, prado: new URL('../assets/partida-prado.webp', import.meta.url).href, ana: new URL('../assets/partida-ana.webp', import.meta.url).href, cabezon: new URL('../assets/partida-cabezon.webp', import.meta.url).href, castillo: new URL('../assets/partida-castillo.webp', import.meta.url).href, ciervo: new URL('../assets/partida-ciervo.webp', import.meta.url).href,
-  galleta: new URL('../assets/partida-galleta.webp', import.meta.url).href, galleton: new URL('../assets/partida-galleton.webp', import.meta.url).href, gnomo: new URL('../assets/partida-gnomo.webp', import.meta.url).href, rey: new URL('../assets/partida-rey.webp', import.meta.url).href, silla: new URL('../assets/partida-silla.webp', import.meta.url).href };
+  galleta: new URL('../assets/partida-galleta.webp', import.meta.url).href, galleton: new URL('../assets/partida-galleton.webp', import.meta.url).href, gnomo: new URL('../assets/partida-gnomo.webp', import.meta.url).href, rey: new URL('../assets/partida-rey.webp', import.meta.url).href, silla: new URL('../assets/partida-silla.webp', import.meta.url).href,
+  sarrio: new URL('../assets/partida-sarrio.webp', import.meta.url).href, tambor: new URL('../assets/partida-tambor.webp', import.meta.url).href };      // estas dos solo salen en la partida jugable (partida/)
 // la raya que separa lo real de lo dibujado, en pantalla: se tira lo que quede por encima de cero
 export const LIN = [0, 0, -1], CORTE = { glsl: '#ifdef FRAG\nvoid corta(){ if(dot(vec3(gl_FragCoord.xy*uRes.zw,1.),uLin)>0.) discard; }\n#endif\n', abre: (s) => s.replace('void surf(inout Surface s){', 'void surf(inout Surface s){ corta();') };
 const bmp = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error('falta ' + u); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };

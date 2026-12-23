@@ -37,6 +37,8 @@ const S_RAYO = `void surf(inout Surface s){ float n=noise(vec2(vUV.x*3.,vUV.y*1.
 const GRITO_V = `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float v=uV-aPos.z*.085,r=max(v,0.)*17.; float a=uYaw+aPos.x*1.05; P=uO+vec3(sin(a)*r,(aPos.y-.12)*(1.0+r*.13),cos(a)*r); if(v<0.||v>.95) P=vec3(0.,-900.,0.); uv=vec2(aPos.x,aPos.y); }`;
 const S_GRITO = `void surf(inout Surface s){ float n=noise(vec2(vUV.x*9.,vUV.y*3.+uV*6.)),e=abs(vUV.y-.5)*2.+pow(abs(vUV.x),4.)*.7+(n-.5)*.7,k=1.-smoothstep(.45,.95,uV); float a=smoothstep(.75,.66,e)*k; s.albedo=vec3(0.); s.emissive=mix(vec3(1.25,.50,.05),vec3(1.7,1.25,.55),smoothstep(.35,.1,e))*uFac; s.alpha=a*.42; }`;
 
+/** Los dibujos, para quien lance efectos en directo (partida/fx.js) */
+export const PINTURA = { FX_V, FX, FXO, RAYO_V, S_RAYO, GRITO_V, S_GRITO, OPACA };
 export function creaFx(E) {
   const L = [], R = rng(41), uX = [1, 0, 0], uY = [0, 1, 0], uF = { uU: 0, uX, uY, uFac: 1 }, root = E.group();
   const pon = (q) => L.push({ v: [0, 0, 0], r: .2, c: [1, .8, .3], ...q });
