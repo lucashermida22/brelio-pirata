@@ -6,6 +6,7 @@ import { ROCA, FONDO, PINTADO, LAGO } from './escena.wgsl.js';
 import { DENSIDAD, CORTINA } from './agua.wgsl.js';
 import { creaDragon } from './dragon.js';
 import { PIEZAS } from './piezas.js';
+import { crea as creaAire } from '../../../motor/webgpu/ambiente/index.js';
 
 const sube = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 // Se cierra al girar hacia el sol. [segundo, exposición]
@@ -27,6 +28,7 @@ export const cascada = (base) => ({
     const plano = JSON.parse(new TextDecoder().decode(await baja(url('plano.json')))), cuenta = baja.cuenta, lado = ajustes.textura < 2048 ? { resizeWidth: ajustes.textura, resizeHeight: ajustes.textura } : {};
     const [va, so, dr, rocas, cielo] = await Promise.all([valle(url('valle.pack'), cuenta), sombra(url('sombra.pack'), cuenta), dragon(url('dragon.glb'), plano, cuenta), Promise.all(['c', 'n'].flatMap((q) => [0, 1, 2, 3].map((i) => foto(url(`roca${i}-${q}.webp`), lado)))), Promise.all(['cielo.webp', 'sierra.webp'].map((f) => foto(url(f))))]);
     const ag = agujero(plano);
+    const ambiente = ajustes.ambiente ?? plano.ambiente; if (ambiente) plano.ambiente = ambiente;      // sin receta no hay pieza de aire ni gasta nada
     return { plano, va, so, dr, rocas, cielo, ag, solar: so, esol: [10, 7, 4.2], lejos: 1100, comun: `${CASCADA}const ROMPE = ${ag.rompe.toFixed(4)};\n`, densidad: DENSIDAD, datos: ag.datos, diafragma: DIAFRAGMA };
   },
   async monta(k) {
@@ -61,6 +63,7 @@ export const cascada = (base) => ({
     const fondo = { opaco(q) { q.setPipeline(pFon); q.setBindGroup(1, gFon); q.draw(3); } };
     const uno = A.cortinaPuntos === false ? 0 : 1, agua = { prepara(f) { f.boca = [...ag.centro, ag.radio(f.t)]; }, agua(q) { q.setPipeline(pLago); q.draw(6); q.setPipeline(pCor); q.draw(36, 5 - uno, 0, uno); } };      // la grande va por puntos
     const mas = await Promise.all(PIEZAS.map(async (abre) => { try { return await (await abre()).crea({ ...k, dr, va, Lpose: criatura.Lpose, gPose: criatura.gPose }); } catch (e) { console.error(e); k.avisa(`Falta una pieza: ${e.message}`); return null; } }));
-    return [criatura, roca, agua, ...mas, fondo];      // el fondo, al final: solo se pinta donde no hay nada
+    const aire = k.plano.ambiente ? await creaAire(k, { estela: (t) => k.enT(k.plano.dragon.pos, t) }) : null;      // sus nubes tapan el lago y quedan detrás de las gotas
+    return [criatura, roca, agua, aire, ...mas, fondo];      // el fondo, al final: solo se pinta donde no hay nada
   },
 });

@@ -144,7 +144,7 @@ fn ave(iv: u32, bate: f32) -> Fo {      // cuerpo en huso y dos alas de dos tram
 @fragment fn fs(v: V, @builtin(front_facing) cara: bool) -> Sale {
   let V0 = normalize(M.cam.xyz - v.p); var N = normalize(v.n); if (E.e.y != 4. && dot(N, V0) < 0.) { N = -N; } let ndl = dot(N, M.sol.xyz); var c = v.c; let dib = E.e.y;
   if (dib == 2.) { c *= mix(vec3f(1., .62, .70), vec3f(1.), smoothstep(-.02, .5, v.uv.y)) * (.92 + .08 * cos(v.uv.x * 22.)); } if (dib == 3.) { c *= 1. - .35 * smoothstep(.12, .0, abs(v.uv.x)) + .12 * sin(v.uv.y * 26. + abs(v.uv.x) * 9.); }
-  let hem = N.y * .5 + .5; let am = mix(vec3f(.26, .27, .25), vec3f(.60, .74, .96), hem) * .8; let mu = sat(dot(-V0, M.sol.xyz)); let so = v.so.x;
+  let hem = N.y * .5 + .5; let am = mix(vec3f(.26, .27, .25), vec3f(.60, .74, .96), hem) * .8 * factorInd(); let mu = sat(dot(-V0, M.sol.xyz)); let so = v.so.x;
   var L = c * (am + ESOL * sat(ndl) * so); let tr = E.c1.w; L += c * c / max(lum(c), .05) * tr * (ESOL * sat(-ndl * .9 + .1) * so * (.75 + 1.3 * mu * mu * mu * mu) + am * .45); L += brillo(N, V0, M.sol.xyz, .42, vec3f(.035)) * ESOL * PI * so * .5; L += c * E.e.x;
   let z = dot(v.p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conBruma(L, v.s.xy * M.tam.zw, z), 1.), vec4f(v.m, 0., 1.));
 }`;
@@ -160,7 +160,7 @@ struct V { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) @in
   let A = M.vp * vec4f(p, 1.); let B = M.vp * vec4f(p - a.v.xyz * max(M.t.w, 1e-4) * .55, 1.); var d = (A.xy / A.w - B.xy / max(B.w, .1)) * M.tam.xy * .5; let l = min(length(d), 90.); let di = select(vec2f(0., 1.), d / max(length(d), 1e-4), l > .05); let pe = vec2f(-di.y, di.x);
   al *= min(1., an * 2.2 / (an * 2. + l) + .12); let halo = select(1., 3.2, E.e.y == 1.); let des = pe * co.x * an * halo + di * (co.y * (an * halo + l * .5) - l * .5);
   if (al < .003) { return o; } o.s = vec4f(A.xy + des * 2. * M.tam.zw * A.w, A.zw); o.uv = co; o.z = z; o.k = vec2f(E.e.y, max(t * 3., .15));
-  let mu = dot(normalize(p - M.cam.xyz), M.sol.xyz); let so = solMontana1(p) * solDragon1(p + M.sol.xyz * .2); let c = alba(p, i); var L0 = c * (ESOL * PI * so * (fase(mu, .72) * .75 + fase(mu, 0.) * .5) + vec3f(.55, .68, .9) * .5);
+  let mu = dot(normalize(p - M.cam.xyz), M.sol.xyz); let so = solMontana1(p) * solDragon1(p + M.sol.xyz * .2); let c = alba(p, i); var L0 = c * (ESOL * PI * so * (fase(mu, .72) * .75 + fase(mu, 0.) * .5) + vec3f(.55, .68, .9) * factorInd() * .5);
   var br = E.e.x; if (E.e.w > 0.) { let f = M.t.y * E.e.w * (.7 + .6 * g.x) + g.y * 6.28; if (E.e.y == 1.) { br *= pow(sat(sin(f) * .5 + .5), 3.) * 1.4 + .03; } else { br *= .55 + .45 * sin(f * 5.) * sin(f * 3.1 + g.z); } }
   if (br > 0.) { let en = br * pow(1. - vi, select(1.4, 0., E.e.y == 1.)); L0 += mix(c, c * c * vec3f(1., .45, .2), select(vi, 0., E.e.y == 1.)) * en; }
   let bb = bruma(o.s.xy / o.s.w * vec2f(.5, -.5) + .5, z); o.c = vec4f(L0 * bb.a + bb.rgb, al); o.m = (A.xy / A.w - (M.vpP * vec4f(p - a.v.xyz * M.t.w, 1.)).xy / max((M.vpP * vec4f(p - a.v.xyz * M.t.w, 1.)).w, .1)) * vec2f(.5, -.5); return o;
