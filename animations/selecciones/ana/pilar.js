@@ -7,14 +7,14 @@ import { buildPrado } from './prado.js';
 
 const URL_ = { pilar: new URL('../assets/ana-pilar.pack', import.meta.url).href, cielo: new URL('../assets/ana-cielo.webp', import.meta.url).href };
 const bitmap = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error('falta ' + u); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
-const AGUA = -7.2, D0 = 3000, SOL = [3.0, 2.0, 1.12], DS = [-.846, .292, -.446];   // licencia: el sol entra algo más al norte de lo que puede, para dorar la fachada del río
+const AGUA = -7.2, D0 = 3000, SOL = [3.9, 2.55, 1.36], DS = [-.846, .292, -.446];   // licencia: el sol entra algo más al norte de lo que puede, para dorar la fachada del río
 // calles y orillas sobre la foto, como [x, z]
 const MURO = [[-900, 330], [-420, 75], [-275, 6], [-90, -50], [0, -53], [70, -55], [210, -49], [450, -56], [900, -120]], SUR = [[-900, 320], [-420, 68], [-275, 1], [-150, -36], [-90, -57], [-50, -68], [0, -73], [50, -80], [95, -91], [130, -80], [205, -70], [300, -76], [450, -92], [900, -160]], NORTE = [[-900, 110], [-350, -104], [-250, -145], [-150, -176], [-50, -196], [0, -206], [100, -235], [180, -265], [260, -278], [330, -252], [450, -276], [900, -340]];
 const en = (L, x) => { for (let i = 1; i < L.length; i++) if (x <= L[i][0]) { const [a, b] = [L[i - 1], L[i]]; return lerp(a[1], b[1], clamp((x - a[0]) / (b[0] - a[0]), 0, 1)); } return L[L.length - 1][1]; };
 
 const COMUN = `
 uniform sampler2D uCielo; uniform vec3 uSolD,uSolC,uSolP;
-vec3 cieloEn(vec3 d,float lod){ float az=atan(d.x,-d.z)-atan(uSolD.x,-uSolD.z); float g=mod(az-2.0594885+3.1415927,6.2831853)-3.1415927,b=abs(g); g=.5+sign(g)*(b<1.3962634?b*.26857:.375+(b-1.3962634)*.0716197); float el=asin(clamp(d.y,-1.,1.)),v=el<.6981317?1.-(el+.0698132)*.976684:(1.5707963-el)*.286479; vec3 t=textureLod(uCielo,vec2(g,clamp(v,.002,.99)),lod).rgb; return t*t*3.; }
+vec3 cieloEn(vec3 d,float lod){ float az=atan(d.x,-d.z)-atan(uSolD.x,-uSolD.z); float g=mod(az-2.0594885+3.1415927,6.2831853)-3.1415927,b=abs(g); g=.5+sign(g)*(b<1.3962634?b*.26857:.375+(b-1.3962634)*.0716197); float el=asin(clamp(d.y,-1.,1.)),v=el<.6981317?1.-(el+.0698132)*.976684:(1.5707963-el)*.286479; vec3 t=textureLod(uCielo,vec2(g,clamp(v,.002,.99)),lod).rgb; return t*t*mix(1.6,3.,smoothstep(.0,.9,dot(d,uSolD)))*vec3(.88,1.,1.08); }
 vec3 cielo(vec3 d,float lod){ d.y=abs(d.y); vec3 c=cieloEn(normalize(d+vec3(0.,.03,0.)),lod); float mu=max(dot(d,uSolD),0.); return mix(c,vec3(1.05,.78,.54)+vec3(.9,.45,.15)*pow(mu,6.),smoothstep(.17,0.,d.y)*.6); }
 vec3 ambiente(vec3 n){ return mix(vec3(.21,.165,.12),vec3(.34,.42,.60),n.y*.5+.5)+vec3(.34,.21,.11)*max(dot(n,normalize(vec3(uSolD.x,.25,uSolD.z))),0.); }
 #ifdef FRAG
@@ -146,7 +146,7 @@ export async function buildPilar(E) {
 
   const kc = (D0 / 100) ** 2, sol = { pos: solP, target: [0, 25, 0], color: SOL.map((c) => c * kc), angle: 10, soft: .25, size: 12, shadow: true, focus: { c: [0, 25, 0], r: 105 }, on: 1 };
   const look = { lights: [sol], points: [], halos: [], fog: { color: [.95, .72, .52], density: .00026, falloff: .008, base: 0 }, ambient: [.02, .025, .035], envSpec: .8, envDiff: .75, clear: [.4, .45, .55], capture: [-60, 20, -130], shadowFocus: sol.focus,
-    post: { exposure: .66, bloom: .045, streak: 0, vignette: .24, contrast: .66, sat: 1, tint: [.95, 1, 1.08], lift: [.001, .001, .002], grain: .018, sharpen: .15, contacto: [.45, .8], rebote: .8, aoSombra: .8, pelicula: 1 } };
+    post: { exposure: .62, bloom: .045, streak: 0, vignette: .24, contrast: .8, sat: 1, tint: [.95, 1, 1.08], lift: [.001, .001, .002], grain: .018, sharpen: .15, contacto: [.45, .8], rebote: .8, aoSombra: .8, pelicula: 1 } };
   const c = { pos: [0, 0, 0], target: [0, 0, 0], fov: 36, roll: 0, focus: 0, aperture: 0, near: .5, far: 60000 }, ease = (k) => k * k * (3 - 2 * k);
   // dron a ras de río que se acerca y sube; en el especial dura 2,1 s, así que recorre poco
   const cams = { rio(u, k) { const e = k * .8 + ease(k) * .2; c.pos[0] = lerp(-196, -172, e); c.pos[1] = lerp(1.5, 8.5, e) + wobble(u * .5, 2) * .25; c.pos[2] = lerp(-163, -166, e); c.target[0] = lerp(8, 10, e); c.target[1] = lerp(34, 37, e); c.target[2] = lerp(-26, -18, e); c.fov = lerp(38.5, 40.5, e); return c; } };
