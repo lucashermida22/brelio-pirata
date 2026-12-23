@@ -2,7 +2,8 @@
 //   import { mezcla } from './motor/particulas.js';  mezcla([{ tipo: 'petalos', n: 40000 }, { tipo: 'luciernagas', centro: [0, 2, 0], medio: [40, 3, 40] }]);
 // Un emisor es una receta de TIPOS más lo que se quiera cambiar:
 //   n        cuántas viven a la vez
-//   donde    'camara' (caja que va con la cámara), 'caja', 'bola', 'suelo' (posadas, hasta que el aire las levanta) o 'fuente' (salen de algo que se mueve)
+//   donde    'camara' (caja que va con la cámara), 'caja', 'bola', 'suelo' (posadas, hasta que el aire las levanta) 'fuente' (salen de algo que se mueve)
+//            o 'puntos' (cada una en un sitio de puntos: [[x, y, z], …]; si tiene levanta, colgada hasta que el aire pase de esos m/s)
 //   centro   [x, y, z] o (t) => [x, y, z], con t en segundos del plano.  medio: media caja, en metros
 //   fuente   (t) => [x, y, z]: por donde pasa lo que las suelta (el balón, el dragón, una bandada).  hereda: cuánto de su velocidad se llevan
 //   visible  [[desde, hasta], …] en segundos del plano: fuera de ahí no nace ninguna
@@ -15,21 +16,24 @@ import { vientoDe, PASO } from './viento.js';
 import { PINTADO } from './escena.wgsl.js';
 import { MUEVE, CRIBA, CUERPO, MOTA } from './particulas.wgsl.js';
 
-const DIBUJO = { punto: 0, halo: 1, petalo: 2, hoja: 3, cubo: 4, ave: 5 }, DONDE = { camara: 0, caja: 0, suelo: 1, fuente: 2, bola: 3 };
+const DIBUJO = { punto: 0, halo: 1, petalo: 2, hoja: 3, cubo: 4, ave: 5, farol: 6 }, DONDE = { camara: 0, caja: 0, suelo: 1, fuente: 2, bola: 3, puntos: 4 };
 // caída (m/s²), frenos [de cara, de canto, aire quieto], tamaño (radio, m), color lineal
 export const TIPOS = {
   petalos: { dibujo: 'petalo', n: 50000, vida: [6, 9], cae: 9.8, frena: [7.5, 1.6, 0.2], aleteo: 60, talla: [0.024, 0.046], color: [0.84, 0.48, 0.64], color2: [0.90, 0.76, 0.84], luz: 0.7, levanta: 2.6, medio: [16, 9, 16] },
   hojas: { dibujo: 'hoja', n: 12000, vida: [6, 9], cae: 9.8, frena: [4.2, 0.9, 0.12], aleteo: 42, talla: [0.045, 0.11], color: [0.42, 0.13, 0.015], color2: [0.30, 0.27, 0.03], luz: 0.55, levanta: 3.4, medio: [22, 11, 22] },
   polvo: { dibujo: 'punto', n: 14000, vida: [5, 9], cae: 0.05, frena: [1, 1, 3], talla: [0.0016, 0.005], color: [0.95, 0.85, 0.68], color2: [0.8, 0.8, 0.8], alfa: 0.7, revoloteo: [0.35, 5], medio: [13, 7, 13] },
   nieve: { dibujo: 'punto', n: 40000, vida: [6, 9], cae: 9.8, frena: [3.4, 3.4, 0.4], talla: [0.005, 0.014], color: [0.9, 0.93, 1], color2: [0.85, 0.9, 0.97], alfa: 0.95, revoloteo: [0.9, 6], medio: [26, 14, 26] },
-  ceniza: { dibujo: 'petalo', n: 16000, vida: [6, 10], cae: 9.8, frena: [22, 8, 0.6], aleteo: 36, talla: [0.006, 0.02], color: [0.06, 0.055, 0.05], color2: [0.28, 0.26, 0.25], luz: 0.1, levanta: 1.4, revoloteo: [0.5, 5], medio: [24, 12, 24] },
-  brasas: { dibujo: 'punto', n: 6000, vida: [1.8, 4.2], cae: -2.6, frena: [0.9, 0.9, 0.7], talla: [0.004, 0.012], color: [1, 0.36, 0.07], color2: [1, 0.2, 0.03], brillo: 46, parpadeo: 3, alfa: 1, revoloteo: [3.4, 7], medio: [20, 9, 20], impulso: 1.5 },
-  luciernagas: { dibujo: 'halo', n: 700, vida: [8, 12], cae: 0, frena: [0.1, 0.1, 2.5], talla: [0.018, 0.026], color: [0.75, 1, 0.16], color2: [1, 0.85, 0.2], brillo: 24, parpadeo: 2.2, alfa: 1, revoloteo: [1.5, 4], medio: [20, 7, 20] },
-  esporas: { dibujo: 'halo', n: 3000, vida: [7, 12], cae: -0.5, frena: [0.4, 0.4, 1.2], talla: [0.012, 0.03], color: [0.25, 0.8, 1], color2: [0.8, 0.45, 1], brillo: 12, parpadeo: 0.8, alfa: 1, revoloteo: [0.8, 6], medio: [26, 14, 26] },
+  ceniza: { dibujo: 'petalo', n: 16000, vida: [6, 10], cae: 9.8, frena: [22, 8, 0.6], aleteo: 36, talla: [0.014, 0.045], color: [0.06, 0.055, 0.05], color2: [0.28, 0.26, 0.25], luz: 0.1, levanta: 1.4, revoloteo: [0.5, 5], medio: [18, 9, 18] },
+  brasas: { dibujo: 'punto', n: 16000, vida: [1.8, 4.2], cae: -2.6, frena: [0.9, 0.9, 0.7], talla: [0.008, 0.028], color: [1, 0.36, 0.07], color2: [1, 0.2, 0.03], brillo: 120, parpadeo: 3, alfa: 1, revoloteo: [3.4, 7], medio: [15, 8, 15], impulso: 1.5 },
+  luciernagas: { dibujo: 'halo', n: 700, vida: [8, 12], cae: 0, frena: [0.1, 0.1, 2.5], talla: [0.03, 0.045], color: [0.75, 1, 0.16], color2: [1, 0.85, 0.2], brillo: 46, parpadeo: 2.2, alfa: 1, revoloteo: [1.5, 4], medio: [20, 7, 20] },
+  esporas: { dibujo: 'halo', n: 7000, vida: [7, 12], cae: -0.5, frena: [0.4, 0.4, 1.2], talla: [0.018, 0.05], color: [0.25, 0.8, 1], color2: [0.8, 0.45, 1], brillo: 22, parpadeo: 0.8, alfa: 1, revoloteo: [0.8, 6], medio: [20, 11, 20] },
   chispas: { dibujo: 'punto', donde: 'fuente', n: 5000, vida: [0.5, 2.0], cae: 3.2, frena: [0.5, 0.5, 1.1], talla: [0.008, 0.022], color: [1, 0.72, 0.26], color2: [1, 0.5, 0.1], brillo: 40, parpadeo: 4, alfa: 1, revoloteo: [1.6, 3], medio: [0.5, 0.5, 0.5], impulso: 4.5, hereda: 0.3 },
   // la estela del balón: hilo de oro que se queda en el aire, y chispas que saltan
   oro: { dibujo: 'punto', donde: 'fuente', n: 26000, vida: [0.8, 3.4], cae: 0.12, frena: [0.4, 0.4, 2.6], talla: [0.008, 0.024], color: [1, 0.60, 0.16], color2: [1, 0.78, 0.36], brillo: 34, parpadeo: 2.5, alfa: 1, revoloteo: [1.1, 2.6], medio: [0.26, 0.26, 0.26], impulso: 0.9, hereda: 0.05 },
   cubitos: { dibujo: 'cubo', donde: 'bola', n: 900, vida: [3, 5], cae: 9.8, frena: [0.02, 0.02, 0.05], aleteo: 0.4, talla: [0.03, 0.08], color: [0.3, 0.2, 0.12], color2: [0.16, 0.34, 0.08], rebote: 0.45, levanta: 9, medio: [0.5, 0.5, 0.5], impulso: 7 },
+  // agua que cuaja en cubos en el aire: nace estirada y a los 0,5 s ya es un cubo que bota
+  gotascubo: { dibujo: 'cubo', donde: 'bola', n: 1600, vida: [3, 6], cae: 9.8, frena: [0.01, 0.01, 0.03], aleteo: 0.3, talla: [0.04, 0.17], color: [0.05, 0.22, 0.62], color2: [0.16, 0.45, 0.85], luz: 0.5, parpadeo: 0.5, rebote: 0.42, levanta: 9, medio: [1.5, 0.3, 1.5], impulso: 8 },
+  farolillos: { dibujo: 'farol', donde: 'puntos', n: 60, vida: [12, 13], cae: 0.5, frena: [0.35, 0.35, 0.5], talla: [0.2, 0.28], color: [1, 0.36, 0.09], color2: [1, 0.47, 0.16], brillo: 5, levanta: 5.5, rebote: 0.2 },
   pajaros: { dibujo: 'ave', n: 160, vida: [40, 40], bandada: 13, talla: [0.24, 0.34], color: [0.05, 0.045, 0.045], color2: [0.16, 0.15, 0.15], luz: 0.15, medio: [9, 5, 9], huye: 1 },
 };
 
@@ -64,7 +68,7 @@ export async function crea(k) {
 
   // ---------- tuberías ----------
   const e = (binding, visibility, mas) => ({ binding, visibility, ...mas }), uni = { buffer: {} }, din = { buffer: { hasDynamicOffset: true, minBindingSize: 80 } }, lee = { buffer: { type: 'read-only-storage' } }, esc = { buffer: { type: 'storage' } };
-  const Lm = G.createBindGroupLayout({ entries: [e(0, 4, din), e(1, 4, uni), e(2, 4, esc), e(3, 4, { texture: { sampleType: 'unfilterable-float' } }), e(4, 4, uni)] }), Lv = G.createBindGroupLayout({ entries: [e(0, 4, uni), e(1, 4, lee), e(2, 4, { texture: { viewDimension: '3d' } }), e(3, 4, { sampler: {} })] });
+  const Lm = G.createBindGroupLayout({ entries: [e(0, 4, din), e(1, 4, uni), e(2, 4, esc), e(3, 4, { texture: { sampleType: 'unfilterable-float' } }), e(4, 4, uni), e(5, 4, lee)] }), Lv = G.createBindGroupLayout({ entries: [e(0, 4, uni), e(1, 4, lee), e(2, 4, { texture: { viewDimension: '3d' } }), e(3, 4, { sampler: {} })] });
   const Lc = G.createBindGroupLayout({ entries: [e(0, 4, uni), e(1, 4, uni), e(2, 4, lee), e(3, 4, esc), e(4, 4, esc)] }), Ld = G.createBindGroupLayout({ entries: [e(0, 1, lee), e(1, 1, lee), e(2, 3, uni), e(3, 1, uni)] });
   const nada = G.createBindGroupLayout({ entries: [] }), gNada = G.createBindGroup({ layout: nada, entries: [] }), cal = (code, l, n) => G.createComputePipelineAsync({ layout: capa(...l), compute: { module: modulo(code, n), entryPoint: 'main' } });
   const [cMueve, cCriba, pCerca, pLejos, pMota] = await Promise.all([cal(MUEVE(vi.wgsl(1, 0), PASO), [Lm, Lv], 'partículas: mover'), cal(CRIBA, [Lc], 'partículas: criba'),
@@ -73,20 +77,20 @@ export async function crea(k) {
 
   // ---------- emisores ----------
   const pasosDe = (t) => Math.ceil(enT(rit, Math.max(0, t)) / PASO), fijo = (c) => (typeof c === 'function' ? c : () => c);
-  const quita = (x) => { for (const y of [x.bP, x.bL, x.bA, x.uE]) y.destroy(); };
+  const quita = (x) => { for (const y of [x.bP, x.bL, x.bA, x.uE, x.bPt]) y.destroy(); };
   let es = [], kA = -1e9, largo = 0;
   const emisor = (o, j) => {
-    const r = { donde: 'camara', cae: 0, frena: [0, 0, 0], aleteo: 0, talla: [0.01, 0.02], alfa: 1, luz: 0, brillo: 0, parpadeo: 0, revoloteo: [0, 1], impulso: 0, hereda: 0, rebote: 0, levanta: 1e6, bandada: 0, huye: 0, muere: 0, agua: 0, medio: [10, 10, 10], ...TIPOS[o.tipo], ...o };
-    const unaVez = r.desde !== undefined, D = DIBUJO[r.dibujo], motas = D < 2, n = Math.max(1, Math.round(r.n)), ciclo = Math.ceil(r.vida[1] / PASO) + 1, k0 = unaVez ? pasosDe(r.desde) : 0, dur = unaVez ? Math.max(1, Math.round((r.dura || PASO) / PASO)) : 0;
+    const r = { donde: 'camara', cae: 0, frena: [0, 0, 0], aleteo: 0, talla: [0.01, 0.02], alfa: 1, luz: 0, brillo: 0, parpadeo: 0, revoloteo: [0, 1], impulso: 0, hereda: 0, rebote: 0, levanta: 1e6, bandada: 0, huye: 0, agua: 0, medio: [10, 10, 10], ...TIPOS[o.tipo], ...o };
+    const unaVez = r.desde !== undefined, D = DIBUJO[r.dibujo], motas = D < 2, n = Math.max(1, Math.round(r.puntos && !o.n ? r.puntos.length : r.n)), ciclo = Math.ceil(r.vida[1] / PASO) + 1, k0 = unaVez ? pasosDe(r.desde) : 0, dur = unaVez ? Math.max(1, Math.round((r.dura || PASO) / PASO)) : 0;
     const uE = G.createBuffer({ size: 160, usage: B.UNIFORM | B.COPY_DST }), d = new ArrayBuffer(160), F = new Float32Array(d);
     F.set([r.cae, ...r.frena, ...r.vida, r.impulso, r.hereda, ...r.talla, r.rebote, r.levanta, ...r.revoloteo, r.aleteo, r.huye, r.brillo, D, r.bandada ? 3 : DONDE[r.donde], r.parpadeo, ...r.color, r.alfa, ...r.color2, r.luz, ...r.medio, r.agua]);
-    new Uint32Array(d).set([n, ciclo, k0, dur], 32); F.set([r.bandada ? 1 : 0, r.bandada, r.semilla ?? j + 1, r.muere || motas ? 1 : 0], 36); G.queue.writeBuffer(uE, 0, d);
+    new Uint32Array(d).set([n, ciclo, k0, dur], 32); F.set([r.bandada ? 1 : 0, r.bandada, r.semilla ?? j + 1, (r.muere ?? motas) ? 1 : 0], 36); G.queue.writeBuffer(uE, 0, d);
     const bP = G.createBuffer({ size: n * 64, usage: B.STORAGE | B.COPY_SRC }), bL = G.createBuffer({ size: n * 4, usage: B.STORAGE }), bA = G.createBuffer({ size: 32, usage: B.STORAGE | B.INDIRECT | B.COPY_DST });
-    const cam = (t) => enT(plano.camara.pos, t);
-    return { r, n, motas, ciclo: r.bandada ? 240 : unaVez ? ciclo + dur : ciclo, bP, bL, bA, uE, centro: r.donde === 'camara' ? cam : fijo(r.centro || r.fuente || [0, 0, 0]), fuente: fijo(r.fuente || r.centro || [0, 0, 0]), fija: !unaVez, adelanta: r.donde === 'camara' ? r.vida[1] * 0.35 : 0,
+    const bPt = bufer(new Float32Array((r.puntos || [[0, 0, 0]]).flatMap((x) => [...x, 0])), B.STORAGE), cam = (t) => enT(plano.camara.pos, t);
+    return { r, n, motas, ciclo: r.bandada ? 240 : unaVez ? ciclo + dur : ciclo, bP, bL, bA, uE, bPt, D, centro: r.donde === 'camara' ? cam : fijo(r.centro || r.fuente || [0, 0, 0]), fuente: fijo(r.fuente || r.centro || [0, 0, 0]), fija: !unaVez, adelanta: r.donde === 'camara' ? r.vida[1] * 0.35 : 0,
       gM: null, gD: grupo(Ld, [bP, bL, uE, uVi]), gC: grupo(Lc, [uVe, uE, bP, bL, bA]), uE };
   };
-  function pon(lista, viento) { es.forEach(quita); es = lista.map(emisor); es.forEach((x) => { x.gM = G.createBindGroup({ layout: Lm, entries: [{ binding: 0, resource: { buffer: uPaso, size: 80 } }, { binding: 1, resource: { buffer: x.uE } }, { binding: 2, resource: { buffer: x.bP } }, { binding: 3, resource: tAlt.createView() }, { binding: 4, resource: { buffer: uZ } }] }); }); largo = Math.max(0, ...es.map((x) => x.ciclo)) + 2; kA = -1e9; if (viento) vi.pon(viento); }
+  function pon(lista, viento) { es.forEach(quita); es = lista.map(emisor); es.forEach((x) => { x.gM = G.createBindGroup({ layout: Lm, entries: [{ binding: 0, resource: { buffer: uPaso, size: 80 } }, { binding: 1, resource: { buffer: x.uE } }, { binding: 2, resource: { buffer: x.bP } }, { binding: 3, resource: tAlt.createView() }, { binding: 4, resource: { buffer: uZ } }, { binding: 5, resource: { buffer: x.bPt } }] }); }); largo = Math.max(0, ...es.map((x) => x.ciclo)) + 2; kA = -1e9; if (viento) vi.pon(viento); }
 
   const mide = G.features.has('timestamp-query') ? { q: G.createQuerySet({ type: 'timestamp', count: 2 }), r: G.createBuffer({ size: 16, usage: B.QUERY_RESOLVE | B.COPY_SRC }), l: G.createBuffer({ size: 16, usage: B.COPY_DST | B.MAP_READ }), libre: true, ms: 0 } : null;
   const yo = {
@@ -114,7 +118,7 @@ export async function crea(k) {
       }
       const falta = kN * PASO - f.ta, m = f.cam; G.queue.writeBuffer(uVi, 0, new Float32Array([falta, f.t, 0, 0]));
       G.queue.writeBuffer(uVe, 0, new Float32Array([...m.pos, 0, ...m.f, 0, ...m.r, m.tx, ...m.u, m.ty, falta, f.h / 2, 5, 0]));
-      for (const x of es) G.queue.writeBuffer(x.bA, 0, new Uint32Array([36, 0, 0, 0, x.motas ? 4 : 6, 0, 0, 0]));
+      for (const x of es) G.queue.writeBuffer(x.bA, 0, new Uint32Array([x.D === 6 ? 144 : 36, 0, 0, 0, x.motas ? 4 : 6, 0, 0, 0]));
       const q = c.beginComputePass(); q.setPipeline(cCriba); for (const x of es) { q.setBindGroup(0, x.gC); q.dispatchWorkgroups(Math.ceil(x.n / 64)); } q.end();
     },
     opaco(q) { for (const x of es) if (!x.motas) { q.setBindGroup(1, gNada); q.setBindGroup(2, x.gD); q.setPipeline(pCerca); q.drawIndirect(x.bA, 0); q.setPipeline(pLejos); q.drawIndirect(x.bA, 16); } },
