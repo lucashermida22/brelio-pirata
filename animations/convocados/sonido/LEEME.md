@@ -27,6 +27,8 @@ No estaban en el guion y son una propuesta: `sombra`, `parpado`, `calla`, `caen`
 
 - **El arranque cutre.** `python3 tools/arranque.py --salida /tmp/arr` saca los 8,9 s del juego malo que se vuelve la película, con los segundos de `arranque.json`. Todavía va aparte del resto.
 
+- **Piezas de la versión 3.** `tools/piezas.py`: la broma de flauta que la onda vuelve orquesta y el motivo de la llamada, igual para cada amigo y con un instrumento más. Sin sitio en el vídeo todavía.
+
 ## Ficheros
 
 | | |
