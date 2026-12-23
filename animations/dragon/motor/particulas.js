@@ -18,7 +18,7 @@ import { MUEVE, CRIBA, CUERPO, MOTA } from './particulas.wgsl.js';
 const DIBUJO = { punto: 0, halo: 1, petalo: 2, hoja: 3, cubo: 4, ave: 5 }, DONDE = { camara: 0, caja: 0, suelo: 1, fuente: 2, bola: 3 };
 // caída (m/s²), frenos [de cara, de canto, aire quieto], tamaño (radio, m), color lineal
 export const TIPOS = {
-  petalos: { dibujo: 'petalo', n: 40000, vida: [6, 9], cae: 9.8, frena: [7.5, 1.6, 0.2], aleteo: 60, talla: [0.024, 0.046], color: [0.86, 0.50, 0.58], color2: [0.93, 0.76, 0.79], luz: 0.7, levanta: 2.6, medio: [20, 10, 20] },
+  petalos: { dibujo: 'petalo', n: 50000, vida: [6, 9], cae: 9.8, frena: [7.5, 1.6, 0.2], aleteo: 60, talla: [0.024, 0.046], color: [0.84, 0.48, 0.64], color2: [0.90, 0.76, 0.84], luz: 0.7, levanta: 2.6, medio: [16, 9, 16] },
   hojas: { dibujo: 'hoja', n: 12000, vida: [6, 9], cae: 9.8, frena: [4.2, 0.9, 0.12], aleteo: 42, talla: [0.045, 0.11], color: [0.42, 0.13, 0.015], color2: [0.30, 0.27, 0.03], luz: 0.55, levanta: 3.4, medio: [22, 11, 22] },
   polvo: { dibujo: 'punto', n: 14000, vida: [5, 9], cae: 0.05, frena: [1, 1, 3], talla: [0.0016, 0.005], color: [0.95, 0.85, 0.68], color2: [0.8, 0.8, 0.8], alfa: 0.7, revoloteo: [0.35, 5], medio: [13, 7, 13] },
   nieve: { dibujo: 'punto', n: 40000, vida: [6, 9], cae: 9.8, frena: [3.4, 3.4, 0.4], talla: [0.005, 0.014], color: [0.9, 0.93, 1], color2: [0.85, 0.9, 0.97], alfa: 0.95, revoloteo: [0.9, 6], medio: [26, 14, 26] },
@@ -28,7 +28,7 @@ export const TIPOS = {
   esporas: { dibujo: 'halo', n: 3000, vida: [7, 12], cae: -0.5, frena: [0.4, 0.4, 1.2], talla: [0.012, 0.03], color: [0.25, 0.8, 1], color2: [0.8, 0.45, 1], brillo: 12, parpadeo: 0.8, alfa: 1, revoloteo: [0.8, 6], medio: [26, 14, 26] },
   chispas: { dibujo: 'punto', donde: 'fuente', n: 5000, vida: [0.5, 2.0], cae: 3.2, frena: [0.5, 0.5, 1.1], talla: [0.008, 0.022], color: [1, 0.72, 0.26], color2: [1, 0.5, 0.1], brillo: 40, parpadeo: 4, alfa: 1, revoloteo: [1.6, 3], medio: [0.5, 0.5, 0.5], impulso: 4.5, hereda: 0.3 },
   // la estela del balón: hilo de oro que se queda en el aire, y chispas que saltan
-  oro: { dibujo: 'punto', donde: 'fuente', n: 26000, vida: [0.8, 3.4], cae: 0.12, frena: [0.4, 0.4, 2.6], talla: [0.008, 0.024], color: [1, 0.60, 0.16], color2: [1, 0.78, 0.36], brillo: 34, parpadeo: 2.5, alfa: 1, revoloteo: [1.1, 2.6], medio: [0.42, 0.42, 0.42], impulso: 0.9, hereda: 0.05 },
+  oro: { dibujo: 'punto', donde: 'fuente', n: 26000, vida: [0.8, 3.4], cae: 0.12, frena: [0.4, 0.4, 2.6], talla: [0.008, 0.024], color: [1, 0.60, 0.16], color2: [1, 0.78, 0.36], brillo: 34, parpadeo: 2.5, alfa: 1, revoloteo: [1.1, 2.6], medio: [0.26, 0.26, 0.26], impulso: 0.9, hereda: 0.05 },
   cubitos: { dibujo: 'cubo', donde: 'bola', n: 900, vida: [3, 5], cae: 9.8, frena: [0.02, 0.02, 0.05], aleteo: 0.4, talla: [0.03, 0.08], color: [0.3, 0.2, 0.12], color2: [0.16, 0.34, 0.08], rebote: 0.45, levanta: 9, medio: [0.5, 0.5, 0.5], impulso: 7 },
   pajaros: { dibujo: 'ave', n: 160, vida: [40, 40], bandada: 13, talla: [0.24, 0.34], color: [0.05, 0.045, 0.045], color2: [0.16, 0.15, 0.15], luz: 0.15, medio: [9, 5, 9], huye: 1 },
 };
