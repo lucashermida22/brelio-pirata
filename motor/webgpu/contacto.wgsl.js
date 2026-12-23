@@ -6,6 +6,7 @@ export const CONTACTO = PINTADO + /* wgsl */`
 struct V { @builtin(position) s: vec4f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { return V(vec4f(vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1., 0., 1.)); }
 fn enP(s: vec2f) -> vec3f { let q = clamp(s, vec2f(0.), M.tam.xy - 1.); return rayo(floor(q) + .5) * zEscena(q); }      // desde la cámara, en ejes del mundo
+fn dentro(s: vec2f) -> bool { return all(s >= vec2f(0.)) && all(s < M.tam.xy); }
 @fragment fn fs(v: V) -> @location(0) vec4f {
   let s = v.s.xy; let d = textureLoad(tPro, vec2i(s), 0); if (d <= 0.) { discard; } let z = lejos(d); if (z > 260.) { discard; }
   let P = enP(s); let a = enP(s + vec2f(1., 0.)) - P; let b = P - enP(s - vec2f(1., 0.)); let c = enP(s + vec2f(0., 1.)) - P; let e = P - enP(s - vec2f(0., 1.));
@@ -16,8 +17,8 @@ fn enP(s: vec2f) -> vec3f { let q = clamp(s, vec2f(0.), M.tam.xy - 1.); return r
     let f = (f32(k) + g) * PI * .5; let di = vec2f(cos(f), sin(f)); let T0 = M.r.xyz * di.x - M.u.xyz * di.y; let eje = normalize(cross(T0, ver)); let T = cross(ver, eje); let Np = N - eje * dot(N, eje); let ln = max(length(Np), 1e-4); let n = sign(dot(Np, T)) * acos(clamp(dot(Np, ver) / ln, -1., 1.));
     var h = vec2f(cos(n + PI * .5), cos(n - PI * .5));      // x hacia +di, y hacia -di; el horizonte nunca baja del plano de la superficie
     for (var j = 0; j < 5; j++) { let q = (f32(j) + g2) / 5.; let o = di * max(q * q * rp, 1.2 + f32(j));
-      let A = enP(s + o) - P; let la = length(A); h.x = max(h.x, mix(h.x, dot(A, ver) / max(la, 1e-4), sat(2. - 2. * la / R)));
-      let B = enP(s - o) - P; let lb = length(B); h.y = max(h.y, mix(h.y, dot(B, ver) / max(lb, 1e-4), sat(2. - 2. * lb / R))); }
+      let A = enP(s + o) - P; let la = length(A); if (dentro(s + o)) { h.x = max(h.x, mix(h.x, dot(A, ver) / max(la, 1e-4), sat(2. - 2. * la / R))); }
+      let B = enP(s - o) - P; let lb = length(B); if (dentro(s - o)) { h.y = max(h.y, mix(h.y, dot(B, ver) / max(lb, 1e-4), sat(2. - 2. * lb / R))); } }
     let h1 = n + min(acos(clamp(h.x, -1., 1.)) - n, PI * .5); let h2 = n + max(-acos(clamp(h.y, -1., 1.)) - n, -PI * .5);
     ao += ln * .25 * (-cos(2. * h1 - n) + cos(n) + 2. * h1 * sin(n) - cos(2. * h2 - n) + cos(n) + 2. * h2 * sin(n));
   } ao = clamp(ao * .5, 0., 1.); }

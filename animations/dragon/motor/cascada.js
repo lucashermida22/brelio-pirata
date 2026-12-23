@@ -9,8 +9,8 @@ import { PIEZAS } from './piezas.js';
 import { crea as creaAire } from '../../../motor/webgpu/ambiente/index.js';
 
 const sube = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
-// Se cierra al girar hacia el sol. [segundo, exposición]
-const DIAFRAGMA = [[0, 0.72], [4.4, 0.74], [5.6, 0.6], [6.6, 0.42], [8.2, 0.42], [10, 0.58], [12, 0.58]];
+// Casi fija, como la de una cámara de verdad: solo baja un pelo al mirar al sol. [segundo, exposición]
+const DIAFRAGMA = [[0, 0.74], [5, 0.74], [7, 0.64], [12, 0.64]];
 const VERTICE = [{ arrayStride: 20, attributes: [{ shaderLocation: 0, offset: 0, format: 'unorm16x4' }, { shaderLocation: 1, offset: 8, format: 'snorm16x2' }, { shaderLocation: 2, offset: 12, format: 'unorm8x4' }, { shaderLocation: 3, offset: 16, format: 'unorm8x4' }] }];
 
 // Radio del agujero que abre el dragón en la cortina, según el segundo del agua (100 por segundo).
