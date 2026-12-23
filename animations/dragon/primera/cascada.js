@@ -29,7 +29,7 @@ const SUYOS = {
   'sierra.webp': new URL('./assets/sierra.webp', import.meta.url).href,
   'valle.pack': new URL('./assets/valle.pack', import.meta.url).href,
 };
-const PIEZAS = [() => import('./plantas.js'), () => import('./pieza-agua.js'), () => import('../motor/particulas.js')];
+const PIEZAS = [() => import('./plantas.js'), () => import('./pieza-agua.js'), () => import('./particulas.js')];
 
 export const cascada = ({ id = 'cascada', diafragma = DIAFRAGMA } = {}) => ({
   id, base: import.meta.url, ficheros: { ...FICHEROS, ...SUYOS },
