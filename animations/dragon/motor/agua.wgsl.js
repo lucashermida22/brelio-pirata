@@ -11,7 +11,7 @@ fn densidad(p: vec3f) -> f32 {
     let an = c.p.w * .55 + 2. + 9. * s * baj; let pr = 2.5 + 7. * s * baj; d += .0045 * smoothstep(.04, .5, baj) * exp(-pow(abs(la) / an, 3.) - (fu * fu) / (pr * pr)) * (.15 + 1.7 * nu * nu) * step(p.y, H); }
   // nube que revienta al salir el dragón
   let e = M.t.y - ROMPE; if (e > 0. && e < 6.) { let q = (p - vec3f(M.boca.xy, -422. + min(e, 3.) * 2.6)) / vec3f(1.25, 1., .9); let r = 4. + 13. * (1. - exp(-e * 1.3)); let l = length(q + (m.gba - .5) * 7.); d += .03 * exp(-e * .9) * sat(e * 4.) * smoothstep(r, r * .35, l) * (.1 + 1.6 * nu); }
-  return d * mix(.25, 1., smoothstep(15., 130., distance(p, M.cam.xyz)));      // el primer término, limpio y oscuro
+  return d * cuantaCascada() * mix(.25, 1., smoothstep(15., 130., distance(p, M.cam.xyz)));      // el primer término, limpio y oscuro
 }
 `;
 
@@ -51,7 +51,7 @@ fn agua(p: vec3f, c: Caida, fino: bool) -> Pt {
     if (m.d > .004) {
       let so = solMontana1(p) * solDragon1(p); var ta = 0.; if (so > .01) { ta += agua(p + n3 * .5, c, false).d * .9; ta += agua(p + n3 * 1.7, c, false).d * 1.6; ta += agua(p + n3 * 4.2, c, false).d * 3.; }
       let luz = f0 * exp(-ta) + f1 * .55 * exp(-ta * .35) + f2 * .5 * exp(-ta * .1); let am = agua(p + dir * 1.1 + vec3f(0., .6, 0.), c, false).d; let ab = (.45 + .55 * sat(p.y / 150.));
-      let S = ESOL * PI * luz * so * 1.25 + vec3f(.60, .74, .96) * ab * (.30 + .62 * exp(-am * 1.5)); let e = exp(-m.d * pa); L += tr * S * (1. - e); zm += tr * (1. - e) * t; pm += tr * (1. - e); tr *= e; }
+      let S = ESOL * PI * luz * so * 1.25 + vec3f(.60, .74, .96) * factorInd() * ab * (.30 + .62 * exp(-am * 1.5)); let e = exp(-m.d * pa); L += tr * S * (1. - e); zm += tr * (1. - e) * t; pm += tr * (1. - e); tr *= e; }
     t += pa * (1. + f32(i) * .02);
   }
   if (pm < .003) { discard; } zm /= pm; let al = 1. - tr; let z = zm / ln; let p = O + R * zm; let bb = bruma(v.s.xy * M.tam.zw, z); let va = vCae(H - p.y) * M.t.z;

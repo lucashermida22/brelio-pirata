@@ -19,7 +19,8 @@
 //   prepara  antes de escribir los datos del fotograma: aquí se cambia f.luz, f.foco, f.pose, f.boca y f.cria
 //   medio    entre lo opaco y el agua, con f.prof y f.fondo ya hechos;  acaba: después del agua y antes del suavizado, con f.color y f.mov
 //   k = { G, L0, Lbase, Lpin, plano, datos, rit, enT, url, baja, foto, ajustes, tSol, gSS, solVP, comun, HDR, MOV, PRO, pon } y los útiles
-//       bufer, tex, pila, niveles, forma, grupo, modulo, pinta, calcula, una, capa
+//       bufer, tex, pila, niveles, forma, grupo, modulo, pinta, calcula, una, capa;  da('cielo') devuelve lo que se puso con pon;  tRui, sRep, sFij
+//   f.luz = { sol, esol, lejos, exposicion, indirecta }   indirecta: factor sobre la luz de alrededor. Si cambia el sol, la sombra de la criatura le sigue; la fija, no
 //   f = { t, dt, ta (segundo del agua), cam, corte, w, h, prof, fondo, color, mov, g0, gBase, mide, cuenta, luz, foco, pose, boca, cria }
 //   En los pases, el grupo 0 (comun.wgsl.js) ya está puesto; en agua(), también el 1 (color y fondo ya pintados).
 // GRUPO 0, huecos para quien los llene con k.pon(número, recurso): 11, 12 y 13 volúmenes de luz rebotada, 14 panorámica de reflejos, 15 ambiente, 16 estilo.
@@ -34,6 +35,7 @@ import { BRUMA } from './bruma.wgsl.js';
 import { MEMORIA, BAJA, SUBE, REVELA } from './acabado.wgsl.js';
 
 const HDR = 'rgba16float', MOV = 'rgba16float', PRO = 'depth32float';      // MOV: xy cuánto se ha movido, z capa (0 mundo, 1 criatura)
+const ejes = (l) => { const x = v.norma(v.cruz([0, 1, 0], l)); return [x, v.cruz(l, x), l]; };      // para mirar desde un sol que ha cambiado
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 const curva = (l, t) => { const i = Math.max(1, Math.min(l.length - 1, l.findIndex((k) => k[0] > t) + (t >= l[l.length - 1][0] ? l.length : 0))), [a, x] = l[i - 1], [b, y] = l[i], k = Math.min(1, Math.max(0, (t - a) / (b - a))); return x + (y - x) * k * k * (3 - 2 * k); };
 
@@ -123,7 +125,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     const gSS = g0(vNada, tNada, tNada);     // para pintar sombras
     dM.set(solVP, 48); dM.set(v.norma(so.L), 112); dM.set([...D.esol, D.lejos], 148); G.queue.writeBuffer(uM, 0, dM);
     { const e = G.createCommandEncoder(); e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tSol.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } }).end(); G.queue.submit([e.finish()]); }
-    const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, gSS, solVP, comun, HDR, MOV, PRO, PRE, PREV, pon: (n, r) => { mas[n] = r; }, bufer: mio(bufer), tex: mio(tex), pila: mio(pila), niveles, forma, grupo, modulo, pinta, calcula, una, capa };
+    const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, gSS, solVP, comun, HDR, MOV, PRO, PRE, PREV, pon: (n, r) => { mas[n] = r; }, da: (n) => mas[n], tRui, sRep, sFij, bufer: mio(bufer), tex: mio(tex), pila: mio(pila), niveles, forma, grupo, modulo, pinta, calcula, una, capa };
     const [piezas, cIny, cInt] = await Promise.all([z.monta(k), ...['inyecta', 'integra'].map((e) => calcula(D.densidad + BRUMA, capa(L0, Lbru), e, 'bruma'))]);
     await tope(G.queue.onSubmittedWorkDone(), 60, 'La gráfica tarda demasiado en preparar la escena', senal); fase('sombreadores y piezas');
     return { z, D, plano, so, nf, ritmo, rit, enT, solVP, tSol, g0, gSS, piezas: piezas.filter(Boolean), cIny, cInt, sol: v.norma(so.L), fuera() { for (const x of this.piezas) x.fuera?.(); for (const x of suyo) x.destroy(); tSol.destroy(); bDat.destroy(); } };
@@ -152,7 +154,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   }
 
   // ---------- un fotograma ----------
-  const PASES = ['previo', 'sombra', 'bruma', 'escena', 'puntos', 'agua', 'estilo', 'suavizado', 'brillo', 'revelado'], nq = PASES.length * 2;
+  const PASES = ['previo', 'sombra', 'bruma', 'escena', 'puntos', 'nubes', 'agua', 'estilo', 'suavizado', 'brillo', 'revelado'], nq = PASES.length * 2;
   const med = mide ? { q: G.createQuerySet({ type: 'timestamp', count: nq }), r: G.createBuffer({ size: nq * 8, usage: B.QUERY_RESOLVE | B.COPY_SRC }), l: G.createBuffer({ size: nq * 8, usage: B.COPY_DST | B.MAP_READ }), libre: true, ms: 0, de: PASES.map(() => 0) } : null;
   let usados = new Set();
   const reloj = (si, nombre, trozo = 3) => { const k = PASES.indexOf(nombre); if (!si || k < 0) return {}; usados.add(k); return { timestampWrites: { querySet: med.q, ...(trozo & 1 ? { beginningOfPassWriteIndex: k * 2 } : {}), ...(trozo & 2 ? { endOfPassWriteIndex: k * 2 + 1 } : {}) } }; };
@@ -166,9 +168,9 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     const j = [halton((n % 32) + 1, 2) - 0.5, halton((n % 32) + 1, 3) - 0.5], c = camara(cam, W / H, [(2 * j[0]) / w, (-2 * j[1]) / h]), p = corte ? c : ant, ta = enT(rit, t), tb = corte ? ta - 1 / 60 : enT(rit, tAnt);
     const i = S.turno, e = G.createCommandEncoder(), lapso = med && med.libre; if (lapso) usados = new Set(); tri = 0;
     const F = { t, dt, ta, tAnt: corte ? t : tAnt, cam: c, corte, n, w, h, W, H, prof: S.pro, fondo: S.copia, color: S.col, mov: S.mov, g0: S.gE, gBase: S.gB, mide: (k) => reloj(lapso, k), cuenta: (x) => { tri += x; },
-      luz: { sol: Z.sol, esol: D.esol, lejos: D.lejos, exposicion: A.exposicion * curva(D.diafragma, t) }, foco: { pos: [0, 0, 0], radio: 17, fondo: 22 }, pose: [0, 0, 0, 0], boca: [0, 0, 0, 0], cria: [0, 0, 0, 0] };
+      luz: { sol: Z.sol, esol: D.esol, lejos: D.lejos, exposicion: A.exposicion * curva(D.diafragma, t), indirecta: [1, 1, 1] }, foco: { pos: [0, 0, 0], radio: 17, fondo: 22 }, pose: [0, 0, 0, 0], boca: [0, 0, 0, 0], cria: [0, 0, 0, 0] };
     for (const x of piezas) x.prepara?.(F); F.sol = F.luz.sol;
-    const ce = [so.X, so.Y, so.L].map((q) => v.punto(q, F.foco.pos)), R = F.foco.radio, R2 = F.foco.fondo, criaVP = plana(so.X, so.Y, so.L, [ce[0] - R, ce[0] + R], [ce[1] - R, ce[1] + R], [ce[2] - R2, ce[2] + R2]);
+    const [eX, eY, eL] = F.luz.sol === Z.sol ? [so.X, so.Y, so.L] : ejes(F.luz.sol), ce = [eX, eY, eL].map((q) => v.punto(q, F.foco.pos)), R = F.foco.radio, R2 = F.foco.fondo, criaVP = plana(eX, eY, eL, [ce[0] - R, ce[0] + R], [ce[1] - R, ce[1] + R], [ce[2] - R2, ce[2] + R2]);
     dM.set(c.vp, 0); dM.set(c.vpN, 16); dM.set(p.vpN, 32); dM.set(Z.solVP, 48); dM.set(criaVP, 64);
     dM.set([...c.pos, cam.near, ...c.f, cam.far, ...c.r, c.tx, ...c.u, c.ty, ...p.pos, 0, ...p.f, 0, ...p.r, p.tx, ...p.u, p.ty, ...F.luz.sol, n, w, h, 1 / w, 1 / h, t, ta, Math.max(ta - tb, 0), enT(Z.ritmo, t) / 48, ...F.pose, ...F.boca, ...nie, S.hay ? 0.9 : 0, j[0], j[1], 0, 0, ...F.luz.esol, F.luz.lejos, ...F.cria], 80);
     G.queue.writeBuffer(uM, 0, dM); G.queue.writeBuffer(S.uP, 0, new Float32Array([w, h, 1 / w, 1 / h, W, H, 1 / W, 1 / H, j[0], j[1], S.hay ? 1 : 0, 0])); G.queue.writeBuffer(S.uR, 0, new Float32Array([W, H, 1 / W, 1 / H, F.luz.exposicion, t, Math.min(1, 1 / 48 / Math.max(dt || 1 / 60, 1 / 240)) * (S.hay ? 0.8 : 0), 0.055, ...(cam.velo || [0, 0, 0, 0])]));

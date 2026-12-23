@@ -21,9 +21,9 @@ fn pot(p: vec3f) -> vec3f { return valor(p, 4u, 1u) + valor(p, 8u, 2u) * .42 + v
 }`;
 
 const wgsl = (g, b) => /* wgsl */`
-struct Aire { base: vec4f, racha: vec4f, est: vec4f };      // viento general y su turbulencia; tamaño de los remolinos, subida, fuerza de la estela; muestras
+struct Corriente { base: vec4f, racha: vec4f, est: vec4f };      // viento general y su turbulencia; tamaño de los remolinos, subida, fuerza de la estela; muestras
 struct Huella { i: vec4f, d: vec4f, c: vec4f, vi: vec4f, vd: vec4f, vc: vec4f };      // puntas izquierda y derecha y cuerpo; sus velocidades. w: giro, existe
-@group(${g}) @binding(${b}) var<uniform> aire: Aire;
+@group(${g}) @binding(${b}) var<uniform> aire: Corriente;
 @group(${g}) @binding(${b + 1}) var<storage, read> huella: array<Huella>;
 @group(${g}) @binding(${b + 2}) var tRemo: texture_3d<f32>;
 @group(${g}) @binding(${b + 3}) var sRemo: sampler;

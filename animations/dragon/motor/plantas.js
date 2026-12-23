@@ -25,7 +25,7 @@ fn hueco_(e: E, uv: vec2f) -> vec2f { let c = Fo[2u + (e.k.w & 127u) * 2u]; let 
 fn punta(i: u32) -> vec2f { let q = array<vec2u, 6>(vec2u(0, 0), vec2u(0, 1), vec2u(1, 0), vec2u(1, 0), vec2u(0, 1), vec2u(1, 1))[i % 6u]; return vec2f(f32(q.x), f32(q.y + i / 6u) / 4.); }
 @vertex fn vs(e: E, @builtin(vertex_index) i: u32, @builtin(instance_index) j: u32) -> V {
   let uv = punta(i); let m = Fo[3u + (e.k.w & 127u) * 2u]; let W = Do[j].xyz; let a = coloca(e, uv, m, M.cam.xyz, M.t.y, W); let b = coloca(e, uv, m, M.camP.xyz, M.t.y - M.t.z, W); let es = (e.k.w & 128u) != 0u;
-  var v: V; v.p = a.p; v.q = b.p; v.s = M.vp * vec4f(a.p, 1.); v.uv = hueco_(e, uv); v.l = vec4f(e.l.rgb * e.l.rgb * Fo[1].w, e.l.a); v.r = select(a.r, -a.r, es); v.u = a.u; v.n = a.n; v.h = vec2f(select(uv.x, 1. - uv.x, es) * 2. - 1., 1. - uv.y); v.a = Fo[0].xyz + vec3f(e.p.xyz) * Fo[1].xyz; v.z = vec3f(e.g.y, m.z, pow(4., f32(e.k.z) / 255. * 2. - 1.)); return v;
+  var v: V; v.p = a.p; v.q = b.p; v.s = M.vp * vec4f(a.p, 1.); v.uv = hueco_(e, uv); v.l = vec4f(e.l.rgb * e.l.rgb * Fo[1].w * factorInd(), e.l.a); v.r = select(a.r, -a.r, es); v.u = a.u; v.n = a.n; v.h = vec2f(select(uv.x, 1. - uv.x, es) * 2. - 1., 1. - uv.y); v.a = Fo[0].xyz + vec3f(e.p.xyz) * Fo[1].xyz; v.z = vec3f(e.g.y, m.z, pow(4., f32(e.k.z) / 255. * 2. - 1.)); return v;
 }
 struct VS { @builtin(position) s: vec4f, @location(0) uv: vec2f };
 @vertex fn vsSol(e: E, @builtin(vertex_index) i: u32) -> VS { let uv = punta(i); let m = Fo[3u + (e.k.w & 127u) * 2u]; let a = coloca(e, uv, m, vec3f(e.p.xyz) * Fo[1].xyz + Fo[0].xyz + M.sol.xyz * 90., 0., vec3f(0.)); return VS(M.solVP * vec4f(a.p, 1.), hueco_(e, uv)); }
@@ -42,7 +42,7 @@ struct VS { @builtin(position) s: vec4f, @location(0) uv: vec2f };
   let suelo = select(smoothstep(-.05, .42, v.h.y), 1., pared); let tapa = smoothstep(.12, .9, .5 + (q.b - .5) * (1. + niv * .35)) * mix(.3, 1., suelo) * mix(.72, 1., smoothstep(.1, .8, abs(cx)));      // más oscura al pie y hacia el tronco
   let tro = smoothstep(1.35, 1.05, t.g / max(t.r, .004)) * select(0., 1., ab); let c = mix(tonoHoja(t.rgb, v.z.x, v.a), t.rgb, tro) * select(vec3f(1.), vec3f(.74, .80, .88), ab);
   let so = solMontana(v.p + L0 * select(.6 + .7 * v.z.z, 1. + 3.4 * v.z.z, ab), .0009, g) * solDragon(v.p, .008, g, .001);
-  var L = luzHoja(c, N, C, V0, L0, ESOL * so, v.l.rgb + cieloSombra(C.y, v.l.a), tapa, 1. - tro);
+  var L = luzHoja(c, N, C, V0, L0, ESOL * so, v.l.rgb + cieloSombra(C.y, v.l.a) * factorInd(), tapa, 1. - tro);
   let moj = sat(1.35 - length(v.p.xz - vec2f(-18., -428.)) / 75.); L += min(brillo(N, V0, L0, .5, vec3f(.03)) * PI, vec3f(.8)) * ESOL * so * moj * tapa * .3 + cielo(reflect(-V0, N), 4.) * .02 * tapa * v.l.a;
   let z = dot(v.p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conBruma(L, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.q), 0., 1.));
 }`;
