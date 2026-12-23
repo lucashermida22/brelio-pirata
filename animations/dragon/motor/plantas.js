@@ -1,11 +1,12 @@
 // Plantas del valle: abetos, arbustos, helechos, hierba y lo que cuelga de las repisas. Una foto por planta (tools/plantas_fotos.py), colocadas por tools/siembra.py.
 // La cámara casi no se mueve del sitio y lo más cercano está a 60 m: una lámina con su volumen y su sombra propia basta, y cuesta 8 triángulos.
 import { COMUN } from './comun.wgsl.js';
+import { HOJA } from './hoja.wgsl.js';
 
-const PLANTA = /* wgsl */`
+const PLANTA = HOJA + /* wgsl */`
 @group(1) @binding(0) var pC: texture_2d_array<f32>; @group(1) @binding(1) var pN: texture_2d_array<f32>; @group(1) @binding(2) var<storage, read> Fo: array<vec4f>;   // 0: origen; 1: medida, lmax; 2-5: por dónde va y ha ido el dragón, y su fuerza; 6-9: lo mismo un fotograma antes; luego dos por foto: hueco y (ancho, alto, clase)
 struct E { @location(0) p: vec4f, @location(1) k: vec4u, @location(2) g: vec4f, @location(3) l: vec4f };
-struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec3f, @location(2) uv: vec2f, @location(3) l: vec4f, @location(4) @interpolate(flat) r: vec3f, @location(5) @interpolate(flat) u: vec3f, @location(6) @interpolate(flat) n: vec3f, @location(7) @interpolate(flat) z: vec3f };   // z: azar, clase, tamaño
+struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec3f, @location(2) uv: vec2f, @location(3) l: vec4f, @location(4) @interpolate(flat) r: vec3f, @location(5) @interpolate(flat) u: vec3f, @location(6) @interpolate(flat) n: vec3f, @location(7) @interpolate(flat) z: vec3f, @location(8) h: vec2f, @location(9) @interpolate(flat) a: vec3f };   // z: azar, clase, tamaño; h: sitio en la lámina; a: el pie
 struct Pie { p: vec3f, r: vec3f, u: vec3f, n: vec3f };
 const ARR = vec3f(0., 1., 0.);
 // aire: rachas que cruzan el valle, y el empujón del dragón al pasar, que se apaga en un par de segundos. En metros por metro de planta
@@ -28,7 +29,7 @@ fn hueco_(e: E, uv: vec2f) -> vec2f { let c = Fo[10u + (e.k.w & 127u) * 2u]; let
 fn punta(i: u32) -> vec2f { let q = array<vec2u, 6>(vec2u(0, 0), vec2u(0, 1), vec2u(1, 0), vec2u(1, 0), vec2u(0, 1), vec2u(1, 1))[i % 6u]; return vec2f(f32(q.x), f32(q.y + i / 6u) / 4.); }
 @vertex fn vs(e: E, @builtin(vertex_index) i: u32) -> V {
   let uv = punta(i); let m = Fo[11u + (e.k.w & 127u) * 2u]; let a = coloca(e, uv, m, M.cam.xyz, M.t.y, 0u); let b = coloca(e, uv, m, M.camP.xyz, M.t.y - M.t.z, 1u); let es = (e.k.w & 128u) != 0u;
-  var v: V; v.p = a.p; v.q = b.p; v.s = M.vp * vec4f(a.p, 1.); v.uv = hueco_(e, uv); v.l = vec4f(e.l.rgb * e.l.rgb * Fo[1].w, e.l.a); v.r = select(a.r, -a.r, es); v.u = a.u; v.n = a.n; v.z = vec3f(e.g.y, m.z, pow(4., f32(e.k.z) / 255. * 2. - 1.)); return v;
+  var v: V; v.p = a.p; v.q = b.p; v.s = M.vp * vec4f(a.p, 1.); v.uv = hueco_(e, uv); v.l = vec4f(e.l.rgb * e.l.rgb * Fo[1].w, e.l.a); v.r = select(a.r, -a.r, es); v.u = a.u; v.n = a.n; v.h = vec2f(select(uv.x, 1. - uv.x, es) * 2. - 1., 1. - uv.y); v.a = Fo[0].xyz + vec3f(e.p.xyz) * Fo[1].xyz; v.z = vec3f(e.g.y, m.z, pow(4., f32(e.k.z) / 255. * 2. - 1.)); return v;
 }
 struct VS { @builtin(position) s: vec4f, @location(0) uv: vec2f };
 @vertex fn vsSol(e: E, @builtin(vertex_index) i: u32) -> VS { let uv = punta(i); let m = Fo[11u + (e.k.w & 127u) * 2u]; let a = coloca(e, uv, m, vec3f(e.p.xyz) * Fo[1].xyz + Fo[0].xyz + M.sol.xyz * 90., 0., 0u); return VS(M.solVP * vec4f(a.p, 1.), hueco_(e, uv)); }
@@ -36,13 +37,17 @@ struct VS { @builtin(position) s: vec4f, @location(0) uv: vec2f };
 
 @fragment fn fs(v: V) -> Sale {
   let dx = dpdx(v.uv); let dy = dpdy(v.uv); let tz = vec2f(textureDimensions(pC)); let niv = clamp(.5 * log2(max(dot(dx * tz, dx * tz), dot(dy * tz, dy * tz))), 0., 5.); let g = grano(v.s.xy);
-  let t = textureSampleLevel(pC, sFij, v.uv, 0, max(niv - .6, 0.)); if (t.a * (1. + niv * .28) < .26 + .4 * g) { discard; }       // el borde se reparte en el tiempo: el suavizado lo junta
-  let q = textureSampleLevel(pN, sFij, v.uv, 0, niv); let xy = (q.xy * 2. - 1.) * .85; let N = normalize(v.r * xy.x + v.u * xy.y + v.n * sqrt(max(.12, 1. - dot(xy, xy))));
-  let V0 = normalize(M.cam.xyz - v.p); let ab = v.z.y < .5; var c = t.rgb * mix(vec3f(.52, .60, .58), vec3f(.92, .86, .70), v.z.x); if (v.z.y > 4.5) { c *= vec3f(.68, .76, .85); } if (ab) { c = mix(vec3f(dot(c, vec3f(.3, .6, .1))), c, .7) * vec3f(.50, .56, .60); }
-  let oc = mix(.25, 1., q.b); let so = solMontana(v.p + M.sol.xyz * (.6 + .7 * v.z.z), .0009, g) * solDragon(v.p, .008, g, .001); let ndl = dot(N, M.sol.xyz); let atras = pow(sat(dot(-V0, M.sol.xyz)), 5.) * select(.55, .14, ab);
-  var L = c * (v.l.rgb * oc * (.8 + .35 * N.y) + ESOL * so * oc * (sat(ndl) * .75 + .06));
-  L += mix(c, vec3f(dot(c, vec3f(.3, .6, .1))), .25) * vec3f(.95, 1., .6) * ESOL * so * oc * (sat(-ndl) * select(.24, .08, ab) + atras * .8);        // a contraluz la hoja se enciende
-  let moj = sat(1.35 - length(v.p.xz - vec2f(-18., -428.)) / 75.); L += min(brillo(N, V0, M.sol.xyz, .5, vec3f(.03)) * PI, vec3f(.8)) * ESOL * so * moj * .5 + cielo(reflect(-V0, N), 4.) * .03 * oc * v.l.a;
+  let t = textureSampleLevel(pC, sFij, v.uv, 0, max(niv - .9, 0.)); if (t.a * (1. + niv * .16) < .24 + .5 * g) { discard; }       // el borde se reparte en el tiempo: el suavizado lo junta
+  let q = textureSampleLevel(pN, sFij, v.uv, 0, niv); let xy = (q.xy * 2. - 1.) * .85; let N0 = v.r * xy.x + v.u * xy.y + v.n * sqrt(max(.12, 1. - dot(xy, xy)));
+  let V0 = normalize(M.cam.xyz - v.p); let L0 = M.sol.xyz; let ab = v.z.y < .5; let cuelga = v.z.y > 4.5; let pared = v.z.y > 3.5;
+  // el bulto de la copa: cono en los abetos, cúpula en las matas, casi plano en lo que cuelga
+  var cx = v.h.x; var cy = v.h.y * 1.3 - .3; if (ab) { cx = v.h.x / (1.02 - v.h.y * .9); cy = .32; } if (pared) { cx *= .5; cy = .15; }
+  cx = clamp(cx, -.95, .95); let C = normalize(v.r * cx + v.u * cy + v.n * sqrt(1. - cx * cx)); let N = normalize(mix(normalize(N0), C, clamp(.42 + niv * .12, 0., .85)));      // de lejos manda el bulto: las hojas ya no se distinguen
+  let suelo = select(smoothstep(-.05, .42, v.h.y), 1., pared); let tapa = smoothstep(.12, .9, .5 + (q.b - .5) * (1. + niv * .35)) * mix(.3, 1., suelo) * mix(.72, 1., smoothstep(.1, .8, abs(cx)));      // más oscura al pie y hacia el tronco
+  let tro = smoothstep(1.35, 1.05, t.g / max(t.r, .004)) * select(0., 1., ab); let c = mix(tonoHoja(t.rgb, v.z.x, v.a), t.rgb, tro) * select(vec3f(1.), vec3f(.74, .80, .88), ab);
+  let so = solMontana(v.p + L0 * (.6 + .7 * v.z.z), .0009, g) * solDragon(v.p, .008, g, .001);
+  var L = luzHoja(c, N, C, V0, L0, ESOL * so, v.l.rgb, tapa, 1. - tro);
+  let moj = sat(1.35 - length(v.p.xz - vec2f(-18., -428.)) / 75.); L += min(brillo(N, V0, L0, .5, vec3f(.03)) * PI, vec3f(.8)) * ESOL * so * moj * tapa * .3 + cielo(reflect(-V0, N), 4.) * .02 * tapa * v.l.a;
   let z = dot(v.p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conBruma(L, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.q), 0., 1.));
 }`;
 
