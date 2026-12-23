@@ -17,24 +17,25 @@ export async function creaBrincoJuego({ canvas, avisa = () => {}, oye, alSalir =
   const oidos = new Set(oye ? [oye] : []), hay = ORDEN.filter((t) => TRAMOS[`./${t}/zona.js`] && TRAMOS[`./${t}/forma.js`]), corta = new AbortController(); senal?.addEventListener('abort', () => corta.abort(), { once: true });
   const modelo = await (!provisional && OTROS['./brinco/index.js'] ? OTROS['./brinco/index.js']() : import('./provisional.js'));
   const ajusta = () => m.tam(canvas.clientWidth, canvas.clientHeight, Math.min(2, devicePixelRatio || 1));
-  let partida, camara, tramo, m, vivo = true, reloj = 0, resto = 0, ultimo = 0, funde = { k: 1, a: 0, color: [0, 0, 0] }, cambiando = false, posAnt = null, giroAnt = 0, corte = true, pide = 0, sonido = null;
+  const citas = new Set(), espera = (s) => new Promise((r) => { citas.add({ s, r }); });      // segundos pintados, no de pared: si va lento, no se come nada
+  let partida, camara, tramo, m, vivo = true, reloj = 0, resto = 0, ultimo = 0, funde = { k: 1, a: 0, color: [0, 0, 0] }, cambiando = false, posAnt = null, giroAnt = 0, corte = true, pide = 0, sonido = null, despeja = null, final = null;
   const juego = { ve: null, oye(fn) { oidos.add(fn); return () => oidos.delete(fn); }, cogida: (i) => partida.cogida[i] };
   // cada zona recibe el juego con el Brinco que le toca, porque se prepara mientras aún se juega la anterior
   const para = (t) => Object.assign(Object.create(juego), { brinco: (k, mas) => modelo.creaBrinco(k, juego, { aspecto: t === 'casa' ? 'cubos' : 'lana', ambiente: t === 'tunel' ? ALLI : undefined, ...mas }) });
   const dice = (ev) => { if (ev.que === 'cae') camara?.golpe(ev.fuerza); if (ev.que === 'puerta') sigue().catch((e) => avisa(e.message)); if (ev.que === 'estilo' && !partida.forma.estilo) m?.estilo({ ...ev.cambio }); for (const f of oidos) f(ev); };
   const mira = () => { juego.ve = { ...partida.estado(resto / PASO) }; juego.ve.posAnt = posAnt || [...juego.ve.pos]; juego.ve.giroAnt = posAnt ? giroAnt : juego.ve.giro; };
-  let calienta = false; const hechos = new Map(), trae = (t) => { if (!hechos.has(t)) { const p = Promise.all([TRAMOS[`./${t}/forma.js`](), TRAMOS[`./${t}/zona.js`]()]).then(([f, z]) => ({ forma: f.forma, zona: z.zona(para(t), new URL(`./${t}/`, import.meta.url).href) })); hechos.set(t, p); p.catch(() => hechos.delete(t)); } return hechos.get(t); };
+  let calienta = false; const hechos = new Map(), trae = (t) => { if (!hechos.has(t)) { const p = Promise.all([TRAMOS[`./${t}/forma.js`](), TRAMOS[`./${t}/zona.js`]()]).then(([f, z]) => ({ forma: f.forma, creaDespeja: f.creaDespeja, zona: z.zona(para(t), new URL(`./${t}/`, import.meta.url).href) })); hechos.set(t, p); p.catch(() => hechos.delete(t)); } return hechos.get(t); };
   async function abre(t, con) {
-    const { forma, zona } = await trae(t); if (m) await m.prepara(zona); if (!vivo) return;
-    tramo = t; partida = creaPartida(forma, { ...con, avisa: dice }); camara = creaCamara(partida); posAnt = null; corte = true; resto = reloj = 0; mira();
+    const { forma, zona, creaDespeja } = await trae(t); if (m) await m.prepara(zona); if (!vivo) return;
+    tramo = t; partida = creaPartida(forma, { ...con, avisa: dice }); camara = creaCamara(partida); despeja = creaDespeja?.(); final = null; posAnt = null; corte = true; resto = reloj = 0; mira();
     if (!m) m = await crea({ canvas, zona, avisa, ajustes, escala, senal: corta.signal });
     else if (m.zona !== zona) { m.entra(zona); m.estilo(null); }
     if (!calienta) dice({ que: 'entra', t: 0, tramo: t, pos: [...juego.ve.pos], total: partida.e.total, de: partida.e.de });
   }
   async function sigue() {
     if (cambiando) return; cambiando = true; const i = hay.indexOf(tramo), otra = hay[i + 1], { madejas } = partida.e;
-    if (tramo === 'casa' && !manual) await new Promise((r) => setTimeout(r, 5000));      // Ana acaba la frase de las llaves
-    funde = { ...funde, a: 1, color: tramo === 'prado' ? [1.4, 0.7, 0.2] : [1, 1, 1] }; await new Promise((r) => setTimeout(r, manual ? 0 : FUNDE * 1200)); if (!vivo) return;
+    if (tramo === 'casa') await espera(5);      // Ana acaba la frase de las llaves
+    funde = { ...funde, a: 1, color: tramo === 'prado' ? [1.4, 0.7, 0.2] : [1, 1, 1] }; await espera(FUNDE * 1.2); if (!vivo) return;
     if (!otra) dice({ que: 'fin', t: partida.e.s, pos: [...partida.e.pos], total: partida.e.total, de: partida.e.de });
     await abre(otra || hay[0], otra ? { madejas, de: partida.e.de } : undefined); funde.a = 0; cambiando = false;
   }
@@ -46,12 +47,18 @@ export async function creaBrincoJuego({ canvas, avisa = () => {}, oye, alSalir =
   sonido = !manual && OTROS['./sonido/index.js'] ? await OTROS['./sonido/index.js']().then((x) => x.creaSonido(juego)).catch((e) => { console.error(e); return null; }) : null;
   const mando = manual ? null : creaMando(canvas, { alPrimero: () => sonido?.arranca(), alSalir });
   const paso = (teclas) => { partida.paso(teclas, camara.rumbo); camara.paso(); };
+  // lo que cada tramo añade a la cámara: que no la tapen las paredes y, al llegar a la puerta, un encuadre fijo para verla abrirse
+  function encuadra(c, dt) {
+    const p = juego.ve.pos, q = despeja ? { ...c, pos: despeja([p[0], p[1] + 1.6, p[2]], c.pos, dt) } : c, F = partida.forma.final; if (!F || !partida.acabado) return q;
+    final ??= { k: 0, de: q }; final.k = Math.min(1, final.k + dt / 0.9); const k = final.k ** 2 * (3 - 2 * final.k), m = (a, b) => a + (b - a) * k; return { ...q, pos: final.de.pos.map((x, i) => m(x, F.pos[i])), target: final.de.target.map((x, i) => m(x, F.target[i])), fov: m(final.de.fov, F.fov) };
+  }
   function pinta(dt = PASO) {
     funde.k += Math.sign(funde.a - funde.k) * Math.min(Math.abs(funde.a - funde.k), dt / FUNDE); mira();
-    const c = { ...camara.vista(juego.ve, resto / PASO, canvas.width / canvas.height), corte, velo: [...funde.color, funde.k * funde.k * (3 - 2 * funde.k)] };
+    const c = { ...encuadra(camara.vista(juego.ve, resto / PASO, canvas.width / canvas.height), dt), corte, velo: [...funde.color, funde.k * funde.k * (3 - 2 * funde.k)] };
     if (m.zona.id === tramo) partida.forma.estilo?.(m, juego.ve.d);
-    if (manual) reloj = partida.e.s - dt;      // en las pruebas el reloj es el de la partida
+    if (manual && !partida.acabado) reloj = partida.e.s - dt;      // en las pruebas el reloj es el de la partida
     reloj += dt; if (m.cuadro(reloj, dt, c) === false) { reloj -= dt; return false; }
+    for (const x of [...citas]) if ((x.s -= dt) <= 0) { citas.delete(x); x.r(); }
     posAnt = [...juego.ve.pos]; giroAnt = juego.ve.giro; corte = false; sonido?.cuadro?.(dt, c); return true;
   }
   const api = { juego, get m() { return m; }, get partida() { return partida; }, get tramo() { return tramo; }, get camara() { return camara; }, pinta, pasa(teclas, n = 1) { for (let i = 0; i < n && !partida.acabado; i++) paso(typeof teclas === 'function' ? teclas(partida, camara) : teclas); }, ajusta,
