@@ -2,6 +2,7 @@
 // Para grabarlo:  ver.html?fina=1&w=1920&h=1080  y, cuando window.listo,  await teaser.foto(i / 30, 64)  devuelve ese fotograma en PNG (data:). Son 405; el título va aparte.
 import { crea, MAXIMA } from '../../../motor/webgpu/index.js';
 import { compas } from '../../../motor/webgpu/compas.js';
+import { v } from '../../../motor/webgpu/mates.js';
 import { planos } from './planos.js';
 
 const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), di = (s) => { $('#d').textContent = s; };
@@ -16,8 +17,11 @@ try {
   const mide = () => { if (fijo) return m.tam(...fijo, 1); const w = Math.min(innerWidth, (innerHeight * 16) / 9); canvas.style.width = `${w}px`; canvas.style.height = `${(w * 9) / 16}px`; m.tam(w, (w * 9) / 16, Math.min(devicePixelRatio, 2)); };
   const ve = async (p) => { if (p === puesto) return; if (m.zona !== p.zona) await m.cambia(p.zona); puesto = p; salto = true; };
   /** Pinta el segundo T del teaser en vivo. dt es lo que ha pasado desde el anterior; con guarda, devuelve la imagen. */
+  // el objetivo: en el modo foto cada muestra mira desde otro punto del cristal hacia el mismo sitio, y lo que no está a esa distancia sale desenfocado
+  const camara = m.cam; let vez = 0;
+  m.cam = (l) => { const c = camara(l), R = m.zona.lente; if (!R || !vez) return c; const n = vez++ - 1, f = v.norma(v.menos(c.target, c.pos)), x = v.norma(v.cruz(f, [0, 1, 0])), y = v.cruz(x, f), r = R * Math.sqrt((n * 0.7548776662) % 1), a = 2 * Math.PI * ((n * 0.5698402910) % 1); return { ...c, pos: v.mas(v.mas(c.pos, x, r * Math.cos(a)), y, r * Math.sin(a)) }; };
   const pinta = async (T, dt = 1 / 60, guarda = false) => { const p = en(T); await ve(p); const l = T - p.t0 + p.desde; const hecho = m.cuadro(l, dt, { ...m.cam(l), corte: salto }); if (hecho !== false) salto = false; const u = guarda ? canvas.toDataURL('image/jpeg', 0.96) : null; await m.espera(); return u; };
-  const foto = async (T, muestras = 64) => { const p = en(T), l = T - p.t0 + p.desde; await ve(p); if (salto) await pinta(T); let u; await m.retrato(l, { muestras, alCada: (i) => { if (i === muestras) u = canvas.toDataURL('image/png'); } }); return u; };
+  const foto = async (T, muestras = 64) => { const p = en(T), l = T - p.t0 + p.desde; await ve(p); if (salto) await pinta(T); let u; vez = 1; await m.retrato(l, { muestras, alCada: (i) => { if (i === muestras) u = canvas.toDataURL('image/png'); } }); vez = 0; return u; };
   window.teaser = { dur, m, pinta, foto, planos: lista }; mide(); addEventListener('resize', mide);
   if (!fijo) for (const p of vale) await m.prepara(p.zona);
   const toca = compas();

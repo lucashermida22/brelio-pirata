@@ -84,6 +84,7 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
   else { let r = textureSampleLevel(tRui, sRep, v.o / 2.7, 0.); let ve = abs(fract(r.b * 6.) - .5) * 2.; esp = .35 + .45 * smoothstep(.12, .0, ve) + .3 * r.a; c = vec3f(.16, .06, .03) * (.6 + .6 * r.b); rug = .5; }
   // empapado hasta que escurre
   let moj = M.cria.x; c *= mix(1., .62, moj); rug = asienta(mix(rug, rug * .5 + .02, moj), dpdx(N), dpdy(N));
+  detalla(v.o, v.p, &c, &N, &rug, &oc);
   let so = solMontana(v.p, .0009, g) * solDragon(v.p + v.n * .06, .0035, g, .0025); let ndl = dot(N, L);
   // luz propia: cuánto valle le llega de verdad a cada escama (a) y lo que rebotan en ella el cuerpo y las alas (rgb, en raíz)
   let de = max(select(v.lb, v.la, cara || !ala), vec4f(0.)); let ds = max(select(v.la, v.lb, cara || !ala), vec4f(0.)); let ao = min(de.a, 1.); let reb = de.rgb * de.rgb;
