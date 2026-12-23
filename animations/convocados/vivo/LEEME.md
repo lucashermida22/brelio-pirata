@@ -8,9 +8,9 @@ Todos los tiempos salen de una sola tabla, `../guion.json` (la lee `../guion.js`
 |---|---|
 | `tramos.js` | con qué zona se rueda cada escena de la tabla; de ahí sale la película cortada en tramos |
 | `zonas.js` | cómo se crea cada zona |
-| `otros.js` | las escenas que no van en el motor común, cada una con su lienzo: el grupo, el juego cutre y, en su propio hilo (`otros.obrero.js`), Álvaro, Lucas y Jordi |
+| `otros.js` | las escenas que no van en el motor común, cada una con su lienzo: el grupo y, en su propio hilo (`otros.obrero.js`), Álvaro, Lucas y Jordi |
 | `director.js` | prepara las escenas antes de que hagan falta, las pinta a escondidas una vez para que ninguna dé un tirón y suelta las que ya han pasado. Durante una transición pinta dos a la vez |
-| `cambios/` | las transiciones. El contrato está al principio de `cambios/index.js`; la que no esté ahí es un corte |
+| `cambios/` | las transiciones. El contrato está al principio de `cambios/index.js`; la que no esté ahí es un corte. Los segundos que dura cada una los pone su fichero (`antes`, `tras`); su sonido va con el de la película, en `../sonido/` |
 | `paso.js` | mezcla las dos imágenes con el sombreador de la transición |
 | `encima.js` | lo que va encima: el marcador, las cartas de aumento y los rótulos |
 | `partida.js` | la interfaz de partida: retratos, barras de vida, mapa con pings y avisos |
@@ -24,6 +24,6 @@ Todos los tiempos salen de una sola tabla, `../guion.json` (la lee `../guion.js`
 
 ## Para probar
 
-`?datos` enseña fotogramas por segundo, el peor tirón y qué escenas están listas · `?t=24` empieza en ese segundo · `?pinta=0` sin imagen, solo lo de encima · `?delante=3` gigas de escenas en memoria a la vez (de fábrica, 1,4; con menos de 8 GB de memoria, 1) · `?ligera` sombras y texturas pequeñas.
+`?datos` enseña fotogramas por segundo, el peor tirón y qué escenas están listas · `?t=24` empieza en ese segundo · `?pinta=0` sin imagen, solo lo de encima · `?delante=3` gigas de escenas en memoria a la vez (de fábrica, 1,4; con menos de 8 GB de memoria, 1) · `?pasos` en `ver.html`, un botón por transición (con el ratón arriba) que salta a tres segundos antes · `?ligera` sombras y texturas pequeñas.
 
 No guardes archivos mientras corre: la página se recarga y a medias se queda colgada.

@@ -23,3 +23,12 @@ export function proyecta(p, { pos, target, fov }, aspecto) {
   const f = v.norma(v.menos(target, pos)), r = v.norma(v.cruz(f, [0, 1, 0])), u = v.cruz(r, f), d = v.menos(p, pos), z = v.punto(d, f), t = Math.tan(fov * Math.PI / 360);
   return z < 0.2 ? null : [0.5 + v.punto(d, r) / z / t / aspecto / 2, 0.5 + v.punto(d, u) / z / t / 2, z];
 }
+/** Mueve la cabeza sin mover los pies: `lado` a la derecha y `sube` hacia arriba, en radianes. Subiendo o bajando se queda justo antes de la vertical. */
+export function cabeza(c, lado, sube = 0) {
+  const d = v.menos(c.target, c.pos), l = Math.hypot(...d), g = Math.atan2(d[0], -d[2]) + lado, a = topa(Math.asin(d[1] / l) + sube, -1.5, 1.5);
+  return { ...c, target: v.mas(c.pos, [Math.sin(g) * Math.cos(a) * l, Math.sin(a) * l, -Math.cos(g) * Math.cos(a) * l]) };
+}
+/** Sube la cámara entera, en metros. */
+export const sube = (c, m) => ({ ...c, pos: v.mas(c.pos, [0, m, 0]), target: v.mas(c.target, [0, m, 0]) });
+/** Lo que cambia f por segundo en t. */
+export const prisa = (f, t, d = 0.01) => (f(t + d) - f(t - d)) / (2 * d);

@@ -18,7 +18,7 @@ function alMundo({ pos, target }) { const f = norma(target.map((x, i) => x - pos
 // Cada escena, a su hora: devuelve el guion con las escenas donde diga la película, y con ellas su música, sus golpes, sus sitios y sus silencios.
 //   { guion: { ESCENAS, enPantalla } }                 lo normal: el de la imagen. Cada golpe cae en enPantalla(escena, s): son segundos de pantalla, no de los que se rodaron. Si no la hay, en segundo(escena, s)
 //   { salen: { alex: 14, mati: 80.5, jordi: null } }   en qué segundo empieza cada una; null, no sale; la que no se diga va pegada a la anterior
-//   { salen: ['cutre', 'cascada', 'mati'] }            solo esas, en ese orden y seguidas
+//   { salen: ['grupo', 'cascada', 'mati'] }            solo esas, en ese orden y seguidas
 export function recoloca(G, { guion, salen = {} } = {}) {
   const E = Object.entries(G.tiempos.escenas), largo = Object.fromEntries(E.map(([k, de], i) => [k, (E[i + 1]?.[1] ?? G.tiempos.dur) - de])), de0 = G.tiempos.escenas, r = (v) => Math.round(v * 1e4) / 1e4, pon = {}, L = guion ? [...guion.ESCENAS] : [], lleva = guion?.enPantalla ?? guion?.segundo;
   if (guion) for (const e of L) { if (largo[e.id]) pon[e.id] = e; else console.warn(`«Convocados»: la escena ${e.id} no tiene sonido`); }

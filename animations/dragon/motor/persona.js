@@ -12,10 +12,10 @@ import { dragon as lee, enCorte } from './carga.js';
 import { POSE, remate } from './escena.wgsl.js';
 
 // pos y giro también pueden ir por fotogramas, y `plano` lleva lo que carga.js sabe retocar (hora, gesto, lleva, talla)
-export async function leePersona(url, { pos, giro = 0, dur, clip = 'escena', fps = 30, hora, mueve, sitio, cerca, mojado, plano = {} }, cuenta) {
-  const n = Math.round(dur * fps) + 2, anda = Array.isArray(pos[0]), g = (i) => (Array.isArray(giro) ? giro[Math.min(i, giro.length - 1)] : giro), { talla, ...mas } = plano;
-  const S = Array.from({ length: n }, (_, i) => sitio?.(i / fps) || { pos: anda ? pos[Math.min(i, pos.length - 1)] : pos, giro: g(i) }), quat = ({ giro: a }) => [0, Math.sin(a / 2), 0, Math.cos(a / 2)];
-  return { ...(await lee(url, { hora, mueve, ...mas, fps, clip, dragon: { talla, pos: S.map((s) => s.pos), quat: S.map(quat) } }, cuenta)), fps, pos: cerca || (anda ? pos.at(-1) : pos), sitio, mojado };
+export async function leePersona(url, { pos, giro = 0, dur, clip = 'escena', fps = 30, plano = {}, hora, mueve, sitio, cerca, mojado }, cuenta) {
+  const n = Math.round(dur * fps) + 2, anda = Array.isArray(pos[0]), g = (i) => (Array.isArray(giro) ? giro[i] : giro), { talla, ...mas } = plano, S = Array.from({ length: n }, (_, i) => sitio?.(i / fps) || { pos: anda ? pos[i] : pos, giro: g(i) });
+  if (hora) mas.hora = hora; if (mueve) mas.mueve = mueve;
+  return { ...(await lee(url, { ...mas, fps, clip, dragon: { talla, pos: anda && !sitio ? pos : S.map((s) => s.pos), quat: S.map(({ giro: a }) => [0, Math.sin(a / 2), 0, Math.cos(a / 2)]) } }, cuenta)), fps, pos: cerca || (anda ? pos.at(-1) : pos), sitio, mojado };
 }
 
 const PERSONA = POSE.replaceAll('M.pose', 'Pe[0]') + /* wgsl */`

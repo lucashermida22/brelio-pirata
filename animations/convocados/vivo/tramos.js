@@ -4,6 +4,8 @@
 import { ESCENAS } from '../guion.js';
 import { ACTOS } from '../arena/amigos/actuacion.js';
 import { momento } from '../../dragon/zonas/cubos/momentos-guion.js';
+import { FINAL } from '../grupo/marcas.js';
+import { segundoDeLlegada, segundoDeAlex } from '../../dragon/zonas/japon/arena.js';
 export { DUR, escena } from '../guion.js';
 
 export const CUBOS = [[0, 1.5], [1.5, 3], [6.4, 8.6]];
@@ -11,11 +13,11 @@ const bloques = CUBOS.map(([a, b], i) => ({ zona: `cubos${i}`, a, b, menos: a, e
 // Pol, Joan y Ana: cada uno en su zona, con los segundos de la tabla; entre dos planos con corte, el reloj de la zona salta un poco
 const dicen = (quien) => { const L = momento(quien).planos; return { zona: quien, reloj: (x) => { const p = L.findLast((q) => x >= q.t - 1e-6) || L[0]; return p.desde + Math.max(0, x - p.t); } }; };
 // zona de cada escena. alto: para qué forma se encuadró, 'cine' (2,39 a 1) o 'tele' (16:9). Si la escena usa varias zonas, cada una con los segundos que le tocan.
-// desde: ya va con los segundos de la tabla, sin ritmo, contados a partir de ese (otros.js, FINAL). reloj: la cuenta la hace la propia escena. bandas: las negras las pinta la propia escena. cambio: el de la escena, si no vale el de la tabla. La que no está aquí aún no tiene quien la pinte: se ve negro
+// desde: ya va con los segundos de la tabla, sin ritmo, contados a partir de ese (../grupo/marcas.js, FINAL). reloj: la cuenta la hace la propia escena. bandas: las negras las pinta la propia escena. cambio: el de la escena, si no vale el de la tabla. La que no está aquí aún no tiene quien la pinte: se ve negro
 const RODAJE = {
-  grupo: { zona: 'grupo' }, cutre: { zona: 'cutre', bandas: true, desde: 0 }, desconectado: { zona: 'cutre', desde: 100 }, cascada: { zona: 'cascada' }, desierto: { zona: 'desierto', desde: 9 }, pueblo: { zona: 'pueblo', alto: 'cine' }, alex: { zona: 'poza' },
+  grupo: { zona: 'grupo' }, cascada: { zona: 'cascada' }, nubes: { zona: 'nubes', cambio: ['campana', 1.5, 2.6] }, desierto: { zona: 'desierto' }, pueblo: { zona: 'poza', reloj: segundoDeLlegada }, alex: { zona: 'poza', reloj: segundoDeAlex },
   cubos: bloques, pol: dicen('pol'), joan: dicen('joan'), ana: dicen('ana'), alvaro: { zona: 'alvaro' }, mati: { zona: 'mati', encima: 'mati', desde: 0 }, lucas: { zona: 'lucas' }, jordi: { zona: 'jordi' },
-  arena: { zona: 'partida', desde: ACTOS.arena, cambio: ['cuchillo', 0.9, 0] }, contodo: { zona: 'partida', desde: ACTOS.contodo }, ocho: { zona: 'partida', desde: ACTOS.puesto }, anillo: { zona: 'partida', desde: ACTOS.anillo }, ojo: { zona: 'ojo' },
+  arena: { zona: 'partida', desde: ACTOS.arena, cambio: ['cuchillo', 0.9, 0] }, contodo: { zona: 'partida', desde: ACTOS.contodo }, ocho: { zona: 'partida', desde: ACTOS.puesto }, anillo: { zona: 'partida', desde: ACTOS.anillo }, desconectado: { zona: 'partida', desde: ACTOS.anillo + 15 }, plegado: { zona: 'grupo', desde: FINAL }, ojo: { zona: 'ojo' },
 };
 
 function corta(E) {

@@ -1,6 +1,6 @@
 """La música de «Convocados», original, escrita a nota. Un trozo por golpe, para que cada uno caiga cuando diga la película y mover una escena no obligue a tocar las demás.
 
-La idea: ocho amigos y una llamada. El juego cutre trae el tema en pitidos y cada consola lo hace más grande (arranque.py); el desierto lo toca a lo grande y sin la última nota, y nadie lo nota. Cuando la gota
+La idea: ocho amigos y una llamada. La cascada va con la música que ya tenía; sobre las nubes suena el tema a lo grande, y el desierto lo repite más serio y sin la última nota, y nadie lo nota. Cuando la gota
 cae hecha un cubo la orquesta se pixela, y desde ahí el tema cambia de traje con cada mundo. Con cada sí suena la llamada, siempre el mismo motivo y con un instrumento más: koto (Alex), marimba (Pol), fagot
 (Joan), clarinete (Ana), sinte (Álvaro), guitarra (Mati), coro y trompas (Lucas). Con Jordi no hay música. En la arena vuelve entera, menos la última nota: falta uno. Llega con el sello del 8/8.
 En las pausas del guion no entra nada nuevo: ahí está la gracia. Los segundos de cada trozo cuentan desde que empieza su escena.
@@ -42,16 +42,27 @@ def trozo(p, nivel, de, a, sale=.05): return p, nivel, de, a, sale
 def cuerda_floja(p, ks, a, z, niv, v=100, desde=5, inst='tremolo'): p.toca(inst, [(a, z - a, k, v) for k in ks], niv, -.2, [(a, desde), (z, 124)])
 
 # ---------- la película seria ----------
+DRAGON = {}      # la música de la cascada, ya tocada: la pone convocados.py
+def cascada(T):
+    """la épica del plano del dragón, nota por nota, hasta el gran acorde, que cae cuando la cámara da la vuelta y se queda sonando sobre las dunas. El plano empezaba callado: ahora un golpe de orquesta tapa la llamada y crece hasta que el dragón rompe el agua"""
+    z = T['cascada']['rompe']; p = Parte(0, z, -13, 2.6, 4., .5, 61); e = [(0, 122), (.7, 70), (1.6, 66), (z, 124)]; b = [(0, 118), (.8, 78), (z, 112)]
+    p.toca('taiko', [(0, 1.2, 33, 127), (0, 1.2, 38, 124)], -12); p.toca('timbal', [(0, 1., 38, 124)] + redoble(2., z - .03, 38, 22, 124), -16); p.toca('bajos', [(0, z, k, 118) for k in (26, 38)], -16, 0, b); p.toca('trombones', [(0, z, k, 118) for k in (38, 45, 50)], -17, .35, e); p.toca('coro', [(0, z, k, 118) for k in (50, 57, 62, 69)], -15, 0, e); p.toca('cuerda', [(0, z, k, 112) for k in (57, 62, 69, 74)], -17, .3, e)
+    p.toca('trompas', [(.75, .75, 57, 100), (1.5, z - 1.5, 62, 116)], -15, -.2)
+    def junta(ex): y = DRAGON['musica'].copy(); g = p.suena(ex)[:len(y)]; g *= db(-3 + momento(y) - momento(g)); y[:len(g)] += g; return y
+    return trozo(junta, -10.8, 0, 12.9, .9)
+def nubes(T):
+    """sale el sol: el tema entero en mayor, a lo ancho. Al inclinarse para bajar solo queda el coro"""
+    z = T['nubes']['inclina']; f = 7.5; p = Parte(0, f, -9, 2.6, 4., .45, 62); orquestona(p, 0, z / 8, z, [(0, 4, 'D'), (4, 2, 'G'), (6, 2, 'A')]); e = [(z, 110), (f, 34)]; p.toca('coro_u', [(z, f - z, k, 104) for k in (57, 62, 69, 74)], -17, 0, e); p.toca('bajos', [(z, f - z, 33, 100)], -20, 0, e); return trozo(p, -9.8, 0, f, .5)
 def desierto(T):
-    """el tema entero de ancho mientras la garra abre el surco. Seis notas: al leerse la palabra queda el acorde solo; la séptima no llega y nadie sabe aún que falta"""
-    d, z = 0., T['desierto']['lee']; q = z / 8; s = 4 * q; p = Parte(d, 12.6, -9, 2.6, 4., .42, 23); MEL = O.frase('0 1.5 D5|1.5 .5 A4|2 2 D5|4 1.5 F5|5.5 .5 E5|6 2 A5'); mel = [(d + t * q, l * q * .97, k, 104 + 3 * t) for t, l, k in MEL]; H = [(d, 'Dm'), (d + 2 * q, 'Bb'), (s, 'F'), (s + 2 * q, 'A')]; L = 2 * q; e = [(0, 78), (s, 100), (z, 127)]
+    """el tema se pone serio y acelera a ras de las dunas. Seis notas: la cresta revienta en el acorde; la séptima no llega y nadie sabe aún que falta"""
+    d, z = 0., T['desierto']['cresta']; q = z / 8; s = 4 * q; p = Parte(d, 9.6, -9, 2.6, 4., .42, 23); MEL = O.frase('0 1.5 D5|1.5 .5 A4|2 2 D5|4 1.5 F5|5.5 .5 E5|6 2 A5'); mel = [(d + t * q, l * q * .97, k, 104 + 3 * t) for t, l, k in MEL]; H = [(d, 'Dm'), (d + 2 * q, 'Bb'), (s, 'F'), (s + 2 * q, 'A')]; L = 2 * q; e = [(0, 90), (s, 104), (z, 127)]
     p.toca('trompas', mel, -13, -.2, e); p.toca('trompetas', mel[3:], -15.5, .3); p.toca('violin', [(t, l, k + 12, v) for t, l, k, v in mel], -16.5, -.4, e); p.toca('coro', [x for t, h in H for x in ac(h, t, L * .97, 50, 77, 118)], -14, .05, e); p.toca('cuerda', [x for t, h in H for x in ac(h, t, L * .97, 55, 74, 110)], -18, .3, e)
     p.toca('trombones', [(t, L * .95, bajo(h, 38) + x, 118) for t, h in H[2:] for x in (0, 7, 12)], -16.5, .35); p.toca('chelos', [(t + j * L / 8, L / 9, bajo(h, 38) + (0, 0, 7, 0, 12, 0, 7, 12)[j], 98 + 12 * (j % 4 == 0)) for t, h in H for j in range(8)], -17, .3); p.toca('bajos', [(t, L * .95, bajo(h, 26), 118) for t, h in H], -17, .1)
     p.toca('taiko', [(t + u * q, .6, k, v) for t, h in H for u, k, v in ((0, 33, 124), (.75, 38, 88), (1, 36, 104), (1.5, 38, 98))], -15); p.toca('timbal', [(s, 1, 41, 127)] + redoble(z - 1.1, z - .03, 38, 30, 124), -16); p.bate([(s, 49, 118)], -20)
     h = [(z, 127), (z + .8, 96), (z + 4.4, 10)]; p.toca('coro', ac('D', z, 4.4, 50, 81, 122), -13.5, 0, h); p.toca('cuerda', ac('D', z, 4.4, 57, 86, 118), -15, -.2, h); p.toca('trompas', ac('D', z, 3., 50, 69, 124), -14, .2, h); p.toca('bajos', [(z, 4.4, k, 118) for k in (26, 38)], -16, 0, h); p.toca('taiko', [(z, 1, 33, 127), (z, 1, 38, 124)], -13); p.bate([(z, 49, 124), (z, 57, 120)], -18)
-    return trozo(p, -9.2, 0, 12.6, 1.5)
+    return trozo(p, -9.4, 0, 9.4, 1.5)
 def pueblo(T):
-    """koto y flauta de noche, detrás de un grano de oro"""
+    """koto y flauta de noche, mientras el dragón baja por la escalinata"""
     p = Parte(0, 7.5, -14, 2.6, 3., .38, 2); K = [(2.7 + (t - .8) * .72, k) for t, k in [(.05, 38), (.05, 50), (.1, 57), (.8, 74), (1.2, 69), (1.4, 70), (1.6, 69), (2.1, 62), (2.5, 63), (2.8, 62), (2.8, 45), (3.2, 57), (3.4, 62), (3.6, 63), (3.8, 69)] if t > .5]
     p.toca('koto', [(t, 1.5, k, 92 + 10 * (k > 72)) for t, k in K], -14, -.25); p.toca('shaku', [(.9, 1., 69, 88), (2.4, .5, 74, 96), (3., 1.6, 75, 100), (5.3, .5, 74, 92), (5.8, 1.5, 69, 96)], -16, .3); p.toca('coro_u', [(0, 7.4, k, 84) for k in (50, 57)], -23, 0, [(0, 10), (1.6, 90), (5, 80), (7.4, 110)]); p.toca('koto', [(5.4 + i * .16, 1., k, 80 + 3 * i) for i, k in enumerate((50, 57, 62, 63, 69, 70, 74, 75, 81, 82, 86))], -18, -.2); p.toca('bajos', [(1.6, 5.8, 26, 84)], -24, .1); return trozo(p, -16.5, 0, 7.45, .05)
 def alex(T):
@@ -182,15 +193,10 @@ def anillo(T):
 def ojo(T):
     """casi nada: un hilo hondo mientras se abre, que se cierra con la pupila"""
     a, z = T['ojo']['abre'], 6.8; p = Parte(a, z, -28, 2.6, 4., .5, 22); p.toca('bajos', [(a, z - a, 26, 100), (a, z - a, 27, 78)], -20, 0, [(a, 5), (3.2, 96), (3.5, 60), (z, 5)]); p.toca('coro_u', [(a + .5, 4., k, 84) for k in (38, 45)], -25, 0, [(a, 5), (3.2, 90), (z, 5)]); return trozo(p, -25, a, z, .6)
-TROZOS = {f.__name__: f for f in (desierto, pueblo, alex, alex_llama, alex_salta, cubos, cubos_vuelo, pol, pol_llama, joan, joan_llama, ana, ana_pum, ana_llama, alvaro, alvaro_rave, mati, mati_caza, mati_stand, lucas, lucas_llama, arena, contodo, ocho, ocho_final, anillo, ojo)}
+TROZOS = {f.__name__: f for f in (cascada, nubes, desierto, pueblo, alex, alex_llama, alex_salta, cubos, cubos_vuelo, pol, pol_llama, joan, joan_llama, ana, ana_pum, ana_llama, alvaro, alvaro_rave, mati, mati_caza, mati_stand, lucas, lucas_llama, arena, contodo, ocho, ocho_final, anillo, ojo)}
 COLA = 2.                                                        # lo que se guarda de más: si la película alarga la escena, la sala sigue sonando
 
 def toca(k, T, ex):
     """dict(e, de, a, sale, x): la escena, de qué segundo a cuál y el audio, con cola de sobra para alargarlo. Quien lo pone lo corta en `a`"""
     x, nivel, de, a, sale = TROZOS[k](T['golpes']); y = x.suena(ex) if isinstance(x, Parte) else x(ex); y = y[:n(a - de + COLA)].copy(); y *= db(nivel - momento(y[:n(a - de)])); c = min(n(.4), len(y)); y[-c:] *= np.linspace(1, 0, c)[:, None]; return dict(e=k.split('_')[0], de=de, a=a, sale=sale, x=y)
 def lata(x, k=5): return np.tanh(pbanda(est(x).mean(1), 620, 3600, 3) * k / (np.abs(x).max() + 1e-9))      # el altavoz de un móvil: sin graves, sin brillo y saturado
-def flautilla(ex, b=6.):
-    """flauta dulce de primero de la ESO, chimpún y platillo, por el altavoz de un móvil; alguna nota se le va"""
-    q = b / 16; p = Parte(0, b + .3, -14, .3, .5, .04, 40); r = np.random.default_rng(74); M = notas(MAYOR, q, 0, 0, 100, 0, 16)
-    p.toca('dulce', [(max(0, t + r.uniform(-.018, .018)), d, k + 12, 96) for t, d, k, v in M], -13); C_ = ['D', 'A', 'G', 'A']; p.toca('tuba', [(i * 4 * q + j * 2 * q, q * .5, bajo(c, 38) + (0, 7)[j], 100) for i, c in enumerate(C_) for j in (0, 1)], -20); p.toca('pizz', [x for i, c in enumerate(C_) for j in (1, 3) for x in ac(c, (i * 4 + j) * q, q * .4, 60, 74, 88)], -22); p.bate([(i * q, 42 if i % 2 else 36, 80) for i in range(16)] + [(0, 49, 60)], -25)
-    f = p.suena(ex)[:n(b)]; des = np.interp(np.arange(len(f)) / SR, np.arange(0, b + .5, .25), r.uniform(.994, 1.006, len(np.arange(0, b + .5, .25)))); i = np.clip(np.cumsum(des) - 1, 0, len(f) - 1); return est(lata(np.stack([np.interp(i, np.arange(len(f)), f[:, c]) for c in (0, 1)], 1), 1.6))
