@@ -13,7 +13,7 @@ import { guion } from './caida.js';
 
 const sube = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 // Casi fija, como la de una cámara de verdad: solo baja un pelo al mirar al sol. [segundo, exposición]
-const DIAFRAGMA = [[0, 0.92], [4.6, 0.9], [7, 0.66], [12, 0.66]];
+const DIAFRAGMA = [[0, 1], [5.2, 1], [7, 0.66], [12, 0.66]];
 const VERTICE = [{ arrayStride: 20, attributes: [{ shaderLocation: 0, offset: 0, format: 'unorm16x4' }, { shaderLocation: 1, offset: 8, format: 'snorm16x2' }, { shaderLocation: 2, offset: 12, format: 'unorm8x4' }, { shaderLocation: 3, offset: 16, format: 'unorm8x4' }] }];
 
 // Radio del agujero que abre el dragón en la cortina, según el segundo del agua (100 por segundo).
