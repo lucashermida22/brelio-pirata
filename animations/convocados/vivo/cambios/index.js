@@ -12,6 +12,7 @@
 //   pinta(g, { A, B, x, t, ancho, alto })   opcional, en vez de glsl: varias pasadas en WebGL2, con las dos texturas ya subidas y del revés (el cero, abajo)
 // El sonido de cada uno va con el de la película: ../../sonido/
 import * as llamada from './llamada.js';
+import * as sube from './sube.js';
 import * as campana from './campana.js';
 import * as grano from './grano.js';
 import * as gota from './gota.js';
@@ -22,7 +23,7 @@ import * as bombo from './bombo.js';
 import * as orbita from './orbita.js';
 import * as cuchillo from './cuchillo.js';
 
-export const CAMBIOS = { llamada, campana, grano, gota, suelo, latigazo, bokeh, bombo, orbita, cuchillo };
+export const CAMBIOS = { llamada, sube, campana, grano, gota, suelo, latigazo, bokeh, bombo, orbita, cuchillo };
 
 /** Los segundos de la transición con la que entra un tramo: { antes, tras }, o null si es un corte */
 export function dura(T) { const c = T?.cambio, suyo = c && CAMBIOS[c[0]]; return suyo ? { antes: suyo.antes ?? c[1], tras: suyo.tras ?? c[2] } : null; }
