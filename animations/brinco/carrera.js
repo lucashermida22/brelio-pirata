@@ -1,0 +1,106 @@
+// La carrera: Brinco corre solo por una curva; se esquiva, se salta y se gira en el aire. A pasos fijos y sin gráfica. Reglas en CONTRATO.md.
+//   const p = creaCarrera(forma, { madejas, de, reloj, avisa });  p.paso({ x, salta });  p.estado(k)
+import { metros, PISA as APOYA } from './brinco/mueve.js';
+export const PASO = 1 / 60;
+const G = 26, MAS = 12, SALTO = 9.2, SOSTIENE = 0.24, VUELTA = 0.5, PREMIO = [0, 0.7, 1.7, 3, 4.2, 5], TOPE = 5, R = 4, DOS = 2 * Math.PI;
+const lim = (x, a, b) => Math.min(b, Math.max(a, x)), mezcla = (a, b, k) => a + (b - a) * k, corto = (a) => Math.atan2(Math.sin(a), Math.cos(a)), hacia = (x, meta, paso) => (x < meta ? Math.min(meta, x + paso) : Math.max(meta, x - paso));
+const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norma = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); };
+
+/** Suelos añadidos: rampas que lanzan, tejados y puentes. l: [{ d0, d1, lado, medio, h0, h1 }], metros sobre la curva */
+export function conRampas(l, base = () => 0) {
+  return (d, lado, alto = 1e3) => { let h = base(d, lado, alto); for (const r of l) if (d >= r.d0 && d <= r.d1 && Math.abs(lado - r.lado) <= r.medio + 0.35) { const k = (d - r.d0) / (r.d1 - r.d0), y = (r.h0 || 0) + (r.h1 - (r.h0 || 0)) * k ** 1.6; if (y > h && y <= alto + 0.9) h = y; } return h; };
+}
+/** Un punto del mundo a tantos metros de carrera, a la derecha y por encima de la curva */
+export function sitio(forma, d, lado = 0, alto = 0) { const c = forma.curva(d), r = cruz(c.t, c.n); return [0, 1, 2].map((i) => c.p[i] + r[i] * lado + c.n[i] * alto); }
+
+export function creaCarrera(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, reloj = 0, avisa = () => {} } = {}) {
+  const hay = forma.madejas || [], cogida = hay.map(() => false), cosas = forma.cosas || [], gastada = cosas.map(() => false), punta = forma.punta || 24, piso = forma.piso || (() => 0), rozadas = new Set();
+  const e = { tramo: forma.id, s: 0, reloj, pos: [0, 0, 0], arriba: [0, 1, 0], adelante: [0, 0, 1], giro: 0, vel: [0, 0, 0], rapidez: punta * 0.8, zancada: 0, fase: 0, ladea: 0, estado: 'corre', sEstado: 0, muelle: 0, salto: 0, voltereta: 0, suelo: true, madejas: [...madejas], total: madejas.reduce((a, b) => a + b, 0), de: de + hay.length,
+    d: 0, lado: 0, alto: 0, cubos: /^(torre|nether|casa)$/.test(forma.id) ? 1 : 0, aPuerta: forma.largo, turbo: 0, vueltas: 0, giraEnAire: false, caza: forma.madeja ? { d: -R - 10, lejos: 14, giro: 0, radio: R, pos: [0, 0, 0] } : null };
+  let n = 0, vy = 0, vSuelo = 0, vLado = 0, antes = false, aire = 0, sube = 0, ang = 0, prisa = 0, libreDe = 0, torpe = 0, lio = 0, cae = 0, acabado = false, proximoE = 0, proximoC = 0, cuesta = 0, avisado = false, saltado = false;
+  const di = (que, mas) => avisa({ que, t: e.s, pos: [...e.pos], ...mas }), pon = (q) => { if (e.estado !== q) { e.estado = q; e.sEstado = 0; } }, premia = (s) => { e.turbo = Math.min(TOPE, e.turbo + s); };
+  const llano = () => { ang = 0; e.voltereta = 0; e.giraEnAire = false; };
+
+  function tropieza(f, que, mas) { e.rapidez *= f; e.turbo = 0; torpe = 0.7; libreDe = 1.3; di(que, mas); if (e.suelo) pon('tropieza'); }
+  function salta(fuerza = SALTO) { vy = Math.max(0, lanza()) + fuerza * (vSuelo > 3 ? 0.55 : 1); e.suelo = false; saltado = true; aire = 0; sube = SOSTIENE; prisa = 0; e.vueltas = 0; llano(); e.salto = 0.6; pon('vuela'); di('salta', { fuerza: 0.6 }); }
+  const lanza = () => (vSuelo > 3 ? Math.min(20, vSuelo * 1.9) : 0);
+  function aterriza(h) {
+    const v = -vy, resto = ang % DOS, bien = resto < 1 || resto > DOS - 1.5; if (resto > DOS - 1.5) e.vueltas++; e.alto = h; e.suelo = true; vy = 0; vSuelo = 0; di('cae', { fuerza: lim(v / 20, 0, 1) }); const c = e.vueltas; e.vueltas = 0; llano();
+    if (!bien) return tropieza(0.35, 'tortazo'); pon('posa');
+    if (c) { const t = PREMIO[Math.min(c, PREMIO.length - 1)]; premia(t); e.rapidez = Math.max(e.rapidez, punta + MAS * 0.6); di('truco', { vueltas: c, turbo: t }); }
+    if (prisa > 0) salta();
+  }
+  function bota(i, fuerza) { vy = fuerza; e.suelo = false; saltado = true; aire = 0; sube = 0; if (ang % DOS > DOS - 1.5) e.vueltas++; llano(); e.salto = 1; pon('vuela'); premia(0.25); di('bota', { i, que2: cosas[i].que }); }
+
+  function tropiezos(d0) {
+    for (let i = 0; i < cosas.length; i++) {
+      const c = cosas[i]; if (gastada[i] || Math.abs(c.d - e.d) > 6) continue; const cl = c.mueve ? c.mueve(e.s) : c.lado;
+      if (c.que === 'aro') { if (d0 < c.d && e.d >= c.d && Math.hypot(e.lado - cl, e.alto + 1 - c.alto) < c.medio) { gastada[i] = true; premia(0.6); di('aro', { i }); } continue; }
+      if (Math.abs(e.d - c.d) > (c.largo ?? 0.5) + 0.6 || Math.abs(e.lado - cl) > c.medio + 0.45) continue;
+      const b = c.base ?? 0, a = e.alto - b, y = c.alto ?? 1;
+      if (c.que === 'turbo') { if (a < 0.6) { gastada[i] = true; premia(0.8); di('turbo', { i }); } continue; }
+      if (a > y + 0.1 || a < -2) continue;
+      if ((c.que === 'oveja' || c.que === 'bota') && !e.suelo && vy < 0 && a > y * 0.3) { bota(i, c.fuerza ?? (c.que === 'bota' ? 17 : 11.5)); continue; }
+      if (a > y - 0.3) continue;
+      if (e.turbo > 0 && c.que !== 'duro') { gastada[i] = true; di('rompe', { i }); continue; }
+      if (libreDe > 0) continue;
+      if (c.que === 'oveja' || c.que === 'muro') gastada[i] = true; tropieza(c.que === 'oveja' ? 0.65 : 0.5, 'choca', { i });
+    }
+  }
+
+  function persigue() {
+    const c = e.caza; if (!c) return; const v0 = lio > 0 ? 9 : c.lejos > 30 ? e.rapidez + (c.lejos - 30) * 0.6 : c.lejos < 7 ? punta * 0.98 : punta * 1.05;
+    const v = e.s < 0.6 ? 0 : v0; c.d += v * PASO; c.giro += (v * PASO) / R; c.lejos = e.d - c.d - R; c.pos = sitio(forma, c.d, 0, R + (e.s < 0.6 ? 30 * (1 - (e.s / 0.6) ** 2) : 0));
+    if (!lio && c.lejos < 0.6 && !acabado && libreDe <= 0) { lio = 1.3; e.turbo = 0; e.vueltas = 0; llano(); e.suelo = false; let q = 5; while (q-- && e.total > 0) { const k = e.madejas.indexOf(Math.max(...e.madejas)); e.madejas[k]--; e.total--; } di('lia', { total: e.total }); }
+    const cerca = c.lejos < 8; if (cerca && !avisado) di('peligro'); avisado = cerca;
+  }
+  function liado() {      // pegado a la gigante: baja por delante, pasa por debajo, sube por detrás y sale disparado desde arriba
+    lio -= PASO; const c = e.caza, k = 1 - Math.max(0, lio) / 1.3, a = Math.PI / 2 - k * DOS * 0.95; e.d = c.d + Math.sin(a) * (R + 0.2); e.alto = R + Math.cos(a) * (R + 0.2); e.rapidez = 9; pon('liado');
+    const q = forma.curva(e.d), n0 = q.n.map((x, i) => x * Math.cos(a) + q.t[i] * Math.sin(a)); coloca(n0, q.t.map((x, i) => x * Math.cos(a) - q.n[i] * Math.sin(a)));
+    if (lio <= 0) { lio = 0; e.d = c.d + R + 5; e.alto = 6; e.rapidez = punta + 6; vy = 9; vLado = 0; saltado = true; sube = 0; aire = 0; libreDe = 2; pon('vuela'); coloca(); di('escupe'); }
+  }
+  function coloca(arriba, adelante) {
+    const c = forma.curva(e.d), r = cruz(c.t, c.n), v = Math.max(6, e.rapidez); e.pos = [0, 1, 2].map((i) => c.p[i] + r[i] * e.lado + c.n[i] * e.alto); e.arriba = arriba || [...c.n];
+    e.adelante = adelante || norma(c.t.map((x, i) => x + (r[i] * vLado) / v + c.n[i] * cuesta)); if (!arriba && cuesta) e.arriba = norma(cruz(e.adelante, cruz(c.n, e.adelante))); e.giro = Math.atan2(e.adelante[0], e.adelante[2]);
+  }
+
+  function corre({ x = 0, salta: tecla = false }) {
+    const d0 = e.d, pos0 = e.pos, pulsa = tecla && !antes; antes = tecla; libreDe = Math.max(0, libreDe - PASO); torpe = Math.max(0, torpe - PASO); prisa = Math.max(0, prisa - PASO);
+    if (lio > 0) { liado(); e.vel = e.pos.map((q, i) => (q - pos0[i]) / PASO); return; }
+    if (cae > 0) { cae -= PASO; e.rapidez = 0; e.alto = Math.max(e.alto - PASO * 3, piso(e.d, e.lado, 1e3)); coloca(); if (cae <= 0) { e.rapidez = punta * 0.7; vy = 0; } return; }
+    const top = (punta + (e.turbo > 0 ? MAS : 0)) * (torpe > 0 ? 0.6 : 1); e.turbo = Math.max(0, e.turbo - PASO); e.rapidez = hacia(e.rapidez, top, (e.rapidez < top ? (e.turbo > 0 ? 45 : 18) : 9) * PASO); e.d += e.rapidez * PASO;
+    const an = forma.ancho(e.d, e.total) - 0.8; vLado = hacia(vLado, x * (9 + e.rapidez * 0.14), (e.suelo ? 75 : 42) * PASO); e.lado += vLado * PASO; if (Math.abs(e.lado) > an) { e.lado = hacia(e.lado, Math.sign(e.lado) * an, 16 * PASO); if (vLado * e.lado > 0) vLado = 0; }
+    e.ladea = hacia(e.ladea, -vLado / 11, 7 * PASO);
+    let h = piso(e.d, e.lado, e.alto); if (e.suelo) {
+      if (h < e.alto - 0.7) { const v = lanza(); if (pulsa && v) salta(); else { e.suelo = false; saltado = false; aire = 0; sube = 0; vy = v; e.vueltas = 0; llano(); e.salto = v ? 1 : 0; pon(v ? 'vuela' : 'cae'); if (v) di('salta', { fuerza: 1 }); } }
+      else { vSuelo = (h - e.alto) / PASO; e.alto = h; if (pulsa) salta(); }
+      cuesta = hacia(cuesta, e.suelo ? lim(vSuelo / Math.max(8, e.rapidez), -0.6, 0.6) : 0, 5 * PASO);
+    } else {
+      aire += PASO; cuesta = hacia(cuesta, 0, 2 * PASO); const falta = vy < 0 ? (e.alto - h) / -vy : 9;
+      if (pulsa) { if (!saltado && aire < 0.1) salta(); else if (falta < VUELTA * 0.72 && !e.giraEnAire) prisa = falta + 0.06; else e.giraEnAire = true; }      // si ya no da tiempo a girar, cuenta como el salto siguiente
+      if (sube > 0 && tecla && !e.giraEnAire) { sube -= PASO; vy += G * PASO; } else sube = 0;
+      if (e.giraEnAire) { const a0 = ang; ang += (DOS * PASO) / VUELTA; if (Math.floor(ang / DOS) > Math.floor(a0 / DOS)) { e.vueltas++; di('vuelta', { vueltas: e.vueltas }); if (!tecla) { ang = Math.floor(ang / DOS) * DOS; e.giraEnAire = false; } } e.voltereta = ang % DOS; }
+      vy -= G * PASO * (vy < 0 ? 1.1 : 1); e.alto += vy * PASO; if (vy < 0 && e.estado === 'vuela') pon('cae');
+      if (vy <= 0 && e.alto <= h) aterriza(h);
+    }
+    if (e.alto < -9) { let q = e.d + 1; while (q < forma.largo && !(Number.isFinite(piso(q, 0, 1e3)) && Number.isFinite(piso(q + 4, 0, 1e3)))) q++; e.d = q + 2; e.lado = vLado = 0; e.alto = piso(e.d, 0, 1e3) + 3.4; e.suelo = false; vy = 0; cae = 1.2; e.turbo = 0; e.vueltas = 0; llano(); libreDe = 2.5; pon('cae'); if (e.caza) e.caza.d = Math.min(e.caza.d, e.d - R - 30); di('vuelve'); }
+    tropiezos(d0); coloca(); e.vel = e.pos.map((q, i) => (q - pos0[i]) / PASO);
+    const f0 = e.fase; e.zancada += e.rapidez * PASO; e.fase += (e.rapidez * PASO) / metros(e.rapidez) / Math.max(1, e.rapidez / 13); if (e.suelo) { APOYA.forEach((q, pata) => { if (Math.floor(e.fase - q) > Math.floor(f0 - q)) di('pisa', { pata, fuerza: lim(e.rapidez / 20, 0.3, 1) }); }); if (!(e.estado === 'posa' && e.sEstado < 0.18) && !(torpe > 0 && e.estado === 'tropieza')) pon('corre'); }
+    hay.forEach((m, i) => { if (!cogida[i] && Math.abs(m.d - e.d) < 1.4 && Math.abs(m.lado - e.lado) < 1.7 && Math.abs(m.alto - e.alto) < 2) { cogida[i] = true; e.madejas[m.color]++; e.total++; di('madeja', { i, color: m.color, total: e.total, pos: [...m.pos] }); } });
+    (forma.lunas || []).forEach((l, i) => { if (!rozadas.has(i) && e.d >= l.d && Math.abs(l.lado - e.lado) < (l.cerca ?? 4)) { rozadas.add(i); di('roza', { cual: l.cual }); } });
+    while (forma.estilos?.[proximoE] && e.d >= forma.estilos[proximoE].d) { const { d, ...q } = forma.estilos[proximoE++]; di('estilo', { estilo: q.todo, cambio: q }); }
+    if (forma.cortes?.[proximoC] <= e.d) { proximoC++; di('portal'); }
+    e.aPuerta = Math.max(0, forma.largo - e.d); if (!acabado && e.d >= forma.largo) { acabado = true; di('puerta', { tramo: e.tramo }); }
+  }
+  for (const c of cosas) c.base ??= Number.isFinite(piso(c.d, c.lado || 0, 1e3)) && c.que !== 'aro' ? piso(c.d, c.lado || 0, 1e3) : 0;
+  e.alto = piso(0, 0, 1e3); coloca(); if (e.caza) persigue(); const copia = () => ({ ...e, pos: [...e.pos], vel: [...e.vel], arriba: [...e.arriba], adelante: [...e.adelante], madejas: [...e.madejas], caza: e.caza && { ...e.caza } }); let ant = copia();
+  return {
+    forma, cogida, gastada, e, get acabado() { return acabado; },
+    paso(teclas) { ant = copia(); n++; e.s = n * PASO; if (!acabado) e.reloj += PASO; e.sEstado += PASO; if (!acabado) { corre(teclas); persigue(); } else { e.rapidez = 0; pon('quieto'); } forma.paso?.(e, PASO, di); },
+    estado(k) {
+      const o = { ...e }, m3 = (a, b) => a.map((x, i) => mezcla(x, b[i], k)); for (const q of ['pos', 'vel', 'arriba', 'adelante']) o[q] = m3(ant[q], e[q]); for (const q of ['s', 'reloj', 'rapidez', 'zancada', 'fase', 'ladea', 'd', 'lado', 'alto', 'turbo', 'aPuerta']) o[q] = mezcla(ant[q], e[q], k);
+      o.giro = ant.giro + corto(e.giro - ant.giro) * k; o.voltereta = e.voltereta < ant.voltereta ? e.voltereta : mezcla(ant.voltereta, e.voltereta, k); if (Math.hypot(...e.pos.map((q, i) => q - ant.pos[i])) > 4) { o.pos = [...e.pos]; o.d = e.d; }
+      if (e.caza) o.caza = { ...e.caza, d: mezcla(ant.caza.d, e.caza.d, k), giro: mezcla(ant.caza.giro, e.caza.giro, k), lejos: mezcla(ant.caza.lejos, e.caza.lejos, k), pos: m3(ant.caza.pos, e.caza.pos) }; return o;
+    },
+  };
+}
