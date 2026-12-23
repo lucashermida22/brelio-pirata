@@ -36,4 +36,4 @@ export const CIELO = /* wgsl */`
 export const SOMBRA0 = /* wgsl */`
 @group(0) @binding(0) var t: texture_2d<u32>;
 @vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f { let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u)); return vec4f(q * 2. - 1., 0., 1.); }
-@fragment fn fs(@builtin(position) p: vec4f) -> @builtin(frag_depth) f32 { let k = f32(textureDimensions(t).x) / ANCHO; let q = vec2f(p.x, ANCHO - p.y) * k; return f32(textureLoad(t, vec2i(q), 0).r) / 65535. - .0006; }`;
+@fragment fn fs(@builtin(position) p: vec4f) -> @builtin(frag_depth) f32 { let q = (ORIGEN + vec2f(p.x, ANCHO - p.y) / ANCHO * TROZO) * f32(textureDimensions(t).x); return f32(textureLoad(t, vec2i(q), 0).r) / 65535. - ATRAS; }`;

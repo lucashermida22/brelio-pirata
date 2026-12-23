@@ -3,6 +3,7 @@
 // Si añades un fichero a assets/, añádelo aquí.
 export const FICHEROS = {
   'acantilados.pack': new URL('./assets/acantilados.pack', import.meta.url).href,
+  'agua-espuma.webp': new URL('./assets/agua-espuma.webp', import.meta.url).href,
   'agua.bin': new URL('./assets/agua.bin', import.meta.url).href,
   'agua-salpica.webp': new URL('./assets/agua-salpica.webp', import.meta.url).href,
   'hilos.webp': new URL('./assets/hilos.webp', import.meta.url).href,

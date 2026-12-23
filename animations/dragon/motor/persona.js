@@ -18,7 +18,7 @@ const PERSONA = POSE.replaceAll('M.pose', 'Pe[0]') + /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec3f, @location(2) n: vec3f, @location(3) t: vec4f, @location(4) uv: vec2f, @location(5) o: f32 };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { let e = Vs[i]; let m = matriz(e, Pe[0].x); var v: V; v.p = aplica(m, vec4f(e.p, 1.)); v.q = aplica(matriz(e, Pe[0].y), vec4f(e.p, 1.)); v.n = aplica(m, vec4f(e.n, 0.)); v.t = vec4f(aplica(m, vec4f(e.t.xyz, 0.)), e.t.w); v.uv = vec2f(e.u, e.v); v.o = To[i]; v.s = M.vp * vec4f(v.p, 1.); return v; }
 @fragment fn fs(v: V, @builtin(front_facing) cara: bool) -> Sale {
-  let tc = textureSample(pC, sRep, v.uv); let tn = textureSample(pN, sRep, v.uv).xyz * 2. - 1.; let to = textureSample(pO, sRep, v.uv); let g = grano(v.s.xy); if (tc.a < .35 + .3 * g) { discard; }
+  let tc = textureSampleBias(pC, sRep, v.uv, M.jit.z); let tn = textureSampleBias(pN, sRep, v.uv, M.jit.z).xyz * 2. - 1.; let to = textureSampleBias(pO, sRep, v.uv, M.jit.z); let g = grano(v.s.xy); if (tc.a < .35 + .3 * g) { discard; }
   var N0 = normalize(v.n); let T = normalize(v.t.xyz - N0 * dot(N0, v.t.xyz)); let B = cross(N0, T) * v.t.w; var N = normalize(T * tn.x + B * tn.y + N0 * max(tn.z, .2)); if (!cara) { N = -N; N0 = -N0; }
   let V0 = normalize(M.cam.xyz - v.p); let c = tc.rgb * Ma[0].rgb; let rug = clamp(to.g * Ma[1].x, .06, 1.); let met = Ma[1].y; let piel = Ma[1].w; let oc = v.o;
   let F0 = mix(vec3f(.04), c, met); let dif = c * (1. - met);

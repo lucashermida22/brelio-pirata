@@ -8,6 +8,7 @@
 2. En cada fotograma, un sombreador de cálculo coloca uno o dos millones de puntos con la fórmula de la caída con rozamiento. El agua que cae y la que revienta son la misma, así que el hueco y el estallido siempre cuadran.
 3. Los puntos se suman en una rejilla vista desde el sol (sombra propia) y luego en la imagen, en dos capas: detrás y delante. Lo que está muy cerca pasa a una capa desenfocada.
 4. La cortina que se ve son tres láminas de malla (`laminas.js`) que siguen el mismo recorrido que los puntos. Cada trozo lleva pegada su textura de hebras: el largo crece con la velocidad y, cada vez que se dobla, pasa a la escala siguiente. La opacidad sale por umbral, para que los huecos tengan borde, y lo fino se oscurece. Los puntos quedan encima como salpicadura y siguen dando la sombra. Las láminas se cortan donde el mapa de golpes dice que ya ha pasado el dragón.
+   Las hebras y la espuma salen de una foto de agua real de dominio público (`assets/agua-espuma.webp`, hecha con `tools/agua_espuma.py`). Al pie, bocanadas de salpicadura y bruma. La espuma del lago y los hilos que resbalan por la roca están en `motor/escena.wgsl.js`.
 5. Encima van las gotas sueltas: las grandes son lentes, las pequeñas un destello alargado por la velocidad.
 
 ## Uso en otro motor
@@ -24,6 +25,7 @@ agua.dibuja(pase, { prof, fondo });   // fondo: copia de lo ya pintado
 - `sol.color` y `cielo` en luz lineal ya dividida por pi.
 - `cortina: false` deja solo el estallido, las gotas y las alas.
 - `laminas: false` vuelve a la cortina de puntos; `estallido: false` quita los puntos, gotas y bruma de la rotura.
+- `espuma`: ImageBitmap de `agua-espuma.webp`; sin ella la busca en `base`.
 - `anfitrion: { wgsl, grupos, objetivos }` cambia la sombra del sol y cómo sale el color (bruma, movimiento). `wgsl` debe traer `solAgua`, `sale` y `saleM`; esta última recibe el sitio y la velocidad del agua, y sin ella el suavizado temporal la emborrona. Ejemplo: `motor/agua.js`.
 
 Si cambia `plano.json` o la animación «cascada» del dragón, hay que volver a hornear:
