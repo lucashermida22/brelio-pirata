@@ -100,7 +100,7 @@ const TELA_S = `void surf(inout Surface s){ float k=vInst.x>.5&&vInst.x<1.5?vUV.
 
 // ---- llamas: tarjetas que miran a la cámara. vInst = fase, fuerza, paleta (0 fuego, 1 violeta), ladeo ----
 const LLAMA_V = `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ vec3 o=vec3(iMat[3]),u=normalize(vec3(iMat[1])),v=normalize(uCam-o),r=normalize(cross(u,v)); float a=length(vec3(iMat[0])),h=length(vec3(iMat[1])); mat3 m=mat3(iMat); vec3 w=r*P.x*a+u*(P.y+.5)*h*mix(.35,1.,iData.y); P=inverse(m)*w; }`;
-const LLAMA_S = `void surf(inout Surface s){ vec2 q=vec2(vUV.x*2.-1.,1.-vUV.y); float t=uTime*2.6+vInst.x*17.,y=q.y; float n=fbm(vec2(q.x*2.2+vInst.x*9.,y*2.6-t*1.6)),n2=noise(vec2(q.x*6.+3.,y*5.-t*3.1)); float x=q.x+(n-.5)*1.1*y+.18*sin(y*5.-t*2.)*y; float w=.62*pow(max(y+.02,0.),.35)*pow(max(1.-y,0.),.8)*(1.1+.5*n2); float d=smoothstep(w,w*.12,abs(x))*smoothstep(0.,.06,y); float al=d*smoothstep(1.,.45,y+(n2-.4)*.7); float nu=pow(al,2.2)*(1.-y*.8);
+const LLAMA_S = `void surf(inout Surface s){ vec2 q=vec2(vUV.x*2.-1.,1.-vUV.y); float t=uTime*2.6+vInst.x*17.,y=q.y; float n=fbm(vec2(q.x*2.2+vInst.x*9.,y*2.6-t*1.6)),n2=noise(vec2(q.x*6.+3.,y*5.-t*3.1)); float x=q.x+(n-.5)*1.1*y+.18*sin(y*5.-t*2.)*y; float w=.62*pow(max(y+.02,0.),.35)*pow(max(1.-y,0.),.8)*(1.1+.5*n2); float d=smoothstep(w,w*.12,abs(x))*smoothstep(0.,.30,y); float al=d*smoothstep(1.,.45,y+(n2-.4)*.7); float nu=pow(al,2.2)*(1.-y*.8);
   vec3 c=vInst.z<.5?mix(vec3(1.4,.16,.02),vec3(5.,2.4,.5),nu):mix(vec3(.16,.015,.85),vec3(1.7,.75,4.6),nu*.9); s.albedo=vec3(0.); s.emissive=c*al*vInst.y*uFuego; s.alpha=1.; }`;
 
 // ---- láseres: una cinta por rayo, colocada entera en el sombreador ----
@@ -126,7 +126,7 @@ const LAMINA_S = `void surf(inout Surface s){ vec3 p=vWP; float r=length(p.xz-ve
 
 // ---- la esfera: por fuera, tinta negra con el borde encendido; por dentro, vacío con agua en el suelo ----
 const ESF_S = `void surf(inout Surface s){ vec3 d=normalize(vOP),V=normalize(uCam-vWP); float t=uTime,nv=abs(dot(d,V)); s.albedo=vec3(0.); vec3 q=d*3.2+vec3(0.,-t*.55,t*.2); float n=fbm(q+1.6*fbm(q*1.6+t*.3)),ve=1.-abs(2.*n-1.);
-  if(gl_FrontFacing){ float bo=pow(1.-nv,3.2),ra=smoothstep(.93,.995,ve); s.emissive=vec3(.30,.05,1.)*(bo*7.+ra*(1.2+6.*bo))+vec3(1.6,1.2,2.6)*pow(1.-nv,14.)*3.; }
+  if(gl_FrontFacing){ float bo=pow(1.-nv,3.2),ra=smoothstep(.90,.99,ve); s.emissive=vec3(.30,.05,1.)*(bo*7.+ra*(1.2+6.*bo))+vec3(1.6,1.2,2.6)*pow(1.-nv,14.)*3.; }
   else { float al=smoothstep(-.1,.5,d.y); s.emissive=vec3(.16,.02,.55)*(pow(ve,9.)*.22*(1.-al)+.004)*uDentro; } }`;
 const AGUA_S = `void surf(inout Surface s){ vec3 p=vWP; vec2 q=p.xz-vec2(${f(RAVE.centro[0])},${f(RAVE.centro[2])}); float r=length(q); if(r>uRad*.999) discard; float t=uTime,o=0.; vec2 g=vec2(0.); for(int i=0;i<3;i++){ float f0=float(i)*1.7,w=r*(3.4+f0)-t*(4.5+f0),a=exp(-r*.10)/(3.4+f0); g+=q/max(r,.1)*cos(w)*a*.35; } vec3 V=normalize(uCam-p),n=normalize(vec3(g.x,1.,g.y)); vec3 Q=reflect(-V,n); Q.y=abs(Q.y); float F=.05+.95*pow(1.-max(dot(n,V),0.),5.);
   vec3 c=vec3(0.),L=uLuna.xyz-p; float al=dot(L,Q); if(al>0.){ float e=length(L-Q*al); c+=vec3(.42,.06,1.5)*(smoothstep(uLuna.w,uLuna.w*.9,e)*1.6+exp(-max(e-uLuna.w,0.)*1.1)*.55); } float bo=smoothstep(.10+.02*r,.0,uRad-r); s.albedo=vec3(0.); s.emissive=c*F*uDentro+vec3(.9,.35,3.)*bo*3.*(1.-uDentro)*step(uRad,33.); }`;
