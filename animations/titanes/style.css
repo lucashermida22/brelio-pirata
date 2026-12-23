@@ -21,6 +21,8 @@
 .tt-lower.r ul{justify-content:flex-end}
 .tt-lower li{padding:7px 12px;background:var(--c);font:700 clamp(12px,1.3vw,16px)/1 "Plus Jakarta Sans",system-ui,sans-serif}
 .tt-roster{inset:0;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:6vh 3vw 5vh;opacity:0;transition:opacity .3s}
+/* con tres o más equipos la columna del centro cae sobre el botón: se sube la fila entera */
+@media (orientation:landscape){.tt-roster:has(section:nth-of-type(3)){padding-bottom:calc(5vh + 64px)}}
 .tt-roster.on{opacity:1}
 .tt-roster section{display:grid;gap:6px;justify-items:start;max-width:36vw}
 .tt-roster .r{justify-items:end;text-align:right}
