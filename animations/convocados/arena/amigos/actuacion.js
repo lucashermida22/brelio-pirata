@@ -19,10 +19,10 @@ const CUBOS = 1.5, GENTE = 1.85, alza = [[0, 1], [BARRA - .04, 1], [BARRA, .75],
 // Sale rodando por el portal del fondo, echando humo, y se para contra el puesto por detrás. Se sienta, se sacude, abre la garra con las cartas y ya no se mueve de ahí: baja el cuello por encima de Jordi hasta el mostrador.
 //   alto: [segundo, metros sin agrandar del origen del clip al suelo]: 3,45 sentado.  vuelta: [segundo, cabeceo, alabeo].  cuello: [segundo, cuánto se agacha, cuánto vuelve a levantar la cara, a los lados]
 //   en tramos, ritmo: [segundos desde que empieza, segundo del clip]
-const DETRAS = [0, 0, -9.2], ASOMA = [6.7, -.3, -3, -.75];      // asoma la cabeza por un lado del puesto: por detrás la tapa el cartel
+const DETRAS = [0, 0, -11.4], LADO = [6.6, 0, -7, -.45], ASOMA = [6.7, -.3, -3, -.75];      // asoma la cabeza por un lado del puesto: por detrás la tapa el cartel. LADO, desde la barra: las cámaras bajas tampoco la verían detrás
 export const DRAGON = {
   talla: 1,
-  ruta: [[0, 0, -30, -44, 0], [PORTAL - .1, 0, -30, -44, 0], [PORTAL, 0, 0, -20.5, 0], [CAE, 0, .3, DETRAS[2] + 1, 0], [CAE + .3, ...DETRAS, 0, 'frena'], [22.96, ...DETRAS, 0], [23, ...ASOMA], [37.26, ...ASOMA], [37.3, ...DETRAS, 0]],
+  ruta: [[0, 0, -30, -44, 0], [PORTAL - .1, 0, -30, -44, 0], [PORTAL, 0, 0, -20.5, 0], [CAE, 0, .3, DETRAS[2] + 1, 0], [CAE + .3, ...DETRAS, 0, 'frena'], [22.96, ...DETRAS, 0], [23, ...ASOMA], [37.26, ...ASOMA], [37.3, ...DETRAS, 0], [BARRA - .04, ...DETRAS, 0], [BARRA, ...LADO]],
   alto: [[0, 3.3], [CAE, 3.3], [CAE + .3, 3.45]],
   vuelta: [[0, -TAU * 2, 0], [PORTAL, -TAU * 2, 0], [CAE, .12, 0], [CAE + .12, -.3, 0], [6.1, .05, 0], [6.2, 0, 0], [6.28, 0, .1], [6.36, 0, -.12], [6.44, 0, .1], [6.52, 0, -.05], [6.6, 0, 0]],
   cuello: [[0, 1.2, 0], [CAE, 1, 0], [6, .3, 0], [6.2, .1, .1, 0], [6.28, .1, .1, .5], [6.36, .1, .1, -.5], [6.44, .1, .1, .45], [6.55, .15, .1, -.2], [6.8, .4, .3, 0], [12, .4, .3, 0], [13, .25, .3, 0], [22.9, .25, .3, 0], [23, .5, .4, 0], [25.2, 1.35, .75, 0], [28.5, 1.4, .75, 0], [30.3, 1.3, .6, 0], [30.7, 1.2, .45, 0], [34.8, 1.2, .45, 0], [35.6, 1.1, .2, .1], [37.2, 1.1, .2, .1], [37.3, .7, .5, 0], [RODEA, .5, .4, 0], [BAJA + 1, .3, .1, 0], [59, .3, .1, 0], [61, .8, .5, 0]],
@@ -42,7 +42,7 @@ const miradas = (i, propias) => {
 };
 const en = (a, r) => { const x = Math.sin(a) * r, z = Math.cos(a) * r; return [x, altura(x, z), z]; };
 // el fuego los empuja de espaldas hasta el mostrador; luego se vuelven hacia él, repartidos a los dos lados para no tapar a Jordi. [x, z]
-const barra = [[-5.1, -.9], [-7.2, -.5], [-4.7, 2.7], [-6.6, 2.4], [6, 2.5], [5.2, -.9], [7.4, -.4]];
+const barra = [[-5.1, -.9], [-7.2, -.5], [-4.7, 2.7], [-6.6, 2.4], [6, 2.5], [5.2, -.9], [8.4, .3]];
 // en el anillo cubren el puesto, en guardia, vistos desde donde acaba la cámara. [metros a la derecha, metros hacia ella]: los pequeños delante, los demás abiertos, y nadie tapa a nadie ni a Jordi
 const FINAL = .35, guardia = [[-7.2, .8], [-5.5, 2.8], [-3.6, 4.8], [2.8, 5], [4.8, 3.5], [6.5, 1.8], [8.2, .2]];
 const ruta = (i, propia) => {
@@ -57,7 +57,7 @@ const agacha = (t, k, dura, mas = []) => [[t - .03, 0], [t + .07, k], [t + dura,
 const persona = (i, d) => { const cubo = /cubos/.test(d.glb); return { ...d, esta: caidas[i], talla: (d.talla || 1) * (cubo ? CUBOS : GENTE), cabezon: d.cabezon || (cubo ? 1 : 1.8), alza: alza.map(([t, k]) => [t, k * (cubo ? .72 : .5)]), ruta: ruta(i, d.ruta || []), agacha: agacha(caidas[i], d.cae || .5, d.levanta || .5, d.agacha), mira: miradas(i, d.mira || [[0, 0, 0]]) }; };
 const brazos = (l, r, antes = {}) => ({ brazo_L: [...(antes.L || [[0, 0, 0, 0]]), [VUELTA, 0, 0, 0], [VUELTA + .35, ...l], [57, l[0] + .12, l[1], l[2]], ...cubre(l, [-2.5, 0, -.35])], brazo_R: [...(antes.R || [[0, 0, 0, 0]]), [VUELTA, 0, 0, 0], [VUELTA + .35, ...r], [57, r[0] - .1, r[1], r[2]], ...cubre(r, [-2.5, 0, .35])] });
 
-const corta = (de, a) => Array.from({ length: Math.ceil((a - de) / 2.5) }, (_, i) => ({ clip: 'escena', desde: de + i * 2.5 }));      // su clip de cortar, en bucle
+const corta = (de, a) => Array.from({ length: Math.ceil((a - de) / 2.5) }, (_, i) => ({ clip: 'escena', desde: de + i * 2.5 }));      // su clip de cortar, en bucle. Empieza en el segundo .8, donde lo deja el kebab realista
 export const AMIGOS = [
   persona(0, { quien: 'alex', glb: 'alex-pie.glb', clip: 'escena', cae: .32, levanta: .7,      // cae de pie con la taza llena y le da un sorbo
     hora: [[0, .3], [9.2, 2.4], [11.6, 4.9], [18, 5.6], [40.3, 5.9], [42.53, 2.6], [46.98, 5.2], [RODEA, 5.4], [DUR, 6.6]], huesos: { brazo_L: [[VUELTA, 0, 0, 0], [VUELTA + .35, -1.1, 0, .3], [FUEGO, -1.1, 0, .3], [FUEGO + 1, -2.3, 0, -.3], [DING, -2.3, 0, -.3], [DING + .3, 0, 0, 0]] } }),
@@ -76,7 +76,7 @@ export const AMIGOS = [
     huesos: brazos([-1.3, 0, .35], [-1.3, 0, -.35]) }),
   // Jordi no viene de ninguna carta: está en su puesto desde el principio, cortando. Solo para para decir que no puede y, al final, «¿Con todo?». Desde arriba, más cabezón y con la cara levantada; de cerca, como es
   { quien: 'jordi', glb: '../jordi/jordi.glb', talla: KEBAB.talla, esta: SI + .5, funde: .2, ruta: [0, DUR].map((t) => [t, ...KEBAB.pos, KEBAB.giro]), mira: [[0, 0, 0, 0]],
-    tramos: [...corta(0, 28.5), { clip: 'no-puc', desde: 28.5 }, ...corta(37.3, BARRA), { clip: 'con-todo', desde: BARRA }, ...corta(RODEA, DUR)],
+    tramos: [...corta(-.8, 28.5), { clip: 'no-puc', desde: 28.5 }, ...corta(37.3, BARRA), { clip: 'con-todo', desde: BARRA }, ...corta(RODEA, DUR)],
     cabezon: [[.4, 1], [1.7, 1.7], [21, 1.7], [22.6, 1], [40.26, 1], [RECULAN, 1.7], [42.76, 1.7], [BARRA, 1.3], [50.06, 1.3], [RODEA, 1.7], [BAJA, 1.7], [BAJA + 4, 1.3]],
     alza: [[.4, 0], [1.7, .75], [21, .75], [22.6, 0], [40.26, 0], [RECULAN, .75], [42.76, .75], [BARRA, .25], [50.06, .25], [RODEA, .75], [BAJA, .75], [BAJA + 4, .1]] },
 ];
