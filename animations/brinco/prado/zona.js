@@ -3,7 +3,9 @@ import { v } from '../../../motor/webgpu/mates.js';
 import { CIELO } from '../../../motor/webgpu/mundo/cielo.wgsl.js';
 import { creaFormas, pone, QUIETA, LUZ } from '../formas.js';
 import { creaCencerro } from '../tunel/cencerro.js';
-import { LANA } from '../lana.js';
+import { creaCosas, creaHilos } from '../cosas/index.js';
+import { creaMadejas } from '../cosas/ovillos.js';
+import { siembra } from '../cosas/prado.js';
 import { alto, camino, BARRANCO, LARGO, partes, cencerro, forma } from './forma.js';
 
 const L = v.norma([-0.55, 0.62, 0.42]), X = v.norma([L[2], 0, -L[0]]), Y = v.cruz(L, X), SOL = [7.6, 6.3, 4.5], EXPO = 0.72;
@@ -57,38 +59,13 @@ function malla() {
   return { V, I };
 }
 
-function adornos() {
-  const l = [], r = azar(7), pon = (que, m, color, tipo = 'lana', lejos) => l.push({ que: que === 'bola' ? 'guija' : que, m, color, tipo, lejos }), varia = (c, k = 0.3) => { const f = 1 - k / 2 + r() * k; return c.map((x) => x * f); };
-  const libre = (x, z, m) => forma.cajas.every((c) => x < c.min[0] - m || x > c.max[0] + m || z < c.min[2] - m || z > c.max[2] + m);
-  // muros: piedras sueltas, una a una
-  for (const { pos: [x, y, z], tam: [a, h, b] } of partes.muros) { const largo = a > b, n = 4, filas = Math.max(2, Math.round(h / 0.36)); for (let j = 0; j < filas; j++) for (let i = 0; i < n; i++) for (const s of h > 2 ? [-1, 1] : [-0.5, 0.5]) { const u = ((i + 0.5 + (j % 2) * 0.35) / n - 0.5) * Math.max(a, b), w = s * 0.24, t = 0.42 + r() * 0.2; pon('bola', tumba([x + (largo ? u : w), y + (j + 0.45) * (h / filas), z + (largo ? w : u)], eje(v.norma([r(), r(), r()]), r() * 0.7), [(largo ? 1.75 : 1.35) * t, 1.05 * h / filas + 0.12, (largo ? 1.35 : 1.75) * t]), varia([0.30, 0.27, 0.24], 0.6), 'piedra'); } if (h < 2) for (let i = 0; i < 3; i++) pon('bola', pone([x + (r() - 0.5) * a * 0.8, y + h - 0.03, z + (r() - 0.5) * b * 0.8], [0.5, 0.12, 0.45]), varia([0.12, 0.22, 0.04])); }
-  for (const { pos: [x, y, z], tam: [a, h, b] } of partes.casetas) {
-    pon('caja', pone([x, y + h / 2 - 0.4, z], [a - 0.3, h + 0.5, b - 0.3]), [0.10, 0.085, 0.07], 'piedra'); for (let j = 0; j < 8; j++) for (const [nx, nz, la] of [[0, 1, a], [0, -1, a], [1, 0, b], [-1, 0, b]]) for (let i = 0; i < la / 0.62; i++) { const u = (i + 0.5 + (j % 2) * 0.4) * 0.62 - la / 2; if (Math.abs(u) > la / 2 || (nz === 1 || nx !== 0 && Math.sign(-x + camino(z)) === nx) && Math.abs(u) < 0.6 && j < 5) continue; pon('bola', pone([x + (nx ? nx * a / 2 : u), y + 0.1 + j * 0.39, z + (nz ? nz * b / 2 : u)], [nx ? 0.45 : 0.74, 0.47, nz ? 0.45 : 0.74]), varia([0.30, 0.26, 0.22], 0.6), 'piedra'); }
-    for (const s of [-1, 1]) for (let j = 0; j < 5; j++) for (let i = 0; i < 9; i++) pon('caja', tumba([x + s * (a / 2 + 0.25 - j * 0.6), y + h + 0.1 + j * 0.42, z + (i - 4) * 0.56 + (j % 2) * 0.2], eje([0, 0, 1], -s * 0.6), [0.86, 0.09, 0.6]), varia([0.17, 0.10, 0.08], 0.5), 'piedra');
-    pon('caja', tumba([x, y + h + 0.45, z], eje([0, 0, 1], Math.PI / 4), [a * 0.56, a * 0.56, b - 0.4]), [0.16, 0.13, 0.11], 'piedra'); pon('caja', pone([x, y + h + 2.05, z], [0.35, 0.25, b + 0.7]), [0.2, 0.12, 0.09]); pon('caja', pone([x, y + 0.9, z + b / 2 + 0.02], [1.0, 1.8, 0.12]), [0.22, 0.10, 0.03], 'paja'); const s = Math.sign(camino(z) - x); pon('caja', pone([x + s * (a / 2), y + 0.9, z], [0.12, 1.8, 1.0]), [0.22, 0.10, 0.03], 'paja');
-  }
-  for (const { pos: [x, y, z], radio: q, alto: h } of partes.almiares) { pon('cilindro', pone([x, y - 0.3, z], [q * 1.75, h * 0.5, q * 1.75]), [0.62, 0.38, 0.09], 'paja'); pon('bola', pone([x, y + h * 0.42, z], [q * 2.05, h * 0.75, q * 2.05]), [0.66, 0.41, 0.10], 'paja'); pon('cono', pone([x, y + h * 0.48, z], [q * 1.7, h * 0.62, q * 1.7]), [0.66, 0.42, 0.11], 'paja'); pon('cilindro', pone([x, y + h * 0.9, z], [0.09, 0.7, 0.09]), [0.2, 0.1, 0.04]); }
-  // pinos de fieltro: copas de conos torcidos y alguna bola de nieve de lana
-  for (let i = 0, n = 0; n < 520 && i < 9000; i++) { const z = -45 + r() * (LARGO + 110), la = (r() < 0.5 ? -1 : 1) * (11 + r() ** 1.6 * 85), x = camino(z) + la; if (Math.abs(la) < 14 && r() < 0.6 || z > BARRANCO[0] - 4 && z < BARRANCO[1] + 4 || !libre(x, z, 3) || Math.abs(x) < 13 && z > 322) continue; n++; const y = alto(x, z) - 0.3, h = 4.5 + r() * 6, c = varia(r() < 0.12 ? [0.42, 0.24, 0.03] : [0.035, 0.105, 0.042], 0.7); pon('cilindro', pone([x, y, z], [0.5, h * 0.3, 0.5]), [0.12, 0.055, 0.025]); const P = Math.abs(la) < 45 ? 6 : 4; for (let j = 0; j < P; j++) { const k = j / P, w = h * 0.46 * (1 - k * 0.8); pon('cono', tumba([x, y + h * (0.16 + k * 0.72), z], eje([r() - 0.5, 0, r() - 0.5], 0.25), [w, h * 0.32, w]), c.map((q) => q * (0.75 + k * 0.6))); } }
+function briznas() {
+  const l = [], r = azar(7), pon = (que, m, color, tipo = 'lana', lejos) => l.push({ que, m, color, tipo, lejos }), varia = (c, k = 0.3) => { const f = 1 - k / 2 + r() * k; return c.map((x) => x * f); };
   // matas de hebra y flores: tupidas junto a la senda
   for (let i = 0; i < 30000; i++) { const z = -12 + r() * (LARGO + 30), la = (r() < 0.5 ? -1 : 1) * (2 + r() ** 1.7 * 24), x = camino(z) + la; if (z > BARRANCO[0] - 1.2 && z < BARRANCO[1] + 1.2) continue; const y = alto(x, z), h = 0.14 + r() * 0.3 + Math.min(0.2, Math.abs(la) * 0.02), t = eje(v.norma([r() - 0.5, 0, r() - 0.5]), 0.1 + r() * 0.5); pon('brizna', tumba([x, y - 0.03, z], t, [0.045, h, 0.045]), varia(r() < 0.2 ? [0.40, 0.30, 0.06] : [0.13, 0.27, 0.04], 0.7), 'lana', 55); }
-  const F = [[0.85, 0.82, 0.74], [0.36, 0.13, 0.62], [0.88, 0.50, 0.03], [0.80, 0.16, 0.30], [0.10, 0.20, 0.75]];
-  for (let i = 0; i < 420; i++) { const z = -8 + r() * (LARGO + 20), la = (r() < 0.5 ? -1 : 1) * (2.4 + r() ** 1.5 * 18), c = F[(r() * F.length) | 0], cx = camino(z) + la; if (z > BARRANCO[0] - 3 && z < BARRANCO[1] + 3) continue; for (let j = 0; j < 7; j++) { const x = cx + (r() - 0.5) * 1.8, w = z + (r() - 0.5) * 1.8, y = alto(x, w), h = 0.2 + r() * 0.25, d = 0.12 + r() * 0.09; pon('bola', pone([x, y + h, w], [d, d * 0.6, d]), varia(c), 'lana', 110); pon('bola', pone([x, y + h + d * 0.25, w], [d * 0.4, d * 0.4, d * 0.4]), [0.9, 0.55, 0.05], 'lana', 40); } }
-  for (let i = 0; i < 260; i++) { const z = -10 + r() * (LARGO + 40), la = (r() < 0.5 ? -1 : 1) * (4 + r() * 40), x = camino(z) + la, t = 0.3 + r() * r() * 2.2; if (Math.abs(la) < 5 + t && t > 0.6 || !libre(x, z, 1)) continue; const y = alto(x, z); pon('bola', tumba([x, y + t * 0.1, z], eje(v.norma([r(), r(), r()]), r()), [t * 1.3, t * 0.8, t]), varia([0.28, 0.26, 0.24], 0.5), 'piedra'); pon('bola', pone([x, y + t * 0.38, z], [t * 0.8, t * 0.25, t * 0.7]), varia([0.14, 0.24, 0.04])); }
   return l;
 }
-
-// Madejas: una bola con sus vueltas de hilo, girando; al cogerla se va
-function creaMadejas(k, juego, f) {
-  const Q = [[1, 0, 0], [0, 0, 1], [0.7, 0, 0.7], [-0.7, 0, 0.7]];
-  let antes = null;
-  return { ...f, prepara(q) {
-    const ve = juego.ve, l = [], en = [];
-    forma.madejas.forEach((m, i) => { if (juego.cogida?.(i) || Math.abs(m.pos[2] - ve.pos[2] - 40) > 75) return; const y = m.pos[1] + Math.sin(ve.s * 2.6 + i) * 0.14, a = ve.s * 1.7 + i, c = LANA[m.color]; const pon = (que, mm, color) => { l.push({ que, m: mm, color, tipo: 'lana' }); en.push(i); };
-      pon('bola', tumba([m.pos[0], y, m.pos[2]], eje([0, 1, 0], a), [0.86, 0.86, 0.86]), c); Q.forEach((e, j) => { const s = Math.sin(a), o = Math.cos(a), w = [e[0] * o + e[2] * s, 0.25 * (j % 2 ? 1 : -1), -e[0] * s + e[2] * o]; pon('cilindro', (() => { const n = v.norma(w), g = v.norma(v.cruz([0, 1, 0], n)), an = Math.acos(n[1]), mm = tumba([m.pos[0] - n[0] * 0.13, y - n[1] * 0.13, m.pos[2] - n[2] * 0.13], eje(g, an), [0.875, 0.26, 0.875]); return mm; })(), c.map((x) => x * (1.25 + j * 0.12))); }); });
-    if (antes && !q.corte && antes.en.join() === en.join()) l.forEach((x, i) => { x.antes = antes.l[i].m; }); f.pon(l); antes = { l, en };
-  } };
-}
+const libre = (x, z, m) => forma.cajas.every((c) => x < c.min[0] - m || x > c.max[0] + m || z < c.min[2] - m || z > c.max[2] + m);
 
 export const zona = (juego, base) => ({
   id: 'prado', base,
@@ -104,7 +81,9 @@ export const zona = (juego, base) => ({
     k.niveles(t, HDR, 9); k.pon('cielo', t);
     const dibuja = (q, p) => { q.setPipeline(p); q.setVertexBuffer(0, bV); q.setIndexBuffer(bI, 'uint32'); q.drawIndexed(I.length); };
     { const e = G.createCommandEncoder(); for (const x of k.sombras) { const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: x.vista, depthLoadOp: 'load', depthStoreOp: 'store' } }); q.setBindGroup(0, x.g0); dibuja(q, pSol); q.end(); } G.queue.submit([e.finish()]); }
-    const [ad, ma, bicho, cen] = await Promise.all([creaFormas(k, { fijas: adornos() }), creaFormas(k, { tope: forma.madejas.length * 5 }), juego.brinco(k), creaCencerro(k, { pos: [cencerro.pos[0], cencerro.pos[1] + 2.6, 332], radio: 5 })]);
-    return [bicho, creaMadejas(k, juego, ma), ad, cen, { opaco(q, f) { dibuja(q, pSue); f.cuenta(I.length / 3); q.setPipeline(pFon); q.setBindGroup(0, f.gBase); q.draw(3); } }];
+    const { cosas, cuerdas } = siembra({ alto, camino, libre, LARGO, partes, hueco: BARRANCO });
+    const [ad, ma, co, cu, bicho, cen] = await Promise.all([creaFormas(k, { fijas: briznas() }), creaMadejas(k, juego, { sitios: forma.madejas }), creaCosas(k, { fijas: cosas }), creaHilos(k, { tope: cuerdas.length, nudos: 8, trozos: 14, lados: 5 }), juego.brinco(k), creaCencerro(k, { pos: [cencerro.pos[0], cencerro.pos[1] + 2.6, 332], radio: 5 })]);
+    cu.pon(cuerdas); const { sombra: _, ...vallas } = cu;
+    return [bicho, ma, co, vallas, ad, cen, { opaco(q, f) { dibuja(q, pSue); f.cuenta(I.length / 3); q.setPipeline(pFon); q.setBindGroup(0, f.gBase); q.draw(3); } }];
   },
 });
