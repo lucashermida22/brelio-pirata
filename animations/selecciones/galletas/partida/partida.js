@@ -11,13 +11,13 @@ import { creaMarcador, GESTOS } from './marcador.js';
 import { creaSonido } from './sonido.js';
 
 /** Entre estos segundos se puede pulsar «¡Juégala tú!», y a estos se vuelve según cómo acabe. */
-export const BOTON = [38.4, 45.4], VUELTA = { gana: T.partida.victoria, pierde: T.partida.mazazo - .25 };
+export const BOTON = [T.golpes.compra[0] - .6, T.golpes.listos - .2], VUELTA = { gana: T.partida.victoria, pierde: T.partida.mazazo - .25 };
 const MOTIVO = { oro: 'No te llega el oro', banco: 'El banquillo está lleno', lleno: 'No caben más: sube de nivel', nivel: 'Nivel máximo', objeto: 'Ese objeto no le vale' };
 
 export function buildPartida(E, { capa, Tb, au = null, pausa = () => {} }) {
   const J = Tb.dibujos, V = creaVista(E, J), M = creaMarcador(capa), S = creaSonido(au), g = M.lienzo.getContext('2d'); J.root.add(V.root); V.root.visible = false;
   const ui = { lleva: null, objeto: null, sobre: null, destino: null, mirando: false, resumen: false, rlado: 0, ficha: null, ayuda: false, rueda: false, B: null }, raton = { x: 0, y: 0, dentro: false };
-  let G = null, juega = false, sal = null, visto = false, espera = 0, mueve = null, tic = 0, ensena = 0, ancho = 1, alto = 1, gesto = 6, pasea = 0, sucio = true, hubo = 0;
+  let G = null, juega = false, sal = null, visto = false, espera = 0, mueve = null, tic = 0, ensena = 0, ancho = 1, alto = 1, gesto = 6, ventaja = -3, pasea = 0, sucio = true, hubo = 0;
 
   // ---- lo que cuenta la partida ----
   function aviso(k, d) {
@@ -27,7 +27,7 @@ export function buildPartida(E, { capa, Tb, au = null, pausa = () => {} }) {
     else if (k === 'lata') { S.toca('lata'); V.dice(0, d.van === 1 ? '¡No vendemos!' : '¡Que no!'); } else if (k === 'sorpresa') { S.toca(d.k === 'lata' ? 'combina' : 'orbe'); M.titulo({ lata: 'Venga, una', coronitas: '+5 de vida', tombola: '¡Ha tocado!', cierzo: 'Cierzo a favor' }[d.k], { lata: 'La lata era de hilos. Y de esto.', coronitas: 'Coronitas de Jaca', tombola: 'Un componente para tu banco', cierzo: 'El rival empezará frenado' }[d.k]); }
   }
   function fase({ fase: f, ronda }) {
-    if (!juega) return; if (f === 'prepara') { S.musica('calma'); ui.resumen = false; if (G?.n) M.titulo(`Ronda ${ronda.id}`, ronda.monte ? 'Vienen galletas sueltas' : `Contra ${G.el.nombre}`); } else if (f === 'llega') { suelta(true); ui.mirando = false; S.toca('lanza'); if (ronda.monte) M.titulo('¡Galletas!', 'Llueven del cielo', 'malo'); else { M.titulo(G.el.nombre, `Nivel ${G.el.nivel} · ${G.el.vida} de vida`, 'malo'); } V.dice(0, Math.random() < .5 ? 'Siempre listos' : '¡Aúpa!'); } else if (f === 'combate') { S.musica('pelea'); ui.B = G.B; ui.resumen = true; ui.rlado = 0; } else if (f === 'fin') { S.musica(null); S.toca(G.ganador ? 'derrota' : 'victoria'); if (!G.ganador) { V.X.confeti(160); V.dice(0, '¡No vendemos!'); } }
+    if (!juega) return; if (f === 'prepara') { S.musica('calma'); ui.resumen = false; if (G?.n) M.titulo(`Ronda ${ronda.id}`, ronda.monte ? 'Vienen galletas sueltas' : `Contra ${G.el.nombre}`); } else if (f === 'llega') { suelta(true); ui.mirando = false; S.toca('lanza'); if (ronda.monte) M.titulo('¡Galletas!', 'Llueven del cielo', 'malo'); else { M.titulo(G.el.nombre, `Nivel ${G.el.nivel} · ${G.el.vida} de vida`, 'malo'); } V.dice(0, Math.random() < .5 ? 'Siempre listos' : '¡Aúpa!'); } else if (f === 'combate') { S.musica('pelea'); ui.B = G.B; ui.resumen = true; ui.rlado = 0; } else if (f === 'fin') { ventaja = Math.max(-6, Math.min(6, ventaja + (G.ganador ? -2 : 2))); S.musica(null); S.toca(G.ganador ? 'derrota' : 'victoria'); if (!G.ganador) { V.X.confeti(160); V.dice(0, '¡No vendemos!'); } }
   }
   function resultado(r) { if (r.gana === 0) { S.toca('gana'); M.titulo('Ronda ganada', r.monte ? 'Coge los orbes: pasa por encima' : `${G.el.nombre} pierde ${r.dano[1]} de vida`); V.dice(1, ['¡Me las pagarás!', '¡A dos euros la caja!', 'Mmm…'][Math.random() * 3 | 0]); } else { S.toca('pierde'); M.titulo(r.gana < 0 ? 'Empate' : 'Ronda perdida', r.monte ? 'Las galletas se lo quedan' : `Pierdes ${r.dano[0]} de vida`, 'malo'); V.dice(1, ['¿Alguien quiere galletas?', '¡Recién hechas!', 'Jajaja'][Math.random() * 3 | 0]); if (r.dano[0]) V.sacude(.3); } }
   const HAB = { gnomo: 'fuego', silla: 'golpazo', galleta: 'mordisco', sarrio: 'critico', tambor: 'tambor', rey: 'galope', ciervo: 'mordisco', cabezon: 'rayo', galleton: 'golpazo', ana: 'grito' };
@@ -73,7 +73,7 @@ export function buildPartida(E, { capa, Tb, au = null, pausa = () => {} }) {
   // ---- entrar y salir ----
   const muestra = (si) => { if (si === visto) return; visto = si; M.boton.hidden = !si; escucha(si || juega); };
   function pide() { muestra(false); pausa(); }
-  function arranca() { suelta(true); Object.assign(ui, { mirando: false, resumen: false, ficha: null, ayuda: false, rueda: false, B: null, sobre: null }); M.rueda(false); G = new Partida({ semilla: 1 + Math.floor(Math.random() * 1e9), aviso }); espera = 2.6; pasea = 3; ensena = 0; tic = 0; V.mio.dice = V.suyo.dice = null; V.abre(); M.abre(); S.toca('lanza'); S.musica('calma'); sucio = true; }
+  function arranca() { suelta(true); Object.assign(ui, { mirando: false, resumen: false, ficha: null, ayuda: false, rueda: false, B: null, sobre: null }); M.rueda(false); G = new Partida({ semilla: 1 + Math.floor(Math.random() * 1e9), aviso, ventaja }); espera = 2.6; pasea = 3; ensena = 0; tic = 0; V.mio.dice = V.suyo.dice = null; V.abre(); M.abre(); S.toca('lanza'); S.musica('calma'); sucio = true; }
   function vuelve() { const u = G.fase !== 'fin' ? null : G.ganador === 0 ? VUELTA.gana : VUELTA.pierde, f = sal; hubo = performance.now() + 400; para_(); f?.(u ?? T.partida.combate); }
   function para_() { juega = false; suelta(true); S.calla(); M.fuera(); V.root.visible = false; J.vacia(); escucha(false); visto = false; G = null; }
   const PISTAS = [[() => !G.yo.todas.length, 'Compra piezas en la tienda: haz clic en una carta'], [() => !G.yo.mesa.size, 'Arrástralas del banquillo al tablero'], [() => G.yo.mesa.size < G.yo.cabe && G.yo.banco.some(Boolean), () => `Te caben ${G.yo.cabe}: coloca más, o pasa el ratón por encima y pulsa W`], [() => G.yo.objetos.length, 'Arrastra los objetos a una pieza: dos componentes se juntan'], [() => true, 'D tira la tienda · F sube de nivel · botón derecho mueve tu ciervo · H ayuda']];
@@ -87,7 +87,7 @@ export function buildPartida(E, { capa, Tb, au = null, pausa = () => {} }) {
     paso(dt) {
       if (Tb.marca?.raiz) Tb.marca.raiz.hidden = true; V.root.visible = J.root.visible = true; dt = Math.min(.1, dt || 0); if (espera > 0) espera -= dt; else if (!ui.ayuda) G.avanza(dt); S.paso(); if (!juega) return V.real;
       const d = ui.lleva ? null : bajo(); ui.sobre = d?.uid ?? null; ui.destino = destino(); if (!ui.lleva && raton.dentro) document.documentElement.style.cursor = puede(d) ? 'grab' : ''; if (enPrepara() && G.queda < 5 && Math.ceil(G.queda) !== tic) { tic = Math.ceil(G.queda); if (tic) S.toca('tic'); }
-      if (pasea > 0 && (pasea -= dt) <= 0 && Math.hypot(V.mio.ax, V.mio.az - 3.6) < .1) V.vete(9.4, 3.2);
+      if (pasea > 0 && (pasea -= dt) <= 0 && Math.hypot(V.mio.ax, V.mio.az - 2.2) < .1) V.vete(9.4, 3.2);
       if ((gesto -= dt) < 0) { gesto = 9 + Math.random() * 14; if (ui.mirando) V.dice(1, ['Dos cajas, tres euros', '¿Te gusta mi horno?'][Math.random() * 2 | 0]); }
       V.paso(dt, G, ui); const c = V.real; for (let j = 0; j < 3; j++) { c.pos[j] = V.cam.pos[j]; c.target[j] = V.cam.target[j]; } const y = (Tb.centro?.[1] ?? 0) + 60; c.pos[1] += y; c.target[1] += y; c.fov = V.cam.fov; J.corta(); J.planta(c, V.cam, 1); return c;
     },
