@@ -43,6 +43,7 @@
 @media (max-width:640px){
   .tt-roster{gap:10px;padding:0 12px 11vh}
   .tt-roster section{flex:1;min-width:0;max-width:none;gap:4px}
+  .tt-roster .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 3px}.tt-roster .two p{gap:4px;max-width:100%;box-sizing:border-box}.tt-roster .two span{font-size:10.5px}.tt-roster .two i{width:22px;font-size:15px}
   .tt-roster p{padding-right:8px;gap:7px}.tt-roster .r p{padding-left:8px}
   .tt-champ{padding-top:8vh}
 }
