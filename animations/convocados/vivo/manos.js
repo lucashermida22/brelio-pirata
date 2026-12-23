@@ -46,5 +46,5 @@ export function enMano(E, x, forma) {
   // por dónde la agarra, girado con ella; mientras vuela, por el centro
   const A = mez(C.por, C.queda, n).map((v) => v * (alto / 1.5) * u ** 3), a = giro[2], ax = (A[0] * cos(a) - A[1] * sin(a)) * forma, ay = -(A[0] * sin(a) + A[1] * cos(a));
   const p = u < 1 ? mez(S.dragon, S.mano, llega) : S.mano, arco = -(C.arco || 0.1) * sin(u * PI), b = min(1, max(0, (c - 0.45) / 1.1));
-  return { x: p[0] - ax, y: p[1] - ay + arco, alto, giro, t: k + VUELO, tapa: u < 1 ? [] : S.tapa, chispas: g > 0 ? c - 0.3 : C.ya ? -1 : k, halo: 0.25 + 0.55 * n, brillo: (C.ya ? 0 : exp(-(((k - 0.03) / 0.1) ** 2)) * 1.3) + exp(-(((c - 0.36) / 0.14) ** 2)) * 1.1, barre: b > 0 && b < 1 ? -1.5 + 3 * b * b * (3 - 2 * b) : -3, ve: min(1, C.ya ? c / 0.12 : u / 0.12) * sua(0, 0.16, q) };
+  return { x: p[0] - ax, y: p[1] - ay + arco, alto, giro, t: k + VUELO, tapa: u < 1 ? [] : S.tapa, chispas: g > 0 ? c - 0.3 : C.ya ? -1 : k, halo: 0.25 + 0.55 * n, brillo: (C.ya ? 0 : exp(-(((k - 0.03) / 0.1) ** 2)) * 1.3) + exp(-(((c - 0.36) / 0.14) ** 2)) * 1.1, barre: b > 0 && b < 1 ? -1.5 + 3 * b * b * (3 - 2 * b) : -3, ve: min(1, C.ya ? c / 0.12 : u / 0.12) * sua(0, C.ya ? 0.03 : 0.16, q) };
 }

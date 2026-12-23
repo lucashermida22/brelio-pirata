@@ -73,6 +73,8 @@ export function director(m, Z, { memoria = 1.4, avisa = () => {}, comunes, lienz
   }
   return {
     rotas, get listas() { return nombres.filter(lista); },
+    /** La escena que toca en t y aún no está lista, o '' si no hay que esperar a ninguna. */
+    falta(t) { const n = TRAMOS[cual(t)].zona; return n && !rotas.has(n) && !lista(n) ? n : ''; },
     /** Lo que se está preparando o soltando ahora, para saber de quién es un tirón. */
     get hace() { return hace; },
     /** Si el lienzo que ha dado cuadro() se acaba de pintar: el de WebGPU solo se puede copiar entonces. */

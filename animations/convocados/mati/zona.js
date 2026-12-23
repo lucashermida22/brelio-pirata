@@ -2,6 +2,7 @@
 //   const z = mati(); crea({ canvas, zona: z }) o un plano { zona: z, dur: LARGO } en pelicula.js
 // sitioCarta(t) da la matriz de la carta que caza. La carta grande, el marcador y las letras no son de aquí: los pone la película por encima.
 import * as A from './acto.js';
+import { ESCENAS } from '../guion.js';
 import { colores, lineal } from './paletas.js';
 import { lee, ATRIBUTOS } from './esqueleto.js';
 import { gotas } from './decorado.js';
@@ -57,7 +58,8 @@ export function mati() {
       }
       const fiera = await dragon(k, k.datos.fiera, Lacto), are = arena((t) => g.nodo(g.estado('escena5', t), 'Carta').slice(12, 15)), vAr = k.bufer(are.datos, VB);
       const M = (e2, f) => { const r = g.raiz(e2, f.nombre); return f.oro ? trs(A.ESTANTE.pos, r.q, [1, 1, 1].map((x) => x * A.ESTANTE.talla)) : trs(r.t, r.q, r.s); };
-      let sinColor = false, S = null, gIm = null, gPi = null, A0 = null, sube = 0, delante = false, hum = null, chis = 0;
+      const GRANDE = ESCENAS.find((e) => e.id === 'mati').carta;      // mientras se lee la grande, la de la mano no se pinta: es la misma
+      let guardada = false, sinColor = false, S = null, gIm = null, gPi = null, A0 = null, sube = 0, delante = false, hum = null, chis = 0;
       // luces a un cuarto, un octavo y un dieciseisavo de la imagen: se rehacen si cambia de tamaño
       const tamano = (f) => { if (S?.de === f.fondo) return; S?.t.forEach((x) => x.destroy()); const t = [4, 8, 16].map((q) => G.createTexture({ size: [Math.max(1, Math.ceil(f.w / q)), Math.max(1, Math.ceil(f.h / q))], format: k.HDR, usage: RT })); S = { de: f.fondo, t, g: [f.fondo, t[0], t[1]].map((x) => k.grupo(Lim, [x])) }; gIm = k.grupo(Lcine, [f.fondo, ...t, f.prof]); };
       const una = (q, f, p, m) => { q.setPipeline(p); m.vb.forEach((b, i) => q.setVertexBuffer(i, b)); q.setIndexBuffer(m.ib, 'uint32'); q.drawIndexed(m.idx.length); f.cuenta(m.idx.length / 3); }, de = { piel: [cuerpo, tinta], pelo: [cuerpo, tinta], metal: [cuerpo, tinta], ropa: [ropa, tintaRopa], careta: [careta, tintaSuelta], corona: [corona, tintaSuelta] };
@@ -65,7 +67,7 @@ export function mati() {
         prepara(f) {
           const t = f.t, s = Math.min(A.segundo(t), A.DURA - 1e-3), sP = Math.min(A.segundo(f.tAnt), A.DURA - 1e-3), E = g.estado('escena5', s), EP = sP === s ? E : g.estado('escena5', sP), c = f.cam, tx = c.ty * f.W / f.H, ci = A.cielo(s), x = v.menos(ci.centro, c.pos), z = Math.max(v.punto(x, c.f), .05), p = A.plano(s);
           A0 = A.ambiente(s); const des = A.destello(s), cerca = Math.hypot(c.pos[0], c.pos[1] - 1.2, c.pos[2]), gr = Math.min(.02, Math.max(.0008, cerca * c.ty * .0030)), mC = g.nodo(E, 'Carta'), mCP = A.plano(s) === A.plano(sP) ? g.nodo(EP, 'Carta') : mC, aire = lineal(A0.aire[0]), filo = lineal(A0.filo);
-          sube = A.ciudad(s); sinColor = A.color(s) < 9; const cc = v.menos([mC[12], mC[13], mC[14]], c.pos), cz = Math.max(v.punto(cc, c.f), .05), co = [v.punto(cc, c.r) / (cz * tx) * .5 * f.W / f.H, v.punto(cc, c.u) / (cz * c.ty) * .5]; delante = ci.lineas > .002 || des > .002; hum = A.humo(s); gPi = gPin[A0.pinta];  chis = A0.brasa[1];
+          guardada = t > GRANDE.de && t < GRANDE.a; sube = A.ciudad(s); sinColor = A.color(s) < 9; const cc = v.menos([mC[12], mC[13], mC[14]], c.pos), cz = Math.max(v.punto(cc, c.f), .05), co = [v.punto(cc, c.r) / (cz * tx) * .5 * f.W / f.H, v.punto(cc, c.u) / (cz * c.ty) * .5]; delante = ci.lineas > .002 || des > .002; hum = A.humo(s); gPi = gPin[A0.pinta];  chis = A0.brasa[1];
           // la luz del plano, y la sombra que arroja: lo que abarca crece cuando sale el Stand
           const L = v.norma(A0.sol), X = v.norma(v.cruz([0, 1, 0], L)), Y = v.cruz(L, X), R = p === 'stand' ? 3.9 : 1.55, C = p === 'stand' ? [0, 2.9, -1.8] : [0, 1.15, 0], en = (e) => v.punto(e, C);
           // la pintura acompaña a la cámara a medias: así hay profundidad sin salirse de ella
@@ -94,7 +96,7 @@ export function mati() {
           if (sube < 1) { pon(espejo); for (const F of Object.values(FI)) if (F.on) { q.setBindGroup(2, F.gR); for (const m of mallas) if (m.figura === F.nombre && de[m.material]) una(q, f, de[m.material][0], m); } pon(suelo); } if (sube) { q.setPipeline(casa); q.setBindGroup(2, gCiu); q.draw(4, 4); } q.setVertexBuffer(0, vG); pon(lluvia, 4, go.length / 4); f.cuenta(go.length / 2);
           fiera.pinta(q, f.cuenta);
           for (const F of Object.values(FI)) { if (!F.on) continue; q.setBindGroup(2, F.g); for (const m of mallas) if (m.figura === F.nombre && de[m.material]) { una(q, f, de[m.material][0], m); if (f.dibujo) una(q, f, de[m.material][1], m); } }
-          q.setPipeline(hoja); q.setBindGroup(2, gRel); q.setVertexBuffer(0, vC); q.draw(dC.length / 11); q.setPipeline(granos); q.setVertexBuffer(0, vAr); q.draw(4, TODO); f.cuenta(TODO * 2);
+          q.setPipeline(hoja); q.setBindGroup(2, gRel); q.setVertexBuffer(0, vC); if (!guardada) q.draw(dC.length / 11); q.setPipeline(granos); q.setVertexBuffer(0, vAr); q.draw(4, TODO); f.cuenta(TODO * 2);
           for (const F of Object.values(FI)) if (F.on && F.aura) { q.setPipeline(aura); q.setBindGroup(2, F.g); q.draw(4); }
           for (const F of Object.values(FI)) if (F.on) { q.setBindGroup(2, F.g); for (const m of mallas) if (m.figura === F.nombre && m.material === 'lentes') una(q, f, lentes, m); }
           if (hum) pon(humo, 4, 44); if (chis) pon(brasas, 4, chis); if (delante) pon(frente, 3);

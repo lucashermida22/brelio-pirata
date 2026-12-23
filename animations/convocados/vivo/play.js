@@ -21,7 +21,7 @@ const luego = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 export async function play(ctx) {
   const q = new URLSearchParams(location.search), corta = new AbortController(), desde = ctx.win ? enPantalla('anillo', 4.5) : pinza(+q.get('t') || 0, 0, DUR - 1), hasta = ctx.win ? enPantalla('anillo', 10) : DUR;
-  let t = desde, corre = false, acabada = false, salta = true, antes = 0, rueda = 0, son = null, D = null, m = null, Z = null, sonaba = false, ve = 0;
+  let t = desde, corre = false, acabada = false, salta = true, antes = 0, rueda = 0, son = null, D = null, m = null, Z = null, sonaba = false, ve = 0, parada = false, esperado = 0;
 
   // ---------- la sala ----------
   const sala = crea('div', 'cv', ctx.stage), caja = crea('div', 'cv-caja', sala), lienzo = crea('canvas', 'cv-vivo', caja), segundo = crea('canvas', 'cv-vivo', caja), pon = encima(caja, { url: ctx.url }), P = paso(crea('canvas', 'cv-paso', caja)), rotula = pon.comun();
@@ -30,6 +30,8 @@ export async function play(ctx) {
   const [boton, barra, hora] = mandos.children; cartel.hidden = true;
   if (ctx.win) mandos.hidden = true;
   const carga = crea('div', 'cv-carga', sala); crea('p', '', carga).textContent = ctx.win ? 'Un momento' : 'Preparando la película'; const avance = crea('i', '', crea('span', '', carga));
+
+  const espera = crea('div', 'cv-carga', sala); crea('p', '', espera).textContent = 'Preparando esta parte'; espera.hidden = true;
 
   let delante = null; const ensena = (c) => { if (c === delante) return; if (delante) delante.style.visibility = 'hidden'; if (c) c.style.visibility = 'visible'; delante = c; };
   let forma = 0, ancho = 0, alto = 0;
@@ -55,7 +57,7 @@ export async function play(ctx) {
   // ---------- mandos ----------
   const marca = () => { boton.className = corre ? 'pausa' : ''; boton.setAttribute('aria-label', corre ? 'Pausa' : 'Seguir'); };
   const marcha = (si) => { if (si && acabada) { t = desde; salta = true; } if (si) acabada = false; corre = si; cartel.hidden = !acabada; antes = 0; if (si) { son?.entra(); } else son?.sal(); marca(); };
-  const irA = (x) => { t = pinza(x, 0, DUR - 0.05); salta = true; acabada = false; cartel.hidden = true; clearTimeout(ve); ve = setTimeout(() => { if (corre) son?.ve(t); }, 90); };
+  const irA = (x) => { t = pinza(x, 0, DUR - 0.05); salta = true; esperado = 0; acabada = false; cartel.hidden = true; clearTimeout(ve); ve = setTimeout(() => { if (corre && !parada) son?.ve(t); }, 90); };
   mandos.addEventListener('click', (e) => e.stopPropagation()); mandos.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
   boton.addEventListener('click', () => marcha(!corre)); barra.addEventListener('input', () => irA(+barra.value));
   let dormir = 0; const asoma = () => { sala.classList.add('mira'); clearTimeout(dormir); dormir = setTimeout(() => sala.classList.remove('mira'), 2200); }; sala.addEventListener('pointermove', asoma);
@@ -71,10 +73,12 @@ export async function play(ctx) {
   const toca = compas(), tirones = []; let cuenta = 0, cuando = 0, fps = 0, peor = 0, peorAhora = 0;
   function va(ahora) {
     rueda = requestAnimationFrame(va); if (!toca(ahora)) return; const real = antes ? (ahora - antes) / 1000 : 1 / 60; antes = ahora;
-    if (corre) {
+    // si se salta a una escena que aún no está, la película la espera (como mucho ESPERA segundos) en vez de pasar en negro
+    const nolista = corre && !!D?.falta(t), falta = nolista && esperado < ESPERA; if (!nolista) esperado = 0; if (falta) { esperado += real; if (!parada) { parada = true; son?.sal(); espera.hidden = false; } } else if (parada) { parada = false; espera.hidden = true; if (corre) { son?.entra(); sonaba = false; } }
+    if (corre && !falta) {
       const suena = son && son.ac.state === 'running', oido = suena ? son.oye() : null, a = avanza(real, t, oido); t += a.dt; if (suena && (a.vuelve || !sonaba)) son.ve(t); sonaba = suena; if (suena) son.paso(t);
       if (t >= hasta) { t = hasta - 0.02; acaba(); }
-    } else if (!salta) return;
+    } else if (!salta && !falta) return;
     const B = bandas(t); mide(B.cine); const x = D ? D.cuadro(t, corre ? real : 1 / 60, salta, alto / ancho) : null; ensena(x); pon.escena(t, !!x); const T = TRAMOS[cual(t)]; rotula(t, Z?.[T.zona]?.cabezas?.(T.E.id, t - T.E.de, alto / ancho)); sala.dataset.vivo = x ? 'si' : ''; P?.cuadro(t, x, !!D?.fresco, salta, D?.otra);
     caja.style.clipPath = B.tapa ? `inset(${12.78 * B.tapa}% 0)` : ''; salta = !corre && salta && !!D && !!x && !D.fresco;
     barra.value = t; hora.textContent = reloj(t); peorAhora = Math.max(peorAhora, real); cuenta++; if (datos && corre && real > 0.06) tirones.push({ t: +t.toFixed(2), ms: Math.round(real * 1000), escena: T.zona, hace: D?.hace || '' });
@@ -83,5 +87,5 @@ export async function play(ctx) {
 
   P?.calienta(); ancho = 0; mide(bandas(desde).cine); vs.onReady?.(); await Promise.race([Promise.all([conSonido, enVivo]), luego(ESPERA)]); if (corta.signal.aborted) return;
   carga.remove(); marcha(true); asoma(); rueda = requestAnimationFrame(va);
-  if (q.has('datos') || q.has('pasos')) window.CONVOCADOS = { irA, marcha, tirones, get t() { return t; }, get m() { return m; }, get D() { return D; }, get son() { return son; }, get P() { return P; } };
+  if (ctx.prueba || q.has('datos')) window.CONVOCADOS = { irA, marcha, tirones, get t() { return t; }, get m() { return m; }, get D() { return D; }, get son() { return son; }, get P() { return P; } };
 }
