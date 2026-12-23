@@ -27,12 +27,13 @@ function agujero(plano) {
 
 // Sin más, el plano 1. Con carpeta, el mismo valle visto por otra cámara: de ahí salen plano, roca, plantas y movimiento, y lo demás se comparte.
 // Ahí el dragón no rompe el agua: no hay agujero en la cascada.
-export const cascada = (base, { id = 'cascada', carpeta = '', piezas = PIEZAS, diafragma = DIAFRAGMA } = {}) => ({
+//   propios: qué trae la carpeta, si no lo trae todo;  prepara(plano, dragón): lo que falte del guion;  oculto: el dragón se mueve, pero no se pinta ni da sombra
+export const cascada = (base, { id = 'cascada', carpeta = '', propios, prepara = guion, oculto = false, piezas = PIEZAS, diafragma = DIAFRAGMA } = {}) => { const de = (f) => (carpeta && (!propios || propios.includes(f)) ? carpeta + f : f); return {
   id, base: base || import.meta.url.replace(/motor\/[^/]*$/, 'assets/'), ficheros: base ? null : FICHEROS,
   async carga({ url, baja, foto, ajustes }) {
-    const plano = JSON.parse(new TextDecoder().decode(await baja(url(`${carpeta}plano.json`)))), cuenta = baja.cuenta, lado = ajustes.textura < 2048 ? { resizeWidth: ajustes.textura, resizeHeight: ajustes.textura } : {};
-    const [lu, va, ac, so, dr, rocas, cielo] = await Promise.all([luz(url, cuenta), valle(url(`${carpeta}valle.pack`), cuenta), ajustes.escaneos === false || carpeta ? null : valle(url('acantilados.pack'), cuenta), sombra(url('sombra.pack'), cuenta), dragon(url(`${carpeta}dragon.glb`), plano, cuenta, carpeta && url('dragon.glb')), Promise.all(['c', 'n'].flatMap((q) => [0, 1, 2, 3].map((i) => foto(url(`roca${i}-${q}.webp`), lado)))), Promise.all(['cielo.webp', 'sierra.webp'].map((f) => foto(url(f))))]);
-    if (carpeta) guion(plano, dr);
+    const plano = JSON.parse(new TextDecoder().decode(await baja(url(de('plano.json'))))), cuenta = baja.cuenta, lado = ajustes.textura < 2048 ? { resizeWidth: ajustes.textura, resizeHeight: ajustes.textura } : {};
+    const [lu, va, ac, so, dr, rocas, cielo] = await Promise.all([luz(url, cuenta), valle(url(de('valle.pack')), cuenta), ajustes.escaneos === false || de('valle.pack') !== 'valle.pack' ? null : valle(url('acantilados.pack'), cuenta), sombra(url('sombra.pack'), cuenta), dragon(url(de('dragon.glb')), plano, cuenta, de('dragon.glb') !== 'dragon.glb' && url('dragon.glb')), Promise.all(['c', 'n'].flatMap((q) => [0, 1, 2, 3].map((i) => foto(url(`roca${i}-${q}.webp`), lado)))), Promise.all(['cielo.webp', 'sierra.webp'].map((f) => foto(url(f))))]);
+    if (carpeta) prepara?.(plano, dr);
     const ag = plano.agua ? agujero(plano) : { radio: () => 0, rompe: 1e4, centro: [0, 0, 0], datos: new Float32Array(4) };
     const ambiente = ajustes.ambiente ?? plano.ambiente; if (ambiente) plano.ambiente = ambiente;      // sin receta no hay pieza de aire ni gasta nada
     return { plano, lu, va, ac, so, dr, rocas, cielo, ag, solar: so, cerca: 75, esol: [10, 7, 4.2], lejos: 1100, comun: `${CASCADA}${LUZ(lu)}const ROMPE = ${ag.rompe.toFixed(4)};\n`, densidad: DENSIDAD, datos: ag.datos, diafragma };
@@ -55,7 +56,7 @@ export const cascada = (base, { id = 'cascada', carpeta = '', piezas = PIEZAS, d
 
     { // sombra de la montaña: lo cocido y, encima, la roca con todo su detalle
       const t = tex(so.n, so.n, 'r16uint', X.TEXTURE_BINDING | X.COPY_DST); G.queue.writeTexture({ texture: t }, so.d, { bytesPerRow: so.n * 2 }, [so.n, so.n]);
-      const e = G.createCommandEncoder(); for (const x of sombras) { const m = modulo(SOMBRA0.replaceAll('ANCHO', `${A.sombra}.`).replace('ORIGEN', `vec2f(${x.de[0].toFixed(6)}, ${x.de[1].toFixed(6)})`).replace('TROZO', `vec2f(${x.de[2].toFixed(6)}, ${x.de[3].toFixed(6)})`).replace('ATRAS', x === sombras[0] ? '.0006' : '.0016')), p = G.createRenderPipeline({ layout: 'auto', vertex: { module: m }, fragment: { module: m, targets: [] }, depthStencil: { format: PRO, depthWriteEnabled: true, depthCompare: 'always' } });
+      const e = G.createCommandEncoder(); for (const x of sombras) { const m = modulo(SOMBRA0.replaceAll('ANCHO', `${A.sombra}.`).replace('ORIGEN', `vec2f(${x.de[0].toFixed(6)}, ${x.de[1].toFixed(6)})`).replace('TROZO', `vec2f(${x.de[2].toFixed(6)}, ${x.de[3].toFixed(6)})`).replace('ATRAS', x === sombras[0] ? '.0006' : '.0016')), p = G.createRenderPipeline({ layout: 'auto', vertex: { module: m }, fragment: { module: m, targets: [] }, depthStencil: { format: k.SOM, depthWriteEnabled: true, depthCompare: 'always' } });
       const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: x.vista, depthLoadOp: 'load', depthStoreOp: 'store' } });
       q.setPipeline(p); q.setBindGroup(0, grupo(p.getBindGroupLayout(0), [t])); q.draw(3);
       q.setPipeline(pRocaS); q.setBindGroup(0, x.g0); for (const m of muros) { usa(q, m); q.drawIndexed(m.ni); } q.end(); } G.queue.submit([e.finish()]);
@@ -70,8 +71,8 @@ export const cascada = (base, { id = 'cascada', carpeta = '', piezas = PIEZAS, d
     } };
     const fondo = { opaco(q) { q.setPipeline(pFon); q.setBindGroup(1, gFon); q.draw(3); } };
     const uno = A.cortinaPuntos === false ? 0 : 1, agua = { prepara(f) { f.boca = [...ag.centro, ag.radio(f.t)]; }, agua(q) { q.setPipeline(pLago); q.draw(6); q.setPipeline(pCor); q.draw(36, 5 - uno, 0, uno); } };      // la grande va por puntos
-    const mas = await Promise.all(piezas.map(async (abre) => { try { return await (await abre()).crea({ ...k, url: (f) => k.url(f === 'plantas.pack' ? carpeta + f : f), dr, va, Lpose: criatura.Lpose, gPose: criatura.gPose }); } catch (e) { console.error(e); k.avisa(`Falta una pieza: ${e.message}`); return null; } }));
+    const mas = await Promise.all(piezas.map(async (abre) => { try { return await (await abre()).crea({ ...k, url: (f) => k.url(f === 'plantas.pack' ? de(f) : f), dr, va, Lpose: criatura.Lpose, gPose: criatura.gPose }); } catch (e) { console.error(e); k.avisa(`Falta una pieza: ${e.message}`); return null; } }));
     const aire = k.plano.ambiente ? await creaAire(k, { estela: (t) => k.enT(k.plano.dragon.pos, t) }) : null;      // sus nubes tapan el lago y quedan detrás de las gotas
-    return [criatura, roca, agua, aire, ...mas, fondo];      // el fondo, al final: solo se pinta donde no hay nada
+    return [oculto ? { prepara: criatura.prepara } : criatura, roca, agua, aire, ...mas, fondo];      // el fondo, al final: solo se pinta donde no hay nada
   },
-});
+}; };
