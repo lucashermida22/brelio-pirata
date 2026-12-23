@@ -36,7 +36,7 @@ ${zona.materia}
 }
 
 struct Foto { c: vec3f, n: vec2f, h: f32 };
-fn foto(k: i32, uv: vec2f, dx: vec2f, dy: vec2f) -> Foto { let c = textureSampleGrad(tC, sRep, uv, k, dx, dy).rgb; let n = textureSampleGrad(tN, sRep, uv, k, dx, dy).rgb; return Foto(c, n.rg * 2. - 1., n.b); }
+fn foto(k: i32, uv: vec2f, dx: vec2f, dy: vec2f) -> Foto { let c = textureSampleGrad(tC, sRep, uv, k, dx * M.jit.w, dy * M.jit.w).rgb; let n = textureSampleGrad(tN, sRep, uv, k, dx * M.jit.w, dy * M.jit.w).rgb; return Foto(c, n.rg * 2. - 1., n.b); }
 // El detalle crece con la distancia: a cada doble de lejos, la foto mide el doble, así que siempre se ve del mismo tamaño y nunca es un grano repetido.
 fn escalas(d: f32) -> vec2f { let n = clamp(log2(max(d, 1.) / 55.), 0., 5.); return vec2f(exp2(floor(n)), smoothstep(.25, .75, fract(n))); }
 fn capa(k: i32, uv: vec2f, dx: vec2f, dy: vec2f, e: vec2f) -> Foto {

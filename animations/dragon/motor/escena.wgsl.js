@@ -9,7 +9,7 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) n: v
 
 struct Capa { c: vec3f, n: vec3f, h: f32 };
 fn capa(p: vec3f, dx: vec3f, dy: vec3f, w: vec3f, k: i32, esc: f32) -> Capa {     // dos planos bastan de los tres
-  var o: Capa; let q = p / esc; let a = dx / esc; let b = dy / esc; let mn = min(w.x, min(w.y, w.z)); var ww = max(w - mn, vec3f(0.)); ww /= ww.x + ww.y + ww.z;
+  var o: Capa; let q = p / esc; let a = dx / esc * M.jit.w; let b = dy / esc * M.jit.w; let mn = min(w.x, min(w.y, w.z)); var ww = max(w - mn, vec3f(0.)); ww /= ww.x + ww.y + ww.z;
   if (ww.x > .02) { let c = textureSampleGrad(tC, sRep, q.zy, k, a.zy, b.zy).rgb; let n = textureSampleGrad(tN, sRep, q.zy, k, a.zy, b.zy).rgb; o.c += c * ww.x; o.h += n.b * ww.x; o.n += vec3f(0., 1. - n.g * 2., n.r * 2. - 1.) * ww.x; }
   if (ww.y > .02) { let c = textureSampleGrad(tC, sRep, q.xz, k, a.xz, b.xz).rgb; let n = textureSampleGrad(tN, sRep, q.xz, k, a.xz, b.xz).rgb; o.c += c * ww.y; o.h += n.b * ww.y; o.n += vec3f(n.r * 2. - 1., 0., 1. - n.g * 2.) * ww.y; }
   if (ww.z > .02) { let c = textureSampleGrad(tC, sRep, q.xy, k, a.xy, b.xy).rgb; let n = textureSampleGrad(tN, sRep, q.xy, k, a.xy, b.xy).rgb; o.c += c * ww.z; o.h += n.b * ww.z; o.n += vec3f(n.r * 2. - 1., 1. - n.g * 2., 0.) * ww.z; }
@@ -41,9 +41,9 @@ fn capa(p: vec3f, dx: vec3f, dy: vec3f, w: vec3f, k: i32, esc: f32) -> Capa {   
   moj *= 1. - mus * .6; c = mix(c, pow(c, vec3f(1.22)) * .82, moj);      // empapada: más oscura y con más color
   // la rugosidad sube con lo que se arruga la normal dentro del punto: sin esto la pared chispea como papel de plata
   let N = normalize(N0 + n * .85); let vx = dpdx(N); let vy = dpdy(N); let va = min(.5, dot(vx, vx) + dot(vy, vy)); var rug = mix(.95, mix(.36, .66, h), moj * lado); rug = mix(rug, .96, mus); let r2 = rug * rug; rug = sqrt(sqrt(min(1., r2 * r2 + va + .05 * smoothstep(60., 260., dist))));
-  let oc = mix(.5, 1., smoothstep(.05, .75, h)) * hueco; let ndl = dot(N, M.sol.xyz); var so = 0.; if (max(ndl, dot(N0, M.sol.xyz) + .3 * mus) > 0.) { so = solMontana(v.p + N0 * .5, .0011, g) * solDragon(v.p, .008, g, .0005); }
+  let oc = mix(.5, 1., smoothstep(.05, .75, h)) * hueco; let ndl = dot(N, M.sol.xyz); var so = 0.; if (max(ndl, dot(N0, M.sol.xyz) + .3 * mus) > 0.) { so = solPared(v.p, N0, .0011, g) * solDragon(v.p, .008, g, .0005); }
   var L = c * (v.l.rgb * oc * (1. + .3 * dot(n, N0)) + ESOL * sat(ndl) * so * mix(.55, 1., oc));
-  let F0 = vec3f(.022); let R0 = reflect(-V0, N); let F = fresnel(F0, sat(dot(N, V0))) * (1. - rug); let ab = smoothstep(.15, .85, v.l.a) * oc;
+  let F0 = vec3f(.022); let R0 = reflect(-V0, N); let F = entorno(F0, rug, sat(dot(N, V0))); let ab = smoothstep(.15, .85, v.l.a) * oc;
   L += min(brillo(N, V0, M.sol.xyz, rug, F0) * PI, vec3f(1.6)) * ESOL * so * oc; L += mix(v.l.rgb * .45, cielo(R0, 1. + rug * 6.), ab * sat(R0.y * 1.5 + .4)) * F * oc;
   L += ver * mus * ESOL * so * (sat(-ndl * .6 + .25) * .5 + pow(sat(dot(-V0, M.sol.xyz)), 4.) * .22);      // el sol se cuela por el musgo
   let z = dot(v.p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conBruma(L, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.p), 0., 1.));
@@ -78,17 +78,17 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
 @fragment fn fs(v: V, @builtin(front_facing) cara: bool) -> Sale {
   let ala = D[1].x > .5; var N = normalize(v.n); if (ala && !cara) { N = -N; } let V0 = normalize(M.cam.xyz - v.p); let g = grano(v.s.xy); let L = M.sol.xyz;
   let T = normalize(v.t.xyz - N * dot(N, v.t.xyz)); let B = cross(N, T) * v.t.w; var c = D[0].rgb; var rug = .5; var oc = 1.; var esp = .5;
-  let ft = textureSample(dC, sRep, v.uv); let fn0 = textureSample(dN, sRep, v.uv); let fo = textureSample(dO, sRep, v.uv);
+  let ft = textureSampleBias(dC, sRep, v.uv, M.jit.z); let fn0 = textureSampleBias(dN, sRep, v.uv, M.jit.z); let fo = textureSampleBias(dO, sRep, v.uv, M.jit.z);
   if (D[1].y > .5) { c *= ft.rgb; let nn = fn0.xyz * 2. - 1.; N = normalize(T * nn.x + B * nn.y + N * max(nn.z, .2)); rug = fo.g; oc = fo.r; esp = 1. - ft.a; }
   else if (!ala) { let e = escama(v.uv * vec2f(60., 90.)); let ds = vec2f(dpdx(e.y), dpdy(e.y)); let r1 = cross(dpdy(v.p), N); let r2 = cross(N, dpdx(v.p)); let det = dot(dpdx(v.p), r1); N = normalize(N * abs(det) - sign(det) * (ds.x * r1 + ds.y * r2) * .035); let vi = sat(-v.n.y * .8 + .1); c = mix(vec3f(.035, .043, .038), vec3f(.13, .1, .062), vi) * (.7 + .6 * e.z) * (.35 + .65 * e.x); rug = .42 + .2 * e.z; oc = .5 + .5 * e.x; }
   else { let r = textureSampleLevel(tRui, sRep, v.o / 2.7, 0.); let ve = abs(fract(r.b * 6.) - .5) * 2.; esp = .35 + .45 * smoothstep(.12, .0, ve) + .3 * r.a; c = vec3f(.16, .06, .03) * (.6 + .6 * r.b); rug = .5; }
   // empapado hasta que escurre
-  let moj = M.cria.x; c *= mix(1., .62, moj); rug = mix(rug, rug * .5 + .02, moj);
+  let moj = M.cria.x; c *= mix(1., .62, moj); rug = asienta(mix(rug, rug * .5 + .02, moj), dpdx(N), dpdy(N));
   let so = solMontana(v.p, .0009, g) * solDragon(v.p + v.n * .06, .0035, g, .0025); let ndl = dot(N, L);
   // luz propia: cuánto valle le llega de verdad a cada escama (a) y lo que rebotan en ella el cuerpo y las alas (rgb, en raíz)
   let de = max(select(v.lb, v.la, cara || !ala), vec4f(0.)); let ds = max(select(v.la, v.lb, cara || !ala), vec4f(0.)); let ao = min(de.a, 1.); let reb = de.rgb * de.rgb;
   let am = (ambiente(v.p, N) * ao + reb) * mix(.7, 1., oc); var c1 = c * (am + ESOL * sat(ndl) * so); let F0 = vec3f(.045);
-  let Rr = reflect(-V0, N); let F = fresnel(F0, sat(dot(N, V0))) * pow(1. - rug, 1.5) * 1.4; c1 += brillo(N, V0, L, max(rug, .16), F0) * ESOL * PI * so; let ps = sat(pow(sat(dot(N, V0)) + ao * oc, exp2(-16. * rug - 1.)) - 1. + ao * oc); c1 += mix(reb, reflejo(v.p, Rr, rug, dT[24].x), ps) * F * oc;
+  let Rr = reflect(-V0, N); let F = entorno(F0, rug, sat(dot(N, V0))); c1 += brillo(N, V0, L, max(rug, .16), F0) * ESOL * PI * so; let ps = sat(pow(sat(dot(N, V0)) + ao * oc, exp2(-16. * rug - 1.)) - 1. + ao * oc); c1 += mix(reb, reflejo(v.p, Rr, rug, dT[24].x), ps) * F * oc;
   // relleno: el agua blanca que estalla alrededor también alumbra
   let est = M.cria.y; c1 += c * vec3f(1., .86, .68) * est * dT[24].z * oc * (sat(dot(N, V0)) * .7 + sat(-N.y) * .5 + .15);
   // a contraluz, como en un rodaje: una pantalla clara junto a la cámara, un poco alta y a la derecha
@@ -123,7 +123,7 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f };
   let z = dot(v.p - M.cam.xyz, M.f.xyz); let ze = zEscena(v.s.xy); if (ze < z || z < .1) { discard; }
   let uv = v.s.xy * M.tam.zw; let V0 = normalize(M.cam.xyz - v.p); let dist = distance(M.cam.xyz, v.p); let T = M.t.y; let g = grano(v.s.xy);
   let pie = v.p.xz - vec2f(-17.6, -423.); let rp = length(pie * vec2f(.72, 1.)); let agi = exp(-rp / 42.);
-  let dd = vec2f(.35, .94); let a = textureSample(tOla, sRep, v.p.xz / 71. - dd * T * .011).xyz; let b = textureSample(tOla, sRep, v.p.zx / 23. + vec2f(.017, -.02) * T).xyz; let c = textureSample(tOla, sRep, v.p.xz / 7.3 + vec2f(-.05, .06) * T).xyz;
+  let dd = vec2f(.35, .94); let a = textureSampleBias(tOla, sRep, v.p.xz / 71. - dd * T * .011, M.jit.z).xyz; let b = textureSampleBias(tOla, sRep, v.p.zx / 23. + vec2f(.017, -.02) * T, M.jit.z).xyz; let c = textureSampleBias(tOla, sRep, v.p.xz / 7.3 + vec2f(-.05, .06) * T, M.jit.z).xyz;
   var gr = a.xy * .22 + b.yx * .3 + c.xy * .28 * sat(1.6 - dist / 260.); gr *= .55 + 2.2 * agi; let on = normalize(pie + .01) * cos(rp * .85 - T * 5.2) * .16 * exp(-rp / 60.) * smoothstep(8., 20., rp); gr += on;
   let N = normalize(vec3f(-gr.x, 1., -gr.y)); let fr = .02 + .98 * pow(1. - sat(dot(N, V0)), 5.);
   // refracción y color del fondo

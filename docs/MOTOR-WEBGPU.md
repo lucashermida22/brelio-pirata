@@ -106,3 +106,7 @@ Sin receta no hay pieza y la imagen no cambia. Quien pinte superficies multiplic
 ## Ritmo
 
 `motor/webgpu/compas.js` reparte unos 60 fotogramas por segundo en cualquier pantalla. `m.cuadro` no pinta si la gráfica lleva dos fotogramas de retraso, y la resolución interna baja sola cuando un fotograma pasa de 15 ms. Para apagar el motor del todo, también a medio arrancar, pásale `senal` (un `AbortSignal`).
+
+## Ficheros de una zona
+
+Una zona puede traer `ficheros`: un objeto de nombre a dirección, con cada dirección escrita entera en un `ficheros.js` (`new URL('./assets/x.pack', import.meta.url).href`). Así Vite los copia al construir. Con solo `base`, la zona se ve en local, pero sus ficheros no llegan a la web publicada. `url(f)` mira primero en `ficheros` y luego en `base`.

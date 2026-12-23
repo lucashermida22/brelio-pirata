@@ -1,0 +1,31 @@
+// Los ficheros de assets/ que piden los planos del valle (cascada y caída).
+// Un nombre por línea y escrito entero: es la única forma de que Vite los copie al construir la web.
+// Si añades un fichero a assets/, añádelo aquí.
+export const FICHEROS = {
+  'acantilados.pack': new URL('./assets/acantilados.pack', import.meta.url).href,
+  'agua.bin': new URL('./assets/agua.bin', import.meta.url).href,
+  'caida/dragon.glb': new URL('./assets/caida/dragon.glb', import.meta.url).href,
+  'caida/plano.json': new URL('./assets/caida/plano.json', import.meta.url).href,
+  'caida/plantas.pack': new URL('./assets/caida/plantas.pack', import.meta.url).href,
+  'caida/valle.pack': new URL('./assets/caida/valle.pack', import.meta.url).href,
+  'cielo.webp': new URL('./assets/cielo.webp', import.meta.url).href,
+  'dragon-luz.pack': new URL('./assets/dragon-luz.pack', import.meta.url).href,
+  'dragon.glb': new URL('./assets/dragon.glb', import.meta.url).href,
+  'plano.json': new URL('./assets/plano.json', import.meta.url).href,
+  'plantas-c.webp': new URL('./assets/plantas-c.webp', import.meta.url).href,
+  'plantas-n.webp': new URL('./assets/plantas-n.webp', import.meta.url).href,
+  'plantas.pack': new URL('./assets/plantas.pack', import.meta.url).href,
+  'reflejos.pack': new URL('./assets/reflejos.pack', import.meta.url).href,
+  'roca0-c.webp': new URL('./assets/roca0-c.webp', import.meta.url).href,
+  'roca0-n.webp': new URL('./assets/roca0-n.webp', import.meta.url).href,
+  'roca1-c.webp': new URL('./assets/roca1-c.webp', import.meta.url).href,
+  'roca1-n.webp': new URL('./assets/roca1-n.webp', import.meta.url).href,
+  'roca2-c.webp': new URL('./assets/roca2-c.webp', import.meta.url).href,
+  'roca2-n.webp': new URL('./assets/roca2-n.webp', import.meta.url).href,
+  'roca3-c.webp': new URL('./assets/roca3-c.webp', import.meta.url).href,
+  'roca3-n.webp': new URL('./assets/roca3-n.webp', import.meta.url).href,
+  'sierra.webp': new URL('./assets/sierra.webp', import.meta.url).href,
+  'sombra.pack': new URL('./assets/sombra.pack', import.meta.url).href,
+  'sondas.pack': new URL('./assets/sondas.pack', import.meta.url).href,
+  'valle.pack': new URL('./assets/valle.pack', import.meta.url).href,
+};

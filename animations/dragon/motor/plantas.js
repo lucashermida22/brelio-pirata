@@ -34,7 +34,7 @@ struct VS { @builtin(position) s: vec4f, @location(0) uv: vec2f };
 @fragment fn fs(v: V) -> Sale {
   let dx = dpdx(v.uv); let dy = dpdy(v.uv); let tz = vec2f(textureDimensions(pC)); let niv = clamp(.5 * log2(max(dot(dx * tz, dx * tz), dot(dy * tz, dy * tz))), 0., 5.); let g = grano(v.s.xy);
   let t = textureSampleLevel(pC, sFij, v.uv, 0, max(niv - .9, 0.)); if (t.a * (1. + niv * .16) < .24 + .5 * g) { discard; }       // el borde se reparte en el tiempo: el suavizado lo junta
-  let q = textureSampleLevel(pN, sFij, v.uv, 0, niv); let xy = (q.xy * 2. - 1.) * .85; let N0 = v.r * xy.x + v.u * xy.y + v.n * sqrt(max(.12, 1. - dot(xy, xy)));
+  let q = textureSampleLevel(pN, sFij, v.uv, 0, max(niv + M.jit.z, 0.)); let xy = (q.xy * 2. - 1.) * .85; let N0 = v.r * xy.x + v.u * xy.y + v.n * sqrt(max(.12, 1. - dot(xy, xy)));
   let V0 = normalize(M.cam.xyz - v.p); let L0 = M.sol.xyz; let ab = v.z.y < .5; let cuelga = v.z.y > 4.5; let pared = v.z.y > 3.5;
   // el bulto de la copa: cono en los abetos, cúpula en las matas, casi plano en lo que cuelga
   var cx = v.h.x; var cy = v.h.y * 1.3 - .3; if (ab) { cx = v.h.x / (1.02 - v.h.y * .9); cy = .32; } if (pared) { cx *= .5; cy = .15; }
@@ -75,8 +75,8 @@ export async function crea(k) {
   const p = await k.pinta(PLANTA, k.capa(k.L0, L1), { n: 'plantas', buffers, pro: 'si' });
   { // su sombra se queda en la de la montaña: se pinta una vez
     const m = k.modulo(COMUN + PLANTA, 'plantas sombra'), ps = await G.createRenderPipelineAsync({ layout: k.capa(k.L0, L1), vertex: { module: m, entryPoint: 'vsSol', buffers }, fragment: { module: m, entryPoint: 'fsSol', targets: [] }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' } });
-    const e = G.createCommandEncoder(), q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: k.tSol.createView(), depthLoadOp: 'load', depthStoreOp: 'store' } });
-    q.setPipeline(ps); q.setBindGroup(0, k.gSS); q.setBindGroup(1, g1); q.setVertexBuffer(0, bI); q.draw(24, J.n); q.end(); G.queue.submit([e.finish()]);
+    const e = G.createCommandEncoder(); for (const x of k.sombras) { const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: x.vista, depthLoadOp: 'load', depthStoreOp: 'store' } });
+    q.setPipeline(ps); q.setBindGroup(0, x.g0); q.setBindGroup(1, g1); q.setVertexBuffer(0, bI); q.draw(24, J.n); q.end(); } G.queue.submit([e.finish()]);
   }
   return {
     antes(e, f) { const q = e.beginComputePass(); q.setPipeline(cDo); q.setBindGroup(0, f.g0); q.setBindGroup(1, gv); q.dispatchWorkgroups(Math.ceil(J.n / 64)); q.end(); },

@@ -12,9 +12,9 @@ async function abre(url, cuenta) {
 }
 const caja = (v, k) => v.map((x) => x.toFixed(k));
 
-/** Lee los tres ficheros de la carpeta base. */
-export async function luz(base, cuenta) {
-  const pide = (n, f) => abre(new URL(n, new URL(base, location.href)).href, cuenta).then(f);
+/** Lee los tres ficheros. donde: la carpeta, o la función url() de la zona. */
+export async function luz(donde, cuenta) {
+  const pide = (n, f) => abre(typeof donde === 'function' ? donde(n) : new URL(n, new URL(donde, location.href)).href, cuenta).then(f);
   const [sondas, reflejos, dragon] = await Promise.all([
     pide('sondas.pack', ({ c, b, o }) => {
       const n = c.dim[0] * c.dim[1] * c.dim[2], T = new Uint16Array(n * 12);
