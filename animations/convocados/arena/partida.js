@@ -17,6 +17,7 @@ function interfaz(m, altos) {
   const barras = F.slice(0, 7).map(([nombre], i) => { const b = barra({ nombre, nivel: [16, 17, 18, 18, 16, 18, 17][i] }); caja.append(b); return b; });
   const c = m.cam(0), resta = (a, b) => a.map((x, i) => x - b[i]), pto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], n = (a) => a.map((x) => x / Math.hypot(...a)), f = n(resta(c.target, c.pos)), r = n([-f[2], 0, f[0]]), up = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]], k = 1 / Math.tan(c.fov * Math.PI / 360);
   barras.forEach((b, i) => { const [x, y, z] = altos[i].p, d = resta([x, y + 0.5, z], c.pos), w = pto(d, f); b.style.left = `${50 + 50 * k * pto(d, r) / w / (caja.clientWidth / caja.clientHeight)}%`; b.style.top = `${50 - 50 * k * pto(d, up) / w}%`; });
+  for (let i = 0; i < 6; i += 2) { const [a, b] = [barras[i], barras[i + 1]].sort((p, q) => parseFloat(p.style.left) - parseFloat(q.style.left)), falta = 7.4 - parseFloat(b.style.left) + parseFloat(a.style.left); if (falta > 0) { a.style.left = `${parseFloat(a.style.left) - falta / 2}%`; b.style.left = `${parseFloat(b.style.left) + falta / 2}%`; } }      // que ninguna tape el nombre de su pareja
   const mp = mapa({ circulos: PUESTOS.map((p) => [p.pos[0], p.pos[2]]), dragon: [0, -9.4], vacio: 7 }); caja.append(mp, Object.assign(aviso('Falta Jordi', '7/8'), { style: 'top:calc(var(--u)*905)' }), frase('Mati', 'ARENITA TONTOS DE LOS COJONES')); mp.ping(PUESTOS[7].pos[0], PUESTOS[7].pos[2]);
 }
 try {

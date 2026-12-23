@@ -19,7 +19,7 @@ import { SOL, SOL_PARTIDA, BRASEROS, CIRCULOS, PUESTOS, VACIO, FOCO } from './si
 import { recinto, plaza, publico, dibujos } from './planta.js';
 import { anfiteatro, ruedo } from './modelo.js';
 import { CIELO, FONDO, AMBIENTE, PIEDRA, SUELO, CORTINA, BOCANADA, FUEGO } from './arena.wgsl.js';
-import { PIEDRA_P, SUELO_P, TINTA, LLAMAS, FUEGO_P, BOCANADA_P, CASCOTES, PUBLICO } from './partida.wgsl.js';
+import { PIEDRA_P, SUELO_P, TINTA, LLAMAS, FUEGO_P, BOCANADA_P, CASCOTES, PUBLICO, FONDO_P } from './partida.wgsl.js';
 import { ficheros } from './ficheros.js';
 
 const ESOL = [14.5, 8.0, 3.6], BOCANADAS = 90;
@@ -51,7 +51,7 @@ export function zonaArena({ id = 'arena', camara, dur = 9, luces = late, golpes 
       const gPi = grupo(Lpi, [k.pila([F.bc, F.gc], 'rgba8unorm-srgb'), k.pila([F.bn, F.gn], 'rgba8unorm')].map((t) => t.createView({ dimension: '2d-array' }))), gSu = grupo(Lsu, [k.pila([pintada ? await createImageBitmap(dibujos(), { premultiplyAlpha: 'none' }) : F.ac], pintada ? 'rgba8unorm' : 'rgba8unorm-srgb'), k.pila([F.an], 'rgba8unorm'), bCi]), gCi = grupo(Lci, [bCi]), gGo = grupo(Lci, [bufer(dGo, B.UNIFORM)]), gFu = grupo(Lci, [bFu]);
       const vb = bufer(casa.vb, B.VERTEX), ib = bufer(casa.ib, B.INDEX), sv = bufer(piso.vb, B.VERTEX), si = bufer(piso.ib, B.INDEX), ni = casa.ib.length, buffers = [{ arrayStride: 36, attributes: [['float32x3', 0], ['snorm8x4', 12], ['float32x2', 16], ['unorm8x4', 24], ['uint16x4', 28]].map(([format, offset], shaderLocation) => ({ format, offset, shaderLocation })) }];
       const [pFon, pPi, pSo, pSu, pCo, pPo, pFu, pTi, pLl, pPu, pCa, pCs, otras] = await Promise.all([
-        pinta(FONDO, capa(L0), { n: 'cielo', pro: 'mira' }), pinta(pintada ? PIEDRA_P : AMBIENTE + PIEDRA, capa(L0, Lpi), { n: 'anfiteatro', pro: 'si', buffers }), pinta(AMBIENTE + PIEDRA, capa(L0, Lpi), { n: 'anfiteatro sombra', vs: 'vsSol', sin: 1, pro: 'si', buffers }),
+        pinta(pintada ? FONDO_P : FONDO, capa(L0), { n: 'cielo', pro: 'mira' }), pinta(pintada ? PIEDRA_P : AMBIENTE + PIEDRA, capa(L0, Lpi), { n: 'anfiteatro', pro: 'si', buffers }), pinta(AMBIENTE + PIEDRA, capa(L0, Lpi), { n: 'anfiteatro sombra', vs: 'vsSol', sin: 1, pro: 'si', buffers }),
         pinta(pintada ? SUELO_P : AMBIENTE + SUELO, capa(L0, Lsu), { n: 'arena', pro: 'si', buffers: [{ arrayStride: 12, attributes: [{ format: 'float32x3', offset: 0, shaderLocation: 0 }] }] }),
         pinta(PINTADO + CORTINA, capa(L0, Lpin, Lci), { n: 'cortina', mezcla: 1 }), nubes.length ? pinta(PINTADO + (pintada ? BOCANADA_P : BOCANADA)(BOCANADAS), capa(L0, Lpin, Lci), { n: 'bocanadas', mezcla: 1 }) : null, anillo ? pinta(PINTADO + (pintada ? FUEGO_P : FUEGO), capa(L0, Lpin, Lci), { n: 'anillo de fuego', mezcla: 1 }) : null,
         pintada ? pinta(PINTADO + TINTA, capa(L0, Lpin), { n: 'tinta', mezcla: 1 }) : null, pintada ? pinta(PINTADO + LLAMAS, capa(L0, Lpin), { n: 'llamas', mezcla: 1 }) : null, pintada ? pinta(PUBLICO, capa(L0, Lcr), { n: 'público', pro: 'si', buffers: [{ arrayStride: 16, stepMode: 'instance', attributes: [{ format: 'float32x4', offset: 0, shaderLocation: 0 }] }] }) : null, pintada && hoyos.length ? pinta(CASCOTES, capa(L0, Lcr), { n: 'cascotes', pro: 'si' }) : null, pintada && hoyos.length ? pinta(CASCOTES, capa(L0, Lcr), { n: 'cascotes sombra', vs: 'vsSol', sin: 1, pro: 'si' }) : null, mas ? mas(k) : [],
