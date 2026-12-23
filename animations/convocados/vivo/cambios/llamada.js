@@ -12,7 +12,7 @@ export const camaraB = (x, c, t) => { const k = empuja({ ...c, fov: c.fov * (1 +
 
 // por fotograma: [centro del agujero x, y, radio, prisa del móvil], tres aros [centro x, y, radio, fuerza], [agua x, y, golpe, segundos desde el último golpe]
 export function datos(t, aC = 16 / 9) {
-  const boton = [0, mez(-0.25, 0, suave(-0.75, 0.1, t))], agua = [(da[0] - 0.5) * aC, da[1] - 0.5], r = t < ABRE ? 0 : 0.02 + 1.5 * topa((t - ABRE) / 1.15) ** 2.3;
+  const boton = [0, mez(-0.344, 0, suave(-0.75, 0.1, t))], agua = [(da[0] - 0.5) * aC, da[1] - 0.5], r = t < ABRE ? 0 : 0.02 + 1.5 * topa((t - ABRE) / 1.15) ** 2.3;
   const aros = TONOS.flatMap((de) => { const k = topa((t - de) / TARDA), lejos = 1 / (1 + 11 * k ** 1.25), va = suave(0, 0.8, 1 - lejos); return [mez(boton[0], agua[0], va), mez(boton[1], agua[1], va), 1.25 * lejos - 0.075, t < de || k >= 1 ? 0 : suave(0, 0.12, k) * (1 - suave(0.93, 1, k))]; });
   const da2 = TONOS.map((de) => de + TARDA), ult = da2.filter((q) => q <= t).at(-1);
   return [...boton, r, suave(PULSA, 0.2, t), ...aros, ...agua, da2.reduce((s, q) => s + golpe(q, t, 3.2), 0), ult === undefined ? 9 : t - ult];
