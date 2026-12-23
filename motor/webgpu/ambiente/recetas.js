@@ -67,17 +67,20 @@ export function receta(x) {
   const { de, ...mas } = x; return { ...receta(de), ...mas };
 }
 
-const lin = (a, b, k) => a + (b - a) * k;
+const lin = (a, b, k) => a + (b - a) * k, geo = (a, b, k) => (a > 0 && b > 0 ? a * (b / a) ** k : lin(a, b, k));
+const LUZ = new Set(['esol', 'exposicion', 'intensidad', 'indirecta']);      // de día a noche hay cien veces menos luz: a pasos iguales de diafragma, no de cantidad
 /** Mezcla dos recetas ya completas; k de 0 a 1. */
 export function mezcla(a, b, k) {
   if (k <= 0) return a; if (k >= 1) return b;
   const o = {};
   for (const c in BASE) {
-    const x = a[c], y = b[c];
-    if (x === null || y === null) o[c] = k < 0.5 ? x : y; else o[c] = Array.isArray(x) ? x.map((v, i) => lin(v, y[i], k)) : lin(x, y, k);
+    const x = a[c], y = b[c], f = LUZ.has(c) ? geo : lin;
+    if (x === null || y === null) o[c] = k < 0.5 ? x : y; else o[c] = Array.isArray(x) ? x.map((v, i) => f(v, y[i], k)) : f(x, y, k);
   }
   // sin nubes no hay altura que mezclar: manda la que sí las tiene
-  const n = !a.nubes ? b : !b.nubes ? a : null; if (n) for (const c of ['mar', 'base', 'cima', 'relieve', 'tamNubes']) o[c] = n[c]; else o.mar = k < 0.5 ? a.mar : b.mar;
+  const n = !a.nubes ? b : !b.nubes ? a : null; if (n) for (const c of ['mar', 'base', 'cima', 'relieve', 'tamNubes']) o[c] = n[c]; else if (a.mar !== b.mar) {      // de un mar a un cielo de nubes: se deshace uno y luego nace el otro, sin que las nubes suban atravesándolo todo
+    const x = k < 0.5 ? a : b; for (const c of ['mar', 'base', 'cima', 'relieve', 'tamNubes', 'cubre']) o[c] = x[c]; o.nubes = x.nubes * Math.abs(2 * k - 1) ** 2;
+  }
   const f = !a.niebla ? b : !b.niebla ? a : null; if (f) for (const c of ['techo', 'deshace', 'tamJirones']) o[c] = f[c];
   return o;
 }

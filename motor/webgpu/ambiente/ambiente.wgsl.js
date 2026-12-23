@@ -72,7 +72,7 @@ fn nube(p: vec3f, fino: f32) -> f32 {
   let w = textureSampleLevel(tRui, sRep, q / (e * 1.9) + .5, 0.).rgb - .5; let n = textureSampleLevel(tRui, sRep, (q + w * e * .13) / e, 0.); let n2 = textureSampleLevel(tRui, sRep, (q.zyx + w * e * .1) / (e * .43) + .2, 0.); var d = 0.;
   if (mar) { d = (Am.nub.z - y) / (Am.nub.w * ap) + (n.a - .52) * 2.7 + (n2.a - .52) * 1.5 + (n.b - .5) * 1.5; d = min(d, (p.y - Am.nub.y) / 30.); }
   else { let h = (p.y - Am.nub.y) / (Am.nub.z - Am.nub.y); d = (n.b - .5) * 4.2 + (n.a - .52) * 2. + (n2.a - .52) * 1.3 + g * 2.8 + (Am.nub2.z - .5) * 3.2; d -= max(0., h - .25) * 2.1; d = min(d, min((h - (n.a - .42) * .34 - (n2.a - .5) * .12) * 9., (1. - h) * 6.)); }
-  if (d < -.9) { return d; } d += surco(p); if (fino < 0.) { return d - .28; }
+  if (d < -.9) { return d; } d += surco(p + w * vec3f(34., 0., 34.)); if (fino < 0.) { return d - .28; }
   // bordes: coliflor arriba, hilachas donde la nube se acaba
   let q2 = q + vec3f(0., -Am.nie2.w * 1.4, 0.) + w * 26.; let m = textureSampleLevel(tRui, sRep, q2 / (e * .15), 0.); let hila = 1. - abs(m.b - .5) * 5.; let borde = sat(1.25 - d * .75); d -= mix((.70 - m.a) * 2., hila * .75 + .1, .3) * borde;
   if (fino > 0.) { let f = textureSampleLevel(tRui, sRep, (q2 + (m.rgb - .5) * 14.) / (e * .036), 0.); let h2 = 1. - abs(f.b - .5) * 5.; d -= mix((.68 - f.a) * 1.45, h2 * .62 + .08, .4) * fino * sat(1.15 - d * .8); }
@@ -87,12 +87,29 @@ export const SURCO = /* wgsl */`
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) {
   let n = f32(textureDimensions(sale).x); let p = Am.est.xy + ((vec2f(g.xy) + .5) / n * 2. - 1.) * Am.est.z; var o = vec4f(0., 0., 0., 0.); var pe = 0.; let ru = textureSampleLevel(tRui, sRep, vec3f(p.x, 0., p.y) / 61., 0.);
   for (var i = 0u; i + 1u < arrayLength(&Ca); i++) { let a = Ca[i]; let b = Ca[i + 1u]; if (b.w < 0.) { continue; } let ab = b.xz - a.xz; let k = clamp(dot(p - a.xz, ab) / max(dot(ab, ab), 1e-3), 0., 1.); let q = mix(a, b, k); let l = distance(p, q.xz) * (1. + (ru.a - .5) * 1.1);
-    let ed = max(q.w, 0.); let R = 7. + 5.5 * sqrt(ed); let roce = exp(-max(q.y - Am.nub.z - 6., 0.) / 16.); let vive = exp(-ed / 5.) * smoothstep(0., .35, ed) * roce; let s = exp(-pow(l / R, 2.) * 1.3) * vive; let bo = exp(-pow((l - R * 1.5) / (R * .42), 2.)) * vive * smoothstep(0., 1.2, ed);
+    let ed = max(q.w, 0.); let R = 7. + 5.5 * sqrt(ed); let roce = exp(-max(q.y - Am.nub.z - 6., 0.) / 16.); let vive = exp(-ed / 5.) * smoothstep(7.6, 4.5, ed) * smoothstep(0., .35, ed) * roce; let s = exp(-pow(l / R, 2.) * 1.3) * vive; let bo = exp(-pow((l - R * 1.5) / (R * .42), 2.)) * vive * smoothstep(0., 1.2, ed);
     o.r = max(o.r, s); o.b = max(o.b, bo); let w = s + bo * .3 + 1e-5 * exp(-l * .02); o.g += min(q.y, Am.nub.z + 14.) * w; pe += w; }
   o.g /= max(pe, 1e-9); o.b *= 1. - o.r; textureStore(sale, g.xy, o);
 }`;
 
-export const NUBES = FORMA + /* wgsl */`
+// La luz dentro de la nube cambia despacio: se calcula en una rejilla que sigue a la cámara (más fina de cerca) y la nube solo la lee.
+// r: cuánta nube hay hacia el sol, sin contar los primeros metros; g: cuánto cielo le llega.
+const REJILLA = /* wgsl */`
+const LC = 4.; const LL = 2250.;      // de 4 a 9000 metros
+fn hondo(z: f32) -> f32 { return log(max(z, LC) / LC) / log(LL); }
+`;
+export const LUZ = FORMA + REJILLA + /* wgsl */`
+@group(1) @binding(0) var sale: texture_storage_3d<rgba16float, write>;
+@compute @workgroup_size(4, 4, 4) fn main(@builtin(global_invocation_id) g: vec3u) {
+  let n = vec3f(textureDimensions(sale)); let u = (vec3f(g) + .5) / n; let q = u.xy * vec2f(2., -2.) + vec2f(-1., 1.); let p = M.cam.xyz + (M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w) * LC * pow(LL, u.z);
+  let techo = select(Am.nub.z, Am.nub.z + Am.nub.w * 6.4, Am.nub2.x > .5); let mar = (Am.nub.z - Am.nub.y) * .15 + 20.;
+  if (p.y < Am.nub.y - mar || p.y > techo + mar || nube(p, -1.) < -1.6) { textureStore(sale, g, vec4f(0., 1.15, 0., 0.)); return; }      // aquí no hay nube que alumbrar
+  var ta = 0.; var s = 14.; var sa = 12.; for (var k = 0; k < 4; k++) { ta += densNube(nube(p + M.sol.xyz * (sa + s * .5), -1.)) * s; sa += s; s *= 2.4; if (ta > 9.) { break; } }
+  let oc = sat(nube(p + vec3f(0., 13., 0.), -1.) * 1.5 + .25) + sat(nube(p + vec3f(0., 48., 0.), -1.) + .2) * .8; textureStore(sale, g, vec4f(min(ta, 12.), mix(.16, 1.15, exp(-oc * 1.5)), 0., 0.));
+}`;
+
+export const NUBES = FORMA + REJILLA + /* wgsl */`
+@group(2) @binding(1) var tLuz: texture_3d<f32>;
 struct V { @builtin(position) s: vec4f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1.; return V(vec4f(q, 0., 1.)); }
 struct S2 { @location(0) c: vec4f, @location(1) z: vec4f };
@@ -101,20 +118,21 @@ struct S2 { @location(0) c: vec4f, @location(1) z: vec4f };
   let techo = select(Am.nub.z, Am.nub.z + Am.nub.w * 6.4, Am.nub2.x > .5); var t0 = 0.; var t1 = min(ze, 9000.);
   if (abs(R.y) > 1e-4) { let a = (Am.nub.y - O.y) / R.y; let b = (techo - O.y) / R.y; t0 = max(t0, min(a, b)); t1 = min(t1, max(a, b)); } else if (O.y < Am.nub.y || O.y > techo) { return o; }
   if (t0 >= t1) { return o; }
-  let fr = floor(Am.tie.z); let g = fract(52.9829189 * fract(dot(floor(v.s.xy), vec2f(.06711056, .00583715))) + fr * .61803399); let g2 = fract(52.9829189 * fract(dot(floor(v.s.yx) + 17., vec2f(.06711056, .00583715))) + fr * .7548777); let mu = dot(R, M.sol.xyz); let f0 = fase(mu, .82) * .5 + fase(mu, -.2) * .5; let f1 = fase(mu, .42) * .7 + fase(mu, -.1) * .3; let f2 = 1. / (4. * PI);
+  let g = grano(floor(v.s.xy)); let g2 = grano(floor(v.s.yx) + 17.); let mu = dot(R, M.sol.xyz); let f0 = fase(mu, .82) * .5 + fase(mu, -.2) * .5; let f1 = fase(mu, .42) * .7 + fase(mu, -.1) * .3; let f2 = 1. / (4. * PI);
   let arriba = boveda() ; let lado0 = cielo(normalize(vec3f(R.x, .25, R.z)), 6.); let lado = lado0 / (1. + lum(lado0) * .3); let alb = Am.nubC.rgb * .97; let sol = M.sol.xyz;
   var t = t0 + g * clamp(t0 * .008, 1.5, 25.); var tr = 1.; var L = vec3f(0.); var zm = 0.; var pm = 0.;
   for (var i = 0; i < CUANTOS; i++) {
-    if (t > t1 || tr < .012) { break; } let p = O + R * t; let mn = clamp(t * .0085, 1.6, 60.); let d = nube(p, sat(1.4 - t / 900.));
+    if (t > t1 || tr < .012) { break; } let p = O + R * t; let mn = clamp(t * .011, 2.2, 70.); let d = nube(p, sat(1.2 - t / 600.));
     if (d <= 0.) { t += max(mn, -d * Am.nub.w * .42); continue; }
     let de = densNube(d); let e = exp(-de * mn);
-    // cuánto sol llega: cinco pasos cada vez más largos
-    var ta = 0.; var s = 5. + 5. * g2; var sa = 0.; for (var k = 0; k < 5; k++) { let q = p + sol * (sa + s * .5); ta += densNube(nube(q, select(-1., 0., k < 2))) * s; sa += s; s *= 2.3; if (ta > 9.) { break; } }
+    // cuánto sol llega: los primeros metros se miran aquí, con su detalle; el resto, en la rejilla
+    let lu = textureSampleLevel(tLuz, sFij, vec3f(px * M.tam.zw, hondo(t / ln)), 0.); let ta = densNube(nube(p + sol * (4. + 6. * g2), 0.)) * 12. + lu.r;
     let so = solDragon1(p); let polvo = 1. - .75 * exp(-(ta + de * 14.) * 1.6) * (1. - sat(mu)); let di = (f0 * exp(-ta) + f1 * .6 * exp(-ta * .4) + f2 * .15 * exp(-ta * .2)) * polvo;
-    let hon = select(sat((p.y - Am.nub.y) / (Am.nub.z - Am.nub.y)), sat(1. - (Am.nub.z + 10. - p.y) / (Am.nub.w * 2.2)), Am.nub2.x > .5); let oc = sat(nube(p + vec3f(0., 13., 0.), -1.) * 1.5 + .25) + sat(nube(p + vec3f(0., 48., 0.), -1.) + .2) * .8; let ab = mix(.2, 1., hon) * mix(.16, 1.15, exp(-oc * 1.5)) * (1. - .35 * sat(d * .7));
+    let hon = select(sat((p.y - Am.nub.y) / (Am.nub.z - Am.nub.y)), sat(1. - (Am.nub.z + 10. - p.y) / (Am.nub.w * 2.2)), Am.nub2.x > .5); let ab = mix(.2, 1., hon) * lu.g * (1. - .35 * sat(d * .7));
     var S = ESOL * PI * di * so * 2.3 + (arriba * .92 + lado * .08) * ab * 1.7; if (Am.ray.w > 0.) { let r = p - Am.ray.xyz; S += vec3f(.62, .74, 1.) * Am.ray.w * 26. * exp(-length(r * vec3f(1., .7, 1.)) / 170.); }
     L += tr * S * alb * (1. - e); zm += tr * (1. - e) * t; pm += tr * (1. - e); tr *= e; t += mn;
   }
+  if (Am.nub2.x > .5 && R.y < 0. && t1 < ze * .999 && t1 < 8999. && tr > .012) { L += tr * alb * (arriba * .30 + lado * .06); zm += tr * t1; pm += tr; tr = 0.; }      // bajo el mar de nubes hay más nube, no un vacío
   if (pm < .004) { return o; } zm /= pm; let al = 1. - tr; let z = zm / ln; let bb = bruma(px * M.tam.zw, min(z, LEJOS)); let c = aireLejano(L / al, R, zm); o.c = vec4f((c * bb.a + bb.rgb) * al, al); o.z.y = z; return o;
 }`;
 
