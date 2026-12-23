@@ -1,18 +1,18 @@
 {
   "nota": "Segundos de «No vendemos galletas» (teclas ana, nana y jaca). Un solo reloj para imagen, rótulos y sonido: si se cambia aquí, hay que volver a mezclar el sonido (tools/galletas_sonido.py).",
-  "fin": 110, "finJaca": 27,
+  "fin": 112, "finJaca": 27,
   "escenas": {
-    "pregunta": [0, 6], "ana": [6, 13], "regala": [13, 20], "seLaLlevan": [20, 27], "persecucion": [27, 34], "tablero": [34, 58],
-    "campamento": [58, 64], "mochila": [64, 73], "hilos": [73, 79], "ronda": [79, 91], "decima": [91, 102], "coronita": [102, 110]
+    "pregunta": [0, 6], "ana": [6, 13], "regala": [13, 20], "seLaLlevan": [20, 27], "persecucion": [27, 34], "tablero": [34, 60],
+    "campamento": [60, 66], "mochila": [66, 75], "hilos": [75, 81], "ronda": [81, 93], "decima": [93, 104], "coronita": [104, 112]
   },
   "golpes": {
     "aviso": 2.4, "habla": 3.2, "salta": 6.15, "grito": 6.9, "frase": 8.4, "contador": 10.2, "muerde1": 15.6, "crece1": 16.2, "avisos": 18.2,
     "estampida": 20.4, "vuela": 21.6, "jaca": 23.6, "ultimaHora": 24.6, "pam": 28.6, "galletaaas": 29.4,
     "congela": 34.3, "compra": [36.0, 36.9, 37.7, 38.4, 39.0], "sinergia": 40.6, "listos": 42.6,
-    "combate": 44.0, "habilidades": [45.4, 47.0, 48.6, 50.2, 52.0], "victoria": 54.4, "real": 56.4,
-    "portada": 58.4, "siempreListos": 60.4, "lata": 64.4, "saca": [65.4, 66.5, 67.6, 68.7, 69.8, 70.9], "luz": 73.2, "abre": 75.2, "hilos": 76.0, "nooo": 76.8,
-    "comidas": [92.0, 92.6, 93.2, 93.7, 94.2, 94.6, 95.0, 95.4, 96.6], "tiembla": 97.0, "pum": 98.2, "llueven": 99.0,
-    "junta2": 102.8, "junta3": 103.8, "crac": 105.6, "coronita": 106.4, "marcador": 107.4, "base": 108.2
+    "portada": 60.4, "siempreListos": 62.4, "lata": 66.4, "saca": [67.4, 68.5, 69.6, 70.7, 71.8, 72.9], "luz": 75.2, "abre": 77.2, "hilos": 78.0, "nooo": 78.8,
+    "comidas": [94.0, 94.6, 95.2, 95.7, 96.2, 96.6, 97.0, 97.4, 98.6], "tiembla": 99.0, "pum": 100.2, "llueven": 101.0,
+    "junta2": 104.8, "junta3": 105.8, "crac": 107.6, "coronita": 108.4, "marcador": 109.4, "base": 110.2
   },
-  "cancion": { "entra": 79.15, "compas": 80.09, "dura": 0.937, "sale": 90.9 }
+  "partida": { "transforma": 34.5, "combate": 44.0, "choque": 45.4, "farol": 46.3, "carga": 47.6, "rayo": 49.0, "pisoton": 50.6, "bocado": 51.8, "plegado": 52.4, "mazazo": 53.5, "ulti": 54.6, "victoria": 56.2, "vuelve": 57.8 },
+  "cancion": { "entra": 81.15, "compas": 82.09, "dura": 0.937, "sale": 92.9 }
 }
