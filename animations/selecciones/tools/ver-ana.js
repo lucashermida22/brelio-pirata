@@ -1,4 +1,4 @@
-// Página para ver la apertura de Ana en tiempo real, con un botón por escena. Clic en un botón: la pone desde el principio. Espacio: pausa. La barra mueve el momento.
+// Página para ver la escenas de Ana en tiempo real, con un botón por escena. Clic en un botón: la pone desde el principio. Espacio: pausa. La barra mueve el momento.
 import { createEngine } from '../engine/index.js';
 import { apertura, ESCENAS } from './prueba-ana-apertura.js';
 
@@ -16,6 +16,6 @@ barra.oninput = () => { if (botones[0].disabled) return; anda = false; u = Math.
 addEventListener('keydown', (e) => { if (e.code !== 'Space' || botones[0].disabled) return; e.preventDefault(); if (!anda && u >= escena[2] - .01) u = escena[1]; anda = !anda; });
 addEventListener('resize', () => { mide(); if (!botones[0].disabled && !anda) pinta(true); });
 try {
-  mide(); const { root } = await apertura(E); aviso.textContent = 'Calentando la tarjeta gráfica…'; await E.calienta(root, { tope: 20000 }); for (const t of [0, 5.2, 9.3, 12, 14.2, 20]) { E.frame(t); await new Promise(requestAnimationFrame); }
+  mide(); const { root } = await apertura(E); aviso.textContent = 'Calentando la tarjeta gráfica…'; await E.calienta(root, { tope: 20000 }); for (const t of [0, 9.3, 12, 14.2, 20, 45.1, 46.7, 62, 77.5, 81, 86, 88]) { E.frame(t); await new Promise(requestAnimationFrame); }
   window.VER = { E, pon, ESCENAS, ir: (t) => { anda = false; u = t; pinta(true); } }; botones.forEach((b) => { b.disabled = false; }); aviso.hidden = true; antes = t0 = performance.now(); requestAnimationFrame(cuadro); pon(ESCENAS[0]);
 } catch (e) { aviso.textContent = 'No ha podido arrancar: ' + e.message; console.error(e); }
