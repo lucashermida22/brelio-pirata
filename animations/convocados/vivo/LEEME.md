@@ -24,6 +24,6 @@ Todos los tiempos salen de una sola tabla, `../guion.json` (la lee `../guion.js`
 
 ## Para probar
 
-`?datos` enseña fotogramas por segundo, el peor tirón y qué escenas están listas · `?t=24` empieza en ese segundo · `?pinta=0` sin imagen, solo lo de encima · `?delante=3` gigas de escenas en memoria a la vez (de fábrica, 3,2; con menos de 8 GB de memoria, 1,5) · `?ligera` sombras y texturas pequeñas.
+`?datos` enseña fotogramas por segundo, el peor tirón y qué escenas están listas · `?t=24` empieza en ese segundo · `?pinta=0` sin imagen, solo lo de encima · `?delante=3` gigas de escenas en memoria a la vez (de fábrica, 1,4; con menos de 8 GB de memoria, 1) · `?ligera` sombras y texturas pequeñas.
 
 No guardes archivos mientras corre: la página se recarga y a medias se queda colgada.

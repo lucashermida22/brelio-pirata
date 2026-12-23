@@ -11,7 +11,7 @@ const luego = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 const FORMA = { cine: 1 / 2.388, tele: 9 / 16 };
 
-export function director(m, Z, { memoria = 3.2, avisa = () => {}, comunes, lienzo } = {}) {
+export function director(m, Z, { memoria = 1.4, avisa = () => {}, comunes, lienzo } = {}) {
   const nombreDe = (z) => Object.keys(Z).find((n) => Z[n].zona === z), rotas = new Set(), estrenadas = new Set(); let i = -1, enMarcha = false, quiero = [], fin = false, fresco = false, ensayo = 0, otra = null;
   const asiento = [nombreDe(m.zona), null], cortes = [true, true], vivos = [false, false]; // qué escena tiene cada puesto del motor común
   const nombres = Object.keys(Z), aparte = new Map(), lista = (n) => (Z[n].otro ? !!aparte.get(n)?.e : m.lista(Z[n].zona)); let medida = [1280, 720, 1], enPantalla = [];
@@ -29,9 +29,10 @@ export function director(m, Z, { memoria = 3.2, avisa = () => {}, comunes, lienz
   const suelta = async (n) => { if (Z[n].otro) desmonta(n); else await m.suelta(Z[n].zona).catch(() => {}); estrenadas.delete(n); };
   // las que hacen falta desde aquí en adelante, hasta llenar la memoria
   function planea(desde) {
-    const L = [], vienen = [...new Set(TRAMOS.slice(desde).map((T) => T.zona))].filter((n) => n && !rotas.has(n)); let peso = 0;
+    // antes de empezar, solo las del motor común y las que llevan una dentro: las de otro motor se cargan en su hilo sin que se note. Con la película en marcha, por orden de salida
+    const L = [], salen = [...new Set(TRAMOS.slice(desde).map((T) => T.zona))].filter((n) => n && !rotas.has(n) && (enMarcha || !Z[n].otro || Z[n].antes)); let peso = 0;
     const va = (n) => { if (L.includes(n)) return true; if (L.length && peso + Z[n].peso > memoria) return false; peso += Z[n].peso; L.push(n); return true; };
-    for (const luego of [false, true]) for (const n of vienen) { if ((!Z[n].otro || !!Z[n].antes) === luego || (luego && !enMarcha)) continue; if ((Z[n].con && !va(Z[n].con)) || !va(n)) break; }
+    for (const n of salen) if ((Z[n].con && !va(Z[n].con)) || !va(n)) break;
     quiero = L; trabajo();
   }
   let faena = null; const trabajo = () => (faena ??= prepara().finally(() => { faena = null; }));
