@@ -44,7 +44,8 @@ La partida va a pasos fijos de 1/60 s (`partida.js`, sin gráfica ni reloj de pa
   giro: 0, giroAnt: 0,       // radianes
   vel: [x, y, z],            // metros por segundo
   rapidez: 0,                // en el plano, 0 a 9 (túnel, hasta 22)
-  zancada: 0,                // metros corridos: la fase del galope sale de aquí, no del segundo
+  zancada: 0,                // metros corridos
+  fase: 0,                   // zancadas dadas: el galope y el aviso «pisa» salen de aquí
   ladea: 0,                  // -1 a 1, cuánto se inclina en la curva (positivo, hacia +X local)
   estado: 'corre',           // 'quieto' | 'corre' | 'carga' | 'vuela' | 'cae' | 'posa'
   sEstado: 0.2,              // segundos en ese estado
@@ -111,7 +112,7 @@ La derecha de la pista es `cruz(t, n)`. De la pista no se cae nadie: en el borde
 
 **`zona.js`**: `export const zona = (juego, base) => ({ id, base, ficheros, carga, monta })`, una zona del motor como las demás. En `plano`, una cámara quieta de una hora (`QUIETA`, en `formas.js`): la de verdad la pone `camara.js`, que en el túnel se ladea con la pista (`cam.arriba`). En `monta(k)`, la zona pide a Brinco con `await juego.brinco(k)` y lo mete en su lista de piezas: el mismo modelo sale en los tres tramos.
 
-Los cambios de estilo del túnel los dispara el juego por metros, con `m.estilo(...)`; la zona no los toca.
+Los cambios de estilo del túnel los dispara el juego por metros: si la forma trae `estilo(m, d)`, la llama en cada fotograma; si no, usa `m.estilo(...)` con la lista `estilos`. Si la forma trae `mira(ve, aspecto)`, esa es la cámara del túnel. La zona puede pasar `juego.brinco(k, { ambiente })` para alumbrarlo a su manera.
 
 Entre tramos, el juego prepara la zona siguiente por detrás y cambia con un fundido: a dorado al entrar al cencerro, a blanco al salir a los cubos.
 

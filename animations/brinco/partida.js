@@ -1,7 +1,7 @@
 // La partida: a pasos fijos, sin gráfica ni reloj de pared. Mismas teclas, misma partida. Contrato en CONTRATO.md.
 //   const p = creaPartida(forma);  p.paso({ x, z, salta }, rumbo)      x: derecha, z: delante, de -1 a 1; rumbo: hacia dónde mira la cámara
 //   p.estado(k)   lo que ven las piezas, entre el paso anterior (0) y el último (1)
-import { metros, PISA } from './brinco/mueve.js';
+import { metros, PISA as APOYA } from './brinco/mueve.js';
 export const PASO = 1 / 60;
 const G = 26, CORRE = 9, TUNEL = 22, BAJO = 1.5, ALTO = 7, CARGA = 0.8, RADIO = 0.75, CUERPO = 1.6, PISA = 0.6;
 const lim = (x, a, b) => Math.min(b, Math.max(a, x)), mezcla = (a, b, k) => a + (b - a) * k, mezcla3 = (a, b, k) => a.map((x, i) => mezcla(x, b[i], k));
@@ -41,7 +41,7 @@ export function creaPartida(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, avisa
   }
   const galope = (v) => {      // cada pata suena en el punto de la zancada en que el modelo la apoya
     const f0 = e.fase; e.zancada += v * PASO; e.fase += (v * PASO) / metros(v); if (!e.suelo || v <= 0.6) return;
-    PISA.forEach((q, pata) => { if (Math.floor(e.fase - q) > Math.floor(f0 - q)) di('pisa', { pata, fuerza: lim(v / CORRE, 0.2, 1) }); });
+    APOYA.forEach((q, pata) => { if (Math.floor(e.fase - q) > Math.floor(f0 - q)) di('pisa', { pata, fuerza: lim(v / CORRE, 0.2, 1) }); });
   };
   const cayendo = () => { if (e.salto > 0.35) e.voltereta = 2 * Math.PI * suave(lim((aire - 0.08) / Math.max(0.2, vuela * 0.8), 0, 1)); };
   const suave = (x) => x * x * (3 - 2 * x);
@@ -74,7 +74,7 @@ export function creaPartida(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, avisa
     e.ladea = hacia(e.ladea, -vLado / 9, 6 * PASO); muelle(salta);
     if (!e.suelo) { aire += PASO; vy -= G * PASO; e.alto += vy * PASO; cayendo(); if (e.alto <= 0) { const v = -vy; e.alto = 0; toca(v); } }
     coloca(); e.vel = e.pos.map((q, i) => (q - antes[i]) / PASO); galope(e.rapidez); asienta();
-    (forma.lunas || []).forEach((l, i) => { if (!rozadas.has(i) && e.d >= l.d && Math.abs(l.lado - e.lado) < 4) { rozadas.add(i); di('roza', { cual: l.cual }); } });
+    (forma.lunas || []).forEach((l, i) => { if (!rozadas.has(i) && e.d >= l.d && Math.abs(l.lado - e.lado) < (l.cerca ?? 4)) { rozadas.add(i); di('roza', { cual: l.cual }); } });
     while (forma.estilos?.[proximoE] && e.d >= forma.estilos[proximoE].d) { const { d, ...q } = forma.estilos[proximoE++]; di('estilo', { estilo: q.todo, cambio: q }); }
     if (!acabado && e.d >= forma.largo) { acabado = true; di('puerta', { tramo: e.tramo }); } if (d0 === e.d) e.rapidez = 0;
   }

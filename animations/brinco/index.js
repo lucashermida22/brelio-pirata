@@ -10,20 +10,22 @@ import { creaCamara } from './camara.js';
 // Cada hilo deja su carpeta; el tramo que aún no está se salta.
 const TRAMOS = import.meta.glob(['./prado/{forma,zona}.js', './tunel/{forma,zona}.js', './casa/{forma,zona}.js']), OTROS = import.meta.glob(['./brinco/index.js', './sonido/index.js']);
 const ORDEN = ['prado', 'tunel', 'casa'], FUNDE = 0.45;
+// En el túnel no hay mapa de sombra, y fuera de él el motor da sol cero: a Brinco lo alumbra la nebulosa, con el sol metido aquí y un reflejo rosa de la pista
+const ALLI = `fn ambienteB(p: vec3f, N: vec3f) -> vec3f { return cielo(N, 6.) * .9 + vec3f(.34, .30, .42) + vec3f(.55, .22, .40) * sat(-N.y * .6 + .3) + ESOL * sat(dot(N, M.sol.xyz) * .8 + .2) + vec3f(.5, .8, 1.) * .8 * pow(1. - abs(dot(N, M.f.xyz)), 3.); }\n`;
 
 export async function creaBrincoJuego({ canvas, avisa = () => {}, oye, alSalir = () => {}, manual = false, ajustes = {}, escala = 0, senal, provisional = false, desde = 'prado' } = {}) {
   const oidos = new Set(oye ? [oye] : []), hay = ORDEN.filter((t) => TRAMOS[`./${t}/zona.js`] && TRAMOS[`./${t}/forma.js`]), corta = new AbortController(); senal?.addEventListener('abort', () => corta.abort(), { once: true });
   const modelo = await (!provisional && OTROS['./brinco/index.js'] ? OTROS['./brinco/index.js']() : import('./provisional.js'));
   let partida, camara, tramo, m, vivo = true, reloj = 0, resto = 0, ultimo = 0, funde = { k: 1, a: 0, color: [0, 0, 0] }, cambiando = false, posAnt = null, giroAnt = 0, corte = true, pide = 0;
-  const juego = { ve: null, oye(fn) { oidos.add(fn); return () => oidos.delete(fn); }, cogida: (i) => partida.cogida[i], brinco: (k) => modelo.creaBrinco(k, juego, { aspecto: tramo === 'casa' ? 'cubos' : 'lana' }) };
-  const dice = (ev) => { if (ev.que === 'cae') camara?.golpe(ev.fuerza); if (ev.que === 'puerta') sigue().catch((e) => avisa(e.message)); if (ev.que === 'estilo') m?.estilo({ ...ev.cambio }); for (const f of oidos) f(ev); };
+  const juego = { ve: null, oye(fn) { oidos.add(fn); return () => oidos.delete(fn); }, cogida: (i) => partida.cogida[i], brinco: (k, mas) => modelo.creaBrinco(k, juego, { aspecto: tramo === 'casa' ? 'cubos' : 'lana', ambiente: tramo === 'tunel' ? ALLI : undefined, ...mas }) };
+  const dice = (ev) => { if (ev.que === 'cae') camara?.golpe(ev.fuerza); if (ev.que === 'puerta') sigue().catch((e) => avisa(e.message)); if (ev.que === 'estilo' && !partida.forma.estilo) m?.estilo({ ...ev.cambio }); for (const f of oidos) f(ev); };
   const mira = () => { juego.ve = { ...partida.estado(resto / PASO) }; juego.ve.posAnt = posAnt || [...juego.ve.pos]; juego.ve.giroAnt = posAnt ? giroAnt : juego.ve.giro; };
   const pasados = {};
   async function abre(t, con) {
     tramo = t; const [{ forma }, z] = await Promise.all([TRAMOS[`./${t}/forma.js`](), TRAMOS[`./${t}/zona.js`]()]);
     partida = creaPartida(forma, { ...con, avisa: dice }); camara = creaCamara(partida); posAnt = null; corte = true; resto = 0; mira();
     const base = new URL(`./${t}/`, import.meta.url).href, zona = z.zona(juego, base);
-    if (!m) m = await crea({ canvas, zona, avisa, ajustes, escala, senal: corta.signal }); else { const vieja = m.zona; await m.prepara(zona); if (!vivo) return; m.entra(zona); m.suelta(vieja).catch(() => {}); }
+    if (!m) m = await crea({ canvas, zona, avisa, ajustes, escala, senal: corta.signal }); else { const vieja = m.zona; await m.prepara(zona); if (!vivo) return; m.entra(zona); m.estilo(null); m.suelta(vieja).catch(() => {}); }
     pasados[t] = zona; dice({ que: 'entra', t: 0, tramo: t, pos: [...juego.ve.pos] });
   }
   async function sigue() {
@@ -38,7 +40,8 @@ export async function creaBrincoJuego({ canvas, avisa = () => {}, oye, alSalir =
   const paso = (teclas) => { partida.paso(teclas, camara.rumbo); camara.paso(); };
   function pinta(dt = PASO) {
     funde.k += Math.sign(funde.a - funde.k) * Math.min(Math.abs(funde.a - funde.k), dt / FUNDE); mira();
-    const c = { ...camara.vista(juego.ve, resto / PASO), corte, velo: [...funde.color, funde.k * funde.k * (3 - 2 * funde.k)] };
+    const c = { ...camara.vista(juego.ve, resto / PASO, canvas.width / canvas.height), corte, velo: [...funde.color, funde.k * funde.k * (3 - 2 * funde.k)] };
+    if (m.zona.id === tramo) partida.forma.estilo?.(m, juego.ve.d);
     reloj += dt; if (m.cuadro(reloj, dt, c) === false) { reloj -= dt; return false; }
     posAnt = [...juego.ve.pos]; giroAnt = juego.ve.giro; corte = false; sonido?.cuadro?.(dt, c); return true;
   }
