@@ -1,40 +1,47 @@
 # El sonido de «Convocados»
 
-Música original, efectos y voces del tráiler entero (98,5 s, guion `convocados-2.md`). Cada cosa es una fuente con su sitio, sobre el [motor de sonido](../../../motor/sonido/README.md). Para escucharlo sin imagen: `oye.html`.
+Música original, efectos y voces de «La llamada de la Arenita» (334,8 s, 21 escenas). Cada cosa es una fuente con su sitio, sobre el [motor de sonido](../../../motor/sonido/README.md). Para escucharlo sin imagen: `oye.html`.
 
-## Ponerlo en el tráiler
+## Ponerlo en la película
 
 ```js
-const son = await creaSonidoConvocados({ volumen: trackGain, reloj: { latencia, freno, sonando }, sitios, cortes });
+import { ESCENAS, enPantalla } from '../guion.js';
+const son = await creaSonidoConvocados({ volumen: trackGain, reloj: { latencia, freno, sonando }, guion: { ESCENAS, enPantalla }, sitios, cortes });
 ```
 
-- `sitios(t)` devuelve `{ camara: { pos, target }, alex: { pos }, dragon: { pos } … }` en metros de la escena. Los nombres están en `FUENTES`, en `tools/efectos.py`. Lo que no se diga suena en un sitio provisional respecto a la cámara, así que se puede enchufar ya y afinar luego.
-- `cortes` son los segundos en que la cámara salta. Hace falta en cuanto `sitios` dé la cámara de verdad.
+- **`guion`** es el de la imagen. `ESCENAS` da `{ id, de, a }` y `segundo(id, s)` dice en qué segundo de la película cae el segundo `s` de una escena. Cada golpe, curva y silencio pasa por ahí. Si la escena se alarga, los ambientes dan la vuelta y la música deja sonar la sala, dos segundos como mucho.
+- Las escenas que no estén en `ESCENAS` no suenan. Las que estén y no tengan sonido avisan en la consola.
+- Sin `guion` van los tiempos de `tiempos.json`. Para probar un orden: `salen: ['cutre', 'mati']` o `salen: { mati: 80.5, jordi: null }`.
+- `son.tiempos.golpes.alex.sello` y compañía dicen dónde ha quedado cada golpe, para que la imagen no lo escriba otra vez.
+- `sitios(t)` devuelve `{ camara: { pos, target }, alex: { pos }, … }` en metros de la escena. Los nombres están en `FUENTES`, en `tools/efectos.py`. Lo que no se diga suena en un sitio provisional respecto a la cámara. `cortes` son los segundos en que la cámara salta; hace falta en cuanto `sitios` dé la cámara de verdad.
 - La imagen sigue a `son.oye()`, como con `crearPista`.
 
 ## Cambiar un tiempo
 
-Todos los segundos están en `tiempos.json`. Se cambia allí y se lanza `python3 tools/convocados.py --salida /tmp/conv --fuentes` (menos de un minuto): saca una mezcla para escuchar y rehace `assets/`. La música es un trozo por escena.
+`tiempos.json` lleva dónde empieza cada escena y, en `golpes`, los segundos **de cada escena**. Si solo cambia la escena de sitio, no hay que rehacer nada: lo hace `guion`. Si cambia algo por dentro, se toca allí y se lanza, en este orden:
 
-No estaban en el guion y son una propuesta: `sombra`, `parpado`, `calla`, `caen`, `garra`, `pixel`, `duda`, `bloque`, `picos`, `mordiscos`, `galletas`, `hombros`, `clac`, `cartas`, `torcida`, `marco`, `cinta`, `visera`, `voytarde`, `corta`, `zoom` y `aparta`. Quien anime esas escenas manda.
+```sh
+python3 tools/arranque.py --salida /tmp/arr --fuentes      # solo si cambian «cutre» o «desconectado»
+python3 tools/convocados.py --salida /tmp/conv --fuentes   # unos tres minutos: mezcla para escuchar y assets/
+```
 
-- **La gota.** Entre `calla` (34,85) y `gota` (35,0) hay silencio digital; cae una sola gota, otro silencio hasta `caen` (35,5) y detrás caen todas. Si la gota se mueve, se mueven las tres.
-- **Las transiciones.** Las quince uniones de `storyboard/transiciones/PLAN.md` están en `pasos`, en `tools/efectos.py`, y salen de los cortes de `escenas` y de `faro`, `pluma`, `pagina`, `altavoz`, `sin_aire`, `escapa`, `toldo` y `clava`. La plumilla y la página suenan dentro del silencio de Mati: van en el grupo `tinta`, que el motor saca aparte (`libres`).
-- **El aterrizaje.** El dragón se posa en `aterriza` (79,0) y el acorde grande entra en 80, cuando el polvo deja ver a todos.
-- **El morro del pasillo.** Gruñe desde `morro` (46,1), y el rugido va con la boca del clip «ruge», que se abre en `ruge` (47,45). Se corta con el plano.
-- **La rave.** `rave` va en 57,95 para que un bombo caiga justo con la moto (`cae`, 59,2).
-- **La cascada** (9 a 21) son las pistas del plano del dragón, ya mezcladas y sin el balón. Para tenerla con cada cosa en su sitio está `animations/dragon/sonido`.
+Para medirlo tal como suena en el motor, `prueba.mjs`. Con `--alarga 1.3` frena la mitad de cada escena, y con `--escenas pol+joan` toca solo esas.
 
-- **El arranque cutre.** `python3 tools/arranque.py --salida /tmp/arr` saca los 8,9 s del juego malo que se vuelve la película, con los segundos de `arranque.json`. Todavía va aparte del resto.
+## Lo que se cuenta con el sonido
 
-- **Piezas de la versión 3.** `tools/piezas.py`: la broma de flauta que la onda vuelve orquesta y el motivo de la llamada, igual para cada amigo y con un instrumento más. Sin sitio en el vídeo todavía.
+- **La llamada** son las siete primeras notas del tema. Con cada sí se repite igual, con un instrumento más y más fuerte, de 1/8 a 7/8. La nota que falta llega con el 8/8.
+- **Las consolas.** La misma melodía en 8 bits, 32, 128, última generación y orquesta entera. El rugido va de pato a dragón. Al final baja por el mismo camino.
+- **Los silencios** son digitales: ni colas ni eco. Están en `silencios`, en `tools/efectos.py`. En los planos de tipo «pausa» no entra ningún sonido nuevo.
+- **Lucas y Jordi.** El vals se corta en seco y queda la carne, pegada a la cámara. En el kebab no hay música.
+- **La arena** se ve como una partida: avisos, retratos, barras y pings son láminas de madera y metal hechas en `efectos.py`. No hay nada sacado de ningún juego.
 
 ## Ficheros
 
 | | |
 |---|---|
-| `tools/partitura.py` | la música, a nota: siete amigos, siete notas. Empieza como la de una película seria, se pixela con la gota y no se cierra hasta que la carta de Lucas le da en la visera |
+| `tools/partitura.py` | la música, a nota: una función por trozo |
 | `tools/efectos.py` | qué suena, desde dónde, cuándo y cuánto |
+| `tools/arranque.py` | las cuatro consolas del principio y su vuelta al final, ya mezcladas |
 | `tools/convocados.py` | la mezcla y las fuentes sueltas |
 | `prueba.mjs` | pasa todo por el motor y lo guarda en wav, para medirlo |
 
