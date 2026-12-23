@@ -5,6 +5,7 @@ import { createCalidad } from '../../animations/selecciones/calidad.js';
 import { m4, mulM, trs, clamp, lerp, smooth, hex, norm, sub, cross } from '../../animations/selecciones/engine/math.js';
 import { sphere } from '../../animations/selecciones/engine/shapes.js';
 import { urlOf } from '../media.js';
+import { creaMesa } from './pulso-mesa.js';
 
 export const FICHEROS = [new URL('../../animations/selecciones/assets/mati3d.pack', import.meta.url).href, new URL('../../animations/selecciones/assets/mati3d-ropa.pack', import.meta.url).href, new URL('../../animations/selecciones/assets/mati3d-cara.webp', import.meta.url).href, new URL('../../animations/selecciones/assets/players.pack', import.meta.url).href];
 export const GUION = { suelo: .55, careta: 1.0, baraja: 2.4, lanza: 3.45, coloca: 3.5, fin: 4.6 };
@@ -25,11 +26,11 @@ function naipe(i, foto) {
   g.font = '92px Anton, Impact, sans-serif'; g.textAlign = 'center'; g.lineWidth = 14; g.lineJoin = 'round'; g.strokeText(NUM[i], 128, 342); g.fillStyle = '#fff'; g.fillText(NUM[i], 128, 342); return c;
 }
 
-// Monta la escena. alLanzar(x, y): las cartas salen de la mano, en ese punto de la pantalla (px CSS). alAcabar(): Mati ya está en su sitio
-export async function crea(canvas, { mob, alLanzar, alAcabar }) {
+// Monta la escena. alMesa(): Mati ya se ha quitado la careta y toca pulso (solo con `pulso`). alLanzar(x, y): las cartas salen de la mano, en ese punto de la pantalla (px CSS). alAcabar(): Mati ya está en su sitio
+export async function crea(canvas, { mob, pulso, alMesa, alLanzar, alAcabar }) {
   const E = createEngine(canvas, { quality: mob ? 'low' : 'high', maxPixels: mob ? 1280 * 800 : 2560 * 1440 }), foto = new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = urlOf('mati/hero.jpg'); });
   let vivo = true, raf = 0; const mide = () => E.resize(innerWidth, innerHeight); mide(); E.setScale(Math.min(1, Math.sqrt((mob ? 900 * 600 : 1920 * 1080) / (canvas.width * canvas.height)))); const calidad = createCalidad(E, mob ? E.scale : 1);
-  let G; try { G = await creaMati(E); } catch (e) { E.dispose(); throw e; }
+  let G, mesa; try { G = await creaMati(E); if (pulso) mesa = await creaMesa(E, G); } catch (e) { E.dispose(); throw e; }
   const im = await foto, parar = () => { vivo = false; cancelAnimationFrame(raf); removeEventListener('resize', mide); E.dispose(); };
 
   const fondo = E.mat({ name: 'chuleta fondo', unlit: true, side: 'double', cast: false, uniforms: { uA: [0, 0, 0], uB: [0, 0, 0], uDer: [1, 0, 0], uArr: [0, 1, 0], uAde: [0, 0, 1], uFoco: [0, 0], uCae: 0 }, surf: `void surf(inout Surface s){ vec3 d=normalize(vWP-uCam); vec2 q=vec2(dot(d,uDer),dot(d,uArr))/max(dot(d,uAde),.05),p=q-uFoco; float r=length(p),a=atan(p.y,p.x)*20./6.2832+uTime*.12,f=abs(fract(a)-.5)*2.,w=fwidth(a)*2.; vec3 c=mix(uB,uA,smoothstep(.5-w,.5+w,f));
@@ -43,7 +44,7 @@ export async function crea(canvas, { mob, alLanzar, alAcabar }) {
   E.scene.add(E.obj({ geo: E.geo(sphere(60, 32, 20)), cull: false, mat: fondo }), disco, G.root, mazo);
   E.lights = []; E.points = []; E.halos = []; E.fog.density = 0; Object.assign(E.post, { exposure: 1, bloom: .02, streak: 0, vignette: .1, grain: 0, ca: 0, shutter: 0 });
 
-  let t = 0, plano = -1, lanzado = false, acabado = false, tono = ['normal', 'normal'], tk = 1, rt = 0; const Q = GUION;
+  let t = 0, plano = -1, lanzado = false, acabado = false, tono = ['normal', 'normal'], tk = 1, rt = 0, conPulso = false, pelea = null; const Q = GUION;      // pelea(dt) → cómo va el pulso, en cada fotograma (pulso.js)
   const alto = () => innerWidth < 900;      // en vertical, Mati va arriba y las cartas, debajo
   // planos: desde dónde se mira, qué, con qué lente y en qué punto de la pantalla (−1…1) cae lo que se mira
   const cae = () => ({ yaw: .30, alt: -.10, d: alto() ? 7.6 : 6.0, m: [0, 1.25, 0], s: [0, 0] });
@@ -53,10 +54,20 @@ export async function crea(canvas, { mob, alLanzar, alAcabar }) {
   const mezcla = (a, b, k) => ({ yaw: lerp(a.yaw, b.yaw, k), alt: lerp(a.alt, b.alt, k), d: lerp(a.d, b.d, k), m: a.m.map((v, i) => lerp(v, b.m[i], k)), s: a.s.map((v, i) => lerp(v, b.s[i], k)) });
   function mira(p, tiembla) {
     const h = Math.cos(p.alt), c = E.cam, dir = [Math.sin(p.yaw) * h, Math.sin(p.alt), Math.cos(p.yaw) * h], f = dir.map((v) => -v), r = norm(cross(f, [0, 1, 0])), u = cross(r, f); c.fov = 30; c.near = .05; const T = Math.tan(c.fov * Math.PI / 360), a = innerWidth / innerHeight, v = [0, 1, 2].map((i) => -r[i] * p.s[0] * T * a * p.d - u[i] * p.s[1] * T * p.d + Math.sin(t * (61 + i * 13)) * tiembla);
-    c.target = p.m.map((q, i) => q + v[i]); c.pos = c.target.map((q, i) => q + dir[i] * p.d); c.pos[1] = Math.max(.04, c.pos[1]); const F = norm(sub(c.target, c.pos)), D = norm(cross(F, [0, 1, 0])); fondo.u.uAde = F; fondo.u.uDer = D; fondo.u.uArr = cross(D, F); fondo.u.uFoco = [p.s[0] * T * a, p.s[1] * T];
+    c.target = p.m.map((q, i) => q + v[i]); c.pos = c.target.map((q, i) => q + dir[i] * p.d); c.pos[1] = Math.max(.04, c.pos[1]); c.roll = 0; mide_(p.s[0] * T * a, p.s[1] * T);
+  }
+  function mide_(fx, fy) {      // el fondo se dibuja con los ejes de la cámara
+    const c = E.cam, F = norm(sub(c.target, c.pos)), D = norm(cross(F, [0, 1, 0])); fondo.u.uAde = F; fondo.u.uDer = D; fondo.u.uArr = cross(D, F); fondo.u.uFoco = [fx, fy];
   }
   const enPantalla = (p) => { const m = E.viewProj, w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return [(m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12]) / w * .5 + .5, .5 - (m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13]) / w * .5]; };
+  // el pulso: manda pulso.js, aquí solo se dibuja
+  function enMesa(dt) {
+    t += dt; const j = pelea(dt); if (!j || !pelea) return; disco.visible = mazo.visible = false; E.cam.roll = mesa.cuadro(t, dt, j).roll; mide_(0, .05);
+    G.paleta('normal'); fondo.u.uA = hex(TONOS.normal[0]); fondo.u.uB = hex(TONOS.normal[1]); fondo.u.uCae = j.gana ? 0 : Math.min(.3, j.golpe * .12); E.post.flash = [1, .95, .8, j.flash]; G.flush(E.cam);
+  }
+  function recoge() { pelea = null; mesa.esconde(); disco.visible = true; plano = -1; }
   function coloca(dt) {
+    if (pelea) return enMesa(dt); if (conPulso && t + dt >= Q.baraja) { conPulso = false; t = Q.baraja; E.cut(); alMesa(); if (pelea) return enMesa(0); }
     t += dt; const n = t < Q.careta - .05 ? 0 : t < Q.baraja ? 1 : 2; if (n !== plano) { plano = n; E.cut(); }
     const c = clamp(t / Q.suelo), aire = t < Q.suelo, y = aire ? 7.5 * (1 - c * c) : 0, tr = t - Q.careta, golpe = (a, k) => (t > a ? Math.exp(-(t - a) * k) : 0);
     let pal = 'noche', sube = 1; G.set({ pos: [0, y, 0], yaw: 0, visible: true });
@@ -79,11 +90,18 @@ export async function crea(canvas, { mob, alLanzar, alAcabar }) {
   addEventListener('resize', mide); canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(raf); if (vivo) { vivo = false; canvas.hidden = true; if (!lanzado) alLanzar(innerWidth / 2, innerHeight / 2); if (!acabado) alAcabar(); } });
   // un fotograma de cada plano, para que lo que falte por preparar no dé el tirón a media entrada
   for (const q of [0, Q.careta + .9, Q.baraja + .5]) { t = q; coloca(0); await E.calienta(E.scene, { tope: 2500 }); if (!vivo) return null; } t = 0; plano = -1; lanzado = acabado = false; rt = 0;
+  if (mesa) { pelea = () => ({ x: 0, golpe: 0, flash: 0 }); coloca(0); await E.calienta(E.scene, { tope: 2500 }); if (!vivo) return null; pelea = null; recoge(); }
   return {
-    arranca(desde = 0) { t = desde; pinta(0); raf = requestAnimationFrame(cuadro); },
-    salta() { if (t < Q.fin) { t = Q.fin; plano = 2; E.cut(); } },
+    // con pulso, la entrada se para al quitarse la careta y avisa con alMesa; sin él, sigue hasta dar las cartas
+    arranca(desde = 0) { t = desde; conPulso = !!mesa; pinta(0); raf = requestAnimationFrame(cuadro); },
+    pelea(fn) { pelea = fn; plano = -1; E.cut(); },
+    get enPulso() { return !!pelea; },
+    premia() { recoge(); t = Q.baraja; E.cut(); },
+    adelanta() { if (!conPulso) return false; t = Q.baraja - .001; return true; },      // directo al pulso, si queda por jugar
+    salta() { conPulso = false; if (pelea) recoge(); if (t < Q.fin) { t = Q.fin; plano = 2; E.cut(); } },
     tono(n) { if (n === tono[1]) return; tono = [tk > .5 ? tono[1] : tono[0], n]; tk = 0; },
     foto(s) { cancelAnimationFrame(raf); vivo = true; plano = -1; t = s; coloca(0); E.still(t, 6); if (rt) pinta(0); },      // para las pruebas
+    paso(dt) { coloca(dt); }, falta: mesa?.falta, foto2() { cancelAnimationFrame(raf); E.still(t, 4); },      // para las pruebas
     dispose: parar,
   };
 }
