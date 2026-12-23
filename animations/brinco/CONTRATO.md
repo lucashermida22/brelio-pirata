@@ -8,18 +8,21 @@ El personaje, el túnel, los niveles y la música son originales. No se usan per
 
 Brinco **corre solo**, cuesta abajo, y una madeja de lana de ocho metros rueda detrás. Dos minutos de principio a fin, sin pantallas que leer.
 
-**Mandos: tres.** `A` y `D` van de lado (o flechas). `ESPACIO` salta en el acto; si se mantiene, salta más. **En el aire, `ESPACIO` otra vez da volteretas** mientras se mantenga. `R` vuelve a empezar al instante.
+**Mandos.** `A` y `D` van de lado (o flechas). `ESPACIO` (o `W`) salta en el acto; si se mantiene, salta más. **En el aire, `ESPACIO` otra vez da volteretas** mientras se mantenga. `S` (o mayúsculas) con `A` o `D` **derrapa**: al soltarla da turbo; en el aire, cae en picado. `R` vuelve a empezar al instante.
 
 **El truco es apostar.** Cada voltereta acabada antes de caer da turbo; caer a media vuelta es un tortazo. Más vueltas, mucho más turbo. Con turbo se rompen los muros.
 
 | Regla | Qué pasa |
 | --- | --- |
-| Voltereta entera | turbo: 0,7 s con una, 1,7 con dos, 3 con tres |
-| Caer a media vuelta | tortazo: se queda a un tercio de la velocidad |
+| Voltereta entera | turbo: 0,7 s con una, 1,7 con dos, 3 con tres. Por encima de un muro, el 70 %. En un salto en llano, nada |
+| Derrape soltado a tiempo | 0,5 s de turbo con la primera chispa, 1,2 con la segunda |
+| Por los pelos: pasar a menos de 0,8 m de algo que tira | 0,35 s de turbo |
+| Curvas | echan hacia fuera; por dentro se recorre menos |
+| Caer a media vuelta | tortazo: se queda a algo menos de la mitad de la velocidad |
 | Caer encima de una oveja o un almiar | rebota y encadena trucos sin tocar el suelo |
 | Chocar de frente | tropieza y pierde la mitad; con turbo, lo revienta y sigue |
 | La madeja gigante lo alcanza | lo lía, da una vuelta con ella y lo escupe: 1,5 s perdidos. No se muere nunca |
-| Caer al vacío | reaparece un poco más allá: 1,2 s perdidos |
+| Caer al vacío | reaparece un poco más allá: 0,8 s perdidos |
 | Madeja pequeña | quita 0,1 s al tiempo final: por eso compensa desviarse |
 
 **Se gana** llamando a la puerta. Tiempo final = reloj − 0,1 × madejas. Medallas de bronce, plata y oro, y el récord guardado en el ordenador. **Se repite** porque la mejor carrera sale de fantasma corriendo al lado, porque hay una ruta alta en cada tramo que solo se coge si se llega con turbo, y porque se pasa el teclado al siguiente.
@@ -44,6 +47,22 @@ Cada 2 o 3 segundos hay que decidir algo. Velocidad normal: 18 m/s en el prado, 
 | **Túnel** 0–27 | 0–640 | aros que dan turbo, agujas que se cruzan, saltos, el tornillo y el rizo | en cada cambio de dibujo, línea fácil abajo o aros altos |
 | **Cubos** 0–50 | 0–900 | la torre, la cruz, el pasillo y el jardín, por un camino que lleva a la casa | en cada construcción, un camino seguro y uno alto con turbo |
 | Final | | la puerta: el reloj se para al llamar | |
+
+### Cómo se siente
+
+Se mide sin gráfica con `node animations/brinco/tools/tacto.mjs`; si se toca `carrera.js`, `mando.js` o un `forma.js`, tiene que seguir en verde.
+
+| Regla | Por qué |
+| --- | --- |
+| Jugar bien gana a aporrear | antes, aporrear `ESPACIO` sin mirar hacía 80 s y esquivar con cuidado, 89. Solo pagan los trucos con algo en juego |
+| Cambiar de lado en 0,1 s; frenar es más rápido que arrancar | el mando contesta ya, y el peso se ve en lo que se inclina |
+| El salto propio sube ligero, se aguanta arriba y cae 1,75 veces más pesado; las rampas vuelan como siempre | un salto que flota no se puede apuntar |
+| Vale saltar 0,12 s tarde al salir de un borde y pulsar antes de caer; una voltereta casi acabada se acaba sola | el jugador cree que ha llegado, y ha llegado |
+| Golpes: todo clavado de 3 a 6 pasos | sin parón, un golpe no pesa |
+| 0,8 s entre decisiones y un respiro de más de un segundo entre grupos | antes venía algo cada 0,4 s: no se elegía, se sufría |
+| La cámara no se da la vuelta mientras se juega | de cara, `A` y `D` van al revés y no se ve dónde se cae |
+
+De dónde sale: [Celeste and Forgiveness](https://maddymakesgames.com/articles/celeste_and_forgiveness/index.html), [Designing Game Feel: A Survey](https://arxiv.org/abs/2011.09201), [Platformer controls](https://gamedeveloper.com/design/platformer-controls-how-to-avoid-limpness-and-rigidity-feelings), [Gameplay progression on runners](https://gamedeveloper.com/design/studying-gameplay-progression-on-runners), [Racing game design](https://gamedesignskills.com/game-design/racing/).
 
 ### Lo que cuesta un tramo de carrera: solo números
 
@@ -77,9 +96,9 @@ export const forma = {
 
 Las que se rompen o ya se han usado: `juego.gastada(i)`, con `i` su sitio en `forma.cosas`. Cada tramo dibuja sus cosas; hasta entonces las dibuja el juego en feo (`cosas.js`).
 
-**Nuevo en `juego.ve`:** `turbo` (segundos que quedan), `vueltas` (trucos de este salto), `giraEnAire` (true mientras gira), `total`, `reloj` (segundos de toda la carrera), `caza: { d, lejos, giro, radio }` (la gigante: metro en el que va, metros hasta Brinco, radianes rodados), `fantasma: { tramo, d, lado, alto, voltereta }` o `null`. Estados nuevos: `'tropieza'`, `'liado'` (rueda con la gigante). `voltereta` va de 0 a 2π y vuelve a empezar en cada vuelta. `d`, `lado` y `alto` valen ya en los tres tramos.
+**Nuevo en `juego.ve`:** `derrapa` (-1, 0 o 1: hacia dónde), `chispa` (0 a 2, lo cargado), `turbo` (segundos que quedan), `vueltas` (trucos de este salto), `giraEnAire` (true mientras gira), `total`, `reloj` (segundos de toda la carrera), `caza: { d, lejos, giro, radio }` (la gigante: metro en el que va, metros hasta Brinco, radianes rodados), `fantasma: { tramo, d, lado, alto, voltereta }` o `null`. Estados nuevos: `'tropieza'`, `'liado'` (rueda con la gigante). `voltereta` va de 0 a 2π y vuelve a empezar en cada vuelta. `d`, `lado` y `alto` valen ya en los tres tramos.
 
-**Avisos nuevos:** `truco` (`vueltas`, `turbo`), `tortazo`, `rompe` (`i`), `choca` (`i`), `bota` (`i`, `que2`), `turbo`, `aro`, `lia`, `escupe`, `portal`, `peligro` (la gigante está a menos de 8 m), `meta` (`tiempo`, `medalla`, `record`).
+**Avisos nuevos:** `derrapa`, `chispa` (`nivel`), `derrape` (`nivel`, `turbo`: al soltarlo), `pelo` (`i`: por los pelos), `truco` (`vueltas`, `turbo`), `tortazo`, `rompe` (`i`), `choca` (`i`), `bota` (`i`, `que2`), `turbo`, `aro`, `lia`, `escupe`, `portal`, `peligro` (la gigante está a menos de 8 m), `meta` (`tiempo`, `medalla`, `record`).
 
 ### Quién hace qué ahora
 

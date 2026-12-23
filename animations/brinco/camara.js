@@ -9,9 +9,9 @@ function toma(ve, forma, m, aspecto) {
   const c = ve.caza, pie = aspecto < 1 ? 1.3 : 1, o = { near: 0.2, far: 6000 }, d = ve.d, l = ve.lado;
   if (c && ve.s < 1.35 && forma.id === 'prado') return { ...o, toma: 'cara', pos: sitio(forma, d + 8.5, 2.6, 1.5), target: sitio(forma, d - 9, -0.6, 3.6), arriba: [0, 1, 0], fov: 62 * pie };
   if (ve.estado === 'liado') { const q = deLado(forma, c, l); return { ...o, toma: 'lado', ...q, arriba: [0, 1, 0], fov: q.fov * pie }; }
-  if (forma.mira) return { toma: 'suya', ...forma.mira(ve, aspecto) };
-  const atras = m('lejos') * pie, y = m('y'), vol = Math.max(y * 0.8, y - 1.2), a = forma.curva(d - atras), pos = sitio(forma, d - atras, l * 0.72, 3 + vol), s = forma.piso?.(Math.max(0, d - atras), l * 0.72, y + 1.6); if (Number.isFinite(s) && y + 2 < s) pos[1] += s - y - 1.6;
-  return { ...o, toma: 'detras', pos, target: sitio(forma, d + 9, l * 0.62, 0.9 + Math.max(y * 0.84, y - 1)), arriba: a.n, fov: Math.min(96, m('fov') * pie) };
+  if (forma.mira) return { toma: 'suya', ...forma.mira({ ...ve, lado: m('ladoP') }, aspecto) };
+  const atras = m('lejos') * pie, y = m('y'), vol = Math.max(y * 0.8, y - 1.2), a = forma.curva(d - atras), pos = sitio(forma, d - atras, m('ladoP') * 0.72, 3 + vol), s = forma.piso?.(Math.max(0, d - atras), m('ladoP') * 0.72, y + 1.6); if (Number.isFinite(s) && y + 2 < s) pos[1] += s - y - 1.6;
+  return { ...o, toma: 'detras', pos, target: sitio(forma, d + 9, m('ladoT') * 0.62 + m('derra') * 0.8, 0.9 + Math.max(y * 0.84, y - 1)), arriba: a.n, fov: Math.min(96, m('fov') * pie) };
 }
 // Vistas: trozos del tramo donde la cámara se abre y mira a algo grande, sin perder a Brinco ni lo que viene. En la forma:
 //   vistas: [{ de, a, mira: [x, y, z], atras: 7, sube: 4, peso: 0.6, fov: 10, funde: 14 }]      metros de carrera; mira, un punto del mundo; atras y sube, metros de más; peso, de 0 a 1; funde, metros de entrada y de salida
@@ -50,12 +50,12 @@ function sinTapar(o, ve, forma, alza = 0) {
   const pos = en(va), k = suave(va * 1.6), alla = sitio(forma, ve.d + 5.5, ve.lado * 0.7, 1 + ve.alto * 0.7); return { o: { ...o, pos, target: o.target.map((p, i) => p + (alla[i] - p) * k), fov: Math.min(100, o.fov + 12 * k) }, u, bola: c && { d, pos: bola } };
 }
 export function creaCamara(p) {
-  const { e, forma } = p, carrera = !!forma.curva; let desde = null; let rumbo = e.giro, y = forma.curva ? e.alto : e.pos[1], lejos = 6.4, fov = 52, ant = null, tiembla = 0, alza = 0, dAnt = e.d, vuela = false, corta = true;
-  const foto = () => ({ rumbo, y, lejos, fov, tiembla, alza }), yo = {
+  const { e, forma } = p, carrera = !!forma.curva; let desde = null; let rumbo = e.giro, y = forma.curva ? e.alto : e.pos[1], lejos = 6.4, fov = 52, ant = null, tiembla = 0, alza = 0, ladoP = e.lado || 0, ladoT = ladoP, derra = 0, tira = 0, dAnt = e.d, vuela = false, corta = true;
+  const foto = () => ({ rumbo, y, lejos, fov, tiembla, alza, ladoP, ladoT, derra, tira }), yo = {
     get rumbo() { return rumbo; }, golpe(f) { tiembla = Math.max(tiembla, f); },
     paso() {
       ant = foto(); tiembla *= 0.88; if (e.caza && e.s > 0.6 && e.caza.y < 0.3) tiembla = Math.max(tiembla, Math.min(0.5, Math.max(0, 11 - e.caza.lejos) * 0.05));      // el suelo tiembla cuando viene cerca
-      if (carrera) { fov = mezcla(fov, 56 + Math.max(0, e.rapidez - 14) * 1.25, cerca(0.3)); lejos = mezcla(lejos, 6.6 + (e.turbo > 0 ? 1.6 : 0) + Math.min(2.4, Math.max(0, e.alto) * 0.3), cerca(0.3)); { const a = Math.max(e.alto, -1.5); y = Math.abs(e.d - dAnt) > 1.2 ? a : mezcla(y, a, cerca(0.09)); vuela = Math.abs(e.d - dAnt) > 1.2; dAnt = e.d; } const q = foto(), o = abre(toma(e, forma, (n) => q[n], 16 / 9), e, forma, 16 / 9), libra = o.toma === 'lado' || o.toma === 'cara', p = Math.max(e.caza && !libra ? sinTapar(o, e, forma).u : 0, hoyo(forma, e) * (1 - cerrado(forma, e.d)));
+      if (carrera) { ladoP = mezcla(ladoP, e.lado, cerca(0.09)); ladoT = mezcla(ladoT, e.lado, cerca(0.05)); derra = mezcla(derra, e.derrapa || 0, cerca(0.12)); tira = mezcla(tira, e.turbo > 0 ? 6 : 0, cerca(e.turbo > 0 ? 0.12 : 0.5)); fov = mezcla(fov, 56 + Math.max(0, e.rapidez - 14) * 1.25, cerca(0.3)); lejos = mezcla(lejos, 6.6 + (e.turbo > 0 ? 1.6 : 0) + Math.min(2.4, Math.max(0, e.alto) * 0.3), cerca(0.3)); { const a = Math.max(e.alto, -1.5); y = Math.abs(e.d - dAnt) > 1.2 ? a : mezcla(y, a, cerca(0.09)); vuela = Math.abs(e.d - dAnt) > 1.2; dAnt = e.d; } const q = foto(), o = abre(toma(e, forma, (n) => q[n], 16 / 9), e, forma, 16 / 9), libra = o.toma === 'lado' || o.toma === 'cara', p = Math.max(e.caza && !libra ? sinTapar(o, e, forma).u : 0, hoyo(forma, e) * (1 - cerrado(forma, e.d)));
         alza = corta ? p : p > alza ? Math.min(p, alza + PASO * 2.4) : Math.max(p, alza - PASO * 0.7); corta = libra; return; }
       const giro = corto(e.giro - rumbo), v = Math.min(1, e.rapidez / 9); if (Math.abs(giro) < 2.5) rumbo = corto(rumbo + giro * cerca(0.75) * v);      // si viene de cara, la cámara no se da la vuelta
       y = mezcla(y, e.pos[1], cerca(e.suelo ? 0.12 : 0.32)); lejos = mezcla(lejos, 6.4 + v * 1.4 + (e.suelo ? 0 : e.salto * 2.4) - e.muelle * 1.2, cerca(0.3)); fov = mezcla(fov, 52 + v * 8, cerca(0.35));
@@ -63,7 +63,8 @@ export function creaCamara(p) {
     vista(ve, k = 1, aspecto = 16 / 9) {
       const q = foto(), a = ant || q, m = (n) => mezcla(a[n], q[n], k), te = m('tiembla') * 0.16, t = ve.s;
       if (carrera) {
-        const { o, bola } = sinTapar(abre(toma(ve, forma, m, aspecto), ve, forma, aspecto), ve, forma, m('alza')), b = Math.sin(t * 47) * te; if (vuela) { o.corte = true; vuela = false; } if (o.toma !== desde) { o.corte = desde !== null; desde = o.toma; } if (bola) Object.assign(ve.caza, bola); return { ...o, pos: o.pos.map((x, i) => x + (o.arriba?.[i] ?? 0) * b) };
+        const { o, bola } = sinTapar(abre(toma(ve, forma, m, aspecto), ve, forma, aspecto), ve, forma, m('alza')), b = Math.sin(t * 47) * te, de = o.toma === 'lado' || o.toma === 'cara' ? 0 : 1; if (de) { const w = m('derra') * 0.052, f = uno(menos(o.target, o.pos)), n = o.arriba; o.fov = Math.min(102, o.fov + m('tira')); if (w) o.arriba = n.map((x, i) => x + w * (f[(i + 1) % 3] * n[(i + 2) % 3] - f[(i + 2) % 3] * n[(i + 1) % 3])); }      // con turbo se abre; al derrapar se tumba tres grados
+        if (vuela) { o.corte = true; vuela = false; } if (o.toma !== desde) { o.corte = desde !== null; desde = o.toma; } if (bola) Object.assign(ve.caza, bola); return { ...o, pos: o.pos.map((x, i) => x + (o.arriba?.[i] ?? 0) * b) };
       }
       const g = a.rumbo + corto(q.rumbo - a.rumbo) * k, l = m('lejos'), yy = m('y'), pos = [ve.pos[0] - Math.sin(g) * l, yy + 2.9 + Math.sin(t * 47) * te, ve.pos[2] - Math.cos(g) * l];
       const s = forma.suelo(pos[0], pos[2], pos[1] + 1); if (Number.isFinite(s)) pos[1] = Math.max(pos[1], s + 0.7);

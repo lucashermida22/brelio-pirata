@@ -43,6 +43,8 @@ export async function creaPiezas(k, juego, forma) {
     const ve = juego.ve, l = []; if (ve.d === undefined) return;
     cosas.forEach((c, i) => { const x = c.d - ve.d; if (x < -14 || x > 150 || juego.gastada?.(i)) return; const lado = c.mueve ? c.mueve(ve.s) : c.lado; dibuja(l, c, i, marco(forma, c.d, lado, c.que === 'aro' ? c.alto : c.base || 0), ve.s, x); });
     if (ve.caza && !trae.has('gigante')) { const t = forma.curva(ve.caza.d).t; gigante(l, { ...ve.caza, rumbo: gY(Math.atan2(t[0], t[2])) }); }
+    // el derrape echa chispas de lana por las pezuñas de fuera: ámbar al empezar, rosa con el primer premio cargado, azul con el grande
+    if (ve.derrapa) { const m = marco(forma, ve.d, ve.lado, ve.alto), n = [5, 9, 13][ve.chispa || 0], c = [ORO, ROSA, [0.12, 0.5, 1]][ve.chispa || 0]; for (let i = 0; i < 13; i++) { const u = (ve.s * 3.7 + i * 0.381) % 1, a = Math.sin(i * 12.99) * 0.5, z = 0.3 * (1 - u) * (i < n ? 1 : 0); l.push({ que: 'guija', m: mult(m, muev([ve.derrapa * (0.5 + u * (1.1 + a)), 0.08 + 1.7 * u * (1 - u) * (1 + a), -0.7 - u * 2.6 + a * 0.5], SIN, [z, z, z * 2.4])), color: c.map((x) => x * 0.5), tipo: 'luz' }); } }
     const g = ve.fantasma; if (g && Math.abs(g.d - ve.d) > 2.5 && Math.abs(g.d - ve.d) < 90) { const c = forma.curva(g.d); for (const x of cuerpo({ ...ve, pos: sitio(forma, g.d, g.lado, g.alto), arriba: c.n, adelante: norma(c.t), voltereta: g.voltereta, suelo: g.alto < 0.4, estado: 'corre', muelle: 0, salto: 0, ladea: 0, rapidez: 9, madejas: [0, 0, 0, 0, 0, 0] })) l.push({ ...x, color: x.color.map((y) => 0.02 + y * 0.12), tipo: 'luz' }); }
     if (antes && !q.corte && antes.length === l.length) l.forEach((x, i) => { if (antes[i].que === x.que) x.antes = antes[i].m; }); f.pon(l); antes = l;
   } };
