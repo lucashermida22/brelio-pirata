@@ -51,7 +51,7 @@ export async function crear(o) {
 
   // ---- estado de la función ----
   let plano = '', ant = -1, antes = null, tapados = [], cap = null, puntos = null, t0 = 0, zona = '', L = [], foco = [], cam = null, post = null;
-  const di = (u, m, f) => { if (u >= m && ant < m) f(); }, fuera = () => { K.quita(cap); cap = null; }, rot = (...a) => { fuera(); cap = K.rotulo(...a); }, dice = (quien, tx) => rot('bocata', tx, quien);
+  const di = (u, m, f) => { if (u >= m && ant < m) f(); }, fuera = () => { K.quita(cap); cap = null; }, rot = (...a) => { cap?.remove(); cap = K.rotulo(...a); }, dice = (quien, tx) => rot('bocata', tx, quien);
   const c_ = (pos, target, fov, x) => ({ pos, target, fov, roll: 0, focus: 0, aperture: 0, near: .08, far: 9000, ...x }), toma = (k, a, b, x) => ({ ...K.toma(clamp(k), a, b), near: .08, far: 9000, ...x });
   const suelta = () => { for (const n of tapados) n.visible = true; tapados = []; };
   const mundo = (z) => {
@@ -190,7 +190,7 @@ export async function crear(o) {
     tira(u, v) {
       const tt = u, e = .10 * Math.sin(v * 2.6) + .04 * Math.sin(v * 9), si = (i) => .30 + .14 * Math.sin(v * 5.2 + i * .5); cuerda(u, e, si, tt); if (v < 2.7) sombra(2.4, DY + 1, 51.6, 7); else sombra(-.4, DY + 1, 51.5, 5); const f = v > .5 ? .12 + .35 * smooth(3, 5.8, v) : 0; Fu.crac(0);
       cam = K.tiembla(v < 2.6 ? toma(v / 2.6, { pos: [7.8, DY + 2.5, 59.5], target: [2.6, DY + .9, 51.6], fov: 46 }, { pos: [-1.6, DY + 1.9, 58.4], target: [1.6, DY + .95, 51.6], fov: 48 }) : v < 4.3 ? toma((v - 2.6) / 1.7, { pos: [.9, DY + 1.35, 53.5], target: [-.2, DY + 1.2, 50.5], fov: 40 }, { pos: [.6, DY + 1.3, 52.7], target: [0, DY + 1.2, 50.3], fov: 36 }) : toma((v - 4.3) / 1.7, { pos: [-3.4, DY + 1.5, 55.8], target: [1.2, DY + 1.0, 51.4], fov: 50 }, { pos: [-2.4, DY + 1.4, 55.4], target: [1.2, DY + 1.0, 51.4], fov: 46 }), u, f);
-      di(u, 77.9, () => dice('Gaudí', '¡NO SE TOCA!')); di(u, 80.1, () => rot('grito abajo chico2', '¡TIRAD!')); di(u, 81.8, () => dice('El pavo', 'Esto se va a mover y yo no he firmado nada')); di(u, T.para - .1, fuera);
+      di(u, 77.9, () => dice('Gaudí', '¡NO SE TOCA!')); di(u, 80.1, () => rot('grito abajo chico2', '¡TIRAD!')); di(u, 81.45, fuera); di(u, 81.8, () => dice('El pavo', 'Esto se va a mover y yo no he firmado nada')); di(u, T.para - .1, fuera);
     },
     para(u, v) { parado(u, v); }, saca(u, v) { parado(u, v + T.saca - T.para); },
     // 19 · Vuelve el tiempo. Y se oye un crac
