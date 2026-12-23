@@ -11,3 +11,7 @@ De [Poly Haven](https://polyhaven.com), CC0:
 - Cielo (`assets/cielo.webp`, `tools/cielo.py`): `evening_road_01_puresky`.
 
 Hecho aquí: las montañas del fondo (`assets/sierra.webp`) y dónde va cada planta (`assets/plantas.pack`, `tools/siembra.py`).
+
+## Árboles
+
+De [Poly Haven](https://polyhaven.com), CC0 (`motor/webgpu/arboles/assets/`, `motor/webgpu/arboles/tools/arbol.py`): `fir_tree_01` (abeto) y `fir_sapling_medium` (abeto joven).
