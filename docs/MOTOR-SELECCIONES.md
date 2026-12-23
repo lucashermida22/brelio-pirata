@@ -143,6 +143,7 @@ Se teclean con la animación abierta:
 | nombre de un jugador | primer plano suyo; desde el segundo 21, con nombres de 3 letras o más |
 | `mati`, `alvaro`, `nuclear` | las mismas palabras que en el resto de la app, llevadas al estadio |
 | `alex`, `lucas`, `sarrio`, `ana` (o `nana`) | la película se para y entra su escena |
+| `supremo` | la película se para y entra el de todos (101 s): los easter eggs del estadio y las animaciones del resto de la app en una sola jugada. Tiempos en `supremo/tiempos.js`; si cambian, se rehacen el sonido (`tools/supremo_sonido.py`) y los vídeos (`tools/supremo_video.py`). Los modelos de las otras animaciones salen de `tools/supremo_modelos.mjs` |
 
 Hay más, en `memes/teclas.js`, y ahí se quedan: la gracia es descubrirlas. Si se teclea antes de que salgan los equipos, la palabra
 espera y entra en cuanto estén en el campo.
