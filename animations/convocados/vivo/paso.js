@@ -13,20 +13,21 @@ export function paso(lienzo) {
   const textura = () => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, 1, 1, 0, g.RGBA, g.UNSIGNED_BYTE, null); return t; };
   function programa(cuerpo) {      // se piden todos a la vez y se recogen al usarlos: así el navegador los prepara en paralelo
     const p = g.createProgram(); for (const [tipo, s] of [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, COMUN + cuerpo + '\nvoid main() { sale = mezcla(u, x); }']]) { const x = g.createShader(tipo); g.shaderSource(x, s); g.compileShader(x); g.attachShader(p, x); } g.linkProgram(p); let L = null;
-    return () => { if (!L) { if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p) + g.getAttachedShaders(p).map((x) => g.getShaderInfoLog(x)).join('')); L = Object.fromEntries(['A', 'B', 'aC', 'aA', 'aB', 'x', 'fase', 't', 'seg'].map((n) => [n, g.getUniformLocation(p, n)])); } g.useProgram(p); return L; };
+    return () => { if (!L) { if (!g.getProgramParameter(p, g.LINK_STATUS)) throw new Error(g.getProgramInfoLog(p) + g.getAttachedShaders(p).map((x) => g.getShaderInfoLog(x)).join('')); L = Object.fromEntries(['A', 'B', 'aC', 'aA', 'aB', 'x', 'fase', 't', 'seg', 'D'].map((n) => [n, g.getUniformLocation(p, n)])); } g.useProgram(p); return L; };
   }
   const tria = g.createVertexArray(), hazlos = {}; g.bindVertexArray(tria); for (const [n, c] of Object.entries(CAMBIOS)) if (c.glsl) hazlos[n] = programa(c.glsl);
   const tA = textura(), tB = textura(); let fA = 0, fB = 0, hayA = false, hayB = false, seVe = false, forma = 16 / 9, rota = false;
   lienzo.addEventListener('webglcontextlost', () => { rota = true; lienzo.style.visibility = 'hidden'; });
-  const sube = (t, de) => { if (!de.width) return 0; g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, g.RGBA, g.UNSIGNED_BYTE, de); return de.width / de.height; };
+  const D = new Float32Array(384);
+  const sube = (t, de, niveles) => { if (!de.width) return 0; g.bindTexture(g.TEXTURE_2D, t); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, true); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA8, g.RGBA, g.UNSIGNED_BYTE, de); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, niveles ? g.LINEAR_MIPMAP_LINEAR : g.LINEAR); if (niveles) g.generateMipmap(g.TEXTURE_2D); return de.width / de.height; };
   function dibuja(L, v) { [tA, tB].forEach((t, i) => { g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, t); }); g.activeTexture(g.TEXTURE0); g.uniform1i(L.A, 0); g.uniform1i(L.B, 1); for (const k in v) g.uniform1f(L[k], v[k]); g.bindVertexArray(tria); g.drawArrays(g.TRIANGLES, 0, 3); }
   const muestra = (si) => { if (si !== seVe) { seVe = si; lienzo.style.visibility = si ? 'visible' : 'hidden'; } return si; };
   // Si una de las dos aún no está, se queda lo último que hubiera de ella; hasta que no hay de las dos, no se enseña
   function junta(C, t, ve, otra) {
     const [a, b] = C.tras ? [otra, ve] : [ve, otra];
-    if (a?.fresco) { const f = sube(tA, a.lienzo); if (f) { fA = f; hayA = true; } } if (b?.fresco) { const f = sube(tB, b.lienzo); if (f) { fB = f; hayB = true; } } if (!hayA || !hayB) return false;
+    if (a?.fresco) { const f = sube(tA, a.lienzo, C.suyo.niveles); if (f) { fA = f; hayA = true; } } if (b?.fresco) { const f = sube(tB, b.lienzo, C.suyo.niveles); if (f) { fB = f; hayB = true; } } if (!hayA || !hayB) return false;
     g.viewport(0, 0, lienzo.width, lienzo.height); if (C.suyo.pinta) { C.suyo.pinta(g, { A: tA, B: tB, x: C.x, t: C.t, ancho: lienzo.width, alto: lienzo.height }); return true; }
-    const haz = hazlos[C.nombre]; if (!haz) return false; dibuja(haz(), { aC: forma, aA: fA, aB: fB, x: C.x, fase: +C.tras, t, seg: C.t }); return true;
+    const haz = hazlos[C.nombre]; if (!haz) return false; const L = haz(); if (C.suyo.datos) { D.fill(0); D.set(C.suyo.datos(C.t, forma)); g.uniform4fv(L.D, D); } dibuja(L, { aC: forma, aA: fA, aB: fB, x: C.x, fase: +C.tras, t, seg: C.t }); return true;
   }
   return {
     /** Compila y estrena todos los dibujos. Se llama con la película parada. */

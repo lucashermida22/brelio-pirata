@@ -1,18 +1,14 @@
 // De Alex al mundo de cubos: el tiempo se para. Una gota cuelga delante de la cámara y la cámara le da la vuelta; dentro de la gota, del revés como en las de verdad,
-// ya se ve el otro mundo. La gota se cuadra, la cámara la atraviesa dando media vuelta y al otro lado el agua del estanque, en bloques, también está parada en el aire. Y el tiempo arranca.
+// ya se ve el otro mundo. La gota se cuadra, la cámara la atraviesa dando media vuelta y al otro lado el agua del estanque, en bloques, también está parada en el aire. Y el tiempo arranca (los relojes, en guion.json: el ritmo de las dos escenas).
 //   Técnica: tiempo parado con la cámara en marcha (Matrix), encaje de forma (gota y cubo) y un único giro que empieza en una escena y acaba en la otra.
 import { suave, frena, golpe, orbita, empuja, mez } from './util.js';
 
-export const antes = 3.1, tras = 2.6;
-const PARA = [-3.1, -2.1], CUADRA = [-1.35, -0.75], ENTRA = [-0.85, 0.12], ARRANCA = [0.75, 1.5], QUIETO = 0.32;
-const rampa = (a, b, t) => { const d = b - a, x = Math.min(d, Math.max(0, t - a)); return x * x / (2 * d) + Math.max(0, t - b); };      // segundos que corre un reloj que arranca poco a poco entre a y b
-
-export const relojA = (t) => t - rampa(...PARA, t);
-export const relojB = (t) => QUIETO + 0.55 * rampa(...ARRANCA, t);
+export const niveles = true;
+const CUADRA = [-1.35, -0.75], ENTRA = [-0.85, 0.12];
 
 const vuelta = (t) => 0.30 * suave(-2.9, 0.9, t);      // un solo giro para las dos cámaras
-export const camaraA = (t, c) => empuja(orbita(c, 3.2, vuelta(t)), 0.5 * suave(-1.0, 0.1, t));
-export const camaraB = (t, c) => { const q = orbita(c, 24, vuelta(t) - 0.30); return { ...empuja(q, -5 * (1 - frena(-0.6, 1.5, t))), giro: (c.giro || 0) + Math.PI * (1 - suave(-0.75, 0.75, t)), fov: c.fov * (1 + 0.22 * (1 - suave(-0.3, 1.1, t))) }; };
+export const camaraA = (x, c, t) => empuja(orbita(c, 3.2, vuelta(t)), 0.5 * suave(-1.0, 0.1, t));
+export const camaraB = (x, c, t) => { const q = orbita(c, 24, vuelta(t) - 0.30); return { ...empuja(q, -5 * (1 - frena(-0.6, 1.5, t))), giro: (c.giro || 0) + Math.PI * (1 - suave(-0.75, 0.75, t)), fov: c.fov * (1 + 0.22 * (1 - suave(-0.3, 1.1, t))) }; };
 
 // por fotograma: [distancia, altura, cuadrada, giro], [entra, empuje, luz, sale]
 export function datos(t) {
@@ -31,9 +27,9 @@ vec3 sueltas(vec3 col, vec2 p, float cuad, float gira, float visto) {
     vec2 q = (p - c) / R; float e = mix(2., 7., clamp(cuad, 0., 1.)), l = pow(pow(abs(q.x), e) + pow(abs(q.y), e), 1. / e); if (l > 1.3 || length(c) < .2) continue;
     vec3 g = vAl(vec2(c.x / aC, c.y) + .5 - q * vec2(.10 / aC, .10), 3.); g = g * 1.35 + .5 * sua(.35, 0., length(q - vec2(-.35, .4))) + .05; g *= 1. - .55 * sua(.65, 1., l); col = mix(col, g, sua(1.12, .9, l) * visto * sua(2.4, 1.6, z)); }
   return col; }
-vec4 mezcla(vec2 u, float s) {
+vec4 mezcla(vec2 u, float x) {
   float D0 = D[0].x, cu = D[0].z, gi = D[0].w, den = D[1].x, emp = D[1].y, foco = D[1].z; vec2 p = (u - .5) * vec2(aC, 1.);
-  if (den > .999) { vec2 d = u - .5; vec3 b = vec3(0); for (int i = 0; i < 10; i++) b += vB(.5 + d * (1. - .10 * emp * (float(i) + az(u * 911. + s)) / 10.)); return vec4(b / 10., 1); }
+  if (den > .999) { vec2 d = u - .5; vec3 b = vec3(0); for (int i = 0; i < 10; i++) b += vB(.5 + d * (1. - .10 * emp * (float(i) + az(u * 911. + x)) / 10.)); return vec4(b / 10., 1); }
   vec3 fondo = vAl(u, 3.2 * foco * sua(0., .28, length(p)));      // el foco pasa de Alex a la gota
   fondo *= 1. - .22 * foco; fondo = sueltas(fondo, p, cu, gi, foco);
   vec3 ro = vec3(0, -D[0].y * D0 / F, D0), rd = normalize(vec3(p, -F)); mat3 M = giro(gi, .20 * cu); float b = dot(ro, rd), h = b * b - dot(ro, ro) + 2.1; vec3 col = fondo;

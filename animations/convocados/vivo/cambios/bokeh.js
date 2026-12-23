@@ -5,18 +5,18 @@ import { farolas } from '../../alvaro/ciudad-modelo.js';
 import * as MOTO from '../../alvaro/tiempos.js';
 import { suave, frena, golpe, empuja, proyecta, mez, topa } from './util.js';
 
-export const antes = 1.9, tras = 2.6;
+export const niveles = true;
 const PUM = -1.5, LLEGA = 0.55, NITIDO = [0.75, 2.05], NUBE = [0.561, 0.4375], MAX = 0.052;      // la nube, donde está el ciervo en la pantalla
 export const LUCES = 46;
 
-export const camaraA = (t, c) => empuja(c, -(1.1 * frena(PUM, PUM + 1.0, t) + 1.6 * suave(PUM + 0.3, 0.4, t)));
+export const camaraA = (x, c, t) => empuja(c, -(1.1 * frena(PUM, PUM + 1.0, t) + 1.6 * suave(PUM + 0.3, 0.4, t)));
 
 const azar = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 export const desenfoque = (t) => { const v = MAX * suave(...NITIDO, t) - 0.006 * golpe(NITIDO[1] - 0.25, t, 7) * Math.sin(topa((t - NITIDO[1] + 0.25) * 9, 0, Math.PI)); return t < 0.3 ? MAX * suave(PUM + 0.25, -0.35, t) : Math.max(0, MAX - v); };      // en tanto por uno del alto
 
 // Las luces de la calle en el segundo t, de la más cercana a la más lejana: [x, y, tamaño]
 function calle(t, aspecto) {
-  const s = Math.max(0, t), c = MOTO.camara(s), cam = { pos: c.pos, target: c.mira, fov: c.fov }, m = MOTO.moto(s);
+  const s = MOTO.segundo(Math.max(0, t)), c = MOTO.camara(s), cam = { pos: c.pos, target: c.mira, fov: c.fov }, m = MOTO.moto(s);
   const faro = proyecta([m.pos[0] + 0.7 * Math.sin(m.rot[1]) - 0.93 * Math.sin(m.rot[2]), m.pos[1] + 0.93, m.pos[2] + 0.7], cam, aspecto);
   return { faro, L: farolas().map((f) => proyecta([f.x, 4.3, f.z], cam, aspecto)) };
 }
@@ -44,7 +44,7 @@ vec3 borra(bool esB, vec2 u, float R, float cuad) {
   for (int i = 0; i < 40; i++) { float r = sqrt((float(i) + .5) / 40.), a = float(i) * 2.39996 + g * .35; vec2 d = vec2(cos(a), sin(a)); d *= mix(1., 1. / max(abs(d.x), abs(d.y)), cuad) * r * R; vec2 v = u + d * vec2(1. / aC, 1.);
     vec3 c = lin(esB ? vBl(v, nivel) : vAl(v, nivel)); float l = lum(c), k = 1. + 14. * l * l * l; s += c * k; w += k; }
   return s / w; }
-vec4 mezcla(vec2 u, float s) {
+vec4 mezcla(vec2 u, float x) {
   float R = D[0].x, noche = D[0].y, m = D[0].z, cuad = D[0].w; vec2 p = (u - .5) * vec2(aC, 1.); float abre = 1. - .05 * R / .052; vec2 v = .5 + (u - .5) * abre; vec3 c = vec3(0);      // al desenfocar, la imagen respira un poco
   if (m < 1.) { vec3 a = borra(false, v, R, cuad); float l = lum(a); a = mix(a, vec3(l) * vec3(.42, .55, 1.), .72 * noche) * mix(1., .10, noche); c += a * (1. - m); }
   if (m > 0.) c += borra(true, v, R, 0.) * m;
