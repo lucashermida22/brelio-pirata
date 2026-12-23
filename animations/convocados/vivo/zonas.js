@@ -6,11 +6,12 @@ import { japon, pozaDeAlex } from '../../dragon/zonas/japon/index.js';
 import { cubos } from '../../dragon/zonas/cubos/index.js';
 import { mati } from '../mati/zona.js';
 import { CALIENTA } from '../mati/acto.js';
-import { desierto } from './desierto.js';
+import { creaArenita } from '../../../pruebas/desierto/arenita-zona.js';
 import { CUBOS } from './tramos.js';
 import { aparte, cutre, grupo } from './otros.js';
 
 const DATOS = '/media/convocados/cubos/';      // el mundo de cubos no va al repo: si falta, ese trozo sale en negro
+const desierto = () => { const { zona, camara } = creaArenita(); return { ...zona, cam: (t) => camara(t - 10) }; };
 export const zonas = () => ({
   grupo: { otro: grupo, antes: true, peso: 0 },
   cutre: { otro: cutre, antes: true, con: 'cascada', peso: 0.1 },
