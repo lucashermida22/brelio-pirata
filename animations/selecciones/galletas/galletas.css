@@ -32,9 +32,6 @@
 .gl-u small{display:inline-block;background:var(--pan);font-size:calc(var(--u)*2.7);padding:.32em .8em .36em;letter-spacing:.06em}
 .gl-u b{background:#fff;color:var(--tinta);font-size:calc(var(--u)*5.6);padding:.2em .42em .26em;white-space:nowrap}
 .gl-u p{background:var(--tinta);color:#ffe9b0;font:600 calc(var(--u)*2.1)/1.2 "Plus Jakarta Sans",system-ui,sans-serif;padding:.55em 1.1em .6em;white-space:nowrap;overflow:hidden}
-/* letra de la canción */
-.gl-l{position:absolute;left:0;right:0;bottom:7cqh;text-align:center;font-size:calc(var(--u)*4.8);font-style:italic}
-.gl-l b{display:inline-block;font-style:italic;paint-order:stroke fill;-webkit-text-stroke:calc(var(--u)*.7) var(--tinta);color:#fff;margin:.08em .16em}.gl-l b.si{color:var(--oro)}
 /* marcador */
 .gl-m{position:absolute;left:50%;bottom:8cqh;transform:translateX(-50%);display:flex;font-size:calc(var(--u)*3.6);white-space:nowrap;will-change:transform,opacity}
 .gl-m b{padding:.38em .8em .44em;background:#2a0c12;display:flex;align-items:center;gap:.5em}.gl-m b:nth-child(2){background:var(--pan);padding-inline:.6em}

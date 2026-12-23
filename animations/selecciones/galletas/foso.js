@@ -12,6 +12,7 @@ import { G, ES, rebota, muelle, golpe, entre, comidas } from './reloj.js';
 
 const PI = Math.PI, DIEZ = G.comidas[8], TIENDA_POS = [2.35, 0, -1.7], MESETA = .72;      // altura de la lona sobre los lomos
 export function buildFoso(E, { Jc, N, C, T }) {
+  let destello = 0, expo = 1;      // expo: a favor del sol el foso se quema y hay que cerrar el diafragma
   const root = E.group(), { pos: S0, yaw: Y0 } = Jc.sitio, sY = Math.sin(Y0), cY = Math.cos(Y0), luz = luzFoso(E, Jc), g1 = C.gloton(), M = C.manada(22, { macho: 1 }), H = C.manada(10, { macho: 0 }), P = C.manada(9, { macho: 1, panuelo: true }), L = C.lluvia(320), L2 = C.lluvia(70, { semilla: 9 });
   const tienda = buildTienda(E), gal = buildGalleta(E), cor = buildCoronita(E), base = buildBase(E), mano = E.group(); mano.add(gal.root, cor.root); root.add(luz.root, g1.root, M.root, H.root, P.root, L.root, L2.root, tienda.root, mano, base.root);
   // de metros de Ana al mundo
@@ -21,7 +22,7 @@ export function buildFoso(E, { Jc, N, C, T }) {
   const ana = (x, y, z, yaw = 0, o) => N.pon(W(x, y, z, q1), Y0 + yaw, o), glotón = (x, y, z, yaw, o) => g1.pon({ pos: W(x, y, z, q2), yaw: Y0 + yaw, ...o });
   const enMano = (que, s, o = {}) => { gal.root.visible = que === 'galleta'; cor.root.visible = que === 'coronita'; mano.visible = !!que; if (!que) return; const m = N.mano(s); mano.pos = [m[0] + (o.x || 0), m[1] + (o.y || 0), m[2] + (o.z || 0)]; mano.rot = [o.rx ?? 1.15, Y0 + (o.ry || 0), o.rz || 0]; mano.scale = o.talla || 1; mano.dirty = true; };
   const plantada = (visible = true) => { tienda.root.visible = visible; W(...TIENDA_POS, q3); tienda.root.pos = [...q3]; tienda.root.rot = [0, Y0 - .5, 0]; tienda.root.scale = 1; tienda.root.dirty = true; };
-  function limpia() { for (const o of [g1.root, M.root, H.root, P.root, L.root, L2.root, tienda.root, mano, base.root]) o.visible = false; N.root.visible = false; Jc.ciervo.set({ escala: null }); Jc.ciervos.huye(0); luz.root.visible = true; }
+  function limpia() { destello = 0; expo = 1; for (const o of [g1.root, M.root, H.root, P.root, L.root, L2.root, tienda.root, mano, base.root]) o.visible = false; N.root.visible = false; Jc.ciervo.set({ escala: null }); Jc.ciervos.huye(0); luz.root.visible = true; }
 
   // ---- la manada quieta: tres filas mirando a Ana, cada ciervo con su sitio y su manía ----
   const R = rng(12), FILA = Array.from({ length: 24 }, (_, i) => { const f = i < 6 ? 0 : i < 14 ? 1 : 2, n = [6, 8, 10][f], j = i - [0, 6, 14][f], x = (j - (n - 1) / 2) * [1.45, 1.35, 1.25][f] + (R() - .5) * .5; return { x: x + (f === 0 ? Math.sign(x) * .75 : 0), z: 6.2 + f * 2.7 + (R() - .5) * 1.0, m: i % 3 !== 1, e: .9 + R() * .2, f: R(), yaw: PI + (R() - .5) * .5, alza: R() * .55 }; });
@@ -48,19 +49,19 @@ export function buildFoso(E, { Jc, N, C, T }) {
     }
     // contraplano: la mochila de alguien, con una lata azul, y un hocico que se acerca
     const w = u - 3.05, k = smooth(.1, 1.3, w), husmea = .5 + .5 * Math.sin(u * 9); Jc.ciervo.set({ escala: 0 }); N.pose('quieta', u); ana(0, 0, 0); plantada(); tienda.pon(u, { viento: .25, suelta: 0 });
-    g1.root.visible = true; const b = glotón(lerp(2.0, 1.44, k), 0, -.52, -PI / 2 - .06, { t: u, baja: lerp(.35, .62, k) + .025 * husmea * k, mastica: .25 * husmea * k * smooth(2.0, 2.4, w), saca: smooth(2.1, 2.3, w) }); void b; luz.sigue(S0, 4);
-    return cam(lerp(.62, .50, w / 3), lerp(1.02, .98, w / 3), lerp(-1.95, -1.55, w / 3), .20, .93, -.25, 34, { foco: [.13, .9, -.42], ap: .022 });
+    g1.root.visible = true; const b = glotón(-lerp(2.1, 1.37, k), 0, -.47, PI / 2 + .03, { t: u, baja: lerp(.02, .24, k) + .025 * husmea * k, mastica: .25 * husmea * k * smooth(2.0, 2.4, w), saca: smooth(2.1, 2.3, w) }); void b; luz.sigue(S0, 4);
+    expo = .5; return cam(lerp(.30, .16, w / 3), lerp(1.22, 1.18, w / 3), lerp(-2.0, -1.75, w / 3), -.20, 1.14, -.3, 32, { foco: [-.08, 1.2, -.42], ap: .018 });
   }
   // ---- 2. Ana. No vende galletas ----
   function presenta(u, v, R) {
     Jc.ciervo.set({ escala: 0 }); plantada(); tienda.pon(u, { viento: .3, suelta: 0 }); luz.sigue(S0, 5); g1.root.visible = true;
     if (u < G.frase - .05) {      // cae del cielo, de pie, saludo scout. Plano bajo
       const t0 = ES.ana[0], y = Math.max(0, 1.9 * (1 - ((u - t0) / .36) ** 2)), w = u - t0 - .36, a = w > 0 ? Math.exp(-w * 9) : 0, k = smooth(G.grito - .28, G.grito + .02, u); if (k > 0) N.pose('saludo', u, { k }); else N.pose('susto', u, { k: 1 - smooth(t0 + .3, t0 + .62, u) }); ana(0, y - .05 * a, 0, 0, { escala: 1 + .0 * a });
-      glotón(1.75, 0, -2.2, -PI / 2 + .5, { t: u, baja: .1 }); const z = 3.25 - .28 * smooth(6.3, 8.3, u); return cam(-.62, .30, z, .10, lerp(1.32, 1.08, smooth(6.0, 6.5, u)), 0, lerp(42, 38, smooth(6, 8.3, u)), { foco: cabezaAna, ap: .012, roll: -.05, g: golpe(w, .06) });
+      glotón(-1.9, 0, -2.4, PI / 2 - .5, { t: u, baja: .1 }); const z = 3.25 - .28 * smooth(6.3, 8.3, u); return cam(-.62, .30, z, .10, lerp(1.32, 1.08, smooth(6.0, 6.5, u)), 0, lerp(42, 38, smooth(6, 8.3, u)), { foco: cabezaAna, ap: .012, roll: -.05, g: golpe(w, .06) });
     }
     // de cerca, seria. Detrás, el ciervo ya tiene el morro en la mochila
     const w = u - G.frase, k = smooth(0, 4.5, w), no = Math.sin((u - G.frase) * 9) * .16 * smooth(0, .15, w) * (1 - smooth(1.2, 1.6, w)); N.pose('saludo', u, { k: 1 - smooth(8.4, 8.8, u) }); if (u > 8.8) N.pose('base', u, { k: smooth(8.8, 9.2, u) }); N.B.gira('Head', [0, 1, 0], no); ana(0, 0, 0, .05);
-    const s = smooth(9.6, 10.3, u); glotón(lerp(2.4, 1.52, s), 0, -.62, -PI / 2 + .1, { t: u, baja: lerp(.05, .42, s), ladea: .25 * Math.sin(u * 2.2) * (1 - s), saca: smooth(11.4, 11.6, u) }); return cam(lerp(-.62, -.30, k), lerp(1.42, 1.50, k), lerp(3.3, 2.35, k), lerp(.22, .28, k), lerp(1.30, 1.38, k), 0, 27, { foco: cabezaAna, ap: .016 });
+    const s = smooth(9.6, 10.3, u); glotón(-lerp(2.5, 1.58, s), 0, -.58, PI / 2 - .06, { t: u, baja: lerp(.05, .42, s), ladea: .25 * Math.sin(u * 2.2) * (1 - s), saca: smooth(11.4, 11.6, u) }); return cam(lerp(.50, .38, k), lerp(1.42, 1.50, k), lerp(3.4, 2.6, k), lerp(.02, .17, k), lerp(1.30, 1.38, k), 0, 27, { foco: cabezaAna, ap: .016 });
   }
   // ---- 3. No la vende: la regala ----
   const crece = (u) => { const [n, t] = comidas(u); return [n, t]; };
@@ -132,6 +133,6 @@ export function buildFoso(E, { Jc, N, C, T }) {
     // vuelve a la base: círculo de luz en la hierba, columna y a casa
     enMano(null); base.root.visible = true; W(0, .03, 0, q3); base.root.pos = [...q3]; base.root.dirty = true; base.pon(B); N.pose('base', u, { k: smooth(0, .35, B) }); ana(0, sube, 0, .04, { visible: sube < 14 }); return cam(-1.5, .55, lerp(5.2, 5.6, B / 1.8), 0, lerp(1.35, 1.7, B / 1.8), 0, 40, { foco: cabezaAna, ap: .004 });
   }
-  let destello = 0;
-  return { root, luz, limpia, W, escenas: { pregunta, ana: presenta, regala, seLaLlevan: secuestro, decima, coronita }, get destello() { return destello; }, cero() { destello = 0; } };
+  
+  return { root, luz, limpia, W, escenas: { pregunta, ana: presenta, regala, seLaLlevan: secuestro, decima, coronita }, get destello() { return destello; }, get expo() { return expo; } };
 }

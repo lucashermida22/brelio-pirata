@@ -20,7 +20,7 @@ const TIPOS = {
 // ---- textos: [entra, sale, clase, alto (cqh desde arriba), texto, segunda línea] ----
 const TEXTOS = [
   [G.habla, ES.pregunta[1] - .1, 'chico', 80, '¿Eso son galletas?'],
-  [G.grito, G.frase - .15, '', 8, '¡ANA!', 'scout de Jaca'],
+  [G.grito, G.frase - .15, '', 62, '¡ANA!', 'scout de Jaca'],
   [G.frase, ES.ana[1] - .1, 'medio', 76, 'No vendemos galletas.'],
   [ES.regala[0] + .7, G.muerde1 - .5, 'chico', 80, 'No la vendo.'], [G.muerde1 - .45, G.avisos - .15, 'chico', 80, 'Te la doy.'],
   [G.jaca, G.ultimaHora + 2.2, 'titulo', 10, 'JACA'],
@@ -31,14 +31,13 @@ const TEXTOS = [
   [G.pum, G.pum + 1.5, 'titulo rojo', 34, '¡PUM!'],
   [G.crac, G.coronita - .05, 'rojo', 14, '¡CRAC!'], [G.coronita - .75, G.coronita - .05, 'chico', 82, '¡Eso es una…!'], [G.coronita, G.base + .4, 'medio', 80, 'Es una coronita.'],
 ];
-const LETRA = ['No vendemos galletas, | no vendemos, no señor;', 'que esta lata que tú miras | es la caja del hilador.', 'Sal, Anica, a la ventana, | que ha venido la ronda ya:', 'si no tienes tú galletas, | ¡coronitas nos darás!'];
 const NUM = 49458678;
 
 export function crearRotulos(E, capa) {
   const R = h('.gl'), T = TEXTOS.map(([a, b, c, y, t, s]) => { const e = h('.gl-g' + (c ? '_' + c.replace(' ', '_') : ''), h('b', t), ...(s ? [h('small', s)] : [])); e.style.top = y + 'cqh'; e.hidden = true; R.append(e); return [a, b, e]; });
   const num = h('b', '0'), cuenta = h('.gl-n', h('small', 'VECES QUE LO HA DICHO HOY'), num), n = h('b', '0 / 10'), celdas = Array.from({ length: 10 }, () => h('i')), barra = h('.gl-b', h('p', 'GALLETAS', n), h('div', ...celdas));
   const hora = h('.gl-u', h('small', 'ÚLTIMA HORA'), h('b', 'SE LLEVAN A UNA SCOUT EN JACA'), h('p', 'Móvil: unas galletas que no vende · Los sospechosos huyen al trote · Se busca a un ciervo de unos cien kilos'));
-  const letra = h('.gl-l'), marca = h('.gl-m', h('b', 'C. DE ARAGÓN'), h('b', '1 - 0'), h('b', 'GALLETAS')); for (const e of [cuenta, barra, hora, letra, marca]) { e.hidden = true; R.append(e); } capa.append(R); let verso = -1, palabras = [];
+  const marca = h('.gl-m', h('b', 'C. DE ARAGÓN'), h('b', '1 - 0'), h('b', 'GALLETAS')); for (const e of [cuenta, barra, hora, marca]) { e.hidden = true; R.append(e); } capa.append(R);
   const P = new Map(); let w = 0, alto = 0;
   // entra de golpe, se va creciendo un pelo
   const anima = (e, u, a, b, de = 2.1) => { const si = u >= a && u < b; if (e.hidden === si) e.hidden = !si; if (!si) return false; const i = rebota((u - a) / .26), o = entre(u, b - .16, b); op(e, Math.min(1, (u - a) / .07) * (1 - o)); pon(e, 'transform', `scale(${f((de + (1 - de) * i) * (1 + .06 * o))})`); return true; };
@@ -58,7 +57,6 @@ export function crearRotulos(E, capa) {
       if (anima(cuenta, u, G.contador, ES.ana[1] - .1, 1.4)) { const k = Math.min(1, (u - G.contador) / 1.7), x = Math.floor(NUM * k ** 4).toLocaleString('es-ES'); if (num.textContent !== x) num.textContent = x; }
       barra.hidden = !b; if (b) { const t = b.n + ' / 10'; if (n.textContent !== t) { n.textContent = t; celdas.forEach((c, i) => c.classList.toggle('si', i < b.n)); barra.classList.toggle('lleno', b.n >= 10); } const g = 1 + .10 * Math.exp(-b.v * 9), t2 = b.n >= 10 ? Math.sin(u * 61) * .5 : 0; pon(barra, 'transform', `translate(${f(t2)}cqw,0) scale(${f(g)})`); op(barra, b.op ?? 1); }
       { const a = G.ultimaHora, z = ES.seLaLlevan[1] + .1, si = u >= a && u < z; if (hora.hidden === si) hora.hidden = !si; if (si) { const k = 1 - (1 - Math.min(1, (u - a) / .4)) ** 3; pon(hora, 'transform', `translateX(${f((k - 1) * 110)}%)`); } }
-      { let i = -1; G.canta.forEach((t, k) => { if (u >= t) i = k; }); if (u >= ES.ronda[1]) i = -1; const si = i >= 0; if (letra.hidden === si) letra.hidden = !si; if (si) { if (i !== verso) { verso = i; const L = LETRA[i].split(' '), t0 = G.canta[i], d = 2.35 / LETRA[i].length; let c = 0; palabras = []; letra.replaceChildren(...L.map((x) => { if (x === '|') return h('br'); const e = h('b', x); palabras.push([t0 + c * d, e]); c += x.length + 1; return e; })); } for (const [t, e] of palabras) { const y = u >= t; if (e._y !== y) { e._y = y; e.classList.toggle('si', y); } } } }
       { const a = G.marcador, si = u >= a; if (marca.hidden === si) marca.hidden = !si; if (si) { const k = rebota((u - a) / .3); pon(marca, 'transform', `translate(-50%,${f((1 - k) * 220)}%)`); } }
     },
     fuera() { R.hidden = true; for (const p of P.values()) p.e.remove(); P.clear(); }, quita() { R.remove(); },
