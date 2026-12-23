@@ -81,18 +81,18 @@ export async function creaMotor({ ac, destino = ac.destination, grupos = ['ambie
       o, entra, voces, alta,
       // tapa: 0 nada delante, 1 una pared. Lo tapado pierde agudos antes que volumen, y en el eco se nota menos
       pon({ pos, tapa: q = 0, vol = 1 } = {}, en, rampa = true) {
-        const P = pone(en, rampa && puesta); puesta = true; if (o.plana) return P(dis.gain, vol); const x = llega(o, pos, oido); q = pinza(q, 0, 1);
+        const P = pone(en, rampa && puesta), nueva = !puesta; puesta = true; if (o.plana) { if (!f.salta) return P(dis.gain, vol); if (nueva) dis.gain.setValueAtTime(0, f.salta - .006); dis.gain.linearRampToValueAtTime(vol, f.salta + .006); f.salta = 0; return; } const x = llega(o, pos, oido); q = pinza(q, 0, 1);
         P(tapa.frequency, 20000 * (.018 ** q)); P(aire.gain, x.brillo - (cascos ? 0 : 2.5 * Math.max(0, x.u[2]))); P(ret.delayTime, x.retraso); const D = x.vol * vol * db(-9 * q) * .5, E = o.eco * vol * db(-5 * q) * Math.sqrt(x.vol) * .5;
         if (f.salta) { const a = f.salta; f.salta = 0; for (const [p, v] of [[dis.gain, D], [env.gain, E]]) { p.setValueAtTime(0, a); p.linearRampToValueAtTime(v, a + .006); } } else { P(dis.gain, D); P(env.gain, E); }
         alta[0].mira(gira(x.u, -x.abre), P); alta[1].mira(gira(x.u, x.abre), P);
       },
-      // corte de cámara: todo salta de sitio en «en», con un silencio de 12 ms para que el salto no cruja ni haga Doppler
-      corta(en) { if (puesta) { dis.gain.linearRampToValueAtTime(0, en); env?.gain.linearRampToValueAtTime(0, en); f.salta = en + .006; } },
+      // corte de cámara: todo salta de sitio en «en», con un silencio de 12 ms para que el salto no cruja ni haga Doppler. Lo que no tiene sitio no se calla: pasa de un volumen a otro
+      corta(en) { if (o.plana) { f.salta = en + .006; return; } if (puesta) { dis.gain.linearRampToValueAtTime(0, en); env?.gain.linearRampToValueAtTime(0, en); } f.salta = en + .006; },
       // en: cuándo (segundo del contexto) · desde: por dónde de la toma · vel: velocidad · vol: dB · bucle: true, o [de, a] en segundos de la toma · azar: cuánto cambia cada vez, de 0 a 1
       toca(que, { en = ac.currentTime, desde = 0, vel = 1, vol = 0, bucle = null, dura = 0, entra: sube = .004, sale = .03, azar = 0 } = {}) {
         const b = typeof que === 'string' ? saca(que) : que; if (!b) return null; const s = ac.createBufferSource(), g = gan(0); s.buffer = b; if (bucle) { s.loop = true; if (Array.isArray(bucle)) [s.loopStart, s.loopEnd] = bucle; } const k = vel * 2 ** ((Math.random() - .5) * azar * .5), a = db(vol + (Math.random() - .5) * azar * 5);
         s.playbackRate.value = k; s.connect(g); g.connect(entra); g.gain.setValueAtTime(0, en); g.gain.linearRampToValueAtTime(a, en + sube); s.start(en, bucle ? s.loopStart + desde % ((s.loopEnd || b.duration) - s.loopStart) : desde);
-        const v = { s, g, k, a, calla(t = ac.currentTime, f_ = sale) { if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(t); else { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(a, t); } g.gain.linearRampToValueAtTime(0, t + f_); try { s.stop(t + f_ + .01); } catch { /* ya parada */ } } };
+        const v = { s, g, k, a, calla(t = ac.currentTime, f_ = sale) { if (t >= en + sube) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(a, t); } /* sin este punto, la bajada empezaría al nacer la voz y no en t */ else if (g.gain.cancelAndHoldAtTime) g.gain.cancelAndHoldAtTime(t); else { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(a, t); } g.gain.linearRampToValueAtTime(0, t + f_); try { s.stop(t + f_ + .01); } catch { /* ya parada */ } } };
         if (dura) v.calla(en + Math.max(sube, dura - sale)); voces.add(v); s.onended = () => { voces.delete(v); g.disconnect(); }; return v;
       },
       quita() { for (const v of voces) { try { v.s.stop(); } catch { /* ya */ } } n.forEach((x) => x.disconnect()); fuentes.delete(f); },
@@ -106,7 +106,7 @@ export async function creaMotor({ ac, destino = ac.destination, grupos = ['ambie
     if (!c.quedan.length) { c.quedan = c.L.map((_, i) => i).sort(() => Math.random() - .5); if (c.quedan[0] === c.ult) c.quedan.push(c.quedan.shift()); } c.ult = c.quedan.shift(); return c.L[c.ult];
   }
   const M = {
-    ac, grupos: G, fuente, saca, niveles: () => nivel, get cascos() { return cascos; },
+    ac, grupos: G, fuente, saca, niveles: () => nivel, get cuantas() { return fuentes.size; }, get cascos() { return cascos; },
     async carga(tomas) { await Promise.all(Object.entries(tomas).map(async ([k, u]) => { const L = (await Promise.all([u].flat().map((x) => abre(x).catch((e) => { console.warn('[sonido] falta', k, e.message || e); return null; })))).filter(Boolean); if (L.length) cajas.set(k, { L, quedan: [], ult: -1 }); })); },
     toma: (k) => cajas.get(k)?.L, oyente(cam, en, rampa = true) { oido = oidos(cam); const P = pone(en, rampa); for (const { dir, a } of paredes) a.mira([punto(dir, oido.der), punto(dir, oido.arr), -punto(dir, oido.fre)], P); },
     // en qué sitio estamos: { valle: .3, bosque: .7 }. Lo que no se nombra vale 0

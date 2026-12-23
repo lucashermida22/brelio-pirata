@@ -2,12 +2,14 @@
 export const BRUMA = /* wgsl */`
 @group(1) @binding(0) var sale: texture_storage_3d<rgba16float, write>; @group(1) @binding(1) var antes: texture_3d<f32>;
 @compute @workgroup_size(4, 4, 4) fn inyecta(@builtin(global_invocation_id) g: vec3u) {
-  let n = M.nie.xyz; let j = azar(u32(M.sol.w)).xyz - .5; let j2 = grano(vec2f(g.xy)) - .5; let uvw = (vec3f(g) + .5 + vec3f(j.xy, fract(j.z + j2 + 1.) - .5) * vec3f(.9, .9, .95)) / n;
+  let n = M.nie.xyz; let nf = M.sol.w % 256.;
+  // cada celda con su propio desvío, que recorre la secuencia R3 fotograma a fotograma: con el mismo desvío para todas, la bruma entera parpadeaba
+  let j = fract(azar(g.x + g.y * 521u + g.z * 262147u).xyz + nf * vec3f(.8191725, .6710436, .5497005)) - .5; let uvw = (vec3f(g) + .5 + j * vec3f(.95)) / n;
   let z = CERCA * pow(LEJOS / CERCA, uvw.z); let q = uvw.xy * vec2f(2., -2.) + vec2f(-1., 1.); let dir = M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w; let p = M.cam.xyz + dir * z; let V = normalize(dir);
   var o = vec4f(0.);
   if (p.y > -1.) {
-    let d = densidad(p); let so = solMontana1(p) * solDragon1(p); let mu = dot(V, M.sol.xyz); let ph = fase(mu, .72) * .62 + fase(mu, -.15) * .38;
-    let abre = .32 + .68 * smoothstep(0., 170., p.y); let am = mix(vec3f(.34, .50, .74), vec3f(.50, .66, .95), sat(p.y / 160.)) * abre * .42; o = vec4f((mix(ESOL, vec3f(7.2), .4) * PI * ph * so * .6 + am * .8) * d, d);
+    let d = densidad(p) + densidadAmbiente(p); let so = solMontana1(p) * solDragon1(p); let mu = dot(V, M.sol.xyz); let ph = fase(mu, .72) * .62 + fase(mu, -.15) * .38;
+    let abre = .32 + .68 * smoothstep(0., 170., p.y); let am = mix(vec3f(.34, .50, .74), vec3f(.50, .66, .95), sat(p.y / 160.)) * abre * .42; o = vec4f(polvo() * (mix(ESOL, vec3f(7.2) * fuerzaSol(), .4) * PI * ph * so * .6 + ambienteBruma(am, V) * .8) * d, d);
   }
   let z0 = CERCA * pow(LEJOS / CERCA, (f32(g.z) + .5) / n.z); let q0 = (vec2f(g.xy) + .5) / n.xy * vec2f(2., -2.) + vec2f(-1., 1.); let p0 = M.cam.xyz + (M.f.xyz + M.r.xyz * q0.x * M.r.w + M.u.xyz * q0.y * M.u.w) * z0; let c = M.vpP * vec4f(p0, 1.);
   if (c.w > CERCA) { let u = vec3f(c.xy / c.w * vec2f(.5, -.5) + .5, zBruma(c.w)); if (all(u > vec3f(0.)) && all(u < vec3f(1.))) { o = mix(o, textureSampleLevel(antes, sFij, u, 0.), M.nie.w); } }
