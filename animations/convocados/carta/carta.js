@@ -1,7 +1,8 @@
 // La carta de cada amigo, de metal y en relieve, pintada en directo.
 //   const c = await creaCarta(lienzo, { fotos });         fotos: dónde están las caras (no van al repo; sin ellas la cara queda lisa)
 //   await c.prepara('lucas', 'oro')                       deja la carta en la gráfica; solo guarda la última
-//   c.pinta({ t, giro: [x, y], alto, x, y, brillo })      t: segundos desde que entra;  alto: lo que mide de alto, en partes del alto del lienzo;  x, y: su centro, igual, desde el centro del lienzo
+//   c.pinta({ t, giro: [x, y, z], alto, x, y, brillo, tapa })      t: segundos desde que entra;  alto: lo que mide de alto, en partes del alto del lienzo;  x, y: su centro, igual, desde el centro del lienzo
+//                                                         tapa: polígonos convexos, en las mismas medidas que x, y, donde la carta queda por detrás (los dedos de quien la tiene)
 // El relieve sale de los modelos de la película: tools/.
 import sitios from './assets/cartas.js';      // dónde va la foto en cada una, en partes de la carta
 
@@ -64,7 +65,9 @@ void main() {
   } else {
     // canto estriado y dorso
     vec3 T = vec3(-N.y, N.x, 0.); if (abs(N.z) < .5) { float s = sin((vL.x * T.x + vL.y * T.y) * 900.) * .35; N = normalize(N + T * s); }
-    vec3 r = reflect(-V, N); float borde = smoothstep(.5, .3, abs(vL.z) / ${FONDO}); col = metal * (luz(normalize(R * r), .22) + luz(normalize(R * N), 1.) * .3) * (.5 + .5 * borde);
+    vec3 F = metal; if (vN.z < -.9) {      // el dorso: marco y rombos de metal sobre esmalte
+      vec2 b = .5 * vec2(1., 1.5) - abs(vL.xy), r = abs(fract((vL.x + vec2(vL.y, -vL.y)) * 7.) - .5); float d = min(b.x, b.y), raya = max(smoothstep(.09, .05, min(r.x, r.y)), max(smoothstep(.055, .05, d), smoothstep(.012, .006, abs(d - .085)))); N = normalize(N + vec3((r.x - .25) * .5, (r.y - .25) * .5, 0.) * (1. - raya)); F = mix(esmalte * 1.4 + metal * .03, metal, raya); }
+    vec3 r = reflect(-V, N); float borde = smoothstep(.5, .3, abs(vL.z) / ${FONDO}); col = F * (luz(normalize(R * r), .22) + luz(normalize(R * N), 1.) * .3) * (.5 + .5 * borde);
   }
   sale = vec4(tono(col), 1.);
 }`;
@@ -78,6 +81,9 @@ void main() { float i = float(gl_VertexID), a = az(i) * 6.2832, l = .7 + 1.1 * a
   vec2 p = d * m * (.96 + (1. - exp(-t * 2.6)) * (.1 + .5 * az(i + 3.))) - vec2(0., .22 * t * t * az(i + 5.)); v = k < 1. && t > 0. ? (1. - k) * (.6 + .4 * sin(t * 40. * az(i + 7.) + i)) : 0.; gl_Position = vec4((p * S.z + S.xy) / vec2(S.w, 1.), -.9, 1.); gl_PointSize = max(1.5, px * (.004 + .012 * az(i + 1.) * az(i + 2.)) * (1.2 - .7 * k)); }`;
 const FC = COMUN + `
 in float v; uniform vec3 tinte; void main() { vec2 q = gl_PointCoord * 2. - 1.; float a = exp(-dot(q, q) * 5.) * v; sale = vec4(mix(tinte, vec3(1.), a * a) * a * 1.6, a * .5); }`;
+
+const VT = `#version 300 es
+layout(location=0) in vec2 p; uniform float w; void main() { gl_Position = vec4(p.x * 2. / w, p.y * 2., 0., 1.); }`;
 
 function malla() {      // una losa de esquinas redondas: cara, dorso y canto
   const o = []; for (let c = 0; c < 4; c++) for (let i = 0; i <= 10; i++) { const a = (c + i / 10) * Math.PI / 2, x = c === 0 || c === 3 ? 1 : -1, y = c < 2 ? 1 : -1; o.push([x * (.5 - RR) + Math.cos(a) * RR, y * (G / 2 - RR) + Math.sin(a) * RR, Math.cos(a), Math.sin(a)]); }
@@ -94,7 +100,8 @@ export function pose(k, queda = 9) {
 export async function creaCarta(lienzo, { fotos = '/media/convocados/cartas/' } = {}) {
   const g = lienzo.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, powerPreference: 'high-performance' }); if (!g) return null;
   const hace = (a, b) => { const p = g.createProgram(), u = {}; for (const [k, s] of [[g.VERTEX_SHADER, a], [g.FRAGMENT_SHADER, b]]) { const h = g.createShader(k); g.shaderSource(h, s); g.compileShader(h); g.attachShader(p, h); if (!g.getShaderParameter(h, g.COMPILE_STATUS) && !g.isContextLost()) throw Error(g.getShaderInfoLog(h)); } g.linkProgram(p); return { p, u: (n) => (u[n] ??= g.getUniformLocation(p, n)) }; };
-  const losa = hace(VS, FS), halo = hace(VH, FH), chispa = hace(VC, FC), V = malla(), va = g.createVertexArray(), nada = g.createVertexArray(); g.bindVertexArray(va); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, V, g.STATIC_DRAW); for (const i of [0, 1]) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, 3, g.FLOAT, false, 24, i * 12); }
+  const losa = hace(VS, FS), halo = hace(VH, FH), chispa = hace(VC, FC), borra = hace(VT, COMUN + 'void main() { sale = vec4(0.); }'), V = malla(), va = g.createVertexArray(), nada = g.createVertexArray(); g.bindVertexArray(va); g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, V, g.STATIC_DRAW); for (const i of [0, 1]) { g.enableVertexAttribArray(i); g.vertexAttribPointer(i, 3, g.FLOAT, false, 24, i * 12); }
+  const vt = g.createVertexArray(), bt = g.createBuffer(); g.bindVertexArray(vt); g.bindBuffer(g.ARRAY_BUFFER, bt); g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
   g.pixelStorei(g.UNPACK_ALIGNMENT, 1); g.pixelStorei(g.UNPACK_COLORSPACE_CONVERSION_WEBGL, g.NONE); const aniso = g.getExtension('EXT_texture_filter_anisotropic');
   const lee = async (u) => { const r = await fetch(u); if (!r.ok || !/image/.test(r.headers.get('content-type'))) return null; return r.blob(); }, mapa = (b, ...q) => createImageBitmap(b, ...q, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   let puesta = null, turno = 0; const quita = (c) => { if (c) { g.deleteTexture(c.re); g.deleteTexture(c.foto); } };
@@ -109,13 +116,14 @@ export async function creaCarta(lienzo, { fotos = '/media/convocados/cartas/' } 
       quita(puesta); puesta = c; return true;
     },
     limpia() { g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); },
-    pinta({ t = 9, giro = [0, 0], alto = .6, x = 0, y = 0, brillo = 0, barre = -3, halo: ha = .8, chispas = t }) {
+    pinta({ t = 9, giro = [0, 0], alto = .6, x = 0, y = 0, brillo = 0, barre = -3, halo: ha = .8, chispas = t, tapa = [] }) {
       const w = lienzo.width, h = lienzo.height; g.viewport(0, 0, w, h); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); if (!puesta) return;
-      const [cx, sx, cy, sy] = [Math.cos(giro[0]), Math.sin(giro[0]), Math.cos(giro[1]), Math.sin(giro[1])], R = [cy, sx * sy, -cx * sy, 0, cx, sx, sy, -sx * cy, cx * cy], S = [x * 2, y * 2, alto * 2 / G, w / h], [me, pr] = METAL[puesta.color] || METAL.oro, ti = pr ? [.8, .55, 1] : me;
+      const [cx, sx, cy, sy] = [Math.cos(giro[0]), Math.sin(giro[0]), Math.cos(giro[1]), Math.sin(giro[1])], cz = Math.cos(giro[2] || 0), sz = Math.sin(giro[2] || 0), R = [[cy, sx * sy, -cx * sy], [0, cx, sx], [sy, -sx * cy, cx * cy]].flatMap(([a, b, c]) => [a * cz - b * sz, a * sz + b * cz, c]), S = [x * 2, y * 2, alto * 2 / G, w / h], [me, pr] = METAL[puesta.color] || METAL.oro, ti = pr ? [.8, .55, 1] : me;
       g.enable(g.BLEND); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.disable(g.DEPTH_TEST); g.disable(g.CULL_FACE); g.bindVertexArray(nada);
       g.useProgram(halo.p); g.uniform4f(halo.u('S'), ...S); g.uniform3f(halo.u('tinte'), ...ti); g.uniform1f(halo.u('fuerza'), ha * (.55 + brillo)); g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
       g.enable(g.DEPTH_TEST); g.enable(g.CULL_FACE); g.bindVertexArray(va); g.useProgram(losa.p); g.uniformMatrix3fv(losa.u('R'), false, R); g.uniform4f(losa.u('S'), ...S); g.uniform2f(losa.u('A'), 4.2, 3); g.uniform3f(losa.u('metal'), ...me); g.uniform1f(losa.u('prisma'), pr); g.uniform3f(losa.u('esmalte'), ...ESMALTE[puesta.id]); g.uniform4f(losa.u('dFoto'), ...puesta.caja);
       g.uniform1f(losa.u('t'), t); g.uniform1f(losa.u('hayFoto'), puesta.hay); g.uniform1f(losa.u('golpe'), brillo); g.uniform1f(losa.u('barre'), barre); g.uniform1i(losa.u('re'), 0); g.uniform1i(losa.u('foto'), 1); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, puesta.foto); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D_ARRAY, puesta.re); g.drawArrays(g.TRIANGLES, 0, V.length / 6);
+      if (tapa.length) { const L = tapa.flatMap((q) => q.slice(2).flatMap((c, i) => [...q[0], ...q[i + 1], ...c])); g.disable(g.DEPTH_TEST); g.disable(g.CULL_FACE); g.blendFunc(g.ZERO, g.ZERO); g.bindVertexArray(vt); g.bindBuffer(g.ARRAY_BUFFER, bt); g.bufferData(g.ARRAY_BUFFER, new Float32Array(L), g.DYNAMIC_DRAW); g.useProgram(borra.p); g.uniform1f(borra.u('w'), w / h); g.drawArrays(g.TRIANGLES, 0, L.length / 2); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); }
       if (chispas > 0 && chispas < 1.8) { g.disable(g.DEPTH_TEST); g.disable(g.CULL_FACE); g.bindVertexArray(nada); g.useProgram(chispa.p); g.uniform4f(chispa.u('S'), ...S); g.uniform1f(chispa.u('t'), chispas); g.uniform1f(chispa.u('px'), alto * h); g.uniform3f(chispa.u('tinte'), ...ti); g.drawArrays(g.POINTS, 0, CHISPAS); }
     },
     cierra() { quita(puesta); puesta = null; turno++; g.getExtension('WEBGL_lose_context')?.loseContext(); },

@@ -61,8 +61,9 @@ const teclea = (x) => 0.2 + 1.6 * Math.abs(((x * 0.3) % 2) - 1);
 export function horaDeAlex(t) {
   if (t < 5.5) return t; const x = guion(t);
   if (x < 14.5) return teclea(x); if (x < 16.5) return 3 + (x - 14.5) * 0.2;
-  const sube = entre(16.75, 17.35, 18.9, 19.6, x) + entre(21.2, 21.9, 25.8, 25.81, x); return sube > 0 ? 4.94 + 0.62 * sube + 0.1 * Math.sin(x) * (sube > 0.99) : x > 20 && x < 25.8 ? 4.94 : teclea(x);
+  const sube = entre(16.75, 17.35, 18.9, 19.6, x) + entre(20.95, 21.6, 25.8, 25.81, x); return sube > 0 ? 4.94 + 0.62 * sube + 0.1 * Math.sin(x) * (sube > 0.99) : x > 20 && x < 25.8 ? 4.94 : teclea(x);
 }
+const MUNECA = [0.33, 0.50, 0.28], PALMA = [0.01, 0.07, 0.02], cede = (x) => { const e = Math.max(0, x - 21.7); return -0.045 * Math.exp(-e * 6) * Math.sin(e * 15); };      // dónde tiene la mano al coger la carta, en metros de Alex
 const HASTA = ['Pelvis', 'Spine', 'Spine1', 'Spine2'];
 const fk = (de, l) => { let p = [0, 0, 0], q = NADA; for (const n of l) { const h = de(n); p = v.mas(p, gira(q, h.translation)); q = por(q, h.rotation); } return { p, q }; };
 /** Lleva la mano de un lado a un sitio (en metros de Alex) con el giro que se le pida. */
@@ -81,6 +82,8 @@ export function mueveAlex(de, t) {
   // el café: sale del agua antes que él, con el brazo en alto, y luego lo baja; y el sorbo
   const M = fk(de, [...HASTA, 'Clavicle_R', 'UpperArm_R', 'Forearm_R', 'Hand_R']); if (g.alto > 0) alcanza(de, 'R', v.mezcla(M.p, [-0.17, 0.80, 0.24], g.alto), M.q);
   if (g.sorbo > 0) { const q = X(-0.62 * g.sorbo), TZ = [-0.05, 0.27, 0.36], boca = v.mezcla(TZ, [0.045, 0.475, 0.335], g.sorbo); alcanza(de, 'R', v.mas(boca, gira(q, v.menos(M.p, TZ))), por(q, M.q)); }
+  // la carta le cae en la mano: cede un poco y vuelve
+  if (x > 21 && x < 25.8) { const L = fk(de, [...HASTA, 'Clavicle_L', 'UpperArm_L', 'Forearm_L', 'Hand_L']); alcanza(de, 'L', v.mezcla(L.p, v.mas(MUNECA, [0, cede(x), 0]), ss(21, 21.6, x)), L.q); }
   if (g.vuelve > 0) { const L = fk(de, [...HASTA, 'Clavicle_L', 'UpperArm_L', 'Forearm_L', 'Hand_L']); alcanza(de, 'L', v.mezcla(L.p, [0.23, 0.085, 0.27], g.vuelve), L.q); }
 }
 const TECLAS = [0.031, 0.027, 0.085];      // el portátil respecto de la bandeja
@@ -143,6 +146,8 @@ const CAMARAS = [
   quieta([0.35, 62.10, -508.75], [-1.65, 61.98, -510.15], 34),
   quieta([0.55, 62.15, -506.7], [-0.15, 63.2, -511], 62),
 ];
+/** Alex coge la carta (de 21 a 25,8 s de su escena): { mano, dragon, camara }, en el mundo. mano: el centro de la palma; dragon: de donde le llega */
+export const cogeAlex = (x) => ({ mano: deAlex(v.mas(MUNECA, v.mas(PALMA, [0, cede(x), 0]))), dragon: dondeCabeza(x), camara: CAMARAS[4](x) });
 /** El plano de la poza con la historia detrás. baja: el plano del dragón que se tira a la poza (plano.json). */
 export function alarga(plano, baja) {
   const { fps } = plano, n = Math.round(FIN * fps) + 1, c = plano.camara, d = plano.dragon, en = (l, i) => l[Math.min(i, l.length - 1)], cam = { pos: [], target: [], fov: [] }, dra = { pos: [], quat: [] }, FONDO = { pos: [0, 40, -515], quat: NADA };

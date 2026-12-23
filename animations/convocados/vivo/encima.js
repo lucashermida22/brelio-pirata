@@ -4,6 +4,7 @@ import * as MATI from '../mati/acto.js';
 import { CALLA, LLAMADAS, TRAMOS, cual, escena } from './tramos.js';
 import { ICONO, tiembla } from '../llamada/icono.js';
 import { creaCarta, pose } from '../carta/carta.js';
+import { empieza, enMano } from './manos.js';
 import { partida } from './partida.js';
 import { ROTULOS, crea, pinza } from './util.js';
 
@@ -36,9 +37,9 @@ function cubos(lienzo, foto) {
 // ---------- lo común a todas las escenas: el marcador, las cartas de aumento y los rótulos ----------
 const sua = (k) => { const x = pinza(k); return x * x * (3 - 2 * x); }, bota = (k) => (k <= 0 ? 0 : 1 - Math.exp(-7 * k) * Math.cos(9 * k));
 
-/** La carta de cada amigo, de metal y en directo (../carta). Se carga unos segundos antes y al irse suelta el lienzo, que la memoria va justa. */
-function cartas(dentro, url) {
-  const L = TRAMOS.map((T) => T.E).filter((E, i, a) => E.carta && a.indexOf(E) === i).map((E) => ({ ...E.carta, de: E.de + E.carta.de, a: E.de + E.carta.a, id: E.id === 'ocho' ? 'jordi' : E.id, centro: E.estilo === 'partida' }));
+/** La carta de cada amigo, de metal y en directo (../carta): le llega volando, la coge y de su mano crece hacia la cámara (manos.js); la de Jordi sale en el centro. Se carga unos segundos antes y al irse suelta el lienzo, que la memoria va justa. */
+export function cartas(dentro, url) {
+  const L = TRAMOS.map((T) => T.E).filter((E, i, a) => E.carta && a.indexOf(E) === i).map((E) => ({ ...E.carta, E, de: E.de + empieza(E), a: E.de + E.carta.a, id: E.id === 'ocho' ? 'jordi' : E.id, centro: E.estilo === 'partida' }));
   const lienzo = crea('canvas', 'cv-carta', dentro); let c, pide = '', lista = '', suelto = true; lienzo.width = lienzo.height = 1; creaCarta(lienzo, { fotos: url('convocados/cartas/') }).then((x) => { c = x; }, (e) => console.warn('carta', e));
   return (t) => {
     const A = L.find((q) => t >= q.de - 5 && t < q.a), va = A && lista === A.nombre && t >= A.de - 1; lienzo.style.visibility = va ? 'visible' : 'hidden'; if (!c) return;
@@ -46,7 +47,10 @@ function cartas(dentro, url) {
     if (!va) { if (!A && !suelto) { suelto = true; lienzo.width = lienzo.height = 1; c.limpia(); } return; }
     const h = Math.round(Math.min(1440, lienzo.clientHeight * Math.min(2, devicePixelRatio || 1))), w = Math.round(h * lienzo.clientWidth / Math.max(1, lienzo.clientHeight)); if (lienzo.height !== h || lienzo.width !== w) { lienzo.width = w; lienzo.height = h; }
     // un segundo antes ya se pinta, casi transparente: hacerlo por primera vez al entrar costaría un tirón
-    suelto = false; lienzo.classList.toggle('centro', A.centro); const k = t - A.de, p = pose(Math.max(0, k), A.a - t); lienzo.style.opacity = k < 0 ? 0.002 : p.ve; c.pinta({ ...p, alto: 0.7 * p.tam, y: p.sube });
+    suelto = false; lienzo.classList.toggle('centro', A.centro); const k = t - A.de, H = dentro.clientHeight, W = dentro.clientWidth, alto = lienzo.clientHeight, m = enMano(A.E, Math.max(t, A.de) - A.E.de, H / W);
+    if (!m) { const p = pose(Math.max(0, k), A.a - t); lienzo.style.opacity = k < 0 ? 0.002 : p.ve; lienzo.style.transform = ''; c.pinta({ ...p, alto: 0.7 * p.tam, y: p.sube }); return; }
+    // el lienzo va detrás de la carta, con ella en el centro: así basta uno pequeño
+    lienzo.style.opacity = k < 0 ? 0.002 : m.ve; lienzo.style.transform = `translate(${m.x * W - lienzo.clientWidth / 2}px,${m.y * H - alto / 2}px)`; c.pinta({ ...m, x: 0, y: 0, alto: m.alto * H / alto, tapa: m.tapa.map((q) => q.map(([x, y]) => [(x - m.x) * W / alto, (m.y - y) * H / alto])) });
   };
 }
 

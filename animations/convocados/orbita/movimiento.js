@@ -73,14 +73,20 @@ const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[
 // hacia dónde mira: [segundo en que llega, giro de cabeza, arriba, ladeo, tronco]. Giro 0 es a cámara; positivo, hacia la palabra
 const MIRADAS = () => { const M = MARCA; return [[0, -.42, -.10, 0, -.06], [M.asoma + .15, -.42, -.10, 0, -.06], [M.asoma + .5, .72, -.10, 0, .12], [M.asoma + 1.0, .80, .02, 0, .16], [M.lee - .01, .80, .02, .06, .16], [M.lee, .95, -.12, 0, .30], [M.casco - .01, .95, -.12, 0, .30], [M.casco, .42, -.40, .05, .04], [M.tierra - .1, .42, -.40, .05, .04], [M.tierra + .18, .92, -.10, 0, .08], [M.cara - .22, .92, -.10, 0, .08], [M.cara, .24, .03, .16, .10], [M.gira - .15, .16, .03, .12, .08], [M.gira + .2, .6, 0, 0, .1], [M.salta, 0, 0, 0, 0]]; };
 const mirada = (s) => { const P = MIRADAS(); let i = 0; while (i < P.length - 2 && s >= P[i + 1][0]) i++; const [a, b] = [P[i], P[i + 1]]; return mez(a, b, suave(a[0], b[0], s)); };
+// La carta: suelta la cinta, sube la mano izquierda y la caza justo en el sello; la tiene hasta el corte. COGE: hacia dónde van el brazo y el antebrazo, en sus ejes
+const COGE = [[.86, -.08, .5], [.42, .72, .55]], caza = (s) => suave(MARCA.sello - .42, MARCA.sello - .03, s) * (s < MARCA.cae ? 1 : 0);
+const conCarta = (s) => { const b = max(0, s - MARCA.sello), y = -.3 * exp(-b * 6) * sin(b * 15); return COGE.map(([x, h, z]) => [x, h + y, z]); };      // al cazarla cede un poco y vuelve
+/** Para quien pinta la carta: { mano, dragon }, en el mundo. mano: la palma izquierda; dragon: la boca, de donde le llega */
+export function cogeLucas(s) { const { cuerpo: { p, q } } = lucas(s), [a, b] = conCarta(s).map(uni), HOMBRO = [.255, .115, .16]; return { mano: va(p, gv(q, va(va(HOMBRO, a, .257), b, .35)), 1), dragon: va(dragon(s)?.cabeza || ATRAS, [-.1, -.1, .9], 1) }; }
 export function lucas(s) {
+  const co = caza(s), [cBrazo, cAnte] = conCarta(s);
   const M = MARCA, [, cabeza, sube, ladea, tronco] = mirada(s), g = suave(M.gira, M.salta, s), a = max(0, s - M.salta) * 1.7 / (DURA - M.salta), sale = suave(MARCA.salta - .12, MARCA.salta + .16, s), enc = suave(MARCA.gira + .1, MARCA.salta - .08, s) * (1 - sale), libre = suave(M.suelta + .15, M.suelta + 1.1, s);
   // primero gira sobre sí mismo hacia la palabra, luego se tumba
   const vuelta = eje(0, 1, 0, 2.55 * g), tumba = suave(MARCA.gira + .3, MARCA.salta + .22, s), q0 = entre(vuelta, VUELA, tumba);
   const d = 1.15 * a + 1.5 * a * a, ini = [.05 * libre + .10 * g + .015 * sin(s * .9), .06 * g - .10 * enc, -.12 * g], p = va(ini, D, d);
   return { clip: .72 * (1 - cos(s * 1.7)), cuerpo: { p, q: mul(eje(...D, .35 * a * a * .5), q0) }, cabeza, tronco, ladea, alza: sube + .55 * suave(MARCA.salta, MARCA.salta + .4, s),
     huesos: [
-      ['UpperArm_L', 'Forearm_L', mez([.8, -.45, .35], [.30, 1, .22], sale), max(libre * .8, sale)], ['Forearm_L', 'Hand_L', mez([.35, -.2, .9], [.02, 1, .16], sale), max(libre * .8, sale)],
+      ['UpperArm_L', 'Forearm_L', mez(mez([.8, -.45, .35], cBrazo, co), [.30, 1, .22], sale), max(libre * .8, sale, co)], ['Forearm_L', 'Hand_L', mez(mez([.35, -.2, .9], cAnte, co), [.02, 1, .16], sale), max(libre * .8, sale, co)],
       ['UpperArm_R', 'Forearm_R', mez([-.85, -.4, .3], [-.62, -.75, -.25], sale), libre], ['Forearm_R', 'Hand_R', mez([-.4, -.3, .85], [-.25, -.95, .1], sale), libre],
       ['Thigh_L', 'Calf_L', mez(mez([.32, -.95, .1], [.35, -.35, .88], enc), [.10, -1, .04], sale), g], ['Calf_L', 'Foot_L', mez(mez([.1, -1, -.15], [.05, -.75, -.65], enc), [.08, -1, -.10], sale), g],
       ['Thigh_R', 'Calf_R', mez(mez([-.32, -.95, .1], [-.35, -.4, .85], enc), [-.14, -.96, .22], sale), g], ['Calf_R', 'Foot_R', mez(mez([-.1, -1, -.15], [-.05, -.75, -.65], enc), [-.06, -.9, -.42], sale), g],
