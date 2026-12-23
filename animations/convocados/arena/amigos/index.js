@@ -5,6 +5,7 @@
 //   g.cabezas(t) → [{ quien, p: [x, y, z], esta }]: encima de cada cabeza, en metros, para colgar su barra. esta: ya ha caído
 //   camara(t, ancho entre alto) → { pos, target, fov, near, far, toma };  foco(t): qué trozo abarca la sombra;  los tiempos, en actuacion.js
 import { leePersona, creaPersona } from '../../../dragon/motor/persona.js';
+import { descanso } from '../../../../motor/webgpu/descanso.js';
 import { dragon, enCorte } from '../../../dragon/motor/carga.js';
 import { creaDragon } from '../../../dragon/motor/dragon.js';
 import { AMBIENTE, AMBIENTE_PERSONA } from '../arena.wgsl.js';
@@ -46,7 +47,7 @@ export function reparto({ figuras, solo, sinDragon, remata = '' } = {}) {
   // la garra que levanta, copiada aparte también
   const garra = (dr) => { const [a, b] = ['pataBpI', 'pataBpD'].map((n) => dr.hueso(n)), h = a(7.5)[1] > b(7.5)[1] ? a : b, n = Math.ceil(14 * FPS), p = Array.from({ length: n }, (_, i) => h(i / FPS)); return (t) => p[Math.min(n - 1, Math.max(0, Math.round(t * FPS)))]; };
   return { lee, cabezas, async mas(k) {
-    const [gente, dr] = await lee(k.baja.cuenta); todo = null; altos = gente.map(apunta);
+    const [gente, dr] = await lee(k.baja.cuenta); todo = null; const pausa = descanso(), a = []; for (const p of gente) { await pausa(); a.push(apunta(p)); } altos = a; await pausa();
     const visto = remata ? gente.map((p) => ({ ...p, partes: p.partes.filter((x) => x.nombre !== 'cristal') })) : gente;      // pintado, Lucas va con la visera subida: si no, no se le ve la cara
     return Promise.all([...visto.map((p) => creaPersona(k, p, { ambiente: AMBIENTE_PERSONA + remata, sol: 1 })), ...(dr ? [creaDragon({ ...k, plano: { ...k.plano, ...plano } }, dr, { ambiente: AMBIENTE + remata }), creaCartas(k, CARTAS, garra(dr))] : [])]);
   } };

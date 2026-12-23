@@ -1,5 +1,6 @@
 // El ojo del dragón para el motor propio (contrato en motor/webgpu/index.js). El segundo de la zona va de 0 a guion.DUR.
 //   crea({ canvas, zona: ojo() })      ojo({ claro: true }) repite el plano de Blender, para compararlos
+import { descanso } from '../../../../motor/webgpu/descanso.js';
 import { ALTURA, OJO, LENTE, CHISPA, LETRA, JUNTA, VERTICES, FILAS } from './ojo.wgsl.js';
 import { FICHEROS } from './ficheros.js';
 import { pintaIcono } from '../../llamada/icono.js';
@@ -31,13 +32,13 @@ export function ojo({ claro = false } = {}) {
       const { G, datos: D, HDR, MOV, PRO } = k, B = GPUBufferUsage, T = GPUTextureUsage, X = T.TEXTURE_BINDING | T.COPY_DST;
       // ---------- mapas ----------
       const sube = (w, h, formato, d, fila, niveles = 1) => { const t = k.tex(w, h, formato, X, { niveles }); let o = 0; for (let i = 0; i < niveles; i++) { const a = w >> i, b = h >> i; G.queue.writeTexture({ texture: t, mipLevel: i }, d, { offset: o, bytesPerRow: a * fila }, [a, b]); o += a * b * fila; } return t; };
-      const tZ = sube(...ALTO, 'r16float', D.altura, 2), tBase = sube(...BASE, 'rg16float', D.base, 4); k.pon('cielo', sube(...CIELO, 'rgb9e5ufloat', D.cielo, 4, NIVELES));
-      const tPiel = k.pila([D.piel], 'rgba8unorm-srgb'), tIris = k.pila([D.iris], 'rgba8unorm-srgb'), tLetra = k.pila([D.letra], 'rgba8unorm');
+      const pausa = descanso(); await pausa.foto(); const tZ = sube(...ALTO, 'r16float', D.altura, 2), tBase = sube(...BASE, 'rg16float', D.base, 4); k.pon('cielo', sube(...CIELO, 'rgb9e5ufloat', D.cielo, 4, NIVELES));
+      await pausa.foto(); const tPiel = k.pila([D.piel], 'rgba8unorm-srgb'); await pausa.foto(); const tIris = k.pila([D.iris], 'rgba8unorm-srgb'), tLetra = k.pila([D.letra], 'rgba8unorm');
       const junta = (a, b, c) => {      // tres fotos grises en una, con sus niveles
         const w = a.width, h = a.height, n = Math.floor(Math.log2(Math.max(w, h))) + 1, t = G.createTexture({ size: [w, h], format: 'rgba8unorm', mipLevelCount: n, usage: X | T.STORAGE_BINDING | T.RENDER_ATTACHMENT }), sueltas = [a, b, c].map((im) => { const q = G.createTexture({ size: [im.width, im.height], format: 'rgba8unorm', usage: X | T.RENDER_ATTACHMENT }); G.queue.copyExternalImageToTexture({ source: im }, { texture: q }, [im.width, im.height]); im.close(); return q; });
         k.una(JUNTA, [...sueltas, k.sFij, t.createView({ mipLevelCount: 1 })], Math.ceil(w / 8), Math.ceil(h / 8)); k.niveles(t, 'rgba8unorm', n); sueltas.forEach((q) => q.destroy()); return k.aprieta(t);
       };
-      const tRel = junta(D.relX, D.relY, D.aspera), tIRel = junta(D.irX, D.irY, D.irH);
+      await pausa.foto(); const tRel = junta(D.relX, D.relY, D.aspera); await pausa.foto(); const tIRel = junta(D.irX, D.irY, D.irH);
       const nA = 8, tAlt = k.tex(...ALTO, 'rg16float', X | T.RENDER_ATTACHMENT, { niveles: nA }), pAlt = k.tex(...ALTO, 'depth16unorm', T.RENDER_ATTACHMENT);
       // ---------- datos y pases ----------
       const dO = new Float32Array(4 * 14), uO = k.bufer(dO, B.UNIFORM), dAb = new Float32Array(256), bAb = k.bufer(dAb, B.STORAGE), dBr = new Float32Array((BRASAS + 2) * 8), bBr = k.bufer(dBr, B.STORAGE);

@@ -2,6 +2,7 @@
 //   creaCartas(k, cartas, garra)      cartas: CARTAS, de actuacion.js;  garra(t) → dónde está la garra, en metros
 import { AMBIENTE } from '../arena.wgsl.js';
 
+import { descanso } from '../../../../motor/webgpu/descanso.js';
 import sitios from '../../carta/assets/cartas.js';
 
 // Las pinta carta/tools/chicas.mjs, en fila y sin cara: la foto se pone aquí, tal cual, si está en media/ (no va al repo).
@@ -29,9 +30,10 @@ fn lado(i: u32) -> vec2f { return vec2f(f32(i & 1u), f32((i >> 1u) & 1u)); }
 }`;
 
 const suave = (u) => { const x = Math.min(1, Math.max(0, u)); return x * x * (3 - 2 * x); }, INCLINA = -.8;      // de cara a la cámara de partida
+const pausa = descanso(), enFila = async (l, f) => { const r = []; for (const x of l) { await pausa(); r.push(await f(x)); } await pausa.foto(); return r; };
 export async function creaCartas(k, cartas, garra) {
   const { G, forma, grupo, capa, pinta, L0 } = k, U = GPUBufferUsage, L = forma('r a', 3), D = new Float32Array(cartas.length * 32), b = k.bufer(D, U.STORAGE);
-  const lamina = await lee(LAMINA), fotos = k.pila(await Promise.all(cartas.map((c) => dibuja(c, lamina))), 'rgba8unorm-srgb'), g = grupo(L, [b, fotos.createView({ dimension: '2d-array' })]);
+  const lamina = await lee(LAMINA), fotos = k.pila(await enFila(cartas, (c) => dibuja(c, lamina)), 'rgba8unorm-srgb'), g = grupo(L, [b, fotos.createView({ dimension: '2d-array' })]);
   const code = AMBIENTE + CARTA, [pl, so] = await Promise.all([pinta(code, capa(L0, L), { n: 'cartas', pro: 'si', tira: 1 }), pinta(code, capa(L0, L), { n: 'cartas sombra', vs: 'vsSol', sin: 1, pro: 'si', tira: 1 })]);
   const pon = (c, i, t, o) => {
     const e = suave((t - c.abre) / .25) * 1.05, u = Math.min(1, Math.max(0, (t - c.sale) / (c.llega - c.sale))), s = suave(u), h = garra(Math.min(t, c.sale)), f = i - 3, de = [h[0] * .3 + f * 1.2, h[1] + 5.2 - Math.abs(f) * .12, h[2] + 2.6 + f * .02];

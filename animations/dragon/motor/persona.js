@@ -9,6 +9,7 @@
 //                o (t) => { p, n, color }, si se mueve
 //   En leePersona, sitio: (t) => ({ pos, giro }) o null, si no está siempre en el mismo; cerca: el punto del que salen sus luces, si no es pos; mojado: (t) => 0 a 1; y hora: (t) => segundo del clip, y mueve: (de, t) => {…}, que retoca huesos: de('Head').rotation = […]
 import { dragon as lee, enCorte } from './carga.js';
+import { descanso } from '../../../motor/webgpu/descanso.js';
 import { POSE, remate } from './escena.wgsl.js';
 
 // pos y giro también pueden ir por fotogramas, y `plano` lleva lo que carga.js sabe retocar (hora, gesto, lleva, talla)
@@ -51,7 +52,7 @@ export async function creaPersona(k, pe, { ambiente, luces = { color: [0, 0, 0],
   const bD = bufer(D, U.UNIFORM), gP = grupo(Lp, [bufer(new Float32Array(pe.vb), U.STORAGE), bufer(pe.H, U.STORAGE), bufer(pe.tono, U.STORAGE), bD]), bI = bufer(pe.ib, U.INDEX);
   const liso = (c) => { const t = tex(1, 1, 'rgba8unorm', GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST); G.queue.writeTexture({ texture: t }, new Uint8Array(c), { bytesPerRow: 4 }, [1, 1]); return t; };
   const dibujo = ambiente.includes('fn remata(');      // al dibujar, la foto de la cara (piel 2) se queda como es
-  const partes = pe.partes.map((p) => { const r = p.mat.pbrMetallicRoughness || {}, f = p.fotos; return { i: p.i, n: p.n, g: grupo(Lm, [f.color ? pila([f.color], 'rgba8unorm-srgb') : liso([255, 255, 255, 255]), f.normal ? pila([f.normal], 'rgba8unorm') : liso([128, 128, 255, 255]), f.orm ? pila([f.orm], 'rgba8unorm') : liso([255, 255, 255, 255]), bufer(new Float32Array([...p.color.slice(0, 3), /^(bata|obi|piel|pelo)/.test(p.nombre) ? 1 : 0, r.roughnessFactor ?? 1, r.metallicFactor ?? 1, p.mat.emissiveFactor ? 0.55 : 0, p.nombre === 'careta' && dibujo ? 2 : p.nombre === 'piel' ? 1 : 0]), U.UNIFORM)]) }; });
+  const pausa = descanso(), partes = []; for (const p of pe.partes) { if (p.fotos.color || p.fotos.normal || p.fotos.orm) await pausa.foto(); const r = p.mat.pbrMetallicRoughness || {}, f = p.fotos; partes.push({ i: p.i, n: p.n, g: grupo(Lm, [f.color ? pila([f.color], 'rgba8unorm-srgb') : liso([255, 255, 255, 255]), f.normal ? pila([f.normal], 'rgba8unorm') : liso([128, 128, 255, 255]), f.orm ? pila([f.orm], 'rgba8unorm') : liso([255, 255, 255, 255]), bufer(new Float32Array([...p.color.slice(0, 3), /^(bata|obi|piel|pelo)/.test(p.nombre) ? 1 : 0, r.roughnessFactor ?? 1, r.metallicFactor ?? 1, p.mat.emissiveFactor ? 0.55 : 0, p.nombre === 'careta' && dibujo ? 2 : p.nombre === 'piel' ? 1 : 0]), U.UNIFORM)]) }); }
   const code = `const SOL = ${sol.toFixed(3)};\n` + remate(ambiente) + ambiente + PERSONA, disposicion = capa(L0, Lp, Lm), [piel, sombra] = await Promise.all([pinta(code, disposicion, { n: 'persona', pro: 'si' }), sol ? pinta(code, disposicion, { n: 'persona sombra', vs: 'vsSol', sin: 1, pro: 'si' }) : null]);
   const traza = (q, p) => { q.setPipeline(p); q.setBindGroup(1, gP); q.setIndexBuffer(bI, 'uint32'); for (const x of partes) { q.setBindGroup(2, x.g); q.drawIndexed(x.n, 1, x.i); } };
   const cuadro = (t) => enCorte(Math.min(pe.nf - 1.01, Math.max(0, t * pe.fps)), pe);

@@ -70,7 +70,7 @@ export async function dragon(url, plano, cuenta, piel) {
   const pintado = (p) => p.attributes.COLOR_0 !== undefined && p.attributes.TANGENT === undefined && !g.materials[p.material]?.pbrMetallicRoughness?.baseColorTexture, tinta = prims.some((p) => { if (!pintado(p)) return false; const C = lee(p.attributes.COLOR_0), k = C.length / g.accessors[p.attributes.POSITION].count, u = C instanceof Float32Array ? 1 : C instanceof Uint8Array ? 255 : 65535; for (let i = 0; i < C.length; i += k * 7) if (Math.abs(C[i] - C[i + 2]) > u * 0.08) return true; return false; });
   let v0 = 0, i0 = 0; const pausa = descanso();
   for (const p of prims) {
-    const A = p.attributes, P = lee(A.POSITION), Q = lee(A.NORMAL), t = lee(A.TEXCOORD_0), G = A.TANGENT !== undefined ? lee(A.TANGENT) : null, J = lee(A.JOINTS_0), W = lee(A.WEIGHTS_0), n = P.length / 3, I = lee(p.indices);
+    const A = p.attributes, P = (await pausa(), lee(A.POSITION)), Q = lee(A.NORMAL), t = lee(A.TEXCOORD_0), G = A.TANGENT !== undefined ? lee(A.TANGENT) : null, J = lee(A.JOINTS_0), W = lee(A.WEIGHTS_0), n = P.length / 3, I = lee(p.indices);
     const kw = W instanceof Float32Array ? 1 : W instanceof Uint8Array ? 1 / 255 : 1 / 65535, kt = t instanceof Float32Array ? 1 : 1 / 65535;
     for (let i = 0; i < n; i++) {
       const o = (v0 + i) * 16; if (!(i & 1023) && pausa.toca) await pausa();
@@ -81,7 +81,7 @@ export async function dragon(url, plano, cuenta, piel) {
       U[o + 14] = Math.round((w[0] / s) * 65535) | (Math.round((w[1] / s) * 65535) << 16); U[o + 15] = Math.round((w[2] / s) * 65535) | (Math.round((w[3] / s) * 65535) << 16);
     }
     if (A.COLOR_0 !== undefined) { const C = lee(A.COLOR_0), pa = C.length / n, kc = C instanceof Float32Array ? 1 : C instanceof Uint8Array ? 1 / 255 : 1 / 65535; for (let i = 0; i < n; i++) if (tinta && pintado(p)) F.set([C[i * pa] * kc, C[i * pa + 1] * kc, C[i * pa + 2] * kc, 2], (v0 + i) * 16 + 8); else tono[v0 + i] = C[i * pa] * kc; }      // oscuridad de contacto, si la trae
-    for (let i = 0; i < I.length; i++) ib[i0 + i] = I[i] + v0;
+    if (pausa.toca) await pausa(); for (let i = 0; i < I.length; i++) ib[i0 + i] = I[i] + v0;
     const m = g.materials[p.material];
     partes.push({ i: i0, n: I.length, v: v0, nv: n, ala: /ala|wing/i.test(m.name || ''), nombre: m.name, mat: m });
     v0 += n; i0 += I.length;
@@ -96,14 +96,16 @@ export async function dragon(url, plano, cuenta, piel) {
   for (const p of partes) { const m = p.mat, r = m.pbrMetallicRoughness || {}; p.fotos = { color: await foto(r.baseColorTexture), normal: await foto(m.normalTexture), orm: await foto(r.metallicRoughnessTexture) }; p.color = r.baseColorFactor || [1, 1, 1, 1]; }
 
   // poses
-  const clips = Object.fromEntries((g.animations || []).map((a) => [a.name, { canales: a.channels.map((c) => ({ nodo: c.target.node, que: c.target.path, t: lee(a.samplers[c.sampler].input), v: lee(a.samplers[c.sampler].output) })) }]));
+  const clips = {};
+  for (const a of g.animations || []) { const canales = []; for (const c of a.channels) { if (pausa.toca) await pausa(); canales.push({ nodo: c.target.node, que: c.target.path, t: lee(a.samplers[c.sampler].input), v: lee(a.samplers[c.sampler].output) }); } clips[a.name] = { canales }; }
   for (const c of Object.values(clips)) c.dur = Math.max(...c.canales.map((k) => k.t[k.t.length - 1]));
-  const pon = (loc, c, t, k) => {
+  const gA = [0, 0, 0, 0], gB = [0, 0, 0, 0], pon = (loc, c, t, k) => {
     for (const { nodo, que, t: T, v } of c.canales) {
       let i = 0, j = T.length - 1; while (j - i > 1) { const m = (i + j) >> 1; if (T[m] <= t) i = m; else j = m; }
-      const f = Math.min(1, Math.max(0, (t - T[i]) / (T[j] - T[i] || 1))), n = que === 'rotation' ? 4 : 3, A = Array.from(v.subarray(i * n, i * n + n)), B = Array.from(v.subarray(j * n, j * n + n)), l = loc[nodo];
-      const x = n === 4 ? giro(A, B, f) : A.map((a, q) => a + (B[q] - a) * f);
-      l[que] = k >= 1 ? x : n === 4 ? giro(l[que], x, k) : l[que].map((a, q) => a + (x[q] - a) * k);
+      const f = Math.min(1, Math.max(0, (t - T[i]) / (T[j] - T[i] || 1))), n = que === 'rotation' ? 4 : 3, l = loc[nodo], a = i * n, b = j * n; let x;
+      if (n === 4) { for (let q = 0; q < 4; q++) { gA[q] = v[a + q]; gB[q] = v[b + q]; } x = giro(gA, gB, f); if (k < 1) x = giro(l[que], x, k); }
+      else { x = [v[a] + (v[b] - v[a]) * f, v[a + 1] + (v[b + 1] - v[a + 1]) * f, v[a + 2] + (v[b + 2] - v[a + 2]) * f]; if (k < 1) for (let q = 0; q < 3; q++) x[q] = l[que][q] + (x[q] - l[que][q]) * k; }
+      l[que] = x;
     }
   };
   const S = g.skins[0], ibm = lee(S.inverseBindMatrices), nh = S.joints.length, padre = new Int32Array(g.nodes.length).fill(-1);

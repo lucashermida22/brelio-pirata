@@ -46,6 +46,6 @@ export function giro(a, b, k) {
   const s = d < 0 ? -1 : 1; d *= s;
   let ka = 1 - k, kb = k;
   if (d < 0.9995) { const o = Math.acos(d), n = Math.sin(o); ka = Math.sin(ka * o) / n; kb = Math.sin(k * o) / n; }
-  const q = [0, 1, 2, 3].map((i) => a[i] * ka + b[i] * s * kb), l = Math.hypot(...q);
-  return q.map((x) => x / l);
+  kb *= s; const x = a[0] * ka + b[0] * kb, y = a[1] * ka + b[1] * kb, z = a[2] * ka + b[2] * kb, w = a[3] * ka + b[3] * kb, l = Math.sqrt(x * x + y * y + z * z + w * w);
+  return [x / l, y / l, z / l, w / l];
 }
