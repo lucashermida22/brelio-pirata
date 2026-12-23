@@ -57,10 +57,10 @@ export function dragon(s) {
   const b = max(0, s - M.escapa), fuera = suave(0, .22, b), an = suave(M.cae, M.escapa, s), v = globo(b), w = 7.5 * b + 1.5 * b * b;
   return { clip: 'sentado', t: 1.2, cabeza: [v[0] + (.012 + .03 * an) * sin(s * 47) * (1 - fuera), v[1], v[2]], q: mul(mul(eje(.25, .35, 1, w * suave(0, .5, b)), AZ(-.2 - 1.4 * suave(0, .7, b), -.55)), eje(1, 0, 0, .6 * sin(b * 9) * suave(0, .3, b))), mira: b > .12 ? null : [.62, .32, 3.4], aire: (1.12 + .22 * an + .07 * sin(s * 31) * an) * (1 - fuera), boca: cierra * (1 - fuera) + .05 * fuera * sin(s * 38), rojo: 1 - .7 * suave(0, 1.2, b), suelto: b > 0 ? b : undefined };
 }
-/** El chorro de aire: bocanadas que salen de donde estaba la boca, y ya lejos se ponen al rojo, como una estrella fugaz. [x, y, z, radio, brillo, calor] por cada una. */
+/** El chorro de aire: bocanadas que salen de donde estaba la boca, y ya lejos se ponen al rojo, como una estrella fugaz. [x, y, z, radio, brillo, calor] por cada una, o null si aún no hay. */
 export const BOCANADAS = 156;
 export function chorro(s) {
-  const o = [], b = s - MARCA.escapa; for (let i = 0; i < BOCANADAS; i++) { const n = i * .025, e = b - n; if (e <= 0) { o.push([0, -90, 0, 0, 0, 0]); continue; }
+  const o = [], b = s - MARCA.escapa; if (b <= 0) return null; for (let i = 0; i < BOCANADAS; i++) { const n = i * .025, e = b - n; if (e <= 0) { o.push([0, -90, 0, 0, 0, 0]); continue; }
     const p = globo(n), a = globo(n + .02), v = p.map((x, j) => (x - a[j]) / .02), l = hypot(...v) || 1, h = (k) => { const x = sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x) - .5; };
     const ab = 1 - exp(-e * 3), arde = suave(1.5, 2.3, n), lejos = hypot(p[0], p[1], p[2] - 3.4), sale = (.7 + 1.6 * ab) * (1 - arde), r = 1.1 * ab * (1 - arde);
     o.push([0, 1, 2].map((j) => p[j] + v[j] / l * sale + h(j + 1) * r).concat((.14 + .75 * ab) * (1 - arde) + .014 * lejos * exp(-e * 1.2) * arde, .30 * exp(-e * 2.3) * (1 - arde) + 1.1 * exp(-e * 2.6) * arde, arde)); }
