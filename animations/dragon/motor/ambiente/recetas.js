@@ -22,8 +22,11 @@ export const RECETAS = {
   // sol a 4 grados sobre un mar de nubes con el techo en y = 0
   'mar-de-nubes': {
     sol: [-0.55, 0.0698, -0.832], esol: [9.2, 4.9, 2.1], exposicion: 0.62, aire: 0.00011, cascada: 0, viento: [5, 0, 2],
-    niebla: 0.00006, techo: 10, deshace: 90, jirones: 0.7, tamJirones: 210, nubes: 0.2, cielo: 1, turbio: 1, velo: 0.4, cenit: [0.8, 1, 1.5], horizonte: [1.15, 1, 0.95], indirecta: [0.75, 0.7, 0.85],
+    niebla: 0.00006, techo: 10, deshace: 90, jirones: 0.7, tamJirones: 210, nubes: 0.2, cielo: 1, turbio: 1, velo: 0.4, cenit: [0.7, 1, 1.75], horizonte: [1.2, 1, 1], indirecta: [0.75, 0.7, 0.85],
   },
+  // el mismo mar con otra hora
+  'mar-de-dia': { de: 'mar-de-nubes', sol: [-0.45, 0.6, -0.66], esol: [10.5, 9.7, 8.6], exposicion: 0.42, cenit: [0.8, 1, 1.25], horizonte: [1, 1, 1.05], turbio: 0.6, velo: 0.25, indirecta: [1.1, 1.2, 1.4] },
+  'mar-de-noche': { de: 'mar-de-nubes', sol: [-0.5, 0.42, -0.757], luna: [-0.5, 0.42, -0.757], esol: [0.42, 0.52, 0.7], exposicion: 2.6, noche: 1, cenit: [0.5, 0.62, 1], horizonte: [0.55, 0.65, 1], intensidad: 0.018, turbio: 0.6, velo: 0.15, indirecta: [0.035, 0.05, 0.085] },
   'hora-azul': {
     sol: [-0.55, 0.05, -0.832], esol: [0.35, 0.42, 0.75], exposicion: 2.4, aire: 0.0002, cascada: 0, viento: [1.2, 0, 0.6],
     niebla: 0.012, techo: 1.5, deshace: 5, jirones: 0.95, tamJirones: 34, cielo: 1, cenit: [0.45, 0.6, 1.2], horizonte: [0.75, 0.6, 0.85], intensidad: 0.11, turbio: 0.8, velo: 0.25, noche: 0.25, indirecta: [0.09, 0.13, 0.24],
@@ -60,7 +63,7 @@ export const RECETAS = {
 /** Receta completa a partir de un nombre, de un objeto o de { de: nombre, ...cambios }. */
 export function receta(x) {
   if (!x) return { ...BASE };
-  if (typeof x === 'string') { if (!RECETAS[x]) throw new Error(`No hay ningún aire que se llame ${x}`); return { ...BASE, ...RECETAS[x] }; }
+  if (typeof x === 'string') { if (!RECETAS[x]) throw new Error(`No hay ningún aire que se llame ${x}`); return { ...receta(RECETAS[x].de), ...RECETAS[x] }; }
   const { de, ...mas } = x; return { ...receta(de), ...mas };
 }
 

@@ -68,7 +68,7 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
   // empapado hasta que escurre
   let moj = Am.nie2.z * smoothstep(3.3, 3.8, M.t.x) * (1. - .6 * smoothstep(5.8, 8.5, M.t.x)); c *= mix(1., .62, moj); rug = mix(rug, rug * .5 + .02, moj);
   let so = solMontana(v.p, .0009, g) * solDragon(v.p + v.n * .06, .0035, g, .0025); let ndl = dot(N, L); let hem = N.y * .5 + .5;
-  let am = mix(mix(cielo(normalize(vec3f(N.x, -.05, N.z)), 5.) * .8, cielo(vec3f(0., 1., 0.), 6.), hem), mix(vec3f(.30, .33, .33), vec3f(.62, .74, .98), hem), Am.nie2.z) * mix(.7, 1., oc); var c1 = c * (am + ESOL * sat(ndl) * so); let F0 = vec3f(.045);
+  let am = mix(mix(cielo(normalize(vec3f(N.x, -.05, N.z)), 5.) * .8, boveda(), hem), mix(vec3f(.30, .33, .33), vec3f(.62, .74, .98), hem), Am.nie2.z) * mix(.7, 1., oc); var c1 = c * (am + ESOL * sat(ndl) * so); let F0 = vec3f(.045);
   let Rr = reflect(-V0, N); let F = fresnel(F0, sat(dot(N, V0))) * pow(1. - rug, 1.5) * 1.4; c1 += brillo(N, V0, L, max(rug, .16), F0) * ESOL * PI * so; c1 += mix(vec3f(.2, .24, .26), cielo(Rr, 1. + rug * 6.), smoothstep(-.25, .35, Rr.y)) * F * oc;
   // relleno: el agua blanca que estalla alrededor también alumbra
   let est = Am.nie2.z * smoothstep(3.4, 4.6, M.t.x) * (1. - smoothstep(6.6, 8., M.t.x)); c1 += c * vec3f(1., .86, .68) * est * 1.1 * oc * (sat(dot(N, V0)) * .7 + sat(-N.y) * .5 + .15);
