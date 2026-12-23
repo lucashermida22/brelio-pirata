@@ -241,11 +241,14 @@ def partida(ef, muerde, r):
 def mochila():
     """lo que sale de la mochila: (segundo, sonido, LUFS, lado). Cosas de Jaca y del Alto Aragón"""
     a, b, c, d, e, f = G['saca']; m = S.recorta(toma('mazazo'), -9, .002)
-    return [(a + .05, cuerda_sale(.7, 1), -17, -.4), (b + .05, lonja(.95, 2), -16, -.2),                                                     # cuerda; cachirulo sin fin
-            (c + .32, madera(520, 4), -15, -.6), (c + .32, muelle(.35, 330), -23, -.6), (c + .52, madera(560, 5), -15, -.45), (c + .52, muelle(.35, 360), -23, -.45), (c + .74, madera(300, 6), -18, .1), (c + .86, pop(240, .12), -19, .3), (c + .94, madera(800, 7), -21, .4),      # dos esquís, palo y pastilla
-            (d + .42, golpe(0, .3, 1.2, 70, 1.5), -13, .1), (d + .42, terrones(.6, 30, 71), -22, .1), (d + .62, ultimo_suspiro(.95), -17.5, .15),                                    # capitel, y la gaita debajo
-            (e + .05, bocina_tren(), -15.5, .4), (e + .05, X.tren(), -17, .5),                                                              # el Canfranero
-            (f + .55, np.tanh(golpe(0, .4, 1.7, 72, 3.) * 1.3), -9.5, 0.), (f + .55, m, -15, 0.), (f + .6, terrones(1.2, 70, 73), -21, 0.), *[(f + 1.05 + .11 * i, madera(700 + 60 * (i % 2), 80 + i), -21, .1) for i in range(3)], (f + 1.4, silbo(), -20, .1)]         # un dolmen, y un sarrio encima
+    esqui = lambda t, k, pan: [(t, madera(k, int(k)), -15, pan), (t + .01, muelle(.45, k * .62), -22, pan)]
+    return [(a + .02, cuerda_sale(.55, 1), -17, -.4), (a + .54, terrones(.3, 14, 74), -25, -.3), (a + .6, cuerda_sale(1.9, 9), -27, -.3),                    # la cuerda sale, toca suelo y se enrosca
+            (b + .02, lonja(.6, 2), -16, -.2), (b + .5, lonja(2.5, 3), -25, -.1),                                                          # el cachirulo que no se acaba
+            *esqui(c + .56, 520, -.6), *esqui(c + .75, 575, -.45), (c + .92, madera(300, 6), -18, .1), *[(c + t, pop(250 + 40 * i, .09), -19 - 3 * i, .3 + .1 * i) for i, t in enumerate((1.0, 1.26, 1.4))],      # dos esquís, el palo y la pastilla, que bota
+            (d + .6, golpe(0, .3, 1.2, 70, 1.5), -12.5, .1), (d + .6, terrones(.6, 30, 71), -22, .1), (d + .86, ultimo_suspiro(1.5), -18, .15),      # el capitel, y la gaita encima
+            (e + .05, bocina_tren(), -15.5, .2), (e + .02, S.bordes(X.tren()[:n(f - e)], .003, .3), -17, -.3),                                                 # el Canfranero, que se va
+            (f + .74, np.tanh(golpe(0, .4, 1.7, 72, 3.) * 1.3), -9.5, 0.), (f + .74, m, -15, 0.), (f + .78, terrones(1.1, 70, 73), -21, 0.),              # un dolmen
+            *[(f + 1.16 + .045 * i, madera(700 + 60 * (i % 2), 80 + i), -19, .1) for i in range(4)], (f + 1.6, silbo(), -21, .1)]                       # y un sarrio encima
 def silbo(): x = tt(.28); u = x / .28; return S.reverb(est(np.sin(2 * np.pi * np.cumsum(2900 + 900 * np.sin(np.pi * u) ** .7) / SR) * np.sin(np.pi * u) ** .5 + pbanda(np.random.default_rng(6).standard_normal(len(x)), 2500, 5000) * .15 * np.sin(np.pi * u)), 1.3, .25, 800, 7000)
 
 def efectos():
