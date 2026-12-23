@@ -11,7 +11,7 @@ import { retrato, barra, mapa, aviso, frase } from './interfaz/interfaz.js';
 const q = new URLSearchParams(location.search), canvas = document.createElement('canvas'), letrero = document.querySelector('#d'), ojo = { puesto: null }; document.body.prepend(canvas);
 // Prueba de la planta: cada uno en su sitio y quieto, Jordi en el centro y el dragón detrás. Lo bueno lo pone la actuación (amigos/)
 AMIGOS.forEach((a, i) => { const { pos: [x, , z], giro } = PUESTOS[i]; a.ruta = [[0, x, 0, z, giro], [DUR, x, 0, z, giro]]; });
-AMIGOS.push({ quien: 'jordi', glb: '../jordi/jordi.glb', clip: 'escena', talla: KEBAB.talla, cabezon: 1.7, mira: [[0, 0, 0, 0]], alza: [[0, 0.75]], ruta: [0, DUR].map((t) => [t, ...KEBAB.jordi, KEBAB.giro]), hora: [[0, 0], [DUR, 3]] });
+AMIGOS.push({ quien: 'jordi', glb: '../jordi/jordi.glb', clip: 'escena', talla: KEBAB.talla, cabezon: 1.7, mira: [[0, 0, 0, 0]], alza: [[0, 0.75]], ruta: [0, DUR].map((t) => [t, ...KEBAB.pos, KEBAB.giro]), hora: [[0, 0], [DUR, 3]] });
 DRAGON.sitios = [[0, [0, 0, -9.4], 0]];
 const PICADO = 54 * Math.PI / 180, camara = () => ojo.puesto || (([x, z, d]) => ({ pos: [x, d * Math.sin(PICADO), z + d * Math.cos(PICADO)], target: [x, 0, z], fov: 30, near: 1, far: 400 }))([0, -4.9, 45]);
 // La interfaz de esta primera imagen. En la escena la pinta y la mueve «Meter Convocados en Lerelio en vivo», con las mismas piezas
