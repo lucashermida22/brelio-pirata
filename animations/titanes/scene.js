@@ -272,7 +272,7 @@ export async function playTitans(X) {
   darkQ.renderOrder = 30; darkQ.frustumCulled = false; darkQ.visible = false; scene.add(darkQ);
   const white2 = el('tt-white'), badge = (t) => t.members.map((m, k) => `<p style="--i:${k}"><i>${faceInner(m.name)}</i><span>${esc(m.name)}</span></p>`).join('');
   const open = el('tt-open', '<b>Ataque a la pachanga</b><small>Equipos de maniobras tridimensionales</small>');
-  const tst = el('tt-toast'), au = makeSound(X); let tT = 0; const toast = (m) => { tst.textContent = m; tst.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => tst.classList.remove('on'), 3200); }; X.onClose(() => clearTimeout(tT));
+  const bocaV = el('tt-boca'), tst = el('tt-toast'), au = makeSound(X); let tT = 0; const toast = (m) => { tst.textContent = m; tst.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => tst.classList.remove('on'), 3200); }; X.onClose(() => clearTimeout(tT));
   const eggs = makeHuevos({ X, T, scene, cam, W, B, tex, win: win ? { ti: wi } : null, au, U, BL, q, bar: BAR, fgeo, toast });
   const names = all.map((t, ti) => { const e = el('tt-lower' + (ti % 2 ? ' r' : ''), `<b>${esc(t.name)}</b><ul>${t.members.map((m) => `<li>${esc(m.name)}</li>`).join('')}</ul>`); e.style.setProperty('--c', cols[ti]); return e; });
   const roster = el('tt-roster n' + Math.min(4, n), all.map((t, ti) => `<section class="${ti % 2 ? 'r' : 'l'}${t.members.length > 5 ? ' two' : ''}" style="--c:${cols[ti]}"><h3>${esc(t.name)}</h3>${badge(t)}</section>`).join(''));
@@ -489,7 +489,7 @@ export async function playTitans(X) {
     white2.style.opacity = win && k1 >= 0 ? k1 : win ? (im >= 0 && im < .045 ? .9 : im >= .12 ? .16 * Math.exp(-(im - .12) * 14) : 0) : im < 0 ? 0 : im < .045 ? 1 : im < .12 ? 0 : im < .2 ? .35 : im < .26 ? 0 : Math.exp(-(im - .26) * 2.8);
     // fotogramas de impacto dibujados: tinta, negativo y rojo, a 24 por segundo
     { let m = 0, p = null, sd_ = 0; if (!calm && lens.impacto) { if (fin && FIN.S.imp) { m = FIN.S.imp; p = FIN.S.ip; sd_ = FIN.S.is; } else for (const o of golpes) { const i = Math.floor((t - o.t) / .0417); if (t >= o.t && i < o.L.length) { m = o.L[i]; p = o.p(); sd_ = i + Math.floor(o.t * 7); break; } } }
-      if (lens.impacto) { let x_ = .5, y_ = .5; if (p) { tmp.copy(p).project(cam); if (tmp.z < 1) { x_ = cl(tmp.x * .5 + .5, .05, .95); y_ = cl(tmp.y * .5 + .5, .05, .95); } } lens.impacto(m, x_, y_, sd_); lens.vineta && lens.vineta(fin ? FIN.S.vin : 0); }
+      if (lens.impacto) { let x_ = .5, y_ = .5; if (p) { tmp.copy(p).project(cam); if (tmp.z < 1) { x_ = cl(tmp.x * .5 + .5, .05, .95); y_ = cl(tmp.y * .5 + .5, .05, .95); } } lens.impacto(m, x_, y_, sd_); bocaV.style.opacity = fin ? FIN.S.vin : 0; }
       if (m) { g.canvas.style.filter = ''; white2.style.opacity = 0; darkQ.visible = false; redL.style.opacity = 0; } }
     if (g.post.ca) { const c = fin && FIN.S.imp || golpes.some((o) => t >= o.t && t < o.t + o.L.length * .0417) ? 0 : .0009 + (im > 0 ? .006 * Math.exp(-im * 4) : flyNow ? .0012 : 0); g.post.ca.offset.set(c, c); }
     layer.classList.toggle('tt-bars', win ? t > HIT - .4 && t < HOME - .9 : t < FLASH);

@@ -43,7 +43,7 @@ export function makeCaza({ T, scene, cam, W, wTeam, hero, otros, K, S, ST, BAR, 
     // hacia la boca
     [101.82, 102.24, (k, t) => { hide(); H.root.updateMatrixWorld(true); const m0 = v3(H.root.position.x, H.root.position.y + M_[1] * sc, H.root.position.z), r = H.root.position, e = sm(k * .95), obj = v3(r.x - 8, r.y + 1.12 * sc, r.z + .33 * sc).lerp(v3(m0.x - .8, m0.y, m0.z), 0); titan('swatA', 'swatB', .5, { obj: () => obj.lerp(boca(-.012, -.07, .24), e), grip: 1, jaw: lerp(.2, .62, sm(k * 1.1)), w: .5, nod: .05 }); enMano(t, 0); const m = boca(), p = palma(); look(v3(m.x - lerp(17, 12, k) * wide(), m.y + lerp(-5, -.6, k), m.z + lerp(15, 11, k)), m.clone().lerp(p, .55), 46, lerp(.12, -.03, k)); S.foco = .012; S.sh = .025; }],
     // desde dentro: los dientes, y al fondo la luz
-    [102.24, 102.58, (k, t) => { hide(); titan('swatA', 'swatB', .5, { obj: () => boca(-.012, lerp(-.058, -.046, k), lerp(.2, .115, sm(k))), grip: 1, jaw: lerp(.78, .5, sm((k - .7) / .3)), w: .5, nod: .05 }); enMano(t, 0, 2, v3(.15, .1, -1), .22); look(boca(0, -.012, -.058), palma().add(v3(0, .1, 0)), 74, Math.sin(t * 3) * .05); S.vin = 1; S.sh = .02 + .05 * k; }],
+    [102.24, 102.58, (k, t) => { hide(); titan('swatA', 'swatB', .5, { obj: () => boca(-.012, lerp(-.138, -.142, k), lerp(.21, .115, sm(k))), grip: 1, jaw: lerp(.78, .5, sm((k - .7) / .3)), w: .5, nod: .05 }); enMano(t, 0, 2, v3(.15, .1, -1), .22); if (H.st) H.st.uDen.value = 1; look(boca(0, -.012, -.058), boca(0, -.02, .2), 72, Math.sin(t * 3) * .05); S.vin = 1; S.sh = .02 + .05 * k; }],
     // unos ojos
     [102.58, 102.74, (k, t) => { hide(); W.beastHide(); const p = v3(H.root.position.x - 22, 26, H.root.position.z + 22); const b = solo ? pres : cap; put(b, p, v3(.7, -.3, -.6), v3(.2, .95, 0), 'cross', { look: .8, wind: 1 }); face(b, lerp(1.35, 1.1, eo(k)), .2, .03, 36, lerp(.2, .1, k)); const y = lerp(-.45, .4, k); ST.add([-1.2, y - .5], [0, y], [1.2, y + .5], .05, k * .26, .28, { seed: 3 }); S.red = .55; S.lines = .5; }],
     // el corte: la mano se queda en el aire
@@ -63,6 +63,6 @@ export function makeCaza({ T, scene, cam, W, wTeam, hero, otros, K, S, ST, BAR, 
   const ej = v3(.3, .2, 1).normalize(); function suelta(s, W0) { if (!mano) return; mano.root.visible = s >= 0; if (s < 0) return; const sl = s < .22 ? s * .3 : .066 + (s - .22), v = v3(2.5 * sl + .5, 2.5 * sl - 14 * sl * sl, 6 * sl + .8); q.setFromAxisAngle(ej, sl * 2.4); mano.root.quaternion.copy(q); mano.root.position.copy(mano.p0).sub(W0).applyQuaternion(q).add(W0).add(v); mano.S.uGrip.value = lerp(1, .35, sm(sl * 3)); }
   return { SHOTS, TNUCA,
     // en todos los fotogramas: qué le queda al titán
-    pre(t) { const c = t >= TMAN && t < at_(RISE_); if (H.st && H.st.uMano) { H.st.uMano.value = c ? 1 : 0; H.st.uGrip.value = 0; } B.haR.quaternion.identity(); tapas[0].visible = c && H.root.visible; if (tapas[1]) tapas[1].visible = c; if (mano) mano.root.visible = false; } };
+    pre(t) { const c = t >= TMAN && t < at_(RISE_); if (H.st && H.st.uMano) { H.st.uMano.value = c ? 1 : 0; H.st.uGrip.value = 0; H.st.uDen.value = 0; } B.haR.quaternion.identity(); tapas[0].visible = c && H.root.visible; if (tapas[1]) tapas[1].visible = c; if (mano) mano.root.visible = false; } };
 }
 const RISE_ = 10.1;
