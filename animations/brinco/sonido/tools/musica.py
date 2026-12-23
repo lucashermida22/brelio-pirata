@@ -7,6 +7,8 @@ Todo va en la misma rejilla (compás de 12/8, 1,7415 s) y en sol, y cada pista e
 puede subir, bajar o cruzar pistas en cualquier momento sin que nada se descuadre.
   prado-*   16 compases (A + B): base · melodia · ritmo · contra · fiesta. Se van sumando con las madejas.
   tunel     8 compases (T): lana, tinta, neon y grabado, cada una con su -extra (que crece con las madejas), y cubos.
+  *-caza    lo que empuja mientras se huye; *-turbo, solo con turbo; peligro, la madeja gigante encima (8 compases, sin acorde: vale para todos).
+  torre y nether, 8 compases, con los acordes del túnel: comparten su caza y su turbo.
   casa      16 compases, el tema del prado en calma. final: los dos golpes en la puerta son las dos últimas notas.
 Orquesta: FluidSynth con MuseScore General y FluidR3 (MIT), con el instrumento de animations/selecciones/tools/musica.py. Sintes: numpy.
 Cada bucle lleva 0,15 s de más por lado (el MP3 añade silencio en las puntas y así la vuelta se da por dentro); los datos, en assets/musica.js.
@@ -167,8 +169,40 @@ def casa():       # el tema, por fin quieto: a mitad de paso, junto al fuego
     gui = cada(P, lambda a, i: [(t, 5, ([raiz(a, 43)] + acorde(a, 55, 76))[[0, 1, 2, 3][j]], 70 - 4 * j) for j, t in enumerate((0, 3, 6, 9))]); cu = [(i * 24, 24, k, 74) for i, a in enumerate(A_) for k in acorde(a, 50, 70)[:4]]
     return sala(mezcla((toca(lento, 16, 0, liga=.98, azar=.012), -20), (toca(tr(lento, 12), 16, 10, pan=.25, azar=.01), -26), (toca(gui, 16, 24, pan=-.3, liga=1.4, azar=.01), -21), (toca(cu, 16, 49, liga=1), -25), (sinte(tr([q for q in debajo(lento, [a for a in P])], 0), 16, 'triangulo', pan=.4, at=.02, sost=.4), -30)), 2.4, .3)
 
+# ---------- la carrera: lo que persigue y lo que empuja ----------
+def caza(arm, comp):
+    """siempre debajo mientras se huye: cuerdas a corcheas, bajo que no para y timbales"""
+    ost = cada(arm, lambda a, i: [(t, 1, [raiz(a, 43), raiz(a, 43), acorde(a, 50, 66)[1]][t % 3] + (12 if t in (4, 10) else 0), 104 if t % 3 == 0 else 78) for t in range(12)])
+    bajo = cada(arm, lambda a, i: [(t, 1, raiz(a, 33) + (12 if t in (5, 11) else 0), 104 if t % 3 == 0 else 84) for t in (0, 2, 3, 5, 6, 8, 9, 10, 11)]); acento = cada(arm, lambda a, i: [(t, 1, k, 100) for t in ((0, 9) if i % 2 == 0 else (0, 3, 9)) for k in acorde(a, 55, 70)[:3]])
+    tim = [(i * 12 + t, 1, raiz(a, 38), v) for i, a in enumerate(arm) for t, v in (((0, 112), (6, 84), (9, 96)) if i % 4 != 3 else ((0, 112), (6, 86), (7, 80), (8, 90), (9, 100), (10, 92), (11, 108)))]
+    G = [(i * 12 + t, k, v) for i in range(comp) for t, k, v in ((0, 42, 88), (1, 42, 50), (2, 42, 64), (3, 42, 84), (4, 42, 50), (5, 42, 64), (6, 42, 88), (7, 42, 50), (8, 46, 66), (9, 42, 84), (10, 42, 50), (11, 42, 64), (3, 38, 100), (9, 38, 104))]
+    return sala(mezcla((toca(ost, comp, 48, pan=-.3, liga=.55, dobla=((-4, 0), (4, 0))), -19), (toca(ost, comp, 45, 'fl', pan=.3, liga=.5), -23), (toca(bajo, comp, 34, liga=.7), -18), (toca(tim, comp, 47, azar=0), -20), (toca(acento, comp, 61, pan=.2, liga=.6), -24), (bate(humaniza(G), comp, .1), -22), (golpe([(i * 3, 1 if i % 2 == 0 else .85) for i in range(comp * 4)], comp, lambda i: bombo(150, 50, .24, .25)), -19)), 1., .15)
+def turbo(arm, comp):
+    """solo mientras dura el turbo: arpegio a semicorcheas, el acorde abierto arriba y el doble de golpes"""
+    arp = [(i * 12 + t / 2, .5, acorde(a, 72, 100)[[0, 1, 2, 3, 4, 5, 4, 3, 2, 3, 4, 5][t % 12] % len(acorde(a, 72, 100))], 96 if t % 6 == 0 else 78) for i, a in enumerate(arm) for t in range(24)]; pad = [(i * 12, 12, k) for i, a in enumerate(arm) for k in acorde(a, 60, 82)[:5]]
+    P = [(i * 12 + t, k, v) for i in range(comp) for t, k, v in [(q, 54, 96 if q % 3 == 0 else 70) for q in range(12)] + [(1.5, 38, 60), (4.5, 38, 66), (7.5, 38, 60), (10.5, 38, 74)]] + [(i * 24, 49, 90) for i in range(comp // 2)]
+    bomba = np.tile(1 - .55 * np.exp(-np.arange(COMP // 4) / SR / .1), comp * 4)[:, None]
+    return sala(mezcla((sinte(arp, comp, 'sierra', liga=.7, corte=5, abre=3, sost=.2, cae=.06, sale=.01, voces=((-7, -.5), (7, .5))), -20), (sinte(pad, comp, 'sierra', liga=1, at=.02, sost=1, sale=.15, corte=5, voces=((-13, -.8), (-4, .4), (4, -.4), (13, .8))) * bomba, -20), (bate(humaniza(P), comp, -.1), -23), (golpe([(i * 1.5, .9 if i % 2 else .5) for i in range(comp * 8)], comp, lambda i: chis(.04, 6000)), -28)), 1.2, .18)
+def peligro():
+    """la madeja gigante encima: corazón, contrabajos que tiemblan y un semitono que roza"""
+    cor = [(i * 6 + t, v) for i in range(16) for t, v in ((0, 1), (1, .7))]; ped = [(i * 12, 12, k, 100) for i in range(8) for k in (28, 40)]; roce = [(t, 1, 52 + (t // 2) % 2, 70 + 4 * (t % 12)) for t in range(96)]; sube = [(i * 12 + t * .5, .5, 64 + (t % 2) + 2 * (i % 4), 50 + 3 * t) for i in range(8) for t in range(24)]
+    return sala(mezcla((golpe(cor, 8, lambda i: bombo(80, 38, .4, .04)), -17), (toca(ped, 8, 44, liga=1, dobla=((-6, 0), (6, 0))), -20), (toca(roce, 8, 44, 'fl', liga=1, pan=-.3), -23), (toca(sube, 8, 44, pan=.4, liga=.9), -26), (toca([(0, 10, 28, 110), (48, 10, 28, 110)], 8, 58, liga=1), -22)), 2., .25)
+
+# ---------- cubos ----------
+def torre():      # la torre: todo sube
+    esc = [(i * 12 + t, 1, acorde(a, 60, 96)[t % 6 + (3 if t >= 6 else 0)], 90) for i, a in enumerate(T_) for t in range(12)]; bajo = cada(T_, lambda a, i: [(t, 1.2, raiz(a, 40) + (12 if t % 3 == 2 else 0), 100) for t in (0, 2, 3, 5, 6, 8, 9, 11)])
+    M_ = [(i * 12 + t, 38, v) for i in range(8) for t, v in ((0, 96), (2, 60), (3, 88), (5, 60), (6, 96), (7, 56), (8, 66), (9, 90), (10, 60), (11, 72))]; rui = lambda i: np.repeat(rg.uniform(-1, 1, n(.06) // 5), 5) * np.exp(-np.arange(n(.06) // 5 * 5) / SR / .015)
+    y = mezcla((sinte(esc, 8, 'cuarto', pan=.3, liga=.8, sost=.4, cae=.06), -22), (toca(esc, 8, 8, pan=-.3), -23), (sinte(VUELO, 8, 'cuadrada', pan=-.1, liga=.86, sost=.7), -20), (toca(tr(VUELO, 12), 8, 72, pan=.2, liga=.85), -22), (sinte(bajo, 8, 'triangulo', liga=.85, sost=1), -18), (bate(humaniza(M_), 8), -24), (golpe([(i * 3, 1) for i in range(32)], 8, rui), -25), (golpe([(i * 3, 1) for i in range(0, 32, 2)], 8, lambda i: np.round(bombo(200, 60, .14, 0) * 8) / 8), -21))
+    return sala(y, 1.2, .16)
+def nether():     # el pasillo caliente: el mismo camino, abajo y en ascuas
+    rif = cada(T_, lambda a, i: [(t, 1, raiz(a, 28) + q, v) for t, q, v in ((0, 0, 110), (1, 0, 80), (2, 0, 84), (3, 12, 104), (4, 0, 80), (5, 1, 96), (6, 0, 108), (7, 0, 80), (8, 0, 84), (9, 12, 104), (10, 7, 92), (11, 1, 98))]); coro = [(i * 12, 12, k) for i, a in enumerate(T_) for k in acorde(a, 47, 62)[:3]]
+    tk = [(i * 12 + t, 3, k, v) for i in range(8) for t, k, v in ((0, 36, 120), (4, 41, 80), (5, 41, 92), (6, 36, 112), (9, 41, 104), (10, 43, 84), (11, 45, 96))]; mel = tr(VUELO, -12); y = sinte(rif, 8, 'sierra', liga=.75, corte=5, abre=4, sost=.5, cae=.1, voces=((-8, -.3), (8, .3))); y = np.tanh(y / np.abs(y).max() * 5)
+    yun = golpe([(i * 6 + 3, 1 if i % 2 else .7) for i in range(16)], 8, lambda i: sum(np.sin(2 * np.pi * f * np.arange(n(.5)) / SR) * np.exp(-np.arange(n(.5)) / SR / q) for f, q in ((523, .12), (1370, .09), (2210, .05), (3380, .03))))
+    return sala(mezcla((y, -19), (toca(coro, 8, 52, liga=1, dobla=((-9, 0), (9, 0))), -21), (toca(tk, 8, 116, azar=0), -18), (toca(mel, 8, 43, pan=-.15, liga=.9, dobla=((-5, 0), (5, 0))), -20), (toca(mel, 8, 57, pan=.2, liga=.85), -21), (yun, -26), (golpe([(i * 3, 1) for i in range(32)], 8, lambda i: bombo(130, 42, .3, .3)), -20)), 2.2, .24)
+
 PISTAS = {'prado-base': (prado_base, 16, -21), 'prado-melodia': (prado_melodia, 16, -20), 'prado-ritmo': (prado_ritmo, 16, -23), 'prado-contra': (prado_contra, 16, -24), 'prado-fiesta': (prado_fiesta, 16, -21),
-          'lana': (lana, 8, -18), 'lana-extra': (lana_extra, 8, -21), 'tinta': (tinta, 8, -18), 'tinta-extra': (tinta_extra, 8, -22), 'neon': (neon, 8, -18), 'neon-extra': (neon_extra, 8, -22), 'grabado': (grabado, 8, -18), 'grabado-extra': (grabado_extra, 8, -22), 'cubos': (cubos, 8, -19), 'casa': (casa, 16, -21)}
+          'lana': (lana, 8, -18), 'lana-extra': (lana_extra, 8, -21), 'tinta': (tinta, 8, -18), 'tinta-extra': (tinta_extra, 8, -22), 'neon': (neon, 8, -18), 'neon-extra': (neon_extra, 8, -22), 'grabado': (grabado, 8, -18), 'grabado-extra': (grabado_extra, 8, -22), 'cubos': (cubos, 8, -19), 'casa': (casa, 16, -21),
+          'prado-caza': (lambda: caza(P_, 16), 16, -19), 'prado-turbo': (lambda: turbo(P_, 16), 16, -20), 'tunel-caza': (lambda: caza(T_, 8), 8, -21), 'tunel-turbo': (lambda: turbo(T_, 8), 8, -20), 'peligro': (peligro, 8, -18), 'torre': (torre, 8, -18), 'nether': (nether, 8, -18)}
 def final():
     """re, si… y los dos golpes en la madera son sol y sol. Los golpes los pone efectos.py: aquí va lo que suena detrás. El primero cae en 0,1 s y el segundo una negra con puntillo después"""
     ac = [(0, 10, k, 100) for k in (43, 50, 55, 59, 62, 67)]; sub = [(j * .5, 1, acorde('G', 67, 98)[j], 86) for j in range(9)] + [(5, 8, m('G6'), 92)]; notas = lambda L, d: [((3 + t) * C + .1, q * C * d, k, v) for t, q, k, v in L]
@@ -187,4 +221,4 @@ if __name__ == '__main__':
     for k in [*PISTAS, 'final']:
         if not solo or k in solo: subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f'/tmp/brinco/{k}.wav', '-c:a', 'libmp3lame', '-b:a', '128k', '-map_metadata', '-1', f'{A.salida}/{k}.mp3'], check=True)
     # la melodía que está sonando en cada acorde: con esto las madejas y las campanas entonan con la música
-    open(f'{A.salida}/musica.js', 'w').write('// lo escribe tools/musica.py\nexport default ' + json.dumps(dict(compas=BAR, margen=MARGEN, pistas={k: v[1] for k, v in PISTAS.items()}, acordes={'prado': P_, 'tunel': T_, 'casa': [a for a in A_ for _ in (0, 1)]}, notas=AC), separators=(',', ':')) + ';\n')
+    open(f'{A.salida}/musica.js', 'w').write('// lo escribe tools/musica.py\nexport default ' + json.dumps(dict(compas=BAR, margen=MARGEN, pistas={k: v[1] for k, v in PISTAS.items()}, acordes={'prado': P_, 'tunel': T_, 'casa': [a for a in A_ for _ in (0, 1)], 'torre': T_, 'nether': T_}, notas=AC), separators=(',', ':')) + ';\n')
