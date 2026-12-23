@@ -1,4 +1,5 @@
 // El escenario: la muralla (su adarve es y = 0), la ciudad a sus pies y los titanes marchando al otro lado.
+import { CAPS_BESTIA } from './cuerpos.js';
 import { wetStone } from './cine.js';
 import { buildEscenario, makeSky } from './escenario.js';
 import { makeCasas } from './casas.js';
@@ -76,11 +77,12 @@ const KIND = [
   function ponCabeza(b) {
     if (!cabeza) return; const id = geo.index.array, si = geo.attributes.skinIndex, I = [], gs = []; geo.groups.forEach((r) => { const s0 = I.length; if (r.materialIndex !== 3) for (let i = r.start; i < r.start + r.count; i += 3) if (r.materialIndex !== 1 || si.getX(id[i]) !== 4) I.push(id[i], id[i + 1], id[i + 2]); if (I.length > s0) gs.push([s0, I.length - s0, r.materialIndex]); });
     const g2 = new T.BufferGeometry(); Object.keys(geo.attributes).forEach((k) => g2.setAttribute(k, geo.attributes[k])); g2.setIndex(I); gs.forEach((r) => g2.addGroup(...r)); b.mesh.geometry = geo = g2; const c = cabeza.craneo; c.position.set(0, .145, .015); c.renderOrder = b.mesh.renderOrder; b.bones.head.add(c); b.mats.push(cabeza.mat); b.eyes.position.set(0, .148, .02); }
+  const VI = { value: 0 };      // viento y sacudida del pelaje
   function fur(b) {
     ponCabeza(b); const gf = geo, fa = gf.attributes.fur, id = gf.index.array, gr = gf.groups, I = []; [0, 3].forEach((mi) => { const r = gr.find((x) => x.materialIndex === mi); if (!r) return; for (let i = r.start; i < r.start + r.count; i += 3) if (fa.getX(id[i]) + fa.getX(id[i + 1]) + fa.getX(id[i + 2]) > .1) I.push(id[i], id[i + 1], id[i + 2]); });
     const fg = new T.BufferGeometry(); Object.keys(gf.attributes).forEach((k) => fg.setAttribute(k, gf.attributes[k])); fg.setIndex(I); const N = q.mob ? 10 : 24, shell = [], shellM = [], cuts = Array.from({ length: NCUT }, () => new T.Vector4()); b.cuts = cuts;
-    for (let i = 1; i <= N; i++) { const u = { uH: { value: i / N }, uO: { value: 1 }, uDm: { value: 1 }, uCut: { value: cuts }, uT: U.time, uBl: b.bl }, m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, fog: false, transparent: false }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u);
-      s.vertexShader = 'attribute float fur; uniform float uH,uT; varying vec3 vB; varying float vF;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vB=position; vF=fur; float ln=fur*.042*(.75+.5*sin(position.x*23.+position.y*17.)*sin(position.z*21.-position.y*9.)); transformed+=objectNormal*uH*ln+vec3(sin(uT*3.+position.y*14.)*.12,-.55,-.18)*uH*uH*ln;');
+    for (let i = 1; i <= N; i++) { const u = { uH: { value: i / N }, uO: { value: 1 }, uDm: { value: 1 }, uCut: { value: cuts }, uVi: VI, uT: U.time, uBl: b.bl }, m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, fog: false, transparent: false }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u);
+      s.vertexShader = 'attribute float fur; uniform float uH,uT,uVi; varying vec3 vB; varying float vF;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vB=position; vF=fur; float ln=fur*.042*(.75+.5*sin(position.x*23.+position.y*17.)*sin(position.z*21.-position.y*9.)); transformed+=objectNormal*uH*ln+vec3(sin(uT*3.+position.y*14.)*(.12+uVi*.5)+sin(uT*31.+position.y*47.+position.z*29.)*uVi*.45,-.55+sin(uT*27.+position.x*53.)*uVi*.35,-.18-uVi*.5)*uH*uH*ln;');
       s.fragmentShader = 'uniform vec4 uCut['+NCUT+']; uniform float uH,uO,uBl,uDm; varying vec3 vB; varying float vF; vec3 h3(vec3 p){ p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))); return fract(sin(p)*43758.5); }\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         if(vF<.04) discard; vec3 q=vB*vec3(150.,128.,150.); vec3 c=floor(q), f=fract(q)-.5; vec3 r=h3(c); float d=length(f-(r-.5)*.55); if(d>.62*(1.-uH*.82)||r.x<uH*uH*.75||h3(c+9.).y>uO) discard;
         float cl=.5+.5*sin(vB.x*31.+sin(vB.y*27.)*2.)*sin(vB.y*24.+vB.z*19.); vec3 root=vec3(.012,.009,.012), tip=mix(vec3(.075,.06,.066),vec3(.42,.37,.35),smoothstep(1.3,2.3,vF)*.75+r.y*.12); diffuseColor.rgb=mix(root,tip*(.6+.6*cl),pow(uH,1.25)); if(vB.y>1.15&&length(vB.xz)<.36){ float ph=atan(vB.x,-(vB.z+.02)), gs=0.; for(int i=0;i<${NCUT};i++){ vec4 k=uCut[i]; if(k.x==k.y) continue; float q_=(ph-k.x)/(k.y-k.x); if(k.y>3.1416&&ph<k.y-6.28318) q_=(ph+6.28318-k.x)/(k.y-k.x); if(q_<0.||q_>1.) continue; float w_=.0125*pow(max(1e-4,sin(q_*3.1416)),.6), d_=abs(vB.y-.02*uH-mix(k.z,k.w,q_)+(r.z-.5)*.008); if(d_<w_&&uH>.22) discard; gs=max(gs,1.-smoothstep(w_*.9,w_*2.6+.004,d_)); } diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.003,.006)*(.5+uH),gs); } if(uBl>0.){ float a=atan(vB.x,vB.z); float rch=1.6-uBl*(.2+.5*pow(.5+.5*sin(a*7.),2.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.003,.006),smoothstep(rch-.03,rch+.03,vB.y)); }`).replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.rgb*=uDm;'); };
@@ -126,12 +128,13 @@ const KIND = [
         m.visible = any; pa.needsUpdate = na.needsUpdate = true; } }; })();
   const api = { giants, sky, kit, wet, casas: makeCasas(T, casas, GROUND),
   // ---- la Bestia ----
-  beast: boss[0] && { ...fur(boss[0]), sc: boss[0].sc, y0: GROUND - .5, z0: -100 },
-  beastPose(p, { pos, jaw, eye, w, nod, sight, cut }) {
-    const b = boss[0]; b.root.visible = true; b.pose(p); b.root.position.copy(pos); b.root.rotation.set(0, 0, 0); b.pivot.rotation.set(0, 0, 0); const H = b.bones.head; H.position.set(0, b.hy, 0); b.look(eye, w, nod); b.jaw.rotation.x = -.13 + jaw * 1.02; b.eyes.visible = sight; b.cutM = b.cutM || stump(b); b.cutM.visible = !!cut; b.bl.value = cut ? Math.min(1, cut * .8) : 0;
+  beast: boss[0] && { ...fur(boss[0]), key: 'bestia', caps: CAPS_BESTIA, sc: boss[0].sc, y0: GROUND - .5, z0: -100 },
+  beastPose(p, { pos, jaw, eye, w, nod, sight, cut, yaw = 0, pitch = 0, roll = 0, ladeo = 0 }) {
+    const b = boss[0]; b.root.visible = true; b.pose(p); b.root.position.copy(pos); b.root.rotation.set(pitch, yaw, roll, 'YXZ'); b.pivot.rotation.set(0, 0, 0); const H = b.bones.head; H.position.set(0, b.hy, 0); b.look(eye, w, nod); if (ladeo) H.rotateZ(ladeo); b.jaw.rotation.x = -.13 + jaw * 1.02; b.eyes.visible = sight; b.cutM = b.cutM || stump(b); b.cutM.visible = !!cut; b.bl.value = cut ? Math.min(1, cut * .8) : 0;
     if (b.st2) b.st2.visible = !!cut; if (cut) { b.root.updateMatrixWorld(true); H.getWorldPosition(hW); H.getWorldQuaternion(hQ); const G_ = (GROUND - .5 - hW.y) / b.sc; if (!b.fly) { b.fly = simHead({ hd: H.scale.x, ground: G_ + .02, R: .16, g: .62, free: { v: new T.Vector3(.05, .05, .2), w: new T.Vector3(1.15, .25, -.35) } }); b.st2 = stump(b, .115, -.03, 1); } headTo(b, b.fly, cut, hW, hQ, b.sc); }
     b.root.updateMatrixWorld(true);
   },
+  beastFur(k) { VI.value = k; },
   beastGlow(k) { boss[0].eyes.scale.setScalar(1); boss[0].eyes.material.uniforms.uG.value = k; boss[0].eyes.material.depthTest = !k; },
   beastDim(k) { const b = boss[0]; [...b.mats, ...b.shellM].forEach((m) => { if (!m.c0) { m.c0 = m.color.clone(); m.e0 = m.emissive.clone(); } m.color.copy(m.c0).multiplyScalar(k); m.emissive.copy(m.e0).multiplyScalar(k); m.envMapIntensity = k; }); b.shell.forEach((u) => { u.uDm.value = k; }); },
   beastFade(o) { boss[0].mats.forEach((m) => { m.opacity = o; }); boss[0].shell.forEach((u) => { u.uO.value = o; }); if (o < 1 && boss[0].cutM) boss[0].cutM.visible = o > .5; if (o <= .01) boss[0].root.visible = false; },
