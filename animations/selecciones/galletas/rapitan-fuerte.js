@@ -24,7 +24,7 @@ async function datos() {
 // ── lejos: sin luz propia del motor, el color ya viene cocido; solo se le pone el aire ──
 const BRUMA = `${AIRE}
 vec3 aire(vec3 c,vec3 p){ vec3 d=p-uCam; float t=length(d); d/=t; float k=1.-exp(-t/34000.),b=.35*(1.-exp(-t/2500.))*exp(-max(p.y+240.,0.)/90.); d.y=max(d.y,.012); vec3 h=cieloEn(normalize(d)); return mix(mix(c,h*.55,b*.5),h,k); }`;
-const LEJOS_S = `void surf(inout Surface s){ vec3 c=texture(uNoche,vUV).rgb; c=c*c*.8; { float l=lum(c),f=smoothstep(.0,.10,c.r-c.b*1.25); c.g=min(c.g,max(c.r,c.b)*1.06); c=mix(mix(vec3(l)*vec3(1.02,1.,.98),c,.75),c,f); } float t=length(vWP-uCam),n=noise(vWP.xz*.35)*.6+noise(vWP.xz*1.3)*.4; c*=mix(1.,.55+.9*n,exp(-t/900.)); s.albedo=vec3(0.); s.emissive=aire(c*uLuz,vWP); }`;
+const LEJOS_S = `void surf(inout Surface s){ vec3 c=texture(uNoche,vUV).rgb; c=c*c*.8; { float l=lum(c),f=smoothstep(.0,.10,c.r-c.b*1.25)*smoothstep(9000.,7000.,length(vWP-uCam)),e=smoothstep(7000.,10000.,length(vWP-uCam)); c.g=min(c.g,max(c.r,c.b)*1.06); c=mix(mix(vec3(l)*vec3(1.02,1.,.98),c,mix(.75,.15,e))*mix(1.,1./(1.+9.*l),e),c,f); } float t=length(vWP-uCam),n=noise(vWP.xz*.35)*.6+noise(vWP.xz*1.3)*.4; c*=mix(1.,.55+.9*n,exp(-t/900.)); s.albedo=vec3(0.); s.emissive=aire(c*uLuz,vWP); }`;
 const CASA_S = `void surf(inout Surface s){ vec3 n=normalize(vN); float az=vCol.g,ca=vCol.b*255./110.,mo=vCol.a; vec3 L=uLuna; float h=vCol.r*255./8.;
  vec3 a=mix(vec3(.40,.36,.30),vec3(.52,.44,.34),fract(az*7.3)); a=mix(a,vec3(.38,.25,.17),step(.72,fract(az*13.7))*.6); if(n.y>.6) a=mix(vec3(.20,.115,.075),vec3(.16,.15,.145),step(.75,fract(az*5.1)));
  float pared=1.-step(.6,n.y); vec3 c=a*(max(dot(n,L),0.)*vec3(1.,.97,.90)+vec3(.62,.80,1.25)*.13*(.55+.45*n.y));
