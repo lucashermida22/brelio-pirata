@@ -1,14 +1,14 @@
 # Motor WebGPU: contrato para quien aporta piezas y zonas
 
-Motor propio, sin librerías. Hoy vive en `animations/dragon/motor/`; lo genérico pasará a `motor/webgpu/` (la dirección de `ver.html` no cambia).
+Motor propio, sin librerías, en `motor/webgpu/`. No sabe nada de dragones ni de cascadas: eso lo trae cada zona. `animations/dragon/motor/` tiene la primera, la cascada, y el dragón como pieza que vale para cualquier zona.
 Se mira en `/animations/dragon/ver.html` (`?t=6.2` para en un segundo, `?escala=0.5` fija la resolución interna).
 
 ## Reglas que cumplen todos
 
-1. **Todo sale del segundo `t`.** Nada de simular fotograma a fotograma: se puede saltar a cualquier instante y sale igual. Si hace falta una simulación, se cuece antes o se escribe con fórmula.
-2. **Una pieza, un fichero** (`motor/<pieza>.js`, con su WGSL en `<pieza>.wgsl.js`) y una línea en `motor/piezas.js`. El contrato (`crea(k)` → `antes`, `sombra`, `opaco`, `agua`, `fuera`) está en la cabecera de `motor/index.js`. Si necesitas algo del núcleo que no está, pídelo; no lo copies.
-3. **Convenios.** Metros, Y arriba. Matrices por columnas. Profundidad al revés: 1 cerca, 0 lejos. Color lineal; `ESOL` ya va dividido por pi (difuso = albedo · ESOL · coseno · sombra). Mezcla premultiplicada.
-4. **Cada superficie** devuelve `Sale`: color y movimiento en la imagen (`vel()`), y aplica la bruma con `conBruma()`. Sin movimiento correcto, el suavizado la emborrona.
+1. **Todo sale del segundo `t`.** Nada de simular fotograma a fotograma: se puede saltar a cualquier instante y sale igual. Si hace falta una simulación, se cuece antes, se escribe con fórmula o va a pasos fijos que dependen solo del segundo, y al saltar se rehacen.
+2. **Una pieza, un fichero** (`<pieza>.js`, con su WGSL en `<pieza>.wgsl.js`), que la zona pone en su lista. El contrato (`crea(k)` → `prepara`, `antes`, `sombra`, `opaco`, `medio`, `agua`, `acaba`, `fuera`) está en la cabecera de `motor/webgpu/index.js`. Si necesitas algo del núcleo que no está, pídelo; no lo copies. Lo que solo es de una zona vive en su carpeta; lo que sirve en varias, en `motor/webgpu/<parte>/`, que nunca importa de `animations/`.
+3. **Convenios.** Metros, Y arriba. Matrices por columnas. Profundidad al revés: 1 cerca, 0 lejos. Color lineal; `ESOL` (luz del sol) ya va dividido por pi (difuso = albedo · ESOL · coseno · sombra) y, como `LEJOS`, cambia por zona y por segundo desde `prepara(f)` con `f.luz`; en el sombreador se escribe igual. Mezcla premultiplicada.
+4. **Cada superficie** devuelve `Sale`: color, movimiento en la imagen (`vel()`) y capa (0 mundo, 1 criatura, para los estilos), y aplica la bruma con `conBruma()`. Sin movimiento correcto, el suavizado la emborrona.
 5. **Sin librerías ni recursos sin licencia libre** (CC0, o CC-BY con su nombre apuntado). El origen de cada recurso, en `animations/dragon/CREDITOS.md`.
 6. Commits pequeños sobre la rama del motor, con una imagen de antes y otra de después.
 
@@ -34,22 +34,24 @@ Por zona: 40 MB de descarga, 25 MB por fichero (límite de Cloudflare) y 700 MB 
 
 El viaje pasa por varias zonas y cambia de una a otra con un corte o tapado (nube, agua, portal). Solo hay una zona viva y la siguiente se prepara detrás.
 
-Una zona es una carpeta, `animations/dragon/zonas/<id>/`, con `index.js`:
+Una zona es una carpeta, `animations/dragon/zonas/<id>/`, con un `index.js` que da `{ id, base, carga, monta }`. La explicación completa está en la cabecera de `motor/webgpu/index.js`, y el ejemplo que funciona, en `animations/dragon/motor/cascada.js`.
 
 ```js
-export default {
-  id: 'japon',
-  sol: { dir: [x, y, z], color: [10, 7, 4.2] },   // hacia el sol
-  diafragma: [[0, 0.8], [6, 0.6]],                // segundo de la zona, exposición
-  bruma: { ... },                                 // la define la pieza de niebla
-  async carga({ baja, cuenta }) { ... },          // ficheros de la zona, con nombre literal
-  piezas: [() => import('./templo.js')],          // lo que pinta, con el contrato de piezas
-};
+export const japon = (base) => ({
+  id: 'japon', base,                                 // base: carpeta de sus ficheros
+  async carga({ url, baja, foto }) {
+    return { plano, solar: { X, Y, L, x, y, z }, esol: [10, 7, 4.2], lejos: 1100, densidad: 'fn densidad(p: vec3f) -> f32 { … }', diafragma: [[0, 0.8], [7, 0.6]] };
+  },
+  async monta(k) {                                   // pinta una vez la sombra fija en k.tSol, da su cielo y devuelve sus piezas
+    k.pon('cielo', panoramica);
+    return [await creaDragon(k, dr, { ambiente }), pueblo, fondo];
+  },
+});
 ```
 
-El dragón, la cámara, el suavizado, el revelado y el reloj los pone el núcleo. La zona trae terreno, cielo, luz, aire y lo suyo.
+`await m.prepara(zona)` la deja lista por detrás y `await m.cambia(zona)` pasa a ella; `m.suelta(zona)` libera su memoria. `plano.json` manda cámara, ritmo y ruta del dragón de cada una.
 
-**Estado:** las piezas ya funcionan. El cargador de zonas todavía no: la cascada está escrita dentro de `motor/index.js`. Mientras, cada zona se prepara en su carpeta con esa forma y se prueba como pieza.
+El dragón (`animations/dragon/motor/dragon.js`) acepta la luz de alrededor de cada zona (`ambiente`, en WGSL) y lo mojado y alumbrado que está (`estado(t)`).
 
 ## Mundo
 
@@ -57,3 +59,7 @@ El dragón, la cámara, el suavizado, el revelado y el reloj los pone el núcleo
 - El terreno entrega: malla por trozos con caja (`lo`, `hi`), mapa de alturas para choques y agua, y máscaras (humedad, vegetación, roca).
 - La luz del sol lleva dos mapas: el de la zona, cocido o pintado una vez, y el del dragón, en cada fotograma.
 - Partículas: posición como fórmula de número y segundo (`azar(n)`, `vuela()` en `agua.wgsl.js`). Reciben sol, sombra y bruma como todo lo demás.
+
+## Ritmo
+
+`motor/webgpu/compas.js` reparte unos 60 fotogramas por segundo en cualquier pantalla. `m.cuadro` no pinta si la gráfica lleva dos fotogramas de retraso, y la resolución interna baja sola cuando un fotograma pasa de 15 ms. Para apagar el motor del todo, también a medio arrancar, pásale `senal` (un `AbortSignal`).
