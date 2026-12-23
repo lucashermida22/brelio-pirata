@@ -129,7 +129,7 @@ fn satura(c: vec3f, k: f32) -> vec3f { return clamp(mix(vec3f(lum(c)), c, k), ve
   if (tc.e == 5) {
     var a = vec3f(0.); for (var k = 0; k < 4; k++) { a += textureSampleLevel(tC, s, cq + (vec2f(f32(k & 1), f32(k >> 1u)) - .5) * ce * .5 * U.a.zw, 0.).rgb * .25; }
     a = satura(revelada(a), 1.35); let l5 = max(lum(a), .02); a *= (floor(l5 * 10.) + .5) / 10. / l5; let f = fract(px / ce); let b = 1.6 / ce * e; let lu = step(f.x, b) + step(f.y, b); let so = step(1. - b, f.x) + step(1. - b, f.y);
-    let g = floor(f * 4.); c = a * (1. + .16 * min(lu, 1.) - .17 * min(so, 1.) + .09 * (h1(dot(g, vec2f(1., 7.)) + dot(floor(px / ce), vec2f(3., 11.))) - .5)); return vec4f(c, 1.);
+    let g = floor(f * 4.); c = a * (1. + .16 * min(lu, 1.) - .17 * min(so, 1.) + .09 * (h1(dot(g, vec2f(1., 7.)) + dot(floor(px / ce), vec2f(3., 11.))) - .5)); return vec4f(mix(c, U.c.rgb, U.c.a), 1.);
   }
   if (capa > 1.5 && to.e > 0) { c = pow(clamp(t4.rgb * U.b.x, vec3f(0.), vec3f(1.)), vec3f(1. / 2.2)); }      // ya dibujado por su material: su color, tal cual
   else { switch to.e {
@@ -153,5 +153,6 @@ fn satura(c: vec3f, k: f32) -> vec3f { return clamp(mix(vec3f(lum(c)), c, k), ve
   } }
   if (abs(to.d) < 900. && Es.frente.x > 2.5) { let b = abs(to.d) / px1 / e; c = mix(c, vec3f(1., .72, .22), exp(-b * b / 260.) * .75); c = mix(c, vec3f(1., .95, .75), smoothstep(4., 2.5, b)); }      // oro
   else if (abs(to.d) < 900. && !salta) { let b = abs(to.d) / px1 / e; c = mix(c, vec3f(.02, .01, .04), smoothstep(11., 8.5, b)); c = mix(c, vec3f(1., .97, .86), smoothstep(4., 2.5, b)); }
+  if (to.e != 0) { c = mix(c, U.c.rgb, U.c.a); }      // el fundido; la foto ya lo trae
   return vec4f(c, 1.);
 }`;

@@ -25,7 +25,7 @@ export const SUBE = TRI + /* wgsl */`
 @group(0) @binding(0) var t: texture_2d<f32>; @group(0) @binding(1) var s: sampler;
 @fragment fn fs(v: V) -> @location(0) vec4f { let e = 1. / vec2f(textureDimensions(t)); var c = vec3f(0.); for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let w = f32((2 - abs(x)) * (2 - abs(y))) / 16.; c += w * textureSample(t, s, v.uv + vec2f(f32(x), f32(y)) * e).rgb; } } return vec4f(c * .62, 1.); }`;
 export const BASE_REVELA = TRI + /* wgsl */`
-struct P { a: vec4f, b: vec4f };        // salida; exposición, segundo, arrastre, brillo
+struct P { a: vec4f, b: vec4f, c: vec4f };        // salida; exposición, segundo, arrastre, brillo; velo: color y cuánto
 @group(0) @binding(0) var<uniform> U: P; @group(0) @binding(1) var tC: texture_2d<f32>; @group(0) @binding(2) var tV: texture_2d<f32>; @group(0) @binding(3) var tB: texture_2d<f32>; @group(0) @binding(4) var s: sampler;
 fn agx(c0: vec3f) -> vec3f {
   let c = mat3x3f(.842479062253094, .0423282422610123, .0423756549057051, .0784335999999992, .878468636469772, .0784336, .0792237451477643, .0791661274605434, .879142973793104) * c0; let x = clamp((log2(max(c, vec3f(1e-9))) + 12.47393) / 16.5, vec3f(0.), vec3f(1.)); let x2 = x * x; let x4 = x2 * x2;
@@ -35,7 +35,7 @@ fn agx(c0: vec3f) -> vec3f {
 }
 fn foto(v: V) -> vec3f {
   let r = fract(52.9829189 * fract(dot(v.p.xy, vec2f(.06711056, .00583715)))); var ve = textureSampleLevel(tV, s, v.uv, 0.).xy * U.b.z; let l = length(ve * U.a.xy); ve *= min(1., 42. / max(l, 1e-3)); var c = vec3f(0.); if (l > 1.) { for (var i = 0; i < 9; i++) { c += min(textureSampleLevel(tC, s, v.uv - ve * ((f32(i) + r) / 9. - .5), 0.).rgb, vec3f(80.)); } c /= 9.; } else { c = textureSampleLevel(tC, s, v.uv, 0.).rgb; let e = U.a.zw; let b = (textureSampleLevel(tC, s, v.uv + vec2f(e.x, 0.), 0.).rgb + textureSampleLevel(tC, s, v.uv - vec2f(e.x, 0.), 0.).rgb + textureSampleLevel(tC, s, v.uv + vec2f(0., e.y), 0.).rgb + textureSampleLevel(tC, s, v.uv - vec2f(0., e.y), 0.).rgb) * .25; let d = c - b; c += clamp(d * .45, -c * .2, c * .2); }
-  c = mix(c, textureSampleLevel(tB, s, v.uv, 0.).rgb, U.b.w); let q = v.uv - .5; c *= 1. - dot(q, q) * .55; var o = clamp(agx(c * U.b.x), vec3f(0.), vec3f(1.));
+  c = mix(c, textureSampleLevel(tB, s, v.uv, 0.).rgb, U.b.w); let q = v.uv - .5; c *= 1. - dot(q, q) * .55; var o = mix(clamp(agx(c * U.b.x), vec3f(0.), vec3f(1.)), U.c.rgb, U.c.a);
   let n = fract(sin(dot(v.p.xy + fract(U.b.y * 7.13) * 100., vec2f(12.9898, 78.233))) * 43758.5453) + fract(sin(dot(v.p.xy + fract(U.b.y * 3.7) * 70., vec2f(39.346, 11.135))) * 24634.63) - 1.; o += n * .011 * (1. - o); return o;
 }`;
 export const REVELA = BASE_REVELA + /* wgsl */`@fragment fn fs(v: V) -> @location(0) vec4f { return vec4f(foto(v), 1.); }`;

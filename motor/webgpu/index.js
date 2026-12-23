@@ -3,7 +3,8 @@
 //   m.cuadro devuelve false, sin pintar, si la gráfica aún tiene dos fotogramas pendientes. El ritmo lo lleva compas.js.
 //   senal (AbortSignal) lo para todo, también a medio arrancar.
 //   m.estilo({ todo: 'jojo', frente: 'onda', dura: 1 }) cambia de estilo en vivo; plano.estilos lo lleva escrito (estilo/index.js)
-//   await m.prepara(otra); await m.cambia(otra);     deja lista otra zona por detrás y pasa a ella
+//   await m.prepara(otra); m.lista(otra); m.entra(otra);     deja lista otra zona por detrás y pasa a ella en el fotograma siguiente; m.suelta(otra) libera su memoria
+//   Para varios planos seguidos, pelicula.js.  cam.velo = [r, g, b, cuánto] funde la imagen a un color.
 // Todo sale del segundo t: se puede saltar a cualquier instante.
 //
 // ZONA  { id, carga, monta }
@@ -117,6 +118,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     fase('descargar y abrir'); avisa('Preparando la gráfica');
     const { plano, solar: so } = D, nf = plano.camara.pos.length, ritmo = plano.ritmo || Array(nf).fill(1), rit = new Float32Array(nf); for (let i = 1; i < nf; i++) rit[i] = rit[i - 1] + (ritmo[i - 1] + ritmo[i]) / 2 / plano.fps;
     const enT = (l, t) => { const x = Math.min(nf - 1.001, Math.max(0, t * plano.fps)), i = Math.floor(x), k = x - i; return typeof l[i] === 'number' ? l[i] + (l[i + 1] - l[i]) * k : v.mezcla(l[i], l[i + 1], k); };
+    const suyo = [], mio = (f) => (...a) => { const x = f(...a); suyo.push(x); return x; };      // lo que crea la zona con k se libera con ella
     const comun = COMUN + ESTILO + D.comun, solVP = plana(so.X, so.Y, so.L, so.x, so.y, so.z), tSol = tex(A.sombra, A.sombra, PRO, RT), bDat = bufer(D.datos || new Float32Array(4), B.STORAGE);
     const pinta = (code, layout, o = {}) => { const m = modulo(comun + code, o.n); return G.createRenderPipelineAsync({ label: o.n, layout, vertex: { module: m, entryPoint: o.vs || 'vs', buffers: o.buffers || [] }, fragment: o.sin ? undefined : { module: m, entryPoint: o.fs || 'fs', targets: [{ format: HDR, blend: o.mezcla && PRE }, { format: MOV, blend: o.mezcla && PREV }] }, primitive: { topology: o.tira ? 'triangle-strip' : 'triangle-list', cullMode: o.cara || 'none' }, depthStencil: o.pro ? { format: PRO, depthWriteEnabled: o.pro !== 'mira', depthCompare: o.pro === 'mira' ? 'greater-equal' : 'greater', ...(o.sin ? { depthBias: -2, depthBiasSlopeScale: -1.5 } : {}) } : undefined }); };
     const calcula = (code, layout, entryPoint = 'main', n = '') => G.createComputePipelineAsync({ layout, compute: { module: modulo(comun + code, n), entryPoint } });
@@ -125,12 +127,12 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     const gSS = g0(vNada, tNada, tNada);     // para pintar sombras
     dM.set(solVP, 48); dM.set(v.norma(so.L), 112); dM.set([...D.esol, D.lejos], 148); G.queue.writeBuffer(uM, 0, dM);
     { const e = G.createCommandEncoder(); e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tSol.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } }).end(); G.queue.submit([e.finish()]); }
-    const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, gSS, solVP, comun, HDR, MOV, PRO, PRE, PREV, pon: (n, r) => { mas[n] = r; }, bufer, tex, pila, niveles, forma, grupo, modulo, pinta, calcula, una, capa };
+    const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, gSS, solVP, comun, HDR, MOV, PRO, PRE, PREV, pon: (n, r) => { mas[n] = r; }, bufer: mio(bufer), tex: mio(tex), pila: mio(pila), niveles, forma, grupo, modulo, pinta, calcula, una, capa };
     const [piezas, cIny, cInt] = await Promise.all([z.monta(k), ...['inyecta', 'integra'].map((e) => calcula(D.densidad + BRUMA, capa(L0, Lbru), e, 'bruma'))]);
     await tope(G.queue.onSubmittedWorkDone(), 60, 'La gráfica tarda demasiado en preparar la escena', senal); fase('sombreadores y piezas');
-    return { z, D, plano, so, nf, ritmo, rit, enT, solVP, tSol, g0, gSS, piezas: piezas.filter(Boolean), cIny, cInt, sol: v.norma(so.L), fuera() { for (const x of this.piezas) x.fuera?.(); tSol.destroy(); bDat.destroy(); } };
+    return { z, D, plano, so, nf, ritmo, rit, enT, solVP, tSol, g0, gSS, piezas: piezas.filter(Boolean), cIny, cInt, sol: v.norma(so.L), fuera() { for (const x of this.piezas) x.fuera?.(); for (const x of suyo) x.destroy(); tSol.destroy(); bDat.destroy(); } };
   }
-  const listas = new Map(), prepara = (z) => { if (!listas.has(z)) { const p = abre(z); p.catch(() => listas.delete(z)); listas.set(z, p); } return listas.get(z); };
+  const listas = new Map(), hechas = new Map(), prepara = (z) => { if (!listas.has(z)) { const p = abre(z); p.catch(() => listas.delete(z)); listas.set(z, p); p.then((x) => { if (listas.get(z) === p) hechas.set(z, x); }, () => {}); } return listas.get(z); };
   let Z = await tope(prepara(zona), 600, SIN, senal); est.linea(Z.plano.estilos);
   const [pMem, pBaj, pSub, pRev] = await acabado; await est.lista;
 
@@ -145,7 +147,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     nie[1] = Math.max(8, Math.round((nie[0] * H) / W));
     const col = T(w, h, HDR, RT | X.COPY_SRC | X.COPY_DST), copia = T(w, h, HDR, X.TEXTURE_BINDING | X.COPY_DST), tin = T(w, h, HDR, RT), mov = T(w, h, MOV, RT | X.COPY_SRC), pro = T(w, h, PRO, RT), his = [T(W, H, HDR, RT), T(W, H, HDR, RT)], br = [0, 1, 2].map(() => T(nie[0], nie[1], HDR, uvw, { capas: nie[2], dim: '3d' }));
     const bri = []; for (let i = 0, a2 = W >> 1, b2 = H >> 1; i < 6; i++, a2 >>= 1, b2 >>= 1) bri.push(T(Math.max(1, a2), Math.max(1, b2), HDR, RT));
-    const uP = G.createBuffer({ size: 48, usage: B.UNIFORM | B.COPY_DST }), uR = G.createBuffer({ size: 32, usage: B.UNIFORM | B.COPY_DST }); todo.push(uP, uR);
+    const uP = G.createBuffer({ size: 48, usage: B.UNIFORM | B.COPY_DST }), uR = G.createBuffer({ size: 48, usage: B.UNIFORM | B.COPY_DST }); todo.push(uP, uR);
     const PG = (p, r) => grupo(p.getBindGroupLayout(0), r);
     S = { todo, col, copia, mov, pro, his, br, bri, uP, uR, turno: 0, hay: false,
       gPin: grupo(Lpin, [copia, pro]), gIny: [0, 1].map((i) => grupo(Lbru, [br[i], br[1 - i]])), gInt: [0, 1].map((i) => grupo(Lbru, [br[2], br[i]])),
@@ -173,7 +175,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     const ce = [so.X, so.Y, so.L].map((q) => v.punto(q, F.foco.pos)), R = F.foco.radio, R2 = F.foco.fondo, criaVP = plana(so.X, so.Y, so.L, [ce[0] - R, ce[0] + R], [ce[1] - R, ce[1] + R], [ce[2] - R2, ce[2] + R2]);
     dM.set(c.vp, 0); dM.set(c.vpN, 16); dM.set(p.vpN, 32); dM.set(Z.solVP, 48); dM.set(criaVP, 64);
     dM.set([...c.pos, cam.near, ...c.f, cam.far, ...c.r, c.tx, ...c.u, c.ty, ...p.pos, 0, ...p.f, 0, ...p.r, p.tx, ...p.u, p.ty, ...F.luz.sol, n, w, h, 1 / w, 1 / h, t, ta, Math.max(ta - tb, 0), enT(Z.ritmo, t) / 48, ...F.pose, ...F.boca, ...nie, S.hay ? 0.9 : 0, j[0], j[1], 0, 0, ...F.luz.esol, F.luz.lejos, ...F.cria], 80);
-    G.queue.writeBuffer(uM, 0, dM); G.queue.writeBuffer(S.uP, 0, new Float32Array([w, h, 1 / w, 1 / h, W, H, 1 / W, 1 / H, j[0], j[1], S.hay ? 1 : 0, 0])); G.queue.writeBuffer(S.uR, 0, new Float32Array([W, H, 1 / W, 1 / H, F.luz.exposicion, t, Math.min(1, 1 / 48 / Math.max(dt || 1 / 60, 1 / 240)) * (S.hay ? 0.8 : 0), 0.055]));
+    G.queue.writeBuffer(uM, 0, dM); G.queue.writeBuffer(S.uP, 0, new Float32Array([w, h, 1 / w, 1 / h, W, H, 1 / W, 1 / H, j[0], j[1], S.hay ? 1 : 0, 0])); G.queue.writeBuffer(S.uR, 0, new Float32Array([W, H, 1 / W, 1 / H, F.luz.exposicion, t, Math.min(1, 1 / 48 / Math.max(dt || 1 / 60, 1 / 240)) * (S.hay ? 0.8 : 0), 0.055, ...(cam.velo || [0, 0, 0, 0])]));
     for (const x of piezas) x.antes?.(e, F);
     { const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tDra.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' }, ...reloj(lapso, 'sombra') }); for (const x of piezas) { q.setBindGroup(0, Z.gSS); x.sombra?.(q, F); } q.end(); }
     { const q = e.beginComputePass(reloj(lapso, 'bruma')); q.setBindGroup(0, S.gC); q.setPipeline(Z.cIny); q.setBindGroup(1, S.gIny[i]); q.dispatchWorkgroups(...nie.map((x) => Math.ceil(x / 4))); q.setPipeline(Z.cInt); q.setBindGroup(1, S.gInt[i]); q.dispatchWorkgroups(Math.ceil(nie[0] / 8), Math.ceil(nie[1] / 8)); q.end(); }
@@ -193,10 +195,11 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     S.hay = true; S.turno = 1 - i; ant = c; tAnt = t; n++; cpu += (performance.now() - c0 - cpu) * (n < 3 ? 1 : 0.1);
     return true;
   }
+  const entra = (z) => { const x = hechas.get(z); if (!x) throw new Error('Esa zona aún no está lista'); if (x === Z) return; Z = x; est.linea(Z.plano.estilos); ant = null; if (S) ata(); };
   return {
-    get plano() { return Z.plano; }, get zona() { return Z.z; }, tam, cuadro, estilo: est.pon, frente: est.mueve, linea: est.linea, prepara: async (z) => { await prepara(z); },
-    cambia: async (z) => { const nueva = await prepara(z); Z = nueva; est.linea(Z.plano.estilos); ant = null; if (S) ata(); },
-    suelta: async (z) => { const p = listas.get(z); if (!p) return; const x = await p; if (x === Z) throw new Error('Esa zona se está viendo'); listas.delete(z); x.fuera(); },
+    get plano() { return Z.plano; }, get zona() { return Z.z; }, get pintados() { return n; }, tam, cuadro, estilo: est.pon, frente: est.mueve, linea: est.linea, prepara: async (z) => { await prepara(z); },
+    lista: (z) => hechas.has(z), entra, cambia: async (z) => { await prepara(z); entra(z); },
+    suelta: async (z) => { const p = listas.get(z); if (!p) return; const x = await p; if (x === Z) throw new Error('Esa zona se está viendo'); if (listas.get(z) !== p) return; listas.delete(z); hechas.delete(z); await G.queue.onSubmittedWorkDone(); x.fuera(); },
     cam: (t) => { const c = Z.plano.camara; return { pos: Z.enT(c.pos, t), target: Z.enT(c.target, t), fov: Z.enT(c.fov, t), near: 0.3, far: 3000 }; },
     datos: () => `${w}×${h} ampliado a ${W}×${H} · ${(tri / 1e6).toFixed(2)} M de triángulos${med?.ms ? ` · GPU ${med.ms.toFixed(1)} ms` : ''} · procesador ${cpu.toFixed(1)} ms`,
     detalle: () => ({ cpu, gpu: med ? Object.fromEntries(PASES.map((k, q) => [k, med.de[q]]).filter((x) => x[1])) : null, carga: fases }),

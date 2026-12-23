@@ -29,7 +29,7 @@ function va(ahora) {
   requestAnimationFrame(va); if (!toca(ahora)) return; const dt = Math.min(0.1, (ahora - (antes || ahora)) / 1000), otro = Math.floor(ahora / 500) !== Math.floor(antes / 500); antes = ahora; if (!m) { return; }
   if (dt) fps = fps ? fps * 0.95 + 0.05 / dt : 1 / dt;
   if (corre) { t += dt; if (t >= 12) { t = 0; salto = true; } }
-  m.cuadro(t, dt || 1 / 60, { ...m.cam(t), corte: salto }); salto = false;
+  if (m.cuadro(t, dt || 1 / 60, { ...m.cam(t), corte: salto }) !== false) salto = false;
   if (otro) { const g = m.detalle().gpu; di(`${t.toFixed(1)} s · ${fps.toFixed(0)} fps · ${m.datos()}${g ? `\nestilo ${(g.estilo || 0).toFixed(1)} · revelado ${(g.revelado || 0).toFixed(1)} ms` : ''}`); }
   document.body.classList.toggle('solo', corre && ahora - quieto > 2500);
 }

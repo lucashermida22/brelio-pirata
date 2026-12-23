@@ -1,5 +1,5 @@
 // Cambio de estilo en tiempo real: de foto a dibujo, entero o por partes. Contrato en docs/MOTOR-WEBGPU.md, "Estilos".
-// El plano lo lleva escrito (plano.estilos) y sale del segundo t; a mano, m.estilo({ mundo, dragon, frente, dura, ... }).
+// El plano lo lleva escrito (plano.estilos) y sale del segundo t; a mano, m.estilo({ mundo, criatura, frente, dura, ... }); 'dragon' vale por 'criatura'.
 import { v } from '../mates.js';
 import { COMUN } from '../comun.wgsl.js';
 import { BASE_REVELA } from '../acabado.wgsl.js';
@@ -9,7 +9,7 @@ export const NOMBRES = ['foto', 'anime', 'jojo', 'manga', 'grabado', 'cubos', 'n
 const FRENTES = { corte: 0, onda: 1, cortina: 2 }, FOTO = { mundo: 'foto', dragon: 'foto', agua: 'foto', paleta: 0, rayas: 0, letras: 0 };
 const num = (e) => { const i = NOMBRES.indexOf(e); if (i < 0) throw new Error(`Estilo desconocido: ${e}. Hay: ${NOMBRES.join(', ')}`); return i; };
 // lo que no se dice se hereda del cambio anterior; el lago, si no se dice, va con el mundo
-const sigue = (a, k) => { const n = { ...a, ...k }; if (k.todo) n.mundo = n.dragon = n.agua = k.todo; else if (k.mundo && !k.agua) n.agua = k.mundo; for (const c of ['mundo', 'dragon', 'agua']) num(n[c]); if ((k.todo || k.mundo) && !k.franjas) n.franjas = null; n.franjas?.forEach(num); return n; };
+const sigue = (a, { criatura, ...k }) => { if (criatura) k.dragon = criatura; const n = { ...a, ...k }; if (k.todo) n.mundo = n.dragon = n.agua = k.todo; else if (k.mundo && !k.agua) n.agua = k.mundo; for (const c of ['mundo', 'dragon', 'agua']) num(n[c]); if ((k.todo || k.mundo) && !k.franjas) n.franjas = null; n.franjas?.forEach(num); return n; };
 const suave = (x) => x * x * (3 - 2 * x);
 
 // ゴ, la letra que retumba: dibujada aquí, sin tipografía. Rojo, relleno; verde, borde.
