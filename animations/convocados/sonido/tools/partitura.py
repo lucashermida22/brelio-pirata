@@ -1,10 +1,9 @@
 """La música de «Convocados», original, escrita a nota. Un trozo por escena, para que mover una no obligue a tocar las demás.
 
-La idea: siete amigos, siete notas. Cada carta canta la suya: Alex re, Pol la, Ana re, Joan fa, Álvaro mi, Mati la… y la de Lucas, el re que cierra la frase,
-sale torcida y desafinada en el segundo 3,9. Desde ahí el tema suena siempre con seis notas, y en el título se queda colgado. La séptima llega cuando su carta
-le da en la visera, y la frase se cierra con el negro.
-
-El mismo tema va cambiando de traje: koto en las termas, aventura de cubos sobre los tejados, tecno a 144 con Álvaro, bajo y guitarra con Mati, y un compás de cada en las cuatro franjas.
+La idea: siete amigos, siete notas. Alex re, Pol la, Ana re, Joan fa, Álvaro mi, Mati la… y la de Lucas, el re que cierra la frase. Hasta el 28 es la música de una película
+seria de dragones, con ese tema a lo grande y sin la séptima; nadie lo nota. Cuando la gota cae hecha un cubo, la orquesta se pixela, y desde ahí el tema va cambiando de traje:
+aventura de cubos, tecno a 144 con Álvaro, bajo y guitarra con Mati y un compás de cada en las cuatro franjas. En el título se queda colgado. «Diez minutos antes» se rebobina y
+se entiende: cada carta canta su nota y la última sale torcida y desafinada. Llega cuando le da a Lucas en la visera, y la frase se cierra con el negro.
 """
 import numpy as np
 from scipy import signal
@@ -23,26 +22,56 @@ def notas(mel, q, t0, tr=0, vel=104, de=0, a=99, liga=.94): return [(t0 + (t - d
 def ac(c, t, d, lo, hi, v): return [(t, d, k, v) for k in acorde(c, lo, hi)]
 def bajo(c, lo=36): r = m(O.AC[c][0] + '1'); return next(k for k in range(lo, lo + 12) if (k - r) % 12 == 0)
 
-def boton(T):
-    a, z = 0, T['escenas']['alex']; p = Parte(a, z, -20, .8, 3., .4, 1); c0, c1 = T['cartas'][0], T['torcida']
-    p.toca('pad', [(.1, c0 - .1, k, 70) for k in (38, 45, 50)] + ac('Dm', c0, z - c0, 50, 65, 92), -26, 0, [(0, 20), (T['pulsa'], 60), (c1 - .2, 110), (z, 118)])
-    p.toca('bajos', [(T['pulsa'], z - T['pulsa'], 26, 90), (T['pulsa'], z - T['pulsa'], 38, 84)], -27, .1)
-    p.toca('arpa', [(t + j * .06, .6, m(k) - 12 + (0, 7)[j], 84) for t, k in zip(T['cartas'], SEIS) for j in (0, 1)], -25, .2)
-    p.toca('cuerda_lenta', ac('Dm', c0, c1 - c0, 62, 77, 90) + ac('Asus', c1, z - c1, 62, 81, 100), -21, -.2, [(c0, 10), (c1 - .1, 100), (c1 + .1, 60), (z, 124)]); p.toca('violin', [(c1 + .1, z - c1 - .1, 81, 90)], -25, .2, [(c1, 30), (z, 110)])
-    return p, -19, z + .05, .3                                  # nivel, cuándo se corta y en cuánto se apaga
+DRAGON = {}                                                     # la música de la cascada, ya tocada: la pone convocados.py
 
-def alex(T):
-    a, z = T['escenas']['alex'], T['tapa']; p = Parte(a, z, -20, .5, 3.4, .38, 2); q = lambda t: a + t
-    K = [(.3, 38), (.3, 50), (.36, 57), (.95, 74), (1.4, 69), (1.62, 70), (1.85, 69), (2.5, 62), (2.95, 63), (3.3, 62), (3.3, 45)]; V = [(5.35, 50), (5.35, 57), (5.75, 69), (6.05, 70), (6.35, 69), (6.75, 63), (7.2, 62), (7.2, 38)]
-    p.toca('koto', [(q(t), 1.6, k, 92 + 10 * (k > 72)) for t, k in K + V], -18, -.25); p.toca('koto', [(q(3.62 + i * .05), .5, k, 60 + 3 * i) for i, k in enumerate((57, 62, 63, 67, 69, 70, 74))], -25, .3)
-    d = T['dragon']; e = [(d - .9, 5), (d + .15, 122), (d + 1.2, 10)]                                       # algo enorme cruza por detrás; el koto ni se inmuta
-    p.toca('shaku', [(q(1.9), .9, 69, 80), (T['cafe'] + .35, .9, 74, 92), (T['cafe'] + 1.2, .5, 75, 88), (T['cafe'] + 1.6, 1.7, 74, 84)], -21, .3)
-    p.toca('bajos', [(d - .8, 2., 26, 116), (d - .8, 2., 33, 104)], -20, 0, e); p.toca('coro_u', [(d - .8, 2., k, 112) for k in (50, 57, 63)], -21, .1, e); p.toca('trombones', [(d - .3, 1.2, k, 96) for k in (38, 39)], -25, .2, e); p.toca('taiko', [(d - .02, 1, 33, 120), (d + .5, 1, 33, 84)], -19)
-    return p, -18.5, z, .02
+# ---------- la película seria: hasta el 28, ni una broma ----------
+def valle(T):
+    """amanece: una nota tenida, dos trompas lejanas con las letras y algo que se mueve detrás del agua"""
+    a, z, l, s = 0, T['escenas']['ojo'], T['letras'][0], T['sombra']; p = Parte(a, z, -24, .6, 4., .5, 21)
+    p.toca('bajos', [(.3, z - .3, k, 84) for k in (26, 38)], -21, .1, [(0, 5), (1.5, 70), (s, 80), (s + 1, 120), (z, 60)]); p.toca('coro_u', [(.6, z - .6, 62, 84), (.9, z - .9, 69, 80), (s, 2.2, 65, 88)], -22, .1, [(0, 5), (2, 80), (z, 105)]); p.toca('violin', [(.8, z - .8, 81, 74)], -28, .35, [(0, 5), (2.5, 70), (z, 90)])
+    p.toca('trompas', [(l, .95, 57, 84), (l + 1., 1.7, 62, 88)], -20, -.25); p.toca('timbal', redoble(s, s + 1.6, 38, 10, 84), -24)
+    return p, -20, z + .5, .5
+def ojo(T):
+    """casi nada: un hilo muy agudo cuando pasa la chispa y un aire que crece hacia el rugido"""
+    a, z, c = T['escenas']['ojo'], T['escenas']['cascada'], T['chispa']; p = Parte(a, z, -30, .1, 3.6, .5, 22); p.toca('violin', [(c, z - c, 93, 80), (c + .5, z - c - .5, 86, 76)], -26, .2, [(c, 5), (c + .8, 70), (z, 110)]); p.toca('bajos', [(c + .4, z - c - .4, 26, 100), (c + .4, z - c - .4, 27, 84)], -22, 0, [(c + .4, 5), (z - .8, 60), (z, 127)])
+    p.toca('tremolo', [(z - 1.1, 1.1, k, 110) for k in (50, 51, 57, 63)], -21, -.2, [(z - 1.1, 5), (z, 127)]); p.pon(inverso(1.2), z - 1.2, -21); return p, -20, z, .004
+def cascada(T):
+    """la del plano del dragón, segundo a segundo; su último acorde se queda sonando encima de las nubes"""
+    a = T['escenas']['cascada']; fin = T['blanco'] + 1.9; return (lambda ex: DRAGON['musica'].copy()), -8.8, fin, 1.3
+def mundo(T):
+    """las nubes, el desierto y la sierra: el tema entero de ancho. Seis notas; la séptima no llega, y nadie sabe aún que falta"""
+    a, d, s, z = T['escenas']['mundo'], T['desierto'], T['sierra'], T['escenas']['pueblo']; q = (z - d) / 8; p = Parte(a, z, -9, 1.6, 4., .42, 23); e = [(a, 60), (a + 1.2, 88), (d - .1, 122), (d, 120), (z, 127)]
+    p.toca('coro', ac('D', a, 1.4, 57, 74, 90) + ac('Bb', a + 1.4, .8, 58, 77, 100) + ac('C', a + 2.2, d - a - 2.2, 60, 79, 112), -15, .1, e); p.toca('cuerda_lenta', ac('D', a, 1.4, 62, 81, 90) + ac('Bb', a + 1.4, .8, 62, 82, 100) + ac('C', a + 2.2, d - a - 2.2, 64, 84, 110), -17, -.3, e); p.toca('bajos', [(a, 1.4, 26, 90), (a + 1.4, .8, 34, 100), (a + 2.2, d - a - 2.2, 36, 110)], -18, .1, e)
+    esc = (62, 64, 65, 67, 69, 70, 72, 74, 76, 77, 79, 81, 82, 84); p.toca('violin', [(a + 1.4 + i * (d - a - 1.4) / 14, .13, k, 80 + 3 * i) for i, k in enumerate(esc)], -19, -.3); p.toca('arpa', [(a + 1.4 + i * (d - a - 1.4) / 14, .3, k, 70 + 3 * i) for i, k in enumerate(esc)], -23, .4); p.toca('timbal', redoble(d - 1.1, d - .02, 38, 30, 124), -16); p.pon(inverso(1.4), d - 1.42, -19)
+    MEL = O.frase('0 1.5 D5|1.5 .5 A4|2 2 D5|4 1.5 F5|5.5 .5 E5|6 2 A5'); mel = [(d + t * q, l * q * .97, k, 116 + 8 * (t % 2 == 0)) for t, l, k in MEL]; H = [(d, 'Dm'), (d + 2 * q, 'Bb'), (s, 'F'), (s + 2 * q, 'A')]; L = 2 * q
+    p.toca('trompas', mel, -13, -.2); p.toca('trompetas', mel, -15.5, .3); p.toca('violin', [(t, l, k + 12, v) for t, l, k, v in mel], -16.5, -.4); p.toca('coro', [x for t, h in H for x in ac(h, t, L * .97, 50, 77, 122)], -14, .05); p.toca('cuerda', [x for t, h in H for x in ac(h, t, L * .97, 55, 74, 110)], -18, .3)
+    p.toca('trombones', [(t, L * .95, bajo(h, 38) + x, 118) for t, h in H for x in (0, 7, 12)], -16.5, .35); p.toca('organo', [(t, L * .97, bajo(h, 26), 118) for t, h in H] + [x for t, h in H for x in ac(h, t, L * .97, 50, 69, 100)], -20); p.toca('chelos', [(t + j * L / 8, L / 9, bajo(h, 38) + (0, 0, 7, 0, 12, 0, 7, 12)[j], 104 + 12 * (j % 4 == 0)) for t, h in H for j in range(8)], -17, .3); p.toca('bajos', [(t, L * .95, bajo(h, 26), 118) for t, h in H], -17, .1)
+    p.toca('taiko', [(t + u * q, .6, k, v) for t, h in H for u, k, v in ((0, 33, 127), (.75, 38, 92), (1, 36, 108), (1.5, 38, 104))] + [(s, 1, 38, 127)], -14.5); p.toca('timbal', [(d, 1, 38, 127), (s, 1, 41, 127)] + redoble(z - .6, z - .02, 45, 40, 120), -16); p.bate([(d, 49, 122), (d, 57, 116), (s, 49, 124), (s, 57, 120)], -19)
+    return p, -8.8, z + 1.5, 1.4
+def pueblo(T):
+    """koto y flauta entre farolillos; taikos cuando se nos echa encima, y el agua que se queda arriba"""
+    a, pa_, w, z = T['escenas']['pueblo'], T['pasa'], T['agua'], T['calla']; q = lambda t: a + t; p = Parte(a, z, -14, .1, 3., .38, 2)
+    K = [(.35, 38), (.35, 50), (.41, 57), (.8, 74), (1.2, 69), (1.4, 70), (1.6, 69), (2.1, 62), (2.5, 63), (2.8, 62), (2.8, 45), (3.2, 57), (3.4, 62), (3.6, 63), (3.8, 69)]; p.toca('koto', [(q(t), 1.5, k, 92 + 10 * (k > 72)) for t, k in K] + [(pa_, 1.4, k, 116) for k in (38, 50, 57)], -14, -.25); p.toca('shaku', [(q(1.3), .9, 69, 88), (q(2.2), .5, 74, 96), (q(2.7), 1.2, 75, 104), (pa_, 1.2, 74, 112)], -16, .3)
+    p.toca('taiko', [(pa_ - 2.4 + i * .3, .4, 36 if i % 4 else 33, 58 + 8 * i) for i in range(8)] + [(pa_, 1, 33, 127), (pa_, 1, 38, 124), (pa_ + .7, .5, 36, 100), (pa_ + 1.05, .5, 36, 110), (w, 1, 33, 127)], -15); e = [(a, 20), (pa_ - 1, 60), (pa_, 124), (w - .1, 100), (w, 122), (z, 70)]
+    p.toca('bajos', [(a + .3, pa_ - a - .3, 26, 100), (pa_, w - pa_, 22 + 12, 116), (w, z - w, 33, 110)], -18, .1, e); p.toca('coro_u', [(pa_ - 1.6, 1.6, k, 100) for k in (50, 57, 62)] + [(pa_, w - pa_, k, 116) for k in (50, 58, 62, 65)], -17, 0, e); p.toca('trompas', [(pa_, .55, 57, 112), (pa_ + .55, .85, 62, 118)], -17, -.2)
+    # el agua sube y se queda colgando: todo muy agudo y sin suelo, hasta que se corta
+    p.toca('tremolo', [(w, z - w, k, 104) for k in (76, 81, 88)], -19, -.3, [(w, 60), (z, 120)]); p.toca('coro', [(w, z - w, k, 100) for k in (57, 64, 69, 76)], -18, .1, [(w, 100), (z, 116)]); p.toca('arpa', [(w + i * .045, .8, k, 96 - 2 * i) for i, k in enumerate((57, 62, 64, 69, 74, 76, 81, 86, 88, 93))], -20, .3); p.toca('koto', [(w + .62, .9, 62, 86), (w + .85, .9, 63, 82), (w + 1.15, .3, 62, 88)], -20, -.25)
+    return p, -13, z, .004
+
+# ---------- se tuerce ----------
+def cubos(T):
+    """el mismo tema enorme, que se va quedando sin muestras: el dragón se mira la garra y la orquesta también se pixela"""
+    a, g, x, d, z = T['escenas']['cubos'], T['garra'], T['pixel'], T['duda'], T['escenas']['vuelo']; p = Parte(a, z, -12, .1, 2.2, .3, 24); mel = [(a, .5, 74, 122), (a + .52, .2, 69, 116), (a + .75, .7, 74, 124), (a + 1.5, .42, 77, 122), (a + 1.95, .22, 76, 116), (x, d - x - .06, 81, 124)]; H = [(a, .72, 'Dm'), (a + .75, .72, 'Bb'), (a + 1.5, .66, 'F'), (x, d - x - .06, 'A')]
+    p.toca('trompas', mel, -13, -.2); p.toca('trompetas', mel, -15, .3); p.toca('coro', [y for t, l, h in H for y in ac(h, t, l, 50, 76, 120)], -15); p.toca('cuerda', [(t, l, k + 12, v) for t, l, k, v in mel], -18, -.3); p.toca('trombones', [(t, l, bajo(h, 38) + y, 116) for t, l, h in H for y in (0, 7, 12)], -17, .35); p.toca('taiko', [(t, .7, 33, 124) for t, l, h in H], -15); p.bate([(a, 49, 120)], -20)
+    p.toca('fagot', [(d + .06, .13, 50, 112), (d + .22, .2, 56, 118)], -15, -.2); p.toca('pizz', [(z - .17, .15, k, 112) for k in (45, 57)], -17, .1)
+    def junta(ex):
+        y = p.suena(ex); q = np.arange(len(y)); u = q / SR + a; paso = np.select([u < a + 1.5, u < x, u < d], [1, 14, 44], 1); bits = np.select([u < a + 1.5, u < x, u < d], [0, 12, 5], 0); i = np.where(paso > 1, (q // np.maximum(paso, 1)) * paso, q); c = y[i]; g_ = np.abs(y).max(); r = np.where(bits[:, None] > 0, np.round(c / g_ * np.maximum(bits, 1)[:, None] * 1.6) / (np.maximum(bits, 1)[:, None] * 1.6) * g_, c); corte = np.interp(u, [d - .05, d - .04, d + .03, d + .04], [1, 0, 0, 1])[:, None]
+        s = pa(r, 9000); return np.where((u >= a + 1.5)[:, None] & (u < d)[:, None], s, y) * corte
+    return junta, -12, z, .01
 
 def vuelo(T):
-    a, z = T['escenas']['vuelo'], T['escenas']['nether']; q = .5; p = Parte(a, z, -14, .1, 2.4, .3, 3); G = [a + 2 * i for i in range(5)]; C = CMAY + ['A']
-    fin = z - G[4]; D = [2, 2, 2, 2, fin]; mel = notas(MAYOR, q, a, 0, 104) + [(G[4] + i * .125, .12, k, 90 + 4 * i) for i, k in enumerate((69, 71, 73, 76, 78, 81, 83, 85))]
+    a, z = T['escenas']['vuelo'], T['escenas']['nether']; q = .5; p = Parte(a, z, -14, .1, 2.4, .3, 3); G = [a, a + 2, a + 4]; C = ['D', 'A', 'G']
+    D = [2, 2, z - a - 4]; ul = z - .4; mel = notas(MAYOR, q, a, 0, 104, 0, 11) + [(ul + i * .05, .05, k, 90 + 4 * i) for i, k in enumerate((69, 71, 73, 76, 78, 81, 83, 85))]
     p.toca('piano', [(t + i * .25, .3, x, 78 + 12 * (i % 4 == 0)) for t, c, d in zip(G, C, D) for i in range(int(d * 4)) for x in [acorde(c, 57, 81)[(0, 2, 4, 2, 5, 4, 2, 1)[i]]]], -19, -.3); p.toca('marimba', [(t + i * .25 + .125, .2, acorde(c, 62, 86)[(1, 3, 2, 4)[i % 4]], 74) for t, c, d in zip(G, C, D) for i in range(int(d * 4))], -23, .4)
     p.toca('violin', mel, -16, -.2); p.toca('trompas', [(t, d, k - 12, v) for t, d, k, v in mel], -18.5, .2); p.toca('chip', mel, -26, .35, eco=.4); p.toca('glock', [(t, .3, k + 12, v - 14) for t, d, k, v in mel], -25, .3)
     p.toca('cuerda', [x for t, c, d in zip(G, C, D) for x in ac(c, t, d * .97, 55, 72, 92)], -20, .1, [(a, 90), (z, 122)]); p.toca('bajos', [(t + i * .5, .42, bajo(c), 100 + 12 * (i % 2 == 0)) for t, c, d in zip(G, C, D) for i in range(int(d * 2))], -18, .15)
@@ -50,7 +79,7 @@ def vuelo(T):
     # la cara en el cielo: la canción se frena, un coro que no afina (la nota torcida de Lucas) y sigue como si nada, sin perder el compás
     c0, c1, c2, c3 = (T[k] for k in ('cielo', 'cara', 'vuelve', 'sigue')); o = Parte(c1, c2, -13, .05, 2.6, .4, 11); o.toca('coro', ac('D', c1, c2 - c1, 57, 86, 120), -13); o.toca('coro_u', ac('A', c1, c2 - c1, 57, 88, 100), -16); o.toca('campanas', [(c1, .5, 86, 112)], -20); o.toca('arpa', [(c1 + i * .03, .4, k, 90) for i, k in enumerate((62, 66, 69, 74, 78, 81, 86))], -20)
     def junta(ex):
-        y = p.suena(ex); niv = momento(y); f = Q.frenazo(y[n(c0 - a) - n(.4):n(c0 - a) + n(.5)], .4, .22)[n(.4):]; u = np.arange(len(y)) / SR + a; y = y * np.interp(u, [c0 - .001, c0, c3 - .004, c3], [1, 0, 0, 1])[:, None]; y[n(c0 - a):n(c0 - a) + len(f)] += f
+        y = p.suena(ex); niv = momento(y); f = Q.frenazo(y[n(c0 - a) - n(.4):n(c0 - a) + n(.5)], .4, c1 - c0)[n(.4):]; u = np.arange(len(y)) / SR + a; y = y * np.interp(u, [c0 - .001, c0, c3 - .004, c3], [1, 0, 0, 1])[:, None]; y[n(c0 - a):n(c0 - a) + len(f)] += f
         g = o.suena(ex); g = np.stack([np.interp(np.arange(0, len(g) - 1, 2 ** (-60 / 1200)), np.arange(len(g)), g[:, i]) for i in (0, 1)], 1); g = g[:n(c3 - c1 - .02)] * db(niv - 1 - momento(g)); g *= np.interp(np.arange(len(g)) / SR, [0, c2 - c1, c3 - c1 - .03], [1, .8, 0])[:, None]; y[n(c1 - a):n(c1 - a) + len(g)] += g; return y
     return junta, -14, z, .003
 
@@ -122,7 +151,7 @@ def juntan(T):
     p.toca('bajos', [(f, h - f, 33, 122)], -17); return p, -10.5, h, .02
 
 def todos(T):
-    a, z = T['aterriza'], T['escenas']['lucas']; v, t0 = T['paraque'], T['titulo']; p = Parte(a, z, -12, .1, 3.4, .42, 9); e = [(a, 127), (a + .9, 92), (v - .15, 8), (v, 0), (t0 - .02, 0), (t0, 118), (z, 127)]
+    a, z = T['aterriza'], T['escenas']['boton']; v, t0 = T['paraque'], T['titulo']; p = Parte(a, z, -12, .1, 3.4, .42, 9); e = [(a, 127), (a + .9, 92), (v - .15, 8), (v, 0), (t0 - .02, 0), (t0, 118), (z, 127)]
     H = lambda t, d, v_: ac('D', t, d, 50, 81, v_); p.toca('coro', H(a, 1.6, 124), -13, 0, e); p.toca('cuerda', H(a, v - a, 116), -14.5, -.2, e); p.toca('trompas', ac('D', a, 1.4, 50, 69, 122), -14, .25); p.toca('trombones', [(a, 1.2, k, 122) for k in (38, 45, 50)], -15.5, .35); p.toca('trompetas', [(a, .9, k, 120) for k in (69, 74, 78)], -16, -.3); p.toca('taiko', [(a, 1, 33, 127), (a, 1, 38, 124)], -12); p.toca('timbal', [(a, 1.2, 38, 127)], -13); p.bate([(a, 49, 124), (a, 57, 122)], -18)
     p.toca('flauta', [(a + 1.1, .55, 81, 84), (a + 1.65, .7, 78, 76)], -23, .3)
     # el título: las seis notas y se queda colgado del acorde de la, esperando a la séptima
@@ -131,16 +160,23 @@ def todos(T):
     p.toca('organo', [x for t, d, c in C for x in ac(c, t, d, 50, 74, 104)], -20); p.toca('taiko', [(t0, 1, 33, 127), (t0 + .95, .5, 36, 104), (t0 + 1.4, .8, 33, 116)], -14); p.toca('timbal', [(t0, .8, 38, 126)] + redoble(z - .9, z - .02, 45, 30, 122), -16); p.bate([(t0, 49, 122), (t0, 57, 118)], -18); p.toca('campanas', [(t0, 2.4, 74, 116), (t0 + 1.4, 1.1, 76, 108)], -20, .4)
     return p, -9.5, z - .01, .006
 
+def boton(T):
+    """«Diez minutos antes»: después de rebobinar, la misma música encogida: siete cartas, siete notas, y la última torcida"""
+    a, z = T['clac'], T['escenas']['lucas']; p = Parte(T['escenas']['boton'], z, -20, .8, 3., .4, 1); c0, c1 = T['cartas'][0], T['torcida']
+    p.toca('pad', [(a + .1, c0 - a - .1, k, 70) for k in (38, 45, 50)] + ac('Dm', c0, z - c0, 50, 65, 92), -26, 0, [(a, 5), (T['pulsa'], 60), (c1 - .2, 110), (z, 118)])
+    p.toca('bajos', [(T['pulsa'], z - T['pulsa'], 26, 90), (T['pulsa'], z - T['pulsa'], 38, 84)], -27, .1)
+    p.toca('arpa', [(t + j * .06, .6, m(k) - 12 + (0, 7)[j], 84) for t, k in zip(T['cartas'], SEIS) for j in (0, 1)], -25, .2)
+    p.toca('cuerda_lenta', ac('Dm', c0, c1 - c0, 62, 77, 90) + ac('Asus', c1, z - c1, 62, 81, 100), -21, -.2, [(c0, 10), (c1 - .1, 100), (c1 + .1, 60), (z, 124)]); p.toca('violin', [(c1 + .1, z - c1 - .1, 81, 90)], -25, .2, [(c1, 30), (z, 110)])
+    return p, -19, z + .05, .3                                  # nivel, cuándo se corta y en cuánto se apaga
+
 def lucas(T):
     """en órbita: una nota tenida y, después de su carta, la frase entera en celesta. El re cae con el negro"""
     a, w, z = T['escenas']['lucas'], T['visera'], T['negro']; p = Parte(a, z, -22, .5, 3.6, .5, 10); p.toca('pad', [(a + .2, z - a - .2, k, 80) for k in (45, 57, 64)], -27, 0, [(a, 5), (a + 1, 90), (z - .1, 60), (z, 0)]); d = .125; c = z - 6 * d - .02
     p.toca('celesta', [(c + i * d, .3, m(x), 92 + 3 * i) for i, x in enumerate(['D5', 'A4', 'D5', 'F#5', 'E5', 'A5'])] + [(z, .45, 86, 120), (z, .45, 74, 108)], -19, .1); p.toca('pizz', [(z, .3, k, 120) for k in (38, 50, 57, 62, 66)], -17); p.toca('timbal', [(z, .3, 38, 96)], -22); p.toca('glock', [(z, .45, 86, 110)], -22)
     return p, -17, T['escenas']['jordi'], .22
-TROZOS = dict(boton=boton, alex=alex, vuelo=vuelo, nether=nether, ciervo=ciervo, alvaro=alvaro, mati=mati, juntan=juntan, todos=todos, lucas=lucas)
+TROZOS = dict(valle=valle, ojo=ojo, cascada=cascada, mundo=mundo, pueblo=pueblo, cubos=cubos, vuelo=vuelo, nether=nether, ciervo=ciervo, alvaro=alvaro, mati=mati, juntan=juntan, todos=todos, boton=boton, lucas=lucas)
 
 def toca(k, T, ex):
     """(segundo en que empieza, audio): la cola se corta donde dice cada trozo"""
     x, nivel, fin, sale = TROZOS[k](T); t0 = T['escenas'][k] if k != 'mati' else T['anime']; y = x.suena(ex) if isinstance(x, Parte) else x(ex); y = y[:n(fin - t0)].copy(); y *= db(nivel - momento(y)); c = min(n(sale), len(y)); y[-c:] *= np.cos(np.linspace(0, np.pi / 2, c))[:, None] ** 2
-    if k == 'alex':                                             # la imagen se cierra en cubos y la cola del koto también: cada vez menos muestras
-        L = T['escenas']['vuelo'] - T['tapa']; q = y[-n(L * 1.0):].copy(); i = np.arange(len(q)); paso = (2 ** np.interp(i, [0, len(q)], [2, 7])).astype(int); q = q[(i // paso) * paso] * db(6); q = np.round(q * 24) / 24; y = np.concatenate([y, pa(q, 9000) * np.linspace(1, .3, len(q))[:, None]])
     return t0, y

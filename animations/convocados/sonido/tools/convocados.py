@@ -16,7 +16,7 @@ sys.path[:0] = [AQUI, os.path.join(REPO, 'animations/selecciones/tools')]; sys.a
 import numpy as np, soundfile as sf
 from concurrent.futures import ThreadPoolExecutor
 import sagrada_sonido as B, sonido as S, ana_musica as O
-B.CARPETAS[:0] = [os.path.join(A.proyecto, 'lerelio-trailer/sonido-convocados/tomas')]; B.CARPETAS.append(os.path.join(A.proyecto, 'selecciones/ana/galletas/tomas'))
+B.CARPETAS[:0] = [os.path.join(A.proyecto, 'lerelio-trailer/sonido-convocados/tomas')]; B.CARPETAS += [os.path.join(A.proyecto, 'selecciones/ana/galletas/tomas'), os.path.join(A.proyecto, 'lerelio-trailer/sonido/tomas')]
 import partitura as P, efectos as X
 from sonido import SR, n, est, mono, db, momento, pbanda
 T = json.load(open(os.path.join(CASA, 'tiempos.json'))); DUR = T['dur']; N = n(DUR); t = np.arange(N) / SR
@@ -43,11 +43,18 @@ def techo(x, tope, ms=5):
     from scipy.ndimage import minimum_filter1d, uniform_filter1d
     from scipy.signal import resample_poly
     e = np.abs(resample_poly(x, 4, 1, axis=0)).max(1)[:len(x) * 4].reshape(-1, 4).max(1); w = n(ms / 1000) * 2 + 1; g = np.minimum(1, db(tope) / (np.maximum(e, np.roll(e, -1)) + 1e-9)); return x * uniform_filter1d(minimum_filter1d(g, w), w)[:, None]
+def rebobina(mus):
+    """los últimos segundos de música, marcha atrás y cada vez más deprisa, como una cinta"""
+    z = T['rebobina']; L = T['clac'] - z; y = np.zeros((n(z), 2)); [mete(y, x[:max(0, n(z) - n(a))], a) for a, x in mus.values() if a < z]; v = np.interp(np.arange(n(L)) / SR, [0, .1, L * .6, L - .08, L], [1, 4, 13, 15, 1]); p = len(y) - 1 - np.cumsum(v); q = np.stack([np.interp(p, np.arange(len(y)), y[:, c]) for c in (0, 1)], 1)
+    x = np.arange(len(q)) / SR; return pbanda(q, 180, 7500) + est(np.sin(2 * np.pi * np.cumsum(160 * v) / SR) * .02 * np.abs(q).max())
 def zona_en(s): return [z for a, z in X.zonas(T) if a <= s + .06][-1]
 
 def main():
-    FD = dict(aletazo=leer('aletazo-1'), paso_golpe=leer('paso-golpe'), rugido=leer('rugido'), agua=leer('agua-2')); X.monta(T, FD); solo = A.solo.split(',') if A.solo else list(P.TROZOS)
+    FD = {k: leer(f) for k, f in dict(aletazo='aletazo-1', paso_golpe='paso-golpe', rugido='rugido', agua='agua-2', agua2='agua-1', pueblo='pueblo-cama', farolillos='farolillos', zambullida='zambullida', cubos='cubos-cama', salida='salida-agua', garra1='garra-1', garra2='garra-2', **{f'ala{i}': f'aletazo-{i}' for i in range(1, 5)}, **{f'gota{i}': f'gota-{i}' for i in range(1, 5)}).items()}
+    FD['rugido2'] = B.toma('rugido2'); P.DRAGON['musica'] = leer('musica'); solo = A.solo.split(',') if A.solo else list(P.TROZOS)
+    for k in ('agua', 'presencia', 'estallido', 'alas', 'rugido', 'paso'): x, h = sf.read(os.path.join(A.proyecto, 'lerelio-trailer/sonido/pistas', k + '.flac'), always_2d=True); assert h == SR; FD['cascada-' + k] = x * 2      # la cascada, con las pistas de su plano (vienen a −6 dB) y sin la del balón
     with ThreadPoolExecutor(4) as ex: mus = {k: P.toca(k, T, ex) for k in solo}
+    FD['rebobina'] = rebobina(mus); X.monta(T, FD)
     G = {g: np.zeros((N, 2)) for g in ('ambiente', 'efectos', 'criatura', 'voz')}; ecos = {z: np.zeros((N, 2)) for z in X.ZONAS}
     for ev in X.EVENTOS: pinta(ev, G, ecos, zona_en(ev['t']))
     eco = np.zeros((N, 2))

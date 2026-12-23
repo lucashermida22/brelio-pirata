@@ -1,6 +1,6 @@
 # El sonido de «Convocados»
 
-Música original, efectos y voces del tráiler (71,5 s). Cada cosa es una fuente con su sitio, sobre el [motor de sonido](../../../motor/sonido/README.md). Para escucharlo sin imagen: `oye.html`.
+Música original, efectos y voces del tráiler entero (98,5 s, guion `convocados-2.md`). Cada cosa es una fuente con su sitio, sobre el [motor de sonido](../../../motor/sonido/README.md). Para escucharlo sin imagen: `oye.html`.
 
 ## Ponerlo en el tráiler
 
@@ -14,15 +14,20 @@ const son = await creaSonidoConvocados({ volumen: trackGain, reloj: { latencia, 
 
 ## Cambiar un tiempo
 
-Todos los segundos están en `tiempos.json`. Se cambia allí y se lanza `python3 tools/convocados.py --salida /tmp/conv --fuentes` (unos 40 s): saca una mezcla para escuchar y rehace `assets/`. La música es un trozo por escena.
+Todos los segundos están en `tiempos.json`. Se cambia allí y se lanza `python3 tools/convocados.py --salida /tmp/conv --fuentes` (menos de un minuto): saca una mezcla para escuchar y rehace `assets/`. La música es un trozo por escena.
 
-No estaban en el guion y son una propuesta: `marco`, `tejados`, `bloque`, `pared`, `picos`, `mordiscos`, `galletas`, `puerta`, `hombros`, `cinta`, `visera`, `voytarde`, `corta`, `zoom` y `aparta`. Quien anime esas escenas manda. `rave` va en 34,95 para que un bombo caiga justo con la moto (`cae`, 36,2): la animación de la escena 4 lleva ese mismo compás. `paraque` empieza 0,1 s antes que en el guion.
+No estaban en el guion y son una propuesta: `sombra`, `parpado`, `calla`, `caen`, `garra`, `pixel`, `duda`, `bloque`, `picos`, `mordiscos`, `galletas`, `puerta`, `hombros`, `clac`, `cartas`, `torcida`, `marco`, `cinta`, `visera`, `voytarde`, `corta`, `zoom` y `aparta`. Quien anime esas escenas manda.
+
+- **La gota.** Entre `calla` (34,85) y `gota` (35,0) hay silencio digital; cae una sola gota, otro silencio hasta `caen` (35,5) y detrás caen todas. Si la gota se mueve, se mueven las tres.
+- **El morro del pasillo.** Gruñe desde `morro` (46,1), y el rugido va con la boca del clip «ruge», que se abre en `ruge` (47,45). Se corta con el plano.
+- **La rave.** `rave` va en 57,95 para que un bombo caiga justo con la moto (`cae`, 59,2).
+- **La cascada** (9 a 21) son las pistas del plano del dragón, ya mezcladas y sin el balón. Para tenerla con cada cosa en su sitio está `animations/dragon/sonido`.
 
 ## Ficheros
 
 | | |
 |---|---|
-| `tools/partitura.py` | la música, a nota: siete amigos, siete notas. La de Lucas sale desafinada y el tema no se cierra hasta que su carta le da en la visera |
+| `tools/partitura.py` | la música, a nota: siete amigos, siete notas. Empieza como la de una película seria, se pixela con la gota y no se cierra hasta que la carta de Lucas le da en la visera |
 | `tools/efectos.py` | qué suena, desde dónde, cuándo y cuánto |
 | `tools/convocados.py` | la mezcla y las fuentes sueltas |
 | `prueba.mjs` | pasa todo por el motor y lo guarda en wav, para medirlo |
