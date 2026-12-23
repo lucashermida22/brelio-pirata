@@ -1,7 +1,7 @@
 // El público de la rave: cuatro personas con esqueleto (Rocketbox, las de Noche de Selecciones) y seis bailes propios, hechos aquí con cuentas y al compás de la música.
 // Cada persona lee su postura de una textura con los bailes. Todo sale del compás que toca, así que se puede ir a cualquier fotograma.
 import { abreFoto } from './fotos.js';
-import { T, S, u, luces, neon, ruido } from './luz.js';
+import { T, S, u, neon } from './luz.js';
 import { boca, gafas, pulsera } from './fiesta.js';
 import packU from '../../../selecciones/assets/gente.pack?url'; import colU from '../../../selecciones/assets/gente_c.webp?url'; import norU from '../../../selecciones/assets/gente_n.webp?url';
 const { Fn, vec2, vec3, vec4, float, int, ivec2, attribute, texture, textureLoad, uv, mix, smoothstep, step, dot, normalize, cross, max, pow, fract, floor, cos, sin, positionGeometry, normalGeometry, positionWorld: P, cameraPosition, varying } = S;
@@ -36,7 +36,8 @@ function bailes(J, sitios) {
   } }); }); return A;
 }
 
-export async function creaPublico(mundo, aire, max_) {
+// tinta: { color(alb, N, v, azar), datos(N, azar) } los dibuja como el resto del club
+export async function creaPublico(mundo, max_, tinta) {
   const [ab, tc, tn] = await Promise.all([fetch(packU).then(async (r) => { const b = await r.arrayBuffer(), s = new Uint8Array(b, 0, 2); return s[0] === 0x1f && s[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }), abreFoto(colU), abreFoto(norU)]);
   tc.colorSpace = T.SRGBColorSpace; for (const t of [tc, tn]) { t.flipY = false; t.anisotropy = 8; }
   const n0 = new DataView(ab).getUint32(4, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 8, n0))), b0 = 8 + n0, nb = J.skel.names.length, alto = 2 * BAILES.length * (FILAS + 1);
@@ -60,14 +61,9 @@ export async function creaPublico(mundo, aire, max_) {
     const suave = S.clamp(l.div(texture(tc, q).level(4).rgb.dot(vec3(.3, .59, .11)).max(.02)), .35, 1.7), pliegue = mix(suave, float(1), xv.z.sub(1).abs().lessThan(.5).select(.7, .15)), tinte = mix(vec3(1.25), vec3(.42, .36, .33), step(.74, fract(a.mul(19)))), piel = mix(t, cara1.mul(mix(suave.mul(.3).add(.7), float(1), corte)), max(sin_, corte)).mul(tinte), esPiel = es(0).add(sin_);
     const cel = floor(q.mul(vec2(1400, 700))), ch = fract(sin(vec3(dot(cel, vec2(12.99, 78.23)), dot(cel, vec2(39.35, 11.14)), dot(cel, vec2(73.16, 52.24)))).mul(43758.5)), Nl = normalize(N.add(ch.sub(.5).mul(.95))), chispa = lent.mul(manga.add(es(2).mul(mujer).mul(step(.7, clase)))), Nf = mix(N, Nl, chispa);
     const alb = piel.mul(esPiel).add(cam0.mul(pliegue).mul(manga)).add(pan.mul(pliegue).mul(es(2))).add(vec3(.006).mul(es(3).add(es(4)))).mul(chispa.mul(-.35).add(1)), ru = mix(mix(mix(float(.70), float(.38), es(2).mul(cuero)), mix(float(.75), float(.46), smoothstep(.02, .12, l)), esPiel), float(.17), chispa.add(es(3)).add(es(4)).min(1)), ao = smoothstep(-.1, .9, N.y.mul(.35).add(.65)).mul(smoothstep(-.2, 1.1, P.y).mul(.45).add(.55)), canto = pow(float(1).sub(max(dot(N, v), 0)), 3.5);
-    // focos de la sala: un color por cada lado, que se cruzan con la música, y el rebote del faro
-    const turno = floor(u.pulso.div(2)).mul(.4), zona = floor(P.z.div(6)).mul(.2), foco = u.moto.add(vec3(0, 2.0, 0)).sub(P), df = S.length(foco);
-    const lampara = (L, col) => { const n = max(dot(Nf, L), 0), h = normalize(L.add(v)), sa = smoothstep(.15, .66, ru), e = pow(max(dot(Nf, h), 0), mix(float(220), float(9), sa)).mul(mix(float(2.2), float(.03), sa)); return col.mul(alb.mul(n).mul(1.5).add(e.mul(n.mul(4).min(1)))); };
-    const golpe = u.golpe.mul(1.2).add(.45), sala = lampara(normalize(vec3(.92, .42, .30)), neon(zona.add(turno))).add(lampara(normalize(vec3(-.92, .42, .30)), neon(zona.add(turno).add(.4)))).add(lampara(normalize(vec3(.1, .8, -.75)), neon(zona.add(turno).add(.6))).mul(1.4)).mul(golpe).add(lampara(foco.div(df), vec3(1, .80, .66)).mul(float(5).div(df.mul(df).add(5))).mul(.75)).mul(u.corte).mul(ao).mul(u.energia);
-    const reflejo = neon(N.y.mul(1.6).add(N.x).add(a)).mul(smoothstep(.2, .9, N.y.add(.45)).mul(.22).add(canto.mul(.5))).mul(es(3)).mul(u.corte), luzN = neon(a.mul(29).add(turno.mul(0))).mul(es(5).mul(3.2).add(es(4).mul(step(.55, fract(a.mul(41)))).mul(2.6))).mul(u.golpe.mul(.6).add(.6));
-    const sub = luces(P, normalize(N.add(v.mul(.5))), v, vec3(.42, .08, .04).mul(l), float(.9)).mul(esPiel).mul(.35);         // la piel deja pasar algo de luz
-    return vec4(max(aire(luces(P, Nf, v, alb, ru, ao).mul(.8).add(sub).add(sala).add(reflejo).add(luzN).add(neon(P.z.mul(.05).add(u.pulso.mul(.125))).mul(canto).mul(u.golpe.mul(.5).add(.2)).mul(.14)), P), 0), 1);
+    return vec4(tinta.color(mix(alb, dot(alb, vec3(.3, .59, .11)).mul(vec3(1.1, .9, 1.25)), .35).mul(1.5).add(.02), N, v, a), 1);
   })();
+  m.mrtNode = tinta.datos(normalize(Nv), dat.z);
   const Ms = [0, 1, 2, 3].map((i) => { const M = J.meshes['g' + i], N = M.n, a = M.a, g = new T.InstancedBufferGeometry(), { p, jo, pe } = crudas[i], no = new Float32Array(N * 3), s = new Int16Array(ab, b0 + a.normal, N * 4); for (let k = 0; k < N; k++) for (let e = 0; e < 3; e++) no[k * 3 + e] = s[k * 4 + e] / 32767;
     const co = new Uint8Array(ab, b0 + a.color, N * 4).slice(), I = M.i[2] === 4 ? new Uint32Array(ab, b0 + M.i[0], M.i[1]) : new Uint16Array(ab, b0 + M.i[0], M.i[1]), I2 = []; for (let k = 0; k < N; k++) if (/Hand|Finger/.test(J.skel.names[jo[k * 4]]) && co[k * 4] < 40) co[k * 4] = 0;      // las manos son piel
     for (let k = 0; k < I.length; k += 3) if (Math.round(co[I[k] * 4] / 16) < 3) I2.push(I[k], I[k + 1], I[k + 2]);      // sin bufanda ni capa
