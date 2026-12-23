@@ -42,3 +42,5 @@ Abrir `ver.html?graba` en un Chrome con gráfica y esperar a `window.listo`. Des
 La lluvia de `three/escena.js` es de prueba. Las cámaras las cierra el hilo del tráiler.
 
 Orígenes, en [CREDITOS.md](CREDITOS.md).
+
+Sin tarjeta gráfica: `node animations/convocados/alvaro/tools/graba.mjs CARPETA 0-85` dibuja esos fotogramas con cuatro navegadores a la vez, a tamaño normal y con 16 instantes corridos dentro del píxel. Con 4 núcleos sale a menos de un minuto por fotograma. Se puede repartir por tramos entre varias máquinas.

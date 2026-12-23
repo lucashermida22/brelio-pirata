@@ -92,7 +92,9 @@ export async function crea({ canvas, webgpu = false, reflejo = .5, conMoto = tru
     } const kt = R.asoma(0, C.TORRE.z, 1, s); tar.visible = kt > 0; tar.position.set(0, C.TORRE.base / 2 - (1 - kt) * 3, C.TORRE.z - .5); cierraLotes(); publico.cierra(); laser(s);
   }
   // paso: cuánto dura el obturador de este dibujo. Al grabar se hacen varios por fotograma, cada uno con su trocito
-  function pinta(s, c0, paso = 0) {
+  // roce: cuánto se corre la imagen, en píxeles. Al grabar cambia en cada dibujo y la media deja los bordes limpios
+  function pinta(s, c0, paso = 0, roce) {
+    if (roce) cam.setViewOffset(W, H, roce[0], roce[1], W, H); else if (cam.view) cam.clearViewOffset();
     Rr._nodes.nodeFrame.update();          // three solo rehace el revelado una vez por refresco de pantalla: así también si se pintan varios seguidos
     const dp = paso || 1 / 60; obt.value = paso ? 1 : .6;
     const c = c0 || R.camara(s), mo = R.moto(s), p = R.pulso(s); libre.on = !!c0; u.s.value = s; u.radio.value = s < R.ROMPE ? 900 : R.radio(s) - (s > R.CAE ? 5 : 0); u.centro.value.set(R.CENTRO[0], R.CENTRO[2]); u.pulso.value = p.b; u.golpe.value = p.k * p.energia; u.energia.value = p.energia; u.aire.value = mo.aire; u.corte.value = s < R.CORTE ? 1 : .02;
