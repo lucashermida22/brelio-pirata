@@ -25,7 +25,7 @@
 //   medio    entre lo opaco y el agua, con f.prof y f.fondo ya hechos;  acaba: después del agua y antes del suavizado, con f.color y f.mov
 //   lo creado con k.bufer, k.tex y k.pila se libera con la zona; lo que compartan varias zonas, con k.deTodas.bufer, .tex y .pila
 //   k.comparte(llave, hace): lo que salga en varias zonas seguidas, una sola vez; se suelta con la última.  k.aprieta(textura): la encoge a la cuarta parte cuando ya no se va a tocar
-//   k = { G, L0, Lbase, Lpin, plano, datos, rit, enT, url, baja, foto, ajustes, tSol, gSS, solVP, comun, HDR, MOV, PRO (la profundidad), SOM (la de los mapas de sombra), pon } y los útiles
+//   k = { G, L0, Lbase, Lpin, plano, datos, rit, enT, url, baja, foto, ajustes, tSol, gSS (datos fijos de la zona: para lo que se pinta una vez, al montar), gViva (los del fotograma), solVP, comun, HDR, MOV, PRO (la profundidad), SOM (la de los mapas de sombra), pon } y los útiles
 //       bufer, tex, pila, niveles, forma, grupo, modulo, pinta, calcula, una, capa;  da('cielo') devuelve lo que se puso con pon;  tRui, sRep, sFij
 //   f.luz = { sol, esol, lejos, exposicion, indirecta }   indirecta: factor sobre la luz de alrededor. Si cambia el sol, la sombra de la criatura le sigue; la fija, no
 //   f = { t, dt, ta (segundo del agua), cam, corte, dibujo (0 foto, 1 dibujo), w, h, prof, fondo, color, mov, g0, gBase, mide, cuenta, luz, foco, pose, boca, cria }
@@ -151,9 +151,9 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
       dM.set(VP, 156); dM[159] = 0.5 / cerca; dM[163] = so.z[1] - so.z[0]; dM[171] = 1;      // la fila de abajo de la matriz no se usa: ahí van cuánto mapa es un metro, el fondo en metros y si hay
       sombras.push({ vista: capaSol(1), g0: g0(vNada, vNadaS, tNada, largo, uC), de: [(cx[0] - so.x[0]) / (so.x[1] - so.x[0]), (cy[0] - so.y[0]) / (so.y[1] - so.y[0]), (2 * cerca) / (so.x[1] - so.x[0]), (2 * cerca) / (so.y[1] - so.y[0])] });
     }
-    const solC = dM.slice(156, 172); G.queue.writeBuffer(uM, 0, dM);
+    const solC = dM.slice(156, 172), uZ = bufer(dM, B.UNIFORM), gFija = g0(vNada, vNadaS, tNada, largo, uZ); suyo.push(uZ); sombras[0].g0 = gFija;      // las sombras fijas se pintan al preparar, a veces con otra zona en pantalla: leen sus propios datos, que los de uM son de la que se ve
     { const e = G.createCommandEncoder(); for (const x of sombras) e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: x.vista, depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } }).end(); G.queue.submit([e.finish()]); }
-    const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, ladoSol: lado, sombras, gSS, solVP, comun, ruido: tRui, HDR, MOV, PRO, SOM, PRE, PREV, aprieta: mio(aprieta), pon: (n, r) => { mas[n] = r; }, da: (n) => mas[n], tRui, sRep, sFij, bufer: mio(bufer), tex: mio(tex), pila: mio(pila), comparte: mio(comparte), deTodas: { bufer, tex, pila, aprieta, comparte }, niveles, forma, grupo, modulo, pinta, calcula, una, capa };
+    const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, ladoSol: lado, sombras, gSS: gFija, gViva: gSS, solVP, comun, ruido: tRui, HDR, MOV, PRO, SOM, PRE, PREV, aprieta: mio(aprieta), pon: (n, r) => { mas[n] = r; }, da: (n) => mas[n], tRui, sRep, sFij, bufer: mio(bufer), tex: mio(tex), pila: mio(pila), comparte: mio(comparte), deTodas: { bufer, tex, pila, aprieta, comparte }, niveles, forma, grupo, modulo, pinta, calcula, una, capa };
     const mCon = modulo(comun + CONTACTO, 'contacto'), mRep = modulo(comun + REPOSA, 'contacto en reposo');
     const [pCon, pRep, piezas, cIny, cInt] = await Promise.all([G.createRenderPipelineAsync({ layout: capa(L0, Lpin), vertex: { module: mCon }, fragment: { module: mCon, targets: [{ format: 'rgba8unorm' }] } }), G.createRenderPipelineAsync({ layout: capa(L0, Lpin), vertex: { module: mRep }, fragment: { module: mRep, constants: { VECINOS: A.reposo ? 2 : 0 }, targets: [{ format: HDR, blend: { color: { srcFactor: 'one', dstFactor: 'src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } } }] } }), z.monta(k), ...['inyecta', 'integra'].map((e) => calcula(D.densidad + BRUMA, capa(L0, Lbru), e, 'bruma'))]);
     await tope(G.queue.onSubmittedWorkDone(), 60, 'La gráfica tarda demasiado en preparar la escena', senal); fase('sombreadores y piezas');
@@ -168,7 +168,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   const [pMem, pBaj, pSub, pRev, pRap, pVec, pMid] = await acabado; await est.lista;
 
   // ---------- tamaños ----------
-  const PUNTOS = [6e5, 2.4e6];      // puntos internos: los menos y los más que se pintan
+  const PUNTOS = [1e6, 2.4e6];      // puntos internos: los menos y los más que se pintan
   let W = 0, H = 0, w = 0, h = 0, S = null, cuota = 1, esc = escala, puntos = PUNTOS[1], repaso = 0, espera = 120, quieto = 0;
   const ata = () => { if (!Z) return; S.gE = Z.g0(S.br[2], Z.vSol, tDra); S.gB = Z.g0(S.br[2], Z.vSol, tDra, corto); S.gC = Z.g0(vNada, Z.vSol, tDra); };
   function tam(cw, ch, dpr = 1) {
@@ -197,12 +197,12 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   function cuadro(t, dt, cam) {
     if (!vivo || !S || !Z || vuelo.n > 1) return false;
     // por encima de 15 ms no cabe en 60 por segundo: baja la resolución interna de una vez. Cuando sobra tiempo la sube poco a poco,
-    // solo si con los puntos de más seguiría por debajo de 12 ms; y si una subida acaba en bajada, tarda el doble en volver a probar: así no baila
+    // solo si con los puntos de más seguiría por debajo de 13,5 ms; y si una subida acaba en bajada, tarda el doble en volver a probar: así no baila
     if (cargando || frenada) { repaso = n; if (med && !cargando) med.ms = 0; frenada = false; }
     if (!esc && med?.ms && n - repaso > 60) {
       const antes = puntos, cabe = PUNTOS[1]; let nuevo = puntos;
-      if (med.ms > 15) { nuevo = Math.max(PUNTOS[0], puntos * Math.max(0.6, 12.5 / med.ms)); if (n - quieto < 600) espera = Math.min(3840, espera * 2); }
-      else if (n - repaso > espera && puntos < cabe && W * H > puntos && med.ms * 1.12 < 12) { nuevo = Math.min(cabe, puntos * Math.min(1.5, Math.max(1.12, 11 / med.ms))); quieto = n; }
+      if (med.ms > 15) { nuevo = Math.max(PUNTOS[0], puntos * Math.max(0.6, 13 / med.ms)); if (n - quieto < 600) espera = Math.min(3840, espera * 2); }
+      else if (n - repaso > espera && puntos < cabe && W * H > puntos && med.ms * 1.12 < 13.5) { nuevo = Math.min(cabe, puntos * Math.min(1.5, Math.max(1.12, 12.5 / med.ms))); quieto = n; }
       if (nuevo !== antes) { puntos = nuevo; repaso = n; med.ms *= puntos / antes; const a = W, b = H; W = 0; tam(a, b); }
     }
     const c0 = performance.now(), { plano, piezas, enT, rit, so, D } = Z;
@@ -246,7 +246,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     for (let i = -6; i < muestras; i++) { const x = Math.max(0, t + (Math.max(0, i) / muestras - 0.5) * abierto); cuadro(x, 1 / 60, { ...cam(x), corte: i === -6, suma: i < 0 ? 0 : 1 / (i + 1) }); alCada?.(Math.max(0, i + 1), muestras); await G.queue.onSubmittedWorkDone(); vuelo.n = 0; if (!vivo) return; }
     esc = antes;
   }
-  const entra = (z) => { const x = hechas.get(z); if (!x) throw new Error('Esa zona aún no está lista'); if (x === Z) return; Z = x; est.linea(Z.plano.estilos); ant = null; if (S) ata();
+  const entra = (z) => { const x = hechas.get(z); if (!x) throw new Error('Esa zona aún no está lista'); if (x === Z) return; Z = x; est.linea(Z.plano.estilos); ant = null; espera = 120; if (S) ata();      // lo que no cabía en la anterior puede caber en esta
     if (!esc && med && z.puntos && z.puntos !== puntos) { puntos = z.puntos; repaso = n; med.ms = 0; if (W) { const a = W, b = H; W = 0; tam(a, b); } } };      // puntos: los que ya se sabe que le caben. Ajustarlo al entrar evita el tirón de hacerlo con la escena en marcha
   // Dos escenas a la vez: cada puesto tiene su lienzo, su zona, sus tamaños y su memoria del suavizado. Todo lo de api va siempre con el puesto en que se está
   const puestos = []; let puesto = 0;

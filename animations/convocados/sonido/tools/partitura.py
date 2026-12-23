@@ -44,15 +44,15 @@ def cuerda_floja(p, ks, a, z, niv, v=100, desde=5, inst='tremolo'): p.toca(inst,
 # ---------- la película seria ----------
 DRAGON = {}      # la música de la cascada, ya tocada: la pone convocados.py
 def cascada(T):
-    """la épica del plano del dragón, nota por nota, hasta el gran acorde, que cae cuando la cámara da la vuelta y se queda sonando sobre las dunas. El plano empezaba callado: ahora un golpe de orquesta tapa la llamada y crece hasta que el dragón rompe el agua"""
+    """la épica del plano del dragón, nota por nota, hasta el gran acorde, que cae al entrar en la nube y se apaga dentro. El plano empezaba callado: ahora un golpe de orquesta tapa la llamada y crece hasta que el dragón rompe el agua"""
     z = T['cascada']['rompe']; p = Parte(0, z, -13, 2.6, 4., .5, 61); e = [(0, 122), (.7, 70), (1.6, 66), (z, 124)]; b = [(0, 118), (.8, 78), (z, 112)]
     p.toca('taiko', [(0, 1.2, 33, 127), (0, 1.2, 38, 124)], -12); p.toca('timbal', [(0, 1., 38, 124)] + redoble(2., z - .03, 38, 22, 124), -16); p.toca('bajos', [(0, z, k, 118) for k in (26, 38)], -16, 0, b); p.toca('trombones', [(0, z, k, 118) for k in (38, 45, 50)], -17, .35, e); p.toca('coro', [(0, z, k, 118) for k in (50, 57, 62, 69)], -15, 0, e); p.toca('cuerda', [(0, z, k, 112) for k in (57, 62, 69, 74)], -17, .3, e)
     p.toca('trompas', [(.75, .75, 57, 100), (1.5, z - 1.5, 62, 116)], -15, -.2)
     def junta(ex): y = DRAGON['musica'].copy(); g = p.suena(ex)[:len(y)]; g *= db(-3 + momento(y) - momento(g)); y[:len(g)] += g; return y
-    return trozo(junta, -10.8, 0, 12.9, .9)
+    return trozo(junta, -10.8, 0, 12.6, .6)
 def nubes(T):
-    """sale el sol: el tema entero en mayor, a lo ancho. Al inclinarse para bajar solo queda el coro"""
-    z = T['nubes']['inclina']; f = 7.5; p = Parte(0, f, -9, 2.6, 4., .45, 62); orquestona(p, 0, z / 8, z, [(0, 4, 'D'), (4, 2, 'G'), (6, 2, 'A')]); e = [(z, 110), (f, 34)]; p.toca('coro_u', [(z, f - z, k, 104) for k in (57, 62, 69, 74)], -17, 0, e); p.toca('bajos', [(z, f - z, 33, 100)], -20, 0, e); return trozo(p, -9.8, 0, f, .5)
+    """dentro de la nube, un acorde que crece; rompe por arriba, sale el sol y suena el tema entero en mayor, a lo ancho. Al inclinarse para bajar solo queda el coro"""
+    a, z = T['nubes']['rompe'], T['nubes']['inclina']; f = 7.5; p = Parte(0, f, -9, 2.6, 4., .45, 62); p.toca('coro', [(0, a, k, 110) for k in (50, 57, 62)], -22, 0, [(0, 20), (a, 118)]); p.toca('timbal', redoble(.1, a - .03, 38, 20, 116), -20); orquestona(p, a, (z - a) / 8, z, [(0, 4, 'D'), (4, 2, 'G'), (6, 2, 'A')]); e = [(z, 110), (f, 34)]; p.toca('coro_u', [(z, f - z, k, 104) for k in (57, 62, 69, 74)], -17, 0, e); p.toca('bajos', [(z, f - z, 33, 100)], -20, 0, e); return trozo(p, -9.8, 0, f, .5)
 def desierto(T):
     """el tema se pone serio y acelera a ras de las dunas. Seis notas: la cresta revienta en el acorde; la séptima no llega y nadie sabe aún que falta"""
     d, z = 0., T['desierto']['cresta']; q = z / 8; s = 4 * q; p = Parte(d, 9.6, -9, 2.6, 4., .42, 23); MEL = O.frase('0 1.5 D5|1.5 .5 A4|2 2 D5|4 1.5 F5|5.5 .5 E5|6 2 A5'); mel = [(d + t * q, l * q * .97, k, 104 + 3 * t) for t, l, k in MEL]; H = [(d, 'Dm'), (d + 2 * q, 'Bb'), (s, 'F'), (s + 2 * q, 'A')]; L = 2 * q; e = [(0, 90), (s, 104), (z, 127)]

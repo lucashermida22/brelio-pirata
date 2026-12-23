@@ -2,7 +2,7 @@
 // antes: se prepara antes de empezar, aunque sea de otro motor; con: la zona del motor común que pinta dentro de la suya.
 // puntos, en la zona: los que se sabe que caben en el Mac de Joan, para no buscarlos con la escena ya en pantalla.
 // Con `otro` en vez de `zona`, la escena no va en el motor común: trae el suyo y su propio lienzo (otros.js).
-import { cascada } from '../../dragon/motor/cascada.js';
+import { cascada } from '../../dragon/primera/cascada.js';
 import { nubes } from '../../dragon/zonas/nubes/index.js';
 import { pozaDeAlex } from '../../dragon/zonas/japon/index.js';
 import { cubos, momentoCubos } from '../../dragon/zonas/cubos/index.js';
@@ -23,7 +23,7 @@ const dice = (quien) => {      // la cámara de cada uno: toma avisa de los cort
 };
 export const zonas = () => ({
   grupo: { otro: grupo, antes: true, peso: 0 },
-  cascada: { zona: cascada(), peso: 0.2 },
+  cascada: { zona: { ...cascada(), puntos: 1.6e6 }, peso: 0.2 },
   nubes: { zona: { ...nubes('.', 'mar-de-nubes'), ficheros: { 'dragon.glb': DRAGON }, puntos: 1.38e6 }, peso: 0.2, calienta: [1, 4, 8] },
   desierto: { zona: desierto(), peso: 0.4, calienta: [5.8, 10.9] },
   poza: { zona: { ...pozaDeAlex(), puntos: 0.86e6 }, peso: 0.3 },

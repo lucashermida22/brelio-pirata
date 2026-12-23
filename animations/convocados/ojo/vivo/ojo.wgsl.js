@@ -145,8 +145,10 @@ struct V { @builtin(position) s: vec4f, @location(0) q: vec2f, @location(1) @int
 export const LETRA = FORMA + /* wgsl */`
 @group(2) @binding(0) var tL: texture_2d<f32>;
 struct V { @builtin(position) s: vec4f, @location(0) u: vec2f };
+// a la izquierda va el dragón de la llamada, que vuelve a sonar: el mismo temblor de llamada/icono.js
+fn tiembla(u: vec2f, t: f32) -> vec2f { if (u.x > .19) { return u; } let k = t % 1.5; let q = select(select(0., (k - .55) / .4, k > .55 && k < .95), k / .4, k < .4); let g = .3 * sin(q * 3.1416) * sin(t * 62.); let p = u * vec2f(2048., 256.) - vec2f(300., 128.); return (vec2f(p.x * cos(g) + p.y * sin(g), p.y * cos(g) - p.x * sin(g)) + vec2f(300., 128.)) / vec2f(2048., 256.); }
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { let q = vec2f(f32(i & 1u), f32(i >> 1u)); let h = .115; return V(vec4f((q.x * 2. - 1.) * h * 8. * M.u.w / M.r.w, -.80 + (.5 - q.y) * 2. * h, .5, 1.), q); }
-@fragment fn fs(v: V) -> @location(0) vec4f { let k = sat(O.b.w * 1.6 - v.u.x * .6); let a = textureSampleLevel(tL, sFij, v.u, 0.).r; let b = textureSampleLevel(tL, sFij, v.u, 4.).r + textureSampleLevel(tL, sFij, v.u, 5.5).r; return vec4f((vec3f(1., .66, .26) * a * 1.5 + vec3f(1., .5, .14) * b * .05) * k * k, 0.); }`;
+@fragment fn fs(v: V) -> @location(0) vec4f { let k = sat(O.b.w * 1.6 - v.u.x * .6); let u = tiembla(v.u, O.luz.w); let a = textureSampleLevel(tL, sFij, u, 0.).r; let b = textureSampleLevel(tL, sFij, u, 4.).r + textureSampleLevel(tL, sFij, u, 5.5).r; return vec4f((vec3f(1., .66, .26) * a * 1.5 + vec3f(1., .5, .14) * b * .05) * k * k, 0.); }`;
 // Junta los mapas grises en una sola foto
 export const JUNTA = /* wgsl */`
 @group(0) @binding(0) var a: texture_2d<f32>; @group(0) @binding(1) var b: texture_2d<f32>; @group(0) @binding(2) var c: texture_2d<f32>; @group(0) @binding(3) var s: sampler; @group(0) @binding(4) var sale: texture_storage_2d<rgba8unorm, write>;

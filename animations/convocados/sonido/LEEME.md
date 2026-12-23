@@ -29,10 +29,12 @@ Para medirlo tal como suena en el motor, `prueba.mjs`. Con `--alarga 1.3` frena 
 ## Lo que se cuenta con el sonido
 
 - **La llamada** son las siete primeras notas del tema. Con cada sí se repite igual, con un instrumento más y más fuerte, de 1/8 a 7/8. La nota que falta llega con el 8/8.
-- **El grupo.** Cada «va» sube un peldaño de la escala, a compás, y «voy» cierra. La foto de Álvaro para la música en seco. El tono de llamada sale del móvil y vuelve con el eco del valle.
+- **El grupo.** Cada «va» sube un peldaño de la escala, a compás, y «voy» cierra. La foto de Álvaro para la música en seco.
+- **La parte de Álvaro** lleva desde que suelta las manos una canción que ha puesto Joan, con un bombo cada 0,607 s y el último en el corte a Mati. No está en el repo ni puede estar: va a mano en `media/convocados/cancion-alvaro-corta.wav`, que git ignora. Si falta, suena `alvaro_rave`, la pieza propia, y `prueba.mjs` avisa con un 404. Para volver a montar los `assets/` hace falta el archivo en los del proyecto (`FUERA`, en `tools/convocados.py`), y la mezcla de escuchar que sale lleva la canción: tampoco va al repo.
+- **El tono de llamar** son dos notas, y el dragón es esa llamada: sale del móvil, rebota en el valle, se hace grave y es el rugido. A cada amigo le suena en su mundo, muy bajo, desde `llaman` hasta el sello, donde descuelga. Jordi no lo coge. Al final, con el latido, vuelve a llamar.
 - **La cascada** lleva la música y las pistas que ya tenía el plano del dragón, enteras. Encima solo hay un golpe de entrada.
-- **El final.** Jordi baja la persiana, se desconecta con su propia llegada tocada al revés, escribe en el grupo y no contesta nadie: ahí no hay música.
-- **Los silencios** son digitales: ni colas ni eco. Están en `silencios`, en `tools/efectos.py`. En los planos de tipo «pausa» no entra ningún sonido nuevo.
+- **El final.** Jordi baja la persiana, suena el tono del revés, porque ha colgado, escribe en el grupo y no contesta nadie: ahí no hay música.
+- **Los silencios** son digitales: ni colas ni eco. Están en `silencios`, en `tools/efectos.py`. En los planos de tipo «pausa» no entra ningún sonido nuevo, salvo el tono de llamar.
 - **Lucas y Jordi.** El vals se corta en seco y queda la carne, pegada a la cámara. En el kebab no hay música.
 - **La arena** se ve como una partida: avisos, retratos, barras y pings son láminas de madera y metal hechas en `efectos.py`. No hay nada sacado de ningún juego.
 

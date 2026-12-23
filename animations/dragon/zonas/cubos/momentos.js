@@ -63,11 +63,18 @@ const remolino = () => { const o = new Uint8Array(1024), d = Math.PI / 8; for (l
 function sueltas(G, D, blanca, tostada, morada) {
   const centra = (caras) => caras.map(([p, u, w, uv, dibujo, fl]) => [p.map((x) => x - 0.5), u, w, uv, dibujo, fl & ~32]), C = D.caras.map(centra), S = Object.fromEntries(Object.entries(D.sueltos).map(([n, c]) => [n, centra(c)])), BL = G.bloque ? D.bloques : [], TODO = [255, 255, 255], EJES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
   const pinta = (w, caras, p, R, l, col = TODO, luz = 240, mas = 0) => { for (const [a, b, c, uv, dibujo, fl] of caras) w.cara(ap(R, a).map((x, i) => x * l + p[i]), ap(R, b).map((x) => x * l), ap(R, c).map((x) => x * l), dibujo, uv, col, fl | mas, luz); };
-  // Un bloque quieto da siempre las mismas caras: se guardan sus bytes, antes de caer y ya en el suelo
-  const quietos = [new Map(), new Map(), new Map()], fijo = (w, n, cual, b, q) => { let u = quietos[cual].get(n); if (!u) { const a = w.n * 32; pinta(w, C[b[4]], q ? q.p : [b[0] + 0.5, b[1] + 0.5, b[2] + 0.5], q ? q.R : UNO, 1); quietos[cual].set(n, w.u.slice(a, w.n * 32)); return; } w.u.set(u, w.n * 32); w.n += u.length / 32; };
+  // Uno que cae solo cambia de sitio y de giro: lo demás de cada cara se copia ya escrito. Son miles a la vez
+  const moldes = C.map(() => null), cae = (w, cual, p, R) => {
+    const caras = C[cual]; if (w.n + caras.length > w.max) return; let m = moldes[cual]; if (!m) { const a = w.n; pinta(w, caras, p, R, 1); moldes[cual] = w.u.slice(a * 32, w.n * 32); return; }
+    w.u.set(m, w.n * 32); const x = (p[0] - w.g.x) * 64, y = p[1] * 64, z = (p[2] - w.g.z) * 64, d = w.v, r = (q, i) => R[i * 3] * q[0] + R[i * 3 + 1] * q[1] + R[i * 3 + 2] * q[2], c = (q) => Math.max(-127, Math.min(127, Math.round(q * 64)));
+    for (const [a, u, v] of caras) { const n = w.n++, o = n * 32; w.h[n * 16] = Math.round(x + r(a, 0) * 64); w.h[n * 16 + 1] = Math.round(y + r(a, 1) * 64); w.h[n * 16 + 2] = Math.round(z + r(a, 2) * 64); for (let i = 0; i < 3; i++) { d.setInt8(o + 6 + i, c(r(u, i))); d.setInt8(o + 9 + i, c(r(v, i))); } }
+  };
+  // Un bloque quieto da siempre las mismas caras: se guardan sus bytes, antes de caer y ya en el suelo. Van contados desde el centro de la lista (w.g): si cambia, no valen
+  const quietos = [new Map(), new Map(), new Map()]; let centro = ''; const fijo = (w, n, cual, b, q) => { let u = quietos[cual].get(n); if (!u) { const a = w.n * 32; pinta(w, C[b[4]], q ? q.p : [b[0] + 0.5, b[1] + 0.5, b[2] + 0.5], q ? q.R : UNO, 1); quietos[cual].set(n, w.u.slice(a, w.n * 32)); return; } w.u.set(u, w.n * 32); w.n += u.length / 32; };
   return {
     centro: G.centro || G.actores[0].en(0).p,
     pon(w, t) {
+      const g = `${w.g.x},${w.g.z}`; if (g !== centro) { centro = g; for (const m of quietos) m.clear(); }
       const a = G.arena?.(t); if (a) pinta(w, S[a.dibujo || 'arena'], a.p, UNO, a.lado);
       for (const [p, l, col, g, tipo] of G.trozos(t)) {
         const R = gira([0.6, 0.64, 0.48], g), E = EJES.map((e) => ap(R, e.map((x) => x * l))), fl = tipo & BRILLA ? 2 : 0;
@@ -79,7 +86,7 @@ function sueltas(G, D, blanca, tostada, morada) {
       for (const [p, l, col] of G.luces?.(t) || []) w.cubo(p, [l, 0, 0], [0, l / 5, 0], [0, 0, l], blanca, col, 2, 240);
       for (const [d, p, col, luz, l, R] of G.fijos?.(t) || []) { if (S[d]) { pinta(w, S[d], p, R || UNO, l, col, luz); continue; } const k = l * (0.86 + 0.14 * Math.sin(t * 2.6 + p[1] * 1.7 + (p[0] + p[2]) * 0.9)), z = d === 'portalZ'; if (l) w.cubo(p, [z ? l : 0.12, 0, 0], [0, l, 0], [0, 0, z ? 0.12 : l], morada, col.map((x) => x * k), 2, 240); }
       if (G.paredes) for (const [p, col, luz] of G.paredes.lista) pinta(w, S[G.paredes.dibujo], p, UNO, t >= G.paredes.desde ? 1 : 0, col, luz);
-      BL.forEach((b, n) => { const q = G.bloque(b, n, t); if (!q) fijo(w, n, 0, b); else if (q.quieto) fijo(w, n, q.quieto, b, q); else pinta(w, C[b[4]], q.p, q.R, 1); });
+      BL.forEach((b, n) => { const q = G.bloque(b, n, t); if (!q) fijo(w, n, 0, b); else if (q.quieto) fijo(w, n, q.quieto, b, q); else cae(w, b[4], q.p, q.R); });
     },
   };
 }

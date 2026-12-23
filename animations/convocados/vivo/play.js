@@ -15,6 +15,7 @@ import { paso } from './paso.js';
 import { crea, pinza } from './util.js';
 
 const ESPERA = 120;      // segundos que se espera, como mucho, a que esté todo preparado
+const ANCHO = 2560;      // de aquí para arriba no se nota y cuesta el doble: lo que sobra de pantalla se amplía
 const reloj = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const luego = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
@@ -34,7 +35,7 @@ export async function play(ctx) {
   let forma = 0, ancho = 0, alto = 0;
   function mide(cine) {      // en cine, a todo lo ancho en una pantalla panorámica
     const a = cine ? 2.388 : 16 / 9, w = Math.min(sala.clientWidth, sala.clientHeight * a), h = w / a; if (a === forma && w === ancho && h === alto) return;
-    forma = a; ancho = w; alto = h; caja.style.cssText = `width:${w}px;height:${h}px;--alto:${cine ? h * 1080 / 804 : h}px`; caja.classList.toggle('cine', cine); const d = Math.min(devicePixelRatio || 1, 2); D?.tam(w, h, d); P?.tam(w, h, d);
+    forma = a; ancho = w; alto = h; caja.style.cssText = `width:${w}px;height:${h}px;--alto:${cine ? h * 1080 / 804 : h}px`; caja.classList.toggle('cine', cine); const d = Math.min(devicePixelRatio || 1, 2, ANCHO / w); D?.tam(w, h, d); P?.tam(w, h, d);
   }
 
   // ---------- el sonido y la gráfica, a la vez ----------

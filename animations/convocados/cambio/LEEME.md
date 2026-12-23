@@ -2,9 +2,9 @@
 
 Arranque de «Convocados»: el plano de la catarata empieza como un juego de 8 bits, y cada rugido del dragón es una onda que dobla el mundo y sube una consola, hasta la imagen del motor. La cámara no corta nunca. Todo se pinta en el momento.
 
-Hay tres guiones (`guion.js`): `arenita`, el tramo «cambio» de la llamada de la Arenita (18,4 s); `desconectado`, el final, que baja de consola en tres saltos, se estampa, saca el cartel y se apaga como una tele vieja (8,5 s), y `corto`, el primero, el único con sonido aquí (11,2 s). Los tres salen de la misma escena ya cargada: `e.guion('desconectado')`.
+Hay tres guiones (`guion.js`): `arenita`, el tramo «cambio» de la llamada de la Arenita (18,4 s); `desconectado`, el final, que baja de consola en tres saltos, se estampa, saca el cartel y se apaga como una tele vieja (8,5 s), y `corto`, el primero (11,2 s). Los tres salen de la misma escena ya cargada: `e.guion('desconectado')`.
 
-Para verlo suelto: `npm run dev` y `/animations/convocados/cambio/ver.html`. `?guion=arenita` o `?guion=desconectado` cambia de guion. Con `?datos` enseña fotogramas por segundo y el peor tirón; con `?t=5.4` se queda en ese segundo.
+Para verlo suelto: `npm run dev` y `/animations/convocados/cambio/ver.html`. Sale `arenita`; `?guion=desconectado` o `?guion=corto` lo cambia. Con `?datos` enseña fotogramas por segundo y el peor tirón; con `?t=5.4` se queda en ese segundo.
 
 | Archivo | Qué hace |
 |---|---|
@@ -14,7 +14,7 @@ Para verlo suelto: `npm run dev` y `/animations/convocados/cambio/ver.html`. `?g
 | `mundo.js` | la roca, el dragón, el agua y las plantas de cada consola, sacados de los mismos ficheros que usa el motor |
 | `marcador.js` | el marcador de cada consola |
 | `recortes.pack` | qué triángulos se quedan al quitar detalle. Sale de `tools/hornea.mjs`; se repite si cambian el valle, los acantilados o el dragón |
-| `sonido.mp3` | la mezcla, hecha con los tiempos de `guion.js`; sus segundos están en `animations/convocados/sonido/arranque.json`, en la rama del sonido |
+| `sonido-*.mp3` | la mezcla de cada guion, para la página suelta; sale de la rama del sonido (`animations/convocados/sonido/`). En la película suena la suya |
 
 ## Cómo va
 

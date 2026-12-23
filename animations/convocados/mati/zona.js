@@ -85,7 +85,7 @@ export function mati() {
           }
         },
         antes(e) {
-          const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tSom.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } }); q.setBindGroup(0, k.gSS); q.setBindGroup(1, gActoS); q.setPipeline(silueta);
+          const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tSom.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } }); q.setBindGroup(0, k.gViva); q.setBindGroup(1, gActoS); q.setPipeline(silueta);
           for (const F of Object.values(FI)) { if (!F.on) continue; q.setBindGroup(2, F.g); for (const m of mallas) if (m.figura === F.nombre && de[m.material]) { m.vb.forEach((b, i) => q.setVertexBuffer(i, b)); q.setIndexBuffer(m.ib, 'uint32'); q.drawIndexed(m.idx.length); } } q.end();
         },
         opaco(q, f) {
