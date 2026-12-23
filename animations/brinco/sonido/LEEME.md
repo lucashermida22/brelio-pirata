@@ -13,22 +13,31 @@ son.para();                         // al salir: se apaga en 0,3 s y lo suelta t
 |---|---|
 | `index.js` | qué suena con cada aviso de la partida y cuánto se oye cada capa |
 | `tomas.js` | direcciones de los sonidos |
-| `falsa.js` | partida de mentira, con los mismos avisos |
-| `oye.html` | página de prueba; «Partida sola» la juega entera |
-| `prueba.mjs` | juega una partida, la graba sin altavoces y comprueba capas, dibujos y techo |
+| `falsa.js` | carrera de mentira, con los mismos avisos y sin gráfica |
+| `oye.html` | página de prueba; «Carrera sola» la corre entera |
+| `prueba.mjs` | corre una carrera, la graba sin altavoces y comprueba capas, dibujos, turbo, peligro y techo |
 | `tools/musica.py`, `tools/efectos.py` | componen y hacen todos los sonidos |
+| `tools/tomas.py` | rehace `tomas.js` con lo que haya en `assets/` |
 
 ## Qué suena
 
-- **Prado.** Empieza una guitarra. Entran la melodía (1 madeja de 30), el ritmo (desde 3), la segunda voz (desde 9) y la fiesta (desde 18). Va por proporción: sirve con cualquier número de madejas.
-- **Túnel.** Un arreglo del mismo tema por dibujo: `foto` lana, `manga` tinta, `neon` y `grabado`. El cambio cae en la corchea siguiente, 145 ms como mucho. Cuantas más madejas, más lleno.
-- **Cubos y casa.** Ocho bits mientras se convierte (`ve.cubos` de 0 a 1), golpe al caer y la música de la casa. Los dos golpes en la puerta son los dos primeros tiempos de la frase final.
-- **Madejas y campanas** cantan notas del acorde que suena, y las madejas seguidas suben.
-- **Ana** dice una frase cada 6 segundos como mucho y se corta con el tolón. Es una voz de catálogo, no imita a nadie.
+- **Persecución.** Debajo de cada tramo va una capa de caza a doble velocidad. Con `ve.turbo` se abre otra encima en 40 ms y se va al acabar.
+- **La madeja gigante** rueda detrás del oído, a la distancia de `ve.caza.lejos`, y da un bote cada cuarto de vuelta. Desde 15 m entra la capa de peligro y baja el resto de la música; a 4 m está entera. Cae a los 0,5 s de empezar.
+- **Prado.** Empiezan las guitarras y se suman melodía, ritmo, segunda voz y fiesta según `total / de`. En carrera está todo dentro con la mitad de las madejas.
+- **Túnel.** Un arreglo del mismo tema por dibujo: `foto` lana, `manga` tinta, `neon` y `grabado`. El cambio cae en la corchea siguiente, 145 ms como mucho.
+- **Torre, nether y casa.** Cada una tiene su arreglo y se enlazan en el tiempo siguiente, sin perder el paso. En el camino a la casa vuelve el tema del prado entero.
+- **Trucos.** Cada vuelta en el aire suena más aguda, y al caer bien suena un arpegio más largo cuantas más vueltas.
+- **Meta.** Los dos golpes en la puerta son los dos primeros tiempos de la frase final. Medio compás después suena la medalla: `meta.medalla` tiene que contener `oro`, `plata` o `bronce`.
+- **Ana** calla al menos 5 segundos entre dos frases y no repite ninguna antes de 25. Es una voz de catálogo, no imita a nadie.
+
+Es carrera si `ve` trae `caza` o `reloj`. Sin ellos suena como un paseo: sin prisa, con cubos y caída en el tejado de la casa.
 
 ## Lo que lee además del contrato
 
-`ve.aPuerta`, metros hasta el cencerro. Si no está, Ana no dice «no, no, no» antes de entrar; lo demás funciona igual.
+- `ve.aPuerta`, metros hasta el cencerro. Si no está, Ana no dice «no, no, no» antes de entrar.
+- `bota.que2`: `'oveja'` bala; con cualquier otro valor suena a paja.
+- El aviso `gigante`, opcional, para que el golpe de la madeja al caer coincida con la imagen.
+- Volver a entrar en el prado desde el prado no corta la música.
 
 ## Sincronía
 
@@ -36,4 +45,4 @@ Los efectos se disparan con el aviso de la partida, así que no acumulan retraso
 
 ## Rehacer sonidos
 
-`python3 tools/musica.py --solo neon,neon-extra` rehace solo esas capas (necesita `fluidsynth` y sus bancos). `python3 tools/efectos.py` rehace los efectos en 12 s y necesita las tomas de partida, que están en los ficheros del proyecto (`brinco/sonido/tomas/`) y no van al repositorio.
+`python3 tools/musica.py --solo neon,neon-extra` rehace solo esas capas (necesita `fluidsynth` y sus bancos). `python3 tools/efectos.py` rehace los efectos en 18 s y necesita las tomas de partida, que están en los ficheros del proyecto (`brinco/sonido/tomas/`) y no van al repositorio.
