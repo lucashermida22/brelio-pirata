@@ -1,0 +1,182 @@
+{
+ "_": "Reloj único del especial de Ana. t y fuerte: segundos desde que se teclea «ana». tramos: [segundo nuevo, segundo del guion viejo]; entre tramos el guion viejo se queda quieto (ver guion() en camaras.js). voz: [desde, hasta, suma] de narracion-toma.mp3: suena en toma + suma.",
+ "estado": "provisional 3",
+ "fin": 95.0,
+ "planos": [
+  {
+   "id": "ciervo",
+   "t": 0,
+   "cortes": [],
+   "fuerte": 3.0,
+   "ve": "Jaca, foso de la Ciudadela, muy de cerca: un ciervo pasta y no se ve nada más; 3,0 levanta la cabeza; 3,5 el foco pasa a Ana, detrás; 3,7 rótulo «ANA. De Jaca.»"
+  },
+  {
+   "id": "jaca",
+   "t": 5.2,
+   "cortes": [],
+   "fuerte": 7.6,
+   "ve": "mismo plano sin corte: la cámara se levanta del foso, 6,4 rebasa la muralla, 7,6 se ve la Ciudadela entera y Jaca con Oroel; la tecla «jaca» acaba aquí, a 9,4"
+  },
+  {
+   "id": "foco",
+   "t": 9.4,
+   "cortes": [],
+   "fuerte": 10.3,
+   "ve": "tiembla el suelo, los ciervos corren; teleobjetivo bajo en el foso: Ana nítida delante y el foco pasa a Jaime I, que llega al galope por detrás (10,0 a 10,6)"
+  },
+  {
+   "id": "salto",
+   "t": 11.6,
+   "cortes": [],
+   "fuerte": 12.9,
+   "ve": "cámara lenta: el caballo salta por encima de Ana y de la cámara, en el foso; la panza tapa el objetivo al final"
+  },
+  {
+   "id": "hierba",
+   "t": 14.1,
+   "cortes": [],
+   "fuerte": 14.15,
+   "ve": "PAM: el casco cae en la hierba a un metro del objetivo. Abajo entre briznas hasta 16 avanzando despacio, el rey se aleja; 16 empieza a subir; 17,9 se abre el valle; 19,2 vuelo"
+  },
+  {
+   "id": "aerea",
+   "t": 19.2,
+   "cortes": [],
+   "fuerte": 22,
+   "ve": "vuelo sobre el prado hacia el Pirineo, mismo plano que hierba, sin corte; 22 asoma el busto gigante"
+  },
+  {
+   "id": "castillo",
+   "t": 24.3,
+   "cortes": [],
+   "fuerte": 25.9,
+   "ve": "grúa: de detrás de la muralla al castillo de Loarre; 25,9 se levanta y se va andando"
+  },
+  {
+   "id": "nobles",
+   "t": 27.7,
+   "cortes": [],
+   "fuerte": 30.3,
+   "ve": "travelling lateral por los doce balones"
+  },
+  {
+   "id": "campana",
+   "t": 31.3,
+   "cortes": [34.16],
+   "fuerte": 34,
+   "ve": "desde dentro de la campana hacia arriba; 34,16 general de la sala"
+  },
+  {
+   "id": "petronila",
+   "t": 36.5,
+   "cortes": [38.72],
+   "fuerte": 37.8,
+   "ve": "acercamiento a la cuna"
+  },
+  {
+   "id": "mesa",
+   "t": 40.1,
+   "cortes": [40.92],
+   "fuerte": 41.2,
+   "ve": "mesa fija; cae la corona 41,2; playa 42,3"
+  },
+  {
+   "id": "cresta",
+   "t": 43,
+   "cortes": [44.9, 45.6, 46.25],
+   "fuerte": 46.68,
+   "ve": "43 cresta vacía a contraluz y asoma la corona; 44,9 casco que pisa hierba, muy cerca; 45,6 ojos del rey; 46,25 general bajo, se encabrita; 46,68 ¡JAIME!"
+  },
+  {
+   "id": "nino",
+   "t": 49.4,
+   "cortes": [],
+   "fuerte": 51.3,
+   "ve": "empieza pegado a la cara del rey niño y se aleja hasta ver lo pequeño que es"
+  },
+  {
+   "id": "mapa",
+   "t": 53.4,
+   "cortes": [],
+   "fuerte": 54.5,
+   "ve": "vuelo sobre el mapa; sellos 54,5 y 55,9; 56,68 se para; 58,4 venía de serie"
+  },
+  {
+   "id": "flecha",
+   "t": 60.2,
+   "cortes": [61.45, 63.7],
+   "fuerte": 62.05,
+   "ve": "cepo; 61,45 primer plano al galope; flecha 62,05; 63,25 manotazo; 63,7 travelling bajo con los cascos cerca; 65,5 cabezón, primer plano"
+  },
+  {
+   "id": "imperio",
+   "t": 66.9,
+   "cortes": [],
+   "fuerte": 67.8,
+   "ve": "mapa: 67,8 68,7 69,5 70"
+  },
+  {
+   "id": "pez",
+   "t": 70.5,
+   "cortes": [],
+   "fuerte": 71.3,
+   "ve": "salta el pez; cae 72,6"
+  },
+  {
+   "id": "galope",
+   "t": 73.1,
+   "cortes": [],
+   "fuerte": 74.3,
+   "ve": "teleobjetivo lateral a contraluz, burro, tren y sillas: el último galope"
+  },
+  {
+   "id": "pilar",
+   "t": 75.9,
+   "cortes": [],
+   "fuerte": 77.0,
+   "ve": "Zaragoza, orilla norte del Ebro: el galope entra desde los árboles y al salir de ellos se ve El Pilar entero (77,0, con «Todo…»); «para llegar a ella» 77,6; el rey frena y se queda quieto a un lado, 78,8"
+  },
+  {
+   "id": "ana",
+   "t": 79.6,
+   "cortes": [],
+   "fuerte": 81.0,
+   "ve": "otra vez desde la hierba, en la misma orilla: silencio, la cámara se levanta y suben las letras de oro con las torres detrás; 81,0 «Ana.»"
+  },
+  {
+   "id": "corona",
+   "t": 83.7,
+   "cortes": [],
+   "fuerte": 84.55,
+   "ve": "cae la corona, cerca, con las torres al fondo; 84,8 «¡Gana la Corona de Aragón!»"
+  },
+  {
+   "id": "final",
+   "t": 86.2,
+   "cortes": [],
+   "fuerte": 86.9,
+   "ve": "grúa: se abre hasta ver ANA, El Pilar, el puente y el rey, que se encabrita al lado (86,9); campanas, banderas y confeti; 90,2 corte en seco"
+  },
+  {
+   "id": "foso",
+   "t": 90.2,
+   "cortes": [],
+   "fuerte": 94.2,
+   "ve": "silencio. El foso de Jaca, el mismo encuadre del principio: Ana y el ciervo tan tranquilos; cae un papelito dorado (92,0) y el ciervo lo mira; 94,2 pitido y telón de vuelta al partido"
+  }
+ ],
+ "tramos": [
+  [6.2, 0],
+  [19.2, 7.9],
+  [46.6, 33.3],
+  [80.8, 65.8],
+  [84.75, 70]
+ ],
+ "voz": [
+  [0, 2.66, 11.23],
+  [2.66, 27.85, 16.7],
+  [27.85, 60.0, 18.7],
+  [60.0, 63.4, 20.4],
+  [64.46, 66.15, 20.2]
+ ]
+}

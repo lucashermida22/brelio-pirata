@@ -7,6 +7,7 @@
 //   · aparte: true (con sinFondo) → mundo propio: se esconde todo lo demás de E.scene y se devuelve al acabar. Las luces, niebla y revelado que cambies, repónlos en sal().
 //   · corte: [entrada, salida] → qué cortina tapa el cambio (hud/cortina.js): 'tele' (lo normal), 'ruido', 'negro' o 'corte' si la escena ya empalma sola con el partido.
 //   · vario: true en la línea de la lista → crear() se llama en cada tecleo con { k: tecla, t } y puede devolver cada vez una escena distinta (o null para nada).
+//   · pesada: true en la línea de la lista → la primera vez el aviso de espera sale al instante, no a los 0,7 s.
 //   u = segundos desde que empieza la escena; t = segundo de la película. Se crea una vez y se reutiliza: entra() la rebobina.
 //   root: grupo de la escena; la dirección lo mete en E.scene y lo enseña y esconde. tele(): hoja de fotogramas del partido para una tele de dentro de la escena.
 import { TECLAS } from '../memes/teclas.js';
@@ -15,5 +16,5 @@ export const SECRETOS = [
   { id: 'memes', teclas: TECLAS, vario: true, cargar: () => import('../memes/index.js') },
   { id: 'lucas', teclas: ['lucas'], cargar: () => import('./lucas.js') },            // el ingeniero aeroespacial del grupo monta un acelerador de balones
   { id: 'sarrio', teclas: ['sarrio'], cargar: () => import('../sarrios/escena.js') },            // una manada de sarrios toma el campo
-  { id: 'ana', teclas: ['ana', 'nana'], cargar: () => import('../ana/ana.js') },          // documental de 82 s: Jaime I y la Corona de Aragón, para Ana
+  { id: 'ana', pesada: true, teclas: ['ana', 'nana', 'jaca'], cargar: () => import('../ana/ana.js') },          // documental de 95 s: Ana en Jaca, Jaime I y la Corona de Aragón, para ella. Con «jaca», solo hasta que se ve Jaca
 ];
