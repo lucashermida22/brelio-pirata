@@ -5,13 +5,16 @@ import { compas } from '../../motor/webgpu/compas.js';
 import { zonaMundo } from '../../motor/webgpu/mundo/zona.js';
 import sierra from '../../motor/webgpu/mundo/zonas/yosemite.js';
 import { zonaDesierto, eje as ejeDesierto } from '../../motor/webgpu/desierto/zona.js';
+import { creaEstela } from '../../motor/webgpu/desierto/estela.js';
 import { dragonLibre, DUR } from './dragon.js';
 
 const q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), mundos = {}; let drag = null;      // drag: dónde está el dragón en este fotograma
 const mas = (id) => async (k, mundo) => { mundos[id] = mundo; return q.has('sinDragon') ? [] : [await dragonLibre(k, () => drag)]; };
+// por dónde ha pasado el dragón en los últimos segundos: de ahí sale la arena que levanta
+const pasos = []; function huella(s) { const i = pasos.findIndex((x) => x.t >= s); if (i < 1) return null; const a = pasos[i - 1], b = pasos[i], d = b.t - a.t, k = (s - a.t) / d; return { pos: a.p.map((x, j) => x + (b.p[j] - x) * k), vel: a.p.map((x, j) => (b.p[j] - x) / d) }; }
 const ZONAS = [
   { ...sierra, zona: zonaMundo(sierra, { mas: mas(sierra.id) }) },
-  { id: 'desierto', nombre: 'Desierto', eje: ejeDesierto, zona: zonaDesierto({ base: new URL('../../motor/webgpu/desierto/assets', location.href).href, mas: mas('desierto') }) },
+  { id: 'desierto', nombre: 'Desierto', eje: ejeDesierto, zona: zonaDesierto({ base: new URL('../../motor/webgpu/desierto/assets', location.href).href, mas: async (k, d) => [...await mas('desierto')(k, d), await creaEstela(k, { alto: d.alto, viento: [0.95, -0.31], ruta: huella })] }) },
 ];
 const toca = compas(), canvas = document.createElement('canvas'); document.body.prepend(canvas);
 let hablo = true; const di = (s) => { $('#c').textContent = s; }; const falla = (e) => { console.error(e); di(`No arranca: ${e?.message || e}`); };
@@ -44,6 +47,7 @@ function vuela(dt) {
   fase = (fase + dt / DUR * (0.62 + Math.max(0, vu.c) * 0.9 + (vu.v - 34) * 0.006)) % 1;
   // cámara: detrás y algo arriba, con retraso
   const la = yo ? 0 : 0.5 * Math.sin(t * 0.13), at = dirDe(vu.r + la, vu.c * 0.6), di2 = 34 + (vu.v - 34) * 0.12, ob = [vu.p[0] - at[0] * di2, vu.p[1] - at[1] * di2 + 8.5, vu.p[2] - at[2] * di2]; vu.cam = vu.cam ? vu.cam.map((x, i) => suave(x + dirDe(vu.r, vu.c)[i] * vu.v * dt * 0.75, ob[i], 1.9, dt)) : ob; vu.cam[1] = Math.max(vu.cam[1], suelo(vu.cam[0], vu.cam[2]) + 4);
+  if (corte) pasos.length = 0; pasos.push({ t, p: [...vu.p] }); if (pasos.length > 1 && pasos[0].t < t - 5) pasos.shift();
   return { pos: vu.cam, target: V.mas(vu.p, dirDe(vu.r, vu.c), 26), fov: 52 + (vu.v - 34) * 0.16 };
 }
 const dragon = () => ({ pos: vu.p, quat: quat(vu.r, vu.c, vu.a), fase });
