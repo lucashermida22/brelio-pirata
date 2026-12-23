@@ -45,12 +45,19 @@ export function sitio(d, lado = 0, alto = 0) { const c = curva(d); return v.mas(
 export const VISTA = 60;      // metros de carretera ya tejidos por delante
 const ESTILOS = [{ d: 180, todo: 'manga' }, { d: 260, todo: 'neon' }, { d: 340, todo: 'grabado' }, { d: 420, todo: 'foto' }];
 
+/** Cámara del túnel: detrás y por encima, ladeándose con la pista. En el rizo mira más cerca, para no perder a Brinco. { pos, target, fov, arriba, near, far } */
+export function mira(ve, aspecto = 1.78) {
+  const d = ve.d, alto = ve.alto || 0, lado = ve.lado || 0, pie = aspecto < 1, a = curva(d), cierra = Math.min(1, Math.max(0, Math.acos(Math.min(1, v.punto(curva(d - 7).t, curva(d + 11).t))) / 0.9 - 0.15)), va = 13 - 9 * cierra;
+  const lejos = (5.4 + 1.6 * Math.min(1, Math.max(0, d / 26))) * (pie ? 1.35 : 1), de = curva(d - lejos), n = v.norma(v.mas(v.por(de.n, 0.4), a.n, 0.6));
+  return { pos: v.mas(v.mas(de.p, v.cruz(de.t, de.n), lado * 0.62), n, 3.1 + alto * 0.45), target: sitio(d + va, lado * (0.35 + 0.4 * cierra), 1.3 + alto * (0.3 + 0.3 * cierra)), arriba: n, fov: (pie ? 74 : 60) + 6 * Math.min(1, (ve.rapidez || 0) / 22), near: 0.2, far: 3000 };
+}
+
 export const forma = {
   id: 'tunel', largo: LARGO, curva,
   ancho: (d, total = 0) => 3.4 + 2.4 * Math.min(1, total / 30),
-  // cual: la foto de media/jugadores
-  lunas: [{ d: 438, lado: 13, alto: 7, cual: 'p1' }, { d: 560, lado: -13, alto: 7, cual: 'p4' }, { d: 604, lado: 13, alto: 6, cual: 'p2' }],
-  estilos: ESTILOS,
+  // cual: la foto de media/jugadores; cerca: a cuánto de lado hay que pasar para que cuente como roce
+  lunas: [{ d: 438, lado: 13, alto: 7, cual: 'p1', cerca: 11 }, { d: 560, lado: -13, alto: 7, cual: 'p4', cerca: 11 }, { d: 604, lado: 13, alto: 6, cual: 'p2', cerca: 11 }],
+  estilos: ESTILOS, mira,
 };
 
 // Cómo entra cada dibujo: una mancha de tinta dentro de un bastidor. Se ve de lejos por el aro, y al cruzarlo se abre y lo cubre todo.
@@ -63,13 +70,13 @@ export function estiloEn(d) {
   const e = ESTILOS[i], x = d - e.d, r = x < -4 ? ARO * 0.93 * suave((x + 58) / 22) : ARO * 0.93 + 90 * ((x + 4) / 20) ** 2.2;
   return { i, todo: e.todo, centro: sitio(e.d, 0, 2.6), radio: RADIO, avance: x > 16 ? 1 : avanceDe(r) };
 }
-/** Se llama en cada fotograma, antes de m.cuadro: pone el estilo que toca por metros. Al cambiar de verdad avisa con alCambiar(estilo). */
-export function llevaEstilos(m, alCambiar = () => {}) {
-  let puesto = -1, dicho = -1;
-  return (d) => {
-    const e = estiloEn(d);
-    if (!e) { if (puesto >= 0) m.estilo(null); puesto = dicho = -1; return; }
-    if (e.i !== puesto) { puesto = e.i; m.estilo({ de: { todo: e.i ? ESTILOS[e.i - 1].todo : 'foto' }, todo: e.todo, frente: 'onda', centro: e.centro, radio: e.radio, avance: e.avance, rayas: e.todo === 'manga' ? 0.45 : 0 }); } else m.frente(e.avance);
-    if (d >= ESTILOS[e.i].d && dicho !== e.i) { dicho = e.i; alCambiar(e.todo); }
+/** Se llama en cada fotograma, antes de m.cuadro: pone el estilo que toca por metros, con su frontera donde el bastidor. Vale para saltar a cualquier metro. */
+forma.estilo = (() => {
+  let motor = null, puesto = -1;
+  return (m, d) => {
+    if (m !== motor) { motor = m; puesto = -1; } const e = estiloEn(d);
+    if (!e) { if (puesto >= 0) m.estilo(null); puesto = -1; return; }
+    if (e.i === puesto) { m.frente(e.avance); return; } puesto = e.i;
+    m.estilo({ de: { todo: e.i ? ESTILOS[e.i - 1].todo : 'foto' }, todo: e.todo, frente: 'onda', centro: e.centro, radio: e.radio, avance: e.avance, rayas: e.todo === 'manga' ? 0.45 : 0 });
   };
-}
+})();

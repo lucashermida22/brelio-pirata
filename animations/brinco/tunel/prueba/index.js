@@ -3,8 +3,7 @@
 import { crea } from '../../../../motor/webgpu/index.js';
 import { compas } from '../../../../motor/webgpu/compas.js';
 import { zona } from '../zona.js';
-import { llevaEstilos } from '../forma.js';
-import { miraTunel } from '../mira.js';
+import { forma } from '../forma.js';
 import { partida } from './partida.js';
 import { muneco } from './muneco.js';
 
@@ -17,9 +16,9 @@ const dedo = (e) => { pulsa.clear(); for (const t of e.touches) { const x = t.cl
 
 let corte = true, t = 0, ant = 0, n0 = 0, cuando = 0, fps = 0;
 try {
-  const m = await crea({ canvas: lienzo, zona: zona(j), avisa: di, escala: +(q.get('escala') || 0), ajustes: { cielo: +(q.get('cielo') || 4096) } }), pone = llevaEstilos(m), toca = compas();
+  const m = await crea({ canvas: lienzo, zona: zona(j), avisa: di, escala: +(q.get('escala') || 0), ajustes: { cielo: +(q.get('cielo') || 4096) } }), toca = compas();
   const mide = () => m.tam(innerWidth, innerHeight, Math.min(devicePixelRatio, 2)); mide(); addEventListener('resize', mide);
-  const pinta = (dt) => { pone(j.ve.d); const hecho = m.cuadro(t, dt, { ...miraTunel(j.ve, innerWidth / innerHeight), corte }); if (hecho) corte = false; return hecho; };
+  const pinta = (dt) => { forma.estilo(m, j.ve.d); const hecho = m.cuadro(t, dt, { ...forma.mira(j.ve, innerWidth / innerHeight), corte }); if (hecho) corte = false; return hecho; };
   // para sacar fotogramas sueltos: avanza n pasos de 1/60 desde el metro d y los pinta todos
   window.prueba = { m, j, async ve(d, n = 12, mas = {}) { j.pon(Math.max(0, d - n * 20 / 60)); corte = true; for (let i = 0; i < n; i++) { t += 1 / 60; j.sigue(1 / 60, { izq: 0, der: 0, salto: 0, ...mas }); while (!pinta(1 / 60)) await m.espera(); await m.espera(); } }, async sigue(n, x = {}) { for (let i = 0; i < n; i++) { t += 1 / 60; j.sigue(1 / 60, { izq: 0, der: 0, salto: 0, ...x }); while (!pinta(1 / 60)) await m.espera(); await m.espera(); } } };
   di(''); document.body.classList.add('juega');

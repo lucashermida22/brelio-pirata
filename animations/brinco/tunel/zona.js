@@ -10,10 +10,9 @@ import { creaEnseres } from './enseres.js';
 import { creaBallena } from './ballena.js';
 import { creaChispas } from './chispas.js';
 import { creaLunas } from './lunas.js';
+import { LANA } from '../lana.js';
 import { v } from '../../../motor/webgpu/mates.js';
 
-// rojo, ámbar, verde, turquesa, azul y magenta: los de ../lana.js
-const LANA = [[0.78, 0.045, 0.05], [0.95, 0.42, 0.05], [0.12, 0.46, 0.10], [0.03, 0.50, 0.52], [0.05, 0.13, 0.62], [0.80, 0.05, 0.42]];
 
 const EXPO = 0.95;
 
