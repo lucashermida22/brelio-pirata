@@ -1,0 +1,17 @@
+/* Fichas y flecha de Mati en modo JoJo. Van en la capa de los memes (.mm), con su letra. */
+.mm .ficha{right:5%;top:12%;transform:rotate(4deg)}.mm .ficha b{font-style:normal}
+.mm .ficha{padding:calc(var(--u)*1.6) calc(var(--u)*3) calc(var(--u)*1.8);background:#ff6fb5;border:calc(var(--u)*.55) solid #14081c;box-shadow:calc(var(--u)*.9) calc(var(--u)*.9) 0 #14081c;color:#14081c;text-align:center;animation:joFicha .28s cubic-bezier(.2,1.5,.4,1) both}
+.mm .ficha b{font-size:calc(var(--u)*9);line-height:.95;transform:skewX(-8deg)}.mm .ficha b+b{font-size:calc(var(--u)*3.3);margin-top:.35em;letter-spacing:.02em}
+.mm .flecha{left:2.5%;bottom:7%;animation:mmEntra .3s cubic-bezier(.2,1.2,.4,1) both;filter:drop-shadow(0 0 0 #f7dfa9)}
+.mm .flecha b{font-size:calc(var(--u)*6.4);line-height:1;color:#f7dfa9;background:#1d0f05;padding:.52em .8em .56em 1.5em;clip-path:polygon(0 50%,1.15em 0,1.15em 20%,100% 20%,100% 80%,1.15em 80%,1.15em 100%)}
+@keyframes joFicha{from{opacity:0;transform:rotate(-9deg) scale(1.9)}}
+.mm .clac{top:12%}.mm .clac b{font-size:calc(var(--u)*6);color:#fff;-webkit-text-stroke:calc(var(--u)*.8) #14081c;font-style:italic}.mm .clac.c0{left:48%;top:20%}.mm .clac.c1{left:34%;top:12%}.mm .clac.c2{left:20%;top:7%}
+.mm .warudo b{font-size:calc(var(--u)*14)!important}
+.mm .muda{top:6%}.mm .muda b{color:#fff!important;-webkit-text-stroke:calc(var(--u)*1.3) #d5121f!important;font-size:calc(var(--u)*11)!important;text-shadow:none!important;animation:mmTemblor .07s linear infinite!important}.mm .muda b+b{position:fixed;right:5%;bottom:9%;font-size:calc(var(--u)*8)!important}
+.mm .poderes{right:4%;top:14%;width:calc(var(--u)*36);transform:rotate(3deg);padding:calc(var(--u)*1.4) calc(var(--u)*2.2) calc(var(--u)*1.6);background:#fdf0cf;border:calc(var(--u)*.5) solid #14081c;box-shadow:calc(var(--u)*.9) calc(var(--u)*.9) 0 #14081c;color:#14081c;animation:joFicha .28s cubic-bezier(.2,1.5,.4,1) both}
+.mm .poderes b{font-size:calc(var(--u)*5);color:#d21f2c;text-align:center}.mm .poderes p{display:flex;justify-content:space-between;margin:.38em 0 0;font-size:calc(var(--u)*3.2);line-height:1.05;animation:joLinea .16s ease-out both}.mm .poderes span+span{color:#6a26c0}
+@keyframes joLinea{from{opacity:0;transform:translateX(18%)}}
+.mm .plop{left:30%!important;right:auto!important;top:14%!important;bottom:auto!important}.mm .plop b{font-size:calc(var(--u)*7)!important}
+/* seco: se va de golpe, con el corte. Con transform, el segundo grito dejaría de colgar de la pantalla y caería sobre el primero */
+.mm .seco.fuera{transition:none;transform:none}
+.mm .muda{transform:none!important;animation:none!important}

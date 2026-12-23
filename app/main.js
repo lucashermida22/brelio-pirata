@@ -12,6 +12,7 @@ import { initPulse } from './pulse/index.js';
 import { getVolume, setVolume } from './volume.js';
 import { askWhoLeaves } from './despedida.js';
 import { showStats } from './stats.js';
+import { initChuleta } from './chuleta/index.js';
 import './styles/despedida.css';
 
 // «Recursos» es una página más: #recursos. El resto es la agenda.
@@ -58,6 +59,7 @@ async function boot() {
   $('#leave').addEventListener('click', askWhoLeaves);
   initRecursos();
   initPulse();   // la onda de color de los botones que no hacen nada
+  initChuleta(); // el botón del pie: Mati te da los atajos
   addEventListener('hashchange', route);
   route();
   warmAll(state.animPref !== 'random' ? state.animPref : null);

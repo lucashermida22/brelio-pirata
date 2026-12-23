@@ -1,10 +1,13 @@
-// Alex, sus dos colegas y las dos amigas: avatares genéricos de Rocketbox (tools/alex_people.py). La cara de Alex es su foto, tal cual, en una careta de cartón plana.
+// Alex, sus dos colegas y las dos bailarinas: avatares genéricos de Rocketbox (tools/alex_people.py). La cara de Alex es su foto, tal cual, en una careta de cartón plana;
+// las bailarinas llevan la de los dos amigos que están con Alex en Tailandia (solo la cabeza, recortada y sin retocar).
 import { merge, lathe, sphere, cylinder, torus, tube, box, transform, paint } from '../engine/shapes.js';
 import { rng, m4, trs, hex, hash } from '../engine/math.js';
 import { GLSL } from './decorado.js';
 
 export const QUIEN = ['alex', 'col1', 'col2', 'chi1', 'chi2'];
 const URL_ = Object.fromEntries(QUIEN.map((k) => [k, { p: new URL(`../assets/alex-${k}.pack`, import.meta.url).href, c: new URL(`../assets/alex-${k}-c.webp`, import.meta.url).href, n: new URL(`../assets/alex-${k}-n.webp`, import.meta.url).href }]));
+const AMIGOS = { chi1: new URL('../assets/alex-careta1.webp', import.meta.url).href, chi2: new URL('../assets/alex-careta2.webp', import.meta.url).href };
+const LUZ = 3.6;   // la foto de los amigos es de noche: la careta se ilumina toda por igual, sin tocar la imagen
 const OJO = { h: [1.686, .094, .154], m: [1.612, .029, .076] };                // altura y fondo de los ojos, y punta de la nariz
 const bmp = async (u) => createImageBitmap(await (await fetch(u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 const PIEL = `void surf(inout Surface s){ int k=int(vCol.r*2.55+.5); vec3 a=texture(uMap,vUV).rgb; s.albedo=a; s.ao=1.; float piel=smoothstep(1.12,1.32,a.r/max(a.g,.004))*smoothstep(1.02,1.18,a.g/max(a.b,.004))*smoothstep(.03,.10,a.r); if(k==2) piel=0.;
@@ -38,19 +41,22 @@ export function imprime(cv, foto, emoji, fondo = '#ffd23f') {
   g.fillStyle = fondo; g.fillRect(0, 0, S, S); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(S / 2, S / 2, S * .47, 0, 7); g.fill(); g.font = `${Math.round(S * .68)}px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#222'; g.fillText(emoji, S / 2, S * .54);
 }
 
-export async function buildGente(E, comun, { foto = null, emoji = '😎' } = {}) {
+// cabeza ya recortada (con transparencia), centrada sobre el cartón blanco
+function imprimeCabeza(cv, im) { const g = cv.getContext('2d'), S = cv.width, k = Math.min(S * .72 / im.width, S * .89 / im.height), w = im.width * k, h = im.height * k; g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, S, S); g.imageSmoothingQuality = 'high'; g.drawImage(im, (S - w) / 2, (S - h) / 2, w, h); }
+
+export async function buildGente(E, comun, { foto = null, emoji = '😎', quien = QUIEN } = {}) {      // quien: solo parte del grupo, para otras escenas
   const root = E.group(), G = {}, lienzos = {};
   const cosa = E.mat({ name: 'abalorios', glsl: GLSL, uniforms: comun, surf: COSA });
-  await Promise.all(QUIEN.map(async (k) => {
-    const [P, c, n] = await Promise.all([E.pack(URL_[k].p), bmp(URL_[k].c), bmp(URL_[k].n)]), m = k.startsWith('chi'), ojo = OJO[m ? 'm' : 'h'], J = P.skel.index;
+  await Promise.all(quien.map(async (k) => {
+    const [P, c, n, amigo] = await Promise.all([E.pack(URL_[k].p), bmp(URL_[k].c), bmp(URL_[k].n), AMIGOS[k] && bmp(AMIGOS[k]).catch(() => null)]), m = k.startsWith('chi'), ojo = OJO[m ? 'm' : 'h'], J = P.skel.index;
     const moja = [-.05, 1, 0], mat = E.mat({ name: 'gente ' + k, side: 'double', alphaTest: .45, map: E.tex(c, { wrap: 'clamp' }), normalMap: E.tex(n, { srgb: false, wrap: 'clamp' }), glsl: GLSL, uniforms: { ...comun, uMoja: moja }, surf: PIEL }), meshes = [{ geo: 'cuerpo', mat }];
     const FL = [['#ff3d8b', '#ffd6ec'], ['#ffb12e', '#fff1c4'], ['#ff5a36', '#ffd23a'], ['#c44bff', '#ffd6f5'], ['#ffffff', '#ffe27a']][QUIEN.indexOf(k)];
     const adorno = [pegar(collar(m ? 1.455 : 1.555, m ? -.045 : -.005, m ? .098 : .122, FL, 3 + QUIEN.indexOf(k)), J.Neck ?? J.Spine2 ?? J.Spine1)];
-    if (m) { adorno.push(pegar(gafas(ojo, k === 'chi1' ? '#f2f2f2' : '#ff4fa0'), J.Head), pegar(corona(ojo[0], ojo[1], FL, 9), J.Head)); const h = P.extras.hand.R, g = coco(h, -1); adorno.push(pegar(g, J['R Hand'])); }
+    if (m) { if (!amigo) adorno.push(pegar(gafas(ojo, k === 'chi1' ? '#f2f2f2' : '#ff4fa0'), J.Head)); adorno.push(pegar(corona(ojo[0], ojo[1], FL, 9), J.Head)); const h = P.extras.hand.R, g = coco(h, -1); adorno.push(pegar(g, J['R Hand'])); }
     const junta = merge(adorno); { const N = junta.position.length / 3; junta.joints = new Uint8Array(N * 4); junta.weights = new Uint8Array(N * 4); let o = 0; for (const a of adorno) { junta.joints.set(a.joints, o * 4); junta.weights.set(a.weights, o * 4); o += a.position.length / 3; } } meshes.push({ geo: E.geo(junta), mat: cosa });
-    if (!m) { const cv = lienzos[k] = document.createElement('canvas'); cv.width = cv.height = 512; imprime(cv, k === 'alex' ? foto : null, { alex: emoji, col1: '🐘', col2: '🐵' }[k], { alex: '#ffd23f', col1: '#7fd1ff', col2: '#ff9f6b' }[k]);
-      const tx = E.tex(cv, { wrap: 'clamp' }); meshes.push({ geo: E.geo(pegar(careta(ojo[0] - .022, ojo[2] + .016, ...(k === 'alex' ? [.166, .206] : [])), J.Head)), mat: E.mat({ name: 'careta ' + k, glsl: GLSL, uniforms: { ...comun, uTx: tx }, surf: `void surf(inout Surface s){ s.ao=1.; if(vCol.r>.75){ s.albedo=texture(uTx,vUV).rgb*.92; s.rough=.38; s.clear=.25; } else { float n=noise(vWP*90.); s.albedo=vec3(.36,.24,.14)*(.85+.3*n); s.rough=.9; } s.emissive+=s.albedo*bola(vWP,s.normal)*.5; }` }) }); }
+    if (!m || amigo) { const cv = lienzos[k] = document.createElement('canvas'); cv.width = cv.height = 512; if (amigo) imprimeCabeza(cv, amigo); else imprime(cv, k === 'alex' ? foto : null, { alex: emoji, col1: '🐘', col2: '🐵' }[k], { alex: '#ffd23f', col1: '#7fd1ff', col2: '#ff9f6b' }[k]);
+      const tx = E.tex(cv, { wrap: 'clamp' }); meshes.push({ geo: E.geo(pegar(careta(ojo[0] - (m ? .006 : .022), ojo[2] + .016, ...(k === 'alex' ? [.166, .206] : m ? [.150, .186] : [])), J.Head)), mat: E.mat({ name: 'careta ' + k, glsl: GLSL, uniforms: { ...comun, uTx: tx, uLuz: amigo ? LUZ : 1 }, surf: `void surf(inout Surface s){ s.ao=1.; if(vCol.r>.75){ s.albedo=min(texture(uTx,vUV).rgb*uLuz,vec3(.9,.88,.83))*.92; s.rough=uLuz>1.?.7:.38; s.clear=uLuz>1.?0.:.25; } else { float n=noise(vWP*90.); s.albedo=vec3(.36,.24,.14)*(.85+.3*n); s.rough=.9; } s.emissive+=s.albedo*bola(vWP,s.normal)*.5; }` }) }); }
     const crew = E.crew(P, { count: 1, meshes }); root.add(crew.root || crew); G[k] = { crew, mat, moja, clips: P.clips, info: P.extras.clips }; crew.set(0, { pos: [0, 0, 0], yaw: 0, clip: 'idle', t: 0, visible: false }); crew.flush(); }));
   const tmp = m4();
-  return { root, G, lienzos, set(k, o) { G[k].crew.set(0, o); }, flush() { for (const k of QUIEN) G[k].crew.flush(); }, joint(k, j, out = [0, 0, 0]) { G[k].crew.joint(0, j, tmp); out[0] = tmp[12]; out[1] = tmp[13]; out[2] = tmp[14]; return out; }, mat4(k, j, o) { return G[k].crew.joint(0, j, o); } };
+  return { root, G, lienzos, set(k, o) { G[k].crew.set(0, o); }, flush() { for (const k of quien) G[k].crew.flush(); }, joint(k, j, out = [0, 0, 0]) { G[k].crew.joint(0, j, tmp); out[0] = tmp[12]; out[1] = tmp[13]; out[2] = tmp[14]; return out; }, mat4(k, j, o) { return G[k].crew.joint(0, j, o); } };
 }

@@ -85,7 +85,7 @@ export default {
     // await ctx.audio(clave)   otro <audio> (se para solo al cerrar)
     // ctx.song             el <audio> de la canción (ya sonando)
     // ctx.later(fn, ms)    setTimeout que se cancela solo al cerrar (ctx.every para setInterval)
-    // ctx.onType('mati', fn)   huevo de pascua: se dispara al teclear «mati»
+    // ctx.onType('mati', fn)   huevo de pascua: se dispara al teclear «mati». Regístrala en app/atajos.js o el build falla
     // ctx.onClose(fn)      limpieza propia al cerrar
     // ctx.done()           revelado terminado
     // ctx.close()          cierra la animación

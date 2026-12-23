@@ -194,7 +194,7 @@ export function createEngine(canvas, opts = {}) {
   const freeRT = (o) => { if (!o) return; const seen = new Set(); const go = (x) => { if (!x || seen.has(x)) return; seen.add(x); if (Array.isArray(x)) return x.forEach(go); if (x instanceof WebGLFramebuffer) return gl.deleteFramebuffer(x); if (x.tex) { gl.deleteTexture(x.tex); if (x.fbo) gl.deleteFramebuffer(x.fbo); } }; Object.values(o).forEach(go); };
   function allocIn(w, h) { freeRT(R); const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2); R = { w, h, col: rt(w, h, H), vel: rt(w, h, gl.RG16F, { near: 1 }), dep: rt(w, h, gl.DEPTH_COMPONENT24, { near: 1, depth: 1 }), fog: rt(w, h, H), z: rt(hw, hh, gl.R32F, { near: 1 }) }; if (hi) { R.ao = rt(hw, hh, gl.R8); R.ao2 = rt(hw, hh, gl.R8); } R.main = fbo([R.col, R.vel], R.dep); R.trans = fbo([R.fog], R.dep); stats.w = w; stats.h = h; }
   function allocOut(w, h) { freeRT(B); const hw = Math.ceil(w / 2), hh = Math.ceil(h / 2); B = { w, h, h0: rt(w, h, H), h1: rt(w, h, H), mb: rt(w, h, H), dof: rt(hw, hh, H), dp: rt(hw, hh, H), dn: [], up: [] }; let a = hw, b = hh; for (let i = 0; i < 6 && Math.min(a, b) >= 6; i++) { B.dn.push(rt(a, b, H)); if (i) B.up.push(rt(B.dn[i - 1].w, B.dn[i - 1].h, H)); a = Math.ceil(a / 2); b = Math.ceil(b / 2); } const s = B.dn[1]; B.s0 = rt(s.w, s.h, H); B.s1 = rt(s.w, s.h, H); stats.ow = w; stats.oh = h; histOk = false; }
-  let histOk = false, flip = 0;
+  let histOk = false, flip = 0; const jit = [0, 0];
 
   // sombras: 4 capas de un array de profundidad
   const SN = opts.shadow || (hi ? 2048 : 1024), sh = { tex: gl.createTexture(), fbo: [], tg: gl.TEXTURE_2D_ARRAY };
@@ -298,7 +298,9 @@ export function createEngine(canvas, opts = {}) {
     fog: { color: [.02, .025, .035], density: .0012, falloff: .02, base: 0 }, clear: [.004, .006, .012],
     post: { exposure: 1, bloom: .05, streak: .12, vignette: .4, grain: .02, ca: .006, sharpen: .35, tint: [1, 1, 1], lift: [0, 0, 0], contrast: .12, sat: 1.06, black: 0, bar: 0, flash: [1, 1, 1, 0], shutter: .5, ao: 1, aoRadius: .9,
       // lo que sigue está apagado salvo que una escena lo pida: contacto [alcance m, fuerza] · rebote 0–1 (color que se pasan las cosas cercanas) · aoSombra 0–1 (la oclusión no ensucia lo que da el sol) · pelicula (revelado AgX en vez de ACES; contraste y saturación cambian de escala)
-      contacto: [0, 0], rebote: 0, aoSombra: 0, pelicula: 0 },
+      contacto: [0, 0], rebote: 0, aoSombra: 0, pelicula: 0,
+      // último pase sobre la imagen ya revelada, hecho con E.filtro(glsl): dibujo, ondas, tramas… (ejemplo: sagrada/jojo.js)
+      filtro: null },
     scale: opts.scale ?? 1, blend: .1, time: 0, viewProj: VPn, view: V, proj: PR,
   };
   E.presetEnv = presetEnv; E.captureEnv = captureEnv; E.envs = envs; E.white = white;
@@ -315,7 +317,7 @@ export function createEngine(canvas, opts = {}) {
   E.recorta = (k) => { opts.maxPixels = Math.max(854 * 480, W * Hh * k); E.resize(); };
 
   function drawScene(t, tp, jx, jy, still) {
-    const c = E.cam; fit(); frameNo++; stats.draws = stats.tris = stats.shadowDraws = 0; tNow = t; tPrev = tp; if (!E.env) E.env = presetEnv('night');
+    const c = E.cam; jit[0] = jx; jit[1] = jy; fit(); frameNo++; stats.draws = stats.tris = stats.shadowDraws = 0; tNow = t; tPrev = tp; if (!E.env) E.env = presetEnv('night');
     lookAt(V, c.pos, c.target, c.roll || 0, c.up || [0, 1, 0]); persp(PR, c.fov * Math.PI / 180, R.w / R.h, c.near, c.far); mulM(VPn, PR, V); if (!histOk && !still) prevVP.set(VPn); VPp.set(prevVP);
     if (c.shift) { PR[8] = c.shift[0]; PR[9] = c.shift[1]; mulM(VPn, PR, V); }
     PR[8] -= 2 * jx / R.w; PR[9] -= 2 * jy / R.h; mulM(VP, PR, V); invert(IVP, VP); camPos.set(c.pos); PR[8] += 2 * jx / R.w; PR[9] += 2 * jy / R.h;
@@ -349,8 +351,17 @@ export function createEngine(canvas, opts = {}) {
     for (let i = B.dn.length - 1; i > 0; i--) { const u = B.up[i - 1]; full(P.up, u.fbo, u.w, u.h, { uC: s, uP: B.dn[i - 1], uPx: [1 / s.w, 1 / s.h], uK: 1 }); s = u; }
     const nb = B.dn.length; let st = B.dn[1]; if (po.streak > 0) [[1.5, 6], [5, 0], [14, 0]].forEach(([k, th], i) => { const d = i % 2 ? B.s1 : B.s0; full(P.streak, d.fbo, d.w, d.h, { uC: st, uStep: k, uTh: th, uPx: [1 / d.w, 1 / d.h] }); st = d; });
     // el bloom suma niveles: se normaliza al número de ellos
-    full(po.pelicula ? P.finalP : P.final, null, W, Hh, { uC: img, uB: s, uS: st, uG: [po.exposure, po.bloom, po.vignette, po.grain], uG2: [po.ca, po.black, po.sharpen, po.streak * (po.streak > 0 ? 1 : 0)], uTint: po.tint, uLift: po.lift, uGS: [po.contrast, po.sat], uFrame: still ? 3 : frameNo % 1024, uOut: [W, Hh], uFlash: po.flash, uBar: po.bar, uBN: 1 / nb });
+    const fi = po.filtro, fp = fi && fi.programa(); if (fp && !fp.u) { fp.init(); cur = null; } const hay = fp && !fp.bad; if (hay) B.fi ||= rt(W, Hh, gl.RGBA8);
+    full(po.pelicula ? P.finalP : P.final, hay ? B.fi.fbo : null, W, Hh, { uC: img, uB: s, uS: st, uG: [po.exposure, po.bloom, po.vignette, po.grain], uG2: [po.ca, po.black, po.sharpen, po.streak * (po.streak > 0 ? 1 : 0)], uTint: po.tint, uLift: po.lift, uGS: [po.contrast, po.sat], uFrame: still ? 3 : frameNo % 1024, uOut: [W, Hh], uFlash: po.flash, uBar: po.bar, uBN: 1 / nb });
+    if (!hay) return;
+    // con `lienzo`, el filtro pinta sobre lo que él mismo dejó en fotogramas anteriores (discard conserva): así se quedan quietas las viñetas ya dibujadas
+    const li = fi.lienzo ? (B.li ||= rt(W, Hh, gl.RGBA8)) : null; if (li && fi.borra) { gl.bindFramebuffer(gl.FRAMEBUFFER, li.fbo); gl.clearColor(...fi.borra, 1); gl.clear(gl.COLOR_BUFFER_BIT); fi.borra = null; }
+    full(fi.programa, li ? li.fbo : null, W, Hh, { ...fi.u, uImg: B.fi, uDepth: { ...R.dep, tg: gl.TEXTURE_2D }, uNF: [c.near, c.far], uIVP: IVP, uCam: camPos, uJit: [jit[0] / R.w, jit[1] / R.h], uOut: [W, Hh], uT: tNow });
+    if (li) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, li.fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, null); gl.blitFramebuffer(0, 0, W, Hh, 0, 0, W, Hh, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); }
   }
+  // Pase final propio de una escena. glsl: cuerpo de fragment con `in vec2 uv` y `out vec4 o`; declara los que use de uImg (imagen revelada), uDepth, uNF, uIVP, uCam, uJit, uOut, uT y los suyos, que van en .u
+  // Se enciende poniéndolo en E.post.filtro. `await E.compile([f.programa()])` lo prepara por adelantado
+  E.filtro = (glsl, u = {}) => ({ u, lienzo: false, borra: null, programa: FS('in vec2 uv; layout(location=0) out vec4 o;\n' + glsl) });
   let last = -1;
   E.frame = (t) => {
     if (dead) return; if (!B) E.resize(); if (last < 0 || t < last || t - last > .25) last = t - 1 / 60; const i = frameNo % 16 + 1, jx = halton(i, 2) - .5, jy = halton(i, 3) - .5; E.time = t;
@@ -363,6 +374,8 @@ export function createEngine(canvas, opts = {}) {
     for (let k = 0; k < n; k++) { const jx = halton(k + 1, 2) - .5, jy = halton(k + 1, 3) - .5; const dep = drawScene(t, t, jx, jy, k ? 2 : 1), his = flip ? B.h1 : B.h0; dst = flip ? B.h0 : B.h1; flip ^= 1; full(P.taa, dst.fbo, B.w, B.h, { uC: R.fog, uV: R.vel, uDepth: dep, uH: his, uJit: [jx, jy], uIn: [R.w, R.h], uOut: [B.w, B.h], uBlend: k ? -1 / (k + 1) : 1 }); prevVP.set(VPn); }
     histOk = true; develop(dst, true); gl.finish();
   };
+  // copia del último fotograma (lineal, sin revelar) como textura: sirve para romper la pantalla en trozos. La misma copia se reutiliza en cada llamada
+  let copiaRT = null; E.copiaPantalla = () => { if (dead || !B) return null; const s = flip ? B.h1 : B.h0; if (!copiaRT || copiaRT.w !== B.w || copiaRT.h !== B.h) { if (copiaRT) { gl.deleteTexture(copiaRT.tex); gl.deleteFramebuffer(copiaRT.fbo); } copiaRT = Object.assign(rt(B.w, B.h, H), { isTex: true }); } gl.bindFramebuffer(gl.READ_FRAMEBUFFER, s.fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, copiaRT.fbo); gl.blitFramebuffer(0, 0, B.w, B.h, 0, 0, B.w, B.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return copiaRT; };
   // compila por adelantado todo lo que cuelga de la escena (en paralelo si el navegador sabe)
   // vistos: solo lo que ahora mismo está visible (para compilar primero lo de los primeros planos)
   E.programas = (root = scene, { vistos = false } = {}) => {
@@ -383,9 +396,10 @@ export function createEngine(canvas, opts = {}) {
   // Dibuja una vez cada objeto de root, visible o no, en un píxel de los mismos destinos que usa el fotograma: color, sombras, transparencias y captura de entorno. Al lienzo no llega nada.
   // Va por lotes con la película en marcha, con pocos estrenos en cada uno (`nuevos`, y lo ya estrenado casi no cuesta). Una valla dice cuándo ha acabado la tarjeta: si se alarga, el siguiente lote es más pequeño.
   // A los `tope` ms lo deja como esté.
-  E.calienta = async (root, { tope = 8000, nuevos = 2, lote = 16 } = {}) => {
-    const foto = () => new Promise((r) => { const id = setTimeout(r, 50); requestAnimationFrame(() => { clearTimeout(id); r(); }); }); await E.compile(root); if (dead) return null; if (!R) E.resize(); if (!E.env) E.env = presetEnv('night');
-    const cola = [], cubo = new Set(), visto = new Map(), t0 = performance.now(), anda = (o) => { if (o.isObj && o.mat && !(o.imat && !o.count && !o.icap)) { const m = o.mat; if (m.blend !== 'opaque') cola.push([o, 'trans']); else { cola.push([o, 'color']); if (m.cast !== false && o.cast !== false) cola.push([o, 'sombra']); const p = variant(m, o, false); if (capDepth && !cubo.has(p)) { cubo.add(p); cola.push([o, 'cubo']); } } } o.children.forEach(anda); }; anda(root);
+  // `root` puede ser una lista: se estrena en ese orden. `visto` guarda lo ya estrenado, para seguir en otra llamada sin repetirlo.
+  E.calienta = async (root, { tope = 8000, nuevos = 2, lote = 16, visto = new Map() } = {}) => {
+    const foto = () => new Promise((r) => { const id = setTimeout(r, 50); requestAnimationFrame(() => { clearTimeout(id); r(); }); }); const raices = Array.isArray(root) ? root : [root]; for (const r of raices) await E.compile(r); if (dead) return null; if (!R) E.resize(); if (!E.env) E.env = presetEnv('night');
+    const cola = [], cubo = new Set(), t0 = performance.now(), anda = (o) => { if (o.isObj && o.mat && !(o.imat && !o.count && !o.icap)) { const m = o.mat; if (m.blend !== 'opaque') cola.push([o, 'trans']); else { cola.push([o, 'color']); if (m.cast !== false && o.cast !== false) cola.push([o, 'sombra']); const p = variant(m, o, false); if (capDepth && !cubo.has(p)) { cubo.add(p); cola.push([o, 'cubo']); } } } o.children.forEach(anda); }; raices.forEach(anda);
     const pinta = ([o, que]) => {
       const m = o.mat, n = o.count, wh = que === 'cubo' ? [EN, EN] : que === 'sombra' ? [SN, SN] : [R.w, R.h]; raster(true, true); newPass(); cullOn = null; gl.depthMask(true); E._capture = que === 'cubo';
       if (que === 'cubo') { face(srcCube, 0, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, capDepth); } else gl.bindFramebuffer(gl.FRAMEBUFFER, que === 'sombra' ? sh.fbo[0] : que === 'trans' ? R.trans : R.main);
@@ -411,7 +425,7 @@ export function createEngine(canvas, opts = {}) {
     const r = await fetch(url); if (!r.ok) throw new Error('pack ' + url); let ab = await r.arrayBuffer(); const sig = new Uint8Array(ab, 0, 2);
     if (sig[0] === 0x1f && sig[1] === 0x8b) ab = await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     const n = new DataView(ab).getUint32(4, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 8, n))), b0 = 8 + n, O = { geo: {}, data: {}, extras: J.extras || {}, clips: {}, skel: null };
-    for (const k in J.meshes) { const m = J.meshes[k], a = m.a, N = m.n, d = {}; const q_ = new Uint16Array(ab, b0 + a.position, N * 4), p = new Float32Array(N * 3); for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) p[i * 3 + j] = q_[i * 4 + j] / 65535 * m.s[j] + m.lo[j]; d.position = p;
+    let tm = performance.now(); for (const k in J.meshes) { if (performance.now() - tm > 10) { await new Promise((f) => setTimeout(f)); tm = performance.now(); } const m = J.meshes[k], a = m.a, N = m.n, d = {}; const q_ = new Uint16Array(ab, b0 + a.position, N * 4), p = new Float32Array(N * 3); for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) p[i * 3 + j] = q_[i * 4 + j] / 65535 * m.s[j] + m.lo[j]; d.position = p;
       if (a.normal !== undefined) d.normal = new Int16Array(ab, b0 + a.normal, N * 4); for (const [k2, s] of [['uv', 2], ['uv2', 2]]) if (a[k2] !== undefined) d[k2] = new Float32Array(ab, b0 + a[k2], N * s); for (const k2 of ['color', 'joints', 'weights']) if (a[k2] !== undefined) d[k2] = new Uint8Array(ab, b0 + a[k2], N * 4);
       if (m.i) d.index = m.i[2] === 4 ? new Uint32Array(ab, b0 + m.i[0], m.i[1]) : new Uint16Array(ab, b0 + m.i[0], m.i[1]); O.data[k] = d; let g = null; Object.defineProperty(O.geo, k, { enumerable: true, get: () => (g ||= geo(d)) }); }
     if (J.skel) {

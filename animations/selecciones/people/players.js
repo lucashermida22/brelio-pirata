@@ -55,7 +55,7 @@ function materials(E, tx, tones) {
 }
 
 // Careta troquelada: óvalo de cartón de 3 mm con curva suave y goma alrededor de la cabeza; todo pegado al hueso de la cabeza
-function maskGeo(P) {
+export function maskGeo(P) {
   const HX = .142, HY = .176, C = [0, 1.672, .172], R = .27, D = .003, n = 56, rings = 5, parts = [];
   const pt = (a, r) => { const c = Math.cos(a), s = Math.sin(a), e = 2 / 2.35, x = Math.sign(s) * Math.abs(s) ** e * HX * r, y = Math.sign(c) * Math.abs(c) ** e * HY * r * (c < 0 ? 1.02 : .98); return [x, y]; };
   const bend = (x, y, o) => { const a = x / R, r = R + o; return [Math.sin(a) * r + C[0], y + C[1] - (y * y) * .0, C[2] - R + Math.cos(a) * r - y * y * .22 - .006 * Math.sin(y * 9 + 1)]; };
