@@ -2,7 +2,7 @@
 import { crearPelicula } from '../pelicula.js';
 import { COUNTRIES } from '../people/countries.js';
 import '../hud/hud.css';
-import { crear } from '../memes/index.js';
+import { SECRETOS } from '../secretos/index.js';      // vale para cualquier escena secreta, no solo los memes
 const A = window.ARGS;
 const run = async () => {
   const c = document.getElementById('c'), [w, h] = A.size; c.style.width = w + 'px'; c.style.height = h + 'px'; const NN = ['Joan', 'Lucas', 'Pau', 'Marc', 'Jorge', 'Dani', 'Carlos', 'Sergio', 'Marta', 'Iker', 'Laia', 'Nico'], [nt, np] = (A.teams || '2x5').split('x').map(Number); let k = 0;
@@ -13,7 +13,7 @@ const run = async () => {
   const hechas = new Map(); let t0 = A.win ? 7 : 24;
   for (const q of A.fotos) {        // «clave#nº@segundo[/segundo de la película]»
     const [, clave, , nn, seg, , tp] = q.match(/^([a-zñ]+)(#(\w+))?@([\d.]+)(\/([\d.]+))?$/); const u = +seg, t = tp ? +tp : t0, t1 = performance.now(), id = clave + (nn || ''); let e = hechas.get(id);
-    if (!e) { e = await crear({ k: clave, forzar: nn, t, E, M, S, X, ctx, hud: { clear() {}, player() {}, final() {} }, au: mudo, people: M.gente, equipos: S.teams, win: A.win, wi: M.wi, url: ctx.url }); if (!e) throw new Error('sin escena para ' + q); if (e.root) { E.scene.add(e.root); e.root.visible = false; } hechas.set(id, e); }
+    if (!e) { const { crear } = await SECRETOS.find((d) => d.teclas.includes(clave)).cargar(); e = await crear({ k: clave, forzar: nn, t, E, M, S, X, ctx, hud: mudo, au: mudo, people: M.gente, equipos: S.teams, win: A.win, wi: M.wi, url: ctx.url }); if (!e) throw new Error('sin escena para ' + q); if (e.root) { E.scene.add(e.root); e.root.visible = false; } hechas.set(id, e); }
     M.paso(t, 1 / 60); if (e.root) e.root.visible = true; if (!e.encima && !e.sinFondo) M.congela('campo'); e.entra?.(t, clave); const dt = 1 / 30, n = Math.max(1, Math.round(u / dt)); let ult;
     for (let i = 0; i <= n; i++) { const x = u * i / n, d = i ? u / n : 0; if (e.encima) M.paso(t + x, d); else if (!e.sinFondo) M.fondo(t + x, d); e.paso(x, d, t + (e.encima ? x : 0)); ult = e.camara?.(x, t + (e.encima ? x : 0)); }
     if (ult) Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0 }, ult); E.cam.up = E.cam.up || [0, 1, 0]; E.still(t + u, A.n || 4); const s = E.stats;

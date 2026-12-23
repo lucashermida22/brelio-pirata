@@ -30,19 +30,20 @@ export function makeBlood({ T, g, scene, cam, q, sun }) {
       void main(){ vQ=position.xy; vZ=.16; vR=vec4(1.,0.,0.,1.); vec2 c=A.xy; c.x*=uF; float s=A.z*smoothstep(0.,.35,uK-B.z*.25)*(.75+.25*uK); vec2 a=vec2(cos(B.x),sin(B.x)), b=vec2(-a.y,a.x); float L=1.+B.y*1.1; c.y-=(1.-uK)*(.05+.35*B.y*step(.03,A.z)); if(A.w>.5){ a=vec2(0.,1.); b=vec2(-1.,0.); L=3.+(1.-uK)*14.; s*=.6; }
         vR=vec4(a,b); vec2 o=a*position.x*s*L+b*position.y*s; gl_Position=vec4(c+vec2(o.x/uAs,o.y),0.,1.); }` })); lens.frustumCulled = false; lens.visible = false; bs.add(lens);
   // la pasada que la convierte en líquido
-  const cu = { tF: { value: rt.texture }, uPx: { value: new T.Vector2() }, uSun: { value: new T.Vector3(0, .4, -1) }, uP: { value: null }, uUp: { value: new T.Vector3(0, 1, 0) } };
+  const cu = { tF: { value: rt.texture }, uPx: { value: new T.Vector2() }, uSun: { value: new T.Vector3(0, .4, -1) }, uP: { value: null }, uUp: { value: new T.Vector3(0, 1, 0) }, uSo: { value: 0 } };
   const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ transparent: true, depthWrite: true, depthTest: true, uniforms: cu, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }',
-    fragmentShader: `uniform sampler2D tF; uniform vec2 uPx; uniform vec3 uSun,uUp; uniform mat4 uP; varying vec2 v;
+    fragmentShader: `uniform sampler2D tF; uniform vec2 uPx; uniform float uSo; uniform vec3 uSun,uUp; uniform mat4 uP; varying vec2 v;
       void main(){ vec4 c=texture2D(tF,v)*.4; vec4 x0=texture2D(tF,v+vec2(uPx.x,0.)),x1=texture2D(tF,v-vec2(uPx.x,0.)),y0=texture2D(tF,v+vec2(0.,uPx.y)),y1=texture2D(tF,v-vec2(0.,uPx.y)); c+=(x0+x1+y0+y1)*.15; float f=c.a; if(f<.16) discard;
         float aa=clamp(fwidth(f)*.8,.01,.12), al=smoothstep(.3-aa,.3+aa,f); if(al<.02) discard; float z=c.b/f; vec2 n=c.rg/f; vec2 gr=vec2(x1.a-x0.a,y1.a-y0.a); float rim=1.-smoothstep(.3,.95,f); n=n*1.35*(1.-rim*.5)+normalize(gr+1e-5)*rim*.72*min(1.,length(gr)*14.);
         float l=dot(n,n); if(l>.94) n*=sqrt(.94/l); vec3 N=vec3(n,sqrt(max(.05,1.-dot(n,n)))), V=vec3(0.,0.,1.), L=normalize(uSun), H=normalize(L+V), H2=normalize(vec3(-.45,.75,.55)+V); float up=dot(N,uUp)*.5+.5, fr=.035+.965*pow(1.-N.z,5.);
         float th=clamp((f-.3)*.75,0.,1.); vec3 col=mix(vec3(.27,.007,.007),vec3(.06,.001,.003),pow(th,.6)); col*=.45+.8*up; col+=vec3(.42,.02,.008)*pow(max(0.,dot(N,L)),2.)*(.6-th*.45);
         vec3 R=reflect(-V,N); float ry=dot(R,uUp); vec3 sky=mix(vec3(.1,.03,.02),mix(vec3(1.5,.75,.36),vec3(.55,.34,.34),smoothstep(.1,.8,ry)),smoothstep(-.15,.12,ry)); col+=sky*fr*.42; col+=vec3(1.8,1.35,1.05)*(smoothstep(.972,.992,dot(N,H2))*.17+pow(max(0.,dot(N,H)),140.)*.45);
+        if(uSo>0.){ vec3 ir=.5+.5*cos(6.283*(vec3(0.,.33,.67)+N.z*1.6+N.x*.5)); col=mix(vec3(.62,.80,.95),vec3(1.),fr)*(.55+.5*up)+ir*.28+vec3(1.4)*smoothstep(.96,.99,dot(N,H2)); al*=.35+.65*smoothstep(.95,.35,N.z); }      // espuma: el huevo de la limpieza
         vec4 p=uP*vec4(0.,0.,-z,1.); gl_FragDepth=clamp(p.z/p.w*.5+.5,0.,1.); gl_FragColor=vec4(col,al); }` })); m.frustumCulled = false; m.renderOrder = 32; m.visible = false; scene.add(m);
   const old = new T.Color(), up = new T.Vector3(), sz = new T.Vector2();
   // nace una vez cargado: compila sin parones
   const ready = () => { const v = all.map((b) => b.m.visible); all.forEach((b) => { b.m.visible = true; }); lens.visible = m.visible = true; try { g.renderer.compile(bs, cam); g.renderer.compile(scene, cam); } catch (e) { /* nada */ } all.forEach((b, i) => { b.m.visible = v[i]; }); lens.visible = m.visible = false; };
-  return { burst, ready, lens(k, flip) { lu.uK.value = k; lu.uF.value = flip ? -1 : 1; lens.visible = k > .01; },
+  return { burst, ready, soap(k) { cu.uSo.value = k; }, lens(k, flip) { lu.uK.value = k; lu.uF.value = flip ? -1 : 1; lens.visible = k > .01; },
     render() {
       const R = g.renderer, on = lens.visible || all.some((b) => b.m.visible && b.t.value >= 0); m.visible = on; if (!on) return;
       R.getDrawingBufferSize(sz); const w = Math.max(4, Math.round(sz.x * K)), h = Math.max(4, Math.round(sz.y * K)); if (rt.width !== w || rt.height !== h) rt.setSize(w, h); cu.uPx.value.set(1.1 / w, 1.1 / h); lu.uAs.value = w / h; cam.updateMatrixWorld(); cu.uP.value = cam.projectionMatrix; cu.uSun.value.copy(sun).transformDirection(cam.matrixWorldInverse); cu.uUp.value.copy(up.set(0, 1, 0)).transformDirection(cam.matrixWorldInverse);
