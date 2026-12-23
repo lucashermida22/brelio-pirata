@@ -74,6 +74,9 @@ export async function playTitans(X) {
   const hoods = cols.map((c) => vc({ color: c, roughness: .8 })), capeT = cols.map((c) => tex(capeTexture(c))), cg = new T.PlaneGeometry(1, 1, 14, 18);
   const ang = (ti) => (n <= 2 ? (ti ? 0 : Math.PI) : Math.PI + ti * Math.PI / (n - 1));
   const nk = g.W / g.H < .9 ? .5 : 1;      // en vertical trepan más juntos, para que quepan
+  const LANCE = [[['duelo1', 0, 1.12], ['duelo2', 0, 1.02]], [['duelo3', .72, .95], ['duelo4', 0, .8]], [['duelo5', 0, 1.1], ['duelo6', .5, 1.15]], [['duelo2', 0, 1.02], ['duelo1', 0, 1.12]], [['duelo4', 0, .8], ['duelo3', .72, .95]]];
+  // cada hoja: cuánto va hacia el rival, hacia arriba y hacia el costado
+  const GUARDIA = { duelo1: [[.72, .62, .18], [.84, .40, -.2]], duelo2: [[.55, .80, .15], [.72, .62, -.2]], duelo3: [[.80, -.42, .2], [.86, -.25, -.2]], duelo4: [[.22, .30, .93], [.26, .42, -.87]], duelo5: [[.86, .06, .42], [.90, .22, -.25]], duelo6: [[.68, -.22, .4], [.80, -.05, -.35]], ready2: [[.5, .8, .2], [.4, -.4, -.7]] };
   const B = people.map((p, i) => {
     const { map, skin } = faceTexture(p.m.name, imgs[i], tex);
     const b = makeBoxer(T, headG || geo, [vc({ color: skin, roughness: .5 }), hoods[p.ti], leather, cloth, coat], std({ map, roughness: .6, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: .2 }), fgeo); scene.add(b.root); if (soldG) { const m = new T.SkinnedMesh(soldG, soldM); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; b.mesh.parent.add(m); m.bind(b.mesh.skeleton, b.mesh.bindMatrix); }
@@ -81,20 +84,22 @@ export async function playTitans(X) {
     const cape = capeMaterial(T, capeT[p.ti], U.time), cm = new T.Mesh(cg, cape.m); cm.frustumCulled = false; cm.position.set(0, .235, -.135); b.bones.chest.add(cm);
     const a = ang(p.ti), out = v3(Math.cos(a), 0, Math.sin(a)), side = v3(-Math.sin(a), 0, Math.cos(a)).multiplyScalar(p.ti === 0 ? -1 : 1), front = Math.abs(out.x) > .5;
     const r = Math.ceil(p.k / 2), sg = p.k === 0 ? 0 : (p.k % 2 ? -1 : 1), sc = n > 2 ? .62 : 1;
-    const sr = (n > 2 ? 1.3 : 1.02) + r * .62 + (sg > 0 ? .18 : 0), ss = sg * (.35 + r * .5) * sc, sy = Math.max(.35, 1.05 + (sg < 0 ? .25 + r * .42 : sg > 0 ? -.12 - r * .17 : 0));
-    const slot = out.clone().multiplyScalar(sr).addScaledVector(side, ss); slot.y = sy;
+    let sr = (n > 2 ? 1.3 : 1.02) + r * .62 + (sg > 0 ? .18 : 0), ss = sg * (.35 + r * .5) * sc, sy = Math.max(.35, 1.05 + (sg < 0 ? .25 + r * .42 : sg > 0 ? -.12 - r * .17 : 0));
+    let slot = out.clone().multiplyScalar(sr).addScaledVector(side, ss), pd = null; slot.y = sy;
+    // con dos equipos, cada uno se bate con su pareja: cinco duelos escalonados, cada cual con su lance
+    if (n === 2) { const vert = g.W / g.H < .9, par = p.k < Math.min(all[0].members.length, all[1].members.length), P_ = vert ? [[0, .7], [-1.35, -1.2], [1.35, -1.2], [-.9, -3], [1.1, -3.1]] : [[0, .7], [-2.75, -.9], [2.75, -.9], [-5, -2.3], [5, -2.3]]; pd = par ? LANCE[p.k % LANCE.length][p.ti] : ['ready2', 0, 1.2]; const q_ = par ? P_[p.k % P_.length] : [out.x * (2 + (p.k % 3) * 1.15), -2.6 - (p.k % 2) * .8]; slot.set(q_[0] + (par ? out.x * pd[2] : 0), pd[1], q_[1] + Math.floor(p.k / 5) * -1.2); sr = slot.dot(out); ss = slot.z; sy = slot.y; }
     const ld = r * .09 + (sg > 0 ? .04 : 0), sp = sg * r * 1.25;
     // de la muralla al choque, en compases
     const G = { r: curve(8, (10 + r) * nk, 8.8, (9 + r) * nk, OVER + .15, (7.6 + r * .8) * nk, 10.4, Math.max(sr + 3, (6.2 + r * .6) * nk), 11.3, sr + 2.9, 13.2, sr + .95, 13.74, sr + .05, 14, sr),
       s: curve(8, sp * 1.2, 9.4, sp, 10.6, ss * 1.8, 13, ss), y: curve(8, -19, 8.8, -8 - r, OVER + .15, 3.2 + r * .3, 10.35, 5.0 + r * .35, 11.3, sy + 1.6, 13.2, sy + .3, 13.74, sy + .02, 14, sy), z: curve(8, 7.6, 8.9, 7.2, OVER + .2, 5.2, 10.5, 2.2, 11.5, 0) };
-    return { ...p, ...b, out, side, slot, sr, ss, r, sg, ld, G, front, cape, sgn: p.ti % 2 ? 1 : -1, id: i, yaw: Math.atan2(-out.x, -out.z), buf: new Float32Array(POSE.sit.length), buf2: new Float32Array(POSE.sit.length), fist3: v3(), vel: v3(),
+    return { ...p, ...b, out, side, slot, sr, ss, r, sg, ld, G, front, cape, lance: pd ? pd[0] : ['freeze', 'duelo3', 'duelo6', 'freeze', 'duelo1'][p.k % 5], gd: pd ? GUARDIA[pd[0]] : null, enpie: pd && pd[0] !== 'duelo3' && pd[0] !== 'duelo6', sgn: p.ti % 2 ? 1 : -1, id: i, yaw: Math.atan2(-out.x, -out.z), buf: new Float32Array(POSE.sit.length), buf2: new Float32Array(POSE.sit.length), fist3: v3(), vel: v3(),
       trail: makeTrail(T, scene, new T.Color(cols[p.ti]).lerp(new T.Color('#ffcf70'), .45), 18), hipL: v3(), hipR: v3() };
   });
   const steelM = std({ color: 0xeef3fa, metalness: 1, roughness: .11, envMapIntensity: 2.2, emissive: 0xffd9a8, emissiveIntensity: .06 }), bladeG = bladeGeometry(T); bladeG.computeBoundingBox(); const tipS = bladeG.boundingBox.max.z > -bladeG.boundingBox.min.z ? 1 : -1;
   B.forEach((b) => { b.blades = [['haL', 1], ['haR', -1]].map(([h, sd]) => { const m = new T.Mesh(bladeG, steelM); m.position.set(sd * .085, 0, .0); m.rotation.y = sd * .35; m.castShadow = true; b.bones[h].add(m); return m; }); b.tip3 = v3(); if (win && b.ti === wi) b.tipT = [0, 1].map(() => makeTrail(T, scene, '#79cdff', 34, .2)); });
   // hacia dónde apunta cada hoja: w = cuánto manda la guardia cruzada, k = cuánto ha bajado el tajo
   const bq = new T.Quaternion(), bq2 = new T.Quaternion(), bd = v3(), bs_ = v3(), bn = v3(), bm = new T.Matrix4(), UPV = v3(0, 1, 0);
-  function aim(b, w, k) { b.blades.forEach((m, j) => { bq.setFromAxisAngle(UPV, (j ? -1 : 1) * .35); if (w > 0) { const f = j ? [.62, .80, 0] : [.80, .34, .34], z = j ? [.62, -.72, -.25] : [-.55, .25, .75]; bd.set(0, 0, 0).addScaledVector(b.out, -(f[0] + (z[0] - f[0]) * k)).addScaledVector(UPV, f[1] + (z[1] - f[1]) * k + (j ? .5 : 0) * Math.sin(k * Math.PI)).addScaledVector(b.side, f[2] + (z[2] - f[2]) * k).normalize(); bs_.crossVectors(b.side, bd).normalize(); bn.crossVectors(bd, bs_).normalize(); bm.makeBasis(bs_, bn, bd); if (tipS < 0) bm.makeBasis(bs_, bn.negate(), bd.negate()); bq2.setFromRotationMatrix(bm); m.parent.updateWorldMatrix(true, false); bq2.premultiply(m.parent.getWorldQuaternion(new T.Quaternion()).invert()); bq.slerp(bq2, w); } m.quaternion.copy(bq); }); b.blades[1].updateWorldMatrix(true, false); b.blades[1].localToWorld(b.tip3.set(0, 0, tipS * 1.2)); }
+  function aim(b, w, k) { b.blades.forEach((m, j) => { bq.setFromAxisAngle(UPV, (j ? -1 : 1) * .35); if (w > 0) { const f = b.gd ? b.gd[j] : j ? [.62, .80, 0] : [.80, .34, .34], z = j ? [.62, -.72, -.25] : [-.55, .25, .75]; bd.set(0, 0, 0).addScaledVector(b.out, -(f[0] + (z[0] - f[0]) * k)).addScaledVector(UPV, f[1] + (z[1] - f[1]) * k + (j ? .5 : 0) * Math.sin(k * Math.PI)).addScaledVector(b.side, f[2] + (z[2] - f[2]) * k).normalize(); bs_.crossVectors(b.side, bd).normalize(); bn.crossVectors(bd, bs_).normalize(); bm.makeBasis(bs_, bn, bd); if (tipS < 0) bm.makeBasis(bs_, bn.negate(), bd.negate()); bq2.setFromRotationMatrix(bm); m.parent.updateWorldMatrix(true, false); bq2.premultiply(m.parent.getWorldQuaternion(new T.Quaternion()).invert()); bq.slerp(bq2, w); } m.quaternion.copy(bq); }); b.blades[1].updateWorldMatrix(true, false); b.blades[1].localToWorld(b.tip3.set(0, 0, tipS * 1.2)); }
   const stage0 = B.filter((b) => b.k === 0), D = (CLIMB - OPEN) / n, t0 = (ti) => OPEN + ti * D;
   // vuelo por la calle: f = −… en la azotea · 0 salta · 1 llega al final
   const Fx = curve(0, PERCH.x, .12, 62.5, .5, 42, 1, 14), Fy = curve(0, PERCH.y, .08, PERCH.y + 2.6, .3, -22.5, .5, -12.5, .74, -23.5, 1, -11), Fk = .3;
@@ -108,8 +113,8 @@ export async function playTitans(X) {
 
   const K = v3(), tmp = v3(), tmp2 = v3(), va = v3(), vb = v3();
   function hold(b, live) {      // el instante congelado
-    b.root.position.copy(b.slot); b.root.position.y += live; b.root.rotation.y = b.yaw; b.pivot.rotation.set(.16 + (b.k % 3 - 1) * .08, 0, (b.k % 2 ? 1 : -1) * (b.k ? .08 : 0));
-    b.buf.set(POSE.freeze); b.buf[24] += (rnd(b.id) - .5) * .5; b.buf[30] += (rnd(b.id + 9) - .5) * .4;
+    b.root.position.copy(b.slot); b.root.position.y += live; b.root.rotation.y = b.yaw; b.pivot.rotation.set(b.enpie ? 0 : .16 + (b.k % 3 - 1) * .08, 0, b.enpie ? 0 : (b.k % 2 ? 1 : -1) * (b.k ? .08 : 0)); if (b.enpie) { b.root.position.y -= live; b.buf.set(POSE[b.lance]); b.buf[5] += live * .9; b.buf[8] -= live * .6; return; }
+    b.buf.set(POSE[b.lance]); b.buf[24] += (rnd(b.id) - .5) * .5; b.buf[30] += (rnd(b.id + 9) - .5) * .4;
   }
   const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   function actIntro(b, t) {
@@ -127,7 +132,7 @@ export async function playTitans(X) {
     const lean = cl(hs / 14) * .95 - cl(b.vel.y / 20, -.5, .3) * .8; b.pivot.rotation.set(lerp(lean, .0, face), 0, lerp(turn * .42, (b.k % 2 ? 1 : -1) * (b.k ? .08 : 0), face));
     mixPose(POSE.crouch, POSE.fly, sm(seg(f, 0, .06)), b.buf); if (beta >= CLIMB) b.buf.set(POSE.fly);
     b.buf[24] += Math.sin(t * 3 + b.id) * .16; b.buf[30] += Math.cos(t * 2.7 + b.id * 2) * .16;
-    if (beta > 10.5) { mixPose(b.buf, POSE.leap, sm(seg(beta, 10.6 + b.k * .05, .7)), b.buf2); mixPose(b.buf2, POSE.freeze, sm(seg(beta, 13.2, .54)), b.buf); b.buf[24] += (rnd(b.id) - .5) * .5 * face; b.buf[30] += (rnd(b.id + 9) - .5) * .4 * face; b.pivot.rotation.x = lerp(b.pivot.rotation.x, .16 + (b.k % 3 - 1) * .08, sm(seg(beta, 13.2, .54))); }
+    if (beta > 10.5) { mixPose(b.buf, POSE.leap, sm(seg(beta, 10.6 + b.k * .05, .7)), b.buf2); mixPose(b.buf2, POSE[b.lance], sm(seg(beta, 13.0, .74)), b.buf); if (!b.enpie) { b.buf[24] += (rnd(b.id) - .5) * .5 * face; b.buf[30] += (rnd(b.id + 9) - .5) * .4 * face; } b.pivot.rotation.x = lerp(b.pivot.rotation.x, b.enpie ? 0 : .16 + (b.k % 3 - 1) * .08, sm(seg(beta, 13.2, .54))); }
     // mortal al saltar, toneles por la calle, doble mortal al coronar la muralla y tirabuzón antes de cargar el puño
     { const d = b.k % 2 ? -1 : 1, bump = (x, a, w) => { const q = seg(x, a, w); return q > 0 && q < 1 ? Math.sin(q * Math.PI) : 0; }; let flip = 0, twist = 0, tuck = 0, open = 0;
       if (beta < CLIMB) { flip = sm(seg(f, .03, .19)); tuck = bump(f, .03, .19); twist = d * (sm(seg(f, .36, .15)) + 2 * sm(seg(f, .64, .24))); open = Math.max(bump(f, .36, .15), bump(f, .64, .24)); }
@@ -145,13 +150,14 @@ export async function playTitans(X) {
       if (k && u < k.t + .02) { const pv = b.kills[b.kills.indexOf(k) - 1], from = pv ? pv.t + .12 : RAID - .25; o.copy(k.o.neck); o.x += sd * 3.4 * k.o.sc / 29; o.y -= 1.2; o.z += .8; return seg(u, from, .14) * (1 - seg(u, k.t - .16, .1)); }
       const H = line(b); o.set(H.x + sd * 1.3, .9, -4.4); return seg(u, HOME - 1, .15) * (1 - seg(u, HOME - .25, .15));
     }
+    if (win || (n === 2 && beta > 10.5)) { if (win) return 0; o.copy(b.out).multiplyScalar(6 + b.r).addScaledVector(b.side, b.slot.z); o.y = .4; o.z = -4.4; return seg(beta, 10.55 + b.ld, .1) * (1 - seg(beta, 11.7 + b.ld, .2)); }
     if (win) { o.copy(b.out).multiplyScalar(-(5 + b.r * .5)).addScaledVector(b.side, b.ss * .6 + sd * .7); o.y = .1; return 1 - seg(t, HIT - .4, .16); }
     if (beta < CLIMB) {
       const f = flyF(b, beta); if (f < -.09) return 0; const L = .19, p = f / L + (sd > 0 ? .5 : 0), m = Math.floor(p), r = p - m, fa = (m + 1.35 - (sd > 0 ? .5 : 0)) * L;
       o.set(b.sgn * Fx(Math.max(.16, fa)), -9.5 - rnd(m * 7 + b.id) * 2.5, STREET + sd * b.sgn * 7.1); return f < 0 ? seg(f, -.09, .05) : f < L * (sd > 0 ? .5 : 1) ? 1 - seg(r, .84, .16) : r < .12 ? r / .12 : 1 - seg(r, .84, .16);
     }
     if (beta < 10.2) { o.copy(b.out).multiplyScalar(b.front ? (7.4 + b.r * .6) * nk : 4.5).addScaledVector(b.side, (b.front ? 0 : b.sg * b.r * 1.1) + sd * .55); if (b.front) { o.x += sd * .6; o.z = 4.8; } o.y = .12; return 1 - seg(beta, 9.45, .14); }
-    o.copy(b.out).multiplyScalar(-(5 + b.r * .5)).addScaledVector(b.side, b.ss * .6 + sd * .7); o.y = .1; return seg(beta, 10.55 + b.ld, .1);
+    o.copy(b.out).multiplyScalar(-(5 + b.r * .5)).addScaledVector(b.side, b.ss * .6 + sd * .7); o.y = .1; return seg(beta, 10.55 + b.ld, .1) * (1 - seg(beta, 11.7 + b.ld, .2));
   }
 
   const shots = []; if (!win) {
@@ -225,7 +231,7 @@ export async function playTitans(X) {
       const k = Math.pow(seg(s, R, .17), 2.1), w = sm(seg(t, HIT - .42, .24)) * (1 - k), ft = eo(seg(s, .012, .12), 2); mixPose(b.buf, POSE.strike, sm(seg(s, R, .15)) * .35 + k * .65, b.buf2); b.buf.set(b.buf2); b.root.position.addScaledVector(b.adv, k).addScaledVector(b.out, .17 * w - (b.target ? .3 : 0) * ft);
       b.buf[9] += .4 * ft - .42 * w; b.buf[6] += .24 * ft - .22 * w; b.buf[3] += .16 * ft - .2 * w; b.buf[8] += .14 * ft; b.cape.wind.value = .5 + .4 * k;      // carga la cadera, descarga y sigue de largo
       if (s > .1) {
-        const f = s - .1, y0 = b.root.position.y, tl = Math.sqrt(y0 / 4.6); b.root.position.y = Math.max(0, y0 - 4.6 * f * f);
+        const f = s - .1, y0 = Math.max(.02, b.root.position.y), tl = Math.sqrt(y0 / 4.6); b.root.position.y = Math.max(0, y0 - 4.6 * f * f);
         const la = sm(seg(f, tl - .22, .24)), P = post(b), turn = sm(seg(f, tl + .3, .45)), pose = POSE.sword;
         mixPose(b.buf, POSE.land, la, b.buf2); mixPose(b.buf2, pose, turn, b.buf); b.pivot.rotation.x *= 1 - la; b.pivot.rotation.z *= 1 - la;
         const go = sm(seg(f, tl - .3, 1.3)); b.root.position.x = lerp(b.root.position.x, P.x, go); b.root.position.z = lerp(b.root.position.z, P.z, go); b.root.rotation.y = b.yaw + wrapA(Math.PI - b.yaw) * turn; const duck = sm(seg(t, RAID - .4, .36)); if (duck) { mixPose(b.buf, POSE.crouch, duck, b.buf2); b.buf.set(b.buf2); }
@@ -284,8 +290,8 @@ export async function playTitans(X) {
   const portrait = () => g.W / g.H < .9, wide = (f) => (portrait() ? Math.min(88, f * 1.38) : f);
   const fit = (d, half, fov) => Math.max(d, half / (Math.tan(wide(fov) * Math.PI / 360) * (g.W / g.H)));
   const shot = { p: v3(), l: v3(), f: 38, r: 0 }, set = (px, py, pz, lx, ly, lz, f = 38, r = 0) => { shot.p.set(px, py, pz); shot.l.set(lx, ly, lz); shot.f = wide(f); shot.r = r; };
-  const stillHalf = 2.25 + Math.ceil((maxN - 1) / 2) * .55;
-  const stillShot = (x) => { const a = Math.sin(x * .16) * .13, d = fit(5.2, stillHalf * (portrait() ? 1.05 : 1.3), 38); set(Math.sin(a) * d, portrait() ? 1.5 : .85, Math.cos(a) * d, 0, K.y - (portrait() ? .1 : .2), 0, 38, Math.sin(x * .21) * .012); };
+  const stillHalf = n === 2 ? (portrait() ? (maxN < 2 ? 1.7 : 2.15) : maxN < 2 ? 1.9 : maxN < 4 ? 3.05 : 4.1) : 2.25 + Math.ceil((maxN - 1) / 2) * .55, miraY = () => (n === 2 ? (portrait() ? 1.25 : 1.3) : K.y - (portrait() ? .1 : .2));
+  const stillShot = (x) => { const a = Math.sin(x * .16) * .13, d = fit(5.2, stillHalf * (n === 2 ? 1.28 : portrait() ? 1.05 : 1.3), 38); set(Math.sin(a) * d, portrait() ? 1.5 : .85, Math.cos(a) * d, 0, miraY(), 0, 38, Math.sin(x * .21) * .012); };
   function camIntro(t) {
     const beta = t / BAR;
     if (beta < .62) { const o = W.giants[1] || W.giants[0], P = o.root.position, k = beta / .62; return set(P.x + lerp(7, 4.5, k), -29.2, P.z + lerp(17, 14.5, k) * (portrait() ? 1.4 : 1), P.x, lerp(-27.6, -26.6, k), P.z, 46, -.12); }      // la pisada
@@ -312,7 +318,7 @@ export async function playTitans(X) {
     if (beta < 10.45) { const k = seg(beta, 9.05, 1.4), d = 4.5 + fit(9.5, 8.8 * nk, 54); return set(lerp(1.6, -.6, k), lerp(.4, 1.0, k), d * lerp(1.05, .94, k), 0, lerp(2.2, 4, sm(k)), 0, 54, -.02); }
     const m = Math.max(1, Math.min(2, n)), D2 = 2.5 / m;
     for (let i = 0; i < m; i++) if (beta < 10.45 + D2 * (i + 1)) { const b = stage0[i], k = (beta - 10.45 - D2 * i) / D2, p = b.root.position; if (k < .3 && beta > 10.75) return closeUp(b, lerp(1.7, 1.45, k / .3), (i ? .5 : -.5), 0, 36, (i ? -1 : 1) * .18); const dd = portrait() ? 3.9 : 3.0; tmp.copy(p).addScaledVector(b.out, -dd * lerp(.9, .66, k)).addScaledVector(b.side, dd * lerp(.4, .8, k)); tmp.y = p.y + lerp(.3, .95, k); return set(tmp.x, tmp.y, tmp.z, p.x + b.out.x * .1, p.y + 1.4, p.z + b.out.z * .1, 42, (i ? -1 : 1) * lerp(.12, .02, k)); }
-    if (beta < 14) { const k = seg(beta, 12.95, 1.05), a = lerp(-.5, 0, sm(k)), d = fit(lerp(5.4, 5.2, k), stillHalf * 1.3, 38); return set(Math.sin(a) * d, lerp(2.6, .85, sm(k)), Math.cos(a) * d, 0, lerp(2.2, K.y - .2, k), 0, 38, lerp(.06, 0, k)); }
+    if (beta < 14) { const k = seg(beta, 12.95, 1.05), a = lerp(-.5, 0, sm(k)), d = fit(lerp(5.4, 5.2, k), stillHalf * (n === 2 ? 1.28 : 1.3), 38); return set(Math.sin(a) * d, lerp(2.6, .85, sm(k)), Math.cos(a) * d, 0, lerp(2.2, miraY(), k), 0, 38, lerp(.06, 0, k)); }
     stillShot(t - FLASH);
   }
   // primer plano de la cara en pleno vuelo, y plano detalle de los ojos de un titán
@@ -398,7 +404,7 @@ export async function playTitans(X) {
   ];
 
   // cuándo se dibuja un impacto, dónde y con qué secuencia (1 tinta, 2 negativo, 3 rojo)
-  const golpes = win ? [{ t: HIT + .045, L: [1, 2, 3], p: () => K }, ...BIG.flatMap((k, i) => [{ t: k + .02, L: [[1, 2], [3, 1], [2, 1]][i], p: () => kills[i].o.neck }, { t: k + .3, L: [[2, 1, 3], [1, 2, 1], [3, 2, 1]][i], p: () => kills[i].o.neck }]), ...FIN.golpes] : [{ t: .06, L: [2], p: () => null }, { t: BAR + .01, L: [1, 2], p: () => null }, { t: OVER * BAR + .02, L: [2], p: () => null }, { t: FLASH + .045, L: [1, 2, 3], p: () => K }, { t: FLASH + .2, L: [2, 1], p: () => K }];
+  const golpes = win ? [{ t: HIT + .045, L: [1, 2], p: () => K }, { t: BIG[2] + .3, L: [1], p: () => kills[2].o.neck }, ...FIN.golpes] : [{ t: FLASH + .045, L: [1, 2], p: () => K }];
 
   // ---- fotograma ----
   const foco = { d: 10, a: 0 }; let hecho = false;      // el aviso de fin no puede perderse aunque un equipo lento se salte fotogramas
@@ -413,9 +419,9 @@ export async function playTitans(X) {
 
     const fl = win ? 1 - seg(t, HIT - .02, .07) : x < 0 ? 0 : 1, pre = win ? 0 : seg(t, HUSH - .5, .5), kick0 = win || x < 0 ? 0 : Math.exp(-x * 2.2), pulse = .92 + beat * .22, hk = win && t > HIT ? Math.exp(-(t - HIT) * 6) : 0;
     key.intensity = 2.9 * (1 - fl * .12) * (1 - hush * .45); sun.intensity = 4.6 * (1 - fl * .45); hemi.intensity = 1.15 * (1 + fl * .25) * (1 - hush * .4);
-    boom.position.copy(K).addScaledVector(Zv, .15); boom.intensity = win ? fl * 9 * pulse + 5 * hk : x < 0 ? pre * pre * 9 : 9 * pulse + kick0 * 40; if (win && t > HIT) boom.position.copy(wTeam[0].fist3);
+    boom.position.copy(K).addScaledVector(Zv, .15); boom.intensity = win ? fl * 9 * pulse + 5 * hk : x < 0 ? pre * pre * 9 : 9 * pulse + kick0 * 16; if (win && t > HIT) boom.position.copy(wTeam[0].fist3);
     { const k = Math.min(.7, boom.intensity * .011); lens.halo && lens.halo(0, boom.position, k > .02 ? [k * 1.2, k * .72, k * .3] : null, .5); }
-    U.blaze.value = win ? fl * .94 : x < 0 ? 0 : .94 + kick0 * .6; U.star.value = win ? fl * .65 * pulse + .7 * Math.exp(-(t - HIT) * 14) * (t > HIT ? 1 : 0) : x < 0 ? pre * pre * .8 : .65 * pulse + kick0 * 2;
+    U.blaze.value = win ? fl * .42 : x < 0 ? 0 : .42 + kick0 * .5; U.star.value = win ? fl * .28 * pulse + .4 * Math.exp(-(t - HIT) * 14) * (t > HIT ? 1 : 0) : x < 0 ? pre * pre * .4 : .28 * pulse + kick0 * .9;
     U.hype.value = 0;
 
     ST.begin(g.W / g.H); if (win) { W.dartOff(); fin ? FIN.run(bar(t), t) : FIN.reset(); }
@@ -436,7 +442,7 @@ export async function playTitans(X) {
       b.look(cam.position, b.lookW, b.nod); if (win && !(b.ti === wi)) squash(b); b.fist(-1, b.fist3); const vis = b.root.visible;
       const ta = !vis ? 0 : win ? (b.ti === wi ? seg(t, HIT - .2, .1) * (1 - seg(s, .25, .3)) * (t > HIT ? Math.max(t > HIT + .62 ? .35 : .05, Math.exp(-(t - HIT) * 16)) : 1) : 0) : beta > 11 ? .32 * seg(beta, 11, .3) * (x < 0 ? 1 : Math.exp(-x * 1.2)) : 0; b.trail.a.value = ta; b.trail.m.visible = ta > .01; b.trail.push(b.tip3, cam.position);
       { const lk = win ? (t < HIT + SLOW + .5 ? 1 - sm(seg(s, .14, .16)) : 0) : sm(seg(beta, 12.7, .9)), wn = win && b.ti === wi; aim(b, lk, wn ? Math.pow(seg(s, -.12, .17), 1.7) : 0); if (!wn) b.blades.forEach((m) => { m.visible = vis && !eggs.patata; m.scale.set(1, 1, win && s - b.late > -.004 ? .2 : 1); }); }
-      if (b.tipT) { const out = 1 - seg(t, HOME + 2.35, .12), far = b.root.position.distanceTo(cam.position), tt = !fin && t > RAID && t < HOME - .3 ? 1 : 0; b.blades.forEach((m, j) => { m.visible = out > 0 && !eggs.patata; m.scale.set(1, 1, Math.max(.01, out * (fin ? FIN.S.hoja : 1))); m.updateWorldMatrix(true, false); const T_ = b.tipT[j]; T_.a.value = tt * .85; T_.m.visible = tt > 0 && vis; if (t > HOME) m.rotation.set(0, (j ? -1 : 1) * lerp(.35, -1.35, sm(seg(t, HOME + .5, .5))), 0); if (T_.m.visible) { const u0 = rtime(t); T_.path((h, o) => { const w = Math.max(RAID, u0 - h * .016); raidPos(b, w, o); o.y += .95; const A = w * 17 + j * Math.PI, R = Math.min(1.1, .5 + far * .004); o.x += Math.cos(A) * R; o.y += Math.sin(A) * R; }, cam.position, .035 + far * .0026); } }); }
+      if (b.tipT) { const out = 1 - seg(t, HOME + 2.35, .12), far = b.root.position.distanceTo(cam.position), tt = !fin && t > RAID && t < HOME - .3 ? 1 : 0; b.blades.forEach((m, j) => { m.visible = out > 0 && !eggs.patata; m.scale.set(1, 1, Math.max(.01, out * (fin ? FIN.S.hoja : 1))); m.updateWorldMatrix(true, false); const T_ = b.tipT[j]; T_.a.value = tt * .28; T_.m.visible = tt > 0 && vis; if (t > HOME) m.rotation.set(0, (j ? -1 : 1) * lerp(.35, -1.35, sm(seg(t, HOME + .5, .5))), 0); if (T_.m.visible) { const u0 = rtime(t); T_.path((h, o) => { const w = Math.max(RAID, u0 - h * .016); raidPos(b, w, o); o.y += .95; const A = w * 17 + j * Math.PI, R = Math.min(1.1, .5 + far * .004); o.x += Math.cos(A) * R; o.y += Math.sin(A) * R; }, cam.position, .035 + far * .0026); } }); }
       b.bones.hips.localToWorld(b.hipL.set(.2, .1, .04)); b.bones.hips.localToWorld(b.hipR.set(-.2, .1, .04));
       [1, -1].forEach((sd, j) => { const k = b.lz && vis ? (E1.copy(b.lz[j]), 1) : vis && !fin && !act ? cable(b, sd, t, E1) : 0; const near = b.hipL.distanceTo(cam.position); cables.set(i * 2 + j, sd > 0 ? b.hipL : b.hipR, E1, k, .0055 + Math.min(.05, near * .0012)); });
       const raidB = win && !fin && vis && b.ti === wi && t > RAID && t < HOME - .2, flying = raidB || (vis && !act && !win && beta > OPEN && beta < 13.8), dt = .03, base = Math.floor(t / dt);
@@ -450,8 +456,8 @@ export async function playTitans(X) {
     const sd = Math.floor(t * 20), P0 = win && t > HIT ? wTeam[0].fist3 : K, big = win ? (t > HIT ? Math.exp(-(t - HIT) * 4) : 0) : x > 0 ? Math.exp(-x * 1.5) : 0;
     for (let i = 0; i < NB; i++) {
       const r1 = rnd(sd * 1.3 + i * 9), r2 = rnd(sd * 2.1 + i * 5), a = (i + r1 * .8) / NB * 6.283; let k = 0, w = .1;
-      if (big > .04) { const sky = i < 3, L = sky ? 0 : 3.5 + r2 * 6; sky ? E1.set(P0.x + (i - 1) * 3 + r1 * 2, P0.y + 26, P0.z - 6) : E1.set(P0.x + Math.cos(a) * L, P0.y + Math.sin(a) * L * .7, P0.z + (r1 - .5) * 3); k = big * (r2 > .25 ? 1.5 : .3) * (win ? .5 : 1); w = sky ? .5 : win ? .06 : .16; sky ? bolts.set(i, E1, P0, k, sd, cam.position, w) : bolts.set(i, P0, E1, k, sd, cam.position, w); continue; }
-      const idle = (win ? t < HIT : x > 0), charge = !win && x < 0 ? pre : 0; if ((idle && r2 > .66) || charge * r2 > .35) { const L = .5 + r1 * (idle ? 2.4 : .9); E1.set(P0.x + Math.cos(a) * L, P0.y + Math.sin(a) * L, P0.z + (r2 - .5)); k = idle ? .8 : charge; w = .05; bolts.set(i, P0, E1, k, sd, cam.position, w); } else bolts.set(i, P0, P0, 0, 0, cam.position, 0);
+      if (big > .04) { const sky = i < 3, L = sky ? 0 : 3.5 + r2 * 6; sky ? E1.set(P0.x + (i - 1) * 3 + r1 * 2, P0.y + 26, P0.z - 6) : E1.set(P0.x + Math.cos(a) * L, P0.y + Math.sin(a) * L * .7, P0.z + (r1 - .5) * 3); k = big * (sky ? .8 : r2 > .6 ? .3 : 0) * (win ? .4 : 1); w = sky ? .5 : win ? .06 : .16; sky ? bolts.set(i, E1, P0, k, sd, cam.position, w) : bolts.set(i, P0, E1, k, sd, cam.position, w); continue; }
+      const idle = (win ? t < HIT : x > 0), charge = !win && x < 0 ? pre : 0; if ((idle && r2 > .66) || charge * r2 > .35) { const L = .5 + r1 * (idle ? 2.4 : .9); E1.set(P0.x + Math.cos(a) * L, P0.y + Math.sin(a) * L, P0.z + (r2 - .5)); k = idle ? .22 : charge * .3; w = .05; bolts.set(i, P0, E1, k, sd, cam.position, w); } else bolts.set(i, P0, P0, 0, 0, cam.position, 0);
     } bolts.flush();
 
     // destello
@@ -459,7 +465,7 @@ export async function playTitans(X) {
     F.blaze.visible = U.blaze.value > .01; if (F.blaze.visible) { tmp.copy(K).sub(cam.position); F.blaze.position.copy(K).addScaledVector(tmp.normalize(), 3.1); F.blaze.quaternion.copy(cam.quaternion); F.blaze.scale.setScalar(15 * near); }
     F.lines.material.uniforms.uAs.value = g.W / g.H; if (!win && beta < CLIMB) F.lines.material.uniforms.uC.value.set(0, 0); else { tmp.copy(P0).project(cam); F.lines.material.uniforms.uC.value.set(tmp.x, tmp.y); }
     const flyNow = !win && beta > OPEN && beta < CLIMB && ((beta - OPEN) % D) / D > Fk + .05;
-    U.lines.value = win ? (t > HIT - .4 && t < HIT + .5 ? .75 : 0) + (t > HIT + SLOW && t < HIT + SLOW + .5 ? .3 : 0) + (t > RAID && t < at_(5.2) ? .16 : 0) + cuts.reduce((m, k) => k.big ? Math.max(m, Math.exp(-Math.abs(t - k.t) * 7)) : m, 0) * .8 + (fin ? FIN.S.lines : 0) : act ? act.S.lines : flyNow ? .19 : beta > 13.15 && t < HUSH ? .5 : beta > 10.45 && t < HUSH ? .1 : 0; U.lines.value *= .6;
+    U.lines.value = win ? (t > HIT - .4 && t < HIT + .5 ? .75 : 0) + (t > HIT + SLOW && t < HIT + SLOW + .5 ? .3 : 0) + (t > RAID && t < at_(5.2) ? .16 : 0) + cuts.reduce((m, k) => k.big ? Math.max(m, Math.exp(-Math.abs(t - k.t) * 7)) : m, 0) * .8 + (fin ? FIN.S.lines : 0) : act ? act.S.lines : flyNow ? .19 : beta > 13.15 && t < HUSH ? .18 : beta > 10.45 && t < HUSH ? .1 : 0; U.lines.value *= .6;
     const y = win ? t - HIT : x, C = win ? (wTeam[0].target ? wTeam[0].target.h0 : K) : K;
     w1.c.value.set('#ffe2a0').multiplyScalar(win ? .3 : 1); w2.c.value.copy(w1.c.value); w1.k.value = y < 0 ? -1 : y / (win ? 1.1 : .9); w2.k.value = y < .2 ? -1 : (y - .2) / 1.7;
     [w1, w2].forEach((w, i) => { w.m.position.copy(C); w.m.quaternion.copy(cam.quaternion); if (win && !i) w.m.rotateY((wi % 2 ? -1 : 1) * 1.05); w.m.scale.setScalar(win ? (i ? 3.6 : 2.2) : i ? 7 : 4.5); });
@@ -468,20 +474,20 @@ export async function playTitans(X) {
       const u = rtime(t); fin || W.sinewOff(); cuts.forEach((k) => { const a = u - k.t, live = a >= 0 && a < 6 , N = k.o.neck;
         { const e = a - 2.05, on = e > 0 && a < 6; k.vap.m.visible = on; k.vap.t.value = on ? e : -1; if (on) { k.vap.o.value.copy(N); k.vap.o.value.y = -22; } } [k.steam, k.jet, k.gush].forEach((b) => { b.m.visible = live; b.t.value = live ? a : -1; b.o.value.copy(N); }); if (live && a < 3.6) { if (a < 1.25 || !k.at) { k.at = W.stumpAt(k.o, k.at || v3(), k.dn || (k.dn = v3())).clone(); } k.jet.o.value.copy(k.at); k.jet.d.value.copy(k.dn); k.gush.d.value.set(-k.sx * .95, .3, .25); } if (k.big && a >= 0 && a < 1.6) W.sinew(k.o, a, .06, .085, -.03, .17); });
       // remolino del capitán en cada tajo grande
-      { const c0 = wTeam[0].root.position, q = fin ? 0 : cuts.reduce((m, k) => k.big ? Math.max(m, 1 - Math.abs(u - .06 - k.t) / .34) : m, 0); swirl.a.value = Math.max(0, q) * 1.1; swirl.m.visible = q > 0; if (q > 0) { swirl.m.position.copy(c0); swirl.m.position.y += .95; swirl.m.quaternion.copy(cam.quaternion); swirl.m.rotateY(.5); swirl.m.scale.setScalar(Math.max(2.6, c0.distanceTo(cam.position) * .13)); } }
+      { const c0 = wTeam[0].root.position, q = fin ? 0 : cuts.reduce((m, k) => k.big ? Math.max(m, 1 - Math.abs(u - .06 - k.t) / .34) : m, 0); swirl.a.value = Math.max(0, q) * .22; swirl.m.visible = q > 0; if (q > 0) { swirl.m.position.copy(c0); swirl.m.position.y += .95; swirl.m.quaternion.copy(cam.quaternion); swirl.m.rotateY(.5); swirl.m.scale.setScalar(Math.max(2.6, c0.distanceTo(cam.position) * .13)); } }
       const ra = t - at_(19.9); rain.m.visible = ra > 0 && ra < 9; rain.t.value = ra; 
       const lens = Math.max(fin ? FIN.S.lens : 0, ...cuts.filter((k) => k.big && k !== kills[0]).map((k) => { const a = t - k.t - (.42); return a < 0 ? 0 : Math.max(0, 1 - a / (.7)) * (.8); })); BL.lens(lens, t > at_(9)); wG.c.value.set('#ffc070').multiplyScalar(.6); }
     else { for (let i = 0; i < POOL; i++) { const a = recent('t', i, POOL, t), h = recent('hit', i, POOL, t);
         [muz[i], muzF[i]].forEach((m) => { const g_ = a ? t - a.t : -1; m.m.visible = g_ >= 0 && g_ < 1; m.t.value = g_; if (m.m.visible) { m.o.value.copy(a.from); m.d.value.copy(a.at).sub(a.from).normalize(); } });
         [bite[i], chips[i]].forEach((m) => { const g_ = h ? t - h.hit : -1; m.m.visible = g_ >= 0 && g_ < 1.3; m.t.value = g_; if (m.m.visible) m.o.value.copy(h.at); }); }
       ping.forEach((w, i) => { const h = recent('hit', i, 8, t), g_ = h ? (t - h.hit) / .4 : -1; w.k.value = g_ > 1 ? -1 : g_; w.m.visible = g_ >= 0 && g_ <= 1; if (w.m.visible) { w.c.value.set('#ffd9a0'); w.m.position.copy(h.at); w.m.quaternion.copy(cam.quaternion); w.m.scale.setScalar(.95); } });
-      if (act) swirl.m.visible = false; else { const L_ = beta < CLIMB ? stage0[Math.max(0, Math.min(n - 1, Math.floor((beta - OPEN) / D)))] : stage0[0], q_ = beta > OPEN && beta < 11.2 ? L_.roll || 0 : 0; swirl.m.visible = q_ > .05; swirl.a.value = q_ * .36; if (q_ > .05) { swirl.m.position.copy(L_.root.position); swirl.m.position.y += .95; swirl.m.quaternion.copy(cam.quaternion); swirl.m.scale.setScalar(Math.max(1.9, L_.root.position.distanceTo(cam.position) * .16)); } }
+      if (act) swirl.m.visible = false; else { const L_ = beta < CLIMB ? stage0[Math.max(0, Math.min(n - 1, Math.floor((beta - OPEN) / D)))] : stage0[0], q_ = beta > OPEN && beta < 11.2 ? L_.roll || 0 : 0; swirl.m.visible = q_ > .05; swirl.a.value = q_ * .1; if (q_ > .05) { swirl.m.position.copy(L_.root.position); swirl.m.position.y += .95; swirl.m.quaternion.copy(cam.quaternion); swirl.m.scale.setScalar(Math.max(1.9, L_.root.position.distanceTo(cam.position) * .16)); } }
       const f = Math.max(0, x); sparks.t.value = x < 0 ? -1 : .42 * (1 - Math.exp(-f * 3)) + f * .02; }
 
     // fotogramas de impacto: el golpe es doble (0 y +0,2 s), como en la canción
     const im = y, neg = !lens.impacto && ((im >= .045 && im < .12) || (!win && im >= .2 && im < .26)), hu = hush ? 'saturate(.35) contrast(1.15) brightness(.8)' : ''; g.canvas.style.filter = neg ? (win ? 'grayscale(1) contrast(1.7)' : im < .15 ? 'grayscale(1) invert(1) contrast(2.4)' : 'grayscale(1) contrast(2)') : hu;
     // tajos grandes: blanco, escena a oscuras con las pinceladas y vuelta
-    let dark = 0, red = 0, wht = -1; U.ink.value = 0; if (win && !fin) { const k = cuts.find((o) => o.big && t >= o.t - .02 && t < o.t + .5); if (k) { const a = t - k.t, N = k.o.neck, R = k.o.sc * .3, e = k.sx, p = (x, y, z) => v3(N.x + x * R, N.y + y * R, N.z + z * R), i = kills.indexOf(k); if (!calm) { dark = a > .04 && a < .1 ? .85 : a > .3 && a < .35 ? .7 : 0; wht = a >= 0 && a < .04 ? 1 : a > .265 && a < .3 ? .85 : 0; }
+    let dark = 0, red = 0, wht = -1; U.ink.value = 0; if (win && !fin) { const k = cuts.find((o) => o.big && t >= o.t - .02 && t < o.t + .5); if (k) { const a = t - k.t, N = k.o.neck, R = k.o.sc * .3, e = k.sx, p = (x, y, z) => v3(N.x + x * R, N.y + y * R, N.z + z * R), i = kills.indexOf(k); if (!calm) { wht = a > .27 && a < .3 ? .35 : 0; }
       const in_ = Math.min(1, a / .28), bite = lerp(1.5, -.2, eo(in_, 2.4)); if (a >= 0 && a < .3) ST.add(p(e * 2.1, .32, -.5), p(e * 1, .1, i === 1 ? .9 : -.9), p(e * bite, .02, i === 1 ? .5 : -.5), .1, .09, .3, { seed: 1.3 + i + Math.floor(t * 12), stay: 1 });      // la hoja entra y se frena
       ST.add(p(e * 1.9, .3, -.6), p(0, .1, i === 1 ? 1.5 : -1.6), p(-e * 2.3, -.3, .3), .2, a - .27, .34, { seed: 4.1 + i }); ST.add([e * 1.3, .55 - i * .3], [.1, .05], [-e * 1.35, -.5 + i * .35], .12, a - .3, .22, { seed: 7.7 + i }); } }
     if (win) kills.forEach((k, i) => { if (!k.big) { const N = k.o.neck, R = k.o.sc * .22; ST.add(v3(N.x + k.sx * R * 1.6, N.y + R * .5, N.z + 3), v3(N.x, N.y + R * .3, N.z + R * 1.8), v3(N.x - k.sx * R * 1.6, N.y - R * .4, N.z + 3), .03, t - k.t, .26, { seed: i }); } });
@@ -503,8 +509,11 @@ export async function playTitans(X) {
   frame(0); last = -1; BL && BL.ready();
   // el reloj sigue a la canción (si no suena, corre solo)
   const at = win ? X.A.winAt : 0; let clk = 0;
+  // compases de la canción → compases de la escena: donde hay coreografía el tiempo va más despacio; en los golpes, a la par
+  const RITMO = win ? [[0, 0], [3.5, 3.5], [19.4, 14.1], [32.9, 24.9], [90, 82]] : [[0, 0], [3, 2], [13, 8], [16, 10], [21.3, 13.3], [22, 14], [90, 82]], fuera = win ? HIT : 0;
+  const ritmo = (t) => { const c = (t - fuera) / BAR; if (c <= 0) return t; let i = 0; while (i < RITMO.length - 2 && c > RITMO[i + 1][0]) i++; const [a, x] = RITMO[i], [b, y] = RITMO[i + 1]; return fuera + (x + (c - a) / (b - a) * (y - x)) * BAR; };
   g.start((et, dt) => {
     clk += Math.min(dt, .25); const a = X.song; if (a && !a.paused && !a.ended && a.currentTime > at + .02) { const d = a.currentTime - at - clk; clk += Math.abs(d) > .2 ? d : d * .12; }
-    frame(window.__ringT ?? Math.max(0, clk));
+    frame(window.__ringT ?? ritmo(Math.max(0, clk)));
   });
 }

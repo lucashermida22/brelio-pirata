@@ -7,7 +7,7 @@ export function makeBlood({ T, g, scene, cam, q, sun }) {
   const BLEND = { transparent: true, depthWrite: false, depthTest: false, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendEquation: T.AddEquation };
   const frag = 'varying vec2 vQ; varying vec4 vR; varying float vZ; void main(){ float r=dot(vQ,vQ); if(r>1.) discard; float w=(1.-r); w*=w*1.35; vec2 n=vR.xy*vQ.x+vR.zw*vQ.y; gl_FragColor=vec4(n*w,vZ*w,w); }';
   const quad = [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], all = [];
-  function burst(n, { speed = 6, up = 0, grav = 0, drag = 2, size = 1, flat = 0, life = 1.4, cone = 0, floor = -40, emit = 0, per = 14 }) {
+  function burst(n, { speed = 6, up = 0, grav = 0, drag = 2, size = 1, flat = 0, life = 1.4, cone = 0, floor = -40, emit = 0, per = 14 }) { size *= .56; speed *= .82; cone = cone + (1 - cone) * .3;
     const st = Math.max(3, Math.round(n * 1.7 / per)), N = st * per, A = new Float32Array(N * 4), B = new Float32Array(N * 4), ge = new T.InstancedBufferGeometry();
     for (let j = 0; j < st; j++) { const y = 1 - 2 * (j + .5) / st, r = Math.sqrt(1 - y * y), a = j * PHI, sj = rnd(j + 3), dl = rnd(j * 3 + 9);
       for (let i = 0; i < per; i++) { const k = j * per + i, u = (i + rnd(k) * .7) / per; A.set([Math.cos(a) * r, y * (1 - flat), Math.sin(a) * r, u], k * 4); B.set([sj, rnd(k + 71), dl, rnd(k + 311)], k * 4); } }
@@ -18,7 +18,7 @@ export function makeBlood({ T, g, scene, cam, q, sun }) {
         vec3 d=normalize(mix(A.xyz,uD,uCone)+A.xyz*.001); float u=A.w; vec3 wob=vec3(sin(u*9.+B.x*40.),sin(u*7.+B.x*70.),sin(u*8.+B.x*20.))*.07*u; d+=wob+(vec3(B.y,B.w,fract(B.y*7.))-.5)*.09*smoothstep(.1,.6,k);
         float v0=uV.x*(.35+.8*B.x)*(.12+1.08*u), ex=exp(-uV.w*tt), dr=(1.-ex)/uV.w, uy=uV.y*(.3+.7*B.x)*u; vec3 p=uO+d*v0*dr; p.y+=uy*dr-uV.z*tt*tt*.5; float gnd=0.; vec3 ve=d*v0*ex; ve.y+=uy*ex-uV.z*tt; if(p.y<${floor.toFixed(2)}){ p.y=${floor.toFixed(2)}; ve*=.1; gnd=1.; }
         float gap=uV.x*(.35+.8*B.x)*dr/${per.toFixed(1)}, R=uS*.34*(.3+.95*B.y*B.y*B.y+.45*smoothstep(.82,1.,u)+.35*(1.-smoothstep(0.,.3,u)))*smoothstep(0.,.05,tt)*(1.-smoothstep(.55,1.,k)*.85);
-        vec4 v=viewMatrix*vec4(p,1.); R=min(R,-v.z*.034); if(uS<.3&&-v.z<4.) return; vec3 vv=(viewMatrix*vec4(ve,0.)).xyz; float sp=length(vv)+1e-4; vec2 a=length(vv.xy)>1e-3?normalize(vv.xy):vec2(0.,1.); float fs=length(vv.xy)/sp;
+        vec4 v=viewMatrix*vec4(p,1.); R=min(R,-v.z*.017); if(uS<.3&&-v.z<4.) return; vec3 vv=(viewMatrix*vec4(ve,0.)).xyz; float sp=length(vv)+1e-4; vec2 a=length(vv.xy)>1e-3?normalize(vv.xy):vec2(0.,1.); float fs=length(vv.xy)/sp;
         float join=1.-smoothstep(.22,.6,k+B.w*.2); float L=R*(1.+fs*min(3.2,gap/R*1.5)*join+fs*min(1.6,sp*(.014+.05*B.w*B.w))), W=R*(1.-.35*fs*join); if(gnd>.5){ a=vec2(1.,0.); L=R*1.5; W=R*.32; } vec2 b=vec2(-a.y,a.x);
         if(-v.z<.4) return; vec2 o=a*position.x*L+b*position.y*W; v.xy+=o; vR=vec4(a*.8,b); vZ=-v.z-R*.4; gl_Position=projectionMatrix*v; }` }));
     m.frustumCulled = false; m.visible = false; bs.add(m); const h = { t: u.uT, o: u.uO, d: u.uD, m, cone: u.uCone, k(x) { u.uS.value = size * x; u.uV.value.x = speed * Math.sqrt(x); } }; all.push(h); return h;
@@ -37,13 +37,13 @@ export function makeBlood({ T, g, scene, cam, q, sun }) {
         float aa=clamp(fwidth(f)*.8,.01,.12), al=smoothstep(.3-aa,.3+aa,f); if(al<.02) discard; float z=c.b/f; vec2 n=c.rg/f; vec2 gr=vec2(x1.a-x0.a,y1.a-y0.a); float rim=1.-smoothstep(.3,.95,f); n=n*1.35*(1.-rim*.5)+normalize(gr+1e-5)*rim*.72*min(1.,length(gr)*14.);
         float l=dot(n,n); if(l>.94) n*=sqrt(.94/l); vec3 N=vec3(n,sqrt(max(.05,1.-dot(n,n)))), V=vec3(0.,0.,1.), L=normalize(uSun), H=normalize(L+V), H2=normalize(vec3(-.45,.75,.55)+V); float up=dot(N,uUp)*.5+.5, fr=.035+.965*pow(1.-N.z,5.);
         float th=clamp((f-.3)*.75,0.,1.); vec3 col=mix(vec3(.27,.007,.007),vec3(.06,.001,.003),pow(th,.6)); col*=.45+.8*up; col+=vec3(.42,.02,.008)*pow(max(0.,dot(N,L)),2.)*(.6-th*.45);
-        vec3 R=reflect(-V,N); float ry=dot(R,uUp); vec3 sky=mix(vec3(.1,.03,.02),mix(vec3(1.5,.75,.36),vec3(.55,.34,.34),smoothstep(.1,.8,ry)),smoothstep(-.15,.12,ry)); col+=sky*fr*.42; col+=vec3(1.8,1.35,1.05)*(smoothstep(.972,.992,dot(N,H2))*.17+pow(max(0.,dot(N,H)),140.)*.45);
+        vec3 R=reflect(-V,N); float ry=dot(R,uUp); vec3 sky=mix(vec3(.1,.03,.02),mix(vec3(1.5,.75,.36),vec3(.55,.34,.34),smoothstep(.1,.8,ry)),smoothstep(-.15,.12,ry)); col+=sky*fr*.26; col+=vec3(1.8,1.35,1.05)*(smoothstep(.972,.992,dot(N,H2))*.07+pow(max(0.,dot(N,H)),140.)*.3);
         if(uSo>0.){ vec3 ir=.5+.5*cos(6.283*(vec3(0.,.33,.67)+N.z*1.6+N.x*.5)); col=mix(vec3(.62,.80,.95),vec3(1.),fr)*(.55+.5*up)+ir*.28+vec3(1.4)*smoothstep(.96,.99,dot(N,H2)); al*=.35+.65*smoothstep(.95,.35,N.z); }      // espuma: el huevo de la limpieza
         vec4 p=uP*vec4(0.,0.,-z,1.); gl_FragDepth=clamp(p.z/p.w*.5+.5,0.,1.); gl_FragColor=vec4(col,al); }` })); m.frustumCulled = false; m.renderOrder = 32; m.visible = false; scene.add(m);
   const old = new T.Color(), up = new T.Vector3(), sz = new T.Vector2();
   // nace una vez cargado: compila sin parones
   const ready = () => { const v = all.map((b) => b.m.visible); all.forEach((b) => { b.m.visible = true; }); lens.visible = m.visible = true; try { g.renderer.compile(bs, cam); g.renderer.compile(scene, cam); } catch (e) { /* nada */ } all.forEach((b, i) => { b.m.visible = v[i]; }); lens.visible = m.visible = false; };
-  return { burst, ready, soap(k) { cu.uSo.value = k; }, lens(k, flip) { lu.uK.value = k; lu.uF.value = flip ? -1 : 1; lens.visible = k > .01; },
+  return { burst, ready, soap(k) { cu.uSo.value = k; }, lens(k, flip) { k *= .45; lu.uK.value = k; lu.uF.value = flip ? -1 : 1; lens.visible = k > .01; },
     render() {
       const R = g.renderer, on = lens.visible || all.some((b) => b.m.visible && b.t.value >= 0); m.visible = on; if (!on) return;
       R.getDrawingBufferSize(sz); const w = Math.max(4, Math.round(sz.x * K)), h = Math.max(4, Math.round(sz.y * K)); if (rt.width !== w || rt.height !== h) rt.setSize(w, h); cu.uPx.value.set(1.1 / w, 1.1 / h); lu.uAs.value = w / h; cam.updateMatrixWorld(); cu.uP.value = cam.projectionMatrix; cu.uSun.value.copy(sun).transformDirection(cam.matrixWorldInverse); cu.uUp.value.copy(up.set(0, 1, 0)).transformDirection(cam.matrixWorldInverse);
