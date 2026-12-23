@@ -82,5 +82,5 @@ export async function play(ctx) {
 
   P?.calienta(); ancho = 0; mide(bandas(desde).cine); vs.onReady?.(); await Promise.race([Promise.all([conSonido, enVivo]), luego(ESPERA)]); if (corta.signal.aborted) return;
   carga.remove(); marcha(true); asoma(); rueda = requestAnimationFrame(va);
-  if (q.has('datos')) window.CONVOCADOS = { irA, marcha, get t() { return t; }, get m() { return m; }, get D() { return D; }, get son() { return son; }, get P() { return P; } };
+  if (q.has('datos') || q.has('pasos')) window.CONVOCADOS = { irA, marcha, get t() { return t; }, get m() { return m; }, get D() { return D; }, get son() { return son; }, get P() { return P; } };
 }
