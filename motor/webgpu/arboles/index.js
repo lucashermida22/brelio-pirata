@@ -7,6 +7,7 @@
 // Las dos mallas comparten hojas, luz y movimiento, y durante el paso cada punto de la imagen elige una de las dos: el suavizado las funde sin salto.
 import { VIENTO_ARBOL, PINTA_ARBOL } from './arbol.wgsl.js';
 import { abreFotos } from './fotos.js';
+import { FICHEROS } from './ficheros.js';
 export const VERTICE_ARBOL = { arrayStride: 24, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'snorm8x4' }, { shaderLocation: 2, offset: 16, format: 'unorm16x2' }, { shaderLocation: 3, offset: 20, format: 'uint8x4' }] };
 
 const ARBOL = VIENTO_ARBOL + PINTA_ARBOL + /* wgsl */`
@@ -22,7 +23,7 @@ struct VS { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) @i
 @vertex fn vsSol(e: E) -> VS { return VS(M.solVP * vec4f(sitio(e, 0.), 1.), uvFoto(e), e.e.x); }
 @fragment fn fsSol(v: VS) { if (textureSample(aC, sRep, v.uv, v.f).a < .15 + .7 * fract(52.98 * fract(dot(v.s.xy, vec2f(.0671, .00584))))) { discard; } }
 @fragment fn fs(v: V) -> Sale {
-  let t = textureSampleBias(aC, sRep, v.uv, v.f, -.4); let rel = textureSample(aN, sRep, v.uv, v.f); let borde = fwidth(t.a); let E = ejesFoto(v.p, v.uv); let dx = max(length(dpdx(v.uv)), length(dpdy(v.uv))) * 512.; let corteza = v.f == u32(Ar[0].x);
+  let t = textureSampleBias(aC, sRep, v.uv, v.f, M.jit.z); let rel = textureSampleBias(aN, sRep, v.uv, v.f, M.jit.z); let borde = fwidth(t.a); let E = ejesFoto(v.p, v.uv); let dx = max(length(dpdx(v.uv)), length(dpdy(v.uv))) * 512.; let corteza = v.f == u32(Ar[0].x);
   let g0 = grano(v.s.xy); let g = fract(g0 + dot(v.p - M.cam.xyz, M.f.xyz) * 6.13); let g2 = fract(g0 * 7.31 + .37); if (select(g2 >= v.b.z, g2 < -v.b.z, v.b.z < 0.)) { discard; }
   let nit = (t.a - .5) / max(borde, .02) + .5; if (!corteza && mix(nit, t.a, sat(log2(max(dx, 1.)))) < g) { discard; }      // de cerca, borde limpio; de lejos (g cambia con el fondo, para que dos hojas en fila tapen más que una), tantos fotogramas como parte del punto tapa la hoja
   let V0 = normalize(M.cam.xyz - v.p); let L0 = M.sol.xyz; let so = solMontana(v.p + L0 * .06, .0006, g) * solDragon(v.p, .008, g, .001); let C = normalize(v.c);
@@ -30,12 +31,13 @@ struct VS { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) @i
   let z = dot(v.p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conBruma(L, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.q), 0., 1.));
 }`;
 
-export async function creaArboles(k, { base = import.meta.url.replace(/[^/]*$/, 'assets/'), especies, sitios, luz, viento = [3, 0, 1.5], cerca = 45, sombra = true }) {
+export async function creaArboles(k, { base, especies, sitios, luz, viento = [3, 0, 1.5], cerca = 45, sombra = true }) {
+  const de1 = (f) => (base ? base + f : FICHEROS[f]);
   const { G } = k, U = GPUBufferUsage, L1 = k.forma('a a b', 3), dec = new TextDecoder();
   const buffers = [VERTICE_ARBOL, { arrayStride: 32, stepMode: 'instance', attributes: [{ shaderLocation: 4, offset: 0, format: 'float32x4' }, { shaderLocation: 5, offset: 16, format: 'float32x4' }] }];
   const pin = k.pinta(luz + ARBOL, k.capa(k.L0, L1), { n: 'árboles', buffers, pro: 'si' }); const mallas = [], de = {};
   await Promise.all(especies.map(async (nom) => {
-    const J = JSON.parse(dec.decode(await k.baja(k.url(`${base}${nom}.json`)))), [fo, ...bin] = await Promise.all([abreFotos(k, base, nom, J), ...J.arboles.map((a) => k.baja(k.url(`${base}${a.nombre}.bin`)))]);
+    const J = JSON.parse(dec.decode(await k.baja(k.url(de1(`${nom}.json`))))), [fo, ...bin] = await Promise.all([abreFotos(k, de1, nom, J), ...J.arboles.map((a) => k.baja(k.url(de1(`${a.nombre}.bin`))))]);
     const g1 = G.createBindGroup({ layout: L1, entries: [fo.color.createView({ dimension: '2d-array' }), fo.relieve.createView({ dimension: '2d-array' }), { buffer: k.bufer(new Float32Array([J.corteza, 0, 0, 0, ...viento, 0]), U.UNIFORM) }].map((resource, binding) => ({ binding, resource })) });
     de[nom] = J.arboles.map((a, i) => { const m = { ...a, g1, b: k.bufer(new Uint8Array(bin[i]), U.VERTEX | U.INDEX), lista: [[], []], de: [0, 0] }; mallas.push(m); return m; });
   }));
@@ -51,8 +53,8 @@ export async function creaArboles(k, { base = import.meta.url.replace(/[^/]*$/, 
   };
   const dibuja = (q, f) => { for (const m of mallas) for (const l of [0, 1]) { const n = m.lista[l].length; if (!n) continue; const x = m.mallas[l]; q.setBindGroup(1, m.g1); q.setVertexBuffer(0, m.b, x.v[0], x.v[1] * 24); q.setVertexBuffer(1, bI, m.de[l] * 32); q.setIndexBuffer(m.b, 'uint32', x.i[0], x.i[1] * 4); q.drawIndexed(x.i[1], n); f?.cuenta((n * x.i[1]) / 3); } };
   if (sombra) {      // su sombra se pinta una vez en la fija de la zona
-    const m = k.modulo(k.comun + luz + ARBOL, 'árboles sombra'), ps = await G.createRenderPipelineAsync({ layout: k.capa(k.L0, L1), vertex: { module: m, entryPoint: 'vsSol', buffers }, fragment: { module: m, entryPoint: 'fsSol', targets: [] }, depthStencil: { format: k.PRO, depthWriteEnabled: true, depthCompare: 'greater' } });
-    reparte(null); const e = G.createCommandEncoder(), q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: k.tSol.createView(), depthLoadOp: 'load', depthStoreOp: 'store' } }); q.setPipeline(ps); q.setBindGroup(0, k.gSS); dibuja(q); q.end(); G.queue.submit([e.finish()]);
+    const m = k.modulo(k.comun + luz + ARBOL, 'árboles sombra'), ps = await G.createRenderPipelineAsync({ layout: k.capa(k.L0, L1), vertex: { module: m, entryPoint: 'vsSol', buffers }, fragment: { module: m, entryPoint: 'fsSol', targets: [] }, depthStencil: { format: k.SOM, depthWriteEnabled: true, depthCompare: 'greater' } });
+    reparte(null); const e = G.createCommandEncoder(); for (const x of k.sombras) { const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: x.vista, depthLoadOp: 'load', depthStoreOp: 'store' } }); q.setPipeline(ps); q.setBindGroup(0, x.g0); dibuja(q); q.end(); } G.queue.submit([e.finish()]);
   }
   return { prepara(f) { reparte(f); }, opaco(q, f) { q.setPipeline(p); dibuja(q, f); } };
 }

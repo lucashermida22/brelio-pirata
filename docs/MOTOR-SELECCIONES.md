@@ -153,7 +153,7 @@ La larga añade los himnos antes de las fichas: 10 s por equipo hasta 4 equipos,
 
 ## Teclas secretas
 
-Todas están en el registro, `app/atajos.js`: de ahí salen estas teclas y la chuleta del pie de la portada. Las que llevan `secreta: true` solo se cuentan.
+Todas están en el registro, `app/atajos.js`: de ahí salen estas teclas y la chuleta del pie de la portada. Las que llevan `secreta: true` solo se cuentan, hasta que se gana la revancha contra Mati.
 `npm run atajos` comprueba que la lista y el código cuadran, y sin eso el build no pasa.
 
 Se teclean con la animación abierta:

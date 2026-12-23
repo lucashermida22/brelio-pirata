@@ -30,7 +30,7 @@ function naipe(i, foto) {
 export async function crea(canvas, { mob, pulso, alMesa, alLanzar, alAcabar }) {
   const E = createEngine(canvas, { quality: mob ? 'low' : 'high', maxPixels: mob ? 1280 * 800 : 2560 * 1440 }), foto = new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = urlOf('mati/hero.jpg'); });
   let vivo = true, raf = 0; const mide = () => E.resize(innerWidth, innerHeight); mide(); E.setScale(Math.min(1, Math.sqrt((mob ? 900 * 600 : 1920 * 1080) / (canvas.width * canvas.height)))); const calidad = createCalidad(E, mob ? E.scale : 1);
-  let G, mesa; try { G = await creaMati(E); if (pulso) mesa = await creaMesa(E, G); } catch (e) { E.dispose(); throw e; }
+  let G, mesa = null; try { G = await creaMati(E); if (pulso) mesa = await creaMesa(E, G); } catch (e) { E.dispose(); throw e; }
   const im = await foto, parar = () => { vivo = false; cancelAnimationFrame(raf); removeEventListener('resize', mide); E.dispose(); };
 
   const fondo = E.mat({ name: 'chuleta fondo', unlit: true, side: 'double', cast: false, uniforms: { uA: [0, 0, 0], uB: [0, 0, 0], uDer: [1, 0, 0], uArr: [0, 1, 0], uAde: [0, 0, 1], uFoco: [0, 0], uCae: 0 }, surf: `void surf(inout Surface s){ vec3 d=normalize(vWP-uCam); vec2 q=vec2(dot(d,uDer),dot(d,uArr))/max(dot(d,uAde),.05),p=q-uFoco; float r=length(p),a=atan(p.y,p.x)*20./6.2832+uTime*.12,f=abs(fract(a)-.5)*2.,w=fwidth(a)*2.; vec3 c=mix(uB,uA,smoothstep(.5-w,.5+w,f));
@@ -44,7 +44,7 @@ export async function crea(canvas, { mob, pulso, alMesa, alLanzar, alAcabar }) {
   E.scene.add(E.obj({ geo: E.geo(sphere(60, 32, 20)), cull: false, mat: fondo }), disco, G.root, mazo);
   E.lights = []; E.points = []; E.halos = []; E.fog.density = 0; Object.assign(E.post, { exposure: 1, bloom: .02, streak: 0, vignette: .1, grain: 0, ca: 0, shutter: 0 });
 
-  let t = 0, plano = -1, lanzado = false, acabado = false, tono = ['normal', 'normal'], tk = 1, rt = 0, conPulso = false, pelea = null; const Q = GUION;      // pelea(dt) → cómo va el pulso, en cada fotograma (pulso.js)
+  let t = 0, plano = -1, lanzado = false, acabado = false, tono = ['normal', 'normal'], tk = 1, rt = 0, conPulso = false, pausa = false, pelea = null; const Q = GUION;      // pelea(dt) → cómo va el pulso, en cada fotograma (pulso.js)
   const alto = () => innerWidth < 900;      // en vertical, Mati va arriba y las cartas, debajo
   // planos: desde dónde se mira, qué, con qué lente y en qué punto de la pantalla (−1…1) cae lo que se mira
   const cae = () => ({ yaw: .30, alt: -.10, d: alto() ? 7.6 : 6.0, m: [0, 1.25, 0], s: [0, 0] });
@@ -63,8 +63,9 @@ export async function crea(canvas, { mob, pulso, alMesa, alLanzar, alAcabar }) {
   // el pulso: manda pulso.js, aquí solo se dibuja
   function enMesa(dt) {
     t += dt; const j = pelea(dt); if (!j || !pelea) return; disco.visible = mazo.visible = false; E.cam.roll = mesa.cuadro(t, dt, j).roll; mide_(0, .05);
-    G.paleta('normal'); fondo.u.uA = hex(TONOS.normal[0]); fondo.u.uB = hex(TONOS.normal[1]); fondo.u.uCae = j.gana ? 0 : Math.min(.3, j.golpe * .12); E.post.flash = [1, .95, .8, j.flash]; G.flush(E.cam);
+    const col = j.bis ? 'magenta' : 'normal'; G.paleta(col); fondo.u.uA = hex(TONOS[col][0]); fondo.u.uB = hex(TONOS[col][1]); fondo.u.uCae = j.gana ? 0 : Math.min(.3, j.golpe * .12); E.post.flash = [1, .95, .8, j.flash]; G.flush(E.cam);
   }
+  async function preparaMesa() { mesa ||= await creaMesa(E, G); if (!vivo) return; pausa = true; pelea = () => ({ x: 0, golpe: 0, flash: 0 }); coloca(0); await E.calienta(E.scene, { tope: 2500 }); pelea = null; pausa = false; if (vivo) recoge(); }
   function recoge() { pelea = null; mesa.esconde(); disco.visible = true; plano = -1; }
   function coloca(dt) {
     if (pelea) return enMesa(dt); if (conPulso && t + dt >= Q.baraja) { conPulso = false; t = Q.baraja; E.cut(); alMesa(); if (pelea) return enMesa(0); }
@@ -85,16 +86,17 @@ export async function crea(canvas, { mob, pulso, alMesa, alLanzar, alAcabar }) {
     E.post.flash = [1, .95, .8, Math.min(.85, .8 * golpe(Q.suelo, 12) + .6 * golpe(Q.careta + .77, 13) + .32 * golpe(Q.lanza + .06, 12))]; G.flush(E.cam);
     if (!lanzado && t >= Q.lanza + .08) { lanzado = true; rt = 1; } if (!acabado && t >= Q.fin) { acabado = true; alAcabar(); }
   }
-  let antes = 0; const cuadro = (ms) => { if (!vivo) return; raf = requestAnimationFrame(cuadro); if (document.hidden) { antes = 0; return; } const real = antes ? ms - antes : 16; antes = ms; calidad(real, E.cortes); pinta(Math.min(.05, real / 1000)); };
+  let antes = 0; const cuadro = (ms) => { if (!vivo) return; raf = requestAnimationFrame(cuadro); if (document.hidden || pausa) { antes = 0; return; } const real = antes ? ms - antes : 16; antes = ms; calidad(real, E.cortes); pinta(Math.min(.05, real / 1000)); };
   const pinta = (dt) => { coloca(dt); E.frame(t); if (rt) { rt = 0; const [x, y] = enPantalla(G.pinza('R')); alLanzar(clamp(x, .1, .9) * innerWidth, clamp(y, .1, .9) * innerHeight); } };
   addEventListener('resize', mide); canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(raf); if (vivo) { vivo = false; canvas.hidden = true; if (!lanzado) alLanzar(innerWidth / 2, innerHeight / 2); if (!acabado) alAcabar(); } });
   // un fotograma de cada plano, para que lo que falte por preparar no dé el tirón a media entrada
   for (const q of [0, Q.careta + .9, Q.baraja + .5]) { t = q; coloca(0); await E.calienta(E.scene, { tope: 2500 }); if (!vivo) return null; } t = 0; plano = -1; lanzado = acabado = false; rt = 0;
-  if (mesa) { pelea = () => ({ x: 0, golpe: 0, flash: 0 }); coloca(0); await E.calienta(E.scene, { tope: 2500 }); if (!vivo) return null; pelea = null; recoge(); }
+  if (pulso) { await preparaMesa(); if (!vivo) return null; }
   return {
     // con pulso, la entrada se para al quitarse la careta y avisa con alMesa; sin él, sigue hasta dar las cartas
-    arranca(desde = 0) { t = desde; conPulso = !!mesa; pinta(0); raf = requestAnimationFrame(cuadro); },
-    pelea(fn) { pelea = fn; plano = -1; E.cut(); },
+    arranca(desde = 0) { t = desde; conPulso = pulso; pinta(0); raf = requestAnimationFrame(cuadro); },
+    pelea(fn) { pelea = fn; plano = -1; lanzado = acabado = false; E.cut(); },
+    async mesa() { await preparaMesa(); return vivo; },      // para la revancha, si se entró sin pulso
     get enPulso() { return !!pelea; },
     premia() { recoge(); t = Q.baraja; E.cut(); },
     adelanta() { if (!conPulso) return false; t = Q.baraja - .001; return true; },      // directo al pulso, si queda por jugar

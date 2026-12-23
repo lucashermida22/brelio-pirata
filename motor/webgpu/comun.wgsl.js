@@ -1,5 +1,6 @@
 // ESOL (luz del sol) y LEJOS (tope de la bruma) se escriben así en cualquier sombreador: el núcleo los cambia por el dato del fotograma.
 // Lo que comparten todos los sombreadores: datos del fotograma, sol, cielo, bruma y ruido.
+import { AIRE } from './ambiente/ambiente.wgsl.js';
 export const COMUN = /* wgsl */`
 struct Marco {
   vp: mat4x4f, vpN: mat4x4f, vpP: mat4x4f, solVP: mat4x4f, draVP: mat4x4f,
@@ -12,15 +13,16 @@ struct Marco {
   pose: vec4f,     // fotograma del dragón, el anterior, huesos, vértices
   boca: vec4f,     // de la zona: en la cascada, centro del agujero y radio
   nie: vec4f,      // celdas de la bruma, mezcla con el pasado
-  jit: vec4f,      // temblor del suavizado, en puntos
+  jit: vec4f,      // temblor del suavizado, en puntos; cuántos niveles más finas se leen las fotos (negativo) y lo mismo como factor, para multiplicar las derivadas de textureSampleGrad
   esol: vec4f,     // luz del sol, ya dividida por pi, y hasta dónde llega la bruma
   cria: vec4f,     // criatura: cuánto está mojada y cuánta luz le llega de alrededor
+  solC: mat4x4f,   // el sol, para el mapa fino; en la fila de abajo, cuánto mapa es un metro, el fondo en metros, y si hay
 };
 @group(0) @binding(0) var<uniform> M: Marco;
 @group(0) @binding(1) var sRep: sampler;
 @group(0) @binding(2) var sFij: sampler;
 @group(0) @binding(3) var sCmp: sampler_comparison;
-@group(0) @binding(4) var tSol: texture_depth_2d;
+@group(0) @binding(4) var tSol: texture_depth_2d_array;      // el general y, si la zona lo pide, el fino de cerca
 @group(0) @binding(5) var tDra: texture_depth_2d;
 @group(0) @binding(6) var tCie: texture_2d<f32>;
 @group(0) @binding(7) var tRui: texture_3d<f32>;
@@ -40,12 +42,28 @@ fn uvCielo(d: vec3f) -> vec2f { return vec2f(atan2(d.z, d.x) / (2. * PI) + .5, a
 fn cielo(d: vec3f, nivel: f32) -> vec3f { return textureSampleLevel(tCie, sRep, uvCielo(d), nivel).rgb; }
 
 fn enSombra(m: mat4x4f, p: vec3f) -> vec3f { let q = m * vec4f(p, 1.); return vec3f(q.x * .5 + .5, .5 - q.y * .5, q.z); }
-fn solMontana(p: vec3f, r: f32, g: f32) -> f32 {      // suave
+// Sombra fina, cerca de la cámara: primero mira a qué distancia está lo que tapa, y con eso abre el borde. Pegada a lo que la hace, nítida; lejos, blanda (PCSS, Fernando 2005; así lo hacen Godot y Filament)
+fn solCerca(q: vec3f, g: f32) -> f32 {
+  let m = M.solC[0].w; let fz = M.solC[1].w; let n = f32(textureDimensions(tSol).x); var su = 0.; var k = 0.;
+  for (var i = 0; i < 6; i++) { let a = (f32(i) + g) * 2.39996; let r = sqrt((f32(i) + g) / 6.) * .5; let z = textureLoad(tSol, vec2i((q.xy + r * m * vec2f(cos(a), sin(a))) * n), 1, 0) - q.z; if (z * fz > .06 + r * 1.3) { su += z * fz; k += 1.; } }
+  if (k < .5) { return 1.; } let r = clamp(su / k * .009, .045, .6); var s = 0.;
+  for (var i = 0; i < 6; i++) { let a = (f32(i) + g) * 2.39996; let o = sqrt((f32(i) + g) / 6.) * r; s += textureSampleCompareLevel(tSol, sCmp, q.xy + o * m * vec2f(cos(a), sin(a)), 1, max(q.z, 0.) + (.05 + o * 1.3) / fz); } return s / 6.;
+}
+fn dentroCerca(q: vec3f) -> f32 { if (M.solC[3].w < .5) { return 0.; } let b = max(abs(q.x - .5), abs(q.y - .5)); return smoothstep(.49, .44, b); }      // 1 dentro; se funde con el mapa general en el borde
+fn solLejos(p: vec3f, r: f32, g: f32) -> f32 {
   let q = enSombra(M.solVP, p); if (any(q.xy < vec2f(0.)) || any(q.xy > vec2f(1.))) { return 0.; }
-  var s = 0.; for (var i = 0; i < 6; i++) { let a = (f32(i) + g) * 2.39996; let o = sqrt((f32(i) + .5) / 6.) * r * vec2f(cos(a), sin(a)); s += textureSampleCompareLevel(tSol, sCmp, q.xy + o, max(q.z, 0.) + .0008); }
+  var s = 0.; for (var i = 0; i < 6; i++) { let a = (f32(i) + g) * 2.39996; let o = sqrt((f32(i) + .5) / 6.) * r * vec2f(cos(a), sin(a)); s += textureSampleCompareLevel(tSol, sCmp, q.xy + o, 0, max(q.z, 0.) + .0008); }
   return s / 6.;
 }
-fn solMontana1(p: vec3f) -> f32 { let q = enSombra(M.solVP, p); if (any(q.xy < vec2f(0.)) || any(q.xy > vec2f(1.))) { return 0.; } return textureSampleCompareLevel(tSol, sCmp, q.xy, max(q.z, 0.) + .0008); }
+fn solMontana(p: vec3f, r: f32, g: f32) -> f32 {      // suave
+  if (sinMapa()) { return sombraNube(p); } let q = enSombra(M.solC, p); let k = dentroCerca(q); var s = 0.; if (k > 0.) { s = solCerca(q, g) * k; } if (k < 1.) { s += solLejos(p, r, g) * (1. - k); } return s * sombraNube(p);
+}
+// lo mismo para una superficie con su normal: el paso hacia fuera que evita que se tape a sí misma, medio metro con el mapa general y un palmo con el fino
+fn solPared(p: vec3f, N: vec3f, r: f32, g: f32) -> f32 { return solMontana(p + N * mix(.5, .1, dentroCerca(enSombra(M.solC, p))), r, g); }
+fn solMontana1(p: vec3f) -> f32 {
+  if (sinMapa()) { return sombraNube(p); } let c = enSombra(M.solC, p); if (dentroCerca(c) > .5) { return textureSampleCompareLevel(tSol, sCmp, c.xy, 1, max(c.z, 0.) + .1 / M.solC[1].w) * sombraNube(p); }
+  let q = enSombra(M.solVP, p); if (any(q.xy < vec2f(0.)) || any(q.xy > vec2f(1.))) { return 0.; } return textureSampleCompareLevel(tSol, sCmp, q.xy, 0, max(q.z, 0.) + .0008) * sombraNube(p);
+}
 fn solDragon(p: vec3f, r: f32, g: f32, sesgo: f32) -> f32 {
   let q = enSombra(M.draVP, p); if (any(q.xy < vec2f(0.)) || any(q.xy > vec2f(1.)) || q.z > 1.) { return 1.; }
   var s = 0.; for (var i = 0; i < 5; i++) { let a = (f32(i) + g) * 2.39996; let o = sqrt((f32(i) + .5) / 5.) * r * vec2f(cos(a), sin(a)); s += textureSampleCompareLevel(tDra, sCmp, q.xy + o, max(q.z, 0.) + sesgo); }
@@ -55,10 +73,14 @@ fn solDragon1(p: vec3f) -> f32 { let q = enSombra(M.draVP, p); if (any(q.xy < ve
 
 fn zBruma(z: f32) -> f32 { return log(max(z, CERCA) / CERCA) / log(M.esol.a / CERCA); }
 fn bruma(uv: vec2f, z: f32) -> vec4f { return textureSampleLevel(tNie, sFij, vec3f(uv, zBruma(z)), 0.); }
-fn conBruma(c: vec3f, uv: vec2f, z: f32) -> vec3f { let b = bruma(uv, z); return c * b.a + b.rgb; }
+fn conBruma(c: vec3f, uv: vec2f, z: f32) -> vec3f { let b = bruma(uv, z); if (!hayLejano()) { return c * b.a + b.rgb; } let q = uv * vec2f(2., -2.) + vec2f(-1., 1.); let d = M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w; let l = length(d); return aireLejano(c, d / l, z * l) * b.a + b.rgb; }
 fn fase(m: f32, g: f32) -> f32 { return (1. - g * g) / (4. * PI * pow(max(1. + g * g - 2. * g * m, 1e-4), 1.5)); }
 
 fn fresnel(f0: vec3f, c: f32) -> vec3f { return f0 + (1. - f0) * pow(1. - c, 5.); }
+// Cuánto refleja de lo que la rodea una superficie, según su aspereza y el ángulo, ya sumado sobre todas las direcciones (Karis, «Physically Based Shading on Mobile», Unreal; igual en Bevy y three.js)
+fn entorno(f0: vec3f, r: f32, nv: f32) -> vec3f { let q = r * vec4f(-1., -.0275, -.572, .022) + vec4f(1., .0425, 1.04, -.04); let a = min(q.x * q.x, exp2(-9.28 * nv)) * q.x + q.y; return max(f0 * (-1.04 * a + q.z) + 1.04 * a + q.w, vec3f(0.)); }
+// Aspereza de lo que no cabe en el punto: si la normal cambia mucho de un punto a otro, el brillo se reparte en vez de chispear (Tokuyoshi y Kaplanyan, 2019; igual en Godot y Filament). dx y dy: derivadas de la normal
+fn asienta(r: f32, dx: vec3f, dy: vec3f) -> f32 { let a = r * r; return sqrt(sqrt(min(1., a * a + min(.18, .5 * (dot(dx, dx) + dot(dy, dy)))))); }
 fn brillo(n: vec3f, v: vec3f, l: vec3f, r: f32, f0: vec3f) -> vec3f {
   let h = normalize(v + l); let a = r * r; let nh = sat(dot(n, h)); let nl = sat(dot(n, l)); let nv = max(dot(n, v), .02);
   let d = nh * nh * (a * a - 1.) + 1.; let D = a * a / (PI * d * d); let k = a * .5; let G = .25 / ((nl * (1. - k) + k) * (nv * (1. - k) + k));
@@ -68,6 +90,14 @@ fn vel(p: vec3f, q: vec3f) -> vec2f {   // cuánto se ha movido en la imagen
   let a = M.vpN * vec4f(p, 1.); let b = M.vpP * vec4f(q, 1.); return (a.xy / a.w - b.xy / b.w) * vec2f(.5, -.5);
 }
 struct Sale { @location(0) c: vec4f, @location(1) v: vec4f };
+` + AIRE;
+
+// Lectura de lo ya pintado (color y fondo), para lo que va encima: agua, gotas, nubes. Pide el grupo Lpin en el 1.
+export const PINTADO = /* wgsl */`
+@group(1) @binding(0) var tCol: texture_2d<f32>; @group(1) @binding(1) var tPro: texture_depth_2d;
+fn lejos(d: f32) -> f32 { let n = M.cam.w; let f = M.f.w; return f * n / (d * (f - n) + n); }
+fn zEscena(s: vec2f) -> f32 { return lejos(textureLoad(tPro, vec2i(s), 0)); }
+fn rayo(s: vec2f) -> vec3f { let q = (s - M.jit.xy) * M.tam.zw * vec2f(2., -2.) + vec2f(-1., 1.); return M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w; }   // por metro de fondo
 `;
 
 // ---------- se calcula una vez ----------

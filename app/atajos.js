@@ -5,7 +5,7 @@
 //   anim     carpeta de animations/ donde funciona
 //   palabra  lo que se teclea: minúsculas, sin acentos ni espacios
 //   que      la frase de la chuleta (sin ella sale solo la palabra, junto a otras sueltas)
-//   secreta  true → no sale en la chuleta: solo se cuenta
+//   secreta  true → la chuleta solo la cuenta, hasta que se gana la revancha contra Mati
 //   igual    otra palabra ya registrada que hace lo mismo: salen en la misma línea
 //   prefijo  arranque de otra palabra, escuchado aparte para adelantarse a una más corta que lleva dentro. No sale ni se cuenta
 //   jugador  true → no es una palabra fija, sino el nombre de quien juegue; `palabra` es lo que se lee en la chuleta
@@ -66,7 +66,20 @@ export const ATAJOS = [
   { anim: T, palabra: 'campo', espera: 3 },
   { anim: T, palabra: 'su nombre', jugador: true, que: 'Y pasa a ser un titán' },
 ];
-export const FONDO = 11;      // sorpresas de fondo de los himnos y la final (world/gags.js): no se teclean, solo se cuentan
+// Sorpresas de fondo de los himnos y la final (world/gags.js): no se teclean. La chuleta las cuenta, y las enseña al ganar la revancha
+export const FONDO = [
+  'El del flotador de flamenco y los dos de seguridad',
+  'La mudanza del sofá, con señor en pijama dentro',
+  'El pato gigante que da la última vuelta',
+  'Cuatro cruzando un paso de cebra en fila',
+  'Un oso haciendo el paso lunar',
+  'El jardinero que siega en pleno himno',
+  'La mascota haciendo la croqueta',
+  'La oca que persigue al árbitro',
+  'El parapente que se equivoca de estadio',
+  'El de rayas que se hace un selfi con la fila',
+  'Y el de rayas, escondido al fondo en todas',
+];
 
 /** Palabras de una escena de Noche de Selecciones, en el orden de la lista */
 export const teclasDe = (escena) => ATAJOS.filter((a) => a.escena === escena).map((a) => a.palabra);

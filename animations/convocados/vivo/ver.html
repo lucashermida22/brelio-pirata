@@ -1,0 +1,9 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Convocados en vivo, sin la portada</title><style>html,body{margin:0;height:100%;background:#000;color:#fff4dc;font:600 16px system-ui,sans-serif}#s{position:fixed;inset:0;display:grid;place-items:center}#s>button{padding:14px 24px;border:0;border-radius:8px;background:#fff4dc;color:#1a120a;font:inherit;cursor:pointer}</style></head>
+<body><div id="s"><button type="button">Empezar</button></div><script type="module">
+// La película sola, para probarla sin pasar por la portada. ?datos enseña cómo va; ?t=24 empieza en ese segundo.
+import { play } from './play.js';
+import { contextoComun } from '/app/volume.js';
+const s = document.querySelector('#s'), cierres = [];
+const empieza = () => { contextoComun(); s.querySelector('button').remove(); play({ stage: s, win: false, teams: [{ name: 'Unos', members: ['Alex', 'Pol', 'Ana'].map((name) => ({ name })) }, { name: 'Otros', members: ['Lucas', 'Mati', 'Jordi'].map((name) => ({ name })) }], url: (k) => `/media/${k}`, onClose: (f) => cierres.push(f), onClosing() {}, done() {} }).catch((e) => { console.error(e); s.textContent = `No arranca: ${e.message}`; }); };
+s.querySelector('button').addEventListener('click', empieza); window.cierra = () => cierres.forEach((f) => f());
+</script></body></html>
