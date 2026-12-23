@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><canvas id="c" width="320" height="180"></canvas><script type="module">
+import { createEngine } from '../engine/index.js'; import { manta } from './rapitan_manta.js';
+window.MANTA = manta(createEngine(document.getElementById('c'), { quality: 'low' })).catch((e) => 'ERROR ' + e.stack);
+</script>

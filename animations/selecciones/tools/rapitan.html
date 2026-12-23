@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- El fuerte de Rapitán de noche, en tiempo real y con su sonido. Se abre con el servidor del repo: /animations/selecciones/tools/rapitan.html
+     Clic o espacio: empieza y pausa · R: desde el principio · ?q=0 calidad baja · ?texto=… pone una frase al final · ?vuelta=0 se para al acabar (y avisa con postMessage 'fin') -->
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Rapitán</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}#k{position:fixed;inset:0;pointer-events:none}#i{position:fixed;left:14px;bottom:12px;font:13px/1.4 system-ui;color:#fff;text-shadow:0 1px 3px #000;opacity:.55}</style>
+<canvas id="c"></canvas><div id="k"></div><div id="i">Cargando…</div>
+<script type="module">
+import { createEngine } from '../engine/index.js'; import { buildRapitan } from '../galletas/rapitan.js';
+const Q = new URLSearchParams(location.search), $ = (x) => document.getElementById(x), info = $('i'), son = new Audio('/media/selecciones/rapitan.mp3');
+try {
+  const q = Q.has('q') ? +Q.get('q') : 1, E = createEngine($('c'), { quality: q < .6 ? 'low' : 'high' }), R = await buildRapitan(E, { q, capa: $('k'), texto: Q.get('texto') }); E.scene.add(R.root); R.entra(); await R.prepara(); await E.calienta(R.root); E.resize(); addEventListener('resize', () => E.resize());
+  let t = 0, antes = performance.now(), para = true, n = 0, desde = antes; window.RAPITAN = { R, E, get t() { return t; } }; const da = (si) => { para = !si; if (si) { son.currentTime = t; son.play().catch(() => {}); } else son.pause(); };
+  addEventListener('keydown', (e) => { if (e.code === 'Space') { da(para); e.preventDefault(); } if (e.key === 'r' || e.key === 'R') { t = 0; E.cut(); da(true); } }); addEventListener('click', () => da(para)); info.textContent = 'Listo · clic para empezar';
+  const bucle = (ahora) => { const d = Math.min(.1, (ahora - antes) / 1000); antes = ahora; if (!para) t += d; if (t >= R.dura) { if (Q.get('vuelta') === '0') parent.postMessage('fin', '*'); t = 0; da(false); E.cut(); } Object.assign(E.cam, R.paso(t)); E.frame(t); R.rotula(t); n++;
+    if (ahora - desde > 1000) { info.textContent = para ? 'clic para empezar' : `${Math.round(n * 1000 / (ahora - desde))} fps · ${t.toFixed(1)} s · espacio: pausa · R: repetir`; n = 0; desde = ahora; } requestAnimationFrame(bucle); };
+  requestAnimationFrame(bucle); if (Q.get('ya') === '1') da(true);
+} catch (e) { info.textContent = 'No se ha podido cargar: ' + e.message; console.error(e); }
+</script></html>
