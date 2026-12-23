@@ -8,10 +8,10 @@ const A = 1.75, B = 1.9;      // radianes que gira cada una
 const giraA = (t) => -0.07 * Math.sin(Math.PI * suave(-1.2, -0.42, t)) + A * Math.max(0, (Math.min(t, 0.3) + 0.5) / 0.5) ** 3 * (t > -0.5 ? 1 : 0);
 const giraB = (t) => (t < 0 ? -B + A * 6 * t : -B * Math.exp(-t * A * 6 / B) + 0.055 * Math.exp(-3.2 * t) * Math.sin(t * 9) * suave(0.1, 0.5, t));
 
-export const relojA = (t) => t, relojB = (t) => 0.55 * Math.max(0, t);
+const relojA = (t) => t, relojB = (t) => 0.55 * Math.max(0, t);
 const ladea = (t) => 0.10 * Math.sin(Math.PI * suave(-0.6, 0.7, t));
-export const camaraA = (t, c) => ({ ...cabeza(c, giraA(t)), giro: (c.giro || 0) + ladea(t) });
-export const camaraB = (t, c) => ({ ...cabeza(c, giraB(t)), giro: (c.giro || 0) + ladea(t) });
+export const camaraA = (x, c, t) => ({ ...cabeza(c, giraA(t)), giro: (c.giro || 0) + ladea(t) });
+export const camaraB = (x, c, t) => ({ ...cabeza(c, giraB(t)), giro: (c.giro || 0) + ladea(t) });
 
 // por fotograma: [cuánto corre la imagen en un fotograma, mezcla, ladeo, golpe], [dónde va el portal, si se ve]
 export const datos = (t) => [Math.abs(prisa(t < 0 ? giraA : giraB, t)) / 60 * 0.62, suave(-0.09, 0.09, t), ladea(t), golpe(0, t, 6), 0.5 - 8.5 * t, suave(-0.16, -0.10, t) * (1 - suave(0.10, 0.16, t)), 0, 0];

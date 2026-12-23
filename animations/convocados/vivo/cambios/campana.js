@@ -6,9 +6,9 @@ export const antes = 1.7, tras = 2.4, sueltaA = 0.26, cogeB = -0.3;
 const GIRA = [-1.55, 1.6];
 const vuelta = (t) => 2 * Math.PI * suave(...GIRA, t) - 0.10 * Math.sin(Math.PI * suave(-1.7, -1.0, t));      // coge impulso hacia el otro lado antes de girar
 
-export const relojA = (t) => t * 0.8, relojB = (t) => 0.6 * t;
-export const camaraA = (t, c) => ({ ...empuja(c, 5 * suave(-1.3, 0.2, t)), giro: (c.giro || 0) + vuelta(t), fov: c.fov * (1 + 0.24 * suave(-1.2, 0, t)) });
-export const camaraB = (t, c) => ({ ...sube(empuja(c, -7 * (1 - frena(-0.3, 2.2, t))), 11 * (1 - frena(-0.3, 1.9, t))), giro: (c.giro || 0) + vuelta(t) - 2 * Math.PI, fov: c.fov * (1 + 0.30 * (1 - suave(-0.1, 1.7, t))) });
+const relojA = (t) => t * 0.8, relojB = (t) => 0.6 * t;
+export const camaraA = (x, c, t) => ({ ...empuja(c, 5 * suave(-1.3, 0.2, t)), giro: (c.giro || 0) + vuelta(t), fov: c.fov * (1 + 0.24 * suave(-1.2, 0, t)) });
+export const camaraB = (x, c, t) => ({ ...sube(empuja(c, -7 * (1 - frena(-0.3, 2.2, t))), 11 * (1 - frena(-0.3, 1.9, t))), giro: (c.giro || 0) + vuelta(t) - 2 * Math.PI, fov: c.fov * (1 + 0.30 * (1 - suave(-0.1, 1.7, t))) });
 
 // por fotograma: [giro por segundo, mezcla, cuánto cae, cuánto hay en el aire], [avance de lo que cae, arena, giro, golpe]
 export const datos = (t) => [prisa(vuelta, t), suave(-0.24, 0.24, t), suave(-1.2, -0.1, t) * (1 - suave(0.2, 1.5, t)), suave(-1.3, -0.3, t) * (1 - suave(0.7, 1.9, t)), 0.55 * (t + 2) + 0.9 * suave(-1.0, 0.9, t), suave(-0.3, 0.3, t), vuelta(t), golpe(0, t, 5)];

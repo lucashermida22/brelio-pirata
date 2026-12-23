@@ -8,12 +8,12 @@ const PARA = [-3.1, -2.1], CUADRA = [-1.35, -0.75], ENTRA = [-0.85, 0.12], ARRAN
 export const SALTA = -2.85;      // el segundo en que el dragón sale del agua
 const rampa = (a, b, t) => { const d = b - a, x = Math.min(d, Math.max(0, t - a)); return x * x / (2 * d) + Math.max(0, t - b); };      // segundos que corre un reloj que arranca poco a poco entre a y b
 
-export const relojA = (t) => t - rampa(...PARA, t);
-export const relojB = (t) => QUIETO + 0.55 * rampa(...ARRANCA, t);
+const relojA = (t) => t - rampa(...PARA, t);
+const relojB = (t) => QUIETO + 0.55 * rampa(...ARRANCA, t);
 
 const vuelta = (t) => 0.30 * suave(-2.9, 0.9, t);      // un solo giro para las dos cámaras
-export const camaraA = (t, c) => empuja(orbita(c, 3.2, vuelta(t)), 0.5 * suave(-1.0, 0.1, t));
-export const camaraB = (t, c) => { const q = orbita(c, 24, vuelta(t) - 0.30); return { ...empuja(q, -5 * (1 - frena(-0.6, 1.5, t))), giro: (c.giro || 0) + Math.PI * (1 - suave(-0.75, 0.75, t)), fov: c.fov * (1 + 0.22 * (1 - suave(-0.3, 1.1, t))) }; };
+export const camaraA = (x, c, t) => empuja(orbita(c, 3.2, vuelta(t)), 0.5 * suave(-1.0, 0.1, t));
+export const camaraB = (x, c, t) => { const q = orbita(c, 24, vuelta(t) - 0.30); return { ...empuja(q, -5 * (1 - frena(-0.6, 1.5, t))), giro: (c.giro || 0) + Math.PI * (1 - suave(-0.75, 0.75, t)), fov: c.fov * (1 + 0.22 * (1 - suave(-0.3, 1.1, t))) }; };
 
 // por fotograma: [distancia, altura, cuadrada, giro], [entra, empuje, luz, sale]
 export function datos(t) {

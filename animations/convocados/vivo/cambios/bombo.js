@@ -10,8 +10,8 @@ const [UNO, DOS, TRES] = GOLPES, CORTE = pulso(11);      // el segundo de Álvar
 const cabeza = (t, aspecto) => { const s = Math.min(CORTE + t, 8.58), c = camara(s), [x, y, z] = moto(s).pos; return proyecta([x, y + 1.62, z - 0.12], { pos: c.pos, target: c.mira, fov: c.fov }, aspecto) || [0.5, 0.5, 9]; };
 
 // Mati llega a cámara lenta, con la lluvia casi parada, y coge su paso cuando ya se ha entendido dónde estamos
-export const relojB = (t) => Math.max(0.01, 0.28 + 0.385 * t);
-export const camaraB = (t, c) => empuja(c, -1.5 * (1 - frena(DOS, 1.6, t)));
+const relojB = (t) => Math.max(0.01, 0.28 + 0.385 * t);
+export const camaraB = (x, c, t) => empuja(c, -1.5 * (1 - frena(DOS, 1.6, t)));
 
 // por fotograma: [tinta, golpe, viñeta, llena], [acerca A, tiembla x, tiembla y, cuánto color pierde A], [centro de A x, y, cabeza x, y], [tamaño de la cabeza]
 export function datos(t, aspecto = 16 / 9) {

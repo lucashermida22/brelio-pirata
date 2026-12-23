@@ -4,7 +4,7 @@
 // Alrededor de un corte con `cambio` (cambios/index.js) pinta las dos escenas a la vez: la que se ve la devuelve cuadro() y la otra queda en `otra`.
 // Las del motor común comparten dos lienzos, uno por puesto; las de otro motor (otros.js) traen el suyo, que se crea al prepararlas y se tira al soltarlas.
 import { TRAMOS, cual } from './tramos.js';
-import { cambioEn } from './cambios/index.js';
+import { cambioEn, dura } from './cambios/index.js';
 import { pinza } from './util.js';
 
 const luego = (s) => new Promise((r) => setTimeout(r, s * 1000));
@@ -91,13 +91,13 @@ export function director(m, Z, { memoria = 3.2, avisa = () => {}, comunes, lienz
     /** Pinta el segundo t. forma: alto entre ancho del lienzo. Devuelve el lienzo que toca ver, o null si no hay ninguno. */
     cuadro(t, dt, salta, forma) {
       const j = cual(t); fresco = false; otra = null; if (salta) { cortes.fill(true); ensayo = 0; } if (j !== i) { i = j; ensayo = 0; planea(j); }
-      const T = TRAMOS[j], S = TRAMOS[j + 1], C = cambioEn(TRAMOS, j, t), O = C && (C.tras ? TRAMOS[C.j - 1] : S), cam = (q) => { const f = C && (q === TRAMOS[C.j] ? C.suyo.camaraB : C.suyo.camaraA); return f && ((x, c) => f(C.x, c, C.t) ?? c); }, hora = (q) => { const f = C && (q === TRAMOS[C.j] ? C.suyo.relojB : C.suyo.relojA); return f ? TRAMOS[C.j].de + f(C.t) : t; };
+      const T = TRAMOS[j], S = TRAMOS[j + 1], C = cambioEn(TRAMOS, j, t), O = C && (C.tras ? C.conA && TRAMOS[C.j - 1] : C.conB && S), cam = (q) => { const f = C && (q === TRAMOS[C.j] ? C.suyo.camaraB : C.suyo.camaraA); return f && ((x, c) => f(C.x, c, C.t) ?? c); }, hora = (q) => { const f = C && (q === TRAMOS[C.j] ? C.suyo.relojB : C.suyo.relojA); return f ? TRAMOS[C.j].de + f(C.t) : t; };
       enPantalla = [T.zona, O?.zona].filter(Boolean);
-      if (S?.zona && S.zona !== T.zona && S.de - (S.cambio?.[1] || 0) - t < 0.8) espia(S);
+      if (S?.zona && S.zona !== T.zona && S.de - (dura(S)?.antes || 0) - t < 0.8) espia(S);
       // el puesto que se ve no se toca: la otra va al libre. Y mientras corren dos, la que entra lleva menos puntos
       const mio = T.zona && !Z[T.zona].otro && lista(T.zona) ? asiento.indexOf(T.zona) : -1, libre = mio >= 0 ? 1 - mio : 1 - m.puesto;
       if (O?.zona && O.zona !== T.zona) { const r = pinta(O, hora(O), dt, forma, libre, cam(O), !C.tras); if (r) otra = { ...r, entra: !C.tras }; }
-      const r = T.zona ? pinta(T, hora(T), dt, forma, mio >= 0 ? mio : asiento.indexOf(O?.zona) === m.puesto ? 1 - m.puesto : m.puesto, cam(T), !!C?.tras) : null;
+      const r = T.zona ? pinta(T, hora(T), dt, forma, mio >= 0 ? mio : asiento.indexOf(O?.zona) === m.puesto ? 1 - m.puesto : m.puesto, cam(T), !!O && C.tras) : null;
       if (!r || Z[T.zona].otro) { if (!C) estrena(T.zona ? j + 1 : j); }      // no se ve el motor común: es el momento de estrenar a escondidas la que viene
       fresco = !!r?.fresco; return r?.lienzo || null;
     },

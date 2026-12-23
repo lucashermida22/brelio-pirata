@@ -10,8 +10,8 @@ const PUM = -1.5, LLEGA = 0.55, NITIDO = [0.75, 2.05], NUBE = [0.561, 0.4375], M
 export const LUCES = 46;
 
 /** Álvaro llega a la mitad de velocidad: hay que verle conducir antes de que coja la carta. */
-export const relojB = (t) => 0.5 * Math.max(0, t);
-export const camaraA = (t, c) => empuja(c, -(1.1 * frena(PUM, PUM + 1.0, t) + 1.6 * suave(PUM + 0.3, 0.4, t)));
+const relojB = (t) => 0.5 * Math.max(0, t);
+export const camaraA = (x, c, t) => empuja(c, -(1.1 * frena(PUM, PUM + 1.0, t) + 1.6 * suave(PUM + 0.3, 0.4, t)));
 
 const azar = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 export const desenfoque = (t) => { const v = MAX * suave(...NITIDO, t) - 0.006 * golpe(NITIDO[1] - 0.25, t, 7) * Math.sin(topa((t - NITIDO[1] + 0.25) * 9, 0, Math.PI)); return t < 0.3 ? MAX * suave(PUM + 0.25, -0.35, t) : Math.max(0, MAX - v); };      // en tanto por uno del alto

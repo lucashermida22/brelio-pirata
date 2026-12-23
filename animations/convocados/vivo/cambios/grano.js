@@ -6,9 +6,9 @@ import { suave, frena, golpe, empuja, cabeza, sube, mez } from './util.js';
 export const antes = 2.7, tras = 2.9, sueltaA = 0.6, cogeB = -0.6;
 const PEGA = [-2.2, -0.35], SUELTA = [0.35, 2.1], CERCA = 1.17;
 
-export const relojA = (t) => 0.5 * t, relojB = (t) => 0.55 * Math.max(0, t);
-export const camaraA = (t, c) => empuja(cabeza(c, 0, 0.10 * suave(-2.6, -0.4, t)), 6 * suave(-2.4, 0, t));
-export const camaraB = (t, c) => { const k = 1 - frena(0, 2.8, t); return sube(cabeza(c, 0.16 * k, -0.34 * k), 13 * k); };
+const relojA = (t) => 0.5 * t, relojB = (t) => 0.55 * Math.max(0, t);
+export const camaraA = (x, c, t) => empuja(cabeza(c, 0, 0.10 * suave(-2.6, -0.4, t)), 6 * suave(-2.4, 0, t));
+export const camaraB = (x, c, t) => { const k = 1 - frena(0, 2.8, t); return sube(cabeza(c, 0.16 * k, -0.34 * k), 13 * k); };
 
 const lejos = (t) => (t < 0 ? 1 / mez(1 / 95, 1 / CERCA, suave(...PEGA, t) ** 2.2) : 1 / mez(1 / CERCA, 1 / 85, 1 - (1 - suave(...SUELTA, t)) ** 2.2));
 // por fotograma: [distancia, noche, giro, desenfoque], [visto, chispa, sube, corte]
