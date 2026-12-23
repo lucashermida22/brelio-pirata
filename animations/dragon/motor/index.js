@@ -21,13 +21,17 @@ const DIAFRAGMA = [[0, 0.72], [4.4, 0.74], [5.6, 0.6], [6.6, 0.42], [8.2, 0.42],
 const diafragma = (t) => { const i = Math.max(1, DIAFRAGMA.findIndex((k) => k[0] > t)), [a, x] = DIAFRAGMA[i - 1], [b, y] = DIAFRAGMA[i], k = Math.min(1, Math.max(0, (t - a) / (b - a))); return x + (y - x) * k * k * (3 - 2 * k); };
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 
+// A veces el navegador ni contesta ni falla: sin tope, la página se quedaría esperando para siempre.
+const SIN = 'La gráfica no responde. Cierra el navegador del todo y vuelve a abrirlo';
+const tope = (p, s, que) => { let r; return Promise.race([p, new Promise((_, no) => { r = setTimeout(() => no(Object.assign(new Error(que), { sinGrafica: true })), s * 1000); })]).finally(() => clearTimeout(r)); };
+
 export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes = {} }) {
   const A = { sombra: 4096, sombraDragon: 1536, ruido: 128, bruma: [176, 96], gotas: 110000, nubes: 5000, escurre: 60000, textura: 2048, exposicion: 1, ...ajustes };
-  if (!navigator.gpu) throw new Error('Este navegador no tiene WebGPU');
-  const ad = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
-  if (!ad) throw new Error('WebGPU no encuentra tarjeta gráfica');
+  if (!navigator.gpu) throw Object.assign(new Error('Este navegador no tiene WebGPU'), { sinGrafica: true });
+  const ad = await tope(navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }), 8, SIN);
+  if (!ad) throw Object.assign(new Error('WebGPU no encuentra tarjeta gráfica'), { sinGrafica: true });
   const mide = ad.features.has('timestamp-query');
-  const G = await ad.requestDevice({ requiredFeatures: mide ? ['timestamp-query'] : [], requiredLimits: { maxBufferSize: Math.min(ad.limits.maxBufferSize, 512 << 20) } });
+  const G = await tope(ad.requestDevice({ requiredFeatures: mide ? ['timestamp-query'] : [], requiredLimits: { maxBufferSize: Math.min(ad.limits.maxBufferSize, 512 << 20) } }), 8, SIN);
   let vivo = true, fallos = 0;
   G.lost.then((i) => { if (vivo) avisa(`Se ha perdido la tarjeta gráfica: ${i.message}`); vivo = false; });
   G.addEventListener('uncapturederror', (e) => { if (fallos++ < 6) { console.error(e.error.message); avisa(e.error.message.slice(0, 300)); } });
@@ -35,6 +39,7 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes
 
   const fases = {}; let ult = performance.now(); const fase = (k) => { const a = performance.now(); fases[k] = Math.round(a - ult); ult = a; };
   let bajado = 0, total = 0; const cuenta = (n, t = 0) => { bajado += n; total += t; avisa(`Descargando ${(bajado / 1e6).toFixed(0)} de ${(total / 1e6).toFixed(0)} MB`); };
+  await tope(G.queue.onSubmittedWorkDone(), 8, SIN);
   avisa('Descargando');
   const plano = await (await fetch(url('plano.json'))).json();
   const foto = async (f) => createImageBitmap(await new Blob([await baja(url(f), cuenta)]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(A.textura < 2048 ? { resizeWidth: A.textura, resizeHeight: A.textura } : {}) });
@@ -144,7 +149,7 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes
   const calcula = (code, layout, entryPoint = 'main', n = '') => G.createComputePipelineAsync({ layout, compute: { module: modulo(comun + code, n), entryPoint } });
   const piezas = (await Promise.all(PIEZAS.map(async (abre) => { try { return await (await abre()).crea({ G, L0, Lpin, Lpose, gPose, plano, rit, enT, dr, va, url, ajustes: A, bufer, tex, pila, forma, grupo, modulo, pinta, calcula, capa, tSol, gSS }); } catch (e) { console.error(e); avisa(`Falta una pieza: ${e.message}`); return null; } }))).filter(Boolean);
 
-  await G.queue.onSubmittedWorkDone(); fase('primera sombra y piezas');
+  await tope(G.queue.onSubmittedWorkDone(), 60, 'La gráfica tarda demasiado en preparar la escena'); fase('primera sombra y piezas');
   // ---------- tamaños ----------
   let W = 0, H = 0, w = 0, h = 0, S = null, esc = escala;
   function tam(cw, ch, dpr = 1) {
