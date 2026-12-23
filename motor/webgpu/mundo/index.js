@@ -11,6 +11,12 @@ import { modelos, hojas, arbolesReales } from './modelos.js';
 import { FOTOS } from './fotos.js';
 
 const F32 = (...a) => new Float32Array(a), FINO = 8192, LEJOS = 32768, PARCELAS = FINO / LADO;
+// Altura de los árboles, a 512 puntos: en cada uno, el más alto de su cuadro de 16 m y de los de al lado, con lo que crece de más al sembrarlo
+function techoDe(foto) {
+  const n = 512, L = foto.width, c = new OffscreenCanvas(L, L).getContext('2d', { willReadFrequently: true }); c.drawImage(foto, 0, 0); const d = c.getImageData(0, 0, L, L).data, w = L / n, a = new Float32Array(n * n), m = new Float32Array(n * n);
+  for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) { const i = Math.floor(y / w) * n + Math.floor(x / w), h = d[(y * L + x) * 4]; if (h > a[i]) a[i] = h; }
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { let h = 0; for (let j = Math.max(0, y - 1); j <= Math.min(n - 1, y + 1); j++) for (let i = Math.max(0, x - 1); i <= Math.min(n - 1, x + 1); i++) h = Math.max(h, a[j * n + i]); m[y * n + x] = h < 15 ? 0 : Math.min(52, h / 5 * 1.3); } return { n, m };
+}
 const punto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
 const AJUSTES = { n: 4096, luz: 2048, sombra: 2048, radio: 230, vista: 5200, detalle: 1.7, foto: 1024, cerca: 1500, media: 9000, lejos: 260000 };
@@ -86,8 +92,8 @@ export async function creaMundo(k, { zona, ajustes = {} }) {
     const [cAlt, cNor, cSom, cLuz, cA, cB, pTer, cEli, cCie] = await Promise.all([z.mapa ? null : compu(ALTURA(z), 'main', `altura ${z.id}`), compu(NORMAL), compu(SOMBRA), compu(LUZ(z), 'main', `luz ${z.id}`), compu(TOPES, 'alturas'), compu(TOPES, 'cajas'), k.pinta(TERRENO(z), k.capa(Lbase, L1, L2t), { n: `terreno ${z.id}`, buffers: NOD, pro: 'si', cara: 'back' }), k.calcula(ELIGE(z, topes, reales), k.capa(Lbase, L1, L2e), 'elige', `elige ${z.id}`), k.calcula(ELIGE(z, topes, reales), k.capa(Lbase, L1, L2e), 'cierra')]);
     // sitio medido: fotos con el relieve, el color y los árboles
     const sSu = G.createSampler({ magFilter: 'linear', minFilter: 'linear' }), nM = z.mapa ? 2048 : 8, tMapa = tex(G, nM, 'rgba8unorm', U, 2, Math.log2(nM) - 2), med = z.mapa && await (async () => {
-      const [cMed, cJun, cCop, ...f] = await Promise.all([compu(MEDIDA), compu(JUNTA), compu(COPAS), ...['alto', 'fino', 'copa', 'suelo', 'lejos', 'sueloL'].map((q) => k.foto(z.mapa[q]))]), [alto, fino, copa, suelo, lejos, sueloL] = f.map((i) => { const t = G.createTexture({ size: [i.width, i.height], format: 'rgba8unorm', usage: X.TEXTURE_BINDING | X.COPY_DST | X.RENDER_ATTACHMENT }); G.queue.copyExternalImageToTexture({ source: i }, { texture: t }, [i.width, i.height]); return t; }), nada = tex(G, 1, 'rgba8unorm', U);
-      return { cMed, cCop, base: [[alto, fino, F32(-100, 1, 0, 0)], [lejos, nada, F32(-900, 0, 0, 0)]], junta: (e) => [[suelo, copa], [sueloL, nada]].forEach(([a, b], i) => { const q = e.beginComputePass(); q.setPipeline(cJun); q.setBindGroup(0, k.grupo(cJun.getBindGroupLayout(0), [a, b, sSu, tMapa.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1, mipLevelCount: 1 })])); q.dispatchWorkgroups(nM / 8, nM / 8); q.end(); mitades(G, cMitad, e, tMapa, tMapa.mipLevelCount, i); }), capa: (i) => tMapa.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1 }), fuera: () => [alto, fino, copa, suelo, lejos, sueloL, nada].forEach((t) => t.destroy()) };
+      const [cMed, cJun, cCop, ...f] = await Promise.all([compu(MEDIDA), compu(JUNTA), compu(COPAS), ...['alto', 'fino', 'copa', 'suelo', 'lejos', 'sueloL'].map((q) => k.foto(z.mapa[q]))]), [alto, fino, copa, suelo, lejos, sueloL] = f.map((i) => { const t = G.createTexture({ size: [i.width, i.height], format: 'rgba8unorm', usage: X.TEXTURE_BINDING | X.COPY_DST | X.RENDER_ATTACHMENT }); G.queue.copyExternalImageToTexture({ source: i }, { texture: t }, [i.width, i.height]); return t; }), nada = tex(G, 1, 'rgba8unorm', U), techo = techoDe(f[2]);
+      return { cMed, cCop, techo, base: [[alto, fino, F32(-100, 1, 0, 0)], [lejos, nada, F32(-900, 0, 0, 0)]], junta: (e) => [[suelo, copa], [sueloL, nada]].forEach(([a, b], i) => { const q = e.beginComputePass(); q.setPipeline(cJun); q.setBindGroup(0, k.grupo(cJun.getBindGroupLayout(0), [a, b, sSu, tMapa.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1, mipLevelCount: 1 })])); q.dispatchWorkgroups(nM / 8, nM / 8); q.end(); mitades(G, cMitad, e, tMapa, tMapa.mipLevelCount, i); }), capa: (i) => tMapa.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1 }), fuera: () => [alto, fino, copa, suelo, lejos, sueloL, nada].forEach((t) => t.destroy()) };
     })();
     const mapa = (lado, n, nl, nA, nB, cual) => {
       const niv = Math.log2(n) - 3, m = { o: -lado / 2, lado, n, alt: tex(G, n, 'r32float', U), nor: tex(G, n, 'rgba8unorm', U, 1, niv), luz: tex(G, nl, 'rgba16float', U), nA, nB }, caja = k.bufer(F32(m.o, m.o, lado, n, dir[0], dir[1], cae, z.agua ?? -1e4, z.agua == null ? 0 : 1, 0, 0, 0), B.UNIFORM), tmp = [tex(G, nl, 'r32float', U), tex(G, nl, 'r32float', U)];
@@ -105,7 +111,7 @@ export async function creaMundo(k, { zona, ajustes = {} }) {
     const fino = mapa(FINO, A.n, A.luz, 1024, PARCELAS, 0), lejos = mapa(LEJOS, 1024, 512, 512, 128, 1);
     await encola([...(med ? [med.junta] : []), ...fino.lista, ...lejos.lista]); await Promise.all([fino.fin(), lejos.fin()]); if (med) med.fuera();
     const g = (c) => k.grupo(L1, [uE, fino.alt, lejos.alt, fino.nor, lejos.nor, fino.luz, lejos.luz, c, tMapa]);
-    return { z, fino, lejos, pTer, cEli, cCie, g1: g(tCerca), gS: g(tNada), fuera() { for (const m of [fino, lejos]) for (const t of [m.alt, m.nor, m.luz]) t.destroy(); tMapa.destroy(); } };
+    return { z, fino, lejos, techo: med?.techo, pTer, cEli, cCie, g1: g(tCerca), gS: g(tNada), fuera() { for (const m of [fino, lejos]) for (const t of [m.alt, m.nor, m.luz]) t.destroy(); tMapa.destroy(); } };
   }
   const viva = await fabrica(zona);
   { // sombra del monte en el mapa fijo de la zona: la usan el dragón, la bruma y quien la pida
@@ -113,6 +119,9 @@ export async function creaMundo(k, { zona, ajustes = {} }) {
     const b = k.bufer(F32(...l), B.VERTEX), n = l.length / 4, T = 128, gM = k.grupo(pMonte.getBindGroupLayout(0), [k.bufer(F32(...k.solVP, viva.fino.o, viva.fino.o, FINO, viva.fino.n), B.UNIFORM), viva.fino.alt]); await encola(Array.from({ length: Math.ceil(n / T) }, (_, i) => (e) => { const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: k.tSol.createView(), depthLoadOp: 'load', depthStoreOp: 'store' } }); q.setPipeline(pMonte); q.setBindGroup(0, gM); q.setVertexBuffer(0, b); q.setIndexBuffer(bInd, 'uint16'); q.drawIndexed(ind.length, Math.min(T, n - i * T), 0, 0, i * T); q.end(); })); b.destroy();
   }
   function alto(x, y) { const lee = (m) => { const n = m.nA, u = ((x - m.o) / m.lado) * n - 0.5, v = ((y - m.o) / m.lado) * n - 0.5, i = Math.min(n - 2, Math.max(0, Math.floor(u))), j = Math.min(n - 2, Math.max(0, Math.floor(v))), f = Math.min(1, Math.max(0, u - i)), g = Math.min(1, Math.max(0, v - j)), a = m.A, o = j * n + i; return (a[o] * (1 - f) + a[o + 1] * f) * (1 - g) + (a[o + n] * (1 - f) + a[o + n + 1] * f) * g; }; return lee(Math.max(Math.abs(x), Math.abs(y)) < FINO * 0.485 ? viva.fino : viva.lejos); }
+
+  // copa del árbol más alto de alrededor, en metros sobre el suelo, para volar por encima del bosque
+  function techo(x, y) { const T = viva.techo; if (!T) return 0; const n = T.n, u = Math.min(n - 1.001, Math.max(0, (x / FINO + 0.5) * n - 0.5)), v = Math.min(n - 1.001, Math.max(0, (y / FINO + 0.5) * n - 0.5)), i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, a = T.m, o = j * n + i; return (a[o] * (1 - f) + a[o + 1] * f) * (1 - g) + (a[o + n] * (1 - f) + a[o + n + 1] * f) * g; }
 
   // ---------- qué trozos tocan ----------
   const topesDe = (x, y, s) => { const { fino, lejos } = viva, f = FINO / 2, dentro = x >= -f && y >= -f && x + s <= f && y + s <= f, m = dentro ? fino : lejos, paso = m.lado / m.nB, n = Math.max(0, Math.round(Math.log2(s / paso))), w = m.nB >> n, l = paso * 2 ** n, i = Math.min(w - 1, Math.floor((x - m.o) / l)), j = Math.min(w - 1, Math.floor((y - m.o) / l)), c = m.cajas[n]; let a = c[(j * w + i) * 2], b = c[(j * w + i) * 2 + 1]; if (!dentro) { a -= 40; b += 60; if (s > 2000) { const z = fino.cajas[fino.cajas.length - 1]; a = Math.min(a, z[0]); b = Math.max(b, z[1]); } } return [a - 6, b + 8]; };
@@ -132,18 +141,19 @@ export async function creaMundo(k, { zona, ajustes = {} }) {
 
   // ---------- fotograma ----------
   let cen = [0, 0, 0], visto = null, gPin = null;
-  const cerca = (sol, c) => {      // caja de sombra alrededor de lo que se mira, a saltos de un punto para que no tiemble
-    const f = Math.hypot(c.f[0], c.f[2]) || 1, R = A.radio, p = [c.pos[0] + (c.f[0] / f) * R * 0.7, 0, c.pos[2] + (c.f[2] / f) * R * 0.7]; p[1] = alto(p[0], p[2]); const L = sol, xl = Math.hypot(L[2], L[0]), Xx = [L[2] / xl, 0, -L[0] / xl], Y = [L[1] * Xx[2] - L[2] * Xx[1], L[2] * Xx[0] - L[0] * Xx[2], L[0] * Xx[1] - L[1] * Xx[0]], q = (2 * R) / A.sombra, x = Math.round(punto(Xx, p) / q) * q, y = Math.round(punto(Y, p) / q) * q, z = punto(L, p), sz = 1 / 1400; cen = p;
+  const cerca = (sol, c) => {      // caja de sombra alrededor de lo que se mira, a saltos de 24 m: mientras no salta, la sombra ya dibujada vale
+    const f = Math.hypot(c.f[0], c.f[2]) || 1, R = A.radio, S = 24, p = [Math.round((c.pos[0] + (c.f[0] / f) * R * 0.7) / S) * S, 0, Math.round((c.pos[2] + (c.f[2] / f) * R * 0.7) / S) * S]; p[1] = alto(p[0], p[2]); const L = sol, xl = Math.hypot(L[2], L[0]), Xx = [L[2] / xl, 0, -L[0] / xl], Y = [L[1] * Xx[2] - L[2] * Xx[1], L[2] * Xx[0] - L[0] * Xx[2], L[0] * Xx[1] - L[1] * Xx[0]], q = (2 * R) / A.sombra, x = Math.round(punto(Xx, p) / q) * q, y = Math.round(punto(Y, p) / q) * q, z = punto(L, p), sz = 1 / 1400; cen = p;
     return [Xx[0] / R, Y[0] / R, L[0] * sz, 0, Xx[1] / R, Y[1] / R, L[1] * sz, 0, Xx[2] / R, Y[2] / R, L[2] * sz, 0, -x / R, -y / R, -(z - 700) * sz, 1];
   };
   return {
-    alto, zona,
+    alto, techo, zona,
     datos: () => ({ trozos: nNod, triangulos: nNod * 8192, parcelas: nPar }),
     async cuenta() { const b = bufer(bAr.size, B.COPY_DST | B.MAP_READ), e = G.createCommandEncoder(); e.copyBufferToBuffer(bAr, 0, b, 0, bAr.size); G.queue.submit([e.finish()]); await b.mapAsync(1); const u = new Uint32Array(b.getMappedRange()), r = topes.map((t, i) => ({ que: t.lejos ? 'lejos' : `${nombres[t.m]} ${t.sombra ? 'sombra' : t.l ? 'media' : 'cerca'}`, n: u[i * 5 + 1], tope: t.n, triangulos: (u[i * 5 + 1] * (t.lejos ? 2 : mallas[t.m][t.l].n / 3)) })); b.destroy(); return r.filter((x) => x.n); },
     antes(e, f) {
       const c = f.cam; c.planos ??= planosDe(c); ponE(c.pos, cerca(zona.sol.dir, c));
       elige(c); G.queue.writeBuffer(bAr, 0, cero);
       if (nPar) { const q = e.beginComputePass(); q.setBindGroup(0, f.gBase); q.setBindGroup(1, viva.gS); q.setBindGroup(2, gEli); q.setPipeline(viva.cEli); q.dispatchWorkgroups(nPar); q.setPipeline(viva.cCie); q.dispatchWorkgroups(1); q.end(); }
+      const clave = `${zona.id} ${cen}`; if (tCerca.clave === clave) return; tCerca.clave = clave;      // la sombra de cerca solo se rehace cuando la caja salta
       const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tCerca.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' }, ...f.mide('previo') }); q.setBindGroup(0, f.gBase); q.setBindGroup(1, viva.gS); topes.forEach((t, i) => { if (!t.sombra) return; const m = mallas[t.m][t.l]; q.setPipeline(m.real ? pSolReal : pSol); q.setBindGroup(2, gCubo[i]); q.setVertexBuffer(0, m.vb); q.setIndexBuffer(m.ib, m.cada); q.drawIndexedIndirect(bAr, i * 20); }); q.end();
     },
     opaco(q, f) {
