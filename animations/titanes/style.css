@@ -30,6 +30,7 @@
 .tt-roster .r p{flex-direction:row-reverse;padding:5px 5px 5px 14px}
 .tt-roster p{opacity:0;transform:translateX(-60px)}.tt-roster .r p{transform:translateX(60px)}
 .tt-roster.on p{opacity:1;transform:none;transition:opacity .3s calc(var(--i)*70ms + .1s),transform .5s cubic-bezier(.2,1.2,.4,1) calc(var(--i)*70ms + .1s)}
+.tt-roster.sigue p{opacity:1;transform:none;transition:none}
 .tt-roster i,.tt-champ i{flex:none;width:clamp(28px,3vw,40px);aspect-ratio:1;overflow:hidden;display:grid;place-items:center;background:#fff;font-style:normal;font-size:clamp(18px,2vw,26px);line-height:1}
 .tt-roster i img,.tt-champ i img{width:100%;height:100%;object-fit:cover}
 .tt-roster span,.tt-champ span{font:700 clamp(12px,1.25vw,17px)/1.1 "Plus Jakarta Sans",system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
