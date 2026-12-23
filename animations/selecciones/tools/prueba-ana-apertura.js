@@ -13,7 +13,7 @@ import { buildJinete } from '../ana/jinete.js';
 import { buildCaballo } from '../ana/caballo.js';
 import { T, DE, alza, ciervo, jaca, foco, salto, reyFoso, foso, entrada, reyHierba, castillo, cresta, reyCresta, nino, flecha, letras, corona, final, enSitio } from '../ana/camaras.js';
 
-export const ESCENAS = [['Todo seguido', 0, T.castillo], ['El ciervo, Ana y Jaca', 0, T.foco], ['El rey salta por encima de Ana', T.foco, T.hierba], ['¡PAM! La hierba y el Pirineo', T.hierba, T.castillo], ['Loarre', T.castillo, T.nobles], ['«Y entonces llega él»', T.cresta, T.mapa], ['La flecha', T.flecha, T.imperio], ['El último galope', T.galope, T.pilar], ['El Pilar y ANA en oro', T.pilar, T.foso], ['El final: vuelta al foso', T.foso, 95]];
+export const ESCENAS = [['La apertura entera', 0, T.castillo], ['El ciervo, Ana y Jaca', 0, T.foco], ['El rey salta por encima de Ana', T.foco, T.hierba], ['¡PAM! La hierba y el Pirineo', T.hierba, T.castillo], ['Loarre', T.castillo, T.nobles], ['«Y entonces llega él»', T.cresta, T.mapa], ['La flecha', T.flecha, T.imperio], ['El último galope', T.galope, T.pilar], ['El Pilar y ANA en oro', T.pilar, T.foso], ['El final: vuelta al foso', T.foso, 95]];
 export async function apertura(E, { solo } = {}) {
   const si = (n) => !solo || solo === n, [P, M, Pi, O, J, C] = await Promise.all([si('monte') && buildPaisaje(E, { q: 1 }), si('foso') && buildJaca(E, { q: 1 }), si('pilar') && buildPilar(E), si('pilar') && buildOro(E, { q: 1 }), buildJinete(E), buildCaballo(E)]), root = E.group(), rey = E.group(); rey.add(C.root, J.root); root.add(rey); E.scene.add(root);
   const mR = m4(), mP = m4(), CERO = [0, 0, 0], o = { pos: [0, 0, 0], yaw: 0, pitch: 0, t: 0 }, post = { ...E.post }, fog = { ...E.fog }; let mundo = '', previo = 0;

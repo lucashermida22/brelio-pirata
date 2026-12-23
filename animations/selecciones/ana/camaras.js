@@ -39,10 +39,10 @@ const lejosDe = (q) => Math.hypot(q[0] - c.pos[0], q[1] - c.pos[1], q[2] - c.pos
 const S0 = T.salto, SD = T.hierba - T.salto;
 export const CIERVO = [-.69, 0, 6.26];      // la cabeza del primer plano; el cuerpo le queda a la derecha y tapa a Ana
 // Muy de cerca con tele: el ciervo tapa a Ana. Levanta la cabeza, la cámara sube con él un pelo tarde y se corre a la izquierda, por delante de la cuerna: Ana sale de detrás y se lleva el foco
-const LADO = curve(0, -.05, 3.2, -.12, 4.35, -1.92, T.jaca, -2.0), CAB = curve(0, .42, 2.62, .45, 3.02, 1.46, 3.4, 1.5, T.jaca, 1.5), GIRO = curve(0, 0, 3.3, 0, 4.2, 1, T.jaca, 1.02), ZUM = curve(0, 17, 2.6, 16.4, 3.05, 21, 3.4, 20.5, 4.2, 16, T.jaca, 16);
+const LADO = curve(0, -.05, 3.2, -.12, 4.35, -1.92, T.jaca, -2.0), CAB = curve(0, .36, 2.62, .39, 3.02, 1.46, 3.4, 1.5, T.jaca, 1.5), GIRO = curve(0, 0, 3.3, 0, 4.2, 1, T.jaca, 1.02), ZUM = curve(0, 17, 2.6, 16.4, 3.05, 21, 3.4, 20.5, 4.2, 16, T.jaca, 16);
 export const alza = (v) => smooth(2.6, 2.98, v);      // cuánto levanta la cabeza el ciervo (0 a 1) al principio
 function detalle(v, { hocico, cabeza } = {}) {
-  const m = .012 * wobble(v * .7, 3), g = GIRO(v), h = hocico || [CIERVO[0], lerp(.25, 1.55, alza(v)), CIERVO[2] + .1], a = cabeza || [0, 1.6, 0]; pon(LADO(v) + m, .45 + .1 * g, 9 - .05 * v, lerp(CIERVO[0] + .02, .5, g), lerp(CAB(v), 1.18, g), lerp(CIERVO[2], 0, g), ZUM(v), 0, lerp(.035, .03, g), .004 * wobble(v * .5, 7), .1);
+  const m = .012 * wobble(v * .7, 3), g = GIRO(v), h = hocico || [CIERVO[0], lerp(.25, 1.55, alza(v)), CIERVO[2] + .1], a = cabeza || [0, 1.6, 0]; pon(LADO(v) + m, .45 + .1 * g, 9 - .05 * v, lerp(CIERVO[0] - .2 * (1 - smooth(2.6, 3, v)), .5, g), lerp(CAB(v), 1.18, g), lerp(CIERVO[2], 0, g), ZUM(v), 0, lerp(.035, .03, g), .004 * wobble(v * .5, 7), .1);
   const e = smooth(3.55, 4.05, v); c.focus = 1 / lerp(1 / lejosDe(h), 1 / lejosDe(a), e); return c;
 }
 export const ciervo = (u, sitio, k) => enSitio(detalle(u, k), sitio);
