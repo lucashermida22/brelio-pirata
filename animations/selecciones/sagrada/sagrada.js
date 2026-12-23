@@ -38,7 +38,7 @@ export async function crear(o) {
   const [Fu, De, Ge, A, Mu, Mo, Ti, Lu, An, Al, C, SR, Dp, Ot, Bo, Ba, Bg, Co, Pp, Pm, Hu, Tp] = await porTurnos([
     () => K.pieza('fuera', () => buildFuera(E, { q, url: undefined })), () => K.pieza('dentro', () => buildDentro(E, { q, url: o.url })), () => K.pieza('gente', () => buildGente(E, { q })), () => K.amigos(), () => K.muleta(), () => K.moto(), () => K.tiburon(),
     () => K.pieza('lucas', () => createLucas(E, o.url)), () => K.pieza('ana', () => createAna(E, o.url)), () => K.pieza('alex', () => createAlex(E, o.url)), () => K.pieza('caballo', () => buildCaballo(E)), () => K.pieza('sarrios', () => buildSarrios(E, { cerca: low ? 2 : 4, total: NS })),
-    () => K.pieza('dep', () => createDep(E, { teams: S.teams, stands: false })), () => K.pieza('otras', () => createOtras(E, o.url)), () => K.pieza('boton', () => boton(E)), () => K.pieza('balon', () => buildBall(E)), () => K.pieza('balon grande', () => buildBall(E, { r: 3.4 })),
+    () => K.pieza('dep', () => createDep(E, { teams: S.teams, stands: false })), () => K.pieza('otras', () => createOtras(E, o.url)), () => K.pieza('boton', () => boton(E)), () => K.pieza('balon', () => buildBall(E)), () => K.pieza('balon grande', () => buildBall(E, { r: 5 })),
     () => K.pieza('cosas', () => createCosas(E, { hueco: H, pie: DY, soga: [-6.2, 7.6, DY + 1.12, Z - .55] })), () => K.polvo('golpe', { n: 36, r: 2.4, alto: 1.2, seed: 9 }), () => K.polvo('caida', { n: 60, r: 34, alto: 12, seed: 21, tint: [.74, .68, .58] }), () => K.polvo('cemento', { n: 40, r: 5, alto: 2.4, seed: 5, tint: [.8, .8, .78] }),
     () => K.trozos('piedra', { n: 90, origen: [H[0], H[1], H[2] + .3], radio: .8, vel: [1, 6], abre: 5, tam: [.02, .16], color: [.46, .36, .24], cesped: 0, dura: .2, suelo: DY, seed: 6 }),
   ]);
@@ -55,7 +55,7 @@ export async function crear(o) {
   const mundo = (z) => {
     if (z === zona) return; suelta(); zona = z; if (Fu.entera.parent !== (z === 'campo' ? casa : Fu.root)) (z === 'campo' ? casa : Fu.root).add(Fu.entera);
     Fu.entera.pos = [0, 0, 0]; Fu.entera.rot = [0, 0, 0]; Fu.entera.dirty = true; Fu.enciende(0);
-    if (z === 'campo') { M.congela('campo'); S.cut = 'fila'; E.setEnv(antes.env); return; }
+    if (z === 'campo') { M.descongela(); M.congela('campo'); S.cut = 'fila'; E.setEnv(antes.env); return; }
     M.congela('aire'); const quedan = [root, X.jug?.root, X.gags?.root]; tapados = E.scene.children.filter((n) => !quedan.includes(n) && n.visible); for (const n of tapados) n.visible = false; if (X.jug) X.jug.root.visible = true;
     const W = z === 'fuera' ? Fu : De; E.setEnv(E.envs.get('sagrada ' + z) || 'studio'); Object.assign(E.fog, copia(W.look.fog));
   };
@@ -72,6 +72,8 @@ export async function crear(o) {
   const amazona = (m, clip, t, brazo = 0) => { K.ve(C, true); C.root.matrix = m; C.set({ clip, t }); C.monta(jinete); K.ve(An, true); An.set({ matrix: jinete.root.matrix, clip: 'idle', t, posa(B) { const p = B.pos('Pelvis'); B.mueve([-p[0], .10 - p[1], -p[2]]).gira('Spine1', [1, 0, 0], .12); for (const [l, s] of [['L', 1], ['R', -1]]) { B.alcanza(l, [s * .36, -.62, .10], [s * .8, .3, 1], true); B.alcanza(l, l === 'R' && brazo ? [-.30, lerp(.42, 1.25, brazo), lerp(.40, .05, brazo)] : [s * .10, .42, .42], [s, -.5, -.3]); } } }); };
   const nadie = () => { A.set(MM, { visible: false }); A.set(AA, { visible: false }); };
   const sombra = (x, y, z, r) => Fu.apunta(x, y, z, r);
+  // luz de relleno, como el reflector de un rodaje: sale de cerca de la cámara y llega igual de fuerte a cualquier distancia
+  const relleno = (k) => { const d = Math.hypot(...sub(cam.target, cam.pos)), p = lerp3(cam.pos, cam.target, .15); L.push({ pos: [p[0] - .12 * d, p[1] + .22 * d, p[2]], color: [1, .80, .60].map((c) => c * k * d * d), radius: d * 3 }); };
   // corro de mirones en el andamio, de cara al hueco
   const mirones = (u, clips, x0 = 2.2, paso = .78) => jugadores((i) => { const x = x0 + (i >> 1) * paso * 1.3 + (i % 2) * .35; return { pos: [x, DY, Z + (i % 2 ? .95 : -.1)], yaw: -DER - .25 + .3 * az(i, 3), clip: clips[i % clips.length], t: u + i * 1.3 }; }, KN);
   const flota = (g, m, clip, u) => { const c0 = g; c0.pon('sport', 0, m[12], m[14], 0, clip, u, { y: m[13], matrix: m, data: [1, 0, 0, 0] }); const c = c0.donde('sport', 0, 'Pelvis'); c[1] += .10; c0.coloca('flotador', c, Math.atan2(m[8], m[10]), 0, 0); c0.lleva('sport', 0, 'Head', 'gafasNadar'); };
@@ -83,7 +85,7 @@ export async function crear(o) {
   const pinball = (u) => { let k = 0; while (k < TT.length - 2 && u >= TT[k + 1]) k++; const a = clamp((u - TT[k]) / (TT[k + 1] - TT[k])), p = lerp3(PT[k], PT[k + 1], a); p[1] += 9 * (TT[k + 1] - TT[k]) * 4 * a * (1 - a); p[2] += 14 * 4 * a * (1 - a) * (TT[k + 1] - TT[k]); return [p, k]; };
   const subida = (w) => (w <= 0 ? 0 : 1.6 * w * w + 1.5 * w * w * w);
   // la basílica dentro del estadio: detrás de la portería, con la Gloria mirando al campo
-  const POSADA = [184, 0, 0], ponCasa = (y, tumba = 0) => { K.ve(casa, true); Fu.entera.pos = [POSADA[0], y, POSADA[2]]; Fu.entera.rot = [0, -DER, tumba]; Fu.entera.dirty = true; foco.push({ pos: [40, 62, 110], target: [POSADA[0], 70, 0], color: [7, 5.2, 3.2], angle: 34, soft: .5, size: 2, shadow: false }, { pos: [40, 62, -110], target: [POSADA[0], 80, 0], color: [2.6, 3.6, 6.4], angle: 34, soft: .5, size: 2, shadow: false }); };
+  const POSADA = [142, -4, 0], ponCasa = (y, tumba = 0) => { K.ve(casa, true); Fu.entera.pos = [POSADA[0], POSADA[1] + y, POSADA[2]]; Fu.entera.rot = [0, -DER, tumba]; Fu.entera.dirty = true; foco.push({ pos: [-10, 50, 120], target: [POSADA[0], 90, 0], color: [6.5, 4.3, 2.2], angle: 34, soft: .5, size: 2, shadow: false }, { pos: [-10, 50, -120], target: [POSADA[0], 95, 0], color: [1.8, 2.4, 4.2], angle: 34, soft: .5, size: 2, shadow: false }); };
 
   const PLANOS = {
     // 1 · Penalti decisivo. A las nubes
@@ -109,9 +111,9 @@ export async function crear(o) {
     },
     // 5 · Gaudí llora. El pavo da la obra por terminada
     obra(u, v) {
-      Fu.hueco(0); const w = u - 15.6; gaudi({ pos: [-1.15, DY, 51.25], yaw: w < 0 ? DER * 1.25 : .2, clip: w < 0 ? 'llora' : 'salta', t: v }); pavo({ pos: [1.5, DY, 51.5], yaw: w < 0 ? -.75 : .12, clip: w < -.05 ? 'mira' : 'cierra', t: w < -.05 ? u : Math.max(0, w) }); sombra(0, 24, 51.5, 5);
+      Fu.hueco(0); const w = u - 15.6; gaudi({ pos: [-1.15, DY, 51.25], yaw: w < 0 ? DER * 1.25 : .2, clip: w < 0 ? 'llora' : 'salta', t: v }); pavo({ pos: [1.5, DY, 51.5], yaw: w < 0 ? -.75 : .12, clip: w < -.05 ? 'mira' : 'cierra', t: w < -.05 ? u : Math.max(0, w) }); if (u > 16.9) { Te.root.visible = true; Te.root.matrix = coloca(m4(), [1.7, DY + 1.95 + .5 * Math.exp(-(u - 16.9) * 14), H[2] + .3], 0, 0, .02); Te.root.dirty = true; } sombra(0, 24, 51.5, 5);
       cam = w < 0 ? toma(v / 2.6, { pos: [1.6, DY + 1.45, 54.0], target: [-.75, DY + 1.25, 50.8], fov: 40 }, { pos: [.7, DY + 1.42, 53.2], target: [-.85, DY + 1.32, 50.9], fov: 38 }) : toma(w / 2.4, { pos: [.6, DY + 1.15, 54.05], target: [1.2, DY + .85, 51.3], fov: 40 }, { pos: [1.15, DY + 1.05, 53.5], target: [1.42, DY + .92, 51.4], fov: 38 });
-      di(u, T.obra + .4, () => dice('Antoni Gaudí', '144 años… ¡y era un balón!')); di(u, 15.6, fuera); di(u, 16.9, () => rot('stand', 'OBRA TERMINADA')); di(u, T.saco - .08, fuera);
+      di(u, T.obra + .4, () => dice('Antoni Gaudí', '144 años… ¡y era un balón!')); di(u, 15.6, fuera); di(u, 16.9, () => rot('quepodria', 'El capataz', 'firmado, sellado y a casa')); di(u, T.saco - .08, fuera);
     },
     // 6 · Que era el único balón
     saco(u, v) {
@@ -131,19 +133,19 @@ export async function crear(o) {
     mati(u, v) {
       const CA = 28.39, w = u - CA, y = AGUA[1] + (w < 0 ? 2 + 21 * -w : -.2 - 6 * w), Bm = A.P[MM]; Bm.clip('jump', .5); for (const [l, d] of [['L', 1], ['R', -1]]) { Bm.gira(l + ' UpperArm', [0, 0, 1], d * (1.5 + .5 * Math.sin(u * 13 + d))); Bm.gira(l + ' Thigh', [1, 0, 0], .6 * Math.sin(u * 11 + (d > 0 ? 0 : 3.1))); } nadie(); A.set(MM, { matrix: coloca(m4(), [AGUA[0], y, AGUA[2]], .4 + u * .8, 1.1 + .5 * Math.sin(u * 2), 0, [0, .9, 0], 1.08), visible: w < .15 }); K.ve(A, w < .15); A.flush(); K.ve(Mu, w < .1); muletaEnMano(K, A, Mu, [Math.sin(u * 4), Math.cos(u * 4), .3]);
       Pp.set(w, [AGUA[0], AGUA[1], AGUA[2]], 1); K.ve(Pp, w > 0); K.ve(Ti, w > .06); Ti.root.matrix = coloca(m4(), [AGUA[0], AGUA[1] - 5.2 + 3.6 * smooth(.06, .36, w), AGUA[2] - .6], .55, -.2); Ti.set({ boca: .15 + .75 * smooth(.2, .38, w), giro: 0, onda: .04, brasa: .8 }); Fu.hueco(0); sinJug(); sombra(AGUA[0], 2, AGUA[2], 10);
-      cam = w < -1 ? toma(v / 2, { pos: [AGUA[0] + 9, y + .8 - 1.5, AGUA[2] + 12], target: [AGUA[0], y + .5, AGUA[2]], fov: 34 }, { pos: [AGUA[0] + 7, y + 1.5, AGUA[2] + 11], target: [AGUA[0], y, AGUA[2]], fov: 40 }) : K.tiembla(c_([AGUA[0] + 8.2, 1.35, AGUA[2] + 11.4], [AGUA[0], lerp(clamp(y, 1.2, 15), 1.5, smooth(-.35, 0, w)), AGUA[2]], 44), u, w > 0 ? 1.6 * Math.exp(-w * 3) : 0);
+      cam = w < -1 ? toma(v / 2, { pos: [AGUA[0] + 4.6, y - .6, AGUA[2] + 6], target: [AGUA[0], y + 1.6, AGUA[2]], fov: 34 }, { pos: [AGUA[0] + 4, y + 1.5, AGUA[2] + 6], target: [AGUA[0], y, AGUA[2]], fov: 40 }) : K.tiembla(c_([AGUA[0] + 6.4, 2.3, AGUA[2] + 9.4], [AGUA[0], lerp(clamp(y, 1.2, 15), 1.5, smooth(-.35, 0, w)), AGUA[2]], 44), u, w > 0 ? 1.6 * Math.exp(-w * 3) : 0);
       di(u, T.mati + .35, () => rot('grito', 'MATI', 'ha venido volando. Sin avión')); di(u, CA - .5, fuera);
     },
     // 9 · Álvaro sube por la fachada
     alvaro(u, v) {
       const y = -1 + 5.2 * v + 1.35 * v * v, x = 12.4 - .35 * Math.sin(v * 2), m = coloca(m4(), [x, y, H[2] + .12 + .05 * Math.abs(Math.sin(v * 17))], PI, DER, .06 * Math.sin(v * 3)); nadie(); montado(K, A, Mo, m, y / .31, { brazo: smooth(1.1, 1.6, v), mira: 0, t: u }); A.flush(); Fu.hueco(0); sinJug(); sombra(x, y, H[2], 9);
-      cam = v < 1.5 ? K.tiembla(toma(v / 1.5, { pos: [x + 3.6, .7, H[2] + 6.4], target: [x, y + 1.2, H[2]], fov: 52 }, { pos: [x + 3.4, 1.2, H[2] + 6], target: [x, y + .8, H[2]], fov: 50 }), u, .5) : K.tiembla(c_([x - 2.4, y + 4.4, H[2] + 4.6], [x, y - .6, H[2] + .3], 58, { roll: .12 }), u, .6);
+      cam = v < 1.5 ? K.tiembla(toma(v / 1.5, { pos: [x + 3.4, .7, H[2] + 4.2], target: [x, y + 1.0, H[2] + .6], fov: 52 }, { pos: [x + 3.2, 3.2, H[2] + 4.2], target: [x, y + .8, H[2] + .6], fov: 50 }), u, .5) : K.tiembla(c_([x - 1.7, y + 3.4, H[2] + 3.5], [x, y - .1, H[2] + .5], 56, { roll: .12 }), u, .6);
       di(u, T.alvaro + .35, () => rot('quepodria', 'Álvaro', '¿el ascensor? eso es para cobardes')); di(u, T.ana - .1, fuera);
     },
     // 10 · Ana, a caballo, con la caballería de montaña. Y no, no venden galletas
     ana(u, v) {
-      Fu.hueco(0); sinJug(); if (v < 1.75) { const p = [3, 0, 66]; amazona(coloca(m4(), p, -.5), 'encabritado', .2 + v * 1.25, smooth(.2, .6, v)); K.ve(SR, true); SR.vacia(); for (let i = 0; i < NS; i++) SR.pon(i, { pos: [p[0] + (i % 2 ? 1 : -1) * (1.9 + (i >> 1) * .8), 0, p[2] - 1.4 - az(i, 2) * 2], yaw: -.4 + .5 * az(i, 3), clip: 'mira', t: u + i, data: [az(i, 1) * 2 - 1, az(i, 2) * .7, az(i, 3), 0] }); sombra(p[0], 1.4, p[2], 6); cam = toma(v / 1.75, { pos: [-.4, 1.1, 72.6], target: [3, 1.9, 66], fov: 44 }, { pos: [.3, .9, 71.6], target: [3, 2.2, 66], fov: 44 }); }
-      else { const w = v - 1.75, y = 1.5 + 11.5 * w, x = -12.6, zz = H[2] + .15; amazona(coloca(m4(), [x, y, zz], PI, DER), 'galope', w); K.ve(SR, true); SR.vacia(); for (let i = 0; i < NS; i++) SR.pon(i, { matrix: coloca(m4(), [x + (i % 2 ? 1 : -1) * (1.5 + (i % 4) * .7), y - 1.5 - (i >> 1) * 1.7 + az(i, 5), zz], PI + .1 * (az(i, 2) - .5), DER), clip: 'galopa', t: (w * 1.05 + i * .13) % SR.dur.galopa, data: [az(i, 1) * 2 - 1, az(i, 2) * .7, az(i, 3), 0] }); sombra(x, y, zz, 8); cam = K.tiembla(c_([x + 3.4, y + 5.6, zz + 6.0], [x, y - .8, zz + .8], 56, { roll: -.10 }), u, .5); }
+      Fu.hueco(0); sinJug(); if (v < 1.75) { const p = [3, 0, 66]; amazona(coloca(m4(), p, 1.05), 'encabritado', .5 + v * 1.0, smooth(.2, .6, v)); K.ve(SR, true); SR.vacia(); for (let i = 0; i < NS; i++) SR.pon(i, { pos: [p[0] + (i % 2 ? 1 : -1) * (1.9 + (i >> 1) * .8), 0, p[2] - 1.4 - az(i, 2) * 2], yaw: -.4 + .5 * az(i, 3), clip: 'mira', t: u + i, data: [az(i, 1) * 2 - 1, az(i, 2) * .7, az(i, 3), 0] }); sombra(p[0], 1.4, p[2], 6); cam = toma(v / 1.75, { pos: [5.4, 1.9, 71.0], target: [3.1, 2.0, 66], fov: 42 }, { pos: [5.0, 1.8, 70.2], target: [3.0, 2.3, 66], fov: 42 }); }
+      else { const w = v - 1.75, y = 1.5 + 11.5 * w, x = -12.6, zz = H[2] + .15; amazona(coloca(m4(), [x, y, zz], PI, DER), 'galope', w); K.ve(SR, true); SR.vacia(); for (let i = 0; i < NS; i++) SR.pon(i, { pos: [x, y - 2, zz], matrix: coloca(m4(), [x + (i % 2 ? 1 : -1) * (1.5 + (i % 4) * .7), y - 1.5 - (i >> 1) * 1.7 + az(i, 5), zz], PI + .1 * (az(i, 2) - .5), DER), clip: 'galopa', t: (w * 1.05 + i * .13) % SR.dur.galopa, data: [az(i, 1) * 2 - 1, az(i, 2) * .7, az(i, 3), 0] }); sombra(x, y, zz, 8); cam = K.tiembla(c_([x + 2.0, y + 3.6, zz + 4.6], [x, y - .5, zz + 1.0], 54, { roll: -.10 }), u, .5); }
       di(u, T.ana + .15, () => dice('Ana, scout', '¡Que NO vendemos galletas!')); di(u, T.ana + 1.75, () => rot('stand', 'LA CABALLERÍA DE MONTAÑA')); di(u, T.lucas - .1, fuera);
     },
     // 11 · Lucas trae el acelerador. Se lo traga todo menos el balón
@@ -153,7 +155,7 @@ export async function crear(o) {
     },
     // 12 · Multa para todos
     multa(u, v) {
-      Fu.hueco(0); const h = [38.84, 39.24, 39.52], k = h.findLastIndex((m) => u >= m - .45), t = k < 0 ? Math.max(0, v) * .1 : Math.min(DP.multa - .02, (u - h[k] + .45) * (k ? 1.6 : 1)); pavo({ pos: [.6, DY, 52], yaw: .05, clip: k < 0 ? 'apunta' : 'multa', t: k < 0 ? v : t }); mirones(u, ['crossed', 'idle'], 1.7); K.ve(Lu, true); Lu.set({ pos: [-.9, DY, 51.5], yaw: .45, clip: 'idle', t: u }); sombra(.4, DY + .8, 51.8, 4); cam = toma(v / 2, { pos: [.35, DY + 1.05, 54.1], target: [.62, DY + .8, 51.9], fov: 40 }, { pos: [.5, DY + .98, 53.5], target: [.62, DY + .86, 51.9], fov: 38 });
+      Fu.hueco(0); const h = [38.84, 39.24, 39.52]; pavo({ pos: [.6, DY, 52], yaw: .05, clip: 'multas', t: v }); mirones(u, ['crossed', 'idle'], 1.7); K.ve(Lu, true); Lu.set({ pos: [-.9, DY, 51.5], yaw: .45, clip: 'idle', t: u }); sombra(.4, DY + .8, 51.8, 4); cam = toma(v / 2, { pos: [.35, DY + 1.05, 54.1], target: [.62, DY + .8, 51.9], fov: 40 }, { pos: [.5, DY + .98, 53.5], target: [.62, DY + .86, 51.9], fov: 38 });
       ['ALEX: APARCAR UN JACUZZI', 'ÁLVARO: MOTO POR LA FACHADA', 'ANA: 16 SARRIOS SIN CASCO'].forEach((x, i) => di(u, h[i], () => rot('stand', x))); di(u, T.silencio - .05, fuera);
     },
     // 13 · Silencio
@@ -164,12 +166,12 @@ export async function crear(o) {
       di(u, T.puerta + .5, () => rot('grito rojo abajo tiembla', '¡CHOQUES!', 'otro viaje, otro viaje')); di(u, T.cemento - .08, fuera);
     },
     // 15 · Marchando el cemento
-    cemento(u, v) { De.rompe(1); De.feria(1); coches(u, v + 2.2, 1); portadores([0, 0, lerp(24, 26.6, v / 2.6)], 0, 4.4 + v); Hu.set(1.1 + v * .2, [0, 1.2, 25.4], .25); K.ve(Hu, true); L.push({ pos: [0, 4.4, 31], color: [44, 34, 24], radius: 14 }); cam = toma(v / 2.6, { pos: [-2.6, .9, 32.4], target: [0, 1.5, 25], fov: 46 }, { pos: [1.7, 1.2, 32.2], target: [0, 1.55, 26.4], fov: 46 }); di(u, T.cemento + .2, () => rot('stand', 'CEMENTO A DOMICILIO')); di(u, T.flotador - .08, fuera); },
+    cemento(u, v) { De.rompe(1); De.feria(1); coches(u, v + 2.2, 1); portadores([0, 0, lerp(24, 26.6, v / 2.6)], 0, 4.4 + v); Hu.set(1.1 + v * .2, [0, 1.2, 25.4], .25); K.ve(Hu, true); L.push({ pos: [0, 4.4, 31], color: [44, 34, 24], radius: 14 }); cam = toma(v / 2.6, { pos: [-3.6, 2.7, 29.6], target: [0, 1.5, 24.4], fov: 46 }, { pos: [3.4, 2.9, 31.0], target: [0, 1.5, 26.4], fov: 46 }); di(u, T.cemento + .2, () => rot('stand', 'CEMENTO A DOMICILIO')); di(u, T.flotador - .08, fuera); },
     // 16 · El del flotador, en tirolina
     flotador(u, v) {
-      De.rompe(1); De.feria(1); const c1 = 50.7 - T.flotador, c2 = 51.5 - T.flotador, a = [-15, 19, 6], b = [2.4, 1.5, 27], d = [-5.5, 1.0, 31]; let p, cab = 0, giro = Math.atan2(b[0] - a[0], b[2] - a[2]); if (v < c1) { const k = Math.pow(v / c1, 1.35); p = lerp3(a, b, k); p[1] -= 1.6 * Math.sin(k * PI); cab = -.35 + .25 * Math.sin(v * 9); } else { const k = clamp((v - c1) / (c2 - c1)), z = Math.max(0, v - c2); p = lerp3(b, d, k); p[1] = lerp(b[1], .35, k) + 3.0 * 4 * k * (1 - k) * .6 + .5 * Math.abs(Math.sin(z * 9)) * Math.exp(-z * 5); cab = -1.4 * smooth(0, .3, k) - 5.1 * k; giro += 3 * k; }
+      De.rompe(1); De.feria(1); const c1 = 50.7 - T.flotador, c2 = 51.5 - T.flotador, a = [-1.5, 21, -2], b = [2.4, 1.5, 27], d = [-5.5, 1.0, 31]; let p, cab = 0, giro = Math.atan2(b[0] - a[0], b[2] - a[2]); if (v < c1) { const k = Math.pow(v / c1, 1.35); p = lerp3(a, b, k); p[1] -= 1.6 * Math.sin(k * PI); cab = -.35 + .25 * Math.sin(v * 9); } else { const k = clamp((v - c1) / (c2 - c1)), z = Math.max(0, v - c2); p = lerp3(b, d, k); p[1] = lerp(b[1], .35, k) + 3.0 * 4 * k * (1 - k) * .6 + .5 * Math.abs(Math.sin(z * 9)) * Math.exp(-z * 5); cab = -1.4 * smooth(0, .3, k) - 5.1 * k; giro += 3 * k; }
       X.gags?.libre?.((g) => flota(g, coloca(m4(), p, giro, cab, 0, [0, .9, 0], 1), v < c1 ? 'viva' : 'vuela', u)); coches(u, v + 4.8, 1); golpeA(u); L.push({ pos: [p[0], p[1] + 2.2, p[2] + 2.5], color: [26, 20, 18], radius: 12 });
-      cam = K.tiembla(v < c1 ? c_([lerp(4.5, 5.5, v), 1.2, lerp(35, 34, v)], [p[0], p[1] + .7, p[2]], lerp(34, 46, v / c1)) : c_([5.5, 1.3, 35.6], [lerp(b[0], -1.6, smooth(c1, c2, v)), 1.4, 29], 50), u, .3 + golpe(u)); di(u, T.flotador + .15, () => rot('bocata', '¡PAAAASO!')); di(u, 50.75, fuera);
+      cam = K.tiembla(v < c1 ? c_([p[0] + lerp(2.6, 3.6, v / c1), Math.max(1.1, p[1] - lerp(.4, 1.2, v / c1)), p[2] + lerp(4.2, 7.4, v / c1)], [p[0], p[1] + .75, p[2]], 46) : c_([5.5, 1.3, 35.6], [lerp(b[0], -1.6, smooth(c1, c2, v)), 1.4, 29], 50), u, .3 + golpe(u)); di(u, T.flotador + .15, () => rot('bocata', '¡PAAAASO!')); di(u, 50.75, fuera);
     },
     // 17 · Tira y afloja
     tira(u, v) {
@@ -185,8 +187,8 @@ export async function crear(o) {
     crac(u, v) { Fu.hueco(1); Fu.crac(smooth(0, .7, v)); sinJug(); nadie(); Tp.set(v); K.ve(Tp, true); sombra(0, 24, 50.6, 5); cam = K.tiembla(toma(v / .8, { pos: [.5, H[1] + .15, H[2] + 1.6], target: [0, H[1], H[2]], fov: 44 }, { pos: [1.0, H[1] + .3, H[2] + 6.6], target: [0, H[1] + .2, H[2]], fov: 50 }), u, 1.4 * Math.exp(-v * 3) + .4); di(u, T.crac + .05, () => rot('bocata', 'crac')); di(u, T.pinball - .03, fuera); },
     // 20 · Pinball
     pinball(u, v) {
-      const [p, k] = pinball(u), w = k ? u - TT[k] : 9; Fu.hueco(1); Fu.crac(1); sinJug(); nadie(); K.ve(Bg, true); Bg.spin(p, [.4, .3, 1], v * 11); sombra(0, 70, 0, 130); const h = PT[k]; if (k) L.push({ pos: [h[0], h[1], h[2] + 7], color: [[2600, 1500, 200], [2600, 260, 420], [240, 1300, 2600]][k % 3].map((c) => c * 6 * Math.exp(-w * 5)), radius: 70 }); post.flash[3] = .12 * Math.exp(-w * 10); Fu.luz(1 + 2.2 * Math.exp(-w * 6));
-      cam = K.tiembla(toma(v / 4, { pos: [46, 58, 205], target: [p[0] * .5, 60 + p[1] * .3, 0], fov: 50 }, { pos: [-42, 84, 172], target: [p[0] * .6, 50 + p[1] * .42, 0], fov: 50 }), u, .8 * Math.exp(-w * 7), 0);
+      const [p, k] = pinball(u), w = k ? u - TT[k] : 9; Fu.hueco(1); Fu.crac(1); sinJug(); nadie(); K.ve(Bg, true); Bg.spin(p, [.4, .3, 1], v * 11); sombra(0, 70, 0, 130); const h = PT[k]; if (k) L.push({ pos: [h[0], h[1], h[2] + 7], color: [[2600, 1500, 200], [2600, 260, 420], [240, 1300, 2600]][k % 3].map((c) => c * 2.2 * Math.exp(-w * 5)), radius: 70 }); post.flash[3] = .12 * Math.exp(-w * 10); Fu.luz(1 + 2.2 * Math.exp(-w * 6));
+      cam = K.tiembla(toma(v / 4, { pos: [40, 62, 178], target: [p[0] * .5, 60 + p[1] * .3, 0], fov: 50 }, { pos: [-38, 88, 150], target: [p[0] * .6, 50 + p[1] * .42, 0], fov: 50 }), u, .8 * Math.exp(-w * 7), 0);
       REBOTES.forEach((m, i) => di(u, m, () => { if (!puntos) puntos = K.rotulo('puntos', 'BASÍLICA PINBALL', '0'); puntos.lastChild.textContent = ((i + 1) * (i + 2) * 720).toLocaleString('es-ES'); })); di(u, 68.7, () => rot('grito tiembla', '¡BOLA EXTRA!')); di(u, T.boton - .05, () => { fuera(); K.quita(puntos); puntos = null; });
     },
     // 21 · Alguien tenía que tocar el botón
@@ -197,36 +199,37 @@ export async function crear(o) {
     // 22 · Despega
     despega(u, v) {
       const w = v - .5, y = subida(w); Fu.hueco(1); Fu.crac(1); sinJug(); nadie(); Fu.enciende(smooth(-.5, .3, w)); Fu.entera.pos = [Math.sin(u * 61) * .06, y, Math.cos(u * 53) * .06]; Fu.entera.dirty = true; sombra(0, 60 + y, 0, 140); post.flash[3] = .35 * Math.exp(-Math.max(0, w) * 4);
-      cam = v < 2.5 ? K.tiembla(toma(v / 2.5, { pos: [104, 20, 196], target: [0, 66, 0], fov: 50 }, { pos: [92, 26, 214], target: [0, 60 + y * .8, 0], fov: 56 }), u, 1.6 * smooth(.2, .8, v)) : K.tiembla(toma((v - 2.5) / 1.9, { pos: [88, 1.8, 58], target: [0, 78 + y * .6, 0], fov: 74 }, { pos: [92, 1.8, 64], target: [0, 60 + y * .9, 0], fov: 74 }), u, 2.2);
-      di(u, T.despega + .35, () => rot('grito rojo abajo tiembla', '¡DESPEGA!')); di(u, T.despega + 2.5, () => rot('stand', 'LICENCIA DE OBRAS: NO. LICENCIA DE VUELO: TAMPOCO')); di(u, T.cae - .1, fuera);
+      cam = v < 2.3 ? K.tiembla(toma(v / 2.3, { pos: [72, 46, 190], target: [0, 62, 0], fov: 54 }, { pos: [60, 58, 206], target: [0, 62 + y * .8, 0], fov: 58 }), u, 1.6 * smooth(.2, .8, v)) : K.tiembla(toma((v - 2.3) / 2.1, { pos: [-120, 66, 205], target: [0, 62 + y * .8, 0], fov: 58 }, { pos: [-132, 84, 226], target: [0, 60 + y * .86, 0], fov: 60 }), u, 1.4);
+      di(u, T.despega + .35, () => rot('grito rojo abajo tiembla', '¡DESPEGA!')); di(u, T.despega + 2.5, () => rot('stand', 'LICENCIA DE VUELO: PENDIENTE')); di(u, T.cae - .1, fuera);
     },
     // 23 · El balón vuelve a casa
     cae(u, v) { const p = [39, lerp(36, .5, Math.pow(clamp(v / 1.6), 1.6)), 0]; bola(p, v * 14); vuelta(u); cam = toma(v / 1.6, { pos: [33.5, 1.0, 4.2], target: [39.5, 26, 0], fov: 56 }, { pos: [33.5, 1.2, 4.2], target: [40, 3, 0], fov: 50 }); E.shadowFocus.c = [38, 1, 0]; E.shadowFocus.r = 8; di(u, T.cae + .3, () => rot('stand', 'MIENTRAS TANTO, EN EL PENALTI')); di(u, T.aterriza - .06, fuera); },
     // 24 · Y la basílica también
     aterriza(u, v) {
       const TL = 1.05, w = v - TL, y = w < 0 ? 96 * Math.pow(-w / TL, 1.5) : 0, la = w > 0 ? .05 * Math.exp(-Math.max(0, v - 1.58) * 2.2) * Math.sin(Math.max(0, v - .6) * 5) : 0; vuelta(u); ponCasa(y, la); Fu.hueco(1); Fu.crac(1); Fu.enciende(1 - smooth(-.1, .5, w)); K.ve(Pm, w > 0); Pm.set(w, [POSADA[0] - 34, 2, 0], 1); E.shadowFocus.c = [38, 1, 0]; E.shadowFocus.r = 14; bola([39, .11 + (v < .5 ? 1.4 * v : 0), 0], v);
-      cam = K.tiembla(toma(v / 2.4, { pos: [14, 2.6, 9], target: [90, 44, 0], fov: 62 }, { pos: [17, 2.2, 7.5], target: [90, 40, 0], fov: 60 }), u, w > 0 ? 3 * Math.exp(-w * 2) : .4); di(u, T.aterriza + TL + .1, () => rot('grito abajo chico2', 'HA APARCADO', 'en doble fila')); di(u, T.chilena - .06, fuera);
+      cam = K.tiembla(toma(v / 2.4, { pos: [6, 2.6, 9], target: [90, 52, 0], fov: 66 }, { pos: [9, 2.2, 7.5], target: [90, 50, 0], fov: 64 }), u, w > 0 ? 3 * Math.exp(-w * 2) : .4); di(u, T.aterriza + TL + .1, () => rot('grito abajo chico2', 'HA APARCADO', 'en doble fila')); di(u, T.chilena - .06, fuera);
     },
     // 25 · La chilena de Gaudí
     chilena(u, v) {
-      const g = u - 80.18, gp = [43.36, 2.34, -.11]; vuelta(u); ponCasa(0); gaudi({ pos: [43, 0, 0], yaw: -DER, clip: 'chilena', t: Math.max(0, u - 79.26) }); bola(remate(g, gp), g * 24, [.1, .2, 1]); E.shadowFocus.c = [44, 1, 0]; E.shadowFocus.r = 6; cam = K.tiembla(toma(v / 1.6, { pos: [40.2, 1.1, 6.6], target: [43.2, 1.5, 0], fov: 46 }, { pos: [41.2, .7, 5.4], target: [44.2, 1.9, 0], fov: 48 }), u, 1.6 * Math.exp(-Math.abs(g) * 6)); post.flash[3] = .3 * Math.exp(-Math.abs(g) * 14);
+      const g = u - 80.18, gp = [43.36, 2.34, -.11]; vuelta(u); ponCasa(0); gaudi({ pos: [43, 0, 0], yaw: -DER, clip: 'chilena', t: Math.max(0, u - 79.26) }); bola(remate(g, gp), g * 24, [.1, .2, 1]); E.shadowFocus.c = [44, 1, 0]; E.shadowFocus.r = 6; cam = K.tiembla(toma(v / 1.6, { pos: [37.6, .75, 2.6], target: [43.6, 2.3, -.1], fov: 52 }, { pos: [38.8, .6, 2.1], target: [44, 2.4, -.1], fov: 54 }), u, 1.6 * Math.exp(-Math.abs(g) * 6)); post.flash[3] = .3 * Math.exp(-Math.abs(g) * 14);
     },
     gol(u, v) {
-      const g = u - 80.18; vuelta(u, 1); ponCasa(0); bola(remate(g, [43.36, 2.34, -.11]), Math.min(g, .5) * 24); gaudi({ pos: [44.6, 0, 1.6], yaw: -.5, clip: 'rodillas', t: Math.max(0, v - .1) }); E.shadowFocus.c = [45, 1, 1]; E.shadowFocus.r = 7; di(u, T.gol + .03, () => { X.campo?.goals?.[1]?.hit([53.6, 1.5, -1.5], t0 + u, { power: 1, dir: [1, .05, -.1] }); rot('golazo', '¡GOOOOL!', 'de Antoni Gaudí, 174 años'); }); S.hype = 1; cam = toma(v / 2, { pos: [37.5, 1.5, 7.4], target: [47, 3.2, 0], fov: 58 }, { pos: [38.6, 1.0, 7.8], target: [47, 5.6, 0], fov: 58 }); di(u, T.anulado - .04, fuera);
+      const g = u - 80.18; vuelta(u, 1); ponCasa(0); bola(remate(g, [43.36, 2.34, -.11]), Math.min(g, .5) * 24); gaudi({ pos: [44.6, 0, 1.6], yaw: -.5, clip: 'rodillas', t: Math.max(0, v - .1) }); E.shadowFocus.c = [45, 1, 1]; E.shadowFocus.r = 7; di(u, T.gol + .03, () => { X.campo?.goals?.[1]?.hit([53.6, 1.5, -1.5], t0 + u, { power: 1, dir: [1, .05, -.1] }); rot('grito', '¡GOOOOL!', 'de Antoni Gaudí, 174 años'); }); S.hype = 1; cam = toma(v / 2, { pos: [38.4, .9, 3.4], target: [48, 4.6, 0], fov: 60 }, { pos: [36.6, .8, 3.8], target: [48, 7.4, 0], fov: 60 }); di(u, T.anulado - .04, fuera);
     },
     // 26 · Anulado
     anulado(u, v) {
-      vuelta(u, 2); ponCasa(0); const k = v < 1.05; pavo({ pos: [42.4, 0, 3.2], yaw: -.35, clip: k ? 'var' : 'tarjeta', t: k ? .5 + v * 1.25 : v - 1.05 }); gaudi({ pos: [44.3, 0, 1.7], yaw: -1.1, clip: 'protesta', t: v }); bola([53.4, .11, -1.4]); E.shadowFocus.c = [43, .8, 2.6]; E.shadowFocus.r = 4; cam = k ? toma(v, { pos: [41.4, .85, 6.2], target: [42.6, .85, 3], fov: 42 }, { pos: [41.6, .85, 5.7], target: [42.6, .85, 3], fov: 42 }) : toma((v - 1.05) / 1.3, { pos: [41.2, .6, 5.3], target: [42.9, 1.15, 2.6], fov: 46 }, { pos: [41.35, .55, 5.05], target: [42.9, 1.2, 2.6], fov: 44 });
-      di(u, T.anulado + .1, () => rot('revision', 'VAR · posible jugador sin casco')); di(u, 83.7, () => rot('golazo', 'ANULADO', 'remató sin casco de obra')); di(u, T.cartel - .05, fuera);
+      vuelta(u, 2); ponCasa(0); const k = v < 1.05; pavo({ pos: [42.4, 0, 3.2], yaw: -DER + .1, clip: k ? 'frena' : 'tarjeta', t: k ? v : v - 1.05 }); gaudi({ pos: [43.8, 0, 1.4], yaw: -DER + .5, clip: 'protesta', t: v }); bola([53.4, .11, -1.4]); E.shadowFocus.c = [43, .8, 2.6]; E.shadowFocus.r = 4; cam = k ? toma(v, { pos: [39.2, .7, 3.7], target: [42.6, 1.35, 2.9], fov: 52 }, { pos: [39.6, .7, 3.6], target: [42.6, 1.3, 2.9], fov: 52 }) : toma((v - 1.05) / 1.3, { pos: [40.0, .5, 3.5], target: [42.6, 1.5, 2.9], fov: 58 }, { pos: [40.3, .5, 3.4], target: [42.6, 1.45, 2.9], fov: 56 });
+      di(u, T.anulado + .1, () => rot('revision', 'VAR · posible jugador sin casco')); di(u, 83.7, () => rot('grito rojo abajo', 'ANULADO', 'remató sin casco de obra')); di(u, T.cartel - .05, fuera);
     },
     // 27 · Y la obra, claro, sigue
     cartel(u, v) {
-      vuelta(u, 2); ponCasa(0); const x = 42, z = 4.6, n = CINCEL.filter((m) => u >= m).length; Ca.visible = true; Ca.matrix = coloca(m4(), [x, 0, z - .9], -.42); Ca.dirty = true; Ca.pinta(n); pavo({ pos: [x + 1.35, 0, z - .1], yaw: -.75, clip: v < 2.55 ? 'mira' : 'hincha', t: v < 2.55 ? u : v - 2.55 + .98 - .06 }); gaudi({ pos: [x - 1.45, 0, z - .3], yaw: .25, clip: 'llora', t: v }); E.shadowFocus.c = [x, 1, z]; E.shadowFocus.r = 5; L.push({ pos: [x - 1.5, 3, z + 3], color: [18, 14, 10], radius: 9 });
-      cam = K.tiembla(toma(v / 2.6, { pos: [x - 2.9, 1.0, z + 5.6], target: [x + .5, 2.9, z - 2], fov: 50 }, { pos: [x - 1.7, 1.2, z + 3.6], target: [x + .1, 1.45, z - .9], fov: 46 }), u, CINCEL.reduce((a, m) => a + (u >= m ? .35 * Math.exp(-(u - m) * 12) : 0), 0)); E.post.black = smooth(T.dur - .22, T.dur - .04, u);
+      ponCasa(0); const x = 43, z = 0, n = CINCEL.filter((m) => u >= m).length; jugadores((i) => ({ pos: [x + 4 + (i % 3), 0, (i - (K.n - 1) / 2) * 1.9 + (i >= K.n / 2 ? 2.6 : -2.6)], yaw: -DER, clip: ['crossed', 'idle'][i % 2], t: u + i })); Ca.visible = true; Ca.matrix = coloca(m4(), [x, 0, z], -DER); Ca.dirty = true; Ca.pinta(n); pavo({ pos: [x - .5, 0, z + 1.5], yaw: -DER - .35, clip: v < 2.55 ? 'mira' : 'hincha', t: v < 2.55 ? u : v - 2.55 + .98 - .06 }); gaudi({ pos: [x - .4, 0, z - 1.6], yaw: -DER + .3, clip: 'llora', t: v }); E.shadowFocus.c = [x, 1, z]; E.shadowFocus.r = 5; L.push({ pos: [x - 3.4, 3, z + 1.5], color: [22, 17, 12], radius: 10 });
+      cam = K.tiembla(toma(v / 2.8, { pos: [x - 6.6, .7, z + .5], target: [x + 10, 9.5, z], fov: 62 }, { pos: [x - 3.9, .95, z + .2], target: [x + 4, 3.4, z], fov: 58 }), u, CINCEL.reduce((a, m) => a + (u >= m ? .35 * Math.exp(-(u - m) * 12) : 0), 0)); E.post.black = smooth(T.dur - .22, T.dur - .04, u);
     },
   };
   // el cartel del final, que se escribe a golpes de cincel
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 640; const gx = cv.getContext('2d'), tx = E.tex(cv, { wrap: 'clamp' }), Ca = E.group(); let hechas = -1; Ca.visible = false;
+  const Te = Ge.cartel('OBRA TERMINADA', { postes: false }); Te.root.visible = false; root.add(Te.root);
   { const { box, card, merge, transform } = await import('../engine/shapes.js'), { trs } = await import('../engine/math.js'), t = (g, p) => transform(g, trs(m4(), p, [0, 0, 0], 1)); Ca.add(E.obj({ geo: merge([t(box(2.1, 1.32, .06), [0, 1.42, 0]), t(box(.09, 2.1, .09), [-.8, 1.0, -.07]), t(box(.09, 2.1, .09), [.8, 1.0, -.07])]), mat: E.mat({ name: 'madera del cartel', surf: 'void surf(inout Surface s){ float k=noise(vec3(vOP.x*4.,vOP.y*42.,vOP.z*20.)); s.albedo=vec3(.30,.19,.10)*(.6+.7*k); s.rough=.8; s.ao=1.; }' }), static: false }), E.obj({ geo: t(card(2.0, 1.25), [0, 1.42, .034]), mat: E.mat({ name: 'cartel de obra', uniforms: { uT: tx }, surf: 'void surf(inout Surface s){ vec3 c=texture(uT,vUV).rgb; s.albedo=c*(.86+.2*noise(vOP*30.)); s.rough=.6; s.ao=1.; }' }), static: false })); root.add(Ca); }
   Ca.pinta = (n) => { if (n === hechas) return; hechas = n; gx.fillStyle = '#f1ead8'; gx.fillRect(0, 0, 1024, 640); gx.fillStyle = '#b3201a'; gx.fillRect(0, 0, 1024, 118); gx.textAlign = 'center'; gx.textBaseline = 'middle'; gx.fillStyle = '#fff'; gx.font = '400 78px Anton, Impact, sans-serif'; gx.fillText(n ? 'OBRA SIN TERMINAR' : 'OBRA TERMINADA', 512, 64, 940); gx.fillStyle = '#1b1512'; const W = ['FALTAN', '144', 'AÑOS', 'MÁS', '(APROX.)']; gx.font = '400 128px Anton, Impact, sans-serif'; if (n > 0) gx.fillText(W[0], 512, 212); gx.font = '400 214px Anton, Impact, sans-serif'; if (n > 1) gx.fillText(W[1], 512, 374); gx.font = '400 110px Anton, Impact, sans-serif'; gx.fillText([n > 2 ? W[2] : '', n > 3 ? W[3] : ''].join(' ').trim(), 512, 530); gx.font = '400 44px Anton, Impact, sans-serif'; if (n > 4) gx.fillText(W[4], 512, 608); tx.update ? tx.update(cv) : tx.set?.(cv); };
 
@@ -241,7 +244,7 @@ export async function crear(o) {
   }
   // todos tirando de la soga por un lado; Gaudí, por el otro
   function cuerda(u, e, si, tt) {
-    Fu.hueco(0); K.ve(Co, true); Co.apaga(); Co.pon(Co.soga, coloca(m4(), [e * .25, 0, 0])); gaudi({ matrix: coloca(m4(), [-1.25 + e * .5, DY, Z - .5], DER, .30 + e), clip: G.dur.tira ? 'tira' : 'abraza', t: tt }); pavo({ pos: [-3.6, DY, 51.7], yaw: 1.2, clip: 'apunta', t: tt % DP.apunta });
+    Fu.hueco(0); K.ve(Co, true); Co.apaga(); Co.pon(Co.soga, coloca(m4(), [e * .25, 0, 0])); gaudi({ matrix: coloca(m4(), [-1.25 + e * .5, DY, Z - .5], DER, .12 + e), clip: 'tira', t: tt }); pavo({ pos: [-3.6, DY, 51.7], yaw: 1.2, clip: 'apunta', t: tt % DP.apunta });
     const lado = (i) => [1.5 + i * .74 + e * .6, DY, Z - .55 + (i % 2 ? .24 : -.24)]; nadie(); const B = A.P[AA]; B.clip('idle', tt); for (const l of ['L', 'R']) B.alcanza(l, [l === 'L' ? .10 : -.10, 1.12, l === 'L' ? .55 : .36], [l === 'L' ? 1 : -1, -.5, -.2]).puño(l); A.set(AA, { matrix: coloca(m4(), lado(0), -DER, si(0)) }); K.ve(A, true); A.flush();
     K.ve(Lu, true); Lu.set({ matrix: coloca(m4(), lado(1), -DER, si(1)), clip: 'idle', t: tt, posa: (P_) => { for (const l of ['L', 'R']) P_.alcanza(l, [l === 'L' ? .10 : -.10, 1.10, l === 'L' ? .5 : .32], [l === 'L' ? 1 : -1, -.5, -.2]); } }); K.ve(An, true); An.set({ matrix: coloca(m4(), lado(2), -DER, si(2)), clip: 'idle', t: tt, posa: (P_) => { for (const l of ['L', 'R']) P_.alcanza(l, [l === 'L' ? .10 : -.10, 1.10, l === 'L' ? .5 : .32], [l === 'L' ? 1 : -1, -.5, -.2]); } });
     const nj = Math.min(KN, 5); jugadores((i) => ({ matrix: coloca(m4(), lado(3 + i), -DER, si(3 + i)), clip: 'lift', t: .55 + .05 * Math.sin(tt * 5 + i) }), nj);
@@ -266,6 +269,7 @@ export async function crear(o) {
   function vuelta(u, modo = 0) { const cl = [['idle', 'clap'], ['cheer1', 'cheer3', 'cheer4', 'cheer2'], ['crossed', 'idle']][modo]; jugadores((i) => ({ pos: [35.5 - (i % 3) * 1.4 + (modo === 1 ? 1.5 : 0), 0, (i - (K.n - 1) / 2) * 1.7 + (i >= K.n / 2 ? 2.2 : -2.2)], yaw: DER + (az(i, 4) - .5) * .5, clip: cl[i % cl.length], t: u + i })); }
   function remate(g, p) { return g < 0 ? [p[0] + 3.4 * g * .6 * -1 * -1, p[1] - 5.2 * g - 4.9 * g * g, p[2] + 1.2 * g] : g < .47 ? [p[0] + 21.5 * g, p[1] - 1.7 * g, p[2] - 3 * g] : [53.5, Math.max(.11, 1.5 - 4.9 * (g - .47) ** 2), -1.5]; }
 
+  const RELLENO = { obra: .8, alex: .7, mati: 1.3, alvaro: .8, ana: .9, lucas: .4, multa: .8, tira: .55, para: .6, saca: .8, sigue: .6, boton: .8 };
   const EN = { chut: 'campo', vuelo: 'campo', saco: 'campo', cae: 'campo', aterriza: 'campo', chilena: 'campo', gol: 'campo', anulado: 'campo', cartel: 'campo', silencio: 'dentro', puerta: 'dentro', cemento: 'dentro', flotador: 'dentro' };
   const CUAL = Object.entries(T).filter(([k]) => PLANOS[k]), cual = (u) => CUAL.findLast(([, a]) => u >= a) || CUAL[0];
   function luces(W) { const K_ = W.look; E.lights = foco.length ? [...K_.lights, ...foco].slice(0, 8) : K_.lights; E.points = [...K_.points, ...L].slice(-8); E.halos = K_.halos || VACIO; E.ambient = K_.ambient; E.envSpec = K_.envSpec; E.envDiff = K_.envDiff; E.clear = K_.clear; E.shadowFocus = K_.shadowFocus; }
@@ -283,13 +287,13 @@ export async function crear(o) {
       t0 = t; plano = zona = ''; ant = -1; cap = puntos = null; hechas = -1; antes = { env: E.env, apagon: S.apagon, cut: S.cut, near: E.cam.near, far: E.cam.far, envSpec: E.envSpec, envDiff: E.envDiff, clear: E.clear, sf: E.shadowFocus, post: copia(E.post), fog: copia(E.fog), gags: X.gags?.root?.visible }; K.apaga(); K.tele(false); o.hud?.clear?.(); Fu.crac(0); Fu.luz(.8); De.rompe(0); De.feria(0); son.entra();
     },
     paso(u, dt) {
-      const [p, a] = cual(u), v = u - a, z = EN[p] || 'fuera'; if (p !== plano) { const sig = plano; plano = p; if (!(sig === 'para' && p === 'saca') && !(sig === 'chut' && p === 'gol')) E.cut(); mundo(z); }
+      const [p, a] = cual(u), v = u - a, z = EN[p] || 'fuera'; if (p !== plano) { const sig = plano; plano = p; if (p !== 'saca') fuera(); if (!(sig === 'para' && p === 'saca') && !(sig === 'chut' && p === 'gol')) E.cut(); mundo(z); }
       son.paso(u); L = []; foco = []; K.apaga(); Ca.visible = false; Ot.apaga(); G.set({ visible: false }); P.set({ visible: false }); nadie();
       Object.assign(E.post, copia(antes.post), NEUTRO, { flash: [1, 1, 1, 0] }); S.lights = 1; S.hype = 1;
       if (z === 'campo') { E.shadowFocus = antes.sf; M.fondo(t0 + u, dt); E.shadowFocus = { c: [...E.shadowFocus.c], r: E.shadowFocus.r }; post = E.post; Fu.luz(1.6); } else { const W = z === 'fuera' ? Fu : De; for (const n of tapados) n.visible = false; K.ve(W, true); post = copia({ sat: 1, tint: [1, 1, 1], ...W.look.post }); post.flash = [1, 1, 1, 0]; if (z === 'fuera') { Fu.luz(.8); Fu.enciende(0); Fu.crac(0); Fu.entera.pos = [0, 0, 0]; Fu.entera.dirty = true; } else { sinJug(); De.rompe(0); De.feria(0); } }
       E.post.shutter = dt > 0 ? clamp(.0085 / dt, .04, .6) : .5; if (X.gags) { X.gags.root.visible = true; X.gags.libre?.(() => {}); } if (/mati|alvaro|ana|crac|pinball|boton|despega|ciudad|pam|obra|alex/.test(p)) sinJug();
-      PLANOS[p](u, v); if (Ge.root.visible) Ge.update(u, dt); if (z !== 'campo') { const W = z === 'fuera' ? Fu : De; W.update(u, dt); Object.assign(E.post, post); luces(W); } else { if (casa.visible) Fu.update(u, dt); if (L.length || casa.visible) E.points = [...(E.points || []), ...L, ...(casa.visible ? Fu.look.points : [])].slice(-8); if (foco.length) E.lights = [...E.lights, ...foco].slice(0, 8); }
-      Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0 }, cam); if (SR.root.visible) SR.manda(E.cam); Ot.mira(E.cam); ant = u;
+      PLANOS[p](u, v); if (RELLENO[p]) relleno(RELLENO[p]); Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0 }, cam); if (Ge.root.visible) Ge.update(u, dt); if (z !== 'campo') { const W = z === 'fuera' ? Fu : De; W.update(u, dt); Object.assign(E.post, post); luces(W); } else { if (casa.visible) Fu.update(u, dt); if (L.length || casa.visible) E.points = [...(E.points || []), ...L, ...(casa.visible ? Fu.look.points : [])].slice(-8); if (foco.length) E.lights = [...E.lights, ...foco].slice(0, 8); }
+      if (SR.root.visible) SR.manda(E.cam); Ot.mira(E.cam); ant = u;
     },
     sal() {
       if (import.meta.env.DEV) window.__meme = null;
