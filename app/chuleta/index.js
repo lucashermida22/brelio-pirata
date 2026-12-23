@@ -8,11 +8,14 @@ export const SONIDO = 'chuleta/entrada.mp3';
 export const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const panel = () => import('./panel.js');
 
-export function initChuleta() {
-  const b = $('#chuletaBtn'); let abriendo = false;
+/** Un botón del pie que abre el panel. `vista`: función que trae lo que enseña (sin ella, los atajos) */
+export function conecta(b, vista, falla = 'Mati no encuentra la chuleta. Prueba otra vez') {
+  let abriendo = false;
   b.addEventListener('click', async () => {
     if (vs.open || abriendo) return; abriendo = true;
     if (!quieto()) contextoComun();      // el sonido hay que despertarlo dentro del toque
-    try { (await panel()).abre(b); } catch (e) { console.error('[chuleta]', e); toast('Mati no encuentra la chuleta. Prueba otra vez'); } finally { abriendo = false; }
+    try { const [p, v] = await Promise.all([panel(), vista?.()]); p.abre(b, v); } catch (e) { console.error('[chuleta]', e); toast(falla); } finally { abriendo = false; }
   });
 }
+
+export function initChuleta() { conecta($('#chuletaBtn')); }
