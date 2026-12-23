@@ -46,7 +46,7 @@ export function buildPersecucion(E, { P, C, J, L, Tb, N, poros }) {
       return cam(x + lerp(2, -2.5, k), .75, 13, x - .8, 2.2, 0, 36, { foco: 13, ap: .005, suelo: llano(x, 13), u, tiembla: .010 });
     }
     if (u < CERCA) {      // ¡PAM! la cámara corre delante de ella y detrás asoma todo lo demás
-      const w = u - G.pam, k = easeOut(clamp(w / .5)), y = -26 * (1 - k); corre(w0, { brazos, mira, gigantes: [[44, -21], [31, 9]], baja: [y * .9, y] }); P.apunta(CX + x + 9, P.height(CX + x, CZ) + 2, CZ, 26); P.siembra(CX + x - 1, CZ, 46, 34, .42, true);
+      const w = u - G.pam, k = easeOut(clamp(w / .5)), y = -26 * (1 - k); corre(w0, { brazos, mira, gigantes: [[44, -21], [31, 9]], baja: [y * .9, y] }); P.apunta(CX + x + 9, P.height(CX + x, CZ) + 2, CZ, 26); P.siembra(CX + x - 1, CZ, 46, 34, .42, false);
       const q = w < .5 ? Math.exp(-w * 7) * .16 : 0; return cam(x - 8.4 - .4 * w, 2.15, 4.4, x + 6, 3.0 + 1.1 * k, -1.4, 44, { foco: 9.5, ap: .002, suelo: llano(x - 8.4, 4.4), u, tiembla: .03 + q, roll: -.02 });
     }
     corre(w0, { brazos, mira });

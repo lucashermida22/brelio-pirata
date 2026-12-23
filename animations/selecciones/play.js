@@ -51,7 +51,7 @@ export async function play(ctx) {
   function pantalla(tipo, dato) { if (!pint || !SC.length) return; try { pint(cvs.getContext('2d'), tipo, dato, { teams: equipos, people: gente }); scTex ? scTex.update(cvs) : (scTex = E.tex(cvs, { wrap: 'clamp' })); SC.forEach((s) => { s.mat.u.uMap = scTex; }); } catch (e) { console.error('[selecciones] pantalla', e); } }
 
   // ---- reloj ----
-  let t = 0, last = 0, raf = 0, vivo = true, hecho = false, modo = null; const calidad = createCalidad(E);
+  let t = 0, last = 0, raf = 0, vivo = true, hecho = false, modo = null; const calidad = createCalidad(E, Q.mob ? E.scale : 1);
   function heliSonido() { if (win || t > 13.2 || !X.heli) return au.heli(null); const h = heliAt(t), c = E.cam, d = sub(h.pos, c.pos), l = len(d), z = norm(sub(c.target, c.pos)), x = cross(z, [0, 1, 0]); au.heli({ dist: l, pan: clamp(dot(d, x) / l, -1, 1), vel: -dot(h.vel, d) / l }); }
   const suenan = (L, a, b) => { for (const [s, name, o] of L) if (s > a && s <= b) au.play(name, o); };
   const sonidosGag = (a, b) => { const L = X.gags?.sfx; if (L) for (const s of L) if (s.t > a && s.t <= b) au.play(s.name, { pan: s.pan, gain: s.gain }); };
