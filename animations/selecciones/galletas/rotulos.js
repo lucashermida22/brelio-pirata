@@ -49,7 +49,7 @@ const NOTICIA = [['SE LLEVAN', X[2] + OYE[2] + .35], ['A UNA SCOUT CON', X[1] + 
 const DICEN = [
   [X[4] + .3, X[5] - .05, 'Jaime I', '¿Gratis?', 30, [77, 34]],
   [G.cobra, ES.campamento[1] - .1, 'Gnomo', 'Son 98.000 galletas por la tienda. En cómodos plazos.', 34],
-  [G.faltan, G.cierre + .2, 'Gnomo', 'Te faltan 97.990.', 30],
+  [G.faltan, G.cierre - .04, 'Gnomo', 'Te faltan 97.990.', 30],
 ];
 
 export function crearRotulos(E, capa) {

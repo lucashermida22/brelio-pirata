@@ -51,7 +51,7 @@ export async function montaAna(E, { url = null, scout = null } = {}) {
   const [P, c, n, im] = await Promise.all([E.pack(U.p), bmp(U.c), bmp(U.n), imagen(url && url(FOTO))]), cv = document.createElement('canvas'); cv.width = cv.height = 512; dibuja(cv, im);
   const K = 1.42, molde = mueve(careta(), [0, 1.61 - K * 1.628, .108 - K * .178], [0, 0, 0], K);
   const piel = E.mat({ name: 'ana', side: 'double', alphaTest: .45, map: E.tex(c, { wrap: 'clamp' }), normalMap: E.tex(n, { srgb: false, wrap: 'clamp' }), uniforms: { uScout: scout ? 1 : 0 }, surf: PIEL }), carton = E.mat({ name: 'careta de Ana', uniforms: { uF: E.tex(cv, { wrap: 'clamp' }) }, surf: CARTON });
-  const ropa = scout && ropaScout(E, scout), C = E.crew(P, { count: 1, live: true, meshes: [{ geo: 'cuerpo', mat: piel }, { geo: alHueso(molde, P, 'Head'), mat: carton }, ...(ropa ? [ropa, sombreroScout(P, ropa.mat, E, -.045)] : [])] });
+  const ropa = scout && ropaScout(E, scout), C = E.crew(P, { count: 1, live: true, meshes: [{ geo: 'cuerpo', mat: piel }, { geo: alHueso(molde, P, 'Head'), mat: carton }, ...(ropa ? [ropa, sombreroScout(P, ropa.mat, E, -.066)] : [])] });
   return { C, B: posador(P, C.pose(0)), P, conFoto: !!im };
 }
 
