@@ -27,7 +27,7 @@ const TEXTOS = [
   [G.galletaaas, 30.72, '', 6, '¡GALLETAAAAAS!'], [ES.persecucion[1] + .05, ES.persecucion[1] + 1.9, 'chico', 82, 'Aragón, al oír «galletas»'],
   [G.siempreListos, ES.campamento[1] - .2, 'medio', 78, '¡Siempre listos!'],
   [G.lata, ES.mochila[1] - 4.9, 'chico rojo', 80, '¡LA LATA!'], [G.saca[2], ES.mochila[1] - 1.7, 'chico', 80, '¿Pero cuánta cuerda llevas?'],
-  [G.hilos, ES.hilos[1] - .15, 'titulo', 12, 'Hilos.'], [G.nooo, ES.hilos[1] - .15, 'chico rojo', 82, '¡NOOOOO!'],
+  [G.hilos, G.nooo, 'titulo', 8, 'Hilos.'], [G.nooo, G.nooo + 1.5, 'rojo', 74, '¡NOOOOO!'],
   [G.pum, G.pum + 1.0, 'titulo rojo', 7, '¡PUM!'],
   [G.crac, G.coronita - .05, 'rojo', 14, '¡CRAC!'], [G.coronita - .75, G.coronita - .05, 'chico', 82, '¡Eso es una…!'], [G.coronita, G.marcador - .05, 'medio', 80, 'Es una coronita.'],
 ];

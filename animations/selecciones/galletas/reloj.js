@@ -1,7 +1,7 @@
 // El reloj de «No vendemos galletas» (tiempos.json) y las curvas de moverse que usan todas las piezas
 import RELOJ from './tiempos.json';
 import { clamp } from '../engine/math.js';
-export const G = RELOJ.golpes, ES = RELOJ.escenas, FIN = RELOJ.fin, FIN_JACA = RELOJ.finJaca;
+export const G = RELOJ.golpes, ES = RELOJ.escenas, C = RELOJ.cancion, FIN = RELOJ.fin, FIN_JACA = RELOJ.finJaca;
 export const rebota = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2);      // se pasa un poco y vuelve
 export const muelle = (v, f = 14, a = 5) => (v <= 0 ? 0 : 1 - Math.exp(-v * a) * Math.cos(v * f));           // tarda en quedarse quieto, como un flan
 export const golpe = (v, k = 1, a = 7, f = 52) => (v < 0 ? 0 : k * Math.exp(-v * a) * Math.sin(v * f));

@@ -1,6 +1,6 @@
 // Los que se apuntan al campamento: el castillo con piernas, la cabeza, el gnomo y las sillas (con los modelos de ana/locuras.js), los amigos con uniforme y foto, y la guitarra de Ana.
 //   castillo(E, L) → { g, pon({ pos, yaw, talla, fase, agacha }) }     cabezon(E, L) · gnomo(E, L) → grupo     sillas(E, L, n) → { o, set(i, { pos, yaw, cabeceo, ladeo, talla, fase, vivo }), sube(n) }
-//   amigos(E, { url, T }) → { root, n, set(i, { pos, yaw, clip, t, ladeo, bota }), flush() }     guitarra(E) → objeto: base de la caja en el origen, mástil hacia +Y, cuerdas hacia +Z
+//   amigos(E, { url, T }) → { root, n, set(i, { pos, yaw, clip, t, ladeo, cabeceo, bota }), flush() }     guitarra(E) → objeto: base de la caja en el origen, mástil hacia +Y, cuerdas hacia +Z
 import { m4, trs, clamp } from '../engine/math.js';
 import { box, cylinder, grid, merge, paint, torus, transform } from '../engine/shapes.js';
 import { createPlayers } from '../people/players.js';
@@ -45,7 +45,7 @@ export async function amigos(E, { url = null, T }) {
   const gp = panoleta(), co = new Uint8Array(gp.position.length / 3 * 4); for (let i = 0; i < co.length; i++) co[i] = i % 4 === 3 ? 255 : Math.sqrt(gp.color[i] / 255) * 255; gp.color = co;
   const X = E.crew(P, { count: n, meshes: [{ geo: E.geo(alHueso(transform(gp, trs(m4(), [0, 1.505, .005], [.12, 0, 0], [.118, .20, .150])), P, 'Spine2')), mat: pano }] }), H = E.crew(P, { count: 2, meshes: [sombreroScout(P, ropa.mat, E, .055)] }); root.add(J.root, X, H);
   const v = [0, 0, 0], r = [0, 0, 0];
-  return { root, n, J, set(i, { pos, yaw = 0, clip = 'anthem', t = 0, clip2 = null, t2 = 0, blend = 0, ladeo = 0, bota = 0, visible = true, mask = true }) { v[0] = pos[0]; v[1] = pos[1] + bota; v[2] = pos[2]; r[1] = yaw; r[2] = ladeo; const q = { matrix: trs(m4(), v, r, 1), clip, t, clip2, t2, blend, visible, scale: 1 }; J.set(i, { ...q, mask }); X.set(i, q); if (i === 0 || i === 3) H.set(i ? 1 : 0, q); }, flush() { J.flush(); X.flush(); H.flush(); } };
+  return { root, n, J, set(i, { pos, yaw = 0, clip = 'anthem', t = 0, clip2 = null, t2 = 0, blend = 0, ladeo = 0, cabeceo = 0, bota = 0, visible = true, mask = true }) { v[0] = pos[0]; v[1] = pos[1] + bota; v[2] = pos[2]; r[0] = cabeceo; r[1] = yaw; r[2] = ladeo; const q = { matrix: trs(m4(), v, r, 1), clip, t, clip2, t2, blend, visible, scale: 1 }; J.set(i, { ...q, mask }); X.set(i, q); if (i === 0 || i === 3) H.set(i ? 1 : 0, q); }, flush() { J.flush(); X.flush(); H.flush(); } };
 }
 
 export function guitarra(E) {
