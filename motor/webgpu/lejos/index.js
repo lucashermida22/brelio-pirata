@@ -49,7 +49,7 @@ export async function creaCielo(k, c, sol, fuerza = 1) {
 }
 
 const MAX = 3000, MATAS_MAX = 120000;
-export async function creaFondo(k, D, { sol, centro = [0, 0], cero = 1560, escala = 1, desde = 0, error = 1.5, tope = 600, matas = D.matas } = {}) {
+export async function creaFondo(k, D, { sol, centro = [0, 0], cero = 1560, escala = 1, desde = 0, error = 1.5, tope = 420, matas = D.matas } = {}) {
   const { G } = k, B = GPUBufferUsage, X = GPUTextureUsage, VF = 3, L = v.norma(sol), nL = Math.min(N, k.ajustes.lejos || N), niv = D.niveles, topeAlto = Math.max(...niv.map((x) => x.max));
   // ---------- datos en la gráfica ----------
   const tAlt = k.tex(N, N, 'r16uint', X.TEXTURE_BINDING | X.COPY_DST, { capas: 3 }); D.alto.forEach((a, i) => G.queue.writeTexture({ texture: tAlt, origin: [0, 0, i] }, a, { bytesPerRow: N * 2 }, [N, N]));

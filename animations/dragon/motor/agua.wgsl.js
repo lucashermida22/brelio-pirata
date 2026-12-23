@@ -11,7 +11,9 @@ fn densidad(p: vec3f) -> f32 {
     let an = c.p.w * .55 + 2. + 9. * s * baj; let pr = 2.5 + 7. * s * baj; d += .0045 * smoothstep(.04, .5, baj) * exp(-pow(abs(la) / an, 3.) - (fu * fu) / (pr * pr)) * (.15 + 1.7 * nu * nu) * step(p.y, H); }
   // nube que revienta al salir el dragón
   let e = M.t.y - ROMPE; if (e > 0. && e < 6.) { let q = (p - vec3f(M.boca.xy, -422. + min(e, 3.) * 2.6)) / vec3f(1.25, 1., .9); let r = 4. + 13. * (1. - exp(-e * 1.3)); let l = length(q + (m.gba - .5) * 7.); d += .03 * exp(-e * .9) * sat(e * 4.) * smoothstep(r, r * .35, l) * (.1 + 1.6 * nu); }
-  return d * cuantaCascada() * mix(.25, 1., smoothstep(15., 130., distance(p, M.cam.xyz)));      // el primer término, limpio y oscuro
+  // agua en suspensión alrededor de la caída grande: también hay aire mojado entre la cámara y el dragón, y es lo que lo mete en el sitio
+  let q0 = (p - vec3f(CA[0].p.x, 72., CA[0].p.z)) / vec3f(1.2, 1.1, 1.); d += .0014 * exp(-dot(q0, q0) / 2600.) * (.35 + 1.1 * nu);
+  return d * cuantaCascada() * mix(.6, 1., smoothstep(8., 80., distance(p, M.cam.xyz)));      // pegado a la lente, algo más limpio
 }
 `;
 

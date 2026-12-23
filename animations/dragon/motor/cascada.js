@@ -35,7 +35,7 @@ export const cascada = (base, { id = 'cascada', carpeta = '', piezas = PIEZAS, d
     if (carpeta) guion(plano, dr);
     const ag = plano.agua ? agujero(plano) : { radio: () => 0, rompe: 1e4, centro: [0, 0, 0], datos: new Float32Array(4) };
     const ambiente = ajustes.ambiente ?? plano.ambiente; if (ambiente) plano.ambiente = ambiente;      // sin receta no hay pieza de aire ni gasta nada
-    return { plano, lu, va, ac, so, dr, rocas, cielo, ag, solar: so, cerca: 75, esol: [10, 7, 4.2], lejos: 1100, comun: `${CASCADA}${LUZ(lu)}const ROMPE = ${ag.rompe.toFixed(4)};\n`, densidad: DENSIDAD, datos: ag.datos, diafragma };
+    return { plano, lu, va, ac, so, dr, rocas, cielo, ag, solar: so, cerca: 75, esol: [10, 7, 4.2], lejos: 1100, camara: { blanco: [1, 1.02, 0.99], auto: 0.7 }, comun: `${CASCADA}${LUZ(lu)}const ROMPE = ${ag.rompe.toFixed(4)};\n`, densidad: DENSIDAD, datos: ag.datos, diafragma };
   },
   async monta(k) {
     const { G, L0, Lpin, HDR, PRO, ajustes: A, tex, bufer, forma, grupo, capa, pinta, modulo, una, niveles, pila, sombras } = k, { lu, va, ac, so, dr, rocas, cielo, ag } = k.datos, B = GPUBufferUsage, X = GPUTextureUsage;
@@ -55,7 +55,7 @@ export const cascada = (base, { id = 'cascada', carpeta = '', piezas = PIEZAS, d
 
     { // sombra de la montaña: lo cocido y, encima, la roca con todo su detalle
       const t = tex(so.n, so.n, 'r16uint', X.TEXTURE_BINDING | X.COPY_DST); G.queue.writeTexture({ texture: t }, so.d, { bytesPerRow: so.n * 2 }, [so.n, so.n]);
-      const e = G.createCommandEncoder(); for (const x of sombras) { const m = modulo(SOMBRA0.replaceAll('ANCHO', `${A.sombra}.`).replace('ORIGEN', `vec2f(${x.de[0].toFixed(6)}, ${x.de[1].toFixed(6)})`).replace('TROZO', `vec2f(${x.de[2].toFixed(6)}, ${x.de[3].toFixed(6)})`).replace('ATRAS', x === sombras[0] ? '.0006' : '.0016')), p = G.createRenderPipeline({ layout: 'auto', vertex: { module: m }, fragment: { module: m, targets: [] }, depthStencil: { format: PRO, depthWriteEnabled: true, depthCompare: 'always' } });
+      const e = G.createCommandEncoder(); for (const x of sombras) { const m = modulo(SOMBRA0.replaceAll('ANCHO', `${k.ladoSol}.`).replace('ORIGEN', `vec2f(${x.de[0].toFixed(6)}, ${x.de[1].toFixed(6)})`).replace('TROZO', `vec2f(${x.de[2].toFixed(6)}, ${x.de[3].toFixed(6)})`).replace('ATRAS', x === sombras[0] ? '.0006' : '.0016')), p = G.createRenderPipeline({ layout: 'auto', vertex: { module: m }, fragment: { module: m, targets: [] }, depthStencil: { format: PRO, depthWriteEnabled: true, depthCompare: 'always' } });
       const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: x.vista, depthLoadOp: 'load', depthStoreOp: 'store' } });
       q.setPipeline(p); q.setBindGroup(0, grupo(p.getBindGroupLayout(0), [t])); q.draw(3);
       q.setPipeline(pRocaS); q.setBindGroup(0, x.g0); for (const m of muros) { usa(q, m); q.drawIndexed(m.ni); } q.end(); } G.queue.submit([e.finish()]);
