@@ -8,6 +8,7 @@ El tráiler entero (98,5 s) como una animación más de Lerelio: cada escena se 
 | `zonas.js` | con qué se pinta cada una |
 | `otros.js` | las escenas que van en three.js, cada una con su lienzo: Álvaro y «Todos» |
 | `director.js` | prepara todas las escenas antes de empezar y pinta a escondidas unos segundos de cada una, para que luego ninguna dé un tirón. Si no caben, sigue por detrás y suelta las que ya han pasado |
+| `paso.js`, `pasos.glsl.js` | las transiciones: mezclan la escena que sale con la que entra, sea del motor, de three.js o del vídeo. Cuál y cuánto dura, en `tramos.js` (`paso`). El vídeo de base va sin ellas |
 | `encima.js` | letras, rótulos y lo que cae encima de la imagen |
 | `play.js` | la sala: reloj, sonido, vídeo de base, mandos y cierre |
 | `desierto.js`, `sierra.js` | esos dos planos de `pruebas/`, hechos escena |

@@ -7,7 +7,7 @@ import { pinza } from './util.js';
 const FORMA = { cine: 1 / 2.388, tele: 9 / 16 };
 
 export function director(m, Z, { memoria = 3, avisa = () => {}, comun, lienzo } = {}) {
-  const rotas = new Set(), estrenadas = new Set(); let i = -1, quiero = [], fin = false, corte = true, vivo = false, ensayo = 0, vista = m.zona;
+  const rotas = new Set(), estrenadas = new Set(); let i = -1, quiero = [], fin = false, corte = true, vivo = false, fresco = false, ensayo = 0, vista = m.zona;
   const nombres = Object.keys(Z), aparte = new Map(), lista = (n) => (Z[n].otro ? !!aparte.get(n)?.e : m.lista(Z[n].zona)); let medida = [1280, 720, 1], enPantalla = null;
   // otro motor: su lienzo y su gráfica, aparte. Si la gráfica se pierde, esa escena sale en vídeo
   async function monta(n) {
@@ -40,6 +40,8 @@ export function director(m, Z, { memoria = 3, avisa = () => {}, comun, lienzo } 
   }
   return {
     rotas, get listas() { return nombres.filter(lista); },
+    /** Si el lienzo que ha dado cuadro() se acaba de pintar: el de WebGPU solo se puede copiar entonces. */
+    get fresco() { return fresco; },
     /** Prepara lo que quepa desde t y pinta a escondidas unos segundos de cada escena, para que luego ninguna dé un tirón. cuenta(hechas, todas) */
     async prepara(t, cuenta = () => {}) {
       planea(cual(t)); const suyas = () => quiero.filter((n) => lista(n) || rotas.has(n)).length, avance = setInterval(() => cuenta(suyas() * 0.9, quiero.length), 200);
@@ -56,7 +58,7 @@ export function director(m, Z, { memoria = 3, avisa = () => {}, comun, lienzo } 
     },
     /** Pinta el segundo t. forma: alto entre ancho del lienzo. Devuelve el lienzo que toca ver, o null si toca el vídeo. */
     cuadro(t, dt, salta, forma) {
-      const j = cual(t), T = TRAMOS[j]; if (j !== i || salta) { corte = true; ensayo = 0; if (j !== i) { i = j; vivo = false; planea(j); } }
+      const j = cual(t), T = TRAMOS[j]; fresco = false; if (j !== i || salta) { corte = true; ensayo = 0; if (j !== i) { i = j; vivo = false; planea(j); } }
       if (!T.zona) {      // hay vídeo: es el momento de estrenar a escondidas la que viene, para que el primer fotograma no se atasque
         enPantalla = null; estrena(j); return null;
       }
@@ -64,12 +66,12 @@ export function director(m, Z, { memoria = 3, avisa = () => {}, comun, lienzo } 
       if (Z[T.zona].otro) {
         const a = aparte.get(T.zona), k = medida.join();
         try { if (a.tam !== k) { a.tam = k; a.e.tam(...medida); } a.e.pinta(s, Math.max(dt, 1e-3)); } catch (e) { rotas.add(T.zona); console.warn(`[convocados] «${T.zona}» se ha parado: ${e.message}`); desmonta(T.zona); return null; }
-        estrena(j + 1); return a.c;
+        estrena(j + 1); fresco = true; return a.c;
       }
       entra(T.zona); estrenadas.add(T.zona); const de = Z[T.zona].zona.cam?.(s) ?? m.cam(s), c = T.cam ? T.cam(x, de) : de;
       const fov = 2 * Math.atan(Math.tan((c.fov * Math.PI) / 360) * pinza(forma / FORMA[T.alto], 0.5, 2)) * 180 / Math.PI;
       // si la gráfica aún va con lo anterior no pinta: se queda lo último que hubiera, y el corte se da en el siguiente
-      if (m.cuadro(s, Math.max(dt, 1e-3), { ...c, fov, corte: corte || c.corte, velo: T.velo?.(x) })) { corte = false; vivo = true; }
+      if (m.cuadro(s, Math.max(dt, 1e-3), { ...c, fov, corte: corte || c.corte, velo: T.velo?.(x) })) { corte = false; vivo = fresco = true; }
       return vivo ? comun : null;
     },
     tam(...a) { medida = a; m.tam(...a); },

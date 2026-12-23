@@ -3,6 +3,7 @@
 .cv-caja{position:relative;overflow:hidden;background:#000}
 .cv-caja>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cv-vivo{position:absolute;inset:0;width:100%!important;height:100%!important;visibility:hidden}
+.cv-paso{position:absolute;inset:0;width:100%;height:100%;visibility:hidden;pointer-events:none}
 .cv-encima{position:absolute;inset:0;pointer-events:none}.cv-encima canvas{position:absolute;inset:0;width:100%;height:100%}
 .cv-letra{position:absolute;left:0;right:0;top:calc(var(--alto) * (var(--y) / 100));margin:0;text-align:center;font-family:"Cinzel Convocados",serif;font-weight:400;line-height:1;text-transform:uppercase;color:#fff4dc;text-shadow:0 .06em .12em #0009;opacity:0}
 .cine .cv-letra{top:calc(var(--alto) * (var(--y) / 100 - .1278))}
