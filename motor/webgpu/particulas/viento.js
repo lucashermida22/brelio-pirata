@@ -51,7 +51,7 @@ fn viento(p: vec3f, paso: i32, T: f32) -> vec3f {
 }`;
 
 const hechos = new WeakMap();
-export function vientoDe(k) { let v = hechos.get(k.plano); if (!v) hechos.set(k.plano, (v = crea(k))); return v; }
+export function vientoDe(k) { let v = hechos.get(k.tSol); if (!v) hechos.set(k.tSol, (v = crea(k))); return v; }      // por zona montada, no por plano: al volver a montarla, sus búferes son otros
 
 async function crea({ G, plano, rit, enT, dr, bufer, modulo, ajustes }) {
   const B = GPUBufferUsage, X = GPUTextureUsage, M = 64;

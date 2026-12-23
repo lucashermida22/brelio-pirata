@@ -10,7 +10,8 @@ fn dentro(s: vec2f) -> bool { return all(s >= vec2f(0.)) && all(s < M.tam.xy); }
 @fragment fn fs(v: V) -> @location(0) vec4f {
   let s = v.s.xy; let d = textureLoad(tPro, vec2i(s), 0); if (d <= 0.) { discard; } let z = lejos(d); if (z > 260.) { discard; }
   let P = enP(s); let a = enP(s + vec2f(1., 0.)) - P; let b = P - enP(s - vec2f(1., 0.)); let c = enP(s + vec2f(0., 1.)) - P; let e = P - enP(s - vec2f(0., 1.));
-  var N = normalize(cross(select(b, a, dot(a, a) < dot(b, b)), select(e, c, dot(c, c) < dot(e, e)))); let ver = -normalize(P); if (dot(N, ver) < 0.) { N = -N; }
+  let t = M.tam.xy - 1.;      // en el borde de la imagen solo hay vecino por un lado
+  var N = normalize(cross(select(b, a, s.x < 1. || (s.x < t.x && dot(a, a) < dot(b, b))), select(e, c, s.y < 1. || (s.y < t.y && dot(c, c) < dot(e, e))))); let ver = -normalize(P); if (dot(N, ver) < 0.) { N = -N; }
   let R = clamp(z * .05, .5, 6.); let pun = M.tam.x * .5 / M.r.w; let rp = min(R / z * pun, M.tam.y * .12); let g = grano(s); let g2 = fract(g * 7.31 + f32(u32(s.x) & 3u) * .25);
   var ao = 0.;
   if (rp < 1.5) { ao = 1.; } else { for (var k = 0; k < 2; k++) {

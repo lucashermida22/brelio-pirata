@@ -1,5 +1,5 @@
 // Pieza: el balón clásico, negro y blanco, que recorre plano.balon { pos, radio, visible }. Vale para cualquier zona cuyo plano lo traiga.
-// Se apaga con ajustes.balon = false.
+// Se apaga con ajustes.balon = false; con 'chispa', en su sitio va una brasa (particulas.js).
 const LADOS = 40, ALTOS = 20, GIRO = 7.5;      // malla de la esfera; vueltas, en radianes por segundo del agua
 
 const BALON = /* wgsl */`
@@ -41,7 +41,7 @@ fn cara(d: vec3f) -> Cara {
 }`;
 
 export async function crea({ plano, enT, G, forma, grupo, capa, pinta, L0, ajustes }) {
-  const { balon } = plano; if (!balon || ajustes.balon === false) return {};
+  const { balon } = plano; if (!balon || ajustes.balon === false || ajustes.balon === 'chispa') return {};
   const uB = G.createBuffer({ size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }), Lb = forma('b', 3), g = grupo(Lb, [uB]), capas = capa(L0, Lb), N = LADOS * ALTOS * 6;
   const [piel, sombra] = await Promise.all([pinta(BALON, capas, { n: 'balón', pro: 'si', cara: 'none' }), pinta(BALON, capas, { n: 'balón sombra', vs: 'vsSol', sin: 1, pro: 'si' })]);
   let hay = false; const traza = (q, p) => { if (hay) { q.setPipeline(p); q.setBindGroup(1, g); q.draw(N); } };

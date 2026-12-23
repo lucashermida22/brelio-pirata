@@ -174,7 +174,7 @@ struct T { i0: u32, tipo: u32, n: u32, paso: u32 };
   let ls = solAgua(q.p)*(exp(-l.x)*fase*.8+exp(-l.x*.22)*.16);
   let la = .22+.78*exp(-l.y*.42);
   let pxm = f.fis.w/c0.w; let ab = select(.045*smoothstep(26., 18., c0.w), select(.05+.34*(1.-exp(-1.6*q.b)), .02+.05*q.b, t.tipo == 2u), q.c > 0u)*pxm; // lo que cruza por delante de las alas no las vela
-  if (t.tipo < 2u && q.c > 0u && f.cab.w > .5) { let zd = textureLoad(prof, vec2i(clamp(n0*vec2f(.5, -.5)+.5, vec2f(0.), vec2f(.9999))*vec2f(textureDimensions(prof))), 0); if (tapado(f.tor.w, zd)) { q.o *= .22; } }
+  if (t.tipo < 2u && f.cab.w > .5) { let zd = textureLoad(prof, vec2i(clamp(n0*vec2f(.5, -.5)+.5, vec2f(0.), vec2f(.9999))*vec2f(textureDimensions(prof))), 0); if (tapado(f.tor.w, zd)) { q.o *= select(mix(1., .2, smoothstep(.02, .4, f.ojo.w-f.x.z)), .14, q.c > 0u); } }
   let tau = min(q.o*pxm*pxm, 14.)*select(smoothstep(1.5, 9., c0.w), .5*smoothstep(12., 32., c0.w), t.tipo == 2u);           // de m² a opacidad en un píxel
   let lejos = u32(c0.w > f.cielo.w); let cer = select(0., smoothstep(1.2, 5., ab), q.c > 0u);
   let c1 = f.vp*vec4f(q.p-q.v*f.sol.w, 1.); let n1 = c1.xy/max(c1.w, .4);

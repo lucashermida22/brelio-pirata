@@ -68,3 +68,6 @@ export function mundos(D) {
         { t: PARA, fuente: 'balon', toma: 'para', golpe: gol('tiempo_para'), vol: niv('tiempo_para'), clavado: true }, { t: PARA, fuente: 'balon', toma: 'tinta', vol: niv('tinta'), clavado: true }, { t: MUERDE, fuente: 'boca', toma: 'mordisco', golpe: gol('mordisco'), vol: niv('mordisco'), clavado: true }, { t: 6.25, fuente: 'boca', toma: 'pfff', vol: niv('pfff') }] } };
   }
 }
+
+/** Los del viaje de planos.js, que aún no tiene cubos: el pueblo y, justo después, la caída. */
+export const delViaje = (D) => { const [pueblo, , jojo] = mundos(D); return [pueblo, { ...jojo, en: pueblo.en + pueblo.dur }]; };

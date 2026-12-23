@@ -1,5 +1,5 @@
 // Página para probar el aire del mundo: el dragón vuela sobre un mar de nubes y se cambia la hora con un botón.
-// ?t=5 para en un segundo, ?aire=mar-de-noche elige la hora, ?escala=0.5 fija la resolución interna, ?paso=3 pinta las nubes más pequeñas
+// ?t=5 para en un segundo, ?aire=mar-de-noche elige la hora, ?escala=0.5 fija la resolución interna, ?paso=2 pinta las nubes más grandes
 import { crea } from '../../motor/webgpu/index.js';
 import { compas } from '../../motor/webgpu/compas.js';
 import { nubes } from './zonas/nubes/index.js';
@@ -22,4 +22,4 @@ document.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click',
 $('#p').addEventListener('click', () => { corre = !corre; $('#p').textContent = corre ? 'Pausa' : 'Seguir'; });
 $('#f').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()));
 addEventListener('pointermove', () => { quieto = performance.now(); }); addEventListener('resize', mide); marca(); requestAnimationFrame(va);
-crea({ canvas: lienzo, zona: nubes(base, aire), escala: +(q.get('escala') || 0), avisa: (s) => { paso = s; if (!listo) di(paso); }, ajustes: { sombra: 64, nubePaso: +(q.get('paso') || 2) } }).then((x) => { m = x; mide(); listo = true; window.motor = m; }, falla);
+crea({ canvas: lienzo, zona: nubes(base, aire), escala: +(q.get('escala') || 0), avisa: (s) => { paso = s; if (!listo) di(paso); }, ajustes: { sombra: 64, nubePaso: +(q.get('paso') || 3) } }).then((x) => { m = x; mide(); listo = true; window.motor = m; }, falla);

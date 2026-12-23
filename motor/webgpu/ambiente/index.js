@@ -7,7 +7,7 @@
 import { v } from '../mates.js';
 import { receta, mezcla } from './recetas.js';
 import { PINTADO } from '../comun.wgsl.js';
-import { SURCO, NUBES, SUMA, PONE, FIRMAMENTO, CAE, RAYO, HALO, FONDO } from './ambiente.wgsl.js';
+import { SURCO, LUZ, NUBES, SUMA, PONE, FIRMAMENTO, CAE, RAYO, HALO, FONDO } from './ambiente.wgsl.js';
 
 // Faroles con halo en la niebla: plano.faroles = [[x, y, z, alcance, r, g, b], ...]; a mano, pieza.faroles(lista).
 const LARGO_AIRE = 14 * 16;      // bytes del uniforme Am
@@ -35,14 +35,14 @@ export async function creaFondo(k) { const p = await k.pinta(FONDO, k.capa(k.L0)
 
 export async function crea(k, { estela = null, suelo = 0 } = {}) {
   const { G, L0, Lpin, plano, tex, grupo, bufer, modulo, calcula, pinta, capa, tRui, sRep, ajustes } = k, uAm = G.createBuffer({ size: LARGO_AIRE, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); k.pon(15, uAm);
-  const B = GPUBufferUsage, X = GPUTextureUsage, HDR = 'rgba16float', PASO = ajustes.nubePaso || 2, CUANTOS = ajustes.nubePasos || 72, NE = 40, dA = new Float32Array(LARGO_AIRE / 4);
+  const B = GPUBufferUsage, X = GPUTextureUsage, HDR = 'rgba16float', PASO = ajustes.nubePaso || 3, CUANTOS = ajustes.nubePasos || 64, REJA = ajustes.nubeLuz || [96, 40, 64], NE = 40, dA = new Float32Array(LARGO_AIRE / 4);
   const pon = (s) => s.replaceAll('PASO', PASO.toFixed(1)).replaceAll('CUANTOS', String(CUANTOS)).replaceAll('SUELO', suelo.toFixed(1));
   const forma = (entries) => G.createBindGroupLayout({ entries: entries.map((e, binding) => ({ binding, ...e })) });
-  const Lsur = forma([{ visibility: 4, storageTexture: { format: HDR } }, { visibility: 4, buffer: { type: 'read-only-storage' } }]), Lnub = forma([{ visibility: 3, texture: {} }]), Lpon = forma([{ visibility: 2, texture: {} }, { visibility: 2, texture: { sampleType: 'unfilterable-float' } }]), Lsum = forma([{ visibility: 2, texture: {} }, { visibility: 2, texture: { sampleType: 'unfilterable-float' } }, { visibility: 2, texture: {} }]);
-  const tEst = tex(256, 256, HDR, X.TEXTURE_BINDING | X.STORAGE_BINDING), bCa = bufer(new Float32Array(NE * 4), B.STORAGE), gSur = grupo(Lsur, [tEst, bCa]), gEst = grupo(Lnub, [tEst]);
+  const Lsur = forma([{ visibility: 4, storageTexture: { format: HDR } }, { visibility: 4, buffer: { type: 'read-only-storage' } }]), Lest = forma([{ visibility: 4, texture: {} }]), Lvol = forma([{ visibility: 4, storageTexture: { format: HDR, viewDimension: '3d' } }]), Lnub = forma([{ visibility: 2, texture: {} }, { visibility: 2, texture: { viewDimension: '3d' } }]), Lpon = forma([{ visibility: 2, texture: {} }, { visibility: 2, texture: { sampleType: 'unfilterable-float' } }]), Lsum = forma([{ visibility: 2, texture: {} }, { visibility: 2, texture: { sampleType: 'unfilterable-float' } }, { visibility: 2, texture: {} }]);
+  const tEst = tex(256, 256, HDR, X.TEXTURE_BINDING | X.STORAGE_BINDING), bCa = bufer(new Float32Array(NE * 4), B.STORAGE), gSur = grupo(Lsur, [tEst, bCa]), tLuz = tex(REJA[0], REJA[1], HDR, X.TEXTURE_BINDING | X.STORAGE_BINDING, { capas: REJA[2], dim: '3d' }), gVol = grupo(Lvol, [tLuz]), gMap = grupo(Lest, [tEst]), gEst = grupo(Lnub, [tEst, tLuz]);
   const media = (code, ultima, formatos, label) => { const m = modulo(k.comun + PINTADO + pon(code), label); return G.createRenderPipelineAsync({ label, layout: capa(L0, Lpin, ultima), vertex: { module: m }, fragment: { module: m, targets: formatos.map((format) => ({ format })) } }); };
   const [pNub, pSum] = await Promise.all([media(NUBES, Lnub, [HDR, 'rg32float'], 'nubes'), media(SUMA, Lsum, [HDR], 'sumar nubes')]);
-  const [cSur, pPon, pLlu, pNie, pRay] = await Promise.all([calcula(SURCO, capa(L0, Lsur), 'main', 'surco'), pinta(PINTADO + pon(PONE), capa(L0, Lpin, Lpon), { n: 'poner nubes', mezcla: 1 }),
+  const [cSur, cLuz, pPon, pLlu, pNie, pRay] = await Promise.all([calcula(SURCO, capa(L0, Lsur), 'main', 'surco'), calcula(LUZ, capa(L0, Lvol, Lest), 'main', 'luz de las nubes'), pinta(PINTADO + pon(PONE), capa(L0, Lpin, Lpon), { n: 'poner nubes', mezcla: 1 }),
     ...[0, 1].map((n) => pinta(PINTADO + CAE.replaceAll('NIEVE', String(n)), capa(L0, Lpin), { n: n ? 'nieve' : 'lluvia', mezcla: 1, tira: 1 })), pinta(PINTADO + pon(RAYO), capa(L0, Lpin), { n: 'rayo', mezcla: 1, tira: 1 })]);
 
   // cielo: el de la zona se queda como está, y encima va uno propio que se vuelve a pintar solo cuando cambia
@@ -85,15 +85,16 @@ export async function crea(k, { estela = null, suelo = 0 } = {}) {
     antes(e, f) { if (!hay || !estela) return; const q = e.beginComputePass(); q.setBindGroup(0, f.g0); q.setPipeline(cSur); q.setBindGroup(1, gSur); q.dispatchWorkgroups(32, 32); q.end(); },
     medio(e, f) {
       if (!hay) { pasado = false; return; } tam(f);
-      const q = e.beginRenderPass({ colorAttachments: [S.n, S.z].map((t) => ({ view: t.createView(), loadOp: 'clear', storeOp: 'store' })), ...f.mide('nubes') }); q.setPipeline(pNub); q.setBindGroup(0, f.g0); q.setBindGroup(1, S.pin); q.setBindGroup(2, gEst); q.draw(3); q.end();
+      { const q = e.beginComputePass(f.mide('nubes', 1)); q.setPipeline(cLuz); q.setBindGroup(0, f.g0); q.setBindGroup(1, gVol); q.setBindGroup(2, gMap); q.dispatchWorkgroups(...REJA.map((x) => Math.ceil(x / 4))); q.end(); }
+      const q = e.beginRenderPass({ colorAttachments: [S.n, S.z].map((t) => ({ view: t.createView(), loadOp: 'clear', storeOp: 'store' })), ...f.mide('nubes', 2) }); q.setPipeline(pNub); q.setBindGroup(0, f.g0); q.setBindGroup(1, S.pin); q.setBindGroup(2, gEst); q.draw(3); q.end();
       turno = 1 - turno; const s = e.beginRenderPass({ colorAttachments: [{ view: S.an[turno].createView(), loadOp: 'clear', storeOp: 'store' }] }); s.setPipeline(pSum); s.setBindGroup(0, f.g0); s.setBindGroup(1, S.pin); s.setBindGroup(2, S.sum[turno]); s.draw(3); s.end(); pasado = true;
     },
     agua(q) {
       if (nHal) { q.setPipeline(pHal); q.setBindGroup(2, gHal); q.draw(4, nHal); }
       if (r.rayos > 0 && dA[35] > 0.001) { q.setPipeline(pRay); q.draw(194, 3); }
       if (hay && S) { q.setPipeline(pPon); q.setBindGroup(2, S.g[turno]); q.draw(3); }
-      if (r.lluvia > 0.001) { q.setPipeline(pLlu); q.draw(4, 14000); } if (r.nieve > 0.001) { q.setPipeline(pNie); q.draw(4, 16000); }
+      if (r.lluvia > 0.001) { q.setPipeline(pLlu); q.draw(4, 14000); } if (r.nieve > 0.001) { q.setPipeline(pNie); q.draw(4, 24000); }
     },
-    fuera() { S?.todo.forEach((x) => x.destroy()); S = null; tCie.destroy(); tEst.destroy(); uAm.destroy(); },
+    fuera() { S?.todo.forEach((x) => x.destroy()); S = null; tCie.destroy(); tEst.destroy(); tLuz.destroy(); uAm.destroy(); },
   };
 }

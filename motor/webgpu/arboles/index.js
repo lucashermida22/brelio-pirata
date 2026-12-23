@@ -7,6 +7,7 @@
 // Las dos mallas comparten hojas, luz y movimiento, y durante el paso cada punto de la imagen elige una de las dos: el suavizado las funde sin salto.
 import { VIENTO_ARBOL, PINTA_ARBOL } from './arbol.wgsl.js';
 import { abreFotos } from './fotos.js';
+import { FICHEROS } from './ficheros.js';
 export const VERTICE_ARBOL = { arrayStride: 24, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'snorm8x4' }, { shaderLocation: 2, offset: 16, format: 'unorm16x2' }, { shaderLocation: 3, offset: 20, format: 'uint8x4' }] };
 
 const ARBOL = VIENTO_ARBOL + PINTA_ARBOL + /* wgsl */`
@@ -30,12 +31,13 @@ struct VS { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) @i
   let z = dot(v.p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conBruma(L, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.q), 0., 1.));
 }`;
 
-export async function creaArboles(k, { base = import.meta.url.replace(/[^/]*$/, 'assets/'), especies, sitios, luz, viento = [3, 0, 1.5], cerca = 45, sombra = true }) {
+export async function creaArboles(k, { base, especies, sitios, luz, viento = [3, 0, 1.5], cerca = 45, sombra = true }) {
+  const de1 = (f) => (base ? base + f : FICHEROS[f]);
   const { G } = k, U = GPUBufferUsage, L1 = k.forma('a a b', 3), dec = new TextDecoder();
   const buffers = [VERTICE_ARBOL, { arrayStride: 32, stepMode: 'instance', attributes: [{ shaderLocation: 4, offset: 0, format: 'float32x4' }, { shaderLocation: 5, offset: 16, format: 'float32x4' }] }];
   const pin = k.pinta(luz + ARBOL, k.capa(k.L0, L1), { n: 'árboles', buffers, pro: 'si' }); const mallas = [], de = {};
   await Promise.all(especies.map(async (nom) => {
-    const J = JSON.parse(dec.decode(await k.baja(k.url(`${base}${nom}.json`)))), [fo, ...bin] = await Promise.all([abreFotos(k, base, nom, J), ...J.arboles.map((a) => k.baja(k.url(`${base}${a.nombre}.bin`)))]);
+    const J = JSON.parse(dec.decode(await k.baja(k.url(de1(`${nom}.json`))))), [fo, ...bin] = await Promise.all([abreFotos(k, de1, nom, J), ...J.arboles.map((a) => k.baja(k.url(de1(`${a.nombre}.bin`))))]);
     const g1 = G.createBindGroup({ layout: L1, entries: [fo.color.createView({ dimension: '2d-array' }), fo.relieve.createView({ dimension: '2d-array' }), { buffer: k.bufer(new Float32Array([J.corteza, 0, 0, 0, ...viento, 0]), U.UNIFORM) }].map((resource, binding) => ({ binding, resource })) });
     de[nom] = J.arboles.map((a, i) => { const m = { ...a, g1, b: k.bufer(new Uint8Array(bin[i]), U.VERTEX | U.INDEX), lista: [[], []], de: [0, 0] }; mallas.push(m); return m; });
   }));

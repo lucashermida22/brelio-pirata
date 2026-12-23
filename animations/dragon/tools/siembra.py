@@ -12,6 +12,8 @@ D, PL, FO, OUT = sys.argv[1:5]; r = np.random.default_rng(8); FO = json.load(ope
 b = open(f'{D}/valle.glb', 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; G = json.loads(b[20:20 + n]); B = b[28 + n:]; bv = G['bufferViews']; nv = bv[0]['byteLength'] // 12
 V = np.frombuffer(B, np.float32, nv * 3).reshape(-1, 3); N = np.frombuffer(B, np.float32, nv * 3, bv[1]['byteOffset']).reshape(-1, 3); C = np.frombuffer(B, np.uint8, nv * 4, bv[2]['byteOffset']).reshape(-1, 4); LZ = np.frombuffer(B, np.uint8, nv * 4, bv[3]['byteOffset']).reshape(-1, 4)
 I = np.concatenate([np.frombuffer(B, np.uint32, G['accessors'][m['primitives'][0]['indices']]['count'], bv[4]['byteOffset'] + G['accessors'][m['primitives'][0]['indices']]['byteOffset']).reshape(-1, 3) + G['accessors'][m['primitives'][0]['attributes']['POSITION']]['byteOffset'] // 12 for m in G['meshes']]).astype(np.int32)
+if os.path.exists(f'{D}/acantilados.npz'):      # las paredes escaneadas también llevan plantas
+    q = np.load(f'{D}/acantilados.npz'); u = np.full((len(q['V']), 1), 255, np.uint8); I = np.concatenate([I, q['I'] + len(V)]); V = np.concatenate([V, q['V']]); N = np.concatenate([N, q['N']]); C = np.concatenate([C, np.c_[q['C'], u]]); LZ = np.concatenate([LZ, np.c_[q['L'], u]])
 es = rs.EmbreeScene(); TriangleMesh(es, V, I); choca = lambda o, d: es.run(o.astype(np.float32), d.astype(np.float32), query='DISTANCE')
 # qué triángulos se ven y a qué distancia mínima
 cerca = np.full(len(I), 1e9, np.float32); W, H = 960, 402; yy, xx = np.mgrid[0:H, 0:W]
@@ -48,7 +50,7 @@ P = prueba(.55, 40, 175); arr = P['q'][:, 1]; m = mancha(P['p'], 1, 7); k = (arr
 k = (arr > .5) & (azar(P) < np.clip(.14 - m * .22, 0, .7)); planta(P, k, 'hierba', 1.1 + 1.1 * azar(P), .08)
 k = (arr < .42) & (arr > -.3) & (azar(P) < np.clip(-.02 + mancha(P['p'], 0, 22) * .10 + P['hum'] * .12, 0, .5)); planta(P, k, 'roseta', 1.3 + 1.6 * azar(P))
 # colgantes: del labio de una repisa que da al vacío
-P = prueba(.30, 40, 340); f3 = np.stack([P['fuera'][:, 0], np.zeros(len(P['p'])), P['fuera'][:, 1]], 1); k = (P['q'][:, 1] > .28) & (P['inc'] > .9) & P['bien']; j = np.flatnonzero(k); vac = np.zeros(len(P['p'])); vac[j] = choca(P['p'][j] + f3[j] * 1.1 + [0, .5, 0], np.repeat([[0, -1., 0]], len(j), 0)); m = mancha(P['p'], 0, 26); k = (vac > 3.) & (azar(P) < np.clip(-.12 + m * .42 + P['hum'] * .25, 0, .9)); e = np.clip(vac / 5.5, .55, 1.25) * (.8 + .5 * azar(P)) * np.clip(P['d'] / 150, 1, 1.9); k = separa(P, k, e * 1.15); P['p'] = P['p'] + f3 * .45 + [0, .25, 0]
+P = prueba(.30, 40, 340); f3 = np.stack([P['fuera'][:, 0], np.zeros(len(P['p'])), P['fuera'][:, 1]], 1); k = (P['q'][:, 1] > .28) & (P['inc'] > .9) & P['bien']; j = np.flatnonzero(k); vac = np.zeros(len(P['p'])); vac[j] = choca(P['p'][j] + f3[j] * 1.1 + [0, .5, 0], np.repeat([[0, -1., 0]], len(j), 0)); m = mancha(P['p'], 0, 26); k = (vac > 3.) & (azar(P) < np.clip(-.12 + m * .42 + P['hum'] * .25, 0, .9) * np.clip(.35 + mancha(P['p'], 1, 6) * .9, 0, 1)); e = np.clip(vac / 5.5, .55, 1.25) * (.45 + .95 * azar(P) ** 1.6) * np.clip(P['d'] / 150, 1, 1.9); k = separa(P, k, e * 1.15); P['p'] = P['p'] + f3 * .45 + [0, .25, 0]
 hu = azar(P) < .55 + .3 * P['hum']; planta(P, k & hu, 'colgante', e, 0., [0, 1, 2]); planta(P, k & ~hu, 'colgante', e * .8, 0., [3])
 
 q = {a: np.concatenate([s[a] for s in S]) for a in S[0]}; n = len(q['f']); lo, hi = q['p'].min(0) - .1, q['p'].max(0) + .1; col = np.array([FO[i]['clase'] == 'colgante' for i in q['f']]); al = np.array([FO[i]['h'] for i in q['f']]) * q['e']
