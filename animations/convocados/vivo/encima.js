@@ -5,6 +5,7 @@ import { TRAMOS, cual, escena } from './tramos.js';
 import { partida } from './partida.js';
 import { crea, pinza } from './util.js';
 
+const GOS = [MATI.cuando(MATI.MARCA.stand), MATI.cuando(MATI.MARCA.empuja)];      // de cuándo a cuándo salen los ゴ
 const GO = [[6, 24, 1], [84, 9, 1.25], [90, 42, 0.8], [3, 50, 0.75], [80, 68, 0.65]];
 // azar fijo: el humo sale igual todas las veces
 const dado = (n) => { let s = n; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
@@ -63,8 +64,8 @@ export function encima(caja, { url }) {
   return {
     /** Lo de cada escena; vivo: si la que toca se está pintando */
     escena(t, vivo) {
-      todo.style.visibility = vivo ? 'visible' : 'hidden'; if (!vivo) return; const T = TRAMOS[cual(t)], x = T.E.suyo(t - T.E.de);
-      pinta(T.encima === 'cubos' ? x : 0); const k = T.encima === 'mati' ? MATI.suave(MATI.MARCA.stand, MATI.MARCA.stand + 0.2, x) * (1 - MATI.suave(MATI.PLANO.frase - 0.1, MATI.PLANO.frase + 0.1, x)) : 0;
+      todo.style.visibility = vivo ? 'visible' : 'hidden'; if (!vivo) return; const T = TRAMOS[cual(t)], x = T.encima === 'mati' ? t - T.E.de : T.E.suyo(t - T.E.de);
+      pinta(T.encima === 'cubos' ? x : 0); const k = T.encima === 'mati' ? MATI.suave(GOS[0], GOS[0] + 0.2, x) * (1 - MATI.suave(GOS[1] - 0.2, GOS[1], x)) : 0;
       go.forEach((e, i) => { e.style.opacity = k; if (k) e.style.transform = `translate(${Math.sin(t * 9 + i * 2) * 5}%,${Math.cos(t * 11 + i) * 5}%) rotate(${-8 + i * 5}deg)`; });
     },
     /** Se monta después, para que quede por encima de los cambios de escena */

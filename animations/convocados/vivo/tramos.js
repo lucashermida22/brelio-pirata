@@ -10,7 +10,7 @@ const bloques = CUBOS.map(([a, b], i) => ({ zona: `cubos${i}`, a, b, menos: a, e
 // desde: ya va con los segundos de la tabla, sin ritmo, contados a partir de ese (otros.js, FINAL). bandas: las negras las pinta la propia escena. La que no está aquí aún no tiene quien la pinte: se ve negro
 const RODAJE = {
   grupo: { zona: 'grupo' }, cutre: { zona: 'cutre', bandas: true, desde: 0 }, desconectado: { zona: 'cutre', desde: 100 }, cascada: { zona: 'cascada' }, desierto: { zona: 'desierto' }, pueblo: { zona: 'pueblo', alto: 'cine' }, alex: { zona: 'poza' },
-  cubos: bloques, pol: bloques, joan: bloques, ana: bloques, alvaro: { zona: 'alvaro' }, mati: { zona: 'mati', encima: 'mati' }, lucas: { zona: 'lucas' },
+  cubos: bloques, pol: bloques, joan: bloques, ana: bloques, alvaro: { zona: 'alvaro' }, mati: { zona: 'mati', encima: 'mati', desde: 0 }, lucas: { zona: 'lucas' },
 };
 
 function corta(E) {

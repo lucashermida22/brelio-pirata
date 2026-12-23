@@ -18,7 +18,7 @@ function trozo(P) {
   } };
 }
 function curva(pares) {
-  if (!pares) return { trozos: [], da: (x) => x }; const L = []; let P = [];
+  if (!pares) return { trozos: [], da: (x) => x }; if (pares[0][0] > 0) pares = [[0, pares[0][1]], ...pares]; const L = []; let P = [];      // lo de antes del primer par, quieto en él
   for (const q of pares) { if (P.length && q[0] <= P[P.length - 1][0]) { L.push(P); P = []; } P.push(q); } L.push(P);
   const trozos = L.map(trozo); return { trozos, da: (x) => (trozos.find((T, i) => x < T.a || i === trozos.length - 1)).da(x) };
 }
