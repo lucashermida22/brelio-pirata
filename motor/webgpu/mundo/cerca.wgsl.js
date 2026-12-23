@@ -8,7 +8,7 @@
 // La zona elige en materia(): m.cer = vec3(suelo 1, suelo 2, roca), número de capa; 0, sin detalle.
 export const CERCA = /* wgsl */`
 struct Capa { m: f32, alto: f32, vivo: f32, rug: f32 };      // metros que mide la foto, relieve en metros, cuánto color propio conserva, rugosidad
-fn capaDe(i: i32) -> Capa { switch (i) { case 10: { return Capa(3.2, .2, .7, .86); } case 11: { return Capa(1.8, .07, .6, .93); } case 12: { return Capa(2., .06, .6, .95); } default: { return Capa(2.9, .22, .35, .8); } } }
+fn capaDe(i: i32) -> Capa { switch (i) { case 10: { return Capa(3.2, .075, .7, .86); } case 11: { return Capa(1.8, .07, .6, .93); } case 12: { return Capa(2., .06, .6, .95); } default: { return Capa(2.9, .13, .35, .8); } } }
 struct Cer { c: vec3f, n: vec3f, h: f32, so: f32, rug: f32 };      // color partido por la media, normal, altura 0-1, sol que le llega
 struct Sitio { a: vec2f, b: vec2f, k: f32 };
 fn azar2(i: f32) -> vec2f { return fract(sin(vec2f(3., 7.) * i + vec2f(1.3, 4.1)) * 43.758); }
@@ -16,10 +16,10 @@ fn sitio(p: vec2f) -> Sitio { let r = textureSampleLevel(tRui, sRep, vec3f(p / 4
 fn altura(k: i32, uv: vec2f, o: vec2f, niv: f32) -> f32 { return textureSampleLevel(tN, sRep, uv + o, k, niv).b; }
 // p, V, L y N ya en los ejes de la cara: x, y por la foto; z hacia fuera
 fn detalle(k: i32, p: vec2f, dx: vec2f, dy: vec2f, V: vec3f, L: vec3f, N: vec3f, dist: f32, g: f32) -> Cer {
-  let q = capaDe(k); let S = sitio(p); let uv = p / q.m; let gx = dx / q.m * M.jit.w; let gy = dy / q.m * M.jit.w; let o = select(S.a, S.b, S.k > .5); let niv = max(log2(max(length(gx), length(gy)) * 1024.) - .3, 0.);
+  let q = capaDe(k); let S = sitio(p); let uv = p / q.m; let gx = dx / q.m * M.jit.w; let gy = dy / q.m * M.jit.w; let o = select(S.a, S.b, S.k > .5); let niv = max(log2(max(length(gx), length(gy)) * 1024.) + .4, 0.);
   var d = vec2f(0.); var so = 1.; let fu = smoothstep(16., 9., dist); var h0 = 1.;
   if (fu > 0.) {      // de fuera adentro hasta tocar la foto
-    let al = q.alto * fu / q.m; let paso = -V.xy * N.z / max(dot(V, N), .22) * al; let n = mix(14., 6., sat(dot(V, N))); let dz = 1. / n; var z = 1. - dz * g; var a = altura(k, uv + paso * (1. - z), o, niv); var za = 1.; var ha = a;
+    let al = q.alto * fu / q.m; let paso = -V.xy * N.z / max(dot(V, N), .3) * al; let n = mix(14., 6., sat(dot(V, N))); let dz = 1. / n; var z = 1. - dz * g; var a = altura(k, uv + paso * (1. - z), o, niv); var za = 1.; var ha = a;
     for (var i = 0; i < 15 && a < z; i++) { za = z; ha = a; z -= dz; a = altura(k, uv + paso * (1. - z), o, niv); }
     let e1 = za - ha; let e2 = a - z; z = mix(za, z, sat(e1 / max(e1 + e2, 1e-4))); d = paso * (1. - max(z, 0.)); h0 = max(z, 0.);
     let nl = dot(L, N); if (nl > .02) { let sube = L.xy * N.z / max(nl, .12) * al; var t = 0.; for (var i = 0; i < 5; i++) { let s = (f32(i) + g + .15) * .13; t = max(t, (altura(k, uv + d + sube * s, o, niv) - h0 - s) / (s + .12)); } so = 1. - sat(t * 1.6) * fu; }
