@@ -45,6 +45,7 @@ class Campo:
 cu = Campo((-.28, .10, -.42), (.28, .92, .34), .004)
 cu.pon((0, .600, .045), (.150, .165, .150), inc=.35); cu.pon((0, .520, -.070), (.142, .130, .165), k=.09, inc=.45); cu.pon((0, .660, -.045), (.115, .110, .120), k=.08); cu.cono((0, .54, -.17), J['cola'] + V(0, 0, -.02), .075, .036, k=.07); cu.cono((0, .690, .060), J['c2'], .085, .046, k=.06); cu.cono(J['c2'], J['c3'], .044, .038, k=.03)
 for s, l in ((1, 'I'), (-1, 'D')): cu.cono(J['cad' + l] + V(-.01 * s, .02, 0), J['rod' + l], .078, .046, k=.04); cu.cono(J['rod' + l], J['corv' + l] * .75 + J['rod' + l] * .25, .044, .021, k=.03); cu.pon(J['hombro' + l] + V(-.02 * s, -.01, 0), (.045, .055, .060), k=.05)
+cu.d = np.maximum(cu.d, cu.ej[1][None, :, None] - .770).astype(np.float32)      # el cuello de arriba es de la malla de la cabeza
 # patas: tarso escamado, tres dedos delante, uno detrás y espolón
 pa = Campo((-.19, -.01, -.16), (.19, .30, .17), .0028)
 for s, l in ((1, 'I'), (-1, 'D')):
@@ -54,7 +55,7 @@ for s, l in ((1, 'I'), (-1, 'D')):
     pa.cono(c * .35 + p * .65 + V(0, 0, -.008), c * .35 + p * .65 + V(0, .006, -.034), .0070, .0015, k=.004)
 # cabeza y cuello pelados: ceño, pico, moco colgando por un lado, papada y carúnculas
 ca = Campo((-.085, .72, .02), (.085, 1.10, .30), .0019); rng = np.random.default_rng(1882)
-ca.cono(J['c1'] + V(0, .02, .01), J['c2'], .058, .046, k=.03); ca.cono(J['c2'], J['c3'], .044, .034, k=.03); ca.cono(J['c3'], J['c4'], .033, .0265, k=.025); ca.cono(J['c4'], J['cabeza'] + V(0, -.004, .006), .026, .0275, k=.02)
+ca.cono(J['c1'] + V(0, .005, 0), J['c2'], .070, .052, k=.03); ca.cono(J['c2'], J['c3'], .051, .036, k=.03); ca.cono(J['c3'], J['c4'], .033, .0265, k=.025); ca.cono(J['c4'], J['cabeza'] + V(0, -.004, .006), .026, .0275, k=.02)
 ca.pon((0, 1.022, .126), (.0345, .0335, .0430), k=.02); ca.pon((0, 1.008, .160), (.0235, .0225, .0290), k=.018); ca.cono((0, 1.012, .176), (0, 1.004, .215), .0165, .0085, k=.010); ca.cono((0, 1.004, .212), (0, .988, .231), .0088, .0028, k=.006)
 for s in (1, -1):
     ca.cono((.0335 * s, 1.050, .128), (.0150 * s, 1.0385, .172), .0095, .0080, k=.008); ca.quita((.0325 * s, 1.026, .150), (.0105, .0115, .0125), k=.006); ca.pon((.0290 * s, .998, .138), (.0100, .0135, .0170), k=.012); ca.quita((.0100 * s, 1.0145, .196), (.0035, .0022, .0050), k=.002)
@@ -108,7 +109,7 @@ def piel():
     p, f = reduce(*pa.malla(), 6500, 1); n = normales(p, f); W = np.zeros((len(p), len(HUESOS)))
     for s, l in ((1, 'I'), (-1, 'D')): m = p[:, 0] * s > 0; y = p[:, 1]; a = s_(.045, .028, y); b = s_(.205, .235, y) * (1 - a); W[m, IX['dedos' + l]] = a[m]; W[m, IX['pierna' + l]] = b[m]; W[m, IX['tarso' + l]] = (1 - a - b)[m]
     L.append((p, f, n, np.stack([0 * p[:, 0], 0 * p[:, 0], 1 + 0 * p[:, 0], oclu(pa, p, n)], 1), W))
-    p, f = reduce(*ca.malla(), 15000, 1); n = normales(p, f); W = pesos(p, f, 4); x, y, z = p.T; rig = s_(.965, .995, y); W *= (1 - rig)[:, None]; moco = np.clip(s_(.022, .012, np.linalg.norm(p - V(.0205, np.clip(p[:, 1], .94, 1.03).mean(), .209), axis=1) * 0 + np.hypot(np.hypot(x - np.interp(y, [.95, 1.004, 1.034], [.021, .0205, .004]), z - np.interp(y, [.95, 1.004, 1.034], [.206, .212, .194])), 0)) * (y > .93) * (y < 1.045) * (z > .186), 0, 1) * np.where(y > 1.0, s_(.0, .010, x), 1); pap = s_(.146, .162, z) * s_(1.0, .975, y) * (1 - moco); inf = s_(1.0015, .9990, y - (z - .212) * -.22) * s_(.176, .186, z) * (y > .975) * (1 - moco) * s_(.015, .012, np.abs(x - 0)); pap *= 1 - inf
+    p, f = reduce(*ca.malla(), 15000, 1); n = normales(p, f); W = pesos(p, f, 4); x, y, z = p.T; rig = s_(.965, .995, y); W *= (1 - rig)[:, None]; moco = np.clip(s_(.022, .012, np.linalg.norm(p - V(.0205, np.clip(p[:, 1], .94, 1.03).mean(), .209), axis=1) * 0 + np.hypot(np.hypot(x - np.interp(y, [.95, 1.004, 1.034], [.021, .0205, .004]), z - np.interp(y, [.95, 1.004, 1.034], [.206, .212, .194])), 0)) * (y > .93) * (y < 1.045) * (z > .186), 0, 1) * np.where(y > 1.0, s_(.0, .010, x), 1); pap = s_(.146, .160, z) * s_(1.0, .975, y) * s_(.868, .892, y) * s_(.026, .012, np.abs(x)) * (1 - moco); inf = s_(1.0015, .9990, y - (z - .212) * -.22) * s_(.176, .186, z) * (y > .975) * (1 - moco) * s_(.015, .012, np.abs(x - 0)); pap *= 1 - inf
     W *= (1 - np.maximum(pap, moco))[:, None]; W[:, IX['papada']] += pap; W[:, IX['moco']] += moco; W[:, IX['pico']] += rig * inf; W[:, IX['cabeza']] += rig * (1 - inf) * (1 - np.maximum(pap, moco)); W = np.maximum(W, 0); W /= W.sum(1, keepdims=True)
     pico = s_(.182, .190, z) * (y > .975) * (1 - moco) * (np.abs(x) < .02) * (y < 1.0255 - (z - .19) * .3); rojo = np.clip(np.maximum.reduce([moco, pap, s_(1.0, .90, y)]), 0, 1); L.append((p, f, n, np.stack([.4 + .6 * rojo, pico, 0 * x, oclu(ca, p, n, (.003, .008, .02))], 1), W)); 
     o, P, F, N_, Q, Ws = 0, [], [], [], [], []
@@ -135,7 +136,7 @@ def girar(ax, a): x, y, z = nrm(np.asarray(ax, float)); C, S = np.cos(a), np.sin
 def emplumar():
     H = Plumas(); p, f = reduce(*cu.malla(), 30000); n = normales(p, f); T = p[f]; ar = np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1); t = rng.choice(len(f), 60000, p=ar / ar.sum()); a, b = rng.random((2, len(t))); k = a + b > 1; a[k], b[k] = 1 - a[k], 1 - b[k]; w = np.stack([1 - a - b, a, b], 1)[..., None]; Q = (T[t] * w).sum(1); Nn = nrm((n[f[t]] * w).sum(1))
     tam = lambda q: np.interp(q[:, 1], [.24, .34, .45, .60, .74, .80, .87], [.026, .040, .062, .070, .052, .036, .026]) * np.where(q[:, 2] < -.12, 1.12, 1)
-    chal = ch.en(Q) < .030; dentro = chal & (np.abs(Q[:, 1] - .6) < .12); sz = tam(Q); ok = (Q[:, 1] > .235) & (Q[:, 1] < .872) & ~(dentro & (rng.random(len(Q)) > .0)) & ~((Q[:, 1] > .80) & (Q[:, 1] > .872 - .06 * (Q[:, 2] > .13))); Q, Nn, sz = Q[ok], Nn[ok], sz[ok]; ar3 = cKDTree(Q); fuera = np.zeros(len(Q), bool); W = pesos(Q); m = 0
+    chal = ch.en(Q) < .030; dentro = chal & (np.abs(Q[:, 1] - .6) < .12); sz = tam(Q); ok = (Q[:, 1] > .235) & (Q[:, 1] < .764) & (Nn[:, 1] < .97) & ~(dentro & (rng.random(len(Q)) > .0)) & ~((Q[:, 1] > .80) & (Q[:, 1] > .872 - .06 * (Q[:, 2] > .13))); Q, Nn, sz = Q[ok], Nn[ok], sz[ok]; ar3 = cKDTree(Q); fuera = np.zeros(len(Q), bool); W = pesos(Q); m = 0
     for i in range(len(Q)):
         if fuera[i]: continue
         fuera[ar3.query_ball_point(Q[i], sz[i] * .30)] = True; q, nn, L = Q[i], Nn[i], sz[i] * rng.uniform(.9, 1.2)
@@ -196,7 +197,7 @@ def duro():
         for a, b, r0, r1, h in ((J['hombro' + l], J['codo' + l], .034, .021, 'humero'), (J['codo' + l], J['muneca' + l], .021, .017, 'ante'), (J['muneca' + l], J['punta' + l], .017, .009, 'mano')): L = np.linalg.norm(b - a); d = (b - a) / L; q = np.stack([np.cross(d, V(0, 0, 1.)), d, V(0, 0, 1.)], 1); D.rev([[1e-4, -r0 * .7], [r0 * .7, -r0 * .5], [r0, 0], [(r0 + r1) / 2, L * .5], [r1, L], [r1 * .7, L + r1 * .5], [1e-4, L + r1 * .7]], a, 6, uno((h + l, 1)), q, (1, 1, .55), 12)
     return D.malla()
 def chaleco():
-    p, f = reduce(*ch.malla(), 9000, 2); n = normales(p, f); W = pesos(p, f, 10)
+    p, f = reduce(*ch.malla(), 6000, 2); n = normales(p, f); W = pesos(p, f, 10)
     for h in HUESOS:
         if h[:-1] in ('muslo', 'pierna') or h in ('c2', 'c3', 'c4'): W[:, IX[h]] *= .15
     k, w = cuatro(W); fuera = s_(-.001, .001, cu.en(p) - .024); return dict(position=p, normal=n, index=f, color=np.round(np.stack([fuera, 0 * fuera, 0 * fuera, oclu(ch, p, n, (.01, .03), .15)], 1) * 255), joints=k, weights=w)
@@ -227,7 +228,8 @@ def pose(y=0, z=0, x=0, inc=0, giro=0, lado=0, cu1=0, cu2=0, mira=(0, 0, 0), pic
     W = np.tile(np.eye(4), (len(HUESOS), 1, 1))
     for h in HUESOS: W[IX[h], :3, :3], W[IX[h], :3, 3] = M[h]
     return W
-FPS = 24; clips, info = {}, {}
+FPS = 48      # a 24, los tirones de cabeza y ala giran tanto entre dos fotogramas que la mezcla del motor deforma la malla
+clips, info = {}, {}
 def clip(n, dur, fn, loop=True, **k): F = round(dur * FPS); clips[n] = dict(fps=FPS, loop=loop, world=np.array([fn(i / FPS, i / (F if loop else F - 1)) for i in range(F)])); info[n] = dict(dur=round(F / FPS, 4), loop=loop, **k)
 def golpes(t, *K, v=.07):      # las aves miran a tirones: valor constante y salto rápido
     r = K[0][1]
@@ -247,25 +249,46 @@ ESCR = dict(m=(.060, .665, .270), polo=(1., -.6, .1), pluma=(.3, -1, -.1), dir=(
 seria = dict(aba=.92, cu1=.10, cu2=.16)
 clip('mira', 5., lambda t, u: pose(**{**seria, 'y': .004 * res(u, 2), 'cu1': .08 + .03 * res(u)}, mira=(golpes(t, (0, 0.), (.5, 1.05), (1.7, -.10), (2.3, -1.10), (3.6, -.95), (4.4, 0.)), golpes(t, (0, .06), (.5, -.04), (1.7, .16), (2.3, -.05), (3.6, .10), (4.4, .06)), golpes(t, (0, 0.), (.5, .16), (1.7, 0.), (2.3, -.18), (4.4, 0.))), moco=.10 * res(u, 5) * .5 + .25 * np.exp(-((t - .65) / .12) ** 2) - .25 * np.exp(-((t - 2.45) / .12) ** 2), papada=.08 * res(u, 5), lid=.22 + .8 * guino(t, 1.2, 2.0, 3.9), I=CARP, D=JARRA), prop='carpeta')
 # paso solemne: el cuello avanza a tirones, la cabeza se queda quieta en el aire mientras el cuerpo pasa por debajo
-PASO, DP = .46, 1.0
-def anda(t, u):
-    pies, ta, de = [], [], []
-    for i, l in enumerate('ID'):
-        f = (u + .5 * i) % 1; ap = f < .62; k = f / .62 if ap else (f - .62) / .38; zz = PASO * .62 * (.5 - k) if ap else PASO * .62 * (-.5 + float(s_(0, 1, k))); al = 0 if ap else np.sin(np.pi * k); pies.append(J['pie' + l] + V(-.030 * (1 if i == 0 else -1), .125 * al, zz - .02)); ta.append((.55 * (k - .35) if ap else .55 * .65 * (1 - k) + .75 * al)); de.append(float(s_(.72, 1, k)) * .75 if ap else .75 * (1 - k) + .35 * al * (k < .6))
-    b = (u * 2) % 1; av = -.5 + float(s_(.0, .32, b)) - (b - .0) * 1. * (b >= 0) + .5 * b * 0; return pose(y=-.012 + .010 * np.cos(u * TAU * 2), x=.016 * res(u), inc=.10, lado=.035 * res(u), cu1=.18 + .42 * av, cu2=.22 + .42 * av, mira=(0, .05, .03 * res(u)), moco=.35 * res(u, 2), papada=.25 * np.sin(u * TAU * 2 + .8), lid=.2 + .8 * guino(t, .5), aba=.55, cola=.05 * res(u, 2), I=CARP, D={'m': (.180, .520, .060 + .02 * res(u))}, pies=pies, tarso=ta, dedos=de)
-clip('anda', DP, anda, v=round(PASO / DP, 3), prop='carpeta')
+def marcha(v, dur, ap, alza, **k):
+    """v m/s · dur: segundos por zancada · ap: parte de la zancada con el pie en el suelo · alza: altura del pie en el aire"""
+    L = v * dur * ap; run = k.get('run', 0)
+    def f(t, u):
+        pies, ta, de = [], [], []
+        for i, l in enumerate('ID'):
+            g = (u + .5 * i) % 1; en = g < ap; q = g / ap if en else (g - ap) / (1 - ap); al = 0 if en else np.sin(np.pi * q); pies.append(J['pie' + l] + V(-.030 * (1 if i == 0 else -1), alza * al, (L * (.5 - q) if en else L * (-.5 + float(s_(0, 1, q)))) - .02)); ta.append(.55 * (q - .35) if en else .55 * .65 * (1 - q) + (.75 + .5 * run) * al); de.append(float(s_(.72, 1, q)) * .75 if en else .75 * (1 - q) + .35 * al * (q < .6))
+        b = (u * 2) % 1; av = -.5 + float(s_(0, .32, b)) - .5 * b; bo = np.cos(u * TAU * 2)
+        return pose(y=-.012 + .010 * bo - .030 * run + .022 * run * bo, x=.016 * res(u), inc=.10 + .16 * run, giro=.10 * run * res(u), lado=(.035 + .05 * run) * res(u), cu1=.18 + .42 * av + .22 * run, cu2=.22 + .42 * av + .22 * run, mira=(0, .05, .03 * res(u)), moco=(.35 + .2 * run) * res(u, 1 if run else 2), papada=(.25 + .2 * run) * np.sin(u * TAU * (1 if run else 2) + .8), pico=.22 * run, lid=.2 * (1 - run) + (.8 * guino(t, .5) if not run else 0), aba=.55 - .35 * run, cola=.05 * res(u, 2) + .25 * run, I=CORRE_A(res(u)) if run else CARP, D=CORRE_A(-res(u)) if run else {'m': (.180, .520, .060 + .02 * res(u))}, pies=pies, tarso=ta, dedos=de)
+    return f
+CORRE_A = lambda b: dict(m=(.260, .600 + .03 * b, -.010), polo=(.6, .3, -1.), pluma=(.3, -1, -.3), dir=(.35, -.25, -.9), fp=(.4, -.8, .1), cierra=.6)
+clip('anda', 1., marcha(.46, 1., .62, .125), v=.46, prop='carpeta')
+clip('corre', .375, marcha(2.9, .375, .40, .17, run=1), v=2.9, prop='')
+# frena: entra derrapando desde 1,1 m más atrás (el avance va en el propio movimiento), se para en ,75 y se recompone
+FRENO = dict(m=(.330, .760, .060), polo=(.5, -.6, -1.), pluma=(.3, -1, -.3), dir=(.80, .55, .15), fp=(.5, -.8, 0), cierra=.15)
+def frena(t, u):
+    k = np.clip(t / .75, 0, 1); z = -1.1 * (1 - k) ** 2; d = 1 - float(s_(.70, 1.05, t)); a = float(s_(0, .10, t)) * d; tr = .012 * np.sin(t * 90) * (1 - k); reb = .10 * np.exp(-((t - .86) / .09) ** 2)
+    pies = [J['pie' + l] + V(0, .03 * np.exp(-((t - (.95 if l == 'I' else 1.12)) / .06) ** 2), z + (.17 if l == 'I' else .09) * a) for l in 'ID']; A = ala(t, (0, CORRE_A(0)), (.12, FRENO), (.80, FRENO), (1.25, JARRA))
+    return pose(z=z - .05 * a, y=-.055 * a + tr, inc=-.30 * a + reb * 1.5, cu1=.35 - .55 * a * (1 - k * .5) + reb * 4, cu2=.30 - .20 * a + reb * 3, mira=(golpes(t, (0, 0.), (1.25, .5), (1.6, 0.)), .10 - .2 * a, 0), moco=.7 * np.exp(-((t - .85) / .16) ** 2) * np.cos((t - .85) * 13), papada=.6 * np.exp(-((t - .88) / .2) ** 2) * np.sin((t - .8) * 13), pico=.32 * a, lid=.25 * (1 - a) + .8 * guino(t, 1.35), aba=.20 + .85 * float(s_(.0, .18, t)) - .13 * float(s_(.9, 1.3, t)), cola=.25 * a, I=A, D=A, pies=pies, tarso=(-.45 * a, -.38 * a), dedos=(-.35 * a, -.30 * a))
+clip('frena', 1.8, frena, False, recorre=1.1, para=.75, prop='')
 # cierra: repasa la carpeta abierta, la cierra de un ¡clac! en t = 1,3 y asiente
 ABRE = dict(m=(.150, .610, .235), polo=(1., -.8, -.2), pluma=(.3, -1, -.1), dir=(-.62, .05, .62), fp=(.1, -1, .2), cierra=.5); MANOTA = dict(m=(.10, .640, .300), polo=(1., -.6, .1), pluma=(.3, -1, 0), dir=(-.85, .12, .30), fp=(0, -1, .2), cierra=.6); LEVANTA = dict(m=(.24, .700, .260), polo=(1., -.6, .1), pluma=(.3, -1, 0), dir=(-.2, .55, .55), fp=(.5, -.6, .2), cierra=.35)
-clip('cierra', 3., lambda t, u: pose(**{**seria, 'cu1': .12 + .10 * float(s_(.2, .4, t) * s_(1.5, 1.3, t))}, y=-.010 * np.exp(-((t - 1.34) / .07) ** 2), mira=(golpes(t, (0, 0.), (.15, .10), (.6, -.12), (1.45, 0.)), golpes(t, (0, .10), (.1, .55), (1.45, .02), (1.9, .30, ), (2.08, .0), (2.3, .22), (2.48, .02)), 0), lid=.25 + .8 * guino(t, .45, 1.36, 2.7), moco=.5 * np.exp(-((t - 1.55) / .15) ** 2) * np.sin(t * 22), papada=.4 * np.exp(-((t - 1.6) / .3) ** 2) * np.sin(t * 18), I=ABRE, D=ala(t, (0, MANOTA), (.8, MANOTA), (1.12, LEVANTA), (1.30, MANOTA), (1.9, MANOTA), (2.4, JARRA))), False, clac=1.3, prop='carpeta')
+clip('cierra', 3., lambda t, u: pose(**{**seria, 'cu1': .12 + .10 * float(s_(.2, .4, t) * s_(1.5, 1.3, t))}, y=-.010 * np.exp(-((t - 1.34) / .07) ** 2), mira=(golpes(t, (0, 0.), (.15, .10), (.6, -.12), (1.45, 0.)), golpes(t, (0, .10), (.1, .55), (1.45, .02), (1.9, .30, ), (2.08, .0), (2.3, .22), (2.48, .02)), 0), lid=.25 + .8 * guino(t, .45, 1.36, 2.7), moco=.5 * np.exp(-((t - 1.55) / .15) ** 2) * np.sin(t * 13), papada=.4 * np.exp(-((t - 1.6) / .3) ** 2) * np.sin(t * 18), I=ABRE, D=ala(t, (0, MANOTA), (.8, MANOTA), (1.12, LEVANTA), (1.30, MANOTA), (1.9, MANOTA), (2.4, JARRA))), False, clac=1.3, prop='carpeta')
 # apunta: escribe la multa sin prisa y mira al infractor de arriba abajo
-def apunta(t, u): e = float(s_(.0, .15, t) * s_(1.75, 1.6, t)); w = V(.012 * np.sin(t * 31) * e + .030 * (((t * 1.6) % 1) - .5) * e, .006 * np.sin(t * 43) * e, 0); D = {**ESCR, 'm': tuple(V(*ESCR['m']) + w + V(0, .03, .02) * (1 - e))}; return pose(**{**seria, 'cu1': .16}, mira=(golpes(t, (0, .12), (1.72, -.55), (2.75, .12)), golpes(t, (0, .58), (1.72, -.12), (2.2, .20), (2.75, .58)), golpes(t, (0, 0), (1.72, -.16), (2.75, 0))), lid=.28 + .75 * guino(t, .9, 2.1), moco=.12 * np.sin(t * 31) * e, papada=.10 * np.sin(t * 15.5), I=CARP, D=D)
+def apunta(t, u): e = float(s_(.0, .15, t) * s_(1.75, 1.6, t)); w = V(.012 * np.sin(t * 31) * e + .030 * (((t * 1.6) % 1) - .5) * e, .006 * np.sin(t * 43) * e, 0); D = {**ESCR, 'm': tuple(V(*ESCR['m']) + w + V(0, .03, .02) * (1 - e))}; return pose(**{**seria, 'cu1': .16}, mira=(golpes(t, (0, .12), (1.72, -.55), (2.75, .12)), golpes(t, (0, .58), (1.72, -.12), (2.2, .20), (2.75, .58)), golpes(t, (0, 0), (1.72, -.16), (2.75, 0))), lid=.28 + .75 * guino(t, .9, 2.1), moco=.12 * np.sin(t * 13) * e, papada=.10 * np.sin(t * 15.5), I=CARP, D=D)
 clip('apunta', 3., apunta, prop='libreta')
 # multa: arranca la hoja (0,45) y la planta delante de las narices (0,9)
 DA = dict(m=(.075, .770, .400), polo=(1., -.7, .1), pluma=(.3, -1, 0), dir=(.02, .25, .95), fp=(.9, -.3, 0), cierra=.92); TIRON = dict(m=(.17, .740, .250), polo=(1., -.5, .0), pluma=(.3, -1, 0), dir=(-.25, .35, .75), fp=(.5, -.8, 0), cierra=.92)
-clip('multa', 2.4, lambda t, u: pose(**{**seria, 'cu1': .14 + .10 * float(s_(.7, .9, t))}, mira=(golpes(t, (0, .12), (.55, 0.)), golpes(t, (0, .55), (.55, -.02)), golpes(t, (0, 0.), (1.5, .14))), inc=.05 * float(s_(.6, .9, t)), lid=.30 + .7 * guino(t, 1.3), moco=.4 * np.exp(-((t - .95) / .2) ** 2) * np.sin(t * 20), papada=.3 * np.exp(-((t - .95) / .25) ** 2) * np.sin(t * 17), I=CARP, D=ala(t, (0, ESCR), (.30, ESCR), (.48, TIRON), (.62, TIRON), (.90, DA), (2.4, DA))), False, arranca=.45, prop='multa')
+clip('multa', 2.4, lambda t, u: pose(**{**seria, 'cu1': .14 + .10 * float(s_(.7, .9, t))}, mira=(golpes(t, (0, .12), (.55, 0.)), golpes(t, (0, .55), (.55, -.02)), golpes(t, (0, 0.), (1.5, .14))), inc=.05 * float(s_(.6, .9, t)), lid=.30 + .7 * guino(t, 1.3), moco=.4 * np.exp(-((t - .95) / .2) ** 2) * np.sin(t * 13), papada=.3 * np.exp(-((t - .95) / .25) ** 2) * np.sin(t * 17), I=CARP, D=ala(t, (0, ESCR), (.30, ESCR), (.48, TIRON), (.62, TIRON), (.90, DA), (2.4, DA))), False, arranca=.45, prop='multa')
+# multas: tres seguidas a manotazos, en ,84 · 1,24 · 1,52; las hojas salen volando (las mueve el motor)
+MT = (.84, 1.24, 1.52)
+def multas(t, u):
+    ks = [(0, ESCR), (.50, ESCR)]
+    for i, m in enumerate(MT): ks += [(m - .13, TIRON), (m, DA), (m + (.06 if i < 2 else .5), DA)]
+    ks += [(2.6, JARRA)]; g = [.45, -.45, 0.]; e = float(s_(0, .1, t) * s_(.60, .5, t)); D = ala(t, *ks); D['m'] = tuple(V(*D['m']) + V(.012 * np.sin(t * 40) * e, .008 * np.sin(t * 52) * e, 0)); r = sum(np.exp(-((t - m - .03) / .05) ** 2) for m in MT)
+    return pose(**{**seria, 'cu1': .14 + .16 * r}, inc=.06 * r, giro=golpes(t, (0, 0.), (.72, g[0] * .4), (1.12, g[1] * .4), (1.40, 0.), v=.1), mira=(golpes(t, (0, .12), (.70, g[0]), (1.10, g[1]), (1.38, g[2])), golpes(t, (0, .55), (.70, 0.)), 0), lid=.32 + .7 * guino(t, 2.1), moco=.45 * r * np.sin(t * 14), papada=.5 * r * np.sin(t * 19), I=CARP, D=D)
+clip('multas', 2.6, multas, False, golpes=list(MT), giro=[.45, -.45, 0.], prop='multas')
 # tarjeta: roja al cielo en t = ,55 y mirada de piedra
 ALTO = dict(m=(.175, .960, .130), polo=(1., -.1, -.2), pluma=(1, -.3, -.1), dir=(.06, 1., .06), fp=(1., 0, .1), cierra=.93); BOLS = dict(m=(.10, .60, .20), polo=(1., -.4, -.3), pluma=(.3, -1, 0), dir=(-.6, -.3, .1), fp=(0, -1, .1), cierra=.93)
-clip('tarjeta', 2.6, lambda t, u: pose(**{**seria, 'aba': .92 + .08 * float(s_(.4, .55, t))}, y=.012 * float(s_(.3, .55, t)), mira=(golpes(t, (0, 0.), (.2, .35), (.5, 0.), (1.6, -.35), (2.0, 0.)), golpes(t, (0, .05), (.2, .30), (.5, -.08)), 0), pico=.30 * float(s_(.5, .58, t) * s_(1.05, .95, t)), lid=.32 + .7 * guino(t, 1.3), moco=.5 * np.exp(-((t - .62) / .2) ** 2) * np.sin(t * 21), papada=.5 * np.exp(-((t - .65) / .3) ** 2) * np.sin(t * 17), I=JARRA, D=ala(t, (0, BOLS), (.25, BOLS), (.55, ALTO), (2.6, ALTO))), False, arriba=.55, prop='tarjeta')
+clip('tarjeta', 2.6, lambda t, u: pose(**{**seria, 'aba': .92 + .08 * float(s_(.4, .55, t))}, y=.012 * float(s_(.3, .55, t)), mira=(golpes(t, (0, 0.), (.2, .35), (.5, 0.), (1.6, -.35), (2.0, 0.)), golpes(t, (0, .05), (.2, .30), (.5, -.08)), 0), pico=.30 * float(s_(.5, .58, t) * s_(1.05, .95, t)), lid=.32 + .7 * guino(t, 1.3), moco=.5 * np.exp(-((t - .62) / .2) ** 2) * np.sin(t * 13), papada=.5 * np.exp(-((t - .65) / .3) ** 2) * np.sin(t * 17), I=JARRA, D=ala(t, (0, BOLS), (.25, BOLS), (.55, ALTO), (2.6, ALTO))), False, arriba=.55, prop='tarjeta')
 # var: dibuja el rectángulo de la tele con las dos alas (0,4 a 2,0): junta arriba, abre, baja y junta abajo
 def cuadro(x, y): return dict(m=(.10 + x * .22, y, .300), polo=(1., -.6, -.1), pluma=(.4, -1, 0), dir=(-.10, .35, .85), fp=(.7, -.6, 0), cierra=.95)
 VA = ((0, {}), (.40, cuadro(-.18, .930)), (.55, cuadro(-.18, .930)), (.95, cuadro(.62, .930)), (1.08, cuadro(.62, .930)), (1.45, cuadro(.62, .620)), (1.58, cuadro(.62, .620)), (1.95, cuadro(-.18, .620)), (2.3, cuadro(-.18, .620)), (2.8, JARRA))
@@ -274,11 +297,11 @@ clip('var', 3., lambda t, u: pose(**seria, mira=(golpes(t, (0, 0.), (.45, .0), (
 def anula(t, u): k = .5 + .5 * np.cos(u * TAU * 2); A = lambda d: dict(m=(.20 - .19 * k, .640 + d, .275 + d), polo=(1., -.2, -.2), pluma=(.5, -.8, -.1), dir=(.75 - 1.6 * k, -.06, .55), fp=(0, -1, .1), cierra=.35); return pose(**seria, giro=.03 * res(u, 2), mira=(-.10 * res(u, 1), .02, 0), pico=.28 * max(0, np.sin(u * TAU * 2)), lid=.30 + .7 * guino(t, .7), moco=.45 * np.sin(u * TAU * 2 + 1), papada=.40 * np.sin(u * TAU * 2 + .5), I=A(.02), D=A(-.02))
 clip('anula', 1.5, anula, prop='')
 # hincha: se ahueca con el abanico a tope, alas rozando el suelo, y suelta el gluglú
-def hincha(t, u): g = float(s_(1.0, 1.1, t) * s_(1.9, 1.75, t)); A = dict(m=(.235, .430, .060), polo=(1., .3, -.4), pluma=(.5, -1, -.2), dir=(.18, -1., .05), fp=(.5, .1, -.8), cierra=.35); return pose(aba=1.05, cola=.05 + .03 * np.sin(t * 40) * float(s_(.8, .9, t) * s_(2.2, 2, t)), inc=-.08, cu1=-.20 + .55 * g, cu2=-.25 + .45 * g, y=.004 * res(u, 2), mira=(0, .12 - .20 * g, .10 * np.sin(t * 34) * g), pico=.32 * g * (.6 + .4 * np.sin(t * 34)), moco=.9 * np.sin(t * 17) * g + .08 * res(u, 2), papada=.7 * np.sin(t * 17 + .7) * g, lid=.15 + .5 * g + .8 * guino(t, .5, 2.5), I=A, D=A)
+def hincha(t, u): g = float(s_(1.0, 1.1, t) * s_(1.9, 1.75, t)); A = dict(m=(.235, .430, .060), polo=(1., .3, -.4), pluma=(.5, -1, -.2), dir=(.18, -1., .05), fp=(.5, .1, -.8), cierra=.35); return pose(aba=1.05, cola=.05 + .03 * np.sin(t * 40) * float(s_(.8, .9, t) * s_(2.2, 2, t)), inc=-.08, cu1=-.20 + .55 * g, cu2=-.25 + .45 * g, y=.004 * res(u, 2), mira=(0, .12 - .20 * g, .10 * np.sin(t * 34) * g), pico=.32 * g * (.6 + .4 * np.sin(t * 34)), moco=.7 * np.sin(t * 13) * g + .08 * res(u, 2), papada=.6 * np.sin(t * 13 + .7) * g, lid=.15 + .5 * g + .8 * guino(t, .5, 2.5), I=A, D=A)
 clip('hincha', 3., hincha, gluglu=1.05, prop='')
 
 if __name__ == '__main__':
     bind = np.tile(np.eye(4), (len(HUESOS), 1, 1))
     for h in HUESOS: bind[IX[h], :3, 3] = J[PIV[h]]
-    M = dict(piel=piel(), plumas=emplumar(), duro=duro(), chaleco=chaleco()); ex = dict(clips=info, ojo=[.0288, 1.026, .150], casco=CASCO.tolist(), puno={l: (J['muneca' + l] * .15 + J['punta' + l] * .85).round(4).tolist() for l in 'ID'}); write_pack(OUT, M, dict(names=HUESOS, bind=bind), clips, ex)
+    M = dict(piel=piel(), plumas=emplumar(), duro=duro(), chaleco=chaleco()); [m.update(nq=127) for m in M.values()]; ex = dict(clips=info, ojo=[.0288, 1.026, .150], casco=CASCO.tolist(), puno={l: (J['muneca' + l] * .15 + J['punta' + l] * .85).round(4).tolist() for l in 'ID'}); write_pack(OUT, M, dict(names=HUESOS, bind=bind), clips, ex)
     print({k: len(np.ravel(m['index'])) // 3 for k, m in M.items()}, 'huesos', len(HUESOS))
