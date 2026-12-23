@@ -28,9 +28,10 @@ fn capa(p: vec3f, dx: vec3f, dy: vec3f, w: vec3f, k: i32, esc: f32) -> Capa {   
   if (cer > .02) { let D = capa(v.p + 3.1, dx, dy, w, 0, 3.1); let m = D.h - .5; c *= mix(vec3f(1.), .3 + D.c / .19, cer * .85); n = n * mix(1., .8, cer) + D.n * cer * .9; h = sat(h + m * cer * .5); hueco = mix(1., smoothstep(.12, .5, D.h), cer * .75); }
   // estratos claros y oscuros, y chorretones que bajan de cada repisa
   let ban = textureSampleLevel(tRui, sRep, vec3f(.31, (v.p.y + .1 * v.p.x + ru.b * 16.) / 71., .7), 0.).b; c *= mix(vec3f(1.05, 1.08, 1.14), vec3f(2.15, 2.05, 1.9), smoothstep(.36, .64, ban));
+  c = min(c * vec3f(1.85, 1.8, 1.72), vec3f(.42));      // las fotos multiplicadas dejaban la piedra en .1; seca y al natural ronda .2 (tools/luz/cuece.py cuenta con ello)
   let ch = textureSampleLevel(tRui, sRep, vec3f(v.p.x / 21., v.p.y / 260., v.p.z / 21.), 0.).b; let chor = smoothstep(.47, .6, ch) * lado; c *= mix(1., .5, chor);
   // mojado: solo donde salpica la cascada, en los chorretones cercanos y en la orilla
-  let r = length((v.p.xz - vec2f(-18., -428.)) / vec2f(1., .8)); let ag = sat(1.15 - r / 34. + (ru2.b - .5) * .9); var moj = sat(max(ag, smoothstep(.5, .95, v.m.y) * .75) + chor * smoothstep(190., 40., r) * .8 + smoothstep(2.2, .2, v.p.y + ru3.b));
+  let r = length((v.p.xz - vec2f(-18., -428.)) / vec2f(1., .8)); let ag = sat(1.15 - r / 34. + (ru2.b - .5) * .9); var moj = sat(max(ag, smoothstep(.5, .95, v.m.y) * .75) + chor * mix(.4, .8, smoothstep(190., 40., r)) + smoothstep(2.2, .2, v.p.y + ru3.b));
   // verde: sale por las repisas y las grietas, y cuelga en vetas por donde baja el agua
   let arr = N0.y + n.y * .3; let gana = v.m.x * .40 + moj * .15 + (ru.b - .5) * 2.4 + (ru2.b - .5) * 1.6; let mu = smoothstep(.0, .22, arr * .95 - .60 + gana * .5 - (h - .5) * .7); let vet = smoothstep(.55, .64, ch + (ru2.b - .5) * .35) * smoothstep(.5, .8, 1. - h + (ru3.b - .5) * .5) * sat(.2 + moj * .8) * .7; let mus = max(mu, vet);
   var ver = vec3f(0.); if (mus > .01) {
@@ -39,9 +40,9 @@ fn capa(p: vec3f, dx: vec3f, dy: vec3f, w: vec3f, k: i32, esc: f32) -> Capa {   
   moj *= 1. - mus * .6; c = mix(c, pow(c, vec3f(1.22)) * .82, moj);      // empapada: más oscura y con más color
   // la rugosidad sube con lo que se arruga la normal dentro del punto: sin esto la pared chispea como papel de plata
   let N = normalize(N0 + n * .85); let vx = dpdx(N); let vy = dpdy(N); let va = min(.5, dot(vx, vx) + dot(vy, vy)); var rug = mix(.95, mix(.36, .66, h), moj * lado); rug = mix(rug, .96, mus); let r2 = rug * rug; rug = sqrt(sqrt(min(1., r2 * r2 + va + .05 * smoothstep(60., 260., dist))));
-  let oc = mix(.32, 1., smoothstep(.05, .75, h)) * hueco; let ndl = dot(N, M.sol.xyz); var so = 0.; if (max(ndl, dot(N0, M.sol.xyz) + .3 * mus) > 0.) { so = solMontana(v.p + N0 * .5, .0011, g) * solDragon(v.p, .008, g, .0005); }
+  let oc = mix(.5, 1., smoothstep(.05, .75, h)) * hueco; let ndl = dot(N, M.sol.xyz); var so = 0.; if (max(ndl, dot(N0, M.sol.xyz) + .3 * mus) > 0.) { so = solMontana(v.p + N0 * .5, .0011, g) * solDragon(v.p, .008, g, .0005); }
   var L = c * (v.l.rgb * oc * (1. + .3 * dot(n, N0)) + ESOL * sat(ndl) * so * mix(.55, 1., oc));
-  let F0 = vec3f(.022); let R0 = reflect(-V0, N); let F = fresnel(F0, sat(dot(N, V0))) * pow(1. - rug, 1.5); let ab = smoothstep(.15, .85, v.l.a) * oc;
+  let F0 = vec3f(.022); let R0 = reflect(-V0, N); let F = fresnel(F0, sat(dot(N, V0))) * (1. - rug); let ab = smoothstep(.15, .85, v.l.a) * oc;
   L += min(brillo(N, V0, M.sol.xyz, rug, F0) * PI, vec3f(1.6)) * ESOL * so * oc; L += mix(v.l.rgb * .45, cielo(R0, 1. + rug * 6.), ab * sat(R0.y * 1.5 + .4)) * F * oc;
   L += ver * mus * ESOL * so * (sat(-ndl * .6 + .25) * .5 + pow(sat(dot(-V0, M.sol.xyz)), 4.) * .22);      // el sol se cuela por el musgo
   let z = dot(v.p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conBruma(L, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.p), 0., 1.));
