@@ -34,16 +34,17 @@ El guion (cámara, vuelo y quién sale) es `../bloques/convocados-guion.js`, el 
 
 ```js
 import { planosMomentos } from './zonas/cubos/index.js';
-pelicula(m, planosMomentos('/datos/'));      // nueve planos: uno por corte. Los de un mismo amigo comparten zona
+pelicula(m, planosMomentos('/datos/'));      // quince planos: uno por corte. Los de un mismo amigo comparten zona
 ```
 
 - **Los segundos** se cambian solo en `TIEMPOS`, arriba de `momentos-guion.js`; todo lo demás se recoloca. `GOLPES` da el clac, el derrumbe, el pico, el pum y el sello.
 - **Cada plano** trae `{ nombre, zona, desde, dur, golpes }`. La zona salta 0,1 s entre planos con corte: así ningún fotograma mezcla dos cámaras, y por eso hay que usar `desde` y no sumar duraciones.
 - La zona de Ana sigue viva 2,6 s más allá de su último plano, para fundir sus luces con las farolas de Álvaro.
 - La carta, el marcador y los textos no se pintan aquí.
+- El dragón es un actor más (`quien: 'dragon'`): clip, sitio, giro, `cuello`, `testa`, una `zarpa` que se estira hasta donde se le diga, `lado` de sus cubos y `corta`, el plano del portal por el que sale.
 - `momentoCubos(base, 'pol')` da una sola zona.
 
-La carpeta de datos lleva además `derrumbe.json`, `torre.json` y las losas `*-torre.gz`. Salen del mundo con `../bloques/tools/derrumbe.mjs` y `malla.mjs --parche`, con las mismas texturas que el resto: si se rehace `texturas.bin`, se rehacen a la vez. Tampoco van al repositorio.
+La carpeta de datos lleva además `derrumbe.json`, `torre.json` y las losas `*-torre.gz`. Salen del mundo con `../bloques/tools/derrumbe.mjs` y `malla.mjs --parche`, con las mismas texturas que el resto (sueltos: `arena`, `infierno` y `obsidiana`): si se rehace `texturas.bin`, se rehacen a la vez. Tampoco van al repositorio.
 
 Para probarlo: `momentos.html?datos=/media/convocados/cubos/`.
 
