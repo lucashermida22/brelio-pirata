@@ -20,6 +20,7 @@ fn aire(p: vec3f) -> vec2f { let u = (p - ${f3(J.caja[0])}) / ${f3(J.caja[1].map
 `;
 // para el dragón: el cielo por arriba y los farolillos por abajo
 export const AMBIENTE = /* wgsl */`fn ambiente(p: vec3f, N: vec3f) -> vec3f { let a = aire(p + N * .8); return deCielo(N) * a.x * .8 + SUELTA * a.y * (.75 - .55 * N.y); }
+fn reflejo(p: vec3f, d: vec3f, rug: f32, momento: f32) -> vec3f { let a = aire(p + d * 3.); return mix(vec3f(.02, .026, .034) + SUELTA * a.y * .45, cielo(d, 1. + rug * 6.) * a.x, smoothstep(-.25, .3, d.y)); }
 `;
 // niebla baja pegada a la escalera y a la poza, con jirones
 export const DENSIDAD = (o) => /* wgsl */`fn densidad(p: vec3f) -> f32 { let T = M.t.y; let su = 61.4 + clamp((-540. - p.z) / 100., 0., 1.) * 58.6; let h = max(p.y - su, 0.); let n = textureSampleLevel(tRui, sRep, vec3f(p.x - T * .5, p.y * 1.6, p.z + T * .35) / 58., 0.); let m = textureSampleLevel(tRui, sRep, vec3f(p.x + T * .3, p.y * 1.5, p.z) / 21., 0.); let nu = sat((n.b * .7 + m.b * .4 - .47) * 3.); let qt = p.xz - vec2f(${o.x.toFixed(2)}, ${o.z.toFixed(2)}); let ht = max(p.y - ${o.y.toFixed(2)}, 0.); let va = textureSampleLevel(tRui, sRep, vec3f(p.x + sin(p.y * 1.7 + T) * .3, p.y - T * .55, p.z) / 7., 0.); let vapor = .30 * exp(-dot(qt, qt) / 9.) * exp(-ht / 1.7) * sat((va.b * .8 + va.a * .4 - .50) * 4.);      // el vapor de la poza termal

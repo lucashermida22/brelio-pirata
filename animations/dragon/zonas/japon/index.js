@@ -2,6 +2,7 @@
 //   import { japon } from './zonas/japon/index.js';   motor({ zona: japon() })      // o japon(base, { plano }) con otro plano
 // Origen y medidas, en tools/sitio.py. Se rehace con tools/ (orden y ficheros, en LEEME.md).
 import { crea as creaAire } from '../../../../motor/webgpu/ambiente/index.js';
+import { crea as creaParticulas, estelaBalon } from '../../../../motor/webgpu/particulas/index.js';
 import { dragon } from '../../motor/carga.js';
 import { creaDragon } from '../../motor/dragon.js';
 import { abre, creaPueblo } from './pueblo.js';
@@ -27,7 +28,7 @@ export const japon = (base = new URL('./assets/', import.meta.url).href, { plano
     { const e = G.createCommandEncoder(); e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: k.tSol.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } }).end(); G.queue.submit([e.finish()]); }
     const tCie = tex(512, 256, HDR, X.TEXTURE_BINDING | X.STORAGE_BINDING | X.RENDER_ATTACHMENT, { niveles: 7 }); una(CIELO, [tCie.createView({ mipLevelCount: 1 })], 64, 32); niveles(tCie, HDR, 7); k.pon('cielo', tCie);
     const [pueblo, poza, termal, aire, criatura, pFon] = await Promise.all([creaPueblo(k), creaPoza(k, POZA, plano.corte?.desde), creaPoza(k, k.datos.pack.J.termal), creaAire(k, { estela: (t) => k.enT(plano.dragon.pos, t), suelo: 61 }), creaDragon(k, dr, { ambiente: AMBIENTE }), pinta(FONDO, capa(L0), { n: 'cielo del pueblo', pro: 'mira' })]);
-    const particulas = await import('../../motor/particulas.js').then((m) => { m.mezcla(k.ajustes.sinPetalos ? [] : [...PETALOS, ...(plano.corte ? salpica(POZA, plano.corte.desde) : []), ...m.estelaBalon(plano)], { base: [0.7, -0.05, 0.4], turbulencia: 0.8 }); return m.crea({ ...k, dr, va: {} }); });
+    const particulas = await creaParticulas({ ...k, dr }, { lista: k.ajustes.sinPetalos ? [] : [...PETALOS, ...(plano.corte ? salpica(POZA, plano.corte.desde) : []), ...estelaBalon(plano)] });
     return [criatura, pueblo, poza, termal, aire, particulas, { opaco(q) { q.setPipeline(pFon); q.draw(3); }, fuera: () => tCie.destroy() }];
   },
 });

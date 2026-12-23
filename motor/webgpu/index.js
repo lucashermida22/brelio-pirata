@@ -3,6 +3,7 @@
 //   m.cuadro devuelve false, sin pintar, si la gráfica aún tiene dos fotogramas pendientes. El ritmo lo lleva compas.js.
 //   senal (AbortSignal) lo para todo, también a medio arrancar.
 //   await m.prepara(otra); m.lista(otra); m.entra(otra);     deja lista otra zona por detrás y pasa a ella en el fotograma siguiente; m.suelta(otra) libera su memoria
+//   await m.retrato(t, { muestras, alCada })  pinta el segundo t sin prisa: resolución completa y muchas muestras, repartidas por el tiempo que el obturador está abierto. Con ajustes: MAXIMA al crear, sombras y bruma finas.
 //   Para varios planos seguidos, pelicula.js.  cam.velo = [r, g, b, cuánto] funde la imagen a un color.
 // Todo sale del segundo t: se puede saltar a cualquier instante.
 //
@@ -18,6 +19,7 @@
 // PIEZA  { prepara?(f), antes?(encoder, f), sombra?(pase, f), opaco?(pase, f), medio?(encoder, f), agua?(pase, f), acaba?(encoder, f), fuera?() }
 //   prepara  antes de escribir los datos del fotograma: aquí se cambia f.luz, f.foco, f.pose, f.boca y f.cria
 //   medio    entre lo opaco y el agua, con f.prof y f.fondo ya hechos;  acaba: después del agua y antes del suavizado, con f.color y f.mov
+//   lo creado con k.bufer, k.tex y k.pila se libera con la zona; lo que compartan varias zonas, con k.deTodas.bufer, .tex y .pila
 //   k = { G, L0, Lbase, Lpin, plano, datos, rit, enT, url, baja, foto, ajustes, tSol, gSS, solVP, comun, HDR, MOV, PRO, pon } y los útiles
 //       bufer, tex, pila, niveles, forma, grupo, modulo, pinta, calcula, una, capa;  da('cielo') devuelve lo que se puso con pon;  tRui, sRep, sFij
 //   f.luz = { sol, esol, lejos, exposicion, indirecta }   indirecta: factor sobre la luz de alrededor. Si cambia el sol, la sombra de la criatura le sigue; la fija, no
@@ -32,9 +34,11 @@ import { camara, plana, v } from './mates.js';
 import { baja as descarga } from './baja.js';
 import { COMUN, RUIDO, OLAS, REDUCE } from './comun.wgsl.js';
 import { BRUMA } from './bruma.wgsl.js';
+import { CONTACTO } from './contacto.wgsl.js';
 import { MEMORIA, BAJA, SUBE, REVELA } from './acabado.wgsl.js';
 
 const HDR = 'rgba16float', MOV = 'rgba16float', PRO = 'depth32float';      // MOV: xy cuánto se ha movido, z capa (0 mundo, 1 criatura)
+export const MAXIMA = { sombra: 8192, sombraCriatura: 4096, bruma: [288, 160] };
 const ejes = (l) => { const x = v.norma(v.cruz([0, 1, 0], l)); return [x, v.cruz(l, x), l]; };      // para mirar desde un sol que ha cambiado
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 const curva = (l, t) => { const i = Math.max(1, Math.min(l.length - 1, l.findIndex((k) => k[0] > t) + (t >= l[l.length - 1][0] ? l.length : 0))), [a, x] = l[i - 1], [b, y] = l[i], k = Math.min(1, Math.max(0, (t - a) / (b - a))); return x + (y - x) * k * k * (3 - 2 * k); };
@@ -47,7 +51,7 @@ const tope = (p, s, que, senal) => { let r, para; return Promise.race([p, new Pr
 })]).finally(() => { clearTimeout(r); senal?.removeEventListener('abort', para); }); };
 
 export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes = {}, senal }) {
-  const A = { sombra: 4096, sombraCriatura: 1536, ruido: 128, bruma: [176, 96], textura: 2048, exposicion: 1, ...ajustes };
+  const A = { sombra: 4096, sombraCriatura: 1536, ruido: 128, bruma: [176, 96], textura: 2048, exposicion: 1, contacto: true, ...ajustes };
   if (!navigator.gpu) throw Object.assign(new Error('Este navegador no tiene WebGPU'), { sinGrafica: true });
   const ad = await tope(navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }), 15, SIN, senal);
   if (!ad) throw Object.assign(new Error('WebGPU no encuentra tarjeta gráfica'), { sinGrafica: true });
@@ -125,10 +129,11 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     const gSS = g0(vNada, tNada, tNada);     // para pintar sombras
     dM.set(solVP, 48); dM.set(v.norma(so.L), 112); dM.set([...D.esol, D.lejos], 148); G.queue.writeBuffer(uM, 0, dM);
     { const e = G.createCommandEncoder(); e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tSol.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } }).end(); G.queue.submit([e.finish()]); }
-    const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, gSS, solVP, comun, HDR, MOV, PRO, PRE, PREV, pon: (n, r) => { mas[n] = r; }, da: (n) => mas[n], tRui, sRep, sFij, bufer: mio(bufer), tex: mio(tex), pila: mio(pila), niveles, forma, grupo, modulo, pinta, calcula, una, capa };
-    const [piezas, cIny, cInt] = await Promise.all([z.monta(k), ...['inyecta', 'integra'].map((e) => calcula(D.densidad + BRUMA, capa(L0, Lbru), e, 'bruma'))]);
+    const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, gSS, solVP, comun, ruido: tRui, HDR, MOV, PRO, PRE, PREV, pon: (n, r) => { mas[n] = r; }, da: (n) => mas[n], tRui, sRep, sFij, bufer: mio(bufer), tex: mio(tex), pila: mio(pila), deTodas: { bufer, tex, pila }, niveles, forma, grupo, modulo, pinta, calcula, una, capa };
+    const mCon = modulo(comun + CONTACTO, 'contacto');
+    const [pCon, piezas, cIny, cInt] = await Promise.all([G.createRenderPipelineAsync({ layout: capa(L0, Lpin), vertex: { module: mCon }, fragment: { module: mCon, targets: [{ format: HDR, blend: { color: { srcFactor: 'one', dstFactor: 'src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } } }] } }), z.monta(k), ...['inyecta', 'integra'].map((e) => calcula(D.densidad + BRUMA, capa(L0, Lbru), e, 'bruma'))]);
     await tope(G.queue.onSubmittedWorkDone(), 60, 'La gráfica tarda demasiado en preparar la escena', senal); fase('sombreadores y piezas');
-    return { z, D, plano, so, nf, ritmo, rit, enT, solVP, tSol, g0, gSS, piezas: piezas.filter(Boolean), cIny, cInt, sol: v.norma(so.L), fuera() { for (const x of this.piezas) x.fuera?.(); for (const x of suyo) x.destroy(); tSol.destroy(); bDat.destroy(); } };
+    return { z, D, plano, so, nf, ritmo, rit, enT, solVP, tSol, g0, gSS, piezas: piezas.filter(Boolean), cIny, cInt, pCon, sol: v.norma(so.L), fuera() { for (const x of this.piezas) x.fuera?.(); for (const x of suyo) x.destroy(); tSol.destroy(); bDat.destroy(); } };
   }
   const listas = new Map(), hechas = new Map(), prepara = (z) => { if (!listas.has(z)) { const p = abre(z); p.catch(() => listas.delete(z)); listas.set(z, p); p.then((x) => { if (listas.get(z) === p) hechas.set(z, x); }, () => {}); } return listas.get(z); };
   let Z = await tope(prepara(zona), 600, SIN, senal);
@@ -154,7 +159,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   }
 
   // ---------- un fotograma ----------
-  const PASES = ['previo', 'sombra', 'bruma', 'escena', 'puntos', 'nubes', 'agua', 'estilo', 'suavizado', 'brillo', 'revelado'], nq = PASES.length * 2;
+  const PASES = ['previo', 'sombra', 'bruma', 'escena', 'contacto', 'puntos', 'nubes', 'agua', 'estilo', 'suavizado', 'brillo', 'revelado'], nq = PASES.length * 2;
   const med = mide ? { q: G.createQuerySet({ type: 'timestamp', count: nq }), r: G.createBuffer({ size: nq * 8, usage: B.QUERY_RESOLVE | B.COPY_SRC }), l: G.createBuffer({ size: nq * 8, usage: B.COPY_DST | B.MAP_READ }), libre: true, ms: 0, de: PASES.map(() => 0) } : null;
   let usados = new Set();
   const reloj = (si, nombre, trozo = 3) => { const k = PASES.indexOf(nombre); if (!si || k < 0) return {}; usados.add(k); return { timestampWrites: { querySet: med.q, ...(trozo & 1 ? { beginningOfPassWriteIndex: k * 2 } : {}), ...(trozo & 2 ? { endOfPassWriteIndex: k * 2 + 1 } : {}) } }; };
@@ -173,12 +178,13 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     const [eX, eY, eL] = F.luz.sol === Z.sol ? [so.X, so.Y, so.L] : ejes(F.luz.sol), ce = [eX, eY, eL].map((q) => v.punto(q, F.foco.pos)), R = F.foco.radio, R2 = F.foco.fondo, criaVP = plana(eX, eY, eL, [ce[0] - R, ce[0] + R], [ce[1] - R, ce[1] + R], [ce[2] - R2, ce[2] + R2]);
     dM.set(c.vp, 0); dM.set(c.vpN, 16); dM.set(p.vpN, 32); dM.set(Z.solVP, 48); dM.set(criaVP, 64);
     dM.set([...c.pos, cam.near, ...c.f, cam.far, ...c.r, c.tx, ...c.u, c.ty, ...p.pos, 0, ...p.f, 0, ...p.r, p.tx, ...p.u, p.ty, ...F.luz.sol, n, w, h, 1 / w, 1 / h, t, ta, Math.max(ta - tb, 0), enT(Z.ritmo, t) / 48, ...F.pose, ...F.boca, ...nie, S.hay ? 0.9 : 0, j[0], j[1], 0, 0, ...F.luz.esol, F.luz.lejos, ...F.cria], 80);
-    G.queue.writeBuffer(uM, 0, dM); G.queue.writeBuffer(S.uP, 0, new Float32Array([w, h, 1 / w, 1 / h, W, H, 1 / W, 1 / H, j[0], j[1], S.hay ? 1 : 0, 0])); G.queue.writeBuffer(S.uR, 0, new Float32Array([W, H, 1 / W, 1 / H, F.luz.exposicion, t, Math.min(1, 1 / 48 / Math.max(dt || 1 / 60, 1 / 240)) * (S.hay ? 0.8 : 0), 0.055, ...(cam.velo || [0, 0, 0, 0])]));
+    G.queue.writeBuffer(uM, 0, dM); G.queue.writeBuffer(S.uP, 0, new Float32Array([w, h, 1 / w, 1 / h, W, H, 1 / W, 1 / H, j[0], j[1], S.hay ? 1 : 0, S.hay ? cam.suma || 0 : cam.suma ? 1 : 0])); G.queue.writeBuffer(S.uR, 0, new Float32Array([W, H, 1 / W, 1 / H, F.luz.exposicion, t, Math.min(1, 1 / 48 / Math.max(dt || 1 / 60, 1 / 240)) * (S.hay && !cam.suma ? 0.8 : 0), 0.055, ...(cam.velo || [0, 0, 0, 0])]));
     for (const x of piezas) x.antes?.(e, F);
     { const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tDra.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' }, ...reloj(lapso, 'sombra') }); for (const x of piezas) { q.setBindGroup(0, Z.gSS); x.sombra?.(q, F); } q.end(); }
     { const q = e.beginComputePass(reloj(lapso, 'bruma')); q.setBindGroup(0, S.gC); q.setPipeline(Z.cIny); q.setBindGroup(1, S.gIny[i]); q.dispatchWorkgroups(...nie.map((x) => Math.ceil(x / 4))); q.setPipeline(Z.cInt); q.setBindGroup(1, S.gInt[i]); q.dispatchWorkgroups(Math.ceil(nie[0] / 8), Math.ceil(nie[1] / 8)); q.end(); }
     const mira = (loadOp) => [S.col, S.mov].map((x) => ({ view: x.createView(), loadOp, storeOp: 'store' }));
     { const q = e.beginRenderPass({ colorAttachments: mira('clear'), depthStencilAttachment: { view: S.pro.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' }, ...reloj(lapso, 'escena') }); for (const x of piezas) { q.setBindGroup(0, S.gE); x.opaco?.(q, F); } q.end(); }
+    if (A.contacto) { const q = e.beginRenderPass({ colorAttachments: [{ view: S.col.createView(), loadOp: 'load', storeOp: 'store' }], ...reloj(lapso, 'contacto') }); q.setPipeline(Z.pCon); q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); q.draw(3); q.end(); }
     e.copyTextureToTexture({ texture: S.col }, { texture: S.copia }, [w, h]);
     for (const x of piezas) x.medio?.(e, F);
     { const q = e.beginRenderPass({ colorAttachments: mira('load'), ...reloj(lapso, 'agua') }); for (const x of piezas) { q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); x.agua?.(q, F); } q.end(); }
@@ -192,9 +198,15 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     S.hay = true; S.turno = 1 - i; ant = c; tAnt = t; n++; cpu += (performance.now() - c0 - cpu) * (n < 3 ? 1 : 0.1);
     return true;
   }
+  // la media de muchas muestras: cada una con su temblor, su ruido y su instante. La bruma y el agua necesitan unas cuantas antes para coger memoria
+  async function retrato(t, { muestras = 64, alCada } = {}) {
+    const antes = esc, a = W, b = H; esc = 1; W = 0; tam(a, b); const cam = api.cam, abierto = 1 / 48;
+    for (let i = -6; i < muestras; i++) { const x = Math.max(0, t + (Math.max(0, i) / muestras - 0.5) * abierto); cuadro(x, 1 / 60, { ...cam(x), corte: i === -6, suma: i < 0 ? 0 : 1 / (i + 1) }); alCada?.(Math.max(0, i + 1), muestras); await G.queue.onSubmittedWorkDone(); enVuelo = 0; if (!vivo) return; }
+    esc = antes;
+  }
   const entra = (z) => { const x = hechas.get(z); if (!x) throw new Error('Esa zona aún no está lista'); if (x === Z) return; Z = x; ant = null; if (S) ata(); };
-  return {
-    get plano() { return Z.plano; }, get zona() { return Z.z; }, get pintados() { return n; }, pieza: (nombre) => Z.piezas.find((x) => x.nombre === nombre), tam, cuadro, prepara: async (z) => { await prepara(z); },
+  const api = {
+    retrato, get plano() { return Z.plano; }, get zona() { return Z.z; }, get pintados() { return n; }, pieza: (nombre) => Z.piezas.find((x) => x.nombre === nombre), tam, cuadro, prepara: async (z) => { await prepara(z); },
     lista: (z) => hechas.has(z), entra, cambia: async (z) => { await prepara(z); entra(z); },
     suelta: async (z) => { const p = listas.get(z); if (!p) return; const x = await p; if (x === Z) throw new Error('Esa zona se está viendo'); if (listas.get(z) !== p) return; listas.delete(z); hechas.delete(z); await G.queue.onSubmittedWorkDone(); x.fuera(); },
     cam: (t) => { const c = Z.plano.camara; return { pos: Z.enT(c.pos, t), target: Z.enT(c.target, t), fov: Z.enT(c.fov, t), near: 0.3, far: 3000 }; },
@@ -203,5 +215,6 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     escala: (x) => { esc = x; const a = W, b = H; W = 0; tam(a, b); }, espera: () => G.queue.onSubmittedWorkDone(),
     fuera: () => { vivo = false; for (const p of listas.values()) p.then((x) => { for (const y of x.piezas) y.fuera?.(); }, () => {}); senal?.removeEventListener('abort', apaga); G.destroy(); },
   };
+  return api;
   } catch (e) { apaga(); throw e; }
 }
