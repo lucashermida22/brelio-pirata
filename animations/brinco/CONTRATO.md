@@ -45,6 +45,7 @@ La partida va a pasos fijos de 1/60 s (`partida.js`, sin gráfica ni reloj de pa
   vel: [x, y, z],            // metros por segundo
   rapidez: 0,                // en el plano, 0 a 9 (túnel, hasta 22)
   zancada: 0,                // metros corridos
+  aPuerta: 0,                // metros a la puerta del tramo, en prado y casa
   fase: 0,                   // zancadas dadas: el galope y el aviso «pisa» salen de aquí
   ladea: 0,                  // -1 a 1, cuánto se inclina en la curva (positivo, hacia +X local)
   estado: 'corre',           // 'quieto' | 'corre' | 'carga' | 'vuela' | 'cae' | 'posa'
@@ -90,7 +91,7 @@ Dos ficheros por carpeta:
 // prado y casa: se anda libre
 export const forma = {
   id: 'casa',
-  nace: { pos: [x, y, z], giro },
+  nace: { pos: [x, y, z], giro, tarda: 3 },   // en la casa, en el aire: cae en «tarda» segundos mientras cubos va de 0 a 1; el primer «cae» es el tejado
   suelo: (x, z, y) => alto,        // el suelo más alto que no pase de y + 0,6 (sirve para tejados y pisos)
   cajas: [{ min: [x,y,z], max: [x,y,z] }],   // con lo que se choca; por encima se puede andar
   madejas: [{ pos: [x, y, z], color: 0 }],

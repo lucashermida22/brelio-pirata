@@ -17,19 +17,24 @@ export async function creaBrincoJuego({ canvas, avisa = () => {}, oye, alSalir =
   const oidos = new Set(oye ? [oye] : []), hay = ORDEN.filter((t) => TRAMOS[`./${t}/zona.js`] && TRAMOS[`./${t}/forma.js`]), corta = new AbortController(); senal?.addEventListener('abort', () => corta.abort(), { once: true });
   const modelo = await (!provisional && OTROS['./brinco/index.js'] ? OTROS['./brinco/index.js']() : import('./provisional.js'));
   let partida, camara, tramo, m, vivo = true, reloj = 0, resto = 0, ultimo = 0, funde = { k: 1, a: 0, color: [0, 0, 0] }, cambiando = false, posAnt = null, giroAnt = 0, corte = true, pide = 0;
-  const juego = { ve: null, oye(fn) { oidos.add(fn); return () => oidos.delete(fn); }, cogida: (i) => partida.cogida[i], brinco: (k, mas) => modelo.creaBrinco(k, juego, { aspecto: tramo === 'casa' ? 'cubos' : 'lana', ambiente: tramo === 'tunel' ? ALLI : undefined, ...mas }) };
+  const juego = { ve: null, oye(fn) { oidos.add(fn); return () => oidos.delete(fn); }, cogida: (i) => partida.cogida[i] };
+  // cada zona recibe el juego con el Brinco que le toca, porque se prepara mientras aún se juega la anterior
+  const para = (t) => Object.assign(Object.create(juego), { brinco: (k, mas) => modelo.creaBrinco(k, juego, { aspecto: t === 'casa' ? 'cubos' : 'lana', ambiente: t === 'tunel' ? ALLI : undefined, ...mas }) });
   const dice = (ev) => { if (ev.que === 'cae') camara?.golpe(ev.fuerza); if (ev.que === 'puerta') sigue().catch((e) => avisa(e.message)); if (ev.que === 'estilo' && !partida.forma.estilo) m?.estilo({ ...ev.cambio }); for (const f of oidos) f(ev); };
   const mira = () => { juego.ve = { ...partida.estado(resto / PASO) }; juego.ve.posAnt = posAnt || [...juego.ve.pos]; juego.ve.giroAnt = posAnt ? giroAnt : juego.ve.giro; };
-  const pasados = {};
+  const hechos = new Map(), trae = (t) => { if (!hechos.has(t)) { const p = Promise.all([TRAMOS[`./${t}/forma.js`](), TRAMOS[`./${t}/zona.js`]()]).then(([f, z]) => ({ forma: f.forma, zona: z.zona(para(t), new URL(`./${t}/`, import.meta.url).href) })); hechos.set(t, p); p.catch(() => hechos.delete(t)); } return hechos.get(t); };
+  const proximo = () => hay[(hay.indexOf(tramo) + 1) % hay.length], adelanta = () => { const t = proximo(); if (vivo && t !== tramo) trae(t).then((x) => m.prepara(x.zona)).catch((e) => console.warn(e.message)); };
   async function abre(t, con) {
-    tramo = t; const [{ forma }, z] = await Promise.all([TRAMOS[`./${t}/forma.js`](), TRAMOS[`./${t}/zona.js`]()]);
-    partida = creaPartida(forma, { ...con, avisa: dice }); camara = creaCamara(partida); posAnt = null; corte = true; resto = 0; mira();
-    const base = new URL(`./${t}/`, import.meta.url).href, zona = z.zona(juego, base);
-    if (!m) m = await crea({ canvas, zona, avisa, ajustes, escala, senal: corta.signal }); else { const vieja = m.zona; await m.prepara(zona); if (!vivo) return; m.entra(zona); m.estilo(null); m.suelta(vieja).catch(() => {}); }
-    pasados[t] = zona; dice({ que: 'entra', t: 0, tramo: t, pos: [...juego.ve.pos] });
+    const { forma, zona } = await trae(t), vieja = m && { zona: m.zona, tramo };
+    if (vieja && vieja.zona !== zona) { await m.prepara(zona); if (!vivo) return; }
+    tramo = t; partida = creaPartida(forma, { ...con, avisa: dice }); camara = creaCamara(partida); posAnt = null; corte = true; resto = 0; mira();
+    if (!m) m = await crea({ canvas, zona, avisa, ajustes, escala, senal: corta.signal });
+    else if (vieja.zona !== zona) { m.entra(zona); m.estilo(null); hechos.delete(vieja.tramo); m.suelta(vieja.zona).catch(() => {}); }
+    dice({ que: 'entra', t: 0, tramo: t, pos: [...juego.ve.pos], total: partida.e.total, de: partida.e.de }); if (!manual) setTimeout(adelanta, 2500);      // la siguiente se va preparando por detrás
   }
   async function sigue() {
     if (cambiando) return; cambiando = true; const i = hay.indexOf(tramo), otra = hay[i + 1], { madejas } = partida.e;
+    if (tramo === 'casa' && !manual) await new Promise((r) => setTimeout(r, 5000));      // Ana acaba la frase de las llaves
     funde = { ...funde, a: 1, color: tramo === 'prado' ? [1.4, 0.7, 0.2] : [1, 1, 1] }; await new Promise((r) => setTimeout(r, manual ? 0 : FUNDE * 1200)); if (!vivo) return;
     if (!otra) dice({ que: 'fin', t: partida.e.s, pos: [...partida.e.pos], total: partida.e.total, de: partida.e.de });
     await abre(otra || hay[0], otra ? { madejas, de: partida.e.de } : undefined); funde.a = 0; cambiando = false;

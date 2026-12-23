@@ -10,8 +10,8 @@ const cruz = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[
 
 export function creaPartida(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, avisa = () => {} } = {}) {
   const tunel = forma.id === 'tunel', hay = forma.madejas || [], cogida = hay.map(() => false);
-  const e = { tramo: forma.id, s: 0, pos: [0, 0, 0], arriba: [0, 1, 0], giro: 0, vel: [0, 0, 0], rapidez: 0, zancada: 0, fase: 0, ladea: 0, estado: 'quieto', sEstado: 0, muelle: 0, salto: 0, voltereta: 0, suelo: true, madejas: [...madejas], total: madejas.reduce((a, b) => a + b, 0), de: de || hay.length, d: 0, lado: 0, alto: 0, cubos: 0 };
-  let n = 0, aire = 0, prisa = 0, vuela = 0, vy = 0, vLado = 0, antesSalta = false, firme = null, proximoE = 0, acabado = false; const rozadas = new Set();
+  const e = { tramo: forma.id, s: 0, pos: [0, 0, 0], arriba: [0, 1, 0], giro: 0, vel: [0, 0, 0], rapidez: 0, zancada: 0, fase: 0, ladea: 0, estado: 'quieto', sEstado: 0, muelle: 0, salto: 0, voltereta: 0, suelo: true, madejas: [...madejas], total: madejas.reduce((a, b) => a + b, 0), de: de || hay.length, d: 0, lado: 0, alto: 0, cubos: 0, aPuerta: undefined };
+  let n = 0, aire = 0, prisa = 0, vuela = 0, vy = 0, vLado = 0, antesSalta = false, firme = null, llega = null, proximoE = 0, acabado = false; const rozadas = new Set();
   const di = (que, mas) => avisa({ que, t: e.s, pos: [...e.pos], ...mas });
   const pon = (q) => { if (e.estado !== q) { e.estado = q; e.sEstado = 0; } };
 
@@ -55,16 +55,16 @@ export function creaPartida(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, avisa
     let gira = 0; if (l > 0.05) { gira = lim(corto(Math.atan2(qx, qz) - e.giro), -9 * PASO, 9 * PASO); e.giro = corto(e.giro + gira); }
     e.ladea = hacia(e.ladea, lim(gira / PASO / 4, -1, 1) * lim(e.rapidez / CORRE, 0, 1), 5 * PASO);
     muelle(salta);
-    if (!e.suelo) { aire += PASO; vy -= G * PASO * (vy < 0 ? 1.15 : 1); e.pos[1] += vy * PASO; cayendo(); if (vy < 0 && e.estado === 'vuela' && aire > vuela * 0.75) pon('cae'); }
+    if (!e.suelo) { aire += PASO; if (llega) e.cubos = Math.min(1, e.s / (llega.tarda * 0.95)); vy -= llega ? llega.g * PASO : G * PASO * (vy < 0 ? 1.15 : 1); e.pos[1] += vy * PASO; cayendo(); if (vy < 0 && e.estado === 'vuela' && aire > vuela * 0.75) pon('cae'); }
     e.pos[0] += e.vel[0] * PASO; e.pos[2] += e.vel[2] * PASO; choca();
     const h = piso(e.pos[0], e.pos[2], e.pos[1]);
     if (e.suelo) { if (h < e.pos[1] - PISA) { e.suelo = false; aire = 0; vy = 0; e.salto = 0; vuela = 0.6; pon('cae'); if (e.muelle) e.muelle = 0; } else e.pos[1] = h; }
-    else if (vy <= 0 && e.pos[1] <= h) { const v = -vy; e.pos[1] = h; toca(v); }
+    else if (vy <= 0 && e.pos[1] <= h) { const v = -vy; e.pos[1] = h; if (llega) { llega = null; e.cubos = 1; } toca(v); }
     if (e.suelo && n % 20 === 0 && [[2, 0], [-2, 0], [0, 2], [0, -2]].every(([a, b]) => Math.abs(piso(e.pos[0] + a, e.pos[2] + b, e.pos[1]) - e.pos[1]) < 1.6)) firme = { pos: [...e.pos], giro: e.giro };
     if (e.pos[1] < (forma.vacio ?? -30)) { const s = firme || forma.nace; e.pos = [...s.pos]; e.giro = s.giro; e.vel = [0, 0, 0]; vy = 0; e.muelle = 0; e.suelo = true; e.voltereta = 0; pon('quieto'); di('vuelve'); }
     e.vel[1] = e.suelo ? 0 : vy; galope(e.rapidez); asienta();
     hay.forEach((m, i) => { if (!cogida[i] && (m.pos[0] - e.pos[0]) ** 2 + (m.pos[1] - e.pos[1] - 1) ** 2 + (m.pos[2] - e.pos[2]) ** 2 < 1.7 ** 2) { cogida[i] = true; e.madejas[m.color]++; e.total++; di('madeja', { color: m.color, total: e.total, pos: [...m.pos] }); } });
-    const p = forma.puerta; if (p && !acabado && Math.hypot(...p.pos.map((q, i) => q - e.pos[i])) < p.radio + 0.5) { acabado = true; di('puerta', { tramo: e.tramo }); }
+    const p = forma.puerta; if (p) e.aPuerta = Math.hypot(...p.pos.map((q, i) => q - e.pos[i])); if (p && !acabado && Math.hypot(...p.pos.map((q, i) => q - e.pos[i])) < p.radio + 0.5) { acabado = true; di('puerta', { tramo: e.tramo }); }
   }
 
   function coloca() { const c = forma.curva(e.d), r = cruz(c.t, c.n); e.pos = [0, 1, 2].map((i) => c.p[i] + r[i] * e.lado + c.n[i] * e.alto); e.arriba = [...c.n]; e.giro = Math.atan2(c.t[0], c.t[2]); e.adelante = [...c.t]; return c; }
@@ -79,11 +79,14 @@ export function creaPartida(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, avisa
     if (!acabado && e.d >= forma.largo) { acabado = true; di('puerta', { tramo: e.tramo }); } if (d0 === e.d) e.rapidez = 0;
   }
 
-  if (tunel) { e.rapidez = 12; coloca(); } else { e.pos = [...forma.nace.pos]; e.giro = forma.nace.giro; e.pos[1] = piso(e.pos[0], e.pos[2], e.pos[1] + 1); firme = { pos: [...e.pos], giro: e.giro }; }
+  if (tunel) { e.rapidez = 12; coloca(); } else { e.pos = [...forma.nace.pos]; e.giro = forma.nace.giro; const h = piso(e.pos[0], e.pos[2], e.pos[1] + 1), alto = forma.nace.pos[1] - h;
+    if (alto > 2) { const tarda = forma.nace.tarda || 3; llega = { tarda, g: (2 * alto) / tarda ** 2 }; e.suelo = false; aire = 1; e.estado = 'cae'; } else e.pos[1] = h;      // si nace en lo alto, cae despacio mientras se vuelve de cubos
+    e.cubos = forma.id === 'casa' && !llega ? 1 : 0; firme = { pos: [e.pos[0], h, e.pos[2]], giro: e.giro };
+  }
   const copia = () => ({ ...e, pos: [...e.pos], vel: [...e.vel], arriba: [...e.arriba], madejas: [...e.madejas] }); let ant = copia();
   return {
     forma, cogida, e, get acabado() { return acabado; },
     paso(teclas, rumbo = 0) { ant = copia(); n++; e.s = n * PASO; e.sEstado += PASO; (tunel ? pista : libre)(teclas, rumbo); },
-    estado(k) { const o = { ...e, madejas: e.madejas }; for (const q of ['pos', 'vel', 'arriba']) o[q] = mezcla3(ant[q], e[q], k); for (const q of ['s', 'rapidez', 'zancada', 'fase', 'ladea', 'muelle', 'd', 'lado', 'alto']) o[q] = mezcla(ant[q], e[q], k); o.giro = ant.giro + corto(e.giro - ant.giro) * k; o.adelante = tunel ? [...e.adelante] : [Math.sin(o.giro), 0, Math.cos(o.giro)]; o.voltereta = e.voltereta < ant.voltereta ? e.voltereta : mezcla(ant.voltereta, e.voltereta, k); if (Math.hypot(...e.pos.map((q, i) => q - ant.pos[i])) > 3) o.pos = [...e.pos]; return o; },
+    estado(k) { const o = { ...e, madejas: e.madejas }; for (const q of ['pos', 'vel', 'arriba']) o[q] = mezcla3(ant[q], e[q], k); for (const q of ['s', 'rapidez', 'zancada', 'fase', 'ladea', 'muelle', 'd', 'lado', 'alto', 'cubos']) o[q] = mezcla(ant[q], e[q], k); o.giro = ant.giro + corto(e.giro - ant.giro) * k; o.adelante = tunel ? [...e.adelante] : [Math.sin(o.giro), 0, Math.cos(o.giro)]; o.voltereta = e.voltereta < ant.voltereta ? e.voltereta : mezcla(ant.voltereta, e.voltereta, k); if (Math.hypot(...e.pos.map((q, i) => q - ant.pos[i])) > 3) o.pos = [...e.pos]; return o; },
   };
 }

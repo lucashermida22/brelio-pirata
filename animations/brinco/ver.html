@@ -9,13 +9,14 @@
   #n{position:absolute;left:24px;top:18px;font-size:34px;text-shadow:0 2px 8px #0009}
   #t{position:absolute;left:0;right:0;bottom:34px;text-align:center;text-shadow:0 2px 8px #000c;transition:opacity .8s}
   #t kbd{font:inherit;display:inline-block;min-width:26px;padding:7px 9px;margin:0 2px;border-radius:9px;background:#fff6e2;color:#2a2030;text-shadow:none;box-shadow:0 3px 0 #b9a98a}
+  #t kbd[hidden]{display:none}
   #t span{margin:0 14px}
   #a{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;white-space:pre-line}
 </style>
 <body>
 <canvas id="c"></canvas>
 <div id="n"></div>
-<div id="t" style="opacity:0"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> correr</span><span><kbd>Espacio</kbd> mantén y suelta para saltar</span></div>
+<div id="t" style="opacity:0"><span><kbd class="libre">W</kbd><kbd>A</kbd><kbd class="libre">S</kbd><kbd>D</kbd> <b id="que">correr</b></span><span><kbd>Espacio</kbd> mantén y suelta para saltar</span></div>
 <div id="a">Tejiendo el prado…</div>
 <script type="module" src="./ver.js"></script>
 </body>
