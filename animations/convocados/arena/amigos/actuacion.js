@@ -44,9 +44,9 @@ const en = (a, r) => { const x = Math.sin(a) * r, z = Math.cos(a) * r; return [x
 // el fuego los empuja de espaldas hasta el mostrador; luego se vuelven hacia él, repartidos a los dos lados para no tapar a Jordi. [x, z]
 const barra = [[-4.3, -.9], [-6.4, -.5], [-3.9, 2.6], [-5.8, 2.3], [5.2, 2.4], [4.4, -.9], [6.6, -.4]];
 // en el anillo cubren el puesto, en guardia, vistos desde donde acaba la cámara. [metros a la derecha, metros hacia ella]: los pequeños delante, los demás abiertos, y nadie tapa a nadie ni a Jordi
-const FINAL = .62, guardia = [[-6.7, .8], [-5, 2.8], [-3.2, 4.8], [2.7, 5], [4.5, 3.4], [6.2, 1.8], [8, .2]];
+const FINAL = .35, guardia = [[-6.7, .8], [-5, 2.8], [-3.2, 4.8], [2.7, 5], [4.5, 3.4], [6.2, 1.8], [8, .2]];
 const ruta = (i, propia) => {
-  const s = CIRCULOS[i], g0 = GIROS[i], t = caidas[i], u = propia.at(-1), casa = Math.atan2(s[0], s[2]), [bx, bz] = barra[i], b = [bx, altura(bx, bz), bz], ab = Math.atan2(bx, bz + .2), [gx, gz] = guardia[i], g = FINAL + Math.atan2(gx, gz), r = Math.hypot(gx, gz), mira = FINAL + gx * .05;
+  const s = CIRCULOS[i], g0 = GIROS[i], t = caidas[i], u = propia.at(-1), casa = Math.atan2(s[0], s[2]), [bx, bz] = barra[i], b = [bx, altura(bx, bz), bz], ab = Math.atan2(bx, bz + .2), [gx, gz] = guardia[i], g = FINAL + Math.atan2(gx, gz), r = Math.hypot(gx, gz), mira = FINAL + gx * .015;
   return [[0, s[0], -14, s[2], g0], [t - .5, s[0], -14, s[2], g0], [t - .48, s[0], s[1] - 4.4, s[2], g0], [t - .24, s[0], s[1] + 1.4, s[2], g0, 'sube'], [t, ...s, g0, 'cae'], ...propia, [RECULAN - .034, ...(u ? u.slice(1, 5) : [...s, g0])],
     [RECULAN, ...en(casa, 10), casa], [TOPAN, ...b, ab], [BARRA - .034, ...b, ab], [BARRA, ...b, recto(ab + Math.PI) * .6], [RODEA - .034, ...b, recto(ab + Math.PI) * .6],
     [RODEA, ...en(g, r), mira + Math.PI], [VUELTA, ...en(g, r), mira + Math.PI], [VUELTA + .35, ...en(g, r), mira]];
@@ -97,6 +97,6 @@ export const PLANOS = [
   { toma: 'prende', de: 37.3, claves: [[37.3, 0, 2.6, -1, 11, 10, 36]] },
   { toma: 'reculan', de: RECULAN, claves: [[RECULAN, 0, 0, -1.5, 36, 54, 30]] },
   { toma: 'barra', de: BARRA, claves: [[BARRA, 0, 2, 0, 17, 24, 32]] },
-  { toma: 'anillo', de: RODEA, claves: [[RODEA, 0, .9, -1, 32, 50, 30, 0], [BAJA, 0, .9, -1, 32, 50, 30, 0], [FUEGO, 0, 2.9, 0, 18, 6, 36, FINAL]] },
-  { toma: 'humo', de: HUMO, claves: [[HUMO, 0, 2.6, 0, 15, 5, 36, FINAL]] },
+  { toma: 'anillo', de: RODEA, claves: [[RODEA, 0, .9, -1, 32, 50, 30, -.6], [BAJA, 0, .9, -1, 32, 50, 30, -.6], [FUEGO, 0, 2.9, 0, 15.2, 6, 42, FINAL]] },
+  { toma: 'humo', de: HUMO, claves: [[HUMO, 0, 2.7, 0, 13.5, 5, 42, FINAL]] },
 ];
