@@ -4,7 +4,7 @@ El mundo de cubos de «Convocados» (36 a 54 s) en el motor común: bloques, agu
 
 ```js
 import { cubos, planosCubos } from './zonas/cubos/index.js';
-pelicula({ planos: planosCubos('/datos/') });                        // la escena entera, 18 s, en nueve planos
+pelicula(m, planosCubos('/datos/'));                                // m: el motor ya creado con el primer plano; la escena entera, 18 s, en nueve planos
 motor({ zona: cubos('/datos/', { tramo: [5, 6.4], ver: 380 }) });    // uno solo
 motor({ zona: cubos('/datos/', { plano }) });                        // con otra cámara, en el formato de los demás planos y coordenadas del juego
 ```
