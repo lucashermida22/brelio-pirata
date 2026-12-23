@@ -84,6 +84,7 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
   if (D[1].y > .5) { c *= ft.rgb; let nn = fn0.xyz * 2. - 1.; N = normalize(T * nn.x + B * nn.y + N * max(nn.z, .2)); rug = fo.g; oc = fo.r; esp = 1. - ft.a; }
   else if (!ala) { let e = escama(v.uv * vec2f(60., 90.)); let ds = vec2f(dpdx(e.y), dpdy(e.y)); let r1 = cross(dpdy(v.p), N); let r2 = cross(N, dpdx(v.p)); let det = dot(dpdx(v.p), r1); N = normalize(N * abs(det) - sign(det) * (ds.x * r1 + ds.y * r2) * .035); let vi = sat(-v.n.y * .8 + .1); c = mix(vec3f(.035, .043, .038), vec3f(.13, .1, .062), vi) * (.7 + .6 * e.z) * (.35 + .65 * e.x); rug = .42 + .2 * e.z; oc = .5 + .5 * e.x; }
   else { let r = textureSampleLevel(tRui, sRep, v.o / 2.7, 0.); let ve = abs(fract(r.b * 6.) - .5) * 2.; esp = .35 + .45 * smoothstep(.12, .0, ve) + .3 * r.a; c = vec3f(.16, .06, .03) * (.6 + .6 * r.b); rug = .5; }
+  let foto = c; if (ala) { c = mix(vec3f(lum(c)) * vec3f(1.12, .98, .86), c, .5); }      // el cuero del ala, por fuera, tira a pardo
   // empapado hasta que escurre
   let moj = M.cria.x; c *= mix(1., .62, moj); rug = asienta(mix(rug, rug * .5 + .02, moj), dpdx(N), dpdy(N));
   let so = solMontana(v.p, .0009, g) * solDragon(v.p + v.n * .06, .0035, g, .0025); let ndl = dot(N, L);
@@ -91,12 +92,15 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
   let de = max(select(v.lb, v.la, cara || !ala), vec4f(0.)); let ds = max(select(v.la, v.lb, cara || !ala), vec4f(0.)); let ao = min(de.a, 1.); let reb = de.rgb * de.rgb;
   let am = (ambiente(v.p, N) * ao + reb) * mix(.7, 1., oc); var c1 = c * (am + ESOL * sat(ndl) * so); let F0 = vec3f(.045);
   let Rr = reflect(-V0, N); let F = entorno(F0, rug, sat(dot(N, V0))); c1 += brillo(N, V0, L, max(rug, .16), F0) * ESOL * PI * so; let ps = sat(pow(sat(dot(N, V0)) + ao * oc, exp2(-16. * rug - 1.)) - 1. + ao * oc); c1 += mix(reb, reflejo(v.p, Rr, rug, dT[24].x), ps) * F * oc;
+  // película de agua sobre la piel: un segundo brillo, más liso que la escama, que corre en regueros y refleja el agua blanca de delante
+  if (moj > .01) { let rg = textureSampleLevel(tRui, sRep, v.o * vec3f(.9, .9, .35) + vec3f(0., 0., M.t.y * .12), 0.); let agua_ = moj * smoothstep(.35, .62, rg.b) * select(1., .45, ala); let Na = normalize(mix(N, normalize(v.n) * select(1., -1., ala && !cara), .45)); let Ra = reflect(-V0, Na); let Fa = .02 + .98 * pow(1. - sat(dot(Na, V0)), 5.);
+    let caja = normalize(V0 + M.u.xyz * .75 + M.r.xyz * .35); let bl = smoothstep(.80, .97, dot(Ra, caja)); c1 += agua_ * oc * (Fa * reflejo(v.p, Ra, .12, dT[24].x) + bl * (ambiente(v.p, caja) * 3. + ESOL * .22 * M.cria.y) * (.045 + Fa) + brillo(Na, V0, L, .16, vec3f(.02)) * ESOL * PI * so); }
   // relleno: el agua blanca que estalla alrededor también alumbra
   let est = M.cria.y; c1 += c * vec3f(1., .86, .68) * est * dT[24].z * oc * (sat(dot(N, V0)) * .7 + sat(-N.y) * .5 + .15);
   // a contraluz, como en un rodaje: una pantalla clara junto a la cámara, un poco alta y a la derecha
   let pant = normalize(V0 + M.u.xyz * .35 + M.r.xyz * .5); c1 += c * vec3f(1., .93, .84) * dT[24].y * smoothstep(.5, .95, dot(M.f.xyz, L)) * oc * mix(.45, 1., ao) * (sat(dot(N, pant)) * .85 + .15);
   if (ala) {      // el sol atraviesa la membrana
-    let tr = select(exp(-vec3f(.9, 3.1, 6.5) * (.18 + esp * .75)), pow(max(c / max(max(c.r, max(c.g, c.b)), .02), vec3f(.02)), vec3f(1.15)) * ft.a * .55, D[1].y > .5); let lz = solMontana(v.p, .0009, g); let co = solDragon(v.p + L * .5, .004, g, .004); c1 += tr * ESOL * sat(-ndl * 1.1 + .05) * lz * co * (.42 + .35 * pow(sat(dot(-V0, L)), 6.)); c1 += tr * (ambiente(v.p, -N) * min(ds.a, 1.) + ds.rgb * ds.rgb) * .8; }
+    let tr = select(exp(-vec3f(.9, 3.1, 6.5) * (.18 + esp * .75)), mix(vec3f(1., .46, .22), foto / max(max(foto.r, max(foto.g, foto.b)), .02), .35) * ft.a * .42, D[1].y > .5); let lz = solMontana(v.p, .0009, g); let co = solDragon(v.p + L * .5, .004, g, .004); c1 += tr * ESOL * sat(-ndl * 1.1 + .05) * lz * co * (.42 + .35 * pow(sat(dot(-V0, L)), 6.)); c1 += tr * (ambiente(v.p, -N) * min(ds.a, 1.) + ds.rgb * ds.rgb) * .8; }
   let z = dot(v.p - M.cam.xyz, M.f.xyz); let uvp = v.s.xy * M.tam.zw; var fin = conBruma(c1, uvp, z);
   let es = estiloDe(CAPA, v.p, uvp).e; if (es != 0 && es != 5) {      // dibujado: color liso y luz por escalones
     var li = D[0].rgb; if (D[1].y > .5) { li *= textureSampleLevel(dC, sRep, v.uv, 3.).rgb; } let Nl = normalize(mix(normalize(v.n) * select(1., -1., ala && !cara), N, .35)); let nl = dot(Nl, L);

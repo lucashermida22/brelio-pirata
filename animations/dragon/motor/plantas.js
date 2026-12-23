@@ -17,7 +17,7 @@ fn coloca(e: E, uv: vec2f, m: vec4f, cam: vec3f, t: f32, W: vec3f) -> Pie {     
   if (m.z > 4.5) {        // cuelga
     o.n = normalize(pared + H * .8); o.r = normalize(cross(ARR, o.n)); o.u = ARR; let v = uv.y; o.p = a + o.r * (d.x * w + ola * .09 * h * v * v * .5) - ARR * v * h + o.n * (.1 + .35 * v * (1. - v) + ola * .03 * v * h * .3) + W * vec3f(1., .3, 1.) * .11 * h * v * v; return o; }
   if (m.z > 3.5) {        // roseta pegada a la pared
-    o.n = normalize(pared + ARR * .5 + normalize(D) * .9); o.r = normalize(cross(ARR, o.n)); o.u = cross(o.n, o.r); d.y -= .5; let c = cos(e.g.y * 6.28); let s = sin(e.g.y * 6.28); d = vec2f(d.x * c - d.y * s, d.x * s + d.y * c); o.p = a + o.n * .22 * tam + o.r * d.x * w + o.u * (d.y * h + ola * .012 * h * d.x); let r = o.r * c + o.u * s; o.u = o.u * c - o.r * s; o.r = r; return o; }
+    let az = fract(vec3f(e.g.y * 17.3, e.g.y * 41.7, e.g.y * 89.1)) - .5; o.n = normalize(pared + ARR * .5 + normalize(D) * .9 + az * 1.1); o.r = normalize(cross(ARR, o.n)); o.u = cross(o.n, o.r); d.y -= .5; let c = cos(e.g.y * 6.28); let s = sin(e.g.y * 6.28); d = vec2f(d.x * c - d.y * s, d.x * s + d.y * c); o.p = a + pared * .12 * tam + o.n * .22 * tam + o.r * d.x * w + o.u * (d.y * h + ola * .012 * h * d.x); let r = o.r * c + o.u * s; o.u = o.u * c - o.r * s; o.r = r; return o; }
   o.n = H; o.r = cross(ARR, o.n); let inc = (e.g.z - .5) * select(.55, .14, m.z < .5); o.u = normalize(ARR + o.r * inc); o.p = a + o.r * (d.x * w + ola * h * select(.02, .003, m.z < .5) * d.y * d.y) + o.u * d.y * h + W * vec3f(1., .3, 1.) * select(.10, .035, m.z < .5) * h * d.y * d.y; o.r = cross(o.u, o.n); return o;
 }
 fn cieloSombra(y: f32, a: f32) -> vec3f { return mix(vec3f(.16, .14, .11), vec3f(.36, .43, .56), y * .5 + .5) * a * .8; }
@@ -74,7 +74,7 @@ export async function crea(k) {
   const buffers = [{ arrayStride: 16, stepMode: 'instance', attributes: [{ shaderLocation: 0, offset: 0, format: 'unorm16x4' }, { shaderLocation: 1, offset: 4, format: 'uint8x4' }, { shaderLocation: 2, offset: 8, format: 'unorm8x4' }, { shaderLocation: 3, offset: 12, format: 'unorm8x4' }] }];
   const p = await k.pinta(PLANTA, k.capa(k.L0, L1), { n: 'plantas', buffers, pro: 'si' });
   { // su sombra se queda en la de la montaña: se pinta una vez
-    const m = k.modulo(COMUN + PLANTA, 'plantas sombra'), ps = await G.createRenderPipelineAsync({ layout: k.capa(k.L0, L1), vertex: { module: m, entryPoint: 'vsSol', buffers }, fragment: { module: m, entryPoint: 'fsSol', targets: [] }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' } });
+    const m = k.modulo(COMUN + PLANTA, 'plantas sombra'), ps = await G.createRenderPipelineAsync({ layout: k.capa(k.L0, L1), vertex: { module: m, entryPoint: 'vsSol', buffers }, fragment: { module: m, entryPoint: 'fsSol', targets: [] }, depthStencil: { format: 'depth16unorm', depthWriteEnabled: true, depthCompare: 'greater' } });
     const e = G.createCommandEncoder(); for (const x of k.sombras) { const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: x.vista, depthLoadOp: 'load', depthStoreOp: 'store' } });
     q.setPipeline(ps); q.setBindGroup(0, x.g0); q.setBindGroup(1, g1); q.setVertexBuffer(0, bI); q.draw(24, J.n); q.end(); } G.queue.submit([e.finish()]);
   }

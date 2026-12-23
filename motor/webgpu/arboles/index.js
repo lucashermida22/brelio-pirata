@@ -53,7 +53,7 @@ export async function creaArboles(k, { base, especies, sitios, luz, viento = [3,
   };
   const dibuja = (q, f) => { for (const m of mallas) for (const l of [0, 1]) { const n = m.lista[l].length; if (!n) continue; const x = m.mallas[l]; q.setBindGroup(1, m.g1); q.setVertexBuffer(0, m.b, x.v[0], x.v[1] * 24); q.setVertexBuffer(1, bI, m.de[l] * 32); q.setIndexBuffer(m.b, 'uint32', x.i[0], x.i[1] * 4); q.drawIndexed(x.i[1], n); f?.cuenta((n * x.i[1]) / 3); } };
   if (sombra) {      // su sombra se pinta una vez en la fija de la zona
-    const m = k.modulo(k.comun + luz + ARBOL, 'árboles sombra'), ps = await G.createRenderPipelineAsync({ layout: k.capa(k.L0, L1), vertex: { module: m, entryPoint: 'vsSol', buffers }, fragment: { module: m, entryPoint: 'fsSol', targets: [] }, depthStencil: { format: k.PRO, depthWriteEnabled: true, depthCompare: 'greater' } });
+    const m = k.modulo(k.comun + luz + ARBOL, 'árboles sombra'), ps = await G.createRenderPipelineAsync({ layout: k.capa(k.L0, L1), vertex: { module: m, entryPoint: 'vsSol', buffers }, fragment: { module: m, entryPoint: 'fsSol', targets: [] }, depthStencil: { format: k.SOM, depthWriteEnabled: true, depthCompare: 'greater' } });
     reparte(null); const e = G.createCommandEncoder(); for (const x of k.sombras) { const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: x.vista, depthLoadOp: 'load', depthStoreOp: 'store' } }); q.setPipeline(ps); q.setBindGroup(0, x.g0); dibuja(q); q.end(); } G.queue.submit([e.finish()]);
   }
   return { prepara(f) { reparte(f); }, opaco(q, f) { q.setPipeline(p); dibuja(q, f); } };

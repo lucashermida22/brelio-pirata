@@ -94,7 +94,9 @@ Sin receta no hay pieza y la imagen no cambia. Quien pinte superficies multiplic
 - **Zona con hasta unos miles de árboles:** `await creaArboles(k, { especies, sitios, luz })` y a la lista de piezas. La cabecera de `index.js` explica cada dato.
 - **Sistema propio de siembra:** `abreFotos()` (`fotos.js`), las mallas `assets/<especie>-<n>.bin` (qué trozo es cada una, en `<especie>.json`), y de `arbol.wgsl.js`, `meceArbol()` y `pintaArbol()`. `VERTICE_ARBOL` describe el vértice. La primera malla es la de cerca y la segunda la de media distancia.
 - **Hojas lejanas:** nada de corte fijo. El sombreador compara la transparencia con un ruido que cambia con el fotograma y con el fondo, y el suavizado lo junta: así la copa tapa de lejos lo mismo que de cerca.
-- **Otra especie:** una línea en `ESPECIES`, de `tools/arbol.py`, con un modelo que tenga las hojas en malla.
+- **Especies** (altura para la que están hechas, triángulos de cerca y de media distancia): `abeto` (14-19 m, 6 700 y 760), `abeto-joven` (3 000-4 700 y 650), `cerezo` en flor (6 m, 17 000 y 2 500), `pino-negro` japonés (6 m, 11 000 y 1 600), `hoja-ancha` (12 m, 29 000 y 5 600), `seco` (10 m, 14 000 y 2 200). Con muchos de hoja ancha, baja `cerca`.
+- **Otra especie con modelo escaneado:** una línea en `ESPECIES`, de `tools/arbol.py`, con un modelo que tenga las hojas en malla.
+- **Otra especie sin modelo libre:** `tools/crecido.py` la hace crecer. Pide la forma de la copa, el tronco, una ramita y una corteza de Poly Haven. El método es el de Runions, Lane y Prusinkiewicz, [Modeling Trees with a Space Colonization Algorithm](https://www.algorithmicbotany.org/papers/colonization.egwnp2007.html) (2007).
 
 ## Mundo
 
@@ -110,3 +112,13 @@ Sin receta no hay pieza y la imagen no cambia. Quien pinte superficies multiplic
 ## Ficheros de una zona
 
 Una zona puede traer `ficheros`: un objeto de nombre a dirección, con cada dirección escrita entera en un `ficheros.js` (`new URL('./assets/x.pack', import.meta.url).href`). Así Vite los copia al construir. Con solo `base`, la zona se ve en local, pero sus ficheros no llegan a la web publicada. `url(f)` mira primero en `ficheros` y luego en `base`.
+
+## Imagen y luz: cómo está hecho
+
+- **Se pinta más pequeño y se amplía** (`acabado.wgsl.js`), como FSR 2: cada punto guarda cuántas imágenes lleva juntadas y a qué distancia estaba; si lo que hay ahora detrás es otra cosa, empieza de cero. Las texturas se leen un paso más nítidas de lo normal (`M.jit.z` en `textureSampleBias`, `M.jit.w` multiplicando las derivadas de `textureSampleGrad`): **toda superficie nueva tiene que hacerlo** o se verá borrosa.
+- **Desenfoque de movimiento** por baldosas, con obturador a media imagen (`ajustes.obturador`).
+- **Rincones**: `contacto.wgsl.js` los calcula y `REPOSA` los promedia entre vecinos de la misma superficie.
+- **Sombra cercana**: con `cerca: <metros>` en la zona, segundo mapa de sombra alrededor del recorrido de la cámara. Quien pinte sombra fija recorre `k.sombras`; quien la lea en una superficie, `solPared(p, N, r, g)`.
+- **Brillos**: `entorno(F0, aspereza, N·V)` para lo que refleja del entorno y `asienta()` para que no chispee de lejos.
+- **Revelado como una cámara** (`foto()` en `acabado.wgsl.js`): un fotómetro mide la imagen y la acerca al gris medio, se abren un poco las sombras y luego va AgX. Cada zona lo ajusta con `camara: { blanco, auto, sombras, luces, color, grano }` en lo que devuelve `carga()`; también vale `ajustes.camara`. `auto: 0` deja la exposición del `diafragma` tal cual. El fotómetro depende solo de la imagen de ese segundo.
+- Para medir por separado: `ver.html?sin=cerca`, `?sin=reposo`, `?sin=cerca,reposo`.

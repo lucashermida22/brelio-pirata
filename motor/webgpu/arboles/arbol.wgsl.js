@@ -15,7 +15,7 @@ fn meceArbol(p: vec3f, pie: vec3f, alto: f32, w: vec3f, mece: f32, fase: f32, al
   q += vec3f(0., 1., 0.) * am * (sin(t * pro * 2.3 + f) * .8 - .5) + dir * am * (.7 + .4 * sin(t * pro * 2.9 + f * 1.7)) + lado * am * .5 * sin(t * pro * 2.1 + f * 2.3);
   let o = onda3(vec3f(1.975, .793, 1.31) * t * (.5 + fu * .09) + vec3f(fase * 3.1 + p.x * .9, p.y * 1.3 + azar, p.z * 1.1 + fase * 5.)); return q + o * vec3f(.6, 1., .6) * aleteo * min(fu * racha, 9.) * .0042;
 }`;
-// Color de un punto. C: normal de la copa, la del vértice. T, B: ejes de la foto en el mundo (con dpdx de p y uv). luz: la del vértice. sombra: 0-1 del mapa de sombras que haya
+// Color de un punto. C: normal de la copa, la del vértice (en la corteza, la de la madera). T, B: ejes de la foto en el mundo (con dpdx de p y uv). luz: la del vértice. sombra: 0-1 del mapa de sombras que haya
 export const PINTA_ARBOL = HOJA + /* wgsl */`
 fn ejesFoto(p: vec3f, uv: vec2f) -> mat3x3f {
   let a = dpdx(p); let b = dpdy(p); let c = dpdx(uv); let d = dpdy(uv); let n = cross(a, b); let u = cross(b, n) * c.x + cross(n, a) * d.x; let v = cross(b, n) * c.y + cross(n, a) * d.y;
@@ -24,7 +24,7 @@ fn ejesFoto(p: vec3f, uv: vec2f) -> mat3x3f {
 fn pintaArbol(foto: vec4f, rel: vec3f, E: mat3x3f, C: vec3f, V: vec3f, L: vec3f, sol: vec3f, ind: vec3f, luz: f32, azar: f32, pie: vec3f, corteza: bool, lejos: f32) -> vec3f {
   let xy = (rel.xy * 2. - 1.) * vec2f(1., 1.); var g = E[2]; if (dot(g, V) < 0.) { g = -g; } var N = normalize(E[0] * xy.x + E[1] * xy.y + g * sqrt(max(.05, 1. - dot(xy, xy))));
   let tapa = pow(sat(luz * 1.25), .8);
-  if (corteza) { return foto.rgb * vec3f(.92, .9, .88) * (ind * mix(.2, 1., tapa) + sol * sat(dot(N, L))); }
+  if (corteza) { let D = normalize(C + (E[0] * xy.x + E[1] * xy.y) * 1.5); return foto.rgb * vec3f(.92, .9, .88) * (ind * mix(.2, 1., tapa) + sol * sat(dot(D, L))); }
   N = normalize(mix(N, C, .3 + .45 * lejos)); let c = tonoHoja(foto.rgb, azar, pie);
   return luzHoja(c, N, C, V, L, sol, ind, tapa * mix(.12, 1.1, rel.z), mix(.45, 1., rel.z));
 }`;

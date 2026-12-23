@@ -386,7 +386,7 @@ export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, esc
   }
   medida(ancho, alto);
   const vis = (t) => (t.createView ? t.createView() : t), K = C.k, vt = C.g / K, cae = (a) => vt * (a - (1 - Math.exp(-K * a)) / K), tau = (d) => { let a = 0, b = 20; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; cae(m) < d ? a = m : b = m; } return a; };
-  const agua = (t) => { const x = Math.min(Math.max(t, 0) * 30, C.reloj.length - 1.001), i = x | 0; return C.reloj[i] + (C.reloj[i + 1] - C.reloj[i]) * (x - i); };
+  const agua = (t) => { const tz = (C.reloj.length - 1) / 30; if (t > tz) return C.reloj[C.reloj.length - 1] + (C.reloj[C.reloj.length - 1] - C.reloj[C.reloj.length - 2]) * (t - tz) * 30; const x = Math.min(Math.max(t, 0) * 30, C.reloj.length - 1.001), i = x | 0; return C.reloj[i] + (C.reloj[i + 1] - C.reloj[i]) * (x - i); };
   const wr = agua(3.5), z74 = C.labio[2] + 5.4, F = new Float32Array(128), BP = new Float32Array(B.n * 4);
   let nn = [0, 0, 0];
   { // el mapa de la cortina, una sola vez
