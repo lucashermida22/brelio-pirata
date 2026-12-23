@@ -24,10 +24,15 @@ const linea = (l, c, i) => {
   return `<li>${l.anim ? `<button type="button" data-l="${c}.${i}">${d}</button>` : `<div>${d}</div>`}</li>`;
 };
 const carta = (c, n) => `<section class="ch-carta" data-tono="${c.tono}"><header><b>${c.num}</b><h3>${esc(c.titulo)}</h3><p>${esc(c.donde)}</p></header><ul>${c.lista.map((l, i) => linea(l, n, i)).join('')}</ul></section>`;
-const HTML = `<canvas class="ch-lienzo" aria-hidden="true" hidden></canvas><div class="ch-espera" aria-hidden="true"><b>ゴ</b><b>ゴ</b><b>ゴ</b><b>ゴ</b></div>
-<div class="ch-rollo"><div class="ch-titulo"><h2 id="chTit">La chuleta de Mati</h2><p>Con la animación en marcha, escribe la palabra. O tócala aquí y sale sola.</p></div>
-<div class="ch-mesa">${CARTAS.slice(0, 2).map(carta).join('')}<section class="ch-carta ch-sorpresa" data-tono="noche"><i aria-hidden="true"></i><div><b>?</b><p>Quedan <strong>${SORPRESAS.palabras} palabras</strong> y <strong>${SORPRESAS.fondo} sorpresas</strong> de fondo. Esas te las buscas tú.</p></div></section>${CARTAS.slice(2).map((c, i) => carta(c, i + 2)).join('')}</div></div>
-<button class="ch-cierra" type="button" aria-label="Cerrar la chuleta"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button class="ch-salta" type="button">Saltar</button>`;
+// el marco común: Mati detrás y las cartas delante. Lo usan la chuleta y la precarga (app/precarga)
+const marco = (v) => `<canvas class="ch-lienzo" aria-hidden="true" hidden></canvas><div class="ch-espera" aria-hidden="true"><b>ゴ</b><b>ゴ</b><b>ゴ</b><b>ゴ</b></div>
+<div class="ch-rollo"><div class="ch-titulo"><h2 id="chTit">${v.titulo}</h2><p>${v.sub}</p></div>
+<div class="ch-mesa">${v.mesa}</div></div>
+<button class="ch-cierra" type="button" aria-label="${v.cerrar}"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button class="ch-salta" type="button">Saltar</button>`;
+const CHULETA = {
+  titulo: 'La chuleta de Mati', sub: 'Con la animación en marcha, escribe la palabra. O tócala aquí y sale sola.', cerrar: 'Cerrar la chuleta',
+  mesa: `${CARTAS.slice(0, 2).map(carta).join('')}<section class="ch-carta ch-sorpresa" data-tono="noche"><i aria-hidden="true"></i><div><b>?</b><p>Quedan <strong>${SORPRESAS.palabras} palabras</strong> y <strong>${SORPRESAS.fondo} sorpresas</strong> de fondo. Esas te las buscas tú.</p></div></section>${CARTAS.slice(2).map((c, i) => carta(c, i + 2)).join('')}`,
+};
 
 // la palabra que toque → su línea. Si está en varias animaciones, manda la primera
 const lineas = CARTAS.flatMap((c) => c.lista).flatMap((l) => (l.varias || (l.libre ? [] : l.k) || []).map((k) => ({ ...l, k }))), porPalabra = new Map();
@@ -45,11 +50,12 @@ function lanza(l) {
   }, 120);
 }
 
-export function abre(boton) {
-  if (abierta) return; const calma = quieto(), d = document.createElement('dialog'), r = boton.getBoundingClientRect(); abierta = d;
-  d.className = 'chuleta'; d.setAttribute('aria-labelledby', 'chTit'); d.innerHTML = HTML; d.style.setProperty('--x', r.left + r.width / 2 + 'px'); d.style.setProperty('--y', r.top + r.height / 2 + 'px');
+/** Abre el panel desde `boton`. Otra vista: { titulo, sub, cerrar, mesa (cartas en HTML), quieta (sin 3D ni música), monta(d) → función al cerrar } */
+export function abre(boton, vista = CHULETA) {
+  if (abierta) return; const calma = quieto() || !!vista.quieta, d = document.createElement('dialog'), r = boton.getBoundingClientRect(); abierta = d;
+  d.className = 'chuleta'; d.setAttribute('aria-labelledby', 'chTit'); d.innerHTML = marco(vista); d.style.setProperty('--x', r.left + r.width / 2 + 'px'); d.style.setProperty('--y', r.top + r.height / 2 + 'px');
   document.body.append(d); document.documentElement.classList.add('con-chuleta'); d.showModal(); $('.ch-cierra', d).focus({ preventScroll: true });
-  const desde = visto ? 2.4 : 0; let viva = true, M = null, son = null, lista = false, buf = '', tecla = 0;
+  const desde = visto ? 2.4 : 0; let viva = true, M = null, alCerrar = null, son = null, lista = false, buf = '', tecla = 0;
 
   // las cartas salen volando de la mano y caen, una detrás de otra, cada una en su sitio
   function reparte(x, y) {
@@ -77,7 +83,7 @@ export function abre(boton) {
   })();
 
   const cierra = () => {
-    if (!viva) return; viva = false; clearTimeout(tecla); if (son) { const { n, g, x } = son; g.gain.setTargetAtTime(0, x.currentTime, .09); n.stop(x.currentTime + .6); }
+    if (!viva) return; viva = false; alCerrar?.(); clearTimeout(tecla); if (son) { const { n, g, x } = son; g.gain.setTargetAtTime(0, x.currentTime, .09); n.stop(x.currentTime + .6); }
     const fin = () => { M?.dispose(); d.close(); d.remove(); document.documentElement.classList.remove('con-chuleta'); abierta = null; boton.focus({ preventScroll: true }); }; if (calma) fin(); else { d.classList.add('sale'); setTimeout(fin, 260); }
     return calma ? 0 : 280;
   };
@@ -89,6 +95,7 @@ export function abre(boton) {
     const b = e.target.closest('[data-l]'); if (!b) return; const [c, i, j] = b.dataset.l.split('.').map(Number), l = CARTAS[c].lista[i]; elige({ ...l, k: l.varias ? l.varias[j] : l.k[0] });
   });
   const tono = (e) => { const c = e.target.closest?.('.ch-carta'); if (c && lista) M?.tono(c.dataset.tono); }; d.addEventListener('pointerover', tono); d.addEventListener('focusin', tono);
+  if (vista.monta) { alCerrar = vista.monta(d); return; }
   // escribirla también vale. Se espera un poco, porque hay palabras que llevan otra dentro («alvaro» lleva «var»)
   d.addEventListener('keydown', (e) => {
     if (e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return; buf = (buf + e.key.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')).slice(-16); clearTimeout(tecla);

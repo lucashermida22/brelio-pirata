@@ -317,8 +317,12 @@ body.party-mode .card,body.party-mode .section{animation:glowPulse .65s ease-in-
 
 header .btn-text, header nav a { white-space: nowrap; }
 
-/* ---------- pie: la chuleta de atajos ---------- */
-footer .row{align-items:center}
+/* ---------- pie: la chuleta de atajos y la precarga, en pareja ---------- */
+footer .row{align-items:center}.pie-botones{order:1;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,172px));justify-content:center;gap:8px}
 .chuleta-btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px 0 5px;border:1px solid var(--line);border-radius:var(--r-pill);background:#fff;color:var(--ink);font-size:13px;font-weight:500;cursor:pointer;transition:background .18s ease,transform .18s ease}
 .chuleta-btn i{width:26px;height:26px;border-radius:6px;background:url(/media/mati/hero.jpg) -35px -1px/88px auto;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.chuleta-btn{white-space:nowrap}.chuleta-btn:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+#precargaBtn i{display:grid;place-items:center;background:#f3d24a;color:#14081c}#precargaBtn svg{width:18px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}#precargaTxt{font-variant-numeric:tabular-nums}
+@media (max-width:700px){.pie-botones{order:0;grid-template-columns:1fr 1fr}}
+@media (max-width:380px){.chuleta-btn{padding-right:8px;gap:7px}}
 .chuleta-btn:hover{background:var(--field)}.chuleta-btn:hover i{transform:rotate(-10deg) scale(1.25)}
