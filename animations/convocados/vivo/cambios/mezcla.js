@@ -4,9 +4,13 @@
 import * as gota from './gota.js';
 import * as bokeh from './bokeh.js';
 import * as bombo from './bombo.js';
+import * as voltereta from './voltereta.js';
+import * as grano from './grano.js';
+import * as suelo from './suelo.js';
+import * as latigo from './latigo.js';
 import { COMUN } from '../pasos.glsl.js';
 
-export const CAMBIOS = { gota, bokeh, bombo };
+export const CAMBIOS = { voltereta, grano, gota, suelo, latigo, bokeh, bombo };
 const HUECOS = 96;      // vec4 de datos por fotograma
 const VS = `#version 300 es
 out vec2 u; void main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2.; u = p; gl_Position = vec4(p * 2. - 1., 0, 1); }`;

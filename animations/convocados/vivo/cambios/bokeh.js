@@ -9,6 +9,8 @@ export const antes = 1.9, tras = 2.6;
 const PUM = -1.5, LLEGA = 0.55, NITIDO = [0.75, 2.05], NUBE = [0.561, 0.4375], MAX = 0.052;      // la nube, donde está el ciervo en la pantalla
 export const LUCES = 46;
 
+/** Álvaro llega a la mitad de velocidad: hay que verle conducir antes de que coja la carta. */
+export const relojB = (t) => 0.5 * Math.max(0, t);
 export const camaraA = (t, c) => empuja(c, -(1.1 * frena(PUM, PUM + 1.0, t) + 1.6 * suave(PUM + 0.3, 0.4, t)));
 
 const azar = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -16,7 +18,7 @@ export const desenfoque = (t) => { const v = MAX * suave(...NITIDO, t) - 0.006 *
 
 // Las luces de la calle en el segundo t, de la más cercana a la más lejana: [x, y, tamaño]
 function calle(t, aspecto) {
-  const s = Math.max(0, t), c = MOTO.camara(s), cam = { pos: c.pos, target: c.mira, fov: c.fov }, m = MOTO.moto(s);
+  const s = relojB(t), c = MOTO.camara(s), cam = { pos: c.pos, target: c.mira, fov: c.fov }, m = MOTO.moto(s);
   const faro = proyecta([m.pos[0] + 0.7 * Math.sin(m.rot[1]) - 0.93 * Math.sin(m.rot[2]), m.pos[1] + 0.93, m.pos[2] + 0.7], cam, aspecto);
   return { faro, L: farolas().map((f) => proyecta([f.x, 4.3, f.z], cam, aspecto)) };
 }

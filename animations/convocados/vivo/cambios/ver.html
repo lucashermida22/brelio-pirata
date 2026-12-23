@@ -2,13 +2,15 @@
 <style>
 html,body{margin:0;height:100%;background:#000;color:#fff4dc;font:600 17px/1.3 system-ui,sans-serif;overflow:hidden}
 #caja{position:fixed;inset:0;margin:auto;aspect-ratio:16/9;max-width:100vw;max-height:100vh;width:calc(100vh*16/9)}
+#vista{z-index:1}
 #caja canvas{position:absolute;inset:0;width:100%;height:100%}
 #mandos{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:22px;transition:opacity .35s;background:linear-gradient(transparent,#000a)}
 .quieto #mandos{opacity:0}.quieto{cursor:none}
 button{padding:12px 20px;border:0;border-radius:8px;background:#fff4dc;color:#1a120a;font:inherit;cursor:pointer}button:focus-visible{outline:3px solid #ffb648;outline-offset:3px}button[aria-pressed=true]{background:#ffb648}button:disabled{opacity:.4;cursor:default}
-#aviso{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:24px}#aviso i{display:block;width:260px;height:5px;border-radius:3px;background:#fff3;overflow:hidden}#aviso i b{display:block;height:100%;background:#ffb648;transform-origin:left;transform:scaleX(0);transition:transform .3s}
+#pasos{display:contents}
+#aviso{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:24px}#aviso i{display:block;width:260px;height:5px;border-radius:3px;background:#fff3;overflow:hidden}#aviso i[hidden]{display:none}#aviso i b{display:block;height:100%;background:#ffb648;transform-origin:left;transform:scaleX(0);transition:transform .3s}
 #datos{position:fixed;left:12px;top:12px;margin:0;font:14px/1.4 ui-monospace,monospace;text-shadow:0 1px 3px #000}
 </style></head>
-<body><div id="caja"></div><div id="aviso"><p>Preparando las escenas</p><i><b></b></i></div>
-<div id="mandos" hidden><button type="button" data-va="todas">Las tres seguidas</button><button type="button" data-va="0">Alex a Minecraft</button><button type="button" data-va="1">Ana a Álvaro</button><button type="button" data-va="2">Álvaro a Mati</button><button type="button" id="lenta" aria-pressed="false">Cámara lenta</button></div>
+<body><div id="caja"><canvas id="vista"></canvas></div><div id="aviso"><p>Preparando las escenas</p><i><b></b></i></div>
+<div id="mandos" hidden><button type="button" data-va="todas">Todas seguidas</button><span id="pasos"></span><button type="button" id="lenta" aria-pressed="false">Cámara lenta</button></div>
 <script type="module" src="./ver.js"></script></body></html>
