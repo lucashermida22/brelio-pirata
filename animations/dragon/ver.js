@@ -11,6 +11,7 @@ const abre = {
   hecho: async (o) => { const n = await (await import('./three/hecho.js')).crea({ canvas: o.canvas, avisa: o.avisa, plano, dragon: FICHEROS['dragon.glb'] }); n.tam(960, 402, 1); await n.calienta?.(); return n; },
 };
 let son = null, suena = false, m = null, lienzo = null, plano = null, t = +(q.get('t') || 0), corre = !q.has('t'), antes = 0, turno = 0, salto = true, fps = 0, vistos = 0, hechos = 0, cuando = 0, quieto = 0;
+if (q.has('solo')) document.querySelectorAll('[data-m], #o').forEach((b) => { b.hidden = true; });      // un plano suelto: solo pausa, sonido y pantalla completa
 const di = (s) => { $('#d').textContent = s; };
 // mientras carga, siempre se ve por dónde va; si algo falla, se ve qué
 let paso = '', desde = 0, cargando = false, corta = null;
