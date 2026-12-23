@@ -239,7 +239,7 @@ vec3 halo(vec3 ro,vec3 rd,float t){ vec3 c=vec3(0.); for(int i=0;i<uNG;i++){ vec
 void main(){ ivec2 q=ivec2(gl_FragCoord.xy); vec4 c=texelFetch(uC,q,0); float d=texelFetch(uDepth,q,0).r; vec4 w=uIVP*vec4(uv*2.-1.,d*2.-1.,1.); vec3 rd=w.xyz/w.w-uCam; float t=length(rd); rd/=t; bool sky=d>=1.; if(sky) t=uFar;
 #ifdef FINO
  if(!sky){ vec4 g=texture(uAOt,uv); float di=clamp(1.-c.a,0.,1.); if(uSolW.w>0.&&di>.02&&t<50.) c.rgb*=1.-di*uSolW.w*contacto(uCam+rd*t,texture(uZ,uv).r)*smoothstep(50.,18.,t);
-  c.rgb*=mix(1.,g.a,uAOK*mix(1.,1.-di,uFino.z)); c.rgb+=g.rgb*uFino.y*c.rgb/max(dot(c.rgb,vec3(.2126,.7152,.0722)),.02)*.26; }
+  c.rgb*=mix(1.,g.a,uAOK*mix(1.,1.-di,uFino.z)); c.rgb+=g.rgb*uFino.y*smoothstep(110.,30.,t)*c.rgb/max(dot(c.rgb,vec3(.2126,.7152,.0722)),.02)*.26; }
 #else
  if(uAOK>0.&&!sky){ float a=texture(uAOt,uv).r; c.rgb*=mix(1.,a,uAOK*(1.-smoothstep(1.5,5.,max(c.r,max(c.g,c.b))))); }
 #endif
