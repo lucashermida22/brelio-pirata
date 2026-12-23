@@ -62,3 +62,4 @@
 - `sagrada-piedra.webp`: mezcla de los materiales [hacked_concrete](https://polyhaven.com/a/hacked_concrete) y [granular_concrete](https://polyhaven.com/a/granular_concrete) de Poly Haven (CC0).
 - El cielo es `ana-cielo.webp`, ya acreditado. El barrio se monta en `sagrada/fuera.js`.
 - `sagrada-dentro.pack`, `sagrada-vidrio.webp`, `sagrada-luz.webp`: propios, generados con `tools/sagrada_dentro.py` (geometría, dibujo de las vidrieras y luz cocida). Medidas y número de puntas de las columnas, del blog de la Sagrada Família; las fotos de la nave solo se miraron, no hay ninguna dentro.
+- `sagrada-piedra.webp`: grano de piedra a partir de tres texturas CC0 de [Poly Haven](https://polyhaven.com) (`seaside_rock`, `worn_rock_natural_01`, `rock_2`), preparado con `tools/sagrada_piedra.py`.
