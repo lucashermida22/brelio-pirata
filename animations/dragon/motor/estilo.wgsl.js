@@ -8,23 +8,24 @@ struct Estilo {
   centro: vec4f,   // de dónde sale la onda (metros) y hasta dónde llega
   zona: vec4f,     // esfera con estilo propio: centro y radio
   mas: vec4f,      // estilo de la zona, exposición, letras, relación de aspecto
-  foco: vec4f,     // dragón en la imagen (0 a 1) y su tamaño
+  foco: vec4f,     // dragón en la imagen (0 a 1), su tamaño y si la zona es solo suya
 };
 @group(0) @binding(16) var<uniform> Es: Estilo;
-struct Toca { e: i32, borde: f32 };    // estilo y distancia al frente (1 encima de él)
+struct Toca { e: i32, d: f32 };    // estilo y distancia con signo al frente; 1e3, si ahí no hay frente
 fn estiloDe(capa: f32, p: vec3f, uv: vec2f) -> Toca {
   var par = Es.mundo.xy; if (capa > .5) { par = Es.mundo.zw; } else if (capa < -.5) { par = Es.agua.xy; }
   var o: Toca; let k = Es.frente.y; var d = 1.; let r = k * k * Es.centro.w / max(1. - pow(k, 6.), 1e-3);      // d < 0: ya ha pasado el frente; la onda acaba corriendo hasta el horizonte
   if (Es.frente.x < .5) { d = select(1., -1., k >= .5); }
   else if (Es.frente.x < 1.5) {
-    let q = p - Es.centro.xyz; let l = length(q); let n = textureSampleLevel(tRui, sRep, q / max(l, 1.) * .9 + Es.frente.w * .013, 0.).b - .5;
-    d = (l * (1. + n * .5) - r) / (.12 + r * .05); }
+    // una burbuja: cuenta lo que se ve a través de ella, no solo lo que toca. Lo que queda por delante no cambia
+    let al = p - M.cam.xyz; let la = max(length(al), 1e-3); let ra = al / la; let q = M.cam.xyz + ra * clamp(dot(Es.centro.xyz - M.cam.xyz, ra), 0., la) - Es.centro.xyz; let l = length(q);
+    let n = textureSampleLevel(tRui, sRep, q / max(l, .01) * .55 + Es.frente.w * .013, 0.).b - .5; d = l * (1. + n * .45) - r; }
   else {
     let q = (uv - .5) * vec2f(Es.mas.w, 1.); let di = vec2f(cos(Es.frente.z), sin(Es.frente.z)); let a = dot(q, di); let b = dot(q, vec2f(-di.y, di.x));
-    let n = textureSampleLevel(tRui, sRep, vec3f(b * 1.7, a * .22, Es.frente.w * .031), 0.).b - .5; let m = abs(di.x) * Es.mas.w * .5 + abs(di.y) * .5 + .12; d = (a + n * .16 - (k * 2. - 1.) * m) / .014; }
+    let n = textureSampleLevel(tRui, sRep, vec3f(b * 1.7, a * .22, Es.frente.w * .031), 0.).b - .5; let m = abs(di.x) * Es.mas.w * .5 + abs(di.y) * .5 + .12; d = a + n * .16 - (k * 2. - 1.) * m; }
   if (k <= 0.) { d = 1e3; } if (k >= 1.) { d = -1e3; }
-  o.e = i32(select(par.x, par.y, d < 0.) + .5); o.borde = select(0., clamp(1. - abs(d), 0., 1.), abs(par.x - par.y) > .5);
-  if (Es.zona.w > 0.) { let z = length(p - Es.zona.xyz) - Es.zona.w; if (z < 0.) { o.e = i32(Es.mas.x + .5); o.borde = 0.; } }
+  o.e = i32(select(par.x, par.y, d < 0.) + .5); o.d = select(1e3, d, abs(par.x - par.y) > .5);
+  if (Es.zona.w > 0. && (Es.foco.w < .5 || abs(capa - 1.) < .5)) { let z = length(p - Es.zona.xyz) - Es.zona.w; if (z < 0.) { o.e = i32(Es.mas.x + .5); o.d = 1e3; } }
   return o;
 }
 // Luz por escalones para un material: color base sin detalle, cuánto da el sol y cuánto mira a cámara.
@@ -53,7 +54,7 @@ fn plano4(i: vec2i, paso: i32) -> vec3f {        // Kuwahara: de cuatro cuadros 
 }
 @fragment fn fs(v: V) -> @location(0) vec4f {
   let i = vec2i(v.s.xy); let d = pr(i); let capa = ca(i); let uv = v.s.xy * M.tam.zw; let p = M.cam.xyz + rayo(v.s.xy) * lejos(d); let to = estiloDe(capa, p, uv); let c0 = col(i);
-  if (to.e == 0 || to.e == 5) { return vec4f(c0, 1.); }
+  if (to.e == 0 || to.e == 5 || capa > 1.5) { return vec4f(c0, 1.); }
   let gordo = select(select(1., 2., to.e != 1), 1.5, to.e == 4) * max(M.tam.y / 560., .75); let g = max(1, i32(gordo + .5));
   var c = c0; if (capa < .5) { c = plano4(i, max(1, i32(f32(select(2, 1, to.e == 1)) * M.tam.y / 560. + .5))); }
   // la profundidad al revés es recta sobre un plano: si se dobla, hay canto; si salta, hay silueta
@@ -100,20 +101,22 @@ fn satura(c: vec3f, k: f32) -> vec3f { return clamp(mix(vec3f(lum(c)), c, k), ve
 
 @fragment fn fs(v: V) -> @location(0) vec4f {
   let u = v.uv; let px = v.p.xy; let e = U.a.y / 1080.; let i = clamp(vec2i(u * M.tam.xy), vec2i(0), vec2i(M.tam.xy) - 1); let q = u * vec2f(2., -2.) + vec2f(-1., 1.); let ray = M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w;
-  let d = textureLoad(tPro, i, 0); let capa = textureLoad(tV, i, 0).z; let p = M.cam.xyz + ray * lejos(d); var to = estiloDe(capa, p, u); let dra = capa > .5;
+  let d = textureLoad(tPro, i, 0); let capa = textureLoad(tV, i, 0).z; let p = M.cam.xyz + ray * lejos(d); var to = estiloDe(capa, p, u); let dra = capa > .5; let px1 = max(abs(dpdx(to.d)) + abs(dpdy(to.d)), 1e-4); let salta = fwidth(log(lejos(d))) > .12;      // en una silueta la distancia salta: ahí no hay borde de tinta
   // cubos: el punto de la imagen que manda es el centro de su celda
   let ce = max(4., round(U.a.y / 54.)); let cq = (floor(px / ce) + .5) * ce * U.a.zw; let ic = clamp(vec2i(cq * M.tam.xy), vec2i(0), vec2i(M.tam.xy) - 1); let qc = cq * vec2f(2., -2.) + vec2f(-1., 1.); let tc = estiloDe(textureLoad(tV, ic, 0).z, M.cam.xyz + (M.f.xyz + M.r.xyz * qc.x * M.r.w + M.u.xyz * qc.y * M.u.w) * lejos(textureLoad(tPro, ic, 0)), cq);
   // todo lo que mide pendientes va fuera de los "si"
-  let t4 = textureSampleLevel(tC, s, u, 0.); let o = revelada(t4.rgb); let V0 = lum(o); ancho = clamp(fwidth(V0), .004, .05); let tinta = 1. - t4.a; let cal = o.r > o.b * select(1.12, 1.9, dra); let cielo0 = d <= 0.;
+  let t4 = textureSampleLevel(tC, s, u, 0.); let o = revelada(t4.rgb); var V0 = lum(o); if (!dra) { V0 = sat(V0 + 1.1 * (V0 - lum(revelada(textureSampleLevel(tB, s, u, 0.).rgb / 2.3)))); }      // el mundo, contra lo que tiene alrededor: así también se dibuja lo que está en penumbra
+  ancho = clamp(fwidth(V0), .004, .05); let tinta = 1. - t4.a; let cal = o.r > o.b * select(1.12, 1.9, dra); let cielo0 = d <= 0.;
   let cj = rampa(V0, cal, dra, select(.17, .24, dra), select(.47, .52, dra)); let vel1 = velocidad(u, Es.agua.w) * step(capa, .5); let le = letras(u) * step(capa, .5);
   let n1 = esc(V0, .11); let n2 = esc(V0, .26); let n3 = esc(V0, .46); let n4 = esc(V0, .68);
   var c = vec3f(0.);
   if (tc.e == 5) {
     var a = vec3f(0.); for (var k = 0; k < 4; k++) { a += textureSampleLevel(tC, s, cq + (vec2f(f32(k & 1), f32(k >> 1u)) - .5) * ce * .5 * U.a.zw, 0.).rgb * .25; }
-    a = satura(revelada(a), 1.35); a = floor(a * 9. + .5) / 9.; let f = fract(px / ce); let b = 1.6 / ce * e; let lu = step(f.x, b) + step(f.y, b); let so = step(1. - b, f.x) + step(1. - b, f.y);
+    a = satura(revelada(a), 1.35); let l5 = max(lum(a), .02); a *= (floor(l5 * 10.) + .5) / 10. / l5; let f = fract(px / ce); let b = 1.6 / ce * e; let lu = step(f.x, b) + step(f.y, b); let so = step(1. - b, f.x) + step(1. - b, f.y);
     let g = floor(f * 4.); c = a * (1. + .16 * min(lu, 1.) - .17 * min(so, 1.) + .09 * (h1(dot(g, vec2f(1., 7.)) + dot(floor(px / ce), vec2f(3., 11.))) - .5)); return vec4f(c, 1.);
   }
-  switch to.e {
+  if (capa > 1.5 && to.e > 0) { c = pow(clamp(t4.rgb * U.b.x, vec3f(0.), vec3f(1.)), vec3f(1. / 2.2)); }      // ya dibujado por su material: su color, tal cual
+  else { switch to.e {
     case 1: {      // anime: fondo pintado, luz por escalones, línea fina del color de lo que rodea
       let bandas = .10 + .17 * n1 + .17 * n2 + .2 * n3 + .22 * n4; let k = mix(V0, bandas, select(.55, .3, dra)); c = satura(o * (k / max(V0, .02)), 1.55); c = mix(c, c * vec3f(.80, .88, 1.25), 1. - n3); c = pow(c, vec3f(.80));
       let br = textureSampleLevel(tB, s, u, 0.).rgb * U.b.x; c = 1. - (1. - c) * (1. - clamp(br * .16, vec3f(0.), vec3f(.6))); c = mix(c, c * c * .22, tinta * .92); }
@@ -128,7 +131,7 @@ fn satura(c: vec3f, k: f32) -> vec3f { return clamp(mix(vec3f(lum(c)), c, k), ve
       let pa = papel(px); let hoja = vec3f(.93, .86, .71) * (.90 + .2 * pa); let az = mix(vec3f(.09, .17, .30), vec3f(.35, .52, .60), esc(V0, .2)); let ti = mix(vec3f(.30, .17, .13), vec3f(.76, .47, .28), esc(V0, .22)); let ro = mix(vec3f(.42, .10, .10), vec3f(.80, .27, .17), esc(V0, .24)); let ve = mix(vec3f(.10, .20, .20), vec3f(.36, .50, .42), esc(V0, .24));
       let tin = select(select(az, ti, cal), select(ve, ro, cal), dra); c = mix(tin * (.86 + .3 * pa), hoja, esc(V0, select(.50, .56, dra)) * .94); if (cielo0) { c = mix(hoja, vec3f(.16, .32, .48), smoothstep(.45, 0., u.y) * .9); } c = mix(c, vec3f(.07, .08, .14), smoothstep(.2, .7, tinta) * .94); }
     default: { c = foto(v); }
-  }
-  if (to.borde > 0.) { let b = to.borde; c = mix(c, vec3f(.02, .01, .04), smoothstep(.05, .25, b)); c = mix(c, vec3f(1., .97, .86), smoothstep(.72, .8, b)); }
+  } }
+  if (abs(to.d) < 900. && !salta) { let b = abs(to.d) / px1 / e; c = mix(c, vec3f(.02, .01, .04), smoothstep(11., 8.5, b)); c = mix(c, vec3f(1., .97, .86), smoothstep(4., 2.5, b)); }
   return vec4f(c, 1.);
 }`;

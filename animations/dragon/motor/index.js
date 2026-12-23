@@ -207,7 +207,7 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes
     S.hay = true; S.turno = 1 - i; ant = c; tAnt = t; n++; cpu += (performance.now() - c0 - cpu) * (n < 3 ? 1 : 0.1);
   }
   return {
-    plano, tam, cuadro, estilo: (k) => est.pon(k), frente: (p) => est.mueve(p),
+    plano, tam, cuadro, estilo: (k) => est.pon(k), frente: (p) => est.mueve(p), linea: (l) => est.linea(l),
     cam: (t) => ({ pos: enT(plano.camara.pos, t), target: enT(plano.camara.target, t), fov: enT(plano.camara.fov, t), near: 0.3, far: 3000 }),
     datos: () => `${w}×${h} ampliado a ${W}×${H} · ${(trz / 1e6).toFixed(2)} M de triángulos${med?.ms ? ` · GPU ${med.ms.toFixed(1)} ms` : ''} · procesador ${cpu.toFixed(1)} ms`,
     detalle: () => ({ cpu, gpu: med ? Object.fromEntries(PASES.map((k, q) => [k, med.de[q]])) : null, carga: fases }),

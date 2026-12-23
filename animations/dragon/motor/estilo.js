@@ -21,12 +21,12 @@ export function crea({ G, plano, enT, dr, nf }) {
   const D = new Float32Array(28), u = G.createBuffer({ size: D.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   const X = GPUTextureUsage, tLet = G.createTexture({ size: [256, 256], format: 'rgba8unorm', usage: X.TEXTURE_BINDING | X.COPY_DST | X.RENDER_ATTACHMENT });
   G.queue.copyExternalImageToTexture({ source: letra() }, { texture: tLet }, [256, 256]);
-  const lista = []; let ant = FOTO; for (const k of [...(plano.estilos || [])].sort((a, b) => a.t - b.t)) lista.push({ t: k.t, de: ant, a: (ant = sigue(ant, k)), k });
+  let lista = []; const escribe = (l) => { let ant = FOTO; lista = [...l].sort((a, b) => a.t - b.t).map((k) => ({ t: k.t, de: ant, a: (ant = sigue(ant, k)), k })); }; escribe(plano.estilos || []);
   const punto = (c, t) => (Array.isArray(c) ? c : c?.piel >= 0 ? dr.pose(c.piel, Math.min(nf - 1.01, Math.max(0, t * plano.fps)) | 0) : enT(plano.dragon.pos, t));
   let mano = null;       // { de, a, k, x }: a mano manda el tiempo real, también en pausa
   const avance = (k, x) => k.avance ?? (k.dura > 0 ? Math.min(k.hasta ?? 1, x / k.dura) : 1);
   return {
-    u, tLet, activo: false, dibujo: 0,
+    u, tLet, activo: false, dibujo: 0, linea: escribe,
     pon(k) { if (!k) { mano = null; return; } const de = mano ? (mano.p >= 0.5 ? mano.a : mano.de) : (this.actual || FOTO); mano = { de: k.de ? sigue(FOTO, k.de) : de, a: sigue({ ...de, zona: null }, k), k, x: 0, p: 0 }; },
     mueve(p) { if (mano) mano.k = { ...mano.k, avance: p }; },
     // devuelve si hay algo que dibujar; deja escrito el uniforme
@@ -37,7 +37,7 @@ export function crea({ G, plano, enT, dr, nf }) {
       const z = a.zona, cen = k.frente === 'onda' ? punto(k.centro, s.t0 ?? t) : [0, 0, 0], q = enT(plano.dragon.pos, t), r = v.menos(q, cam.pos), zz = Math.max(v.punto(r, cam.f), 1);
       const fx = v.punto(r, cam.r) / (zz * cam.tx) * 0.5 + 0.5, fy = 0.5 - v.punto(r, cam.u) / (zz * cam.ty) * 0.5, m = suave(p), en = (x) => (de[x] || 0) + ((a[x] || 0) - (de[x] || 0)) * m, zc = z ? punto(z.centro, t) : [0, 0, 0];
       D.set([num(de.mundo), num(a.mundo), num(de.dragon), num(a.dragon), num(de.agua), num(a.agua), p >= 0.5 ? a.paleta : de.paleta, en('rayas'),
-        FRENTES[k.frente || 'corte'], p, k.angulo || 0, Math.floor((mano ? mano.x + t : t) * 12) % 997, ...cen, k.radio || 700, ...zc, z ? z.radio : 0, z ? num(z.estilo) : 0, expo, en('letras'), asp, Math.min(1.2, Math.max(-0.2, fx)), Math.min(1.2, Math.max(-0.2, fy)), Math.min(0.5, 7 / (zz * cam.ty) * 0.5), 0]);
+        FRENTES[k.frente || 'corte'], p, k.angulo || 0, Math.floor((mano ? mano.x + t : t) * 12) % 997, ...cen, k.radio || 700, ...zc, z ? z.radio : 0, z ? num(z.estilo) : 0, expo, en('letras'), asp, Math.min(1.2, Math.max(-0.2, fx)), Math.min(1.2, Math.max(-0.2, fy)), Math.min(0.5, 7 / (zz * cam.ty) * 0.5), z && !z.todo ? 1 : 0]);
       G.queue.writeBuffer(u, 0, D);
       const foto = [de.mundo, de.dragon, de.agua].every((e) => e === 'foto'), hecho = [a.mundo, a.dragon, a.agua].every((e) => e === 'foto');
       this.activo = !!z || !((p <= 0 && foto) || (p >= 1 && hecho) || (foto && hecho)); this.dibujo = (de.mundo === 'foto' ? 0 : 1 - m) + (a.mundo === 'foto' ? 0 : m);

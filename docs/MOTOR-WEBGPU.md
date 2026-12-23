@@ -30,6 +30,27 @@ Suma 13,3 ms. Es un reparto, no una medida: lo que no gasta una zona lo puede us
 
 Por zona: 40 MB de descarga, 25 MB por fichero (límite de Cloudflare) y 700 MB de memoria de gráfica. Triángulos a la vista: hasta 1,5 M, con niveles de detalle.
 
+## Estilos
+
+El motor cambia de foto a dibujo en vivo, entero o por partes. Se prueba en `/animations/dragon/estilos.html` (`?t=6.2&estilo=jojo&a=dragon` para en un segundo).
+
+Hay seis: `foto`, `anime`, `jojo`, `manga`, `grabado` (estampa japonesa) y `cubos`. El plano lleva los cambios escritos y salen del segundo `t`:
+
+```js
+plano.estilos = [
+  { t: 1.2, todo: 'jojo', frente: 'onda', centro: 'dragon', radio: 60, dura: 1.5, rayas: 0.9, letras: 1 },
+  { t: 5.8, todo: 'foto' },                                   // sin frente: de golpe, en un fotograma
+];
+```
+
+- **Qué cambia:** `todo`, o por separado `mundo`, `dragon` y `agua` (el lago; si no se dice, va con el mundo). Lo que no se dice se hereda del cambio anterior.
+- **Cómo entra:** `frente: 'onda'` sale de `centro` (`[x, y, z]`, `'dragon'` o `{ piel: vértice }`), es una burbuja de tinta que crece hasta unos `radio` metros y al final corre hasta el horizonte: cambia lo que se ve a través de ella, y lo que queda por delante sigue igual. `'cortina'` cruza la imagen con un `angulo` en radianes. `hasta: 0.5` la deja a medias.
+- **Solo un trozo:** `zona: { centro, radio, estilo }` es una esfera con estilo propio, por ejemplo una garra en `cubos`. Solo afecta al dragón; con `todo: true`, a lo que haya dentro. Para quitarla, `zona: null`.
+- **Aderezos:** `rayas` (velocidad) y `letras`, de 0 a 1, y `paleta` de 0 a 2 en `jojo`.
+- **A mano:** `m.estilo({...})` con lo mismo, `m.frente(0..1)` para mover la cortina y `m.estilo(null)` para volver al plano.
+
+Por dentro: `Sale.v.z` dice la capa de cada punto (0 mundo, 1 dragón, -1 lago, 2 ya dibujado), y quien escribe 0 no tiene que hacer nada más. Con todo en foto, las dos pasadas de estilo no se ejecutan. Si no, `TINTA` aplana los colores y saca las líneas de la profundidad antes del suavizado, y `REVELA_E` sustituye al revelado. Un material que quiera luz por escalones llama a `estiloDe()` y `cel()`, como `DRAGON`. Lo que trae su propio dibujo escribe capa 2: donde el estilo no es foto, sale su color sin aplanar ni entintar (en lineal, y dividido por `Es.mas.y`, que es la exposición). Una pieza puede leer `f.dibujo` (0 foto, 1 dibujo) para pintar menos detalle suelto.
+
 ## Zonas
 
 El viaje pasa por varias zonas y cambia de una a otra con un corte o tapado (nube, agua, portal). Solo hay una zona viva y la siguiente se prepara detrás.
