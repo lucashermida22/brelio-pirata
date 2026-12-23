@@ -24,7 +24,7 @@ export function prepara(antes, { espera, cuantas = 0 }) {
     if (!real && !tirada) await Promise.race([espera(obra), lanzada]);
     if (tirada) return new Promise(() => {}); if (real && obra && P?.haciendo.size && !prisa) return new Promise((r) => parados.add(r));
   }, lanzada = new Promise((r) => { alLanzar = r; });
-  const pelicula = (async () => { P = await monta(ctx, { turno, size: [640, 360, 1], alMotor: (E) => { motor = E; } }); if (!P || tirada) return; if (!real) { await Promise.race([P.M.ensaya(() => !real && !tirada), lanzada]); mano.lista = !tirada && !real; } })().catch((e) => { fallo = e; });
+  const pelicula = (async () => { P = await monta(ctx, { turno, size: [640, 360, 1], alMotor: (E) => { motor = E; E.canvas.addEventListener('webglcontextlost', () => { if (!real && !tirada) mano.alFallar?.(); }); } }); if (!P || tirada) return; if (!real) { await Promise.race([P.M.ensaya(() => !real && !tirada), lanzada]); mano.lista = !tirada && !real; } })().catch((e) => { fallo = e; });
   const fin = pelicula.then(async () => {
     if (!P || fallo) return; P.corre = () => { prisa = true; for (const r of parados) r(); parados.clear(); };      // han tecleado algo: ya no se queda nada quieto, que la escena que entra también puede montar cosas por el camino
     for (const d of ultimas().slice(0, cuantas)) { if (tirada || real) return; const t0 = performance.now(); try { await montaEscena(ctx, P, d); console.debug(`[selecciones] por adelantado, ${d.id}: ${Math.round(performance.now() - t0)} ms`); if (d.musica) await P.au.trae(d.musica); } catch (e) { if (!tirada) console.warn('[selecciones] por adelantado: ' + d.id, e); } }
