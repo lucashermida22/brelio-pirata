@@ -56,12 +56,12 @@ function comunes(caja, url) {
   const di = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   return (t, cabezas) => {
     const E = escena(t), x = t - E.de, R = E.letras?.find(([q, a, b]) => ROTULOS[q] && x >= a && x < b); juego(E, x, cabezas);
-    // el marcador (en la partida cuentan los retratos): entra, y con cada sí el número salta
-    const M = E.estilo === 'partida' ? null : E.marca, i = M ? M.reduce((k, [s], n) => (x >= s ? n : k), -1) : -1; marca.style.visibility = i >= 0 ? 'visible' : 'hidden';
+    // el marcador (en la partida cuentan los retratos): entra cuando empieza a sonar, y con cada sí el número salta
+    const L = LLAMADAS.find((q) => q.quien === E.id), M = E.estilo === 'partida' || !E.marca ? null : L && L.de - E.de < E.marca[0][0] ? [[L.de - E.de, E.marca[0][1]], ...E.marca.slice(1)] : E.marca, i = M ? M.reduce((k, [s], n) => (x >= s ? n : k), -1) : -1; marca.style.visibility = i >= 0 ? 'visible' : 'hidden';
     if (i >= 0) { const [s, n] = M[i], k = x - s, golpe = i ? Math.exp(-k * 7) * Math.cos(k * 22) : 0; di(cuantos, `${n}/8`); marca.style.opacity = pinza((x - M[0][0]) / 0.18) * pinza((E.dura - x) / 0.25); marca.style.transform = `translateX(${(1 - sua((x - M[0][0]) / 0.3)) * -14}%) scale(${1 + 0.16 * golpe})`; cuantos.style.transform = `scale(${1 + 0.5 * Math.max(0, golpe)})`; cuantos.style.background = i && k < 0.35 ? '#fff4d8' : ''; cuantos.style.color = i && k < 0.35 ? '#251604' : ''; }
     // el dragón es la llamada: tiembla mientras suena y se pone verde cuando descuelgan
-    const L = i >= 0 && LLAMADAS.find((q) => q.quien === E.id); dragon.hidden = !L;
-    if (L) { const suena = t >= L.de && t < L.a && !(t >= CALLA[0] && t < CALLA[1]), v = suena ? tiembla(t - L.de) : 0; dragon.style.transform = `rotate(${v * 16}deg) scale(${1 + 0.1 * Math.abs(v)})`; dragon.classList.toggle('si', t >= L.a && L.fin === 'descuelga'); }
+    dragon.hidden = !L;
+    if (L && i >= 0) { const suena = t >= L.de && t < L.a && !(t >= CALLA[0] && t < CALLA[1]), v = suena ? tiembla(t - L.de) : 0; dragon.style.transform = `rotate(${v * 16}deg) scale(${1 + 0.1 * Math.abs(v)})`; dragon.classList.toggle('si', t >= L.a && L.fin === 'descuelga'); }
     carta(t);
     // los rótulos
     const forma = R ? ROTULOS[R[0]] : ''; if (forma !== iba) { iba = forma; letra.className = forma ? `cv-${forma}` : ''; letra.style.visibility = forma ? 'visible' : 'hidden'; }
