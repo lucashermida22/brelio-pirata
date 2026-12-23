@@ -6,3 +6,5 @@ dist/
 __pycache__/
 # el relieve del servidor: solo en local
 animations/brinco/relieve/
+# la voz de Brinco: solo en local
+animations/brinco/sonido/voz-ana/

@@ -8,6 +8,7 @@ import { MUSICA, EFECTOS } from './tomas.js';
 const VOLUMEN = 0.6;      // el de todo el juego, música y efectos
 import mus from './assets/musica.js';
 import efe from './assets/efectos.js';
+import { trae, PROPIA, DESCANSO, REPITE } from './voz.js';
 
 const { compas: COMPAS, margen: MARGEN, pistas: PISTAS, acordes: ACORDES, notas: NOTAS } = mus, CORCHEA = COMPAS / 12;
 const GRUPOS = ['ambiente', 'gigante', 'efectos', 'musica', 'campana', 'voz'];
@@ -58,7 +59,7 @@ export function creaSonido(juego, { ac = null, destino = null } = {}) {
       lunas: [0, 1, 2].map(() => M.fuente({ grupo: 'efectos', eco: .6, ancho: 3, ref: 5, aire: 0 })), ballena: M.fuente({ grupo: 'efectos', eco: 1, ancho: 12, ref: 20, aire: 0 }),
       plano: M.fuente({ grupo: 'efectos', plana: true }), prado: M.fuente({ grupo: 'ambiente', plana: true }), tunel: M.fuente({ grupo: 'ambiente', plana: true }), fuego: M.fuente({ grupo: 'ambiente', plana: true }), viento: M.fuente({ grupo: 'ambiente', plana: true }),
     };
-    M.grupo('musica', MUSICA_BAJO, 0); await Promise.all([M.carga(EFECTOS), prepara('prado')]); if (vivo) listo = true;
+    M.grupo('musica', MUSICA_BAJO, 0); [propia] = await Promise.all([trae(M), M.carga(EFECTOS), prepara('prado')]); if (vivo) listo = true;
   })();
   carga.catch((e) => console.warn('[brinco] sin sonido', e));
 
@@ -100,13 +101,16 @@ export function creaSonido(juego, { ac = null, destino = null } = {}) {
   }
 
   // ---------- Ana ----------
-  let calla = 0, voz = null, espera = []; const dichas = new Map();
+  let calla = 0, descansa = 0, voz = null, espera = [], propia = null; const dichas = new Map();      // propia: cuánto dura cada frase de la voz de casa, si está en esta máquina
   /** urgente: corta lo que esté diciendo. una: solo se dice una vez por partida */
-  function dice(k, { urgente = false, en = 0, una = false } = {}) { if (dichas.has(k) && (una || ahora() - dichas.get(k) < OTRA_VEZ)) return; espera = espera.filter((x) => x.k !== k); espera.push({ k, urgente, t: ahora() + en, vence: ahora() + en + .8 }); }
+  function dice(k, { urgente = false, en = 0, una = false } = {}) {
+    if (propia) { const L = PROPIA[k]; if (!L) return; k = L.reduce((a, b) => ((dichas.get(b) ?? -1) < (dichas.get(a) ?? -1) ? b : a)); } else if (!efe['voz-' + k]) return;
+    if (dichas.has(k) && (una || ahora() - dichas.get(k) < (propia ? REPITE : OTRA_VEZ))) return; espera = espera.filter((x) => x.k !== k); espera.push({ k, urgente, una, t: ahora() + en, vence: ahora() + en + (propia && una ? 6 : .8) });
+  }
   const unaDe = (L, op) => { const k = L.find((x) => !dichas.has(x)) ?? L.reduce((a, b) => (dichas.get(a) < dichas.get(b) ? a : b)); dice(k, op); };
   function habla() {
-    const t = ahora(); espera = espera.filter((x) => x.vence > t); const i = espera.findIndex((x) => x.t <= t && (x.urgente || t > calla)); if (i < 0) return; const [x] = espera.splice(i, 1);
-    voz?.calla(t, .05); voz = F.ana.toca('voz-' + x.k, { vol: 5.5 }); dichas.set(x.k, t); calla = t + (efe['voz-' + x.k]?.dura ?? 2) + HUECO;
+    const t = ahora(); espera = espera.filter((x) => x.vence > t); const i = espera.findIndex((x) => x.t <= t && (x.urgente ? !propia || t > calla - HUECO : (t > calla && (x.una || t > descansa)))); if (i < 0) return; const [x] = espera.splice(i, 1);
+    voz?.calla(t, .05); voz = F.ana.toca((propia ? 'propia-' : 'voz-') + x.k, { vol: propia ? 8.5 : 5.5 }); dichas.set(x.k, t); calla = t + (propia?.[x.k] ?? efe['voz-' + x.k]?.dura ?? 2) + HUECO; descansa = propia ? calla - HUECO + DESCANSO : 0;
   }
   const calladita = (en = ahora()) => { voz?.calla(en, .04); voz = null; espera = []; };
 
@@ -131,15 +135,15 @@ export function creaSonido(juego, { ac = null, destino = null } = {}) {
       if (fuerza > .75 && !carrera()) dice('bruto', { en: .3 });
     },
     // las madejas seguidas suben por el acorde que esté sonando: nunca desafinan y la racha se oye
-    madeja: ({ total }) => { const t = ahora(); racha = t - ultima < 1.6 ? Math.min(racha + 1, 9) : 0; ultima = t; F.cosas.toca('madeja', { vol: -8, azar: .2 }); F.cosas.toca('nota', { vol: -3, vel: 2 ** (nota(racha) / 12) }); if (total === 2) dice('esa', { en: .3, una: true }); if (total === 12) dice('jersey', { en: .3, una: true }); },
+    madeja: ({ total }) => { const t = ahora(); racha = t - ultima < 1.6 ? Math.min(racha + 1, 9) : 0; ultima = t; F.cosas.toca('madeja', { vol: -8, azar: .2 }); F.cosas.toca('nota', { vol: -3, vel: 2 ** (nota(racha) / 12) }); if (total === 2) dice('esa', { en: .3, una: true }); if (total === 12) dice('jersey', { en: .3, una: true }); if (total % 40 === 0) dice('ovillos', { en: .3 }); },
     // la carrera
     gigante: () => { if (cayo) return; cayo = true; F.gigante.toca('gigante-cae', { vol: 6 }); dice('viene', { en: .9, una: true }); },
-    truco: ({ vueltas: n = 1 }) => { const t = ahora(), q = Math.min(n, 5); for (let j = 0; j < 2 + q; j++) F.cosas.toca('nota', { en: t + j * .055, vol: -3 - .5 * j, vel: 2 ** (nota(q + j) / 12) }); F.cosas.toca('truco', { en: t + .055 * (1 + q), vol: -9 + q, vel: 2 ** ((nota(q + 1) - 12) / 12) }); if (n > 1) dice('toma', { en: .25 }); },
+    truco: ({ vueltas: n = 1 }) => { const t = ahora(), q = Math.min(n, 5); for (let j = 0; j < 2 + q; j++) F.cosas.toca('nota', { en: t + j * .055, vol: -3 - .5 * j, vel: 2 ** (nota(q + j) / 12) }); F.cosas.toca('truco', { en: t + .055 * (1 + q), vol: -9 + q, vel: 2 ** ((nota(q + 1) - 12) / 12) }); dice(n > 1 ? 'toma' : 'truco', { en: .25 }); },
     tortazo: () => { sueltaMuelle(); F.patas.toca('tortazo', { vol: 1, azar: .1 }); unaDe(['culo', 'bruto'], { en: .5, urgente: true }); },
     rompe: () => { F.cosas.toca('rompe', { vol: 3, azar: .15 }); },
     choca: () => { F.patas.toca('choca', { vol: 0, azar: .2 }); if (Math.random() < .5) dice('miras', { en: .5 }); },
     bota: ({ que2 }) => { const oveja = que2 === 'oveja' || !que2; if (oveja) { F.cosas.toca('balido', { vol: -3, azar: .5, vel: 1.08 }); dice('perdona', { en: .35 }); } else F.cosas.toca('paja', { vol: -5, azar: .3 }); F.muelle.toca('muelle-suelta', { vol: oveja ? -6 : -3, vel: oveja ? 1.35 : 1, azar: .2 }); vueltas = 0; },
-    turbo: () => { if (!junto('turbo', .2)) F.plano.toca('turbo', { vol: -5, azar: .1 }); },
+    turbo: () => { if (!junto('turbo', .2)) F.plano.toca('turbo', { vol: -5, azar: .1 }); dice('turbo', { en: .2 }); },
     derrapa: () => { F.patas.toca('cae-lana', { vol: -8, vel: 1.5, azar: .2 }); },
     chispa: ({ nivel = 1 }) => { F.cosas.toca('nota', { vol: -5, vel: 2 ** (nota(1 + nivel * 2) / 12) }); },
     derrape: ({ nivel = 1 }) => { if (!junto('turbo', .2)) F.plano.toca('turbo', { vol: nivel > 1 ? -4 : -8, vel: nivel > 1 ? 1 : 1.2 }); },
@@ -155,9 +159,9 @@ export function creaSonido(juego, { ac = null, destino = null } = {}) {
       if (k === 'oro') { espera = []; dice('oro', { en: Math.max(cae - t + 1, calla - HUECO + .2 - t), una: true, urgente: true }); }
     },
     galleta: () => { const t = ahora(); for (let i = 0; i < 3; i++) F.cosas.toca('galleta', { en: t + .05 + i * .11, vol: -9 - i * 3, azar: .5, vel: 1 + i * .08 }); },
-    vuelve: () => { sueltaMuelle(); F.plano.toca('vuelve', { vol: -5 }); F.cosas.toca('balido', { en: ahora() + .8, vol: -12, azar: .2 }); dice('miras', { en: .9 }); },
+    vuelve: () => { sueltaMuelle(); F.plano.toca('vuelve', { vol: -5 }); F.cosas.toca('balido', { en: ahora() + .8, vol: -12, azar: .2 }); dice(propia ? 'vuelve' : 'miras', { en: .9 }); },
     entra: ({ tramo }) => {
-      vueltas = 0; llego = false; if (tramo === 'nether') dice('calor', { en: 2, una: true });
+      vueltas = 0; llego = false; if (tramo === 'torre') dice('torre', { en: 2, una: true }); if (tramo === 'nether') dice('calor', { en: 2, una: true });
       if (tramo === 'prado') { posada = chimenea = cerca = adelantado = cayo = false; dichas.clear(); if (sec?.tramo !== 'prado') { acaba(); empieza('prado', Math.max(ahora() + .1, remate), .2); } }      // volver a empezar en el prado no corta la música
       else if (tramo === 'tunel') { enTunel = 0; if (sec?.tramo !== 'tunel') { acaba(); dibujo = 'lana'; empieza('tunel', ahora() + .1); } }
       else if (tramo === 'casa' && !carrera()) { cubos = 0; if (!sec) { cambia('cubos'); empieza('tunel', ahora() + .05); } else cambia('cubos'); }
@@ -229,8 +233,10 @@ export function creaSonido(juego, { ac = null, destino = null } = {}) {
 
     // Ana
     quieto = v.estado === 'quieto' ? quieto + dt : 0; if (quieto > 7) { dice('cafe'); quieto = -14; }
+    if (v.tramo === 'prado' && v.s > .5) dice('salida', { una: true });
     if (tun) { enTunel += dt; if (enTunel > 3) dice('mapa', { una: true }); }
     const a = v.aPuerta; if (v.tramo === 'prado' && a !== undefined && a < 9 && a > 1 && !cerca) { cerca = true; dice('no', { urgente: true, una: true }); }
+    if (v.tramo === 'casa' && a !== undefined && a < 110 && a > 20) dice('veo', { una: true });
     habla();
   }
 
@@ -251,6 +257,6 @@ export function creaSonido(juego, { ac = null, destino = null } = {}) {
     },
     // para las pruebas
     espera: () => Promise.all(abiertas.values()),
-    mira: () => ({ sec: sec && { tramo: sec.tramo, en: sec.en, capas: Object.fromEntries(Object.entries(sec.capas).map(([k, c]) => [k, +(c.vol * c.abierta).toFixed(3)])) }, dibujo, voces: Object.values(F).flat().reduce((n, f) => n + f.voces.size, 0), dichas: [...dichas.keys()] }),
+    mira: () => ({ sec: sec && { tramo: sec.tramo, en: sec.en, capas: Object.fromEntries(Object.entries(sec.capas).map(([k, c]) => [k, +(c.vol * c.abierta).toFixed(3)])) }, dibujo, voces: Object.values(F).flat().reduce((n, f) => n + f.voces.size, 0), dichas: [...dichas.keys()], hechas: [...dichas] }),
   };
 }

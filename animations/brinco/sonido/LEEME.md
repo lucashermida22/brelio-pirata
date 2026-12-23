@@ -14,6 +14,7 @@ son.para();                         // al salir: se apaga en 0,3 s y lo suelta t
 | `index.js` | qué suena con cada aviso de la partida y cuánto se oye cada capa |
 | `tomas.js` | direcciones de los sonidos |
 | `falsa.js` | carrera de mentira, con los mismos avisos y sin gráfica |
+| `voz.js` | la voz de casa de Ana: qué dice en cada momento y cuánto calla |
 | `oye.html` | página de prueba; «Carrera sola» la corre entera |
 | `prueba.mjs` | corre una carrera, la graba sin altavoces y comprueba capas, dibujos, turbo, peligro y techo |
 | `tools/musica.py`, `tools/efectos.py` | componen y hacen todos los sonidos |
@@ -28,7 +29,7 @@ son.para();                         // al salir: se apaga en 0,3 s y lo suelta t
 - **Torre, nether y casa.** Cada una tiene su arreglo y se enlazan en el tiempo siguiente, sin perder el paso. En el camino a la casa vuelve el tema del prado entero.
 - **Trucos.** Cada vuelta en el aire suena más aguda, y al caer bien suena un arpegio más largo cuantas más vueltas.
 - **Meta.** Los dos golpes en la puerta son los dos primeros tiempos de la frase final. La medalla suena en el medio compás siguiente al aviso `meta`, y después queda la música de la casa hasta que se repite.
-- **Ana** calla al menos 5 segundos entre dos frases y no repite ninguna antes de 25. Es una voz de catálogo, no imita a nadie.
+- **Ana** calla al menos 5 segundos entre dos frases y no repite ninguna antes de 25. En el repositorio es una voz de catálogo, no imita a nadie. Con `npm run dev`, si están los ficheros de `voz-ana/` (git no los mira), habla solo la voz de casa, con más pausa: 14 segundos callada, salvo lo que solo se dice una vez.
 
 Es carrera si `ve` trae `giraEnAire`. Sin él suena como un paseo: sin prisa, con cubos y caída en el tejado de la casa.
 
