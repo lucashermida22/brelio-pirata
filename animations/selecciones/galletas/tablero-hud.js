@@ -19,7 +19,7 @@ const ICONO = {
 };
 const RASGO = { scout: ['Scout', [2, 4, 6]], aragon: ['Aragón', [2, 4]], hambre: ['Hambre', [3, 6, 9]], jardin: ['Jardín', [2]], terraza: ['Terraza', [2]] }, METAL = ['', 'bronce', 'plata', 'oro'];
 const hexa = (r, cls = '') => h('span.tb-hex' + (cls && ' ' + cls), svg('tb-ic', ICONO[r])), moneda = () => h('i.tb-mon'), estrella = '<path d="M12 1.500l3.200 6.900 7.500.9-5.500 5.200 1.400 7.400L12 18.200l-6.600 3.700 1.400-7.400L1.300 9.300l7.500-.9z"/>';
-const PROB = [[1, 19], [2, 30], [3, 40], [4, 10], [5, 1]], MESA = [['Ana', 100], ['Mati', 71], ['Lucas', 58], ['Álvaro', 44], ['Alex', 27], ['Pol', 12], ['Joan', 1]];
+const PROB = [[1, 16], [2, 30], [3, 43], [4, 10], [5, 1]], MESA = [['Ana', 100], ['Mati', 71], ['Lucas', 58], ['Álvaro', 44], ['Alex', 27], ['Pol', 12], ['Joan', 1]];
 
 export function creaMarcador(capa, { PIEZAS, G, PA, EN, V0, T0, HIELO, BOTE, ANUDA, CAE, oroEn }) {
   const raiz = h('.tb'); raiz.setAttribute('aria-hidden', 'true'); raiz.hidden = true;
