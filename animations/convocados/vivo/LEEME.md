@@ -23,4 +23,4 @@ El tráiler entero (98,5 s) como una animación más de Lerelio: cada escena se 
 
 ## Para probar
 
-`?datos` enseña fotogramas por segundo, el peor tirón y qué escenas están listas · `?t=24` empieza en ese segundo · `?pinta=0` todo en vídeo · `?delante=3` gigas de escenas en memoria a la vez (de fábrica, 5; con menos de 8 GB de memoria, 3) · `?ligera` sombras y texturas pequeñas.
+`?datos` enseña fotogramas por segundo, el peor tirón y qué escenas están listas · `?t=24` empieza en ese segundo · `?pinta=0` todo en vídeo · `?delante=3` gigas de escenas en memoria a la vez (de fábrica, 3,2; con menos de 8 GB de memoria, 1,5) · `?ligera` sombras y texturas pequeñas.
