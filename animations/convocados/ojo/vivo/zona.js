@@ -2,6 +2,7 @@
 //   crea({ canvas, zona: ojo() })      ojo({ claro: true }) repite el plano de Blender, para compararlos
 import { ALTURA, OJO, LENTE, CHISPA, LETRA, JUNTA, VERTICES, FILAS } from './ojo.wgsl.js';
 import { FICHEROS } from './ficheros.js';
+import { pintaIcono } from '../../llamada/icono.js';
 import { estado, camara, DUR, LETRERO } from './guion.js';
 
 const LETRA_TTF = new URL('../../vivo/assets/cinzel.ttf', import.meta.url).href;
@@ -12,7 +13,7 @@ const dado = (n) => { let s = n; return () => { s = (s * 16807) % 2147483647; re
 
 async function letrero() {
   const f = new FontFace('Cinzel Ojo', `url(${LETRA_TTF})`); await f.load(); document.fonts.add(f);
-  const c = new OffscreenCanvas(2048, 256), x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 2048, 256); x.fillStyle = '#fff'; x.font = '400 150px "Cinzel Ojo"'; x.letterSpacing = '34px'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(LETRERO.texto.toUpperCase(), 1024 + 17, 136); document.fonts.delete(f);
+  const c = new OffscreenCanvas(2048, 256), x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 2048, 256); x.fillStyle = '#fff'; x.font = '400 150px "Cinzel Ojo"'; x.letterSpacing = '34px'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(LETRERO.texto.toUpperCase(), 1024 + 117, 136); pintaIcono(x, 300, 128, 72, '#fff', '#000'); document.fonts.delete(f);
   return createImageBitmap(c);
 }
 

@@ -6,7 +6,10 @@ import { ACTOS } from '../arena/amigos/actuacion.js';
 import { momento } from '../../dragon/zonas/cubos/momentos-guion.js';
 import { FINAL } from '../grupo/marcas.js';
 import { segundoDeLlegada, segundoDeAlex } from '../../dragon/zonas/japon/arena.js';
-export { DUR, escena } from '../guion.js';
+export { DUR, LLAMADAS, escena } from '../guion.js';
+
+/** El silencio de Pol tras la torre: ahí la llamada se queda quieta */
+export const CALLA = (() => { const p = momento('pol').planos.find((q) => q.nombre === 'quieto'), de = ESCENAS.find((E) => E.id === 'pol').de + p.t; return [de, de + p.dur]; })();
 
 export const CUBOS = [[0, 1.5], [1.5, 3], [6.4, 8.6]];
 const bloques = CUBOS.map(([a, b], i) => ({ zona: `cubos${i}`, a, b, menos: a, encima: 'cubos' }));

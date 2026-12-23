@@ -23,6 +23,9 @@ function curva(pares) {
   const trozos = L.map(trozo); return { trozos, da: (x) => (trozos.find((T, i) => x < T.a || i === trozos.length - 1)).da(x) };
 }
 
+/** Las llamadas, en segundos de película: { quien, de, a, fin, donde, gesto } */
+export const LLAMADAS = GUION.llamadas;
+
 /** Monta una tabla: { ESCENAS, DUR, escena(t), segundo(id, s) } */
 export function monta({ escenas }) {
   let t = 0; const ESCENAS = escenas.map((e) => { const de = t; t = +(t + e.accion + (e.pausa || 0)).toFixed(3); const c = curva(e.ritmo); return { ...e, de, a: t, dura: t - de, suyo: c.da, trozos: c.trozos }; });

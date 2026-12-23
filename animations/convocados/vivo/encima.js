@@ -1,7 +1,8 @@
 // Lo que va encima de las escenas. Lo de cada una: la foto del cielo y el «pum» en el mundo de cubos, y los ゴ de Mati.
 // Y lo común a toda la película, que sale de ../guion.json: el marcador «¿ARENITA? n/8», las cartas de aumento, los rótulos y la interfaz de partida (partida.js).
 import * as MATI from '../mati/acto.js';
-import { TRAMOS, cual, escena } from './tramos.js';
+import { CALLA, LLAMADAS, TRAMOS, cual, escena } from './tramos.js';
+import { ICONO, tiembla } from '../llamada/icono.js';
 import { creaCarta, pose } from '../carta/carta.js';
 import { partida } from './partida.js';
 import { ROTULOS, crea, pinza } from './util.js';
@@ -50,14 +51,17 @@ function cartas(dentro, url) {
 }
 
 function comunes(caja, url) {
-  const juego = partida(caja, url), todo = crea('div', 'cv-comun', caja), marca = crea('div', 'cv-marca', todo), pide = crea('b', '', marca), cuantos = crea('i', '', marca);
-  const carta = cartas(todo, url), letra = crea('p', '', todo), dice = crea('span', '', letra), debajo = crea('small', '', letra); let iba = '';
+  const juego = partida(caja, url), todo = crea('div', 'cv-comun', caja), marca = crea('div', 'cv-marca', todo), pide = crea('b', '', marca), dragon = crea('span', '', pide), frase = crea('span', '', pide), cuantos = crea('i', '', marca);
+  const carta = cartas(todo, url), letra = crea('p', '', todo), dice = crea('span', '', letra), debajo = crea('small', '', letra); let iba = ''; dragon.innerHTML = ICONO; frase.textContent = '¿ARENITA?';
   const di = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   return (t, cabezas) => {
     const E = escena(t), x = t - E.de, R = E.letras?.find(([q, a, b]) => ROTULOS[q] && x >= a && x < b); juego(E, x, cabezas);
     // el marcador (en la partida cuentan los retratos): entra, y con cada sí el número salta
     const M = E.estilo === 'partida' ? null : E.marca, i = M ? M.reduce((k, [s], n) => (x >= s ? n : k), -1) : -1; marca.style.visibility = i >= 0 ? 'visible' : 'hidden';
-    if (i >= 0) { const [s, n] = M[i], k = x - s, golpe = i ? Math.exp(-k * 7) * Math.cos(k * 22) : 0; di(pide, '¿ARENITA?'); di(cuantos, `${n}/8`); marca.style.opacity = pinza((x - M[0][0]) / 0.18) * pinza((E.dura - x) / 0.25); marca.style.transform = `translateX(${(1 - sua((x - M[0][0]) / 0.3)) * -14}%) scale(${1 + 0.16 * golpe})`; cuantos.style.transform = `scale(${1 + 0.5 * Math.max(0, golpe)})`; cuantos.style.background = i && k < 0.35 ? '#fff4d8' : ''; cuantos.style.color = i && k < 0.35 ? '#251604' : ''; }
+    if (i >= 0) { const [s, n] = M[i], k = x - s, golpe = i ? Math.exp(-k * 7) * Math.cos(k * 22) : 0; di(cuantos, `${n}/8`); marca.style.opacity = pinza((x - M[0][0]) / 0.18) * pinza((E.dura - x) / 0.25); marca.style.transform = `translateX(${(1 - sua((x - M[0][0]) / 0.3)) * -14}%) scale(${1 + 0.16 * golpe})`; cuantos.style.transform = `scale(${1 + 0.5 * Math.max(0, golpe)})`; cuantos.style.background = i && k < 0.35 ? '#fff4d8' : ''; cuantos.style.color = i && k < 0.35 ? '#251604' : ''; }
+    // el dragón es la llamada: tiembla mientras suena y se pone verde cuando descuelgan
+    const L = i >= 0 && LLAMADAS.find((q) => q.quien === E.id); dragon.hidden = !L;
+    if (L) { const suena = t >= L.de && t < L.a && !(t >= CALLA[0] && t < CALLA[1]), v = suena ? tiembla(t - L.de) : 0; dragon.style.transform = `rotate(${v * 16}deg) scale(${1 + 0.1 * Math.abs(v)})`; dragon.classList.toggle('si', t >= L.a && L.fin === 'descuelga'); }
     carta(t);
     // los rótulos
     const forma = R ? ROTULOS[R[0]] : ''; if (forma !== iba) { iba = forma; letra.className = forma ? `cv-${forma}` : ''; letra.style.visibility = forma ? 'visible' : 'hidden'; }
