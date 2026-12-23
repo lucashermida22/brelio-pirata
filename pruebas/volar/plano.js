@@ -21,7 +21,7 @@ let ahora = 0; const zona = zonaMundo(sierra, { plano, mas: async (k) => [{ prep
 try {
   const mundo = { vista: 6500, ...(q.has('n') ? { n: +q.get('n') } : {}) };
   const m = await crea({ canvas, zona, escala: +(q.get('escala') || 1), ajustes: { ...(q.has('fina') ? { ...MAXIMA, cielo: 4096 } : {}), ...(q.has('ligero') ? { sombra: 2048, cielo: 1024, lejos: 1024 } : {}), mundo } }); m.tam(+(q.get('w') || 1920), +(q.get('h') || 1080), 1);
-  window.retrata = (t, muestras = 64) => m.retrato(t + T0, { muestras });
+  window.retrata = (t, muestras = 64) => m.retrato(t + T0, { muestras, abierto: 1 / 90 });
   window.pinta = async (t, dt = 1 / FPS, corte = false) => { while (!m.cuadro(t + T0, dt, { ...m.cam(t + T0), corte })) await m.espera(); await m.espera(); };
   window.foto = (c = 0.95) => canvas.toDataURL('image/jpeg', c); window.motor = m; window.listo = true;
   if (!q.has('quieto')) { const t0 = performance.now(); let a = 0; const va = () => { requestAnimationFrame(va); const t = ((performance.now() - t0) / 1000) % TOTAL; m.cuadro(t + T0, 1 / 60, { ...m.cam(t + T0), corte: t < a }); a = t; }; va(); }

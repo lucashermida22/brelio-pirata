@@ -8,8 +8,8 @@ const reduce = (d, n) => {      // d: RGBA de n x n, el color ya al cuadrado
   } return o;
 };
 /** Devuelve { color, relieve }, dos texturas de capas. relieve: normal en xy, cuánta luz deja pasar en z. */
-export async function abreFotos(k, donde, especie, { lado: N, capas }) {
-  const lee = async (f, w) => { const im = await k.foto(k.url(donde(`${especie}-${f}.webp`))), c = new OffscreenCanvas(w, im.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); im.close(); return x.getImageData(0, 0, w, c.height).data; };
+export async function abreFotos(k, base, especie, { lado: N, capas }) {
+  const lee = async (f, w) => { const im = await k.foto(k.url(`${base}${especie}-${f}.webp`)), c = new OffscreenCanvas(w, im.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); im.close(); return x.getImageData(0, 0, w, c.height).data; };
   const [a, b] = await Promise.all([lee('color', N * 2), lee('relieve', N)]), niveles = Math.log2(N) - 1, uso = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST;
   const color = k.tex(N, N, 'rgba8unorm-srgb', uso, { capas, niveles }), relieve = k.tex(N, N, 'rgba8unorm', uso, { capas, niveles });
   for (let c = 0; c < capas; c++) {

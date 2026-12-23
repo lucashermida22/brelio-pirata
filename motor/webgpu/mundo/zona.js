@@ -28,7 +28,7 @@ export function zonaMundo(z, { plano = LIBRE, mas, base = '.' } = {}) {
   return {
     id: z.id, base,
     async carga(x) {
-      const a = z.aire, sitio = z.fondo && await cargaFondo(x, z.fondo.lugar); return { sitio, plano, solar: { X, Y, L, x: lados[0], y: lados[1], z: lados[2] }, esol: z.sol.color, lejos: 2600, comun: AIRE(a, z.fondo), diafragma: [[0, z.exposicion ?? 0.55], [1, z.exposicion ?? 0.55]],
+      const a = z.aire, sitio = z.fondo && await cargaFondo(x, z.fondo.lugar); return { sitio, plano, solar: { X, Y, L, x: lados[0], y: lados[1], z: lados[2] }, esol: z.sol.color, lejos: 2600, camara: z.camara ?? {}, comun: AIRE(a, z.fondo), diafragma: [[0, z.exposicion ?? 0.55], [1, z.exposicion ?? 0.55]],
         densidad: `fn densidad(p: vec3f) -> f32 { return ${num([a.densidad * 0.7])} * exp(-max(p.y, 0.) / ${num([a.alto])}) * (.5 + textureSampleLevel(tRui, sRep, p / 340. + vec3f(M.t.y * .01, 0., 0.), 0.).b); }` };
     },
     async monta(k) {
