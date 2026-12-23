@@ -75,27 +75,30 @@ class Seccion {
   }
 }
 
+const biomas = (q, b) => { const bits = q.pal.length > 1 ? 32 - Math.clz32(q.pal.length - 1) : 0, por = bits ? Math.floor(64 / bits) : 1; return Array.from({ length: 64 }, (_, i) => bits && q.n ? q.pal[Number(b.readBigUInt64BE(q.o + Math.floor(i / por) * 8) >> BigInt(i % por * bits) & BigInt((1 << bits) - 1))] || q.pal[0] : q.pal[0]) }      // 4 × 4 × 4, en orden y, z, x
+
 const suelo = s => s.startsWith('minecraft:') ? s.slice(10) : s
 
 /** Un trozo: { version, estado, segundos, estructuras, carteles, secciones (de abajo arriba) }, o null si es de antes de la 1.13. */
-export function trozo(b, conCarteles) {
+export function trozo(b, conCarteles, conBiomas) {
   const n = new Nbt(b), r = { version: 0, estado: '', segundos: 0, estructuras: [], carteles: [], secciones: [] }, crudas = []; let viejo = false
   const estructuras = () => n.campos((k, t) => {
     if (!/^references$/i.test(k) || t !== 10) return
     n.campos((k2, t2) => { if (t2 !== 12) return; const l = n.largo(); n.o += l * 8; if (l) r.estructuras.push(suelo(k2).toLowerCase()); return true }); return true
   })
   const seccion = () => {
-    let y = 0, pal = null, o = 0, l = 0
+    let y = 0, pal = null, o = 0, l = 0, bio = null
     const paleta = () => { pal = []; n.lista(s => { let nom = 'air', p = ''; if (s === 8) { pal.push(suelo(n.texto())); return }      // desde la 26.3, sin propiedades va el nombre suelto
       n.campos((k, t) => { if ((k === 'Name' || k === 'id' || k === '') && t === 8) { nom = suelo(n.texto()); return true } if ((k === 'Properties' || k === 'properties') && t === 10) { n.campos((k2, t2) => { if (t2 !== 8) return; p += (p ? ',' : '|') + k2 + '=' + n.texto(); return true }); return true } }); pal.push(nom + p) }) }
     const datos = () => { l = n.largo(); o = n.o; n.o += l * 8 }
     n.campos((k, t) => {
       if (k === 'Y') { y = n.entero(t); return true }
       if (k === 'Palette' || k === 'BlockStates') { k === 'Palette' ? paleta() : datos(); return true }
+      if (k === 'biomes' && t === 10 && conBiomas) { const q = { pal: [], o: 0, n: 0 }; n.campos((k2, t2) => { if (k2 === 'palette') { n.lista(s => { if (s === 8) q.pal.push(suelo(n.texto())); else n.salta(s) }); return true } if (k2 === 'data' && t2 === 12) { q.n = n.largo(); q.o = n.o; n.o += q.n * 8; return true } }); bio = q; return true }
       if (k === 'Blocks') viejo = true
       if (k === 'block_states' && t === 10) { n.campos((k2) => { if (k2 === 'palette') { paleta(); return true } if (k2 === 'data') { datos(); return true } }); return true }
     })
-    if (pal?.length) crudas.push([y, pal, o, l])
+    if (pal?.length) crudas.push([y, pal, o, l, bio])
   }
   const cartel = () => {
     let id = '', x = 0, y = 0, z = 0; const s = []
@@ -119,7 +122,7 @@ export function trozo(b, conCarteles) {
   }
   n.u8(); n.texto(); n.campos(cuerpo)
   if (viejo && !crudas.length) return null
-  r.secciones = crudas.map(([y, pal, o, l]) => new Seccion(y, pal, b, o, l, r.version < 2529)).sort((a, c) => a.y - c.y)      // hasta la 1.16 un índice podía ir a caballo entre dos números
+  r.secciones = crudas.map(([y, pal, o, l, bio]) => { const s = new Seccion(y, pal, b, o, l, r.version < 2529); if (bio?.pal.length) s.bio = biomas(bio, b); return s }).sort((a, c) => a.y - c.y)      // hasta la 1.16 un índice podía ir a caballo entre dos números
   return r
 }
 
