@@ -49,7 +49,7 @@ Pol, Joan, Ana y el ciervo. Los hace `python hacer/cubos.py <salida> [nombres]`,
 | | `galletas` | 6 | 1 y 2 galleta en la boca · 2,64 la lanza y llega en 3 · aplaude · 4 mira arriba y se queda tiesa |
 | `ciervo-cubos` | `engorda` | 6 | come en 1, 2 y 3 y se hincha 0,18 después · 4 se queda tieso (la carta) · 4,5 hasta el final tiembla, para el «pum» |
 
-- Ana y el ciervo van cara a cara: ciervo en el origen mirando a +Z, Ana en z = +1,75 girada 180°. Empiezan los dos en el mismo segundo. Al hincharse, el ciervo crece hacia atrás y ocupa x ±1,6, z de −2,6 a +1 y 4 m de alto con las astas.
+- Ana y el ciervo van cara a cara: ciervo en el origen mirando a +Z, Ana en z = +1,75 girada 180°. Empiezan los dos en el mismo segundo. Al hincharse, el ciervo crece hacia atrás y ocupa x ±1,6, z de −2,6 a +1,25 (el morro) y 4 m de alto con las astas.
 - En el pasillo: Joan en el origen, la pared con su cara en z = 1,4 y Ana detrás, en (0,3; 0; −1,7), los dos mirando a +Z.
 - El `.json` lleva los puntos por clip: `clips.<clip>.puntos.<nombre>.pos` y `.quat` (`careta`, `mano_L`, `mano_R`; `bloque`; `punta`; `galleta`; `boca` y `lomo`).
 - Hay huesos con escala animada: el bloque, las galletas, el sudor y el cuerpo del ciervo. Lo que no toca en un clip está encogido a 0,001.

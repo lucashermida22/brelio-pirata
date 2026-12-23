@@ -484,13 +484,13 @@ def ana_galletas(m, t):
     M['Dedo'] = M['Antebrazo_R'].copy(); G = en_mano(M, 'R'); k = 1
     if t < .16 or 1. <= t < 1.36 or 2. <= t < 2.31 or t >= 3:
         k = NADA
-    if 2.64 <= t < 3:                   # por el aire
-        u = (t - 2.64) / .36
+    if 2.64 <= t < 3.1:                 # por el aire; ya comida, se queda un instante en la boca, encogida
+        u = min(1, (t - 2.64) / .36)
         a, b = V(-4, 26, 9.5), boca(2.97)
         G = mat(rx(-700 * u), a * (1 - u) + b * u + V(0, 9 * u * (1 - u), 0))
     for tb, b in ((.97, b1), (1.97, b2)):  # el último palmo la lleva a la boca
         w = float(clave(t, (tb - .14, 0), (tb, 1)))
-        if tb - .14 < t < tb + .03:
+        if tb - .14 < t < tb + .1:
             G[:3, 3] = G[:3, 3] * (1 - w) + b * w
     M['Galleta'] = G; M['Galleta_L'] = mat(p=(0, 0, 0))
     return M, {'Dedo': (NADA,) * 3, 'Galleta': (k,) * 3, 'Galleta_L': (NADA,) * 3}
@@ -522,7 +522,7 @@ def ciervo_medidas(t):
     s = hinchazon(t)
     q = lambda a, b: a + (b - a) * s
     w, h, l, abajo, morro = q(7, 50), q(7, 44), q(13, 50), q(8, 5.5), q(6.5, 8.5)
-    cuello = V(0, abajo + h * (6 / 7) * (1 - .10 * s), morro - 1)
+    cuello = V(0, abajo + h * (6 / 7) * (1 - .02 * s), morro - 1 + 3.5 * s)   # la cabeza sale con el cuerpo, que si no la tapa
     return s, w, h, l, abajo, morro, cuello
 
 
