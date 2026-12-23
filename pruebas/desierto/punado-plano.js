@@ -10,7 +10,8 @@ import { PALMA, SUELO } from '../volar/gestos.js';
 
 export const PUNADO = { total: 6.5, cierra: 1.6, escapa: 3.02,
   sitio: [9, -15], frente: [0.86, -0.5], grande: 1.5,      // dónde mete la garra, desde el final de la palabra, y hacia dónde mira el dragón (derecha, fondo)
-  ojo: [5.9, -11.6, 4], ojoMira: [0.8, 0, 3.8], fovQ: 47,      // la cámara quieta, desde la garra: derecha, fondo y alto
+  ojo: [5.9, -11.6, 4], ojoMira: [1.1, 0, 3.9], fovQ: 47,      // la cámara quieta, desde la garra: derecha, fondo y alto
+  cuello: [0.92, 0.36, -0.7],      // mientras mira el puñado: cuánto baja el cuello, cuánto gira y cuánto levanta el morro
   bola: [0.21, 0.13, 0.22], cerca: 0.115, fovG: 30, radio: 0.0115 };
 const corta = (x) => Math.min(1, Math.max(0, x)), suave = (a, b, x) => { const t = corta((x - a) / (b - a)); return t * t * t * (t * (6 * t - 15) + 10); }, mezcla = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k);
 const linea = (l) => (t) => { let i = 1; while (i < l.length - 1 && t > l[i][0]) i++; const [a, x] = l[i - 1], [b, y] = l[i]; return x + (y - x) * suave(a, b, t); };
@@ -25,10 +26,10 @@ export function creaPunadoPlano({ s, ancho, plano = {}, antes = 0 }) {
   let alto = () => 0, raiz = [0, 0, 0], y0 = 0, G = null, quat = [0, 0, 0, 1];
 
   // El cuerpo sale del clip en que apoya la garra y salta; el brazo, el cuello y los dedos van a su hora
-  const K = (x) => (SUELO.garra + x) * 30, cuerpo = linea([[0, 0], [0.55, 0.05], [1.45, 1], [2.5, 1.12], [2.95, 2.78]]), brazo = linea([[0, 0], [0.75, 0], [1.42, 1], [1.72, 1], [2.2, 1.5], [9, 1.5]]), baja = linea([[0, 0.85], [0.75, 0.88], [1.5, 1.05], [1.8, 1.05], [2.25, 0.95], [2.6, 0.85], [3.1, -0.1]]), gira = linea([[0, 0.4], [0.75, -0.35], [1.4, 0], [2.2, -0.12], [2.8, 0]]), puno = linea([[0, 0], [1.2, -0.12], [1.52, -0.12], [1.8, 1], [9, 1]]);
-  const gesto = (t) => ({ cuerpo: K(cuerpo(t)), otro: (((t - 2.9) * 1.25 + 0.35) % 1) * 77, pasa: suave(2.85, 3.15, t), brazo: K(brazo(t)), suelto: 1, cuello: [baja(t), gira(t)], puno: puno(t) });
+  const K = (x) => (SUELO.garra + x) * 30, cuerpo = linea([[0, 0], [0.55, 0.05], [1.45, 1], [2.05, 1.12], [2.45, 1.12], [2.95, 2.78]]), brazo = linea([[0, 0], [0.75, 0], [1.42, 1], [1.68, 1], [2.05, 1.5], [9, 1.5]]), baja = linea([[0, 0.85], [0.75, 0.88], [1.5, P.cuello[0]], [2.45, P.cuello[0]], [3.1, -0.1]]), gira = linea([[0, 0.4], [0.75, -0.35], [1.45, P.cuello[1]], [2.45, P.cuello[1]], [2.9, 0]]), mira = linea([[0.3, 0], [1.5, 1], [2.45, 1], [3, 0]]), puno = linea([[0, 0], [1.2, -0.12], [1.52, -0.12], [1.8, 1], [9, 1]]);
+  const gesto = (t) => ({ cuerpo: K(cuerpo(t)), otro: (((t - 2.9) * 1.25 + 0.35) % 1) * 77, pasa: suave(2.85, 3.15, t), brazo: K(brazo(t)), suelto: 1, cuello: [baja(t), gira(t), P.cuello[2] * mira(t)], puno: puno(t) });
   // Se agacha un poco, salta y pasa por encima de la cámara
-  const sitio = (t) => { const e = Math.max(0, t - 2.62), a = 9 * e * e, h = 11 * e * e * Math.exp(-0.18 * e), g = -0.35 * suave(2.3, 2.6, t) * (1 - suave(2.62, 2.8, t)); return [raiz[0] + F[0] * a, raiz[1] + h + g * E, raiz[2] + F[2] * a]; };
+  const sitio = (t) => { const e = Math.max(0, t - 2.62), a = 9 * e * e, h = 11 * e * e * Math.exp(-0.18 * e), g = -0.25 * suave(2.42, 2.64, t) * (1 - suave(2.62, 2.8, t)); return [raiz[0] + F[0] * a, raiz[1] + h + g * E, raiz[2] + F[2] * a]; };
   function dragon(t) { if (t > 5) return null; const c = -0.5 * suave(2.6, 3.2, t) * (1 - 0.5 * suave(3.2, 4.5, t)), qx = [Math.sin(c / 2), 0, 0, Math.cos(c / 2)]; return { pos: sitio(t), quat: por(quat, qx), escala: E, gesto: gesto(t) }; }
   // la mano en el mundo, con el puñado dentro
   const mano = (t) => { const d = dragon(Math.min(t, 5)), S = G.pose(d.gesto), o = 34 * 12, m = new Float32Array([S[o], S[o + 4], S[o + 8], 0, S[o + 1], S[o + 5], S[o + 9], 0, S[o + 2], S[o + 6], S[o + 10], 0, S[o + 3], S[o + 7], S[o + 11], 1]); return mult(trs(d.pos, d.quat, [E, E, E]), mult(m, trs(PALMA, [0, 0, 0, 1], P.bola))); };
