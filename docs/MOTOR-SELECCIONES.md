@@ -34,6 +34,10 @@ repetición del ganador, solo campo) y se filtra según la rugosidad.
 **Calidad automática.** `play.js` mide lo que tarda cada fotograma. Si la media pasa de 19 ms baja la resolución interna, y si baja de
 13,5 ms la recupera. Lo hace en los cortes de plano, para que no se note, o al momento si pasa de 30 ms.
 
+**Estreno sin parón.** Compilar no basta: la tarjeta remata cada material la primera vez que lo dibuja, y en una escena grande eso congela
+la imagen. `await E.calienta(root)` lo hace antes, con el partido en marcha: dibuja cada objeto en un píxel de los destinos internos, un par de
+materiales por fotograma, sin tocar el lienzo. De momento solo lo usa el especial de Ana, que además toma ahí sus reflejos.
+
 ## Cómo está hecho cada elemento
 
 - **Público** (`world/crowd.js`): cada persona es una carta que mira a la cámara, con una foto horneada (15 personas × 8 posturas × 4 vistas).
@@ -79,7 +83,7 @@ Una escena puede pedir en su `post` un acabado más fotográfico. Sin pedirlo, l
 - `aoSombra: 0–1`: la oclusión solo oscurece la luz indirecta, no lo que da el sol.
 - Un material sin luz propia (`unlit`) recibe la sombra del sol con `defines: { SOMBRA: 1 }` y `solVis(vWP, n)` en su `surf`; si además escribe `gDir` (parte de sol directo, 0–1), la oclusión y el contacto se comportan como en los demás.
 
-La luz de los montes de «ana» se cuece con `tools/ana_luz.py`: mide sol y cielo en una foto HDR (`ana/luz-monte.js`, `ana-cielo.webp`) y calcula sobre el relieve real la luz que rebota y hasta qué altura está en sombra el aire (`ana-rebote.webp`). La exposición de cada plano está en `cams` de `ana/paisaje.js`.
+La luz de los montes de «ana» se cuece con `tools/ana_luz.py`: mide sol y cielo en una foto HDR (`ana/luz-monte.js`, `ana-cielo.webp`) y calcula sobre el relieve real la luz que rebota y hasta qué altura está en sombra el aire (`ana-rebote.webp`). La exposición del monte la mide `P.revela(cam)` según la altura de la cámara (sin saltos en una grúa); llámala al terminar de colocar una cámara nueva. Jaca y El Pilar usan el mismo cielo y el mismo revelado; si cambias `ana-cielo.webp`, su `cieloEn` tiene que leerlo igual que el de `ana/paisaje.js`.
 
 ## Añadir una pieza
 

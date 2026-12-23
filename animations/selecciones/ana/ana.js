@@ -9,35 +9,50 @@ import { buildOro } from './oro.js';
 import { buildJinete } from './jinete.js';
 import { buildCaballo } from './caballo.js';
 import { buildBurro, buildTeruel } from './memes-aragon.js';
+import { buildJaca } from './jaca.js';
+import { buildPilar } from './pilar.js';
+import { buildLocuras, TL } from './locuras.js';
 import { crearRotulos, pantalla } from './rotulos.js';
 
-export const T = { salto: 5.4, aerea: 7.9, castillo: 13, nobles: 16.4, campana: 20, petronila: 25.2, mesa: 28.8, cresta: 31.7, nino: 36.1, mapa: 40.1, flecha: 46.9, imperio: 53.6, pez: 57.2, galope: 59.8, ana: 65.6, corona: 67.25, final: 68.9, fin: 82 };
+export const T = { salto: 5.4, aerea: 7.9, castillo: 13, nobles: 16.4, campana: 20, petronila: 25.2, mesa: 28.8, cresta: 31.7, nino: 36.1, mapa: 40.1, flecha: 46.9, imperio: 53.6, pez: 57.2, galope: 59.8, jaca: 62.4, ana: 65.6, corona: 67.25, final: 68.9, pilar: 75.1, vuelta: 77.2, fin: 82 };
 const ESC = .94;      // escala del caballo: el rey tiene que imponer
 
 export async function crear({ E, M, S, X, ctx, au, url }) {
   const son = url ? fetch(url('selecciones/ana.mp3')).then((r) => r.blob()).catch(() => null) : null; loadFont?.();
-  const [P, Ma, A, O, J, C, B, Te] = await Promise.all([buildPaisaje(E, { q: 1 }), buildMapa(E, { q: 1 }), buildAtrezo(E, { q: 1 }), buildOro(E, { q: 1 }), buildJinete(E), buildCaballo(E), buildBurro(E), buildTeruel(E)]);
-  const root = E.group(), gO = E.group(), rey = E.group(); gO.add(O.root); rey.add(C.root, J.root); root.add(P.root, Ma.root, A.root, gO, rey); P.root.add(B.root); Te.root.scale = 1.25; Te.asienta(Ma); Ma.root.add(Te.root);
+  const [P, Ma, A, O, J, C, B, Te, Jc, Pi] = await Promise.all([buildPaisaje(E, { q: 1 }), buildMapa(E, { q: 1 }), buildAtrezo(E, { q: 1 }), buildOro(E, { q: 1 }), buildJinete(E), buildCaballo(E), buildBurro(E), buildTeruel(E), buildJaca(E, { q: 1 }), buildPilar(E)]), L = await buildLocuras(E, { P, A, C, J, q: 1 });
+  const root = E.group(), gO = E.group(), rey = E.group(); gO.add(O.root); rey.add(C.root, J.root); root.add(P.root, Ma.root, A.root, Jc.root, Pi.root, L.campo, gO, rey); P.root.add(B.root); Te.root.scale = 1.25; Te.asienta(Ma); Ma.root.add(Te.root);
   const R = crearRotulos(ctx.fx || ctx.stage), pant = ['senyera', 'marcador'].map((k) => E.tex(pantalla(k), { wrap: 'clamp', aniso: 1 })), SC = X.est?.screens || [];
 
   // ---- mundos: cada uno con su luz, su niebla, su revelado y sus reflejos ----
-  const MUNDO = { monte: [P.root, P.look, 'ana-monte'], sala: [A.root, A.look, 'ana-sala'], mapa: [Ma.root, Ma.look, 'ana-mapa'] }; let base = null, mundo = '', reflejos = false;
+  const MUNDO = { monte: [P.root, P.look, 'ana-monte'], sala: [A.root, A.look, 'ana-sala'], mapa: [Ma.root, Ma.look, 'ana-mapa'], jaca: [Jc.root, Jc.look, 'ana-monte'], pilar: [Pi.root, Pi.look, 'ana-pilar'] }; let base = null, mundo = '', reflejos = false;
   const copia = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Array.isArray(v) ? [...v] : v]));
   const NEUTRO = { exposure: 1, bloom: .05, streak: .1, vignette: .3, contrast: .16, sat: 1, tint: [1, 1, 1], lift: [0, 0, 0], grain: .015, black: 0, ao: 1, aoRadius: .5 };
   function guarda() { base = { lights: E.lights, points: E.points, halos: E.halos, ambient: E.ambient, envSpec: E.envSpec, envDiff: E.envDiff, clear: E.clear, shadowFocus: E.shadowFocus, env: E.env, fog: copia(E.fog), post: copia(E.post), near: E.cam.near, far: E.cam.far, S: { hype: S.hype, lights: S.lights } }; }
   function repon() { for (const k of ['lights', 'points', 'halos', 'ambient', 'envSpec', 'envDiff', 'clear', 'shadowFocus', 'env']) E[k] = base[k]; Object.assign(E.fog, copia(base.fog)); Object.assign(E.post, copia(base.post)); E.cam.near = base.near; E.cam.far = base.far; }
   const estadio = () => [X.est, X.campo, X.publico, X.cielo].map((o) => o?.root).filter(Boolean), fuera = () => { for (const k in X) if (k !== 'fx') { const r = X[k]?.root; if (r) r.visible = false; } for (const k in X.fx || {}) { const r = X.fx[k]?.root || X.fx[k]; if (r) r.visible = false; } };
-  function luces(L) { E.lights = L.lights; E.points = L.points; E.halos = L.halos; E.ambient = L.ambient; E.envSpec = L.envSpec; E.envDiff = L.envDiff; E.clear = L.clear; E.shadowFocus = L.shadowFocus; Object.assign(E.fog, copia(L.fog)); Object.assign(E.post, copia(base.post), NEUTRO, L.post); E.post.flash[3] = 0; }
+  function luces(K) { E.lights = K.lights; E.points = K.points; E.halos = K.halos; E.ambient = K.ambient; E.envSpec = K.envSpec; E.envDiff = K.envDiff; E.clear = K.clear; E.shadowFocus = K.shadowFocus; Object.assign(E.fog, copia(K.fog)); Object.assign(E.post, copia(base.post), NEUTRO, K.post); E.post.flash[3] = 0; }
   function ve(n) {
-    if (n === mundo) return; mundo = n; for (const k in MUNDO) MUNDO[k][0].visible = k === n; fuera();
+    if (n === mundo) return; mundo = n; for (const k in MUNDO) MUNDO[k][0].visible = k === n; L.campo.visible = n === 'estadio'; fuera();
     if (n === 'estadio') { repon(); M.congela('campo'); fuera(); for (const r of estadio()) r.visible = true; if (X.campo?.flagCentre) X.campo.flagCentre.visible = false; }
     else { luces(MUNDO[n][1]); E.setEnv(MUNDO[n][2]); }
   }
-  // reflejos de cada mundo: se toman una vez, bajo la cortina de entrada
-  function refleja() {
-    if (reflejos) return; reflejos = true; const v = [gO, rey, B.root, Te.root].map((o) => o.visible); gO.visible = rey.visible = B.root.visible = Te.root.visible = false;
-    ve('monte'); E.setEnv('studio'); P.cams.cresta(0, 0); E.captureEnv(P.look.capture, 'ana-monte'); const q = [0, 0, 0]; sitioOro(); enOro(O.capture, q); E.captureEnv(q, 'ana-oro');
-    ve('sala'); E.setEnv('studio'); A.set('nobles'); A.update(0); E.captureEnv(A.look.capture, 'ana-sala'); ve('mapa'); E.setEnv('studio'); Ma.set('aragon', 1); Ma.cams.jaime(0); E.captureEnv(Ma.look.capture, 'ana-mapa'); [gO, rey, B.root, Te.root].forEach((o, i) => { o.visible = v[i]; }); mundo = '';
+  // reflejos de cada mundo, uno por toma
+  const q3 = [0, 0, 0], TOMAS = [
+    () => { ve('monte'); E.setEnv('studio'); P.cams.cresta(0, 0); E.captureEnv(P.look.capture, 'ana-monte'); },
+    () => { ve('monte'); E.setEnv('studio'); P.cams.cresta(0, 0); sitioOro(); enOro(O.capture, q3); E.captureEnv(q3, 'ana-oro'); },
+    () => { ve('sala'); E.setEnv('studio'); A.set('nobles'); A.update(0); E.captureEnv(A.look.capture, 'ana-sala'); },
+    () => { ve('mapa'); E.setEnv('studio'); Ma.set('aragon', 1); Ma.cams.jaime(0); E.captureEnv(Ma.look.capture, 'ana-mapa'); },
+    () => { ve('pilar'); E.setEnv('studio'); Pi.cams.rio(0, 0); E.captureEnv(Pi.look.capture, 'ana-pilar'); },
+  ];
+  function toma(f) { const v = [gO, rey, B.root, Te.root, L.monte, L.sala].map((o) => [o, o.visible]); for (const [o] of v) o.visible = false; f(); for (const [o, x] of v) o.visible = x; mundo = ''; }
+  function refleja() { if (reflejos) return; reflejos = true; TOMAS.forEach(toma); }
+  // Ensayo con el partido aún en pantalla: se estrena todo en la tarjeta y se toman los reflejos, uno por fotograma, para que al levantar la cortina no haya parón.
+  // Cada toma apaga el partido, dibuja en sus propios destinos y lo deja todo como estaba.
+  async function ensaya() {
+    const sigue = () => !ctx.isOpen || ctx.isOpen(), foto = () => new Promise((r) => { const id = setTimeout(r, 50); requestAnimationFrame(() => { clearTimeout(id); r(); }); });
+    root.visible = false; E.scene.add(root); const c = await E.calienta(root); if (c) console.debug('[selecciones] ana: ensayo', JSON.stringify(c));
+    for (const f of TOMAS) { await foto(); if (!sigue()) return; const v = [...new Set([...E.scene.children, ...Object.values(X), ...Object.values(X.fx || {})].map((o) => o?.root || o).filter((o) => o && 'visible' in o))].map((o) => [o, o.visible]); guarda(); for (const o of E.scene.children) o.visible = o === root; toma(f); repon(); for (const [o, x] of v) o.visible = x; }
+    reflejos = true;
   }
 
   // ---- el oro, en la cresta o en el círculo central ----
@@ -61,7 +76,7 @@ export async function crear({ E, M, S, X, ctx, au, url }) {
   const cabeza = new Float32Array(16), mira = [0, 0, 0];
   const pon = (px, py, pz, tx, ty, tz, fov, focus = 0, aperture = 0, roll = 0, near = .1, far = 2000) => { cam.pos[0] = px; cam.pos[1] = py; cam.pos[2] = pz; cam.target[0] = tx; cam.target[1] = ty; cam.target[2] = tz; cam.fov = fov; cam.focus = focus; cam.aperture = aperture; cam.roll = roll; cam.near = near; cam.far = far; return cam; };
   const tMapa = curve(40.1, 1.3, 41.2, 3.2, 42.6, 5.25, 43.4, 6.1, 45.1, 8.0, 46.9, 9.7), tImp = curve(53.6, .25, 54.5, 1.25, 55.4, 2.3, 56.2, 3.25, 56.7, 4.25, 57.2, 4.6), g0 = { pos: [0, 0, 0], yaw: 0, pitch: 0 }, bPri = [...P.spots.primer.pos];
-  { const s = P.spots.galope(3.4, g0).pos, x = s[0] - 6, z = s[2] - 26; B.root.pos = [x, P.height(x, z) + .15, z]; B.root.rot = [0, .12, 0]; B.lado = 1; B.root.dirty = true; }
+  { const s = P.spots.galope(1.1, g0).pos, x = s[0] - 6, z = s[2] - 26; B.root.pos = [x, P.height(x, z) + .15, z]; B.root.rot = [0, .12, 0]; B.lado = 1; B.root.dirty = true; }
 
   const XC = 10, PLANOS = [
     // 0–5,4 el partido se para: al fondo, un caballo
@@ -82,40 +97,48 @@ export async function crear({ E, M, S, X, ctx, au, url }) {
     [T.nino, 'monte', (u, v) => { const p = P.spots.primer.pos, k = v / 4; cabalga(p[0], p[1], p[2], P.spots.primer.yaw, 0, { clip: 'quieto', t: u }, {}, .46); P.cams.primer(v, 0); const a = lerp(.62, .36, k), r = lerp(6.4, 5.4, k); return pon(p[0] + Math.sin(a) * r, p[1] + lerp(1.25, 1.55, k), p[2] + Math.cos(a) * r, p[0], p[1] + lerp(1.45, 1.75, k), p[2] + .25, lerp(33, 27, k), r, .012, 0, .1, 60000); }],
     [T.mapa, 'mapa', (u) => { Ma.set('aragon', 1); Ma.set('mallorca', (u - 41.05) / .8); Ma.set('menorca', (u - 41.3) / .8); Ma.set('valencia', (u - 42.45) / .8); Ma.set('cataluna', (u - 44.95) / .9); const k = clamp((u - 43.5) / .55); Te.root.visible = k > 0; Te.set(k); Te.update(Math.max(0, u - 43.5)); return Ma.cams.jaime(tMapa(u)); }],
     // 46,9 la flecha: a galope, el prado pasa de largo
-    [T.flecha, 'monte', (u, v) => { const p = P.spots.primer, s = v * 6.5, y = p.yaw; p.pos[0] = bPri[0] - Math.sin(y) * (20 - s); p.pos[2] = bPri[2] - Math.cos(y) * (20 - s); p.pos[1] = P.height(p.pos[0], p.pos[2]); cabalga(p.pos[0], p.pos[1] - .12, p.pos[2], y, 0, { clip: 'galope', t: u }, { clip: 'flecha', t: u - 47 }); const c = P.cams.primer(v, v / 6.7), h = J.jointW('Head', cabeza), k = .7; mira[0] = h[12] - p.pos[0]; mira[1] = h[13] - p.pos[1]; mira[2] = h[14] - p.pos[2]; const dx = mira[0] * k, dy = (mira[1] + .1 - (c.target[1] - p.pos[1])) * k, dz = mira[2] * k;
+    [T.flecha, 'monte', (u, v) => { if (u < TL.cepo[1]) { for (let k = 0; k < 3; k++) P.spots.primer.pos[k] = bPri[k]; return P.cams.primer(0, 0); } const p = P.spots.primer, s = v * 6.5, y = p.yaw; p.pos[0] = bPri[0] - Math.sin(y) * (20 - s); p.pos[2] = bPri[2] - Math.cos(y) * (20 - s); p.pos[1] = P.height(p.pos[0], p.pos[2]); cabalga(p.pos[0], p.pos[1] - .12, p.pos[2], y, 0, { clip: 'galope', t: u }, { clip: 'flecha', t: u - 47 }); const c = P.cams.primer(v, v / 6.7), h = J.jointW('Head', cabeza), k = .7; mira[0] = h[12] - p.pos[0]; mira[1] = h[13] - p.pos[1]; mira[2] = h[14] - p.pos[2]; const dx = mira[0] * k, dy = (mira[1] + .1 - (c.target[1] - p.pos[1])) * k, dz = mira[2] * k;
       c.pos[0] += dx; c.pos[1] += dy; c.pos[2] += dz; c.target[0] += dx + .3; c.target[1] += dy; c.target[2] += dz; c.focus = Math.hypot(h[12] - c.pos[0], h[13] + .1 - c.pos[1], h[14] - c.pos[2]); c.aperture = .022; return c; }],
     [T.imperio, 'mapa', (u) => { for (const n of ['aragon', 'mallorca', 'menorca', 'valencia', 'cataluna']) Ma.set(n, 1); Te.root.visible = false; Ma.barcos(0); Ma.set('cerdena', (u - 54.35) / .8); Ma.set('sicilia', (u - 55.25) / .8); Ma.set('napoles', (u - 56.05) / .8); Ma.set('atenas', (u - 56.55) / .7); return Ma.cams.imperio(tImp(u)); }],
     [T.pez, 'mapa', (u, v) => { Ma.pez(.06 + (u - 58) * .72 / 1.3); return Ma.cams.pez(v); }],
     // 59,8 casi mil años de reyes, castillos y batallas… y un burro que no se aparta
-    [T.galope, 'monte', (u, v) => { B.root.visible = true; B.update(u, v); const g = P.spots.galope(v, g0); cabalga(g.pos[0], g.pos[1], g.pos[2], g.yaw, g.pitch, { clip: 'galope', t: u }); return P.cams.galope(v, v / 7); }],
+    [T.galope, 'monte', (u, v) => { B.root.visible = true; B.update(u, v + 2.3); const g = P.spots.galope(v, g0); cabalga(g.pos[0], g.pos[1], g.pos[2], g.yaw, g.pitch, { clip: 'galope', t: u }); return P.cams.galope(v, v / 7); }],
+    // 62,4 todo… para llegar a Jaca
+    [T.jaca, 'jaca', (u, v) => { Jc.update(u); return Jc.cams.vuelo(u, v / 3.2); }],
     // 65,6 Ana
     [T.ana, 'monte', (u, v) => { oro(u, v); P.cams.cresta(0, 0); const f = E.shadowFocus; f.c[0] = cr[0]; f.c[1] = cr[1] + 3; f.c[2] = cr[2]; f.r = 16; for (const l of P.look.lights) if (l.focus) { l.focus.c = f.c; l.focus.r = 16; } E.setEnv('ana-oro'); const q = u < T.corona ? O.cams.heroe(v * 1.6) : O.cams.corona((u - T.corona) * 1.2); enOro(q.pos, cam.pos); enOro(q.target, cam.target); cam.pos[1] = Math.max(cam.pos[1], P.height(cam.pos[0], cam.pos[2]) + .5); cam.fov = q.fov; cam.focus = 0; cam.aperture = 0; cam.roll = 0; cam.near = .1; cam.far = 60000; return cam; }, T.corona - T.ana],
     // 68,9 final del partido
-    [T.final, 'estadio', (u, v) => { S.lights = 1; S.hype = 1; oroCampo(); gO.visible = true; O.update(u); O.letras(1); O.corona(1); O.banderas((u - 69.4) / 1.2); O.confeti(u - 70, u > 69.8 ? 1 : 0); const t0 = u < 75 ? 71.1 : 78.9; cabalga(7.2, 0, 2.6, .30, 0, encabrita(u, t0));
-      if (v < 2.6) return O.cams.lejos(v, v / 5); if (v < 6.2) { const k = (v - 2.6) / 3.6; return pon(lerp(4.4, 5.3, k), lerp(.9, 1.25, k), lerp(10.4, 9.4, k), lerp(6.0, 6.7, k), 2.15, 2.2, 36, 7.4, .008, -.01); }
-      if (v < 9) return O.cams.heroe(v - 6.2, (v - 6.2) / 3.4); const k = easeInOut((v - 9) / 4.6); return pon(lerp(-2, 3, k), lerp(1.6, 13, k), lerp(17, 34, k), lerp(1.6, 1, k), lerp(2.6, 5.5, k), 0, lerp(36, 44, k), 0, 0, 0); }, 2.6, 6.2, 9],
+    [T.final, 'estadio', campo, 2.6],
+    // 75,1 en Zaragoza se han enterado
+    [T.pilar, 'pilar', (u, v) => { Pi.update(u); return Pi.cams.rio(u, v / (T.vuelta - T.pilar)); }],
+    [T.vuelta, 'estadio', campo],
   ];
+  // el césped al final: letras, corona, confeti y el rey; antes de Zaragoza dos planos, después la subida
+  function campo(u) { const v = u - T.final; S.lights = 1; S.hype = 1; oroCampo(); gO.visible = true; O.update(u); O.letras(1); O.corona(1); O.banderas((u - 69.4) / 1.2); O.confeti(u - 70, u > 69.8 ? 1 : 0); const t0 = u < 75 ? 71.1 : 78.9; cabalga(7.2, 0, 2.6, .30, 0, encabrita(u, t0));
+    if (v < 2.6) return O.cams.lejos(v, v / 5); if (v < 6.2) { const k = (v - 2.6) / 3.6; return pon(lerp(4.4, 5.3, k), lerp(.9, 1.25, k), lerp(10.4, 9.4, k), lerp(6.0, 6.7, k), 2.15, 2.2, 36, 7.4, .008, -.01); }
+    const k = easeInOut((u - T.vuelta) / 4.7); return pon(lerp(-2, 3, k), lerp(1.6, 13, k), lerp(17, 34, k), lerp(1.6, 1, k), lerp(2.4, 4.4, k), 0, lerp(42, 45, k), 0, 0, 0);
+  }
   function oro(u, v) { sitioOro(); gO.visible = true; rey.visible = false; O.update(u); O.letras((u - 65.45) / .9); O.corona((u - 67.41) / 1.2); O.banderas(0); O.confeti(0, 0); }
 
   // cortes: principio de cada plano y los de dentro
-  let plano = -1, trozo = -1, pista = null, pantallas = [], cual = -1;
+  let plano = -1, trozo = -1, loco = '', pista = null, pantallas = [], cual = -1;
   const pone = (i) => { if (i === cual) return; cual = i; SC.forEach((s, j) => { s.mat.u.uMap = i < 0 ? pantallas[j] : pant[i]; }); };
-  await Promise.race([son, new Promise((r) => setTimeout(r, 4000))]);
+  await Promise.all([Promise.race([son, new Promise((r) => setTimeout(r, 4000))]), ensaya()]); root.remove(); root.visible = true;
 
   return {
     root, dur: T.fin, sinFondo: true, aparte: true, corte: ['ruido', 'tele'],
-    entra() { guarda(); pantallas = SC.map((s) => s.mat.u.uMap); cual = -1; plano = trozo = -1; pista = null; mundo = ''; refleja(); repon(); },
+    entra() { guarda(); pantallas = SC.map((s) => s.mat.u.uMap); cual = -1; plano = trozo = -1; loco = ''; pista = null; mundo = ''; refleja(); repon(); },
     paso(u, dt, t) {
       if (!pista && u < T.fin - 1) pista = au?.music?.('ana', { at: u }) || null;      // la imagen manda: si el fichero llega tarde, entra ya por su segundo
       let i = 0; while (i < PLANOS.length - 1 && u >= PLANOS[i + 1][0]) i++; const [t0, n, f, ...dentro] = PLANOS[i], v = u - t0, z = dentro.reduce((a, c) => a + (v >= c), 0), nuevo = i !== plano; if (nuevo || z !== trozo) { plano = i; trozo = z; E.cut(); }
       ve(n); if (nuevo) { gO.visible = B.root.visible = Te.root.visible = false; rey.visible = true; J.nino(t0 === T.nino); if (n !== 'monte') { rey.visible = n === 'estadio'; } if (t0 === T.castillo || t0 === T.aerea) rey.visible = false; if (t0 !== T.flecha) for (let k = 0; k < 3; k++) P.spots.primer.pos[k] = bPri[k]; if (n === 'monte') E.setEnv('ana-monte'); if (t0 !== T.pez) Ma.pez(0); }
       if (n === 'estadio') { M.fondo(t + u, dt); pone(u < T.aerea ? 0 : 1); } if (n === 'sala') A.update(u); if (n === 'mapa') Ma.update(u);
-      ojo = f(u, v); if (n === 'monte') P.update(u, dt, S); else if (n === 'sala') Object.assign(E.post, A.look.post);
+      ojo = L.paso(u, f(u, v)); if (L.corte !== loco) { loco = L.corte; E.cut(); } if (n === 'monte') P.update(u, dt, S); else if (n === 'sala') Object.assign(E.post, A.look.post);
       if (n === 'estadio') { E.shadowFocus.c = [u < T.aerea ? C.root.matrix[12] : 2, 1, 1]; E.shadowFocus.r = u < T.aerea ? 7 : 13; }
       const F = E.post.flash; F[0] = 1; F[1] = .95; F[2] = .85; F[3] = Math.max(.75 * Math.exp(-Math.abs(u - T.aerea) * 9) * (u > T.aerea - .12 ? 1 : 0), u > 33.38 ? .35 * Math.exp(-(u - 33.38) * 9) : 0, u > T.final ? .8 * Math.exp(-(u - T.final) * 7) : 0); E.post.shutter = dt > 0 ? clamp(.0095 / dt, .04, .6) : .5; R.paso(u);
     },
     camara() { return ojo; },
-    sal() { R.fuera(); pone(-1); mundo = ''; for (const k in MUNDO) MUNDO[k][0].visible = false; for (let k = 0; k < 3; k++) P.spots.primer.pos[k] = bPri[k]; Ma.barcos(0); fuera(); repon(); E.post.flash[3] = 0; Object.assign(S, base.S); },
+    sal() { L.sal(); R.fuera(); pone(-1); mundo = ''; for (const k in MUNDO) MUNDO[k][0].visible = false; for (let k = 0; k < 3; k++) P.spots.primer.pos[k] = bPri[k]; Ma.barcos(0); fuera(); repon(); E.post.flash[3] = 0; Object.assign(S, base.S); },
     dispose() { R.fuera(); for (const x of pant) x.dispose(); },
   };
 }

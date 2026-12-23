@@ -379,6 +379,29 @@ export function createEngine(canvas, opts = {}) {
     const t0 = performance.now(); let faltan = [...cola].filter((p) => !p.u);
     while (faltan.length && !dead) { const p = faltan.find((x) => !PAR || x.ready() || performance.now() - t0 > 30000); if (p) { if (!p.u) { p.init(); cur = null; } } await foto(); if (dead) return; faltan = faltan.filter((x) => !x.u); }
   };
+  // Estreno sin parón. Compilar no basta: la tarjeta remata cada material la primera vez que lo dibuja, según destino, mezcla y vértices, y entonces sube geometría y texturas.
+  // Dibuja una vez cada objeto de root, visible o no, en un píxel de los mismos destinos que usa el fotograma: color, sombras, transparencias y captura de entorno. Al lienzo no llega nada.
+  // Va por lotes con la película en marcha, con pocos estrenos en cada uno (`nuevos`, y lo ya estrenado casi no cuesta). Una valla dice cuándo ha acabado la tarjeta: si se alarga, el siguiente lote es más pequeño.
+  // A los `tope` ms lo deja como esté.
+  E.calienta = async (root, { tope = 8000, nuevos = 2, lote = 16 } = {}) => {
+    const foto = () => new Promise((r) => { const id = setTimeout(r, 50); requestAnimationFrame(() => { clearTimeout(id); r(); }); }); await E.compile(root); if (dead) return null; if (!R) E.resize(); if (!E.env) E.env = presetEnv('night');
+    const cola = [], cubo = new Set(), visto = new Map(), t0 = performance.now(), anda = (o) => { if (o.isObj && o.mat && !(o.imat && !o.count && !o.icap)) { const m = o.mat; if (m.blend !== 'opaque') cola.push([o, 'trans']); else { cola.push([o, 'color']); if (m.cast !== false && o.cast !== false) cola.push([o, 'sombra']); const p = variant(m, o, false); if (capDepth && !cubo.has(p)) { cubo.add(p); cola.push([o, 'cubo']); } } } o.children.forEach(anda); }; anda(root);
+    const pinta = ([o, que]) => {
+      const m = o.mat, n = o.count, wh = que === 'cubo' ? [EN, EN] : que === 'sombra' ? [SN, SN] : [R.w, R.h]; raster(true, true); newPass(); cullOn = null; gl.depthMask(true); E._capture = que === 'cubo';
+      if (que === 'cubo') { face(srcCube, 0, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, capDepth); } else gl.bindFramebuffer(gl.FRAMEBUFFER, que === 'sombra' ? sh.fbo[0] : que === 'trans' ? R.trans : R.main);
+      gl.viewport(0, 0, wh[0], wh[1]); if (que === 'trans') { gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(!!m.depthWrite); if (m.depthTest === false) gl.disable(gl.DEPTH_TEST); }
+      if (que === 'sombra') { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2); } else conSombras(true); if (o.imat && !n) o.count = 1; drawOne(o, que === 'sombra', wh); o.count = n;
+      if (que === 'sombra') gl.disable(gl.POLYGON_OFFSET_FILL); else conSombras(false); if (que === 'cubo') { gl.bindFramebuffer(gl.FRAMEBUFFER, cubeFbo); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, null); }
+    };
+    // ¿es la primera vez que este programa se dibuja en este destino?
+    const estrena = ([o, que]) => { const p = variant(o.mat, o, que === 'sombra'); let q = visto.get(p); if (!q) visto.set(p, q = new Set()); if (q.has(que)) return 0; q.add(que); return 1; };
+    let i = 0, k = nuevos, peor = 0; while (i < cola.length && !dead && performance.now() - t0 < tope) {
+      const st = { ...stats }; gl.bindVertexArray(null); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); for (let j = 0, e = 0; j < lote && e < k && i < cola.length; j++) { e += estrena(cola[i]); pinta(cola[i++]); }
+      gl.disable(gl.SCISSOR_TEST); E._capture = false; raster(false, false); gl.depthMask(true); gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); newPass(); cullOn = null; Object.assign(stats, st);
+      const v = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t1 = performance.now(); let n = 0; gl.flush(); do { await foto(); n++; } while (!dead && v && gl.getSyncParameter(v, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - t0 < tope); gl.deleteSync(v); peor = Math.max(peor, performance.now() - t1); k = n > 2 ? Math.max(1, k - 1) : n < 2 ? Math.min(nuevos * 2, k + 1) : k;
+    }
+    return { hechos: i, de: cola.length, ms: Math.round(performance.now() - t0), peor: Math.round(peor) };
+  };
   E.dispose = () => { dead = true; try { LOSE && LOSE.loseContext(); } catch {} };
   // proyecta un punto del mundo a píxeles CSS (para rótulos)
   E.project = (p, w = canvas.clientWidth, h = canvas.clientHeight) => { const m = VPn, x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], z = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15]; return [(x / z * .5 + .5) * w, (.5 - y / z * .5) * h, z]; };

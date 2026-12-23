@@ -9,7 +9,8 @@ Texturas de Poly Haven (CC0), https://polyhaven.com:
 Color del monte y arbolado: imagen Sentinel-2 L2A del 1 de octubre de 2025 (S2C_30TYN_20251001_0_L2A), servida por AWS Open Data:
   https://registry.opendata.aws/sentinel-2-l2a-cogs/ · Contiene datos modificados de Copernicus Sentinel 2025.
 Árboles, matorral y hierba: imágenes propias (tools/ana_vegetacion.py) a partir de modelos de Poly Haven (CC0):
-  fir_tree_01 · pine_tree_01 · tree_small_02 · grass_medium_01 · grass_medium_02 · wild_rooibos_bush · searsia_lucida
+  fir_tree_01 · fir_sapling · fir_sapling_medium · pine_tree_01 · pine_sapling_small · island_tree_02 · tree_small_02 · grass_medium_01 · grass_medium_02
+  wild_rooibos_bush · searsia_lucida · fern_02 · flower_heliophila · flower_ursinia · dandelion_01 · periwinkle_plant
 Castillo de Loarre (Huesca): modelado propio con tools/ana_castillo.py. La planta está calcada de la ortofoto PNOA de máxima actualidad,
   CC BY 4.0 scne.es (Instituto Geográfico Nacional): https://www.ign.es/wms-inspire/pnoa-ma . Las alturas son estimaciones hechas sobre fotografías.
   Girado y apoyado en el terreno de la escena; no reproduce ningún modelo 3D ajeno. Señera: modelado propio.
