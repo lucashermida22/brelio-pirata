@@ -11,6 +11,7 @@
 //   M.careta(1 | 0 | { matrix })            su careta plana de cartón, con la imagen tal cual: puesta, fuera, o suelta con esa matriz en el espacio de M.root
 //   M.caretaPuesta()                        matriz de la careta sobre la cara ahora mismo (para arrancar desde ahí)
 //   M.look({ ojos: 0..1 })                  los ojos se encienden: para cuando se la quita
+//   M.pose("reveal"), M.poder(k), M.nace(k)   careta fuera, aura y salida del Stand: mati3d-stand.js
 //   M.flush(cam)                            una vez por fotograma, al final
 // Modelo: tools/mati3d.py. Licencias en CREDITOS-mati3d.txt.
 import { m4, mulM, invert, clamp, norm, sub, cross, dot, len, lerp } from '../engine/math.js';
@@ -18,6 +19,7 @@ import { cylinder, sphere, merge, transform } from '../engine/shapes.js';
 import { trs } from '../engine/math.js';
 import { POSES } from './mati3d-poses.js';
 import { TELA, telas } from './mati3d-telas.js';
+import { anima } from './mati3d-stand.js';
 import { maskGeo } from '../people/players.js';
 import { posador, apoyo, qrot, qmul } from '../memes/cuerpos.js';
 
@@ -32,7 +34,7 @@ const PAL = {
   naranja: [['#ffd28a', '#e0602a'], ['#5a2a8a', '#1a0a38'], ['#fff6d8', '#b58ae0'], ['#b7f04a', '#3f9a2c'], ['#5a2a8a', '#1a0a38'], ['#c4246a', '#3c0630'], ['#ffffff', '#ffe2b8'], ['#a8fff0', '#3cb7c8'], ['#38e0d0', '#0e7a90'], ['#ff3d6e', '#8f0f48'], '#1c0626'],
   sepia: [['#e2bf86', '#9a6a3a'], ['#5a4126', '#24170b'], ['#f3deb0', '#b08a55'], ['#e8c070', '#94632a'], ['#4a341e', '#1d1208'], ['#4a341e', '#1a1007'], ['#f8e8c0', '#d0b080'], ['#f8e8c0', '#c09a60'], ['#b0743a', '#5a3214'], ['#94683a', '#4a2f16'], '#170d05'],
   noche: [['#7f86c8', '#2f2a6a'], ['#1c1c3c', '#06060f'], ['#b9c2f0', '#4a4a98'], ['#ffd35a', '#7a4a4a'], ['#16162c', '#050509'], ['#201f48', '#040309'], ['#f2f4ff', '#8890d0'], ['#ffffff', '#c9b8ff'], ['#ff3355', '#5a1040'], ['#6a35c0', '#2a1260'], '#030208'],
-  oro: [['#ffd75e', '#c4661a'], ['#f2a92e', '#8a3a12'], ['#fff2ac', '#e09a30'], ['#fffbe0', '#ffb84a'], ['#e08a24', '#74300e'], ['#ffc640', '#a04a12'], ['#ffffff', '#fff0b0'], ['#ffffff', '#ffe98a'], ['#ffffff', '#ffc060'], ['#ff9a34', '#a03c10'], '#4a1a06'],
+  oro: [['#ffd75e', '#c4661a'], ['#f2a92e', '#8a3a12'], ['#f3bd45', '#b9651b'], ['#fffbe0', '#ffb84a'], ['#e08a24', '#74300e'], ['#ffc640', '#a04a12'], ['#ffffff', '#fff0b0'], ['#ffffff', '#ffe98a'], ['#ffffff', '#ffc060'], ['#ff9a34', '#a03c10'], '#4a1a06'],
 };
 export const PALETAS = Object.keys(PAL);
 const plana = (n) => { const p = PAL[n], a = new Float32Array(44), b = new Float32Array(40); for (let i = 0; i < 10; i++) { a.set(h(p[i][0]), i * 4); b.set(h(p[i][1]), i * 4); } a.set(h(p[10]), 40); return [a, b]; };
@@ -119,11 +121,11 @@ export async function creaMati(E, { pack = null, stand = false } = {}) {
     palma(S, r = 0) { const f = (n) => { const m = M.hueso(`${S} ${n}`); return [m[12], m[13], m[14]]; }, w = f('Hand'), a = f('Finger2'), n = norm(cross(norm(sub(a, w)), sub(f('Finger1'), f('Finger4')))).map((v) => v * (S === 'L' ? 1 : -1)); return [0, 1, 2].map((i) => w[i] * .25 + a[i] * .75 + n[i] * (.02 * esc + r)); },
     flush(cam = E.cam) {
       crew.flush(); car.visible = !!carEst; if (carEst) car.matrix = carEst.matrix || M.caretaPuesta();
-      mu.visible = !!muEst && (muEst.mano || muEst.pos) && !stand;
+      mu.visible = !!muEst && (muEst.mano || muEst.pos);
       if (mu.visible) { const [p, e] = muEst.mano ? hueco(muEst.mano) : [null, [0, 1, 0]]; let d = muEst.dir; if (d) { const w = crew.state[0]; if (!w.matrix && w.yaw) { const c = Math.cos(w.yaw), s = Math.sin(w.yaw); d = [c * d[0] + s * d[2], d[1], c * d[2] - s * d[0]]; } } d = norm(d || e.map((v) => v * (muEst.vuelta ? -1 : 1))); const o = muEst.pos || p; mu.matrix = apoyo(o, d, [0, 0, 1], esc);
         if (muEst.suelo && d[1] > .3) { const w = crew.state[0], y0 = w.matrix ? w.matrix[13] : w.pos[1], k = clamp((o[1] - y0) / d[1] / (1.055 * esc), .85, 1.12); for (let i = 4; i < 7; i++) mu.matrix[i] *= k; } }     // la caña telescópica se ajusta para tocar el suelo
       const w = crew.state[0], c = w.matrix ? [w.matrix[12], w.matrix[13], w.matrix[14]] : w.pos, dist = Math.max(.3, len(sub(cam.pos, [c[0], c[1] + esc, c[2]]))), g = grosor * clamp(dist * Math.tan((cam.fov || 40) * Math.PI / 360) * .0030 / esc, .0008, .02); for (const m of mats) if (m.u.uGrueso !== undefined) m.u.uGrueso = g;
     },
   };
-  P.clip('idle', 0); M.set({ pos: [0, 0, 0], yaw: 0 }); M.flush(); return M;
+  P.clip('idle', 0); M.set({ pos: [0, 0, 0], yaw: 0 }); anima(E, M, { stand }); M.flush(); return M;
 }
