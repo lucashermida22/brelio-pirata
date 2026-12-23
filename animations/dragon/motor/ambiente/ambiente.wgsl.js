@@ -1,0 +1,159 @@
+// Aire del mundo: niebla con sitio, aire lejano, nubes con volumen, cielo calculado, lluvia, nieve y rayos.
+// AIRE va dentro de lo común (lo ven todos los sombreadores); lo demás es de la pieza motor/ambiente/index.js.
+export const AIRE = /* wgsl */`
+struct Aire {
+  ind: vec4f,      // factor de la luz indirecta; mojado
+  vie: vec4f,      // viento (m/s); nevado
+  nie: vec4f,      // niebla: densidad, techo, metros en que se deshace, jirones
+  nie2: vec4f,     // tamaño de los jirones, aire lejano por metro, cuánto queda de la cascada, segundos
+  pol: vec4f,      // color de lo que flota; sombra de las nubes en el suelo
+  nub: vec4f,      // nubes: densidad, base, cima, relieve
+  nub2: vec4f,     // 1 mar, 0 cúmulos; tamaño, cuánto cubren, 1 si la zona trae mapa de sombra del sol
+  nubC: vec4f,     // color; rayos
+  ray: vec4f,      // rayo: sitio y fuerza en este instante
+  est: vec4f,      // surco del dragón: centro x, z, medio lado, fuerza
+  llu: vec4f,      // lluvia, nieve, resplandor del rayo en todo, azar del rayo
+  cor: vec4f,      // cuánto ha corrido el aire hasta ahora
+};
+@group(0) @binding(15) var<uniform> Am: Aire;
+// Lo que añade la zona a la bruma: se queda abajo, a jirones, y se deshace hacia arriba.
+fn densidadAmbiente(p: vec3f) -> f32 {
+  if (Am.nie.x <= 0.) { return 0.; }
+  let q = (p - Am.cor.xyz) / vec3f(1., .45, 1.); let e = Am.nie2.x; let a = textureSampleLevel(tRui, sRep, q / (e * 4.), 0.); let b = textureSampleLevel(tRui, sRep, q / (e * 1.1) + .37, 0.);
+  let f = a.b * .62 + b.b * .38; let h = p.y - Am.nie.y - (f - .5) * Am.nie.z * 2.4 * Am.nie.w; let alto = select(exp(-h / Am.nie.z), 1., h < 0.);
+  return Am.nie.x * alto * mix(1., sat((f - .43) * 6.5) * 1.9 * (.55 + .9 * b.a), Am.nie.w);
+}
+fn sombraNube(p: vec3f) -> f32 {      // manchas de sombra que cruzan el suelo
+  if (Am.pol.w <= 0. || p.y > Am.nub.y) { return 1.; }
+  let k = (mix(Am.nub.y, Am.nub.z, .3) - p.y) / max(M.sol.y, .08); let q = p + M.sol.xyz * k - Am.cor.xyz; let n = textureSampleLevel(tRui, sRep, vec3f(q.xz / Am.nub2.y, .31).xzy, 1.);
+  return mix(1., smoothstep(.62, .40, n.b * .6 + n.a * .4 - (.5 - Am.nub2.z) * .25), Am.pol.w);
+}
+// Aire lejano: se come el color con la distancia y pone el del cielo de ese lado (azul de espaldas al sol, cálido hacia él).
+fn aireLejano(c: vec3f, d: vec3f, dist: f32) -> vec3f {
+  if (Am.nie2.y <= 0.) { return c; }
+  let t = exp(-Am.nie2.y * dist * vec3f(.8, 1., 1.25)); let L = cielo(normalize(vec3f(d.x, max(d.y, 0.) + .05, d.z)), 5.); return c * t + L / (1. + lum(L) * .22) * 1.12 * (1. - t) * mix(vec3f(1.), Am.pol.rgb, .5);
+}
+`;
+
+// Forma de las nubes. La usan la pieza (con el surco del dragón) y, sin detalle, quien quiera su sombra.
+const FORMA = /* wgsl */`
+@group(2) @binding(0) var tEst: texture_2d<f32>;
+fn surco(p: vec3f) -> f32 {       // el paso del dragón: abre un canal y levanta los bordes
+  let u = (p.xz - Am.est.xy) / Am.est.z; if (Am.est.w <= 0. || any(abs(u) > vec2f(.98))) { return 0.; }
+  let e = textureSampleLevel(tEst, sFij, u * .5 + .5, 0.); if (e.r + e.b < .004) { return 0.; }
+  let r = 9.; return -e.r * 3.6 * smoothstep(e.g - r * 2.2, e.g + r * .4, p.y) + e.b * .75 * smoothstep(e.g - 40., e.g, p.y);
+}
+// Positivo dentro de la nube. La cuenta corta (fino = 0) es para la luz y para dar pasos largos.
+fn nube(p: vec3f, fino: f32) -> f32 {
+  let e = Am.nub2.y; let q = p - Am.cor.xyz; let g = textureSampleLevel(tRui, sRep, vec3f(q.x, 0., q.z) / (e * 4.7) + vec3f(.1, .3, .7), 0.).b - .5;
+  let n = textureSampleLevel(tRui, sRep, q / e, 0.); var d = 0.;
+  if (Am.nub2.x > .5) { let y = Am.nub.z - p.y; d = y / Am.nub.w + (n.a - .52) * 3.3 + (n.b - .5) * 1.7 + g * 2.6; if (d < -1.6) { return d; } d += surco(p); d = min(d, (p.y - Am.nub.y) / 30.); }
+  else { let h = (p.y - Am.nub.y) / (Am.nub.z - Am.nub.y); d = (n.b - .5) * 4.2 + (n.a - .52) * 2.4 + g * 2.4 + (Am.nub2.z - .5) * 3.2; d -= max(0., h - .25) * 2.1; d = min(d, min(h * 9., (1. - h) * 6.)); if (d < -.6) { return d; } d += surco(p); }
+  let q2 = q + vec3f(0., -Am.nie2.w * 1.2, 0.); let m = textureSampleLevel(tRui, sRep, q2 / (e * .19), 0.); d -= (.70 - m.a) * 2.1 * sat(1.4 - d * .6);
+  if (fino > 0.) { let f = textureSampleLevel(tRui, sRep, (q2 + (m.rgb - .5) * 9.) / (e * .042), 0.); d -= ((.66 - f.a) * 1.5 + (.5 - f.b) * .8) * fino * sat(1.3 - d * .8); }
+  return d;
+}
+fn densNube(d: f32) -> f32 { return Am.nub.x * sat(d * 3.4); }
+`;
+
+// Rastro del dragón, dibujado desde arriba con dónde ha estado: r canal, g altura del canal, b borde levantado.
+export const SURCO = /* wgsl */`
+@group(1) @binding(0) var sale: texture_storage_2d<rgba16float, write>; @group(1) @binding(1) var<storage, read> Ca: array<vec4f>;   // sitio y edad
+@compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) {
+  let n = f32(textureDimensions(sale).x); let p = Am.est.xy + ((vec2f(g.xy) + .5) / n * 2. - 1.) * Am.est.z; var o = vec4f(0., 0., 0., 0.); var pe = 0.; let ru = textureSampleLevel(tRui, sRep, vec3f(p.x, 0., p.y) / 61., 0.);
+  for (var i = 0u; i + 1u < arrayLength(&Ca); i++) { let a = Ca[i]; let b = Ca[i + 1u]; if (b.w < 0.) { continue; } let ab = b.xz - a.xz; let k = clamp(dot(p - a.xz, ab) / max(dot(ab, ab), 1e-3), 0., 1.); let q = mix(a, b, k); let l = distance(p, q.xz) * (1. + (ru.a - .5) * 1.1);
+    let ed = max(q.w, 0.); let R = 7. + 5.5 * sqrt(ed); let roce = exp(-max(q.y - Am.nub.z - 6., 0.) / 16.); let vive = exp(-ed / 5.) * smoothstep(0., .35, ed) * roce; let s = exp(-pow(l / R, 2.) * 1.3) * vive; let bo = exp(-pow((l - R * 1.5) / (R * .42), 2.)) * vive * smoothstep(0., 1.2, ed);
+    o.r = max(o.r, s); o.b = max(o.b, bo); let w = s + bo * .3 + 1e-5 * exp(-l * .02); o.g += min(q.y, Am.nub.z + 14.) * w; pe += w; }
+  o.g /= max(pe, 1e-9); o.b *= 1. - o.r; textureStore(sale, g.xy, o);
+}`;
+
+export const NUBES = FORMA + /* wgsl */`
+struct V { @builtin(position) s: vec4f };
+@vertex fn vs(@builtin(vertex_index) i: u32) -> V { let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1.; return V(vec4f(q, 0., 1.)); }
+struct S2 { @location(0) c: vec4f, @location(1) z: vec4f };
+@fragment fn fs(v: V) -> S2 {
+  var o: S2; o.c = vec4f(0.); o.z = vec4f(0.); let px = floor(v.s.xy) * PASO + PASO * .5; let D = rayo(px); let ln = length(D); let R = D / ln; let ze = zEscena(px) * ln; o.z = vec4f(ze / ln, 9e3, 0., 0.); let O = M.cam.xyz;
+  let techo = select(Am.nub.z, Am.nub.z + Am.nub.w * 2.6, Am.nub2.x > .5); var t0 = 0.; var t1 = min(ze, 9000.);
+  if (abs(R.y) > 1e-4) { let a = (Am.nub.y - O.y) / R.y; let b = (techo - O.y) / R.y; t0 = max(t0, min(a, b)); t1 = min(t1, max(a, b)); } else if (O.y < Am.nub.y || O.y > techo) { return o; }
+  if (t0 >= t1) { return o; }
+  let g = grano(v.s.xy); let g2 = grano(v.s.yx + 17.3); let mu = dot(R, M.sol.xyz); let f0 = fase(mu, .82) * .5 + fase(mu, -.2) * .5; let f1 = fase(mu, .42) * .7 + fase(mu, -.1) * .3; let f2 = 1. / (4. * PI);
+  let arriba = cielo(vec3f(0., 1., 0.), 6.) ; let lado0 = cielo(normalize(vec3f(R.x, .25, R.z)), 6.); let lado = lado0 / (1. + lum(lado0) * .3); let alb = Am.nubC.rgb * .97; let sol = M.sol.xyz;
+  var t = t0 + g * clamp(t0 * .008, 1.5, 25.); var tr = 1.; var L = vec3f(0.); var zm = 0.; var pm = 0.;
+  for (var i = 0; i < CUANTOS; i++) {
+    if (t > t1 || tr < .012) { break; } let p = O + R * t; let mn = clamp(t * .0085, 1.6, 60.); let d = nube(p, sat(1.4 - t / 900.));
+    if (d <= 0.) { t += max(mn, -d * Am.nub.w * .42); continue; }
+    let de = densNube(d); let e = exp(-de * mn);
+    // cuánto sol llega: cinco pasos cada vez más largos
+    var ta = 0.; var s = 5. + 5. * g2; var sa = 0.; for (var k = 0; k < 5; k++) { let q = p + sol * (sa + s * .5); ta += densNube(nube(q, 0.)) * s; sa += s; s *= 2.3; if (ta > 9.) { break; } }
+    let so = solDragon1(p); let polvo = 1. - .75 * exp(-(ta + de * 14.) * 1.6) * (1. - sat(mu)); let di = (f0 * exp(-ta) + f1 * .6 * exp(-ta * .36) + f2 * .34 * exp(-ta * .14)) * polvo;
+    let hon = select(sat((p.y - Am.nub.y) / (Am.nub.z - Am.nub.y)), sat(1. - (Am.nub.z + 10. - p.y) / (Am.nub.w * 2.2)), Am.nub2.x > .5); let oc = sat(nube(p + vec3f(0., 13., 0.), 0.) * 1.5 + .25) + sat(nube(p + vec3f(0., 48., 0.), 0.) + .2) * .8; let ab = mix(.2, 1., hon) * mix(.16, 1.15, exp(-oc * 1.5)) * (1. - .35 * sat(d * .7));
+    var S = ESOL * PI * di * so * 2.3 + (arriba * .92 + lado * .08) * ab * .95; if (Am.ray.w > 0.) { let r = p - Am.ray.xyz; S += vec3f(.62, .74, 1.) * Am.ray.w * 26. * exp(-length(r * vec3f(1., .7, 1.)) / 170.); }
+    L += tr * S * alb * (1. - e); zm += tr * (1. - e) * t; pm += tr * (1. - e); tr *= e; t += mn;
+  }
+  if (pm < .004) { return o; } zm /= pm; let al = 1. - tr; let z = zm / ln; let bb = bruma(px * M.tam.zw, min(z, LEJOS)); let c = aireLejano(L / al, R, zm); o.c = vec4f((c * bb.a + bb.rgb) * al, al); o.z.y = z; return o;
+}`;
+
+// Pone las nubes, pintadas en pequeño, sobre la imagen: cada punto coge las vecinas que están a su misma distancia.
+export const PONE = /* wgsl */`
+@group(2) @binding(0) var tNu: texture_2d<f32>; @group(2) @binding(1) var tZ: texture_2d<f32>;
+struct V { @builtin(position) s: vec4f };
+@vertex fn vs(@builtin(vertex_index) i: u32) -> V { let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1.; return V(vec4f(q, 0., 1.)); }
+@fragment fn fs(v: V) -> Sale {
+  let z = zEscena(v.s.xy); let q = v.s.xy / PASO; let b = vec2i(floor(q)); let f = fract(q) - .5; let m = vec2i(textureDimensions(tNu)) - 1; var c = vec4f(0.); var w = 0.; var zn = 0.;
+  for (var k = 0; k < 9; k++) { let o = vec2i(k % 3, k / 3) - 1; let i = clamp(b + o, vec2i(0), m); let y = vec2f(o) - f; let zz = textureLoad(tZ, i, 0).xy; let h = exp(-dot(y, y) * .95) / (.02 + abs(min(zz.x, 9e3) - min(z, 9e3)) / min(z, 9e3)); c += textureLoad(tNu, i, 0) * h; zn += zz.y * h; w += h; }
+  c /= w; if (c.a < .002) { discard; } let D = rayo(v.s.xy); let p = M.cam.xyz + D * (zn / w); return Sale(c, vec4f(vel(p, p - Am.vie.xyz * M.t.z), 0., c.a));
+}`;
+
+// Cielo calculado: dispersión simple con aire y polvo, luna, estrellas y nubes altas. Se hace una vez y al cambiar de ambiente.
+export const FIRMAMENTO = /* wgsl */`
+struct Ci { sol: vec4f, cen: vec4f, hor: vec4f, luna: vec4f, k: vec4f };      // sol e intensidad; cénit y turbio; horizonte y velo; luna y noche; mezcla, segundos, brillo del disco
+@group(0) @binding(0) var sale: texture_storage_2d<rgba16float, write>; @group(0) @binding(1) var tFoto: texture_2d<f32>; @group(0) @binding(2) var ruido: texture_3d<f32>; @group(0) @binding(3) var s: sampler; @group(0) @binding(4) var<uniform> U: Ci;
+const RT = 6360.; const RA = 6440.; const BR = vec3f(.0058, .0135, .0331); const BO = vec3f(.00098, .0028, .00013) * 1.3; const HR = 8.; const HM = 1.2;
+fn largo(p: vec3f, d: vec3f, r: f32) -> f32 { let b = dot(p, d); let c = dot(p, p) - r * r; return -b + sqrt(max(b * b - c, 0.)); }
+fn columna(p: vec3f, d: vec3f) -> vec2f { let l = largo(p, d, RA); var o = vec2f(0.); for (var i = 0; i < 6; i++) { let u = (f32(i) + .5) / 6.; let x = u * u * l; let h = max(length(p + d * x) - RT, 0.); o += vec2f(exp(-h / HR), exp(-h / HM)) * l * 2. * u / 6.; } return o; }
+fn hg(m: f32, g: f32) -> f32 { return (1. - g * g) / (12.566 * pow(1. + g * g - 2. * g * m, 1.5)); }
+fn fbm(p: vec2f) -> f32 { var a = 0.; var q = p; var w = .5; for (var i = 0; i < 5; i++) { a += w * textureSampleLevel(ruido, s, vec3f(q, .13 * f32(i)), 0.).b; q = mat2x2f(1.6, 1.2, -1.2, 1.6) * q; w *= .5; } return a; }
+fn h3(p: vec3f) -> f32 { return fract(sin(dot(p, vec3f(127.1, 311.7, 74.7))) * 43758.5453); }
+@compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) {
+  let n = vec2f(textureDimensions(sale)); let uv = (vec2f(g.xy) + .5) / n; let a = (uv.x - .5) * 6.2831853; let b = uv.y * 3.14159265; let d0 = vec3f(cos(a) * sin(b), cos(b), sin(a) * sin(b)); let d = normalize(vec3f(d0.x, max(d0.y, .004), d0.z)); let foto = textureLoad(tFoto, g.xy, 0).rgb;
+  let O = vec3f(0., RT + .6, 0.); let l = largo(O, d, RA); let mu = dot(d, U.sol.xyz); let bm = .004 * U.cen.w; var c = vec3f(0.); var od = vec2f(0.); var ant = 0.; var mul = vec3f(0.);
+  for (var i = 0; i < 20; i++) { let u = (f32(i) + 1.) / 20.; let x = u * u * l; let dx = x - ant; let p = O + d * (ant + dx * .5); ant = x; let h = max(length(p) - RT, 0.); let q = vec2f(exp(-h / HR), exp(-h / HM)) * dx; od += q; let so = columna(p, U.sol.xyz); let up = p / length(p); let tierra = smoothstep(-.11, .0, dot(up, U.sol.xyz)); let T = exp(-((BR + BO) * (od.x + so.x) + bm * 1.1 * (od.y + so.y))); let T2 = exp(-(BR * od.x + bm * od.y)); c += T * tierra * (BR * q.x * .0597 * (1. + mu * mu) + bm * q.y * (hg(mu, .78) * .85 + hg(mu, .2) * .15)); mul += T2 * (BR * q.x + bm * q.y) * exp(-(BR * .3 + BO) * so.x) * tierra; }
+  c = (c * 20. + mul * .55) * U.sol.w * mix(U.hor.rgb, U.cen.rgb, smoothstep(0., .55, d.y)) * 2.2;
+  let T0 = columna(O, d); let ext = exp(-(BR * T0.x + bm * T0.y));
+  c += ext * vec3f(1., .93, .84) * U.k.z * smoothstep(.99955, .99985, mu) * U.sol.w;
+  // luna y estrellas
+  if (U.luna.w > 0.) { let ml = dot(d, U.luna.xyz); let e1 = normalize(cross(U.luna.xyz, vec3f(0., 1., .01))); let e2 = cross(e1, U.luna.xyz); let lo = vec2f(dot(d, e1), dot(d, e2)) / .022; let ma = textureSampleLevel(ruido, s, vec3f(lo * .11 + .3, .4), 0.).b; c += U.luna.w * ext * (vec3f(.95, .97, 1.) * 5.5 * smoothstep(1., .93, length(lo)) * step(0., ml) * mix(.45, 1.1, smoothstep(.38, .6, ma)) + vec3f(.16, .2, .3) * pow(sat01(ml), 220.) * .8 + vec3f(.05, .065, .1) * pow(sat01(ml), 14.) * .5);
+    let q = d * 190.; let i = floor(q); let r = h3(i); let f = fract(q) - .5; c += U.luna.w * ext * smoothstep(.975, 1., r) * vec3f(1., .95 + .1 * h3(i + 3.), 1.05) * 1.1 * exp(-dot(f, f) * 26.) * smoothstep(0., .2, d.y); }
+  // velo de nubes altas
+  let q = d.xz / (d.y + .16) * .21 + U.k.y * .0007; let w = fbm(q * 1.7) * .35; let f = fbm(q + w); let m = smoothstep(.60 - U.hor.w * .3, .80 - U.hor.w * .22, f) * smoothstep(.0, .22, d.y); let f3 = fbm(q + U.sol.xz * .035 + w); let base = c / max(ext, vec3f(.25));
+  let nu = (c * .75 + dot(c, vec3f(.33)) * .3) + ext * U.sol.w * vec3f(1.5, 1.35, 1.2) * exp(-max(0., f3 - .4) * 7.) * (.12 + 1.6 * pow(sat01(mu), 6.)) * smoothstep(-.02, .2, U.sol.y + .06); c = mix(c, nu, m * .8);
+  textureStore(sale, g.xy, vec4f(mix(foto, max(c, vec3f(0.)), U.k.x), 1.));
+}
+fn sat01(x: f32) -> f32 { return clamp(x, 0., 1.); }`;
+
+// Lluvia y nieve: una caja de gotas que acompaña a la cámara; cada una sale de su número y del segundo.
+export const CAE = /* wgsl */`
+struct V { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) c: vec4f, @location(2) z: f32 };
+@vertex fn vs(@builtin(vertex_index) iv: u32, @builtin(instance_index) n: u32) -> V {
+  var o: V; o.s = vec4f(0., 0., -1., 1.); let h = azar(n * 2u + 11u); let h2 = azar(n * 2u + 12u); let T = Am.nie2.w; let copo = NIEVE == 1; let cu = select(Am.llu.x, Am.llu.y, copo); if (h2.w > cu) { return o; }
+  let caja = select(vec3f(38., 26., 38.), vec3f(26., 18., 26.), copo); let v = Am.vie.xyz * mix(.75, 1.05, h2.x) + vec3f(0., select(-9.5 - 2.5 * h2.y, -1.1 - .9 * h2.y, copo), 0.);
+  let lio = select(vec3f(0.), vec3f(sin(T * (1.3 + h2.x) + h2.y * 40.), .4 * sin(T * 1.9 + h2.z * 30.), cos(T * (1.1 + h2.z) + h2.x * 40.)) * .45, copo); let c0 = M.cam.xyz + M.f.xyz * caja.x * .42;
+  let q = h.xyz * caja + v * T + lio; let p = c0 + (fract((q - c0) / caja) - .5) * caja; let z = dot(p - M.cam.xyz, M.f.xyz); if (z < .5) { return o; }
+  let ex = select(1. / 60., 1. / 90., copo); let A = M.vp * vec4f(p, 1.); let B = M.vp * vec4f(p - v * ex, 1.); let as2 = M.tam.xy; let r = select(.0011, mix(.004, .010, h.w), copo); let px = r / z / M.u.w * as2.y * .5; let an = max(px, .55);
+  let d = (A.xy / A.w - B.xy / B.w) * as2 * .5; let l = min(length(d), 260.); let di = select(vec2f(0., 1.), d / max(length(d), 1e-4), l > .01); let pe = vec2f(-di.y, di.x); let co = vec2f(f32(iv & 1u), f32(iv >> 1u)) * 2. - 1.;
+  let des = pe * co.x * an + di * (co.y * (an + l * .5) - l * .5); o.s = vec4f(A.xy + des * 2. * M.tam.zw * A.w, A.zw); o.uv = co; o.z = z; let V0 = normalize(p - M.cam.xyz); let mu = dot(V0, M.sol.xyz);
+  let am = cielo(normalize(vec3f(-V0.x, .5, -V0.z)), 5.); let lu = select(am * .55 + cielo(normalize(V0 + vec3f(0., .4, 0.)), 4.) * .6 + ESOL * PI * fase(mu, .8) * .35, am * .9 + ESOL * (.25 + PI * fase(mu, .6) * .5), copo) + vec3f(.7, .8, 1.) * Am.llu.z * 3.;
+  let a = select(.42, .92, copo) * min(px / an, 1.) * select(1., 2. * an / (2. * an + l) * 1.5, copo) * smoothstep(.5, 1.6, z) * smoothstep(caja.x * .92, caja.x * .6, z); let bb = bruma(o.s.xy / o.s.w * vec2f(.5, -.5) + .5, z); o.c = vec4f(lu * bb.a + bb.rgb, sat(a)); return o;
+}
+@fragment fn fs(v: V) -> Sale { let r2 = v.uv.x * v.uv.x + select(v.uv.y * v.uv.y * .3, v.uv.y * v.uv.y, NIEVE == 1); if (r2 > 1. || zEscena(v.s.xy) < v.z) { discard; } let a = v.c.a * (1. - r2); return Sale(vec4f(v.c.rgb * a, a), vec4f(0.)); }`;
+
+// Rayo: una tira partida que baja de la nube al suelo, con dos ramas. Dura un parpadeo.
+export const RAYO = /* wgsl */`
+struct V { @builtin(position) s: vec4f, @location(0) x: f32, @location(1) f: f32, @location(2) z: f32 };
+fn quiebra(u: f32, s: f32) -> vec2f { var o = vec2f(0.); var a = 1.; var k = 5.; for (var i = 0; i < 4; i++) { let x = u * k; let j = floor(x); let f = fract(x); let r = mix(azar(u32(j + s * 91. + f32(i) * 777.)).xy, azar(u32(j + 1. + s * 91. + f32(i) * 777.)).xy, f) - .5; o += r * a; a *= .48; k *= 2.3; } return o; }
+@vertex fn vs(@builtin(vertex_index) iv: u32, @builtin(instance_index) n: u32) -> V {
+  var o: V; o.s = vec4f(0., 0., -1., 1.); if (Am.ray.w <= .001) { return o; } let N = 96.; let u = f32(iv >> 1u) / N; let s = Am.llu.w * 100. + 1.; let alto = Am.ray.y - SUELO; var ini = 0.; var esc = 1.; if (n > 0u) { ini = .22 + .3 * f32(n - 1u); esc = .38; }
+  let w = ini + u * select(.34, 1., n == 0u); let tr = quiebra(min(w, ini), s) * smoothstep(0., .08, min(w, ini)); var q = tr; if (n == 0u) { q = quiebra(w, s) * smoothstep(0., .08, w); } else { q = quiebra(ini, s) + (quiebra(u, s + f32(n) * 13.) - quiebra(0., s + f32(n) * 13.)) * esc + vec2f(select(-1., 1., n == 1u), .3) * u * .3; }
+  let p = Am.ray.xyz + vec3f(q.x * alto * .34, -w * alto, q.y * alto * .34); let A = M.vp * vec4f(p, 1.); if (A.w < 1.) { return o; } let an = max(M.tam.y * .5 / A.w / M.u.w * select(1.1, .45, n > 0u), .7) * 9.; let co = f32(iv & 1u) * 2. - 1.; o.s = vec4f(A.xy + vec2f(co * an * 2. * M.tam.z * A.w, 0.), A.zw); o.x = co * 9.; o.f = Am.ray.w * select(1., .45 * (1. - u), n > 0u); o.z = A.w; return o;
+}
+@fragment fn fs(v: V) -> Sale { if (zEscena(v.s.xy) < v.z) { discard; } let a = exp(-v.x * v.x * .9) * 60. + exp(-abs(v.x) * .8) * 2.2; let bb = bruma(v.s.xy * M.tam.zw, min(v.z, LEJOS)); return Sale(vec4f(vec3f(.72, .82, 1.) * a * v.f * mix(bb.a, 1., .35), 0.), vec4f(0.)); }`;

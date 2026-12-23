@@ -1,0 +1,86 @@
+// Aire del mundo, como pieza del motor: niebla con sitio, aire lejano, nubes que se atraviesan, cielo según la hora, lluvia, nieve y rayos.
+// El ambiente sale del segundo t:  plano.ambiente = 'tormenta'  o  [[0, 'cascada'], [6, 'cascada'], [9, 'tormenta']]  (entre dos claves se mezcla).
+// A mano:  pieza.pon('tormenta', 3)  va hasta ese aire en 3 segundos;  pieza.pon(null)  vuelve al plano.
+// Las recetas, en recetas.js. Lo que ven todos los sombreadores (Am y sus funciones), en AIRE de ambiente.wgsl.js.
+import { v } from '../mates.js';
+import { receta, mezcla } from './recetas.js';
+import { SURCO, NUBES, PONE, FIRMAMENTO, CAE, RAYO } from './ambiente.wgsl.js';
+
+export { AIRE } from './ambiente.wgsl.js';
+export const LARGO_AIRE = 12 * 16;      // bytes del uniforme Am
+
+const suave = (k) => k * k * (3 - 2 * k), azar = (n) => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
+
+/** Receta en el segundo t. */
+export function enSegundo(claves, t) {
+  if (!Array.isArray(claves)) return receta(claves);
+  const i = claves.findIndex((c) => c[0] > t); if (i === 0) return receta(claves[0][1]); if (i < 0) return receta(claves.at(-1)[1]);
+  const [a, x] = claves[i - 1], [b, y] = claves[i]; return x === y ? receta(x) : mezcla(receta(x), receta(y), suave((t - a) / (b - a)));
+}
+
+/** Relámpago: cada tanda de unos segundos trae uno, con dos o tres parpadeos. Devuelve sitio, fuerza y azar. */
+export function relampago(t, cuanto, cam) {
+  if (cuanto <= 0) return [0, 0, 0, 0, 0];
+  const tanda = 2.7, n = Math.floor(t / tanda), x = t - n * tanda - azar(n) * 1.6, s = azar(n + 50);
+  const f = x < 0 || x > 0.75 ? 0 : (Math.exp(-x * 26) + 0.75 * Math.exp(-Math.abs(x - 0.13) * 34) + 0.4 * Math.exp(-Math.abs(x - 0.3) * 20) * (s > 0.4 ? 1 : 0));
+  const lejos = 420 + 700 * azar(n + 9), g = (azar(n + 21) - 0.5) * 1.3, d = [cam.f[0] * Math.cos(g) - cam.f[2] * Math.sin(g), 0, cam.f[0] * Math.sin(g) + cam.f[2] * Math.cos(g)];
+  return [cam.pos[0] + d[0] * lejos, cam.pos[2] + d[2] * lejos, f * cuanto, s, lejos];
+}
+
+export async function crea(k) {
+  const { G, L0, Lpin, plano, enT, rit, tex, grupo, bufer, modulo, calcula, pinta, capa, tCie, tRui, sRep, uAm, ajustes } = k;
+  const B = GPUBufferUsage, X = GPUTextureUsage, HDR = 'rgba16float', PASO = ajustes.nubePaso || 2, CUANTOS = ajustes.nubePasos || 72, NE = 40, dA = new Float32Array(LARGO_AIRE / 4);
+  const pon = (s) => s.replaceAll('PASO', PASO.toFixed(1)).replaceAll('CUANTOS', String(CUANTOS)).replaceAll('SUELO', (ajustes.suelo || 0).toFixed(1));
+  const forma = (entries) => G.createBindGroupLayout({ entries: entries.map((e, binding) => ({ binding, ...e })) });
+  const Lsur = forma([{ visibility: 4, storageTexture: { format: HDR } }, { visibility: 4, buffer: { type: 'read-only-storage' } }]), Lnub = forma([{ visibility: 3, texture: {} }]), Lpon = forma([{ visibility: 2, texture: {} }, { visibility: 2, texture: { sampleType: 'unfilterable-float' } }]);
+  const tEst = tex(256, 256, HDR, X.TEXTURE_BINDING | X.STORAGE_BINDING), bCa = bufer(new Float32Array(NE * 4), B.STORAGE), gSur = grupo(Lsur, [tEst, bCa]), gEst = grupo(Lnub, [tEst]);
+  const pNub = await (async () => { const m = modulo(k.comun + k.PINTADO + pon(NUBES), 'nubes'); return G.createRenderPipelineAsync({ label: 'nubes', layout: capa(L0, Lpin, Lnub), vertex: { module: m }, fragment: { module: m, targets: [{ format: HDR }, { format: 'rg32float' }] } }); })();
+  const [cSur, pPon, pLlu, pNie, pRay] = await Promise.all([calcula(SURCO, capa(L0, Lsur), 'main', 'surco'), pinta(k.PINTADO + pon(PONE), capa(L0, Lpin, Lpon), { n: 'poner nubes', mezcla: 1 }),
+    ...[0, 1].map((n) => pinta(k.PINTADO + CAE.replaceAll('NIEVE', String(n)), capa(L0, Lpin), { n: n ? 'nieve' : 'lluvia', mezcla: 1, tira: 1 })), pinta(k.PINTADO + pon(RAYO), capa(L0, Lpin), { n: 'rayo', mezcla: 1, tira: 1 })]);
+
+  // cielo: se guarda el de la zona y se vuelve a pintar solo cuando cambia
+  const foto = tex(1024, 512, HDR, X.TEXTURE_BINDING | X.COPY_DST); { const e = G.createCommandEncoder(); e.copyTextureToTexture({ texture: tCie }, { texture: foto }, [1024, 512]); G.queue.submit([e.finish()]); }
+  const cCie = await G.createComputePipelineAsync({ layout: 'auto', compute: { module: modulo(FIRMAMENTO, 'cielo') } }), uCi = G.createBuffer({ size: 80, usage: B.UNIFORM | B.COPY_DST });
+  const gCi = G.createBindGroup({ layout: cCie.getBindGroupLayout(0), entries: [tCie.createView({ mipLevelCount: 1 }), foto.createView(), tRui.createView(), sRep, { buffer: uCi }].map((resource, binding) => ({ binding, resource })) });
+  let cieloHecho = '0';
+  const pintaCielo = (r, sol) => {
+    const d = new Float32Array([...sol, r.intensidad, ...r.cenit, r.turbio, ...r.horizonte, r.velo, ...v.norma(r.luna), r.noche, r.cielo, 0, 900, 0]), firma = r.cielo ? d.join() : '0'; if (firma === cieloHecho) return; cieloHecho = firma;
+    G.queue.writeBuffer(uCi, 0, d); const e = G.createCommandEncoder(), q = e.beginComputePass(); q.setPipeline(cCie); q.setBindGroup(0, gCi); q.dispatchWorkgroups(128, 64); q.end(); G.queue.submit([e.finish()]); k.niveles(tCie, HDR, 8);
+  };
+
+  // a mano
+  let mano = null, ultimo = receta(null); const pide = (nombre, seg = 2) => { mano = { de: ultimo, a: nombre === null ? null : receta(nombre), seg, k: 0 }; };
+  let S = null; const tam = (w, h) => { if (S && S.w === w && S.h === h) return; S?.n.destroy(); S?.z.destroy(); const a = Math.ceil(w / PASO), b = Math.ceil(h / PASO), u = X.RENDER_ATTACHMENT | X.TEXTURE_BINDING, n = tex(a, b, HDR, u), z = tex(a, b, 'rg32float', u); S = { w, h, n, z, g: grupo(Lpon, [n, z]) }; };
+  let r = ultimo, hay = false;
+  // cuánto ha corrido el aire hasta t: se suma el viento de cada momento, para que las nubes no salten al cambiar de zona
+  const nv = Math.ceil(plano.dur * 10) + 2, va = new Float32Array(nv * 3); for (let i = 1; i < nv; i++) { const w = enSegundo(plano.ambiente, (i - 0.5) / 10).viento; for (let a = 0; a < 3; a++) va[i * 3 + a] = va[(i - 1) * 3 + a] + w[a] / 10; }
+  const corrido = (t) => { const x = Math.min(nv - 1.001, Math.max(0, t * 10)), i = Math.floor(x), f = x - i; return [0, 1, 2].map((a) => va[i * 3 + a] * (1 - f) + va[i * 3 + 3 + a] * f + extra[a]); }, extra = [0, 0, 0];
+
+  return {
+    nombre: 'ambiente', pon: pide, receta: () => r,
+    /** Antes de escribir los datos del fotograma: fija sol, exposición y todo Am. */
+    prepara(f) {
+      r = enSegundo(plano.ambiente, f.t); const w0 = r.viento;
+      if (mano) { mano.k = Math.min(1, mano.k + (mano.seg ? f.dt / mano.seg : 1)); r = mezcla(mano.de, mano.a || r, suave(mano.k)); if (mano.k >= 1 && !mano.a) mano = null; }
+      if (mano) for (let a = 0; a < 3; a++) extra[a] += (r.viento[a] - w0[a]) * Math.min(f.dt, 0.1);
+      const corre = corrido(f.t); ultimo = r; const L = f.luz; if (r.sol) L.sol = v.norma(r.sol); if (r.esol) L.esol = r.esol; L.exposicion *= r.exposicion; if (r.lejos !== 1100) L.lejos = r.lejos; pintaCielo(r, L.sol);
+      const ra = relampago(f.t, r.rayos, f.cam), base = r.nubes ? (r.mar > 0.5 ? r.cima - 20 : r.base + 30) : 320; hay = r.nubes > 1e-4;
+      // rastro del dragón: dónde ha estado los últimos segundos
+      const c = new Float32Array(NE * 4), ds = 0.2; let lo = [1e9, 1e9], hi = [-1e9, -1e9]; for (let i = 0; i < NE; i++) { const e = i * ds, t = f.t - e, p = enT(plano.dragon.pos, Math.max(0, t)); if (t < 0) { const q = enT(plano.dragon.pos, 0.1), o = enT(plano.dragon.pos, 0); for (let a = 0; a < 3; a++) p[a] = o[a] + ((q[a] - o[a]) / 0.1) * t; } c.set([p[0] + r.viento[0] * e * 0.5, p[1], p[2] + r.viento[2] * e * 0.5, e], i * 4); lo = [Math.min(lo[0], p[0]), Math.min(lo[1], p[2])]; hi = [Math.max(hi[0], p[0]), Math.max(hi[1], p[2])]; }
+      const lado = Math.max(hi[0] - lo[0], hi[1] - lo[1]) / 2 + 45; if (hay) G.queue.writeBuffer(bCa, 0, c);
+      dA.set([...r.indirecta.map((x) => x + 0.5 * ra[2]), r.mojado, ...r.viento, r.nevado, r.niebla, r.techo, Math.max(r.deshace, 0.1), r.jirones, r.tamJirones, r.aire, r.cascada, f.t + 40, ...r.polvo, r.sombraNubes, r.nubes, r.base, r.cima, r.relieve, r.mar > 0.5 ? 1 : 0, r.tamNubes, r.cubre, r.sol ? 0 : 1, ...r.colorNubes, r.rayos, ra[0], base, ra[1], ra[2], (lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, lado, 1, r.lluvia, r.nieve, ra[2], ra[3], ...corre, 0]);
+      G.queue.writeBuffer(uAm, 0, dA);
+    },
+    antes(e, f) { if (!hay || !f.gC) return; const q = e.beginComputePass(); q.setBindGroup(0, f.gC); q.setPipeline(cSur); q.setBindGroup(1, gSur); q.dispatchWorkgroups(32, 32); q.end(); },
+    medio(e, f) {
+      if (!hay) return; tam(f.w, f.h);
+      const q = e.beginRenderPass({ colorAttachments: [S.n, S.z].map((t) => ({ view: t.createView(), loadOp: 'clear', storeOp: 'store' })), ...(f.reloj?.('nubes') || {}) }); q.setPipeline(pNub); q.setBindGroup(0, f.gE); q.setBindGroup(1, f.gPin); q.setBindGroup(2, gEst); q.draw(3); q.end();
+    },
+    agua(q) {
+      if (r.rayos > 0 && dA[35] > 0.001) { q.setPipeline(pRay); q.draw(194, 3); }
+      if (hay && S) { q.setPipeline(pPon); q.setBindGroup(2, S.g); q.draw(3); }
+      if (r.lluvia > 0.001) { q.setPipeline(pLlu); q.draw(4, 14000); } if (r.nieve > 0.001) { q.setPipeline(pNie); q.draw(4, 16000); }
+    },
+    fuera() { S = null; },
+  };
+}
