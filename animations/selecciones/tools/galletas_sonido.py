@@ -6,7 +6,7 @@ mesa, armónica de campamento y caja de música. En «ronda» suena el estribill
 Boltaña), sin tocarle ni el tono ni la velocidad: doce compases desde el segundo RONDA_DESDE del fichero, que empieza justo con el compás.
 
   python galletas_sonido.py            → media/selecciones/galletas.mp3 (entera) y galletas-jaca.mp3 (hasta «finJaca», con su acorde final)
-  opciones: [--pistas /tmp/galletas] [--tomas …/ana/galletas/tomas] [--ronda otra.mp3] [--ronda-desde 191.08]
+  opciones: [--pistas /tmp/galletas] [--tomas …/ana/galletas/tomas] [--ronda otra.mp3] [--ronda-desde 191.08] [--partida otra.mp3] [--partida-desde 0]
 
 El original completo no está en el repo. --ronda-desde es el segundo del fichero que cae al empezar la escena: para otro trozo, basta con cambiarlo.
 Si cambian los tiempos, basta con volver a lanzarlo. En --pistas quedan las pistas sueltas (musica, ronda, efectos, voces, ambiente) y la mezcla.
@@ -20,6 +20,7 @@ ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDe
 ap.add_argument('--pistas', default='/tmp/galletas'); ap.add_argument('--tomas', default=f'{BASE}/ana/galletas/tomas')
 RONDA_DESDE = 191.08                                                         # el compás de antes del último estribillo completo
 ap.add_argument('--ronda', default=f'{BASE}/audio/originales/finale-con-tutti-original.mp3'); ap.add_argument('--ronda-desde', type=float, default=RONDA_DESDE)
+ap.add_argument('--partida', help='otra música para la pelea, en vez de la nuestra'); ap.add_argument('--partida-desde', type=float, default=0.)
 A = ap.parse_args(); sys.argv = [sys.argv[0], '--pistas', A.pistas]            # ana_musica.py lee sus opciones al importarse
 import numpy as np, soundfile as sf
 import sonido as S, ana_efectos as X, ana_musica as M
@@ -155,6 +156,8 @@ def partes():
 
 def musica(jaca=False):
     y = np.zeros((n(FIN) + n(6), 2)); fin = JACA if jaca else FIN; R = [r for r in partes() if r[0].t0 < fin - .01]
+    if A.partida and not jaca:                                                                 # la pelea con otra música: de «combate» al silencio antes del grito; golpes y voces no se tocan
+        a, b = F['combate'], F['ulti'] - .14; R = [r for r in R if r[0].sem != 41]; x = trozo(lee(A.partida), A.partida_desde, A.partida_desde + b - a, .01, .02); mete(y, S.limita(x * db(-13 - momento(x)), -2.5, 6), a)
     if jaca:                                                                                   # la corta no sigue: acorde de remate
         u = JACA - .62; p = Parte(u, JACA, -15, .02, 1.2, .2, 40); p.toca('trompetas', [(u, .16, k, 116) for k in (69, 74, 78)], -17, -.2); p.toca('trombones', [(u, .16, k, 116) for k in (38, 50, 54, 57)], -17, .3); p.toca('timbal', [(u, .4, 38, 122)], -17); p.toca('cuerda', [(u, .18, k, 116) for k in (62, 66, 69, 74, 86)], -17, -.3); p.pon(rasgueo([(0, guit('D'), 1.1, 1, .5)], .6, 'guitarra', .1, 32), u, -17, .3); p.pon(castanuelas([(0, 1)], .3), u, -20, .3)
         R = [(q, a if q.t1 < JACA else tuple(x for x in a if x[0] < u - .1) + ((u - .05, 1), (u, 0)), l) for q, a, l in R] + [(p, ((0, 1), (JACA - .1, 1), (JACA - .005, 0)), -13)]
