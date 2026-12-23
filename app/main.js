@@ -15,6 +15,7 @@ import { getVolume, setVolume } from './volume.js';
 import { askWhoLeaves } from './despedida.js';
 import { showStats } from './stats.js';
 import { initChuleta } from './chuleta/index.js';
+import { initPrecarga } from './precarga/index.js';
 import './styles/despedida.css';
 
 // «Recursos» es una página más: #recursos. El resto es la agenda.
@@ -62,6 +63,7 @@ async function boot() {
   initRecursos();
   initPulse();   // la onda de color de los botones que no hacen nada
   initChuleta(); // el botón del pie: Mati te da los atajos
+  initPrecarga(); // y su pareja: bajar todas las animaciones de una vez
   addEventListener('hashchange', route);
   route();
   recupera(showTeams);   // si se acaba de recargar por una versión nueva

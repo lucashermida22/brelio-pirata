@@ -148,7 +148,8 @@ npm run upload-media -- furious     # solo claves que empiecen por «furious»
 Lerelio se instala como app (botón en el pie y en Ajustes) y guarda en el dispositivo lo que va bajando.
 
 - **Nada se baja dos veces.** Los ficheros del build llevan su huella en el nombre, y los de `media/`, en la URL (`?v=…`, la pone `mediaUrl`). Pide siempre los recursos con `ctx.url(clave)`, nunca con `/media/…` a mano. Cambiar un fichero con el mismo nombre cambia su URL.
-- **Descarga de fondo** (`app/pwa/descargas.js`): la primera visita, solo la animación elegida; desde la segunda, todas; instalada o con «Descargar todo», también las escenas que se teclean. Se para con una animación abierta, con el ahorro de datos, con datos móviles o si queda poco sitio. Al teclear las primeras letras de un atajo ya se empieza a bajar su escena.
+- **Descarga de fondo** (`app/pwa/descargas.js`): todo, desde la primera visita y sin pulsar nada; primero la animación elegida. Se para con una animación o un panel abiertos, y no va sola con el ahorro de datos ni con datos móviles (Safari no lo dice, así que ahí baja igual). Al teclear las primeras letras de un atajo ya se empieza a bajar su escena.
+- **«Precargar todo»** (`app/precarga/`), el botón del pie, lo baja a la vista y sin esperar. Usa la misma caché (`lerelio-precarga`) y los mismos nombres que la descarga de fondo, así que lo que baja uno le vale al otro. Solo puede haber un service worker por web: es `app/pwa/sw.js`.
 - **La lista de qué baja cada animación** la saca el build del propio código (`scripts/pwa.mjs` → `dist/descargas.json`): no hay que apuntar nada al añadir una.
 - **Publicar con páginas abiertas**: si una pide un fichero que ya no existe, recarga una vez, al cerrar la animación, y conserva los equipos (`app/pwa/actualiza.js`).
 - **Apagarlo**: para todos, `pwa(root, { activo: false })` en `vite.config.js` y publicar; para un navegador, abrir la web con `?sinsw` (y con `?consw` se vuelve a encender).

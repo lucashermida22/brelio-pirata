@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import { revisa } from './scripts/atajos.mjs';
+import { precarga } from './scripts/precarga.mjs';
 import { pwa } from './scripts/pwa.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -139,7 +140,7 @@ function atajos() {
 }
 
 export default defineConfig({
-  plugins: [atajos(), ...(proxy ? [] : [mediaPlugin()]), bundleMedia(), pwa(root)],
+  plugins: [atajos(), ...(proxy ? [] : [mediaPlugin()]), bundleMedia(), pwa(root), precarga(root)],
   resolve: { alias: { '@kit': path.join(root, 'app/versus/kit.js') } },
   server: { proxy: proxyCfg },
   preview: { proxy: proxyCfg },

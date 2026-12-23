@@ -1,83 +1,66 @@
-// Descarga de fondo. La lista (descargas.json, del build) dice qué necesita cada animación; aquí se decide qué bajar y cuándo. Cada fichero se pide
-// con fetch y el service worker lo guarda. De dos en dos, con la prioridad más baja y el navegador libre; si se abre una animación, se corta y sigue después.
-//   primera visita             solo la animación elegida
-//   a partir de la segunda     todas las animaciones, sin las escenas que se teclean ni la chuleta
-//   instalada o con el botón   todo
-// Nada va solo con el ahorro de datos, con datos móviles o si queda poco sitio.
-import { ls } from '../util.js';
+// Descarga de fondo: todo, desde la primera visita y sin pulsar nada. La lista (descargas.json, del build) dice qué necesita cada animación y aquí se
+// decide el orden: la portada, la animación elegida, las demás (primero las que pesan menos), las escenas que se teclean y el resto. Cada fichero se
+// pide con fetch y el service worker lo guarda. De dos en dos, con la prioridad más baja y el navegador libre; si se abre una animación, se corta y
+// sigue después. Nada va solo con el ahorro de datos ni con datos móviles, y si queda poco sitio se baja solo lo que quepa.
 import { state } from '../state.js';
 import { saveData } from '../versus/runtime.js';
 import { vs } from '../versus/state.js';
 import { ATAJOS } from '../atajos.js';
+import { S } from '../precarga/motor.js';
 import { VERSION } from './actualiza.js';
 
-export const CACHE = 'lerelio-ficheros';
-const PEDIDO = 'lerelio-descarga', VISITAS = 'lerelio-visitas', MB = 1e6, HOLGURA = 100 * MB;
-export const instalada = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const CACHE = 'lerelio-precarga';      // la de «Precargar todo»
+const HOLGURA = 100e6;
 
-let L = null, tengo = new Set(), andando = false, otraVez = false, avisa = () => {};
+let L = null, tengo = new Set(), andando = false;
 const abs = (u) => new URL(u, location.origin).href, dormir = (ms) => new Promise((s) => setTimeout(s, ms));
 const reposo = () => new Promise((s) => { if (window.requestIdleCallback) requestIdleCallback(s, { timeout: 5000 }); else setTimeout(s, 300); });
-const pedido = () => ls.get(PEDIDO) === 'todo';
-function red() {      // 'no' | 'dudosa' (móvil que no dice si va por wifi) | 'si'
-  const t = navigator.connection?.type;
-  if (saveData() || !navigator.onLine || t === 'cellular') return 'no';
-  return t === 'wifi' || t === 'ethernet' || !matchMedia('(pointer: coarse)').matches ? 'si' : 'dudosa';
-}
+// Safari no dice si va por wifi o por datos: ahí también se baja
+const hayRed = () => navigator.onLine && !saveData() && navigator.connection?.type !== 'cellular';
 
 const suma = (is) => is.reduce((a, i) => a + L.ficheros[i][1], 0), faltan = (is) => is.filter((i) => !tengo.has(abs(L.ficheros[i][0])));
-export function estado(parte = {}) {
-  if (!L) return null; const todos = L.ficheros.map((_, i) => i), f = faltan(todos);
-  return { total: suma(todos), falta: suma(f), completo: !f.length, bajando: andando, pedido: pedido(), ...parte };
+
+function plan() {
+  const G = L.grupos, peso = (a, b) => suma(G[a]) - suma(G[b]), fijos = ['portada', 'motor', 'chuleta', 'resto'];
+  const anims = Object.keys(G).filter((g) => !g.includes('/') && !fijos.includes(g)).sort(peso), escenas = Object.keys(G).filter((g) => g.includes('/')).sort(peso);
+  const pref = anims.includes(state.animPref) ? [state.animPref] : [];
+  return faltan([...new Set(['portada', 'motor', ...pref, ...anims, ...escenas, 'chuleta', 'resto'].flatMap((g) => G[g]))]);
 }
 
-function plan(forzado) {
-  const G = L.grupos, r = red(), anims = Object.keys(G).filter((g) => !g.includes('/') && !['portada', 'motor', 'chuleta', 'resto'].includes(g)).sort((a, b) => suma(G[a]) - suma(G[b]));
-  const pref = G[state.animPref] && state.animPref !== 'random' ? [state.animPref] : [], g = ['portada'];
-  if (!forzado && r === 'no') return [];
-  g.push('motor', ...pref);
-  const sin = !forzado && !pedido() && r === 'dudosa';
-  if (!sin && (+ls.get(VISITAS, 0) > 1 || instalada() || pedido() || forzado)) g.push(...anims);
-  if (!sin && (instalada() || pedido() || forzado)) g.push(...Object.keys(G).filter((x) => x.includes('/')).sort((a, b) => suma(G[a]) - suma(G[b])), 'chuleta', 'resto');
-  return faltan([...new Set(g.flatMap((x) => G[x]))]);
-}
+// con una animación, la chuleta o el panel de la precarga abiertos, o con «Precargar todo» en marcha, esto se aparta
+const ocupado = () => vs.open || S.fase === 'baja' || !!document.querySelector('dialog.chuleta');
+const mira = async (c) => { tengo = new Set((await c.keys()).map((x) => x.url)); };
 
 async function baja(url, prioridad = 'low') {
-  const corta = new AbortController(), ojo = prioridad === 'low' ? setInterval(() => { if (vs.open) corta.abort(); }, 120) : 0;
+  const corta = new AbortController(), ojo = prioridad === 'low' ? setInterval(() => { if (ocupado()) corta.abort(); }, 120) : 0;
   try { const r = await fetch(url, { priority: prioridad, signal: corta.signal }); if (!r.ok) return 'mal'; await r.arrayBuffer(); tengo.add(abs(url)); return 'bien'; }
   catch (e) { return corta.signal.aborted ? 'cortado' : 'mal'; } finally { clearInterval(ojo); }
 }
 
-async function caben(is) {
-  try { const { quota, usage } = await navigator.storage.estimate(); return quota - usage > suma(is) + HOLGURA; } catch (e) { return true; }
+async function loQueCabe(is) {
+  let libre = Infinity; try { const { quota, usage } = await navigator.storage.estimate(); libre = quota - usage - HOLGURA; } catch (e) { /* no lo dice */ }
+  return is.filter((i) => (libre -= L.ficheros[i][1]) > 0);
 }
 
-/** Baja lo que toque. Con `forzado` (el botón), todo y aunque sea con datos móviles. Devuelve 'hecho', 'sitio' o 'red' */
-export async function sigue(forzado = false) {
-  if (!L || !navigator.serviceWorker?.controller) return 'red';
-  if (andando) { otraVez = otraVez || forzado; return 'hecho'; }
-  const cola = plan(forzado); if (!cola.length) { avisa(estado()); return 'hecho'; }
-  if (!await caben(cola)) return 'sitio';
-  if (andando) return 'hecho';
-  andando = true; let mal = 0; avisa(estado());
-  const uno = async () => {
-    while (cola.length && mal < 4) {
-      while (vs.open) await dormir(1500);
-      if (!forzado) await reposo();
-      if (!forzado && red() === 'no') return;
-      const i = cola.shift(); if (i === undefined) return;
-      const q = await baja(L.ficheros[i][0]);
-      if (q === 'cortado') cola.unshift(i); else if (q === 'mal') mal++; else mal = 0;
-      avisa(estado());
-    }
-  };
-  await Promise.all([uno(), uno()]);
-  andando = false; avisa(estado());
-  if (otraVez) { otraVez = false; return sigue(true); }
-  return mal >= 4 ? 'red' : 'hecho';
+/** Baja lo que toque ahora */
+export async function sigue() {
+  if (!L || andando || !hayRed() || !navigator.serviceWorker?.controller) return;
+  andando = true;
+  try {
+    const c = await caches.open(CACHE); await mira(c); const cola = await loQueCabe(plan());
+    let mal = 0;
+    const uno = async () => {
+      while (cola.length && mal < 4) {
+        if (ocupado()) { while (ocupado()) await dormir(1500); await mira(c); }      // mientras tanto puede haberse guardado algo
+        await reposo(); if (!hayRed()) return;
+        const i = cola.shift(); if (i === undefined) return; if (tengo.has(abs(L.ficheros[i][0]))) continue;
+        const q = await baja(L.ficheros[i][0]);
+        if (q === 'cortado') cola.unshift(i); else if (q === 'mal') mal++; else mal = 0;
+      }
+    };
+    await Promise.all([uno(), uno()]);
+  } finally { andando = false; }
 }
-
-export function pideTodo() { ls.set(PEDIDO, 'todo'); navigator.storage?.persist?.().catch(() => {}); return sigue(true); }
 
 // Con las primeras letras de una palabra se empieza a bajar su escena: dos si no hay duda de cuál es, y si la hay, tres
 const pedidas = new Set();
@@ -101,17 +84,15 @@ async function limpia(c) {
   try {
     const abiertas = (await navigator.locks.query()).held.filter((l) => l.name === 'lerelio-abierta').length; if (abiertas > 1) return;
     const vale = new Set(L.ficheros.map(([u]) => abs(u)));
-    for (const r of await c.keys()) { const u = new URL(r.url); if ((u.pathname.startsWith('/assets/') || u.searchParams.has('v')) && !vale.has(r.url)) await c.delete(r); }
+    for (const r of await c.keys()) { const u = new URL(r.url); if (u.pathname !== '/precarga.json' && !vale.has(r.url)) await c.delete(r); }
   } catch (e) { /* sin locks: se quedan */ }
 }
 
-export async function arranca(alCambiar) {
-  avisa = alCambiar;
+export async function arranca() {
   const r = await fetch('/descargas.json'), d = r.ok ? await r.json() : null; if (!d || d.v !== VERSION) return;      // la lista es de otra versión
   L = d; const c = await caches.open(CACHE); await limpia(c);
-  tengo = new Set((await c.keys()).map((x) => x.url)); avisa(estado());
+  await mira(c);
   if (!saveData()) vs.onLetra = adelanta;
-  ls.set(VISITAS, String(+ls.get(VISITAS, 0) + 1));
   addEventListener('online', () => sigue());
   navigator.connection?.addEventListener?.('change', () => sigue());
   await dormir(4000); sigue();      // primero, lo que precarga la portada

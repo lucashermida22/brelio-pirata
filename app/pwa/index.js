@@ -1,5 +1,5 @@
-// Lerelio instalable: registra el service worker, pone los botones de «Instalar» y «Descargar todo» y arranca la descarga de fondo.
-import { $, bytes, ls, toast } from '../util.js';
+// Lerelio instalable: registra el service worker, pone el botón de «Instalar» y arranca la descarga de fondo.
+import { $, ls } from '../util.js';
 import { VERSION } from './actualiza.js';
 
 const APAGADO = 'lerelio-sin-sw';
@@ -35,20 +35,15 @@ export async function initPwa() {
   if (document.readyState !== 'complete') await new Promise((s) => addEventListener('load', s, { once: true }));
   navigator.locks?.request('lerelio-abierta', { mode: 'shared' }, () => new Promise(() => {}));      // para saber si hay más pestañas
   await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
-  if (!navigator.serviceWorker.controller) {      // primera visita, o recarga a medio instalar o forzada (mayúsculas): se le pide que coja también esta página
+  // primera visita, recarga a medio instalar o forzada (mayúsculas), o aún manda el de una versión anterior: se espera a que el nuevo coja esta página
+  const mio = () => navigator.serviceWorker.controller?.scriptURL.endsWith('/sw.js');
+  while (!mio()) {
     const cogida = new Promise((s) => navigator.serviceWorker.addEventListener('controllerchange', s, { once: true }));
     (await navigator.serviceWorker.ready).active.postMessage({ lerelio: 'toma' });
-    if (!navigator.serviceWorker.controller) await cogida;
+    if (!mio()) await cogida;
   }
 
-  const D = await import('./descargas.js'), caja = $('#sinRed'), b = $('#bajarTodo'), t = $('#bajarTxt'), barra = $('#bajarBarra');
-  const pinta = (e) => {
-    if (!e) return; caja.hidden = false; const hecho = e.total - e.falta;
-    barra.value = hecho / e.total; b.hidden = e.completo || (e.bajando && e.pedido); b.textContent = `Descargar todo (${bytes(e.falta)})`;
-    t.textContent = e.completo ? 'Todo descargado. Funciona sin conexión.' : `${bytes(hecho)} de ${bytes(e.total)} en este dispositivo${e.bajando ? ', bajando…' : ''}`;
-  };
-  const todo = async () => { const r = await D.pideTodo(); if (r === 'sitio') toast('No queda sitio en este dispositivo'); else if (r === 'red') toast('Se ha cortado la descarga. Sigue cuando vuelva la conexión'); };
-  b.addEventListener('click', todo);
+  const D = await import('./descargas.js');
   addEventListener('appinstalled', () => { invita = null; pintaInstalar(); navigator.storage?.persist?.().catch(() => {}); D.sigue(); });
-  await D.arranca(pinta);
+  await D.arranca();
 }

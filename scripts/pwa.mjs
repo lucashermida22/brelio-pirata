@@ -7,7 +7,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 
-const huella = (b) => crypto.createHash('sha256').update(b).digest('hex').slice(0, 10);
+const huella = (b) => crypto.createHash('sha256').update(b).digest('hex').slice(0, 12);      // la misma que scripts/precarga.mjs: así las dos listas nombran igual cada fichero
 const ficheros = (d, rel = '') => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.name.startsWith('.') ? [] : e.isDirectory() ? ficheros(path.join(d, e.name), `${rel}${e.name}/`) : [`${rel}${e.name}`])) : []);
 const urlMedia = (k, v) => `/media/${k.split('/').map(encodeURIComponent).join('/')}?v=${v}`;
 const PORTADA = ['comun/hero.jpg', 'mati/hero.jpg'], ICONOS = ['/favicon.svg', '/icono-192.png', '/icono-512.png', '/app.webmanifest'];

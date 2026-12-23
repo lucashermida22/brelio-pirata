@@ -4,7 +4,8 @@
 //   lo demás           red; la copia guardada solo sin conexión
 // Para apagarlo del todo: `pwa(root, { activo: false })` en vite.config.js y publicar. Para uno solo: abrir la web con ?sinsw
 const NUCLEO = /*NUCLEO*/[], VERSION = /*VERSION*/'', ACTIVO = /*ACTIVO*/true;
-const CACHE = 'lerelio-ficheros', FUENTES = 'lerelio-fuentes', ESPERA = 4000;
+// FIJOS la comparte con «Precargar todo» (app/precarga/motor.js), que guarda por su cuenta con los mismos nombres: lo que baja uno le vale al otro
+const FIJOS = 'lerelio-precarga', WEB = 'lerelio-web', FUENTES = 'lerelio-fuentes', ESPERA = 4000;
 const esHtml = (r) => (r.headers.get('content-type') || '').startsWith('text/html');
 const fija = (u) => u.pathname.startsWith('/assets/') || (u.pathname.startsWith('/media/') && u.searchParams.has('v'));
 const busca = (c, k, o) => c.match(k, { ignoreVary: true, ...o });
@@ -14,9 +15,9 @@ self.addEventListener('install', (e) => {
   if (ACTIVO) e.waitUntil(nucleo());
 });
 async function nucleo() {
-  const c = await caches.open(CACHE);
+  const fijos = await caches.open(FIJOS), web = await caches.open(WEB);
   await Promise.all(NUCLEO.map(async (k) => {
-    const u = new URL(k, location.origin); if (fija(u) && await busca(c, u.href)) return;
+    const u = new URL(k, location.origin), c = fija(u) ? fijos : web; if (fija(u) && await busca(c, u.href)) return;
     const r = await fetch(u.href, fija(u) ? {} : { cache: 'no-cache' });
     if (!r.ok || (k !== '/' && esHtml(r)) || (k === '/' && !(await r.clone().text()).includes(VERSION))) throw new Error(`falta ${k}`);      // publicación a medias: ya se instalará luego
     await c.put(u.href, r);
@@ -24,11 +25,12 @@ async function nucleo() {
 }
 self.addEventListener('activate', (e) => e.waitUntil((async () => {
   if (!ACTIVO) { for (const k of await caches.keys()) if (k.startsWith('lerelio-')) await caches.delete(k); await self.registration.unregister(); return; }
+  for (const k of await caches.keys()) if (k.startsWith('lerelio-') && ![FIJOS, WEB, FUENTES].includes(k)) await caches.delete(k);
   await self.registration.navigationPreload?.enable().catch(() => {});
   await self.clients.claim();
 })()));
 
-self.addEventListener('message', (e) => { if (ACTIVO && e.data?.lerelio === 'toma') e.waitUntil(self.clients.claim().catch(() => {})); });
+self.addEventListener('message', (e) => { if (ACTIVO && (e.data === 'toma' || e.data?.lerelio === 'toma')) e.waitUntil(self.clients.claim().catch(() => {})); });
 
 if (ACTIVO) self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url);
@@ -40,7 +42,7 @@ if (ACTIVO) self.addEventListener('fetch', (e) => {
 });
 
 async function portada(e, u) {
-  const c = await caches.open(CACHE), casa = new URL('/', location.origin).href;
+  const c = await caches.open(WEB), casa = new URL('/', location.origin).href;
   const red = (async () => {
     const r = (await e.preloadResponse) || await fetch(e.request);
     if (r.ok && !r.redirected && u.pathname === '/' && esHtml(r)) { const copia = r.clone(); e.waitUntil(c.put(casa, copia).catch(() => {})); }
@@ -54,11 +56,12 @@ async function portada(e, u) {
 
 const enVuelo = new Map();      // dos que piden lo mismo a la vez comparten la descarga
 async function guardado(e, u) {
-  const k = u.href, c = await caches.open(CACHE), rango = e.request.headers.get('range');
+  const k = u.href, c = await caches.open(FIJOS), rango = e.request.headers.get('range');
   let r = await busca(c, k);
   if (!r && !rango && enVuelo.has(k)) { await enVuelo.get(k); r = await busca(c, k); }
   if (r) return rango ? trozo(r, rango) : r;
   if (rango) return fetch(e.request);      // <audio> y <video> piden a trozos: que empiecen a sonar ya; la copia entera la baja descargas.js
+  if (e.request.cache === 'no-cache') return fetch(e.request);      // «Precargar todo»: lo guarda la página
   let fin; const espera = new Promise((s) => { fin = s; }); enVuelo.set(k, espera);
   const acaba = () => { if (enVuelo.get(k) === espera) enVuelo.delete(k); fin(); };
   try {
@@ -80,13 +83,13 @@ async function trozo(r, rango) {
 }
 
 async function suelto(e, u) {
-  const c = await caches.open(CACHE), rango = e.request.headers.get('range');
+  const c = await caches.open(WEB), rango = e.request.headers.get('range');
   try {
     const r = await fetch(e.request);
     if (r.status === 200 && !rango && !esHtml(r)) { const copia = r.clone(); e.waitUntil(c.put(u.href, copia).catch(() => {})); }
     return r;
   } catch (x) {
-    const r = await busca(c, u.href, { ignoreSearch: true }); if (!r) throw x;
+    const r = await busca(c, u.href) || await busca(await caches.open(FIJOS), u.href, { ignoreSearch: true }); if (!r) throw x;
     return rango ? trozo(r, rango) : r;
   }
 }

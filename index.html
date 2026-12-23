@@ -47,7 +47,6 @@ addEventListener('error', function (e) {
       <button class="btn-text nav-gear" id="ajustes" title="Ajustes de Lerelio" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       <div class="ajustes" id="ajustesPop" hidden><b>Ajustes de Lerelio</b><label>Volumen <span id="volVal">100%</span><input type="range" id="vol" min="0" max="100" step="1"></label>
         <button class="btn block" id="instalar" type="button" hidden>Instalar Lerelio</button>
-        <div class="sin-red" id="sinRed" hidden><progress id="bajarBarra" max="1" value="0" aria-label="Descargado"></progress><p id="bajarTxt"></p><button class="btn block" id="bajarTodo" type="button">Descargar todo</button></div>
       </div>
       <button class="btn-text" id="login" data-pulse>Iniciar sesión</button>
       <button class="btn-dark" id="demo" data-pulse>Reservar demo</button>
@@ -243,8 +242,11 @@ addEventListener('error', function (e) {
   <footer>
     <div class="inner row">
       <span>© 2026 Lerelio Labs, S.L. · Parodia sin ánimo de lucro</span>
-      <button class="chuleta-btn" id="chuletaBtn" type="button" aria-haspopup="dialog"><i aria-hidden="true"></i>Chuleta de atajos</button>
-      <button class="chuleta-btn instalar-btn" id="instalarPie" type="button" hidden><img src="/favicon.svg" alt="" width="26" height="26">Instalar Lerelio</button>
+      <div class="pie-botones">
+        <button class="chuleta-btn" id="chuletaBtn" type="button" aria-haspopup="dialog"><i aria-hidden="true"></i>Chuleta de atajos</button>
+        <button class="chuleta-btn" id="precargaBtn" type="button" aria-haspopup="dialog"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></i><span id="precargaTxt">Precargar todo</span></button>
+        <button class="chuleta-btn instalar-btn" id="instalarPie" type="button" hidden><img src="/favicon.svg" alt="" width="26" height="26">Instalar Lerelio</button>
+      </div>
       <span>Desde 0 €/mes · sin permanencia · sin colegiado</span>
     </div>
   </footer>
