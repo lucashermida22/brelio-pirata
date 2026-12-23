@@ -63,7 +63,7 @@ const REALES = {
 export async function arbolesReales(k, comun) {
   const sale = {};
   await Promise.all(Object.entries(REALES).map(async ([esp, J]) => {
-    const [fo, ...bin] = await Promise.all([abreFotos({ ...k, ...comun, url: (f) => (f.includes('-color') ? J.color : J.relieve) }, '', esp, J), ...Object.values(J.bin).map((u) => k.baja(u))]);
+    const [fo, ...bin] = await Promise.all([abreFotos({ ...k, ...comun, url: (f) => (f.includes('-color') ? J.color : J.relieve) }, (f) => f, esp, J), ...Object.values(J.bin).map((u) => k.baja(u))]);
     Object.keys(J.bin).forEach((nom, i) => { const a = J.arboles.find((x) => x.nombre === nom), b = new Uint8Array(bin[i]); sale[nom] = a.mallas.map((m) => ({ vb: b.slice(m.v[0], m.v[0] + m.v[1] * 24), ib: new Uint32Array(b.slice(m.i[0], m.i[0] + m.i[1] * 4).buffer), n: m.i[1], real: nom.startsWith('roca') ? undefined : { ...fo, corteza: J.corteza } })); });
   }));
   return sale;

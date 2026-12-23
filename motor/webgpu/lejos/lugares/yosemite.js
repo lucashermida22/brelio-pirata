@@ -1,22 +1,29 @@
-// Monument Valley: arenisca De Chelly en paredes con acanaladuras y barniz oscuro, taludes de Organ Rock con repisas, llano de arena roja con matojos.
+// Yosemite: granito claro en losas y paredes con chorreras oscuras de agua, bosque de coníferas donde el satélite ve verde, prados y nieve.
 export default /* wgsl */`
-fn materia(p: vec3f, N: vec3f, Ng: vec3f, base: vec3f, verde: f32, h: f32) -> Mat {
-  let pared = smoothstep(.74, .50, Ng.y); let talud = smoothstep(.992, .94, N.y) * (1. - pared); var m: Mat; m.bulto = vec3f(0.); m.hueco = 0.;
-  let y = p.y + 9. * rui(p, vec3f(700., 700., 700.), 0.);      // las capas no van a nivel perfecto
-  // llano: manchas a varias escalas y matojos
-  let a = rui(p, vec3f(130.), h); let b = rui(p + 31., vec3f(34.), h); let c = rui(p + 77., vec3f(9.), h); var al = base * (1. + .10 * a + .14 * b + .16 * c);
-  let ma = rui(p + 13., vec3f(5.5, 9., 5.5), h) + .35 * b; al = mix(al, vec3f(.075, .085, .045), smoothstep(.30, .62, ma) * (.35 + verde) * (1. - pared) * vivo(5.5, h));
-  if (talud > .01) {
-    let e1 = rui(vec3f(p.x, y, p.z), vec3f(1400., 26., 1400.), h); let e2 = rui(vec3f(p.x, y + 7., p.z), vec3f(500., 8., 500.), h); let pi_ = rui(p, vec3f(14., 14., 14.), h);
-    al *= mix(1., clamp(1. + .55 * e1 + .45 * e2 + .3 * pi_, .35, 1.9), talud); m.bulto += talud * vec3f(N.x, 0., N.z) * (e2 * 1.1 + e1 * .7); m.hueco = talud * sat(-e2 * .8 - .1);
+fn materia(p0: vec3f, dx: vec3f, dy: vec3f, N: vec3f, Ng: vec3f, base: vec3f, verde: f32, h: f32) -> Mat {
+  var m: Mat; m.bulto = vec3f(0.); m.hueco = 0.; let ny = mix(N.y, Ng.y, .5); let br = dot(base, vec3f(.3, .55, .15)); let nieve = smoothstep(.34, .55, br) * smoothstep(.45, .7, ny);
+  let man = rui(p0, vec3f(330., 500., 330.), h); let p = p0 + vec3f(5., 2., 4.) * rui(p0 + 9., vec3f(70.), h); let alta = smoothstep(.74, .50, ny) * (1. - .55 * smoothstep(.3, .6, verde) * smoothstep(.45, .7, ny));
+  let bosque = smoothstep(.22, .46, verde) * smoothstep(.17, .10, br) * (1. - alta) * (1. - nieve); var al = base;
+  // losas y canchal: la foto de satélite manda y la roca fotografiada pone el grano
+  let suelo = (1. - bosque) * (1. - alta); if (suelo > .01) {
+    let d1 = det(3, p.xz, dx.xz, dy.xz, vec2f(260.)); let d2 = det(2, p.zx + 40., dx.zx, dy.zx, vec2f(90.)); let k = suelo * (1. - nieve * .8); al *= mix(1., mix(.6, 1.25, sat(d1.z * .5)) * mix(.62, 1.25, sat(d2.z * .5)), k); m.bulto += vec3f(d1.x + d2.x, 0., -(d1.y + d2.y)) * .8 * k; }
+  // bosque a lo lejos, donde un pino ya no llega a un punto: copas claras por arriba y casi negras entre medias. Los de cerca son árboles sueltos (matas)
+  if (bosque > .01) {
+    let c1 = rui(p0, vec3f(9., 30., 9.), h); let c2 = rui(p0 + 71., vec3f(24., 60., 24.), h); let c3 = rui(p0 + 19., vec3f(5., 9., 5.), h); let c = c1 + .5 * c2 + .4 * c3;
+    let e = max(h, 1.5); let gx = rui(p0 + vec3f(e, 0., 0.), vec3f(9., 30., 9.), h) - c1; let gz = rui(p0 + vec3f(0., 0., e), vec3f(9., 30., 9.), h) - c1;
+    al = mix(al, mix(base, vec3f(.040, .046, .022), .6) * .72 * clamp(1. + .75 * c + .25 * man, .25, 2.), bosque); m.bulto += -vec3f(gx, 0., gz) * 2.2 * bosque; m.hueco = bosque * sat(.18 - c * .8);
   }
-  if (pared > .01) {
-    let t = normalize(vec3f(-Ng.z, 0., Ng.x) + vec3f(1e-4, 0., 0.)); let e = max(h, 1.2); let g3 = vec3f(95., 1500., 95.); let g2 = vec3f(30., 520., 30.); let g1 = vec3f(11., 210., 11.);
-    let f3 = rui(p, g3, h); let f2 = rui(p + 50., g2, h); let f1 = rui(p + 90., g1, h); let t2 = rui(p + 50. + t * e * 3., g2, h) - rui(p + 50. - t * e * 3., g2, h); let t1 = rui(p + 90. + t * e, g1, h) - rui(p + 90. - t * e, g1, h);
-    let capa_ = rui(vec3f(p.x, y, p.z), vec3f(1800., 34., 1800.), h); let fina = rui(vec3f(p.x, y, p.z), vec3f(600., 7., 600.), h); let man = rui(p, vec3f(60., 90., 60.), h);
-    var ro = mix(vec3f(.40, .185, .105), vec3f(.30, .125, .075), sat(.5 + f3)) * (1. + .22 * capa_ + .16 * fina + .2 * man);
-    let bar = smoothstep(-.05, .55, f2 * .7 + f3 * .6 + man * .35); ro = mix(ro, vec3f(.115, .058, .042), bar * .62);      // barniz del desierto, en chorreras
-    al = mix(al, ro, pared); m.bulto = mix(m.bulto, -t * (t2 * 1.5 + t1 * 1.0) + vec3f(0., -fina * .35, 0.), pared); m.hueco = mix(m.hueco, sat(-f1 * .7 - f2 * .5 - .05), pared);
+  if (alta > .01) {
+    let g1 = enPared(3, p, dx, dy, Ng, vec2f(210., 340.)); let g2 = enPared(3, p + 53., dx, dy, Ng, vec2f(620., 1100.)); let g3 = enPared(3, p + 17., dx, dy, Ng, vec2f(52., 80.));
+    let f = rui(p0 + 5., vec3f(34., 700., 34.), h) + .6 * rui(p0 + 45., vec3f(11., 260., 11.), h); var ro = mix(vec3f(.36, .335, .295), vec3f(.27, .245, .215), sat(.5 + man)) * mix(.50, 1.38, sat(g1.y * .5)) * mix(.62, 1.2, sat(g2.y * .5)) * mix(.62, 1.28, sat(g3.y * .5));
+    ro = mix(ro, vec3f(.085, .080, .074), smoothstep(.05, .75, f + man * .4) * .62);      // agua y líquenes, en chorreras
+    let ma = smoothstep(.45, .85, verde * .8 + rui(p0 + 3., vec3f(18., 11., 18.), h) * .5) * .75; ro = mix(ro, vec3f(.045, .055, .026), ma);      // pinos en las repisas
+    al = mix(al, ro, alta); m.bulto = mix(m.bulto, g1.n * 1.2 + g2.n * .5 + g3.n * .8, alta); m.hueco = mix(m.hueco, sat(1. - g1.y * .9) * .4, alta);
   }
-  m.alb = clamp(al, vec3f(.01), vec3f(.75)); return m;
+  m.alb = clamp(al, vec3f(.008), vec3f(.85)); return m;
 }`;
+
+export const matas = {
+  lamina: 'pino', ancho: .40, clases: [[7, 140, 1.3, 4.0, 3.1], [13, 240, 2.2, 5.6, 2.7, 900]], cual: 'm.r.x * 97. % 8.', viveza: .55, tono: 'vec3f(.52, .50, .46)',
+  hay: /* wgsl */`fn hayMata(p: vec2f, i: u32) -> f32 { let q = enDatos(p); let j = select(1u, 0u, pesoNivel(q, 0u) > .5); let v = textureSampleLevel(tVer, sRep, q / (NL * Lu.niv[j].x) + .5, j, 1.); return smoothstep(.24, .52, v.g) * .92 * smoothstep(.55, .75, v.b); }`,
+};

@@ -109,7 +109,7 @@ export const LUZ = FORMA + REJILLA + /* wgsl */`
 }`;
 
 export const NUBES = FORMA + REJILLA + /* wgsl */`
-@group(2) @binding(1) var tLuz: texture_3d<f32>;
+@group(2) @binding(1) var tLuzNube: texture_3d<f32>;
 struct V { @builtin(position) s: vec4f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1.; return V(vec4f(q, 0., 1.)); }
 struct S2 { @location(0) c: vec4f, @location(1) z: vec4f };
@@ -126,7 +126,7 @@ struct S2 { @location(0) c: vec4f, @location(1) z: vec4f };
     if (d <= 0.) { t += max(mn, -d * Am.nub.w * .42); continue; }
     let de = densNube(d); let e = exp(-de * mn);
     // cuánto sol llega: los primeros metros se miran aquí, con su detalle; el resto, en la rejilla
-    let lu = textureSampleLevel(tLuz, sFij, vec3f(px * M.tam.zw, hondo(t / ln)), 0.); let ta = densNube(nube(p + sol * (4. + 6. * g2), 0.)) * 12. + lu.r;
+    let lu = textureSampleLevel(tLuzNube, sFij, vec3f(px * M.tam.zw, hondo(t / ln)), 0.); let ta = densNube(nube(p + sol * (4. + 6. * g2), 0.)) * 12. + lu.r;
     let so = solDragon1(p); let polvo = 1. - .75 * exp(-(ta + de * 14.) * 1.6) * (1. - sat(mu)); let di = (f0 * exp(-ta) + f1 * .6 * exp(-ta * .4) + f2 * .15 * exp(-ta * .2)) * polvo;
     let hon = select(sat((p.y - Am.nub.y) / (Am.nub.z - Am.nub.y)), sat(1. - (Am.nub.z + 10. - p.y) / (Am.nub.w * 2.2)), Am.nub2.x > .5); let ab = mix(.2, 1., hon) * lu.g * (1. - .35 * sat(d * .7));
     var S = ESOL * PI * di * so * 2.3 + (arriba * .92 + lado * .08) * ab * 1.7; if (Am.ray.w > 0.) { let r = p - Am.ray.xyz; S += vec3f(.62, .74, 1.) * Am.ray.w * 34. * exp(-length(r * vec3f(1., .7, 1.)) / 105.) * (.25 + .75 * exp(-ta * .35)); }

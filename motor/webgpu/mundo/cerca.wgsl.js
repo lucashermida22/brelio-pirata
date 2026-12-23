@@ -16,7 +16,7 @@ fn sitio(p: vec2f) -> Sitio { let r = textureSampleLevel(tRui, sRep, vec3f(p / 4
 fn altura(k: i32, uv: vec2f, o: vec2f, niv: f32) -> f32 { return textureSampleLevel(tN, sRep, uv + o, k, niv).b; }
 // p, V, L y N ya en los ejes de la cara: x, y por la foto; z hacia fuera
 fn detalle(k: i32, p: vec2f, dx: vec2f, dy: vec2f, V: vec3f, L: vec3f, N: vec3f, dist: f32, g: f32) -> Cer {
-  let q = capaDe(k); let S = sitio(p); let uv = p / q.m; let gx = dx / q.m; let gy = dy / q.m; let o = select(S.a, S.b, S.k > .5); let niv = max(log2(max(length(gx), length(gy)) * 1024.) - .3, 0.);
+  let q = capaDe(k); let S = sitio(p); let uv = p / q.m; let gx = dx / q.m * M.jit.w; let gy = dy / q.m * M.jit.w; let o = select(S.a, S.b, S.k > .5); let niv = max(log2(max(length(gx), length(gy)) * 1024.) - .3, 0.);
   var d = vec2f(0.); var so = 1.; let fu = smoothstep(16., 9., dist); var h0 = 1.;
   if (fu > 0.) {      // de fuera adentro hasta tocar la foto
     let al = q.alto * fu / q.m; let paso = -V.xy * N.z / max(dot(V, N), .22) * al; let n = mix(14., 6., sat(dot(V, N))); let dz = 1. / n; var z = 1. - dz * g; var a = altura(k, uv + paso * (1. - z), o, niv); var za = 1.; var ha = a;

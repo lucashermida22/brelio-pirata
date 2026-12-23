@@ -8,13 +8,17 @@ motor({ zona: japon() });                       // con assets/plano.json
 motor({ zona: japon(base, { plano }) });        // con otro plano del mismo formato
 ```
 
-Si el plano trae `balon`, sale su estela. Si trae `corte.desde`, la poza salpica en ese segundo.
+Si el plano trae `balon`, sale su estela. La poza salpica cuando el dragón la toca, y su paso mueve farolillos, telas y plantas. `diafragma` en el plano cambia la exposición.
+
+`pozaDeAlex()` es la escena de Alex en la poza termal: el mismo pueblo con `assets/plano-poza.json` y `gente`, la lista de personas con su GLB (`animations/convocados/personajes`), sitio y giro.
 
 | Fichero | Qué hace |
 |---|---|
 | `index.js` | la zona: carga, aire, dragón, pétalos y poza |
 | `pueblo.js`, `pueblo.wgsl.js` | lee `japon.pack` y pinta terreno, casas, plantas, farolillos y telas |
 | `agua.js` | agua de la poza y salpicadura |
+| `../../motor/persona.js` | personas con su clip |
+| `motor/webgpu/arboles` | los abetos del monte; los pinos, cerezos y arces del pueblo son de aquí |
 | `assets/plano.json` | cámara y dragón; lo hace el tráiler |
 
 ## Sitio
@@ -32,7 +36,7 @@ Desde `tools/`, por este orden. Hacen falta `numpy`, `scipy`, `pillow` y `embree
 ```sh
 python3 terreno.py T.npz
 python3 pueblo.py P.pkl
-python3 texturas.py …                            # solo si cambian los materiales; ver su cabecera
+python3 texturas.py CARPETA_POLYHAVEN ../assets  # solo si cambian los materiales
 python3 arboles.py A.pkl ../assets FERN_02       # carpeta del modelo de Poly Haven, con textures/alpha.png
 python3 cuece.py T.npz P.pkl L.npz --rayos 96    # 45 s
 python3 empaca.py T.npz P.pkl A.pkl L.npz ../assets/japon.pack

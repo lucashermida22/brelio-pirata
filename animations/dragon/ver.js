@@ -1,12 +1,13 @@
 // Foto a la máxima calidad, sin prisa:  ver.html?foto=1&t=6.5  (muestras=64 por defecto; el botón «Foto» hace lo mismo en el segundo que se ve)
 // Página para mirar el plano del dragón y comparar los dos motores.  /animations/dragon/ver.html?t=4&motor=propio&escala=0.5
-const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), base = import.meta.url.replace(/[^/]*$/, 'assets/');
+const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search);
 import { compas } from '../../motor/webgpu/compas.js';
+import { FICHEROS } from './ficheros.js';
 import { avanza, latencia, freno, sonando, vigilaPestana } from '../selecciones/reloj.js';
 const toca = compas();
 const abre = {
   propio: async (o) => (await import('./motor/index.js')).crea({ ...o, desde: t, fina: q.has('foto'), escala: +(q.get('escala') || 0), ajustes: { ...(q.has('puntos') && { cortinaPuntos: q.get('puntos') !== '0' }), ...(q.has('agua') && { agua: +q.get('agua') }) } }),
-  hecho: async (o) => { const n = await (await import('./three/hecho.js')).crea({ canvas: o.canvas, avisa: o.avisa, plano, dragon: `${base}dragon.glb` }); n.tam(960, 402, 1); await n.calienta?.(); return n; },
+  hecho: async (o) => { const n = await (await import('./three/hecho.js')).crea({ canvas: o.canvas, avisa: o.avisa, plano, dragon: FICHEROS['dragon.glb'] }); n.tam(960, 402, 1); await n.calienta?.(); return n; },
 };
 let son = null, suena = false, m = null, lienzo = null, plano = null, t = +(q.get('t') || 0), corre = !q.has('t'), antes = 0, turno = 0, salto = true, fps = 0, vistos = 0, hechos = 0, cuando = 0, quieto = 0;
 const di = (s) => { $('#d').textContent = s; };
@@ -29,8 +30,8 @@ async function pon(cual) {
   document.querySelectorAll('[data-m]').forEach((b) => b.classList.toggle('si', b.dataset.m === cual)); desde = performance.now(); cargando = true; avisa('Cargando');
   lienzo = document.createElement('canvas'); document.body.prepend(lienzo);
   try {
-    plano ??= await (await fetch(`${base}plano.json`)).json();
-    const n = await abre[cual]({ canvas: lienzo, base, avisa, senal: corta.signal }); if (yo !== turno) return n.fuera();
+    plano ??= await (await fetch(FICHEROS['plano.json'])).json();
+    const n = await abre[cual]({ canvas: lienzo, avisa, senal: corta.signal }); if (yo !== turno) return n.fuera();
     m = n; cargando = false; $('#b').max = m.dur || plano.dur; mide(); salto = true; antes = 0; if (corre) t = 0;
   } catch (e) { console.error(e); if (yo === turno) falla(e); }
 }
@@ -64,7 +65,7 @@ $('#g').addEventListener('click', () => hecha.toBlob((b) => { const a = document
 $('#b').addEventListener('input', (e) => { if (corre) pausa(); t = +e.target.value; salto = true; });
 // el navegador solo deja sonar después de pulsar
 $('#s').addEventListener('click', async () => {
-  if (!son) { $('#s').disabled = true; try { son = await (await import('./sonido/index.js')).creaSonidoDragon({ volumen: (await import('../../app/volume.js')).trackGain, reloj: { latencia, freno, sonando } }); } finally { $('#s').disabled = false; } }
+  if (!son) { $('#s').disabled = true; try { son = await (await import('./sonido/index.js')).creaSonidoDragon({ zonas: (await import('./sonido/mundos.js')).delViaje, volumen: (await import('../../app/volume.js')).trackGain, reloj: { latencia, freno, sonando } }); } finally { $('#s').disabled = false; } }
   suena = !suena; $('#s').textContent = suena ? 'Sin sonido' : 'Con sonido'; if (!suena) return son.sal();
   t = 0; salto = true; if (!corre) pausa(); else son.entra();
 });

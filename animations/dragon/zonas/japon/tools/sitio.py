@@ -14,6 +14,7 @@ while len(LEJOS) < 34:
     t = _r.uniform(210, 470) * (1 + d / 9000); LEJOS.append((x, z, t, t * _r.uniform(.17, .27) + 14, _r.uniform(.55, .74), 20. + len(LEJOS), _r.uniform(-.3, .3), 0.))
 
 ESTANQUE = (0., -760., 40., 118.)       # x, z, radio, altura del agua
+TERMAL = (17., -481., 3.5, 61.62)          # poza termal de piedras, al fondo de la plaza: x, z, radio y altura del agua
 POZA = (0., -515., 8., 60.)             # la del pie de la escalera
 Z0, FONDO, SUBE, NT = -540., 12.5, 58.6 / 8, 8     # donde empieza la escalera; fondo y alto de cada terraza; cuántas
 CALLE = 15.                             # media calle

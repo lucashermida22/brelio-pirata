@@ -53,7 +53,7 @@ export const MALLA = MUNDO + HOJA + CUERPO + /* wgsl */`
 @vertex fn vsSol(e: En, @builtin(instance_index) i: u32) -> V { let a = Sa[Gr.x + i]; var v: V; v.p = a.p + gira(e.p * a.h, a.giro); v.uv = e.uv; v.k = vec4f(f32(e.k.x), 0., 1., 0.); v.s = E.cerca * vec4f(v.p, 1.); return v; }
 @fragment fn fsSol(v: V) { if (v.k.x < 3.5 && textureSampleLevel(tHo, sRep, v.uv, i32(v.k.x), 1.5).a < .4) { discard; } }
 @fragment fn fs(v: V, @builtin(front_facing) cara: bool) -> Sale {
-  let t = textureSample(tHo, sRep, v.uv, min(i32(v.k.x), 3)); let q = v.p / 1.6; let dx = dpdx(q); let dy = dpdy(q); if (trama(v.k.z, v.s)) { discard; } var N = normalize(v.n);
+  let t = textureSampleBias(tHo, sRep, v.uv, min(i32(v.k.x), 3), M.jit.z); let q = v.p / 1.6; let dx = dpdx(q) * M.jit.w; let dy = dpdy(q) * M.jit.w; if (trama(v.k.z, v.s)) { discard; } var N = normalize(v.n);
   if (v.k.x > 3.5) { var w = pow(abs(N), vec3f(5.)); w /= w.x + w.y + w.z; let g = grano(v.s.xy); var f = vec3f(0.); if (g < w.y) { f = textureSampleGrad(tC, sRep, q.xz, 13, dx.xz, dy.xz).rgb; } else if (g < w.y + w.x) { f = textureSampleGrad(tC, sRep, q.zy, 13, dx.zy, dy.zy).rgb; } else { f = textureSampleGrad(tC, sRep, q.xy, 13, dx.xy, dy.xy).rgb; }      // una sola cara por punto, al azar según su peso
     f = vec3f(dot(f, vec3f(.21, .72, .07))) * (.6 + 2.2 * dot(f, vec3f(.21, .72, .07))); let mu = smoothstep(.45, .85, N.y + (f.g - .2) * 1.5) * E.agua.w; return pintaPlanta(mix(f * v.t * 5., vec3f(.045, .06, .018), mu * .8), N, v.p, v.p, 0., v.l.x, v.s, 1.); }
   let fo = v.k.x < 2.5; if (fo && t.a < .38 + (grano(v.s.xy) - .5) * .25) { discard; } var c = t.rgb; if (fo && v.k.x < 1.5) { c = mix(c, vec3f(dot(c, vec3f(.3, .6, .1))), E.mapa.x * .55) * v.t * 5.; } if (v.k.x > 1.5) { c *= .5; } return pintaPlanta(c * mix(.72, 1.2, v.k.y), N, v.p, v.q, select(0., 1. - .6 * E.mapa.x, v.k.x < 1.5), v.l.x, v.s, 1.);
@@ -73,7 +73,7 @@ struct RS { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) @i
 @vertex fn vsSol(e: En, @builtin(instance_index) i: u32) -> RS { let a = Sa[Gr.x + i]; return RS(E.cerca * vec4f(a.p + gira(e.p * a.h, a.giro), 1.), uvFoto(e), e.k.x); }
 @fragment fn fsSol(v: RS) { if (textureSampleLevel(aC, sRep, v.uv, v.f, 2.).a < .3) { discard; } }
 @fragment fn fs(v: R) -> Sale {
-  let t = textureSampleBias(aC, sRep, v.uv, v.f, -.4); let rel = textureSample(aN, sRep, v.uv, v.f); let borde = fwidth(t.a); let X = ejesFoto(v.p, v.uv); let dx = max(length(dpdx(v.uv)), length(dpdy(v.uv))) * 512.; let corteza = v.f >= Gr.y;
+  let t = textureSampleBias(aC, sRep, v.uv, v.f, M.jit.z - .4); let rel = textureSample(aN, sRep, v.uv, v.f); let borde = fwidth(t.a); let X = ejesFoto(v.p, v.uv); let dx = max(length(dpdx(v.uv)), length(dpdy(v.uv))) * 512.; let corteza = v.f >= Gr.y;
   if (trama(v.k.x, v.s)) { discard; } let g0 = grano(v.s.xy); let g = fract(g0 + dot(v.p - M.cam.xyz, M.f.xyz) * 6.13); let menudo = sat(log2(max(dx, 1.)));
   if (!corteza && mix((t.a - .5) / max(borde, .02) + .5, t.a, menudo) < g) { discard; }      // de lejos, tantos fotogramas como parte del punto tapa la hoja: un corte fijo deja calvas
   let C = normalize(v.c); let luz = luzEn(v.p.xz); let V0 = normalize(M.cam.xyz - v.p); let so = solMundo(v.p + M.sol.xyz * .5, luz, g0) * solDragon(v.p, .008, g0, .001);

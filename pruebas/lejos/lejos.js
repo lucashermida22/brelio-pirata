@@ -1,4 +1,4 @@
-// Prueba de los fondos lejanos.  /pruebas/lejos/   ?lugar=monumento  ?vista=vuelo  ?escala=0.6 (resolución interna)  ?luz=1536 (mapa de luz)  ?quieto (no arranca solo)
+// Prueba de los fondos lejanos.  /pruebas/lejos/   ?lugar=monumento  ?vista=vuelo  ?escala=0.6 (resolución interna)  ?mide (mide solo y escribe una tabla)  ?luz=1536 (mapa de luz)  ?quieto (no arranca solo)
 import { crea } from '../../motor/webgpu/index.js';
 import { compas } from '../../motor/webgpu/compas.js';
 import { v } from '../../motor/webgpu/mates.js';
@@ -29,4 +29,13 @@ function va(ahora) {
   requestAnimationFrame(va); if (!toca(ahora)) return; const real = Math.min(0.25, (ahora - (antes || ahora)) / 1000); antes = ahora; if (real) fps = fps * 0.95 + 0.05 / real; t += real || 1 / 60;
   if (m.cuadro(t, real || 1 / 60, { ...camara(t), corte })) corte = false; document.body.classList.toggle('solo', ahora - quieto > 3000); if (Math.floor(ahora / 500) !== Math.floor((ahora - real * 1000) / 500)) di(`${fps.toFixed(0)} fps · ${m.datos()}`);
 }
-if (!q.has('quieto')) requestAnimationFrame(va);
+// Cuánto cuesta cada cosa: la gráfica a pleno ritmo, 200 fotogramas por caso, y se queda con los del final
+async function tabla() {
+  const casos = { todo: {}, 'sin matas': { matas: true }, 'sin fondo': { matas: true, suelo: true } }, filas = []; m.escala(+(q.get('escala') || 0.5));
+  for (const n of Object.keys(vistas)) for (const [c, quita] of Object.entries(casos)) {
+    di(`midiendo ${n}, ${c}`); Object.assign(fondo.quita, { matas: false, suelo: false }, quita); for (let i = 0; i < +(q.get('mide') || 200); i++) { m.cuadro(3 + i / 60, 1 / 60, { ...camara(3 + i / 60, n), corte: i === 0 }); await m.espera(); await new Promise((r) => setTimeout(r)); }
+    const g = m.detalle().gpu || {}; filas.push({ vista: n, caso: c, previo: g.previo || 0, escena: g.escena || 0, total: Object.values(g).reduce((a, b) => a + b, 0), trozos: fondo.trozos });
+  }
+  window.medidas = filas; $('#d').innerHTML = `<pre style="font-size:16px;text-align:left;background:#000c;padding:16px;display:inline-block">${m.datos()}\n${filas.map((f) => `${f.vista.padEnd(12)}${f.caso.padEnd(12)}${['previo', 'escena', 'total'].map((x) => `${x} ${f[x].toFixed(2)}  `).join('')}${f.trozos} trozos`).join('\n')}</pre>`;
+}
+if (q.has('mide')) tabla(); else if (!q.has('quieto')) requestAnimationFrame(va);
