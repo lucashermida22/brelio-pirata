@@ -39,8 +39,8 @@ export async function creaBrincoJuego({ canvas, avisa = () => {}, oye, alSalir =
     else if (m.zona !== zona) { m.entra(zona); m.estilo(null); }
     if (!calienta) dice({ que: 'entra', t: 0, tramo: t, corre: !!forma.curva, pos: [...juego.ve.pos], total: partida.e.total, de: partida.e.de });
   }
-  // medallas: la suma de cada tramo a buen paso
-  const metas = async () => { const f = await Promise.all(hay.map((t) => trae(t).then((x) => x.forma))), s = f.reduce((a, x) => a + (x.curva ? x.largo / (x.punta || 24) : 15), 0); return { oro: s * 0.66, plata: s * 0.8, bronce: s * 0.95 };      // sin volteretas no se baja de la plata };
+  // medallas: la suma de cada tramo a buen paso; el oro no sale sin volteretas
+  const metas = async () => { const f = await Promise.all(hay.map((t) => trae(t).then((x) => x.forma))), s = f.reduce((a, x) => a + (x.curva ? x.largo / (x.punta || 24) : 15), 0); return { oro: s * 0.66, plata: s * 0.8, bronce: s * 0.95 }; };
   // otra vez desde el prado: con R en cualquier momento, o con ESPACIO al final
   async function otraVez() { if (repite) { const f = repite; repite = null; return f(); } if (cambiando) return; cambiando = true; funde = { ...funde, a: 1, color: [0, 0, 0] }; await espera(FUNDE); if (!vivo) return; marca.empieza(); await abre(hay[0]); funde.a = 0; cambiando = false; }
   async function sigue() {
