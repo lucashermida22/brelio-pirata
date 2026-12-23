@@ -32,7 +32,7 @@ const TEXTOS = [
   [G.hilos, G.nooo, 'titulo', 8, 'Hilos.'], [G.nooo, G.nooo + 1.5, 'rojo', 74, '¡NOOOOO!'],
   ...[['rey', '¡Y el rey!'], ['gnomo', '¡Y el gnomo!'], ['sillas', '¡Y las sillas!'], ['cabezon', '¡Y el Cabezón!'], ['castillo', '¡¡Y LOARRE!!'], ['todos', '¡TODOS!']].map(([k, t]) => [C.compas + ENTRAN[k] * C.dura, C.compas + (ENTRAN[k] + 1.5) * C.dura, k === 'castillo' || k === 'todos' ? 'medio' : 'chico', 82, t]),
   [ES.decima[0] + 1.0, G.decima - .1, 'chico', 84, 'Queda una.'], [G.hipo, G.hipo + .45, 'chico', 22, 'hip.'], [G.alivio + .05, G.alivio + .75, 'chico', 84, 'Uf.'],
-  [G.pum + .06, G.pum + 1.3, 'titulo rojo', 7, '¡PUM!'],
+  [G.pum + .06, G.pum + .95, 'titulo rojo', 7, '¡PUM!'],
   [G.cierre, ES.fin[1] - .15, 'medio', 78, 'No vendemos galletas.'],
 ];
 const NUM = 49458678;

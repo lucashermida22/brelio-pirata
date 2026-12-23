@@ -110,7 +110,7 @@ export async function buildCampamento(E, { Jc, scout }) {
     tiendas: TI.map(([a, b, g]) => sitio(a, b, g)),
   };
   return {
-    root: todo, look: oro.look, luces, sitios, mundo, suelo, trastos: X, puerta, PLANOS: PL.map((p) => p.t), camara, /** sombra nítida alrededor de [a, b], con radio r, para cámaras de fuera */ apunta: (a, b, r) => oro.apunta(...mundo([a, suelo(a, b) + 1, b]), r), fuego: (v) => { for (const m of [mC, lla.mat, hum.mat]) m.u.uFuego = v; suma[1] = v - 1; },
+    root: todo, look: oro.look, luces, sitios, mundo, suelo, trastos: X, puerta, PLANOS: PL.map((p) => p.t), camara, /** sombra nítida alrededor de [a, b], con radio r y a h metros de la hierba, para cámaras de fuera */ apunta: (a, b, r, h = 1) => oro.apunta(...mundo([a, suelo(a, b) + h, b]), r), fuego: (v) => { for (const m of [mC, lla.mat, hum.mat]) m.u.uFuego = v; suma[1] = v - 1; },
     pon(t) {
       const f = (1 + suma[1]) * (1 + .22 * wobble(t * 9, 2)); lf.color[0] = 3.4 * f; lf.color[1] = 1.5 * f; lf.color[2] = .42 * f; Ti.pon(t, { viento: .13 }); X.pon(t, G, h0);
     },

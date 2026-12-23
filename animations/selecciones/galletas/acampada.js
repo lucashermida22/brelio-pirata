@@ -1,18 +1,20 @@
-// La gente del campamento: Ana saluda en la portada, rebusca en la mochila, abre la lata («Hilos.») y acaba tocando la guitarra en una ronda con los amigos y con todos los que la perseguían.
-//   const A = await buildAcampada(E, { K, L, Ca, Ji, N, poros, url, T })     K: buildCampamento · L: buildLocuras (modelos) · Ca, Ji: caballo y rey · N: buildAna
-//   → { root, luces, limpia(), escenas: { campamento, mochila, hilos, ronda } }     cada escena(u, v, R) → cámara
-// Metros del fuego: x a la derecha de quien lee la portada, z hacia él. La cámara de los hilos y de la ronda está siempre por +z.
+// La gente del campamento: el gnomo le cobra la tienda a Ana, ella rebusca en la mochila, abre la lata («Hilos.») y acaba tocando la guitarra en una ronda con los amigos y con todos los que la perseguían.
+//   const A = await buildAcampada(E, { Jc, K, L, Ca, Ji, N, poros, url, T })     K: buildCampamento · L: buildLocuras (modelos) · Ca, Ji: caballo y rey · N: buildAna
+//   → { root, luces, limpia(), escenas: { campamento, insignias, mochila, hilos, ronda, decima, traca, fin } }     cada escena(u, v, R) → cámara
+// Metros del fuego: x a la derecha, z hacia la cámara. La cámara de los hilos y de la ronda está siempre por +z.
 import { clamp, lerp, lerp3, smooth, easeOut, m4, trs, wobble } from '../engine/math.js';
 import { buildLata } from './scout.js';
+import { buildInsignias } from './insignias.js';
 import { FUEGO, MOCHILA } from './campamento.js';
 import { G, ES, C as CANCION, rebota, muelle, entre } from './reloj.js';
 import { buildBaile } from './baile.js';
+import { buildTraca } from './traca.js';
 import { castillo, cabezon, gnomo, sillas, amigos, guitarra } from './figuras.js';
 
 const PI = Math.PI, GR = PI / 180, NS = 7, NC = 5;
-export async function buildAcampada(E, { K, L, Ca, Ji, N, poros, url, T }) {
-  const root = E.group(), Am = await amigos(E, { url, T }), Ct = castillo(E, L), cab = cabezon(E, L), gno = gnomo(E, L), Si = sillas(E, L, NS), gui = guitarra(E), lata = buildLata(E, T), M = poros.manada(NC, { macho: 1, panuelo: true }), g1 = poros.gloton();
-  gui.matrix = m4(); root.add(Am.root, Ct.g, cab, gno, Si.o, gui, lata.root, M.root, g1.root); const YAW = K.sitios.fuego.yaw, luz = { pos: [0, 0, 0], color: [0, 0, 0], radius: 4, on: 1 }, ORO = [2.6, 1.55, .42];
+export async function buildAcampada(E, { Jc, K, L, Ca, Ji, N, poros, url, T }) {
+  const root = E.group(), Am = await amigos(E, { url, T }), Ct = castillo(E, L), cab = cabezon(E, L), gno = gnomo(E, L), Si = sillas(E, L, NS), gui = guitarra(E), lata = buildLata(E, T), M = poros.manada(NC, { macho: 1, panuelo: true }), g1 = poros.gloton(), X = await buildInsignias(E, { K, scout: T, N });
+  gui.matrix = m4(); root.add(Am.root, Ct.g, cab, gno, Si.o, gui, lata.root, M.root, g1.root, X.root); const YAW = K.sitios.fuego.yaw, luz = { pos: [0, 0, 0], color: [0, 0, 0], radius: 4, on: 1 }, ORO = [2.6, 1.55, .42];
   const W = (x, h, z, o) => K.mundo([FUEGO[0] + x, K.suelo(FUEGO[0] + x, FUEGO[1] + z) + h, FUEGO[1] + z], o), ang = (g, r) => [Math.cos(g * GR) * r, -Math.sin(g * GR) * r], cara = (x, z) => YAW + Math.atan2(-x, -z);      // ang: 90 es el fondo, 0 la derecha y 180 la izquierda
   const poC = { clip: 'quieto', t: 0, clip2: null, t2: 0, blend: 0 }, poJ = { ...poC }, v3 = [0, 0, 0], r3 = [0, 0, 0];
   function rey(pos, yaw, clip, t, { cabeceo = 0, ladeo = 0, talla = .92, bota = 0 } = {}) { Ca.root.visible = Ji.root.visible = true; v3[0] = pos[0]; v3[1] = pos[1] + bota; v3[2] = pos[2]; r3[0] = cabeceo; r3[1] = yaw; r3[2] = ladeo; trs(Ca.root.matrix, v3, r3, talla); poC.clip = poJ.clip = clip; poC.t = poJ.t = t; Ca.set(poC); Ji.set(poJ); Ca.monta(Ji, talla); Ca.root.dirty = Ji.root.dirty = true; }
@@ -22,11 +24,14 @@ export async function buildAcampada(E, { K, L, Ca, Ji, N, poros, url, T }) {
   // cámara en metros del fuego; foco: [x, h, z] y apertura
   function cam(p, q, fov, { foco = null, ap = .010, roll = 0, u = 0, mano = 1 } = {}) { W(p[0] + .012 * mano * wobble(u * .9, 4), p[1] + .010 * mano * wobble(u * .8, 9), p[2], c.pos); W(q[0], q[1], q[2], c.target); c.fov = fov; c.roll = roll; c.focus = c.aperture = 0; if (foco) { const f = W(...foco); c.focus = Math.hypot(f[0] - c.pos[0], f[1] - c.pos[1], f[2] - c.pos[2]); c.aperture = ap; } return c; }
 
-  // ---- la portada y la mochila ---- las cámaras son del campamento
-  function campamento(u, v) {
-    const s = K.sitios.portada, w = u - G.siempreListos; N.pose('saludo', u, { k: clamp((w + .25) / .3), alto: .5 * rebota((w + .1) / .4) }); N.pon(s.ana.pos, s.ana.yaw);
-    s.ciervos.forEach((q, i) => ciervo(i, q.pos, q.yaw, u + i * 1.7, { clip: 'pace' })); s.pequenos.forEach((q, i) => { const b = Math.max(0, Math.sin((w - i * .09) * 9)) * .22 * (w > i * .09 && w < 1.6 ? 1 : 0); ciervo(2 + i, [q.pos[0], q.pos[1] + b, q.pos[2]], q.yaw, u + i * 2.3, { talla: .46, dato: { cabezon: 1, hincha: .32 } }); }); M.root.visible = true; M.sube();
-    rey(K.mundo([-5.6, K.suelo(-5.6, 3.9), 3.9]), s.rey.yaw + .3, 'quieto', u); return K.camara(u);
+  // ---- el gnomo pasa la factura de la tienda ---- a plazos, como mandan los juegos de vivir en una isla
+  const COBRA = [[-9.55, -3.5], [-11.25, -3.35]];      // Ana y el gnomo, delante de la tienda de la izquierda
+  function campamento(u, v, R) {
+    const [[ax, az], [gx, gz]] = COBRA, w = u - G.cobra, habla = w > .1 && w < 1.75 ? 1 : 0, llega = smooth(-.75, -.05, w), paso = Math.abs(Math.sin(v * 15)) * (llega < 1 && llega > 0), susto = smooth(1.75, 1.95, w), busca = smooth(2.75, 3.1, w);
+    if (susto > 0) N.pose('susto', u, { k: susto * (1 - busca) }); else N.pose('base', u, { k: 1 }); N.pon(W(ax, .06 * Math.abs(Math.sin(clamp((w - 1.75) / .3) * PI)), az), YAW + lerp(-1.05, .5, busca), { mochila: false });
+    pon(gno, W(lerp(gx - 2.6, gx, llega), 0, gz), YAW + lerp(1.5, .85, smooth(-.2, .1, w)), 3.3, { bota: .22 * paso + .07 * habla * Math.abs(Math.sin(u * 21)), ladeo: .09 * Math.sin(v * 15) * (llega < 1) + .05 * habla * Math.sin(u * 21), aplasta: .05 * habla * Math.sin(u * 42) + .04 * Math.sin(u * 5) * (1 - habla) });
+    R.aviso('factura', W(ax, 2.28, az), w - 1.8, 'ojo', { talla: 1.1, dura: 1.6 }); K.apunta(4.6 + ax - 1, 8.2 + az, 7);
+    return cam([-12.75 + .25 * v / 4.4, 1.25, .75 - .4 * v / 4.4], [-10.55, 1.18, -4], 40, { u, foco: [-10.4, 1.2, -3.4], ap: .006 });
   }
   const REY_M = [[-1.9, -1.5], [3.1, -2.6]].map(([x, z]) => K.mundo([MOCHILA[0] + x, K.suelo(MOCHILA[0] + x, MOCHILA[1] + z), MOCHILA[1] + z]));      // en el último plano se aparta, que ahí cae el dolmen
   function mochila(u, v) {
@@ -74,8 +79,9 @@ export async function buildAcampada(E, { K, L, Ca, Ji, N, poros, url, T }) {
   }
   const Ba = buildBaile(E, { root, K, N, gui, luz, Am, Ct, cab, gno, Si, NS, ciervo, M, NC, g1, rey, pon, W, YAW });
   function ronda(u) { const b = compas(u); despeja(); Ba.pon(u, b); return Ba.camara(u, b, cam); }
-  // en la pista no estorba nada: ni la portada ni lo que salió de la mochila
-  const despeja = (si = true) => { for (const o of [K.puerta, K.trastos.root, K.trastos.enMundo]) o.visible = !si; };
-  function limpia() { despeja(false); Ba.limpia(); for (const o of [Am.root, Ct.g, cab, gno, Si.o, gui, lata.root, M.root, g1.root, Ca.root, Ji.root, N.root]) o.visible = false; for (let i = 0; i < 3; i++) luz.color[i] = 0; }
-  limpia(); return { root, luces: [luz], limpia, escenas: { campamento, insignias: campamento, mochila, hilos, ronda, decima: ronda, traca: ronda, fin: ronda } };
+  const Tr = buildTraca(E, { root, Jc, K, N, Am, Ct, cab, gno, Si, NS, ciervo, M, NC, g1, rey, pon, luz, poros, Ba, cam, YAW }), final = Object.fromEntries(Object.entries(Tr.escenas).map(([k, f]) => [k, (u) => { despeja(); return f(u); }]));
+  // en la pista no estorba nada de lo que salió de la mochila
+  const despeja = (si = true) => { for (const o of [K.trastos.root, K.trastos.enMundo]) o.visible = !si; };
+  function limpia() { despeja(false); Ba.limpia(); Tr.limpia(); X.limpia(); for (const o of [Am.root, Ct.g, cab, gno, Si.o, gui, lata.root, M.root, g1.root, Ca.root, Ji.root, N.root]) o.visible = false; for (let i = 0; i < 3; i++) luz.color[i] = 0; }
+  limpia(); return { root, luces: [luz, ...X.luces], limpia, escenas: { campamento, insignias: (u, v) => { X.pon(v); return X.camara(v); }, mochila, hilos, ronda, ...final } };
 }

@@ -8,7 +8,7 @@ import { G, C as CANCION, rebota, muelle, comidas } from './reloj.js';
 
 const PI = Math.PI, TAU = PI * 2, PULSO = CANCION.dura / 2, PISTA = [-4.2, 3.6];      // dónde está la pista, en metros del fuego
 export const ENTRAN = { amigos: 0, rey: 2, gnomo: 4, sillas: 6, cabezon: 8, castillo: 10, todos: 12, remate: 14 }, TALLA = [1, 1.12, 1.24, 1.38, 1.54, 1.72, 1.9, 2.1, 2.3, 2.3];      // lo que mide el ciervo con cada galleta
-export const PUESTO = { ana: [-1.35, 1.9], amigos: [[-2.6, .9], [-3.9, -.5], [1.7, 1.5], [2.9, .7], [4.1, -.5]], rey: [-5.4, -2.4], gnomo: [4.6, 2.6], cabezon: [7.4, -8.4], castillo: [-3.2, -8.8], sillas: 3.2, ciervos: [[-2.5, -3.0], [2.5, -3.0], [-6.8, 1.0], [6.6, .4]] };
+export const PUESTO = { ana: [-1.35, 1.9], amigos: [[-2.6, .9], [-3.5, -1.5], [1.7, 1.5], [2.9, .7], [4.1, -.5]], rey: [-6.9, .4], gnomo: [4.6, 2.6], cabezon: [7.4, -8.4], castillo: [-3.2, -8.8], sillas: 3.2, ciervos: [[-2.5, -3.0], [2.5, -3.0], [-5.0, -4.4], [6.6, .4]] };
 
 export function buildBaile(E, { root, K, N, gui, luz, Am, Ct, cab, gno, Si, NS, ciervo, M, NC, g1, rey, pon, W: F, YAW }) {
   const W = (x, h, z, o) => F(x + PISTA[0], h, z + PISTA[1], o), Ga = buildGalletas(E, 8), GAL = G.comidas.slice(0, 8), boca = [0, 0, 0], q0 = [0, 0, 0]; root.add(Ga.o);
@@ -45,7 +45,7 @@ export function buildBaile(E, { root, K, N, gui, luz, Am, Ct, cab, gno, Si, NS, 
     // ---- el cuerpo de baile: cuatro ciervos de pie ----
     PUESTO.ciervos.forEach(([x, z], i) => { const si = b > ENTRAN.sillas + 1, [y] = cae(b, ENTRAN.sillas + 1.5 + i * .125, 3.5, .4), s = i % 2 ? -1 : 1; if (si) ciervo(i, W(x * (1 + .12 * (e - 1)) + anda, .10 + y + .14 * bote + J, z - .5 * (e - 1)), YAW + (junto ? .5 * lado : -s * .45 + .5 * Math.sin(p * PI / 2 + i)), u + i * 1.9, { talla: .95, pie: -1.02 - .14 * lado * s }); else M.set(i, { visible: false }); }); M.set(NC - 1, { visible: false }); M.sube(); M.root.visible = b > ENTRAN.sillas + 1;
     // ---- cada uno que llega le lanza una galleta ----
-    let j = 0; const DE = [[-3.2, 1.7, .5], [-5.6, 3.2, -3.4], [3.5, 1.2, 3], [-2.4, 1.2, -2.6], [6.6, 3.4, -8], [-.6, 6, -12], [2.1, 1.8, 1.4], [-3.2, 1.8, .5]]; GAL.forEach((t, i) => { const w = (u - t + .55) / .55; if (w <= 0 || w >= 1) return; const a = W(...DE[i], q0), h = 1.1 + e * .6; Ga.set(j++, [lerp(a[0], boca[0], w), lerp(a[1], boca[1], w) + h * 4 * w * (1 - w), lerp(a[2], boca[2], w)], [w * 11, 0, w * 5 + i], 2.6 + e); }); Ga.sube(j);
+    let j = 0; const DE = [[-3.2, 1.7, .5], [-6.6, 3.0, .6], [3.5, 1.2, 3], [-2.4, 1.2, -2.6], [6.6, 3.4, -8], [-.6, 6, -12], [2.1, 1.8, 1.4], [-3.2, 1.8, .5]]; GAL.forEach((t, i) => { const w = (u - t + .55) / .55; if (w <= 0 || w >= 1) return; const a = W(...DE[i], q0), h = 1.1 + e * .6; Ga.set(j++, [lerp(a[0], boca[0], w), lerp(a[1], boca[1], w) + h * 4 * w * (1 - w), lerp(a[2], boca[2], w)], [w * 11, 0, w * 5 + i], 2.6 + e); }); Ga.sube(j);
     for (let i = 0; i < 3; i++) luz.color[i] = 0; K.apunta(4.6 + PISTA[0], 8.2 + PISTA[1] - (b > ENTRAN.cabezon ? 3 : 0), b > ENTRAN.cabezon ? 14 : 8);
   }
 
