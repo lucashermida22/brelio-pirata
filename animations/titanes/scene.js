@@ -4,7 +4,7 @@ import { buildFx, makeTrail } from '../ring/arena.js';
 import { makeSound } from './sonido.js';
 import { makeHuevos } from './huevos.js';
 import { makeBlood } from './sangre.js';
-import { makeFinale, makeStrokes } from './bestia.js';
+import { BESTIA, makeFinale, makeStrokes } from './bestia.js';
 import { cargaEscenario } from './escenario.js';
 import { CAZA } from './caza.js';
 import { makeBatalla } from './batalla.js';
@@ -21,7 +21,7 @@ const OPEN = 2, CLIMB = 8, OVER = 9.2;        // panorámica · trepan la murall
 const HIT = 1.35, SLOW = 1.7;                 // victoria (igual que en el ring): impacto y cámara lenta
 // victoria, en compases desde el puñetazo: desenvainan · saltan · tres tajos grandes · la siega · la Bestia (bestia.js) · vuelta
 // la caza (compases 100 a 104) se cuela en CUT y empuja lo que viene detrás
-const CUT = 8.62, EX = CAZA.hasta - CAZA.desde, at_ = (c) => HIT + (c >= 100 ? CUT + c - 100 : c >= CUT ? c + EX : c) * BAR, bar = (t) => { const c = (t - HIT) / BAR; return c < CUT ? c : c < CUT + EX ? 100 + c - CUT : c - EX; }, RAID = at_(3.5), BIG = [6, 7, 8].map(at_), REAP = 8.75, RISE = 10.1, BACK = at_(20.9), HOME = at_(21.8);
+const CUT = 8.62, EX = CAZA.hasta - CAZA.desde, at_ = (c) => HIT + (c >= 100 ? CUT + c - 100 : c >= CUT ? c + EX : c) * BAR, bar = (t) => { const c = (t - HIT) / BAR; return c < CUT ? c : c < CUT + EX ? 100 + c - CUT : c - EX; }, RAID = at_(3.5), BIG = [6, 7, 8].map(at_), REAP = 8.75, RISE = 10.1, BACK = at_(BESTIA.fin), HOME = at_(BESTIA.fin + .9);
 const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;      // sin fogonazos para quien lo pide
 const COLS = ['#c22330', '#2458c9', '#d29a22', '#1f8f55', '#7440c4', '#d9611c'];
 // las mallas se esculpen a trozos para que la pantalla de carga no se congele
@@ -476,7 +476,7 @@ export async function playTitans(X) {
         { const e = a - 2.05, on = e > 0 && a < 6; k.vap.m.visible = on; k.vap.t.value = on ? e : -1; if (on) { k.vap.o.value.copy(N); k.vap.o.value.y = -22; } } [k.steam, k.jet, k.gush].forEach((b) => { b.m.visible = live; b.t.value = live ? a : -1; b.o.value.copy(N); }); if (live && a < 3.6) { if (a < 1.25 || !k.at) { k.at = W.stumpAt(k.o, k.at || v3(), k.dn || (k.dn = v3())).clone(); } k.jet.o.value.copy(k.at); k.jet.d.value.copy(k.dn); k.gush.d.value.set(-k.sx * .95, .3, .25); } if (k.big && a >= 0 && a < 1.6) W.sinew(k.o, a, .06, .085, -.03, .17); });
       // remolino del capitán en cada tajo grande
       { const c0 = wTeam[0].root.position, q = fin ? 0 : cuts.reduce((m, k) => k.big ? Math.max(m, 1 - Math.abs(u - .06 - k.t) / .34) : m, 0); swirl.a.value = Math.max(0, q) * .22; swirl.m.visible = q > 0; if (q > 0) { swirl.m.position.copy(c0); swirl.m.position.y += .95; swirl.m.quaternion.copy(cam.quaternion); swirl.m.rotateY(.5); swirl.m.scale.setScalar(Math.max(2.6, c0.distanceTo(cam.position) * .13)); } }
-      const ra = t - at_(19.9); rain.m.visible = ra > 0 && ra < 9; rain.t.value = ra; 
+      const ra = t - at_(BESTIA.de.remate + .9); rain.m.visible = ra > 0 && ra < 9; rain.t.value = ra; 
       const lens = Math.max(fin ? FIN.S.lens : 0, ...cuts.filter((k) => k.big && k !== kills[0]).map((k) => { const a = t - k.t - (.42); return a < 0 ? 0 : Math.max(0, 1 - a / (.7)) * (.8); })); BL.lens(lens, t > at_(9)); wG.c.value.set('#ffc070').multiplyScalar(.6); }
     else { for (let i = 0; i < POOL; i++) { const a = recent('t', i, POOL, t), h = recent('hit', i, POOL, t);
         [muz[i], muzF[i]].forEach((m) => { const g_ = a ? t - a.t : -1; m.m.visible = g_ >= 0 && g_ < 1; m.t.value = g_; if (m.m.visible) { m.o.value.copy(a.from); m.d.value.copy(a.at).sub(a.from).normalize(); } });
@@ -505,14 +505,14 @@ export async function playTitans(X) {
     if (g.post.ca) { const c = fin && FIN.S.imp || golpes.some((o) => t >= o.t && t < o.t + o.L.length * .0417) ? 0 : .0009 + (im > 0 ? .006 * Math.exp(-im * 4) : flyNow ? .0012 : 0); g.post.ca.offset.set(c, c); }
     layer.classList.toggle('tt-bars', win ? t > HIT - .4 && t < HOME - .9 : t < FLASH);
     on(open, BAR - .02, OPEN * BAR - .12, win ? -1 : t); names.forEach((e, i) => on(e, t0(i) * BAR + .1, (t0(i) + D) * BAR - .25, win ? -1 : t)); on(roster, FLASH + 1.1, 1e9, win ? -1 : t); champ && on(champ, HOME + .15, 1e9, t);
-    BL && BL.render(); W.wet.render(cam, [W.sky], key.shadow.map && (!sun.castShadow || sun.shadow.map) && !fin && cam.position.y > .05 && cam.position.y < 14 && Math.abs(cam.position.z) < 40); if (fin && FIN.S.foco) foco.a = FIN.S.foco; if (act && act.S.foco) foco.a = act.S.foco; if (lens.mirada) { const c = win ? bar(t) : 0; lens.mirada(win ? (c < 1.85 ? 'choque' : c >= 100 ? (c > 102.24 && c < 102.58 ? 'boca' : 'llano') : c < 10.1 ? 'llano' : c < 10.5 ? 'noche' : c < 20.05 ? 'bestia' : 'triunfo') : act ? act.S.look : beta < 1 ? 'llano' : beta < OPEN ? 'choque' : beta < CLIMB ? 'calle' : t < HUSH ? 'llano' : x < 0 ? 'silencio' : 'choque'); } if (foco.a) foco.d = cam.position.distanceTo(foco.l || shot.l); lens.focus(foco.d, foco.a); lens.set(cam, t, calm ? 0 : 1); last = t;
+    BL && BL.render(); W.wet.render(cam, [W.sky], key.shadow.map && (!sun.castShadow || sun.shadow.map) && !fin && cam.position.y > .05 && cam.position.y < 14 && Math.abs(cam.position.z) < 40); if (fin && FIN.S.foco) foco.a = FIN.S.foco; if (act && act.S.foco) foco.a = act.S.foco; if (lens.mirada) { const c = win ? bar(t) : 0; lens.mirada(win ? (c < 1.85 ? 'choque' : c >= 100 ? (c > 102.24 && c < 102.58 ? 'boca' : 'llano') : c < 10.1 ? 'llano' : c < BESTIA.de.sombra ? 'noche' : c < BESTIA.de.cabeza ? 'bestia' : 'triunfo') : act ? act.S.look : beta < 1 ? 'llano' : beta < OPEN ? 'choque' : beta < CLIMB ? 'calle' : t < HUSH ? 'llano' : x < 0 ? 'silencio' : 'choque'); } if (foco.a) foco.d = cam.position.distanceTo(foco.l || shot.l); lens.focus(foco.d, foco.a); lens.set(cam, t, calm ? 0 : 1); last = t;
   }
-  if (window.__qa) window.__qaFn = (t) => { frame(t); cam.updateMatrixWorld(); return CU.auditoria(t, { B, titanes: W.giants, cam }); };
+  if (window.__qa) { window.__qaW = W; window.__qaFn = (t) => { frame(t); cam.updateMatrixWorld(); return CU.auditoria(t, { B, titanes: W.beast ? [...W.giants, W.beast] : W.giants, cam }); }; }
   frame(0); last = -1; BL && BL.ready();
   // el reloj sigue a la canción (si no suena, corre solo)
   const at = win ? X.A.winAt : 0; let clk = 0;
   // compases de la canción → compases de la escena: donde hay coreografía el tiempo va más despacio; en los golpes, a la par
-  const RITMO = win ? [[0, 0], [3.5, 3.5], [19.4, 14.1], [32.9, 24.9], [90, 82]] : [[0, 0], [3, 2], [13, 8], [16, 10], [21.3, 13.3], [22, 14], [90, 82]], fuera = win ? HIT : 0;
+  const RITMO = win ? [[0, 0], [3.5, 3.5], [19.4, 14.1], [19.4 + (BESTIA.fin + EX - 14.1) * 1.25, BESTIA.fin + EX], [120, BESTIA.fin + EX + 100.6 - (BESTIA.fin + EX - 14.1) * 1.25]] : [[0, 0], [3, 2], [13, 8], [16, 10], [21.3, 13.3], [22, 14], [90, 82]], fuera = win ? HIT : 0;
   const ritmo = (t) => { const c = (t - fuera) / BAR; if (c <= 0) return t; let i = 0; while (i < RITMO.length - 2 && c > RITMO[i + 1][0]) i++; const [a, x] = RITMO[i], [b, y] = RITMO[i + 1]; return fuera + (x + (c - a) / (b - a) * (y - x)) * BAR; };
   g.start((et, dt) => {
     clk += Math.min(dt, .25); const a = X.song; if (a && !a.paused && !a.ended && a.currentTime > at + .02) { const d = a.currentTime - at - clk; clk += Math.abs(d) > .2 ? d : d * .12; }
