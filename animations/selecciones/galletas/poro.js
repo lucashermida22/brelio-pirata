@@ -5,7 +5,7 @@
 //   const G = C.gloton()                        el del primer plano, con hueso a hueso: G.pon({ pos, yaw, escala, hincha, cabezon, clip, t, mastica, baja, lengua, oro, panuelo, sube, gira })  G.boca() [x, y, z]
 //   const M = C.manada(n, { macho, panuelo, largo })   n ciervos por clips (largo: capas de pelo, que son casi todos los triángulos; a la carrera bastan 3): M.set(i, { pos, yaw, scale, clip, t, … }, { tono, hincha, cabezon, oro }) y M.sube()
 //   const L = C.lluvia(n)                       los que salen volando: L.pon(v, { boca, suelo(x, z), radio, cuantos })   v: segundos desde el ¡PUM!
-//   buildGalleta(E)                             { root, muerde(k) } galleta con pepitas · buildGalletas(E, n) muchas a la vez
+//   buildGalleta(E)                             { root, muerde(k) } galleta con pepitas · buildGalletas(E, n, ligera) muchas a la vez (ligera: con pocos triángulos, para las migas)
 import { PELAJE, PACK } from '../ana/ciervo.js';
 import { grid, lathe, merge, sphere, transform, tube } from '../engine/shapes.js';
 import { m4, trs, rng, lerp, smooth, clamp } from '../engine/math.js';
@@ -92,19 +92,20 @@ export async function buildPoros(E) {
 
   // Un macho son 31.000 triángulos por capa de pelo, y la manada se come la tarjeta si se dibuja entera. Cada fotograma se reparte: de cerca, piel buena y pelo; de lejos, el modelo ligero sin pelo;
   // y el pelo de los que no salen en cámara no se dibuja (la piel sí, que su sombra puede asomar). «De cerca» es por el tamaño en pantalla, así que un gigante o un teleobjetivo cuentan como cerca.
-  const PELO_HASTA = 7.5, PIEL_HASTA = 11;
+  // El pelo tiene dos espesores: hasta PELO_FINO (o PELO_CORRE si van a la carrera, con `largo` de 3 o menos) todas sus capas, y más allá solo unas pocas, que a ese tamaño no se distinguen.
+  const PELO_FINO = 3.9, PELO_CORRE = 3.2, PELO_HASTA = 7.5, PIEL_HASTA = 11;
   function manada(n, { macho = 1, panuelo = false, pelos = true, lejos = false, largo = macho ? 7 : 6 } = {}) {
     const root = E.group(), g = macho ? 'macho' : 'hembra', d = [0, 0, 0, 0], e = [0, 1, 0, 0], tropel = (geo, mat, o) => { const c = E.crew(P, { count: n, meshes: [{ geo, mat, ...o }] }); root.add(c); return c; };
-    const C = tropel(lejos ? g + 'l' : g, piel(macho)), Z = panuelo ? tropel(cuello(g), pano) : null, L = pelos && !lejos ? tropel(g + 'l', piel(macho)) : null, F = L && tropel(capas(g, largo), pelo(macho), { cast: false }), Q = L && C.state.map((s) => ({ ...s, pos: [0, 0, 0], data: [0, 0, 0, 0] })), v = [0, 0, 0], k = [0, 0, 0];
+    const C = tropel(lejos ? g + 'l' : g, piel(macho)), Z = panuelo ? tropel(cuello(g), pano) : null, L = pelos && !lejos ? tropel(g + 'l', piel(macho)) : null, F = L && tropel(capas(g, largo), pelo(macho), { cast: false }), corre = largo < 4, fino = corre ? PELO_CORRE : PELO_FINO, hasta = corre ? 4.8 : PELO_HASTA, buena = corre ? 5 : PIEL_HASTA, R = L && tropel(capas(g, corre ? 2 : 3), pelo(macho), { cast: false }), Q = L && C.state.map((s) => ({ ...s, pos: [0, 0, 0], data: [0, 0, 0, 0] })), v = [0, 0, 0], k = [0, 0, 0];
     const cierra = (c, j) => { for (let i = j; i < n; i++) if (c.state[i].visible) c.set(i, { visible: false }); c.objs[0].count = j; c.flush(); };
     // el grupo viaja con el primer ciervo y los demás van medidos desde él: así el motor sabe cuánto se ha movido la manada y no le borra los cuernos con el desenfoque cuando la cámara corre a su lado
     const o = [0, 0, 0], ancla = (p) => { for (let j = 0; j < 3; j++) o[j] = p[j]; root.pos = [...o]; root.dirty = true; }, va = (c, i, s) => { for (let j = 0; j < 3; j++) v[j] = s.pos[j] - o[j]; c.set(i, { ...s, pos: [v[0], v[1], v[2]], matrix: s.matrix ? s.matrix.map((x, j) => (j > 11 && j < 15 ? x - o[j - 12] : x)) : null }); };
     function reparte() {
       const guia = Q.find((s) => s.visible); if (guia) ancla(guia.pos);
-      const c = E.cam, w = E.gl.canvas, tv = Math.tan(c.fov * Math.PI / 360), th = tv * Math.max(1, w.width / w.height), ab = Math.atan(Math.hypot(tv, th)) * 1.12; let a = 0, b = 0, f = 0, m = 0; for (let j = 0; j < 3; j++) m += (k[j] = c.target[j] - c.pos[j]) ** 2; m = Math.sqrt(m) || 1;
+      const c = E.cam, w = E.gl.canvas, tv = Math.tan(c.fov * Math.PI / 360), th = tv * Math.max(1, w.width / w.height), ab = Math.atan(Math.hypot(tv, th)) * 1.12; let a = 0, b = 0, f = 0, l = 0, m = 0; for (let j = 0; j < 3; j++) m += (k[j] = c.target[j] - c.pos[j]) ** 2; m = Math.sqrt(m) || 1;
       for (const s of Q) { if (!s.visible) continue; const t = typeof s.scale === 'number' ? s.scale : s.scale[1]; let D = 0, h = 0; for (let j = 0; j < 3; j++) { v[j] = s.pos[j] + (j === 1 ? .9 * t : 0) - c.pos[j]; D += v[j] * v[j]; h += v[j] * k[j] / m; } D = Math.sqrt(D); const q = D * tv / t, r = 2 * t;
-        if (q > PIEL_HASTA) { va(L, b++, s); continue; } va(C, a++, s); if (q < PELO_HASTA && (D < r || Math.acos(clamp(h / D, -1, 1)) < ab + Math.asin(Math.min(1, r / D)))) va(F, f++, s); }
-      cierra(C, a); cierra(L, b); cierra(F, f); if (Z) Q.forEach((s, i) => va(Z, i, { ...s, data: [0, s.cuello, 0, 0], visible: s.visible && s.cuello > 0 }));
+        if (q > buena) { va(L, b++, s); continue; } va(C, a++, s); if (q < hasta && (D < r || Math.acos(clamp(h / D, -1, 1)) < ab + Math.asin(Math.min(1, r / D)))) { if (q < fino) va(F, f++, s); else va(R, l++, s); } }
+      cierra(C, a); cierra(L, b); cierra(F, f); cierra(R, l); if (Z) Q.forEach((s, i) => va(Z, i, { ...s, data: [0, s.cuello, 0, 0], visible: s.visible && s.cuello > 0 }));
     }
     return { root, crew: C, n, set(i, s, { tono = ((i * .618) % 1) * 2 - 1, hincha = 0, cabezon = 0, oro = 0, panuelo: p = 1 } = {}) { d[0] = tono; d[1] = hincha; d[2] = cabezon; d[3] = oro; if (Q) { const q = Q[i]; for (const x in s) if (s[x] !== undefined && x !== 'pos') q[x] = s[x]; if (s.pos) for (let j = 0; j < 3; j++) q.pos[j] = s.pos[j]; for (let j = 0; j < 4; j++) q.data[j] = d[j]; q.cuello = p; } else C.set(i, { ...s, data: d }); if (Z && !Q) { e[1] = p; Z.set(i, { ...s, data: e, visible: s.visible !== false && p > 0 }); } }, sube() { if (Q) reparte(); else C.flush(); Z?.flush(); } };
   }
@@ -140,13 +141,13 @@ function posa(P, x) {
 const S_GALLETA = `${RUIDOS} uniform float uMuerde;
 void surf(inout Surface s){ vec3 q=vOP; float n=fbm(q*140.),g=noise(q*900.),r=length(q.xz); for(int i=0;i<4;i++){ if(float(i)>=uMuerde*4.+.001) break; float a=.55+float(i)*.62; vec2 c=vec2(sin(a),cos(a))*(.047-.0035*float(i)); vec2 d=q.xz-c; float an=atan(d.x,d.y); if(length(d)<.0175+.0018*sin(an*7.)+.001*n) discard; }
   float ch=vCol.r; vec3 c=mix(vec3(.60,.33,.115),vec3(.36,.155,.045),smoothstep(.026,.040,r+.006*n)); c*=.72+.5*n+.18*g; float gr=smoothstep(.62,.68,fbm(q*75.+4.)); c*=1.-.45*gr*step(.002,q.y); if(ch>.5){ c=vec3(.040,.014,.006)*(.8+.4*g); } s.albedo=c; s.rough=ch>.5?.34:.82; s.clear=ch>.5?.25:0.; s.sss=.12; s.ao=vCol.a; s.normal=bulto(s.normal,vWP,(ch>.5?.0004:.0022)*n+.0003*g-.0012*gr,1.); if(!gl_FrontFacing){ s.albedo=vec3(.66,.42,.18)*(.7+.5*n); s.emissive=s.albedo*.35; s.clear=0.; s.rough=.9; } }`;
-export function buildGalleta(E) {      // 8,8 cm de galleta con pepitas, tumbada en XZ
-  const L = [], R = rng(8), cuerpo = lathe([[.0005, 0], [.036, .0002], [.0425, .0024], [.0440, .0058], [.0415, .0092], [.034, .0118], [.020, .0132], [.0005, .0138]], 56); const n = cuerpo.position.length / 3; cuerpo.color = new Uint8Array(n * 4).fill(255); for (let i = 0; i < n; i++) { const x = cuerpo.position[i * 3], z = cuerpo.position[i * 3 + 2], a = Math.atan2(x, z), k = 1 + .028 * Math.sin(a * 5 + 1) + .018 * Math.sin(a * 11 + 2); cuerpo.position[i * 3] *= k; cuerpo.position[i * 3 + 2] *= k; cuerpo.color[i * 4] = 0; } L.push(cuerpo);
-  for (let i = 0; i < 17; i++) { const a = i * 2.4 + R() * .6, r = Math.sqrt((i + .6) / 17) * .037, g = transform(sphere(.0046 + R() * .0022, 14, 10), trs(m4(), [Math.sin(a) * r, .0135 - r * r * 2.6, Math.cos(a) * r], [R() - .5, R() * 6, R() - .5], [1, .72, 1.1])); g.color = new Uint8Array(g.position.length / 3 * 4).fill(255); L.push(g); }
+export function buildGalleta(E, ligera = false) {      // 8,8 cm de galleta con pepitas, tumbada en XZ
+  const L = [], R = rng(8), cuerpo = lathe([[.0005, 0], [.036, .0002], [.0425, .0024], [.0440, .0058], [.0415, .0092], [.034, .0118], [.020, .0132], [.0005, .0138]], ligera ? 16 : 56); const n = cuerpo.position.length / 3; cuerpo.color = new Uint8Array(n * 4).fill(255); for (let i = 0; i < n; i++) { const x = cuerpo.position[i * 3], z = cuerpo.position[i * 3 + 2], a = Math.atan2(x, z), k = 1 + .028 * Math.sin(a * 5 + 1) + .018 * Math.sin(a * 11 + 2); cuerpo.position[i * 3] *= k; cuerpo.position[i * 3 + 2] *= k; cuerpo.color[i * 4] = 0; } L.push(cuerpo);
+  for (let i = 0; i < 17; i++) { const a = i * 2.4 + R() * .6, r = Math.sqrt((i + .6) / 17) * .037, g = transform(sphere(.0046 + R() * .0022, ligera ? 6 : 14, ligera ? 4 : 10), trs(m4(), [Math.sin(a) * r, .0135 - r * r * 2.6, Math.cos(a) * r], [R() - .5, R() * 6, R() - .5], [1, .72, 1.1])); g.color = new Uint8Array(g.position.length / 3 * 4).fill(255); L.push(g); }
   const root = E.group(), mat = E.mat({ name: 'galleta', side: 'double', uniforms: { uMuerde: 0 }, glsl: '', surf: S_GALLETA.replace(' uniform float uMuerde;', '') }); root.add(E.obj({ geo: E.geo(merge(L)), mat })); return { root, mat, muerde(k) { mat.u.uMuerde = clamp(k); } };
 }
 // muchas a la vez: set(i, posición, giro, talla) y sube(cuántas)
-export function buildGalletas(E, n) {
-  const g = buildGalleta(E).root.children[0], M = new Float32Array(n * 16), D = new Float32Array(n * 4), o = E.obj({ geo: g.geo, mat: g.mat, instances: M, inst: D, cull: false, bounds: [0, 0, 0, 1e5], static: false }); o.visible = false;
+export function buildGalletas(E, n, ligera = false) {
+  const g = buildGalleta(E, ligera).root.children[0], M = new Float32Array(n * 16), D = new Float32Array(n * 4), o = E.obj({ geo: g.geo, mat: g.mat, instances: M, inst: D, cull: false, bounds: [0, 0, 0, 1e5], static: false }); o.visible = false;
   return { o, n, set(i, p, r, s) { trs(M.subarray(i * 16, i * 16 + 16), p, r, s); }, sube(k = n) { o.visible = k > 0; if (k) o.setInstances(M, k, D); } };
 }
