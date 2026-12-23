@@ -1,22 +1,31 @@
-// Monument Valley: arenisca De Chelly en paredes con acanaladuras y barniz oscuro, taludes de Organ Rock con repisas, llano de arena roja con matojos.
+// Monument Valley: arenisca De Chelly en paredes con juntas a plomo y barniz oscuro, taludes de Organ Rock con repisas y bloques caídos, llano de arena roja con matas.
 export default /* wgsl */`
-fn materia(p: vec3f, N: vec3f, Ng: vec3f, base: vec3f, verde: f32, h: f32) -> Mat {
-  let pared = smoothstep(.74, .50, Ng.y); let talud = smoothstep(.992, .94, N.y) * (1. - pared); var m: Mat; m.bulto = vec3f(0.); m.hueco = 0.;
-  let y = p.y + 9. * rui(p, vec3f(700., 700., 700.), 0.);      // las capas no van a nivel perfecto
-  // llano: manchas a varias escalas y matojos
-  let a = rui(p, vec3f(130.), h); let b = rui(p + 31., vec3f(34.), h); let c = rui(p + 77., vec3f(9.), h); var al = base * (1. + .10 * a + .14 * b + .16 * c);
-  let ma = rui(p + 13., vec3f(5.5, 9., 5.5), h) + .35 * b; al = mix(al, vec3f(.075, .085, .045), smoothstep(.30, .62, ma) * (.35 + verde) * (1. - pared) * vivo(5.5, h));
-  if (talud > .01) {
-    let e1 = rui(vec3f(p.x, y, p.z), vec3f(1400., 26., 1400.), h); let e2 = rui(vec3f(p.x, y + 7., p.z), vec3f(500., 8., 500.), h); let pi_ = rui(p, vec3f(14., 14., 14.), h);
-    al *= mix(1., clamp(1. + .55 * e1 + .45 * e2 + .3 * pi_, .35, 1.9), talud); m.bulto += talud * vec3f(N.x, 0., N.z) * (e2 * 1.1 + e1 * .7); m.hueco = talud * sat(-e2 * .8 - .1);
+fn materia(p0: vec3f, dx: vec3f, dy: vec3f, N: vec3f, Ng: vec3f, base: vec3f, verde: f32, h: f32) -> Mat {
+  var m: Mat; m.bulto = vec3f(0.); m.hueco = 0.; let ny = mix(N.y, Ng.y, .5);
+  let alta = smoothstep(.66, .46, ny); let talud = smoothstep(.985, .93, ny) * (1. - alta); let repisa = smoothstep(.86, .70, ny) * (1. - alta);
+  let man = rui(p0, vec3f(420., 260., 420.), h); let p = p0 + vec3f(1.7, .6, 1.3) * rui(p0 + 9., vec3f(60.), h) * 4.;      // nada repite ni va a regla
+  // llano: arena con manchas; de cerca, cada mata; de lejos, su media, que ya está en la foto de satélite
+  let a = rui(p, vec3f(130.), h); let b = rui(p + 31., vec3f(34.), h); var al = base * (1. + .20 * a + .16 * b + .16 * man);
+  let gr = det(2, p.xz * .8 + p.zx * .6, dx.xz * .8 + dx.zx * .6, dy.xz * .8 + dy.zx * .6, vec2f(210.)); al *= mix(1., mix(.80, 1.12, sat(gr.z * .5)), 1. - talud);
+  let pie = smoothstep(.9995, .97, ny) * (1. - alta);
+  if (pie > .01) {      // piedras y bloques caídos, y capas duras que asoman
+    let d1 = det(2, p.xz, dx.xz, dy.xz, vec2f(170.)); let d2 = det(2, p.zx + 40., dx.zx, dy.zx, vec2f(47.)); let k = pie * mix(.35, 1., talud);
+    al *= mix(1., mix(.62, 1.18, sat(d1.z * .5)) * mix(.62, 1.2, sat(d2.z * .5)), k); al = mix(al, al * vec3f(.74, .53, .47), talud); m.bulto += vec3f(d1.x + d2.x * .8, 0., -(d1.y + d2.y * .8)) * .9 * k;
   }
-  if (pared > .01) {
-    let t = normalize(vec3f(-Ng.z, 0., Ng.x) + vec3f(1e-4, 0., 0.)); let e = max(h, 1.2); let g3 = vec3f(95., 1500., 95.); let g2 = vec3f(30., 520., 30.); let g1 = vec3f(11., 210., 11.);
-    let f3 = rui(p, g3, h); let f2 = rui(p + 50., g2, h); let f1 = rui(p + 90., g1, h); let t2 = rui(p + 50. + t * e * 3., g2, h) - rui(p + 50. - t * e * 3., g2, h); let t1 = rui(p + 90. + t * e, g1, h) - rui(p + 90. - t * e, g1, h);
-    let capa_ = rui(vec3f(p.x, y, p.z), vec3f(1800., 34., 1800.), h); let fina = rui(vec3f(p.x, y, p.z), vec3f(600., 7., 600.), h); let man = rui(p, vec3f(60., 90., 60.), h);
-    var ro = mix(vec3f(.40, .185, .105), vec3f(.30, .125, .075), sat(.5 + f3)) * (1. + .22 * capa_ + .16 * fina + .2 * man);
-    let bar = smoothstep(-.05, .55, f2 * .7 + f3 * .6 + man * .35); ro = mix(ro, vec3f(.115, .058, .042), bar * .62);      // barniz del desierto, en chorreras
-    al = mix(al, ro, pared); m.bulto = mix(m.bulto, -t * (t2 * 1.5 + t1 * 1.0) + vec3f(0., -fina * .35, 0.), pared); m.hueco = mix(m.hueco, sat(-f1 * .7 - f2 * .5 - .05), pared);
+  if (repisa > .01) {
+    let e = enPared(1, p, dx, dy, Ng, vec2f(46., 21.)); let r = vec3f(.285, .118, .070) * mix(.35, 1.45, sat(e.y * .5)); al = mix(al, r, repisa * .85); m.bulto = mix(m.bulto, e.n * 1.1, repisa); m.hueco = repisa * sat(.75 - e.y) * .8;
   }
-  m.alb = clamp(al, vec3f(.01), vec3f(.75)); return m;
+  if (alta > .01) {
+    let g1 = enPared(0, p, dx, dy, Ng, vec2f(118., 205.)); let g2 = enPared(0, p + 53., dx, dy, Ng, vec2f(37., 71.)); let g3 = enPared(1, p, dx, dy, Ng, vec2f(150., 62.));
+    let f = rui(p0 + 5., vec3f(26., 420., 26.), h); let y = p0.y + 7. * rui(p0, vec3f(700.), h); let capa_ = rui(vec3f(p0.x, y, p0.z), vec3f(1800., 38., 1800.), h);
+    var ro = mix(vec3f(.340, .150, .085), vec3f(.235, .098, .060), sat(.5 + man + .4 * capa_)); ro *= mix(.30, 1.40, sat(g1.y * .52)) * mix(.45, 1.30, sat(g2.y * .52)) * mix(.75, 1.2, sat(g3.y * .5));
+    ro = mix(ro, vec3f(.080, .042, .032), smoothstep(-.05, .6, f * .8 + man * .5 + .25 * (1. - g2.y)) * .55);      // barniz del desierto, en chorreras
+    al = mix(al, ro, alta); m.bulto = mix(m.bulto, g1.n * 1.15 + g2.n * .8 + g3.n * .35, alta); m.hueco = mix(m.hueco, sat(1. - g1.y * .8) * .75, alta);
+  }
+  m.alb = clamp(al, vec3f(.008), vec3f(.7)); return m;
 }`;
+
+export const matas = {
+  clases: [[3.4, 75, .20, .46, .75], [8, 90, .38, 1.0, .75], [27, 100, 1.2, 2.5, .95]], color: 'mix(vec3f(.150, .118, .060), vec3f(.066, .064, .030), sat(v.r.z * .7 + smoothstep(.9, 1.6, v.ra) * .6))',
+  hay: /* wgsl */`fn hayMata(p: vec2f, i: u32) -> f32 { let q = p + 173. * f32(i); let n = textureSampleLevel(tRui, sRep, vec3f(q * .0013, .37), 0.).b * .6 + textureSampleLevel(tRui, sRep, vec3f(q * .0061, .71), 0.).b * .4; return smoothstep(.33, .60, n) * select(.85, .32, i == 2u) + .05; }`,
+};

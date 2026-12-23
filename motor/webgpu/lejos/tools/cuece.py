@@ -5,6 +5,7 @@ import numpy as np, numba as nb
 from PIL import Image
 from scipy.ndimage import gaussian_filter as gauss, zoom
 from baja import LUGARES
+from esculpe import esculpe
 
 @nb.njit(parallel=True, fastmath=True)
 def sombra(h, m, az, el, ancho=.0047):
@@ -72,9 +73,11 @@ def main(q, de, a, solo=None):
         alb = alb * w[..., None] + rel * (1 - w[..., None]); alb = np.clip(alb, .005, .9)
         ndvi = (alb[..., 3] - alb[..., 0]) / (alb[..., 3] + alb[..., 0])
         Image.fromarray(np.uint8(srgb(alb[..., :3]) * 255 + .5)).resize((2048, 2048), Image.LANCZOS).save(f'{a}/color{i}.webp', quality=90, method=5)
+        paso = [.2, .5, 2.][i]; hs = h if i else np.where(nz > .9, gauss(h, .6), h)
+        if i < 2: hs = esculpe(hs, m, **L.get('roca', {})); gy, gx = np.gradient(hs, m); nz = 1 / np.sqrt(1 + gx * gx + gy * gy); v = cielo(hs, m, nz, gx, gy)
         ve = np.uint8(np.clip((ndvi - .05) / .75, 0, 1) * 255); vz = np.uint8(np.clip(v, 0, 1) * 255); med = lambda x: np.asarray(Image.fromarray(x).resize((n // 2, n // 2), Image.BOX))
         Image.fromarray(np.dstack([med(vz), med(ve), med(np.uint8(nz * 255))])).save(f'{a}/cielo{i}.webp', quality=84, method=5)
-        paso = [.2, .5, 1.][i]; hs = h if i else np.where(nz > .9, gauss(h, .6), h); d = comprime(hs, paso); open(f'{a}/alto{i}.pack', 'wb').write(d)
+        d = comprime(hs, paso); open(f'{a}/alto{i}.pack', 'wb').write(d)
         info['niveles'].append({'m': m, 'n': n, 'min': float(hs.min()), 'max': float(hs.max()), 'paso': paso}); np.save(f'{de}/final{i}.npy', np.round((hs - hs.min()) / paso) * paso + hs.min()); np.save(f'{de}/albedo{i}.npy', alb[::2, ::2].astype('f4'))
         print(i, len(d) // 1000, 'KB alto', [os.path.getsize(f'{a}/{k}{i}.webp') // 1000 for k in ('color', 'cielo')], 'albedo medio', alb.mean((0, 1)).round(3), 'cielo', v.mean().round(3), flush=True)
     json.dump(info['niveles'][0], open(f'{de}/nivel{solo}.json', 'w'))
