@@ -8,7 +8,7 @@
 // f = { t, dt, ta (segundo del agua), cam, corte }. Al entrar, el grupo 0 (comun.wgsl.js) ya está puesto; en agua(), también el 1 (PINTADO: color y fondo ya pintados).
 // Profundidad al revés (1 cerca, 0 lejos), matrices por columnas, luz lineal: color = albedo · (indirecta + ESOL · coseno · sol).
 import { camara, plana, v } from './mates.js';
-import { valle, sombra, dragon } from './carga.js';
+import { baja, valle, sombra, dragon } from './carga.js';
 import { COMUN, RUIDO, OLAS, CIELO, REDUCE, SOMBRA0 } from './comun.wgsl.js';
 import { ROCA, POSE, DRAGON, FONDO, PINTADO, LAGO } from './escena.wgsl.js';
 import { BRUMA, CORTINA, GOTAS } from './agua.wgsl.js';
@@ -34,11 +34,12 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes
   const url = (f) => new URL(f, new URL(base, location.href)).href;
 
   const fases = {}; let ult = performance.now(); const fase = (k) => { const a = performance.now(); fases[k] = Math.round(a - ult); ult = a; };
+  let bajado = 0, total = 0; const cuenta = (n, t = 0) => { bajado += n; total += t; avisa(`Descargando ${(bajado / 1e6).toFixed(0)} de ${(total / 1e6).toFixed(0)} MB`); };
   avisa('Descargando');
   const plano = await (await fetch(url('plano.json'))).json();
-  const foto = async (f) => createImageBitmap(await (await fetch(url(f))).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(A.textura < 2048 ? { resizeWidth: A.textura, resizeHeight: A.textura } : {}) });
-  const [va, so, dr, ...fo] = await Promise.all([valle(url('valle.pack')), sombra(url('sombra.pack')), dragon(url('dragon.glb'), plano), ...[0, 1, 2, 3].flatMap((i) => [foto(`roca${i}-c.webp`), foto(`roca${i}-n.webp`)])]);
-  fase('descargar y abrir'); avisa('Preparando');
+  const foto = async (f) => createImageBitmap(await new Blob([await baja(url(f), cuenta)]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(A.textura < 2048 ? { resizeWidth: A.textura, resizeHeight: A.textura } : {}) });
+  const [va, so, dr, ...fo] = await Promise.all([valle(url('valle.pack'), cuenta), sombra(url('sombra.pack'), cuenta), dragon(url('dragon.glb'), plano, cuenta), ...[0, 1, 2, 3].flatMap((i) => [foto(`roca${i}-c.webp`), foto(`roca${i}-n.webp`)])]);
+  fase('descargar y abrir'); avisa('Preparando texturas');
 
   // ---------- útiles ----------
   const B = GPUBufferUsage, X = GPUTextureUsage, VF = 3, C = 4;
@@ -97,7 +98,7 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes
   }
   if (!sal.length) sal.push(0, -999, 0, 1e6, 0, 0, 0, 0);
 
-  fase('puntos del dragón');
+  fase('puntos del dragón'); avisa('Preparando la gráfica');
   // ---------- memoria de la escena ----------
   const uM = G.createBuffer({ size: 16 * 4 * 5 + 16 * 17, usage: B.UNIFORM | B.COPY_DST }), dM = new Float32Array(uM.size / 4);
   const bRV = bufer(va.vb, B.VERTEX), bRI = bufer(va.ib, B.INDEX), bR = bufer(new Float32Array([...va.lo, va.lmax, ...va.s, 0]), B.UNIFORM);
@@ -121,7 +122,7 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes
   const ctx = canvas.getContext('webgpu'), fin = navigator.gpu.getPreferredCanvasFormat(); ctx.configure({ device: G, format: fin, alphaMode: 'opaque' });
   const [pMem, pBaj, pSub, pRev] = await Promise.all([post(MEMORIA, HDR), post(BAJA, HDR), G.createRenderPipelineAsync({ layout: 'auto', vertex: { module: modulo(SUBE) }, fragment: { module: modulo(SUBE), targets: [{ format: HDR, blend: { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'zero' } } }] } }), post(REVELA, fin)]);
 
-  fase('sombreadores');
+  fase('sombreadores'); avisa('Primera luz');
   const g0 = (n, s, d) => grupo(L0, [uM, sRep, sFij, sCmp, s, d, tCie, tRui, n, tOla, bHue]);
   const gRoca = grupo(Lroca, [tC, tN, bR]), gPose = grupo(Lpose, [bDV, bHu]), gSal = grupo(Lsal, [bSa, bRit]);
   const gris = async (c) => { const t = tex(1, 1, 'rgba8unorm', X.TEXTURE_BINDING | X.COPY_DST); G.queue.writeTexture({ texture: t }, new Uint8Array(c), { bytesPerRow: 4 }, [1, 1]); return t; };

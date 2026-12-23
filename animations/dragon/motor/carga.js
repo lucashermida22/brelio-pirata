@@ -1,10 +1,19 @@
 // Lee los ficheros del plano: valle, sombra de la montaña, dragón y cámara.
 import { mult, trs, giro } from './mates.js';
 
-async function abre(url) {
-  const r = await fetch(url);
-  if (!r.ok) throw new Error(`No se pudo leer ${url} (${r.status})`);
-  let b = new Uint8Array(await r.arrayBuffer());
+/** Descarga contando los bytes, y dice qué fichero falta en vez de fallar más tarde. */
+export async function baja(url, cuenta = () => {}) {
+  const r = await fetch(url), f = url.split('/').pop();
+  if (!r.ok) throw new Error(`No se pudo leer ${f} (${r.status})`);
+  if ((r.headers.get('content-type') || '').includes('text/html')) throw new Error(`Falta el fichero ${f}`);
+  cuenta(0, +r.headers.get('content-length') || 0);
+  const l = r.body.getReader(), p = []; let n = 0;
+  for (;;) { const { done, value } = await l.read(); if (done) break; p.push(value); n += value.length; cuenta(value.length); }
+  const b = new Uint8Array(n); n = 0; for (const x of p) { b.set(x, n); n += x.length; } return b;
+}
+
+async function abre(url, cuenta) {
+  let b = await baja(url, cuenta);
   // algunos servidores ya lo entregan descomprimido
   if (b[0] === 0x1f && b[1] === 0x8b) b = new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const n = new DataView(b.buffer, b.byteOffset).getUint32(4, true);
@@ -12,8 +21,8 @@ async function abre(url) {
 }
 
 /** Roca: 20 bytes por vértice, listos para la GPU. */
-export async function valle(url) {
-  const { cab, b, o } = await abre(url), { nv, ni } = cab;
+export async function valle(url, cuenta) {
+  const { cab, b, o } = await abre(url, cuenta), { nv, ni } = cab;
   const vb = new Uint8Array(nv * 20), v16 = new Uint16Array(vb.buffer), ib = new Uint32Array(ni);
   let p = o;
   for (let k = 0; k < 3; k++) { let a = 0; for (let i = 0; i < nv; i++) { a = (a + b[p + i] + (b[p + nv + i] << 8)) & 65535; v16[i * 10 + k] = a; } p += nv * 2; }
@@ -28,8 +37,8 @@ export async function valle(url) {
 }
 
 /** Distancia al sol de lo primero que toca, con toda la montaña. */
-export async function sombra(url) {
-  const { cab, b, o } = await abre(url), n = cab.n, d = new Uint16Array(n * n);
+export async function sombra(url, cuenta) {
+  const { cab, b, o } = await abre(url, cuenta), n = cab.n, d = new Uint16Array(n * n);
   for (let j = 0; j < n; j++) { let a = 0; for (let i = j * n, e = i + n; i < e; i++) { const z = b[o + i] | (b[o + n * n + i] << 8); a = (a + ((z >>> 1) ^ -(z & 1))) & 65535; d[i] = a; } }
   return { ...cab, d };
 }
@@ -37,8 +46,8 @@ export async function sombra(url) {
 const N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }, T = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
 
 /** Dragón: vértices empaquetados, texturas si las trae, y su pose en cada fotograma del plano ya en el mundo. */
-export async function dragon(url, plano) {
-  const b = await (await fetch(url)).arrayBuffer(), dv = new DataView(b);
+export async function dragon(url, plano, cuenta) {
+  const b = (await baja(url, cuenta)).buffer, dv = new DataView(b);
   if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('El dragón no es un GLB');
   const nj = dv.getUint32(12, true), g = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, nj))), bin = 28 + nj;
   const lee = (i) => {
@@ -88,8 +97,8 @@ export async function dragon(url, plano) {
   };
   const S = g.skins[0], ibm = lee(S.inverseBindMatrices), nh = S.joints.length, padre = new Int32Array(g.nodes.length).fill(-1);
   g.nodes.forEach((n, i) => (n.children || []).forEach((c) => { padre[c] = i; }));
-  const orden = []; const baja = (i) => { orden.push(i); (g.nodes[i].children || []).forEach(baja); };
-  g.nodes.forEach((_, i) => { if (padre[i] < 0) baja(i); });
+  const orden = []; const hijos = (i) => { orden.push(i); (g.nodes[i].children || []).forEach(hijos); };
+  g.nodes.forEach((_, i) => { if (padre[i] < 0) hijos(i); });
   const nf = plano.dragon.pos.length, H = new Float32Array(nf * nh * 12), propio = clips[plano.clip];
   for (let f = 0; f < nf; f++) {
     const t = f / plano.fps, loc = g.nodes.map((n) => ({ translation: n.translation || [0, 0, 0], rotation: n.rotation || [0, 0, 0, 1], scale: n.scale || [1, 1, 1] }));
