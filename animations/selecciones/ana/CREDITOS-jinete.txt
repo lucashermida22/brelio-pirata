@@ -1,6 +1,6 @@
 JAIME I A CABALLO — recursos de ana/jinete.js (assets/ana-jinete*.{pack,webp})
 
-Generador: tools/ana_jinete.py (con ana_jinete_ext, _clips, _tela, _malla, _metal y _mini).
+Generador: tools/ana_jinete.py (con ana_jinete_ext, _clips, _tela, _malla, _cabeza, _metal y _mini).
 
 Recursos de terceros
 - Microsoft Rocketbox Avatar Library, © Microsoft Corporation, licencia MIT
@@ -8,14 +8,18 @@ Recursos de terceros
   · Male_Adult_05 (versión facial): cabeza, manos, medidas del cuerpo, esqueleto, texturas de la cara y formas de gesto. Pelo y barba recoloreados en rubio.
   · Male_Adult_13: textura de la mejilla y el mentón sin barba, para el rey niño.
   · m_idle_neutral_01: postura de partida del clip «quieto».
+- ICT-FaceKit (ICT Face Model Light), © 2020 USC Institute for Creative Technologies, licencia MIT
+  https://github.com/ICT-VGL/ICT-FaceKit
+  · malla de la cabeza, boca, dientes y formas de gesto, ajustadas a la cara de Rocketbox.
 
 Todo lo demás es propio: poses y clips, simulación de telas y pelo, patrón de la sobrevesta y la capa, cota de malla, casco, corona,
 dragón, espada, vaina, silla, estribos, espuelas y virote, materiales y textura de pelo.
 
 ------------------------------------------------------------------------------
-Microsoft Rocketbox — MIT License
+Microsoft Rocketbox e ICT-FaceKit — MIT License
 
 Copyright (c) Microsoft Corporation.
+Copyright (c) 2020 USC Institute for Creative Technologies
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the
 "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish,

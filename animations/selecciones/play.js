@@ -5,6 +5,7 @@ import { crearPelicula, precarga } from './pelicula.js';
 import { heliAt, BAR, CORO, T_FILA, GOL, PODIO, ALZA } from './camaras.js';
 import { SECRETOS } from './secretos/index.js';
 import { createCortina } from './hud/cortina.js';
+import { createCalidad } from './calidad.js';
 import { ls } from '../../app/util.js';
 import { smooth, len, sub, norm, dot, cross, wobble, clamp } from './engine/math.js';
 
@@ -50,15 +51,14 @@ export async function play(ctx) {
   function pantalla(tipo, dato) { if (!pint || !SC.length) return; try { pint(cvs.getContext('2d'), tipo, dato, { teams: equipos, people: gente }); scTex ? scTex.update(cvs) : (scTex = E.tex(cvs, { wrap: 'clamp' })); SC.forEach((s) => { s.mat.u.uMap = scTex; }); } catch (e) { console.error('[selecciones] pantalla', e); } }
 
   // ---- reloj ----
-  let t = 0, last = 0, raf = 0, vivo = true, hecho = false, modo = null, media = 16, nf = 0; const corte = { id: '' };
+  let t = 0, last = 0, raf = 0, vivo = true, hecho = false, modo = null; const calidad = createCalidad(E);
   function heliSonido() { if (win || t > 13.2 || !X.heli) return au.heli(null); const h = heliAt(t), c = E.cam, d = sub(h.pos, c.pos), l = len(d), z = norm(sub(c.target, c.pos)), x = cross(z, [0, 1, 0]); au.heli({ dist: l, pan: clamp(dot(d, x) / l, -1, 1), vel: -dot(h.vel, d) / l }); }
   const suenan = (L, a, b) => { for (const [s, name, o] of L) if (s > a && s <= b) au.play(name, o); };
   const sonidosGag = (a, b) => { const L = X.gags?.sfx; if (L) for (const s of L) if (s.t > a && s.t <= b) au.play(s.name, { pan: s.pan, gain: s.gain }); };
   let aMano = 0;      // paso fijo para grabar vídeo fotograma a fotograma (solo en desarrollo)
   function cuadro(now) {
     if (!vivo) return; if (!aMano) raf = requestAnimationFrame(cuadro); const real = last ? now - last : 16; last = now; const dt = aMano || Math.min(.1, real / 1000);
-    // calidad según lo que tarde este ordenador: solo se toca en los cortes, donde no se nota (o enseguida si va muy mal)
-    if (real < 200) { media += (real - media) * .06; nf++; } const mal = nf > 40 && media > 30; if (corte.id !== S.cut || mal) { corte.id = S.cut; if (nf > 25) { if (media > 19) { if (E.scale <= .5 && media > 26) E.recorta(.6); else E.setScale(E.scale * (media > 28 ? .72 : .86)); nf = 0; media = Math.min(media, 24); } else if (media < 13.5 && E.scale < 1) { E.setScale(E.scale * 1.1); nf = 0; } } }
+    calidad(real, S.cut + E.cortes, ocupado);
     telon.paso(dt);
     if (modo) { modo.t += dt; const m = modo; m.paso(m.t, dt); if (!telon.ocupa) { if (m.t >= m.dur) finModo(); else if (m.sale && m.sale !== 'corte' && m.t >= m.dur - telon.tarda(m.sale)) { if (m.sale === 'tele') au.play('grafico1'); telon.corta(m.sale, finModo); } } return; }
     if (!(t > 12.3 && t < 13 && !M.listo())) t += dt; M.frame(t, dt, encima.length ? () => pasoEncima(dt) : null); if (telon.tapa) return; sonidosGag(t - dt, t); if (win) { rotulosWin(t); au.win(t); } else { rotulosIntro(t); au.at(t); heliSonido(); }
@@ -70,15 +70,15 @@ export async function play(ctx) {
   const telon = createCortina(fx, equipos.length > 1 ? [equipos[0].country.led[0], equipos[1].country.led[0]] : equipos[0].country.led), libre = () => !modo && !ocupado && !telon.ocupa;
   // clase: 'tele' (la de siempre), 'ruido', 'negro' o 'corte' (sin cortina: la escena ya empalma sola con el partido)
   const corta = (clase, al) => { hud.clear(); au.stopAll(clase === 'corte' ? .15 : .3); if (clase === 'corte') return al(); au.play({ ruido: 'var', negro: 'focos_off' }[clase] || 'grafico3'); telon.corta(clase, () => { if (ctx.isOpen()) al(); }); };
-  // la primera vez hay que bajar y montar la escena: si se nota la espera, la cadena se disculpa
-  const espera = async (f) => { let puesto = false; const id = setTimeout(() => { if (ctx.isOpen()) { puesto = true; hud.breaking('Conectamos con la unidad móvil. Si nadie ha pisado el cable'); } }, 700); try { return await f(); } finally { clearTimeout(id); if (puesto) hud.breaking(null); } };
+  // la primera vez hay que bajar y montar la escena: si se nota la espera, la cadena se disculpa (en las pesadas, desde el principio: el aviso tapa los tirones)
+  const espera = async (f, ya) => { let puesto = false; const avisa = () => { if (ctx.isOpen()) { puesto = true; hud.breaking('Conectamos con la unidad móvil. Si nadie ha pisado el cable'); } }, id = setTimeout(avisa, ya ? 1e6 : 700); if (ya) { avisa(); await new Promise((r) => setTimeout(r, 450)); } try { return await f(); } finally { clearTimeout(id); if (puesto) hud.breaking(null); } };
   function finModo() { const m = modo; if (!m) return; modo = null; m.fin?.(); rot = null; enFila = false; E.cut(); last = 0; }
   // vídeo corto del partido para una tele dentro de otra escena: hoja de n fotogramas de los últimos segundos (cols por fila)
   const tele = ({ n = 16, w = 256, h = 144, cols = 4, paso = .1 } = {}) => { const c = document.createElement('canvas'); c.width = w * cols; c.height = h * Math.ceil(n / cols); const g = c.getContext('2d'); for (let i = 0; i < n; i++) { M.frame(Math.max(0, t - (n - i) * paso), paso); g.drawImage(canvas, (i % cols) * w, Math.floor(i / cols) * h, w, h); } return c; };
   const hechas = new Map(), encima = []; let ocupado = false, luego = null;      // luego: palabra tecleada antes de tiempo, a la espera de que haya jugadores
   async function secreto(d, k = d.teclas[0]) {
     if (!libre() || encima.some((x) => x.d === d)) return; ocupado = true; let e = hechas.get(d);
-    try { await espera(async () => { await M.completa(); if (e) return; const m = await d.cargar(); if (!ctx.isOpen()) return; e = await m.crear({ k, t, E, M, S, X, ctx, hud, au, people: gente, equipos, win, wi: M.wi, url: ctx.url, foto: photoFor, pantalla, tele, canvas }); if (e.root) { E.scene.add(e.root); e.root.visible = false; await E.compile(e.root); } if (!d.vario) hechas.set(d, e); }); if (!e || !ctx.isOpen()) return; if (e.encima && !e.dur) { if (!win && t < T_FILA) { luego = { d, k }; hud.breaking('Hay alguien calentando en la banda'); ctx.later(() => hud.breaking(null), 2600); } return; } } catch (x) { console.error('[selecciones] ' + d.id, x); return; } finally { ocupado = false; }
+    try { await espera(async () => { await M.completa(); if (e) return; const m = await d.cargar(); if (!ctx.isOpen()) return; e = await m.crear({ k, t, E, M, S, X, ctx, hud, au, people: gente, equipos, win, wi: M.wi, url: ctx.url, foto: photoFor, pantalla, tele, canvas }); if (e.root) { E.scene.add(e.root); e.root.visible = false; await E.compile(e.root); } if (!d.vario) hechas.set(d, e); }, d.pesada && !e); if (!e || !ctx.isOpen()) return; if (e.encima && !e.dur) { if (!win && t < T_FILA) { luego = { d, k }; hud.breaking('Hay alguien calentando en la banda'); ctx.later(() => hud.breaking(null), 2600); } return; } } catch (x) { console.error('[selecciones] ' + d.id, x); return; } finally { ocupado = false; }
     if (modo) return; if (e.encima) { if (e.root) e.root.visible = true; e.entra?.(t, k); encima.push({ d, e, u: 0 }); return; }
     const [entrada = 'tele', salida = 'tele'] = e.corte || []; corta(entrada, () => empieza(e, k, salida));
   }

@@ -249,7 +249,7 @@ def melena(M, r):                             # cortina de pelo alrededor de la 
 
 def simula(X, nombre):
     import pickle, __main__; __main__.Tela = Tela; r, d = rig(X); O, J = clips(r, X); M = Mundo(r, d); S = pickle.load(open(X + '/vest.pkl', 'rb')); q = O['quieto'][0].W; ob0 = fluido(M, q, 30, True); env0 = ambiente('quieto'); env = ambiente(nombre, .72, .7); p, fps, lp = O[nombre]; ob = fluido(M, p.W, fps, lp); wq = lambda f, W=q, fp=30, lo=True: W[int(round(f * fp / 60)) % len(W)] if lo else W[min(int(round(f * fp / 60)), len(W) - 1)]
-    pre, blend, rec = {'quieto': (100, 0, 360), 'galope': (100, 40, 300), 'encabritado': (100, 0, 192)}[nombre]; asiento = {'quieto': 0, 'galope': 120, 'encabritado': 0}[nombre]; n1 = blend + asiento
+    pre, blend, rec = {'quieto': (100, 0, 360), 'galope': (100, 40, 420), 'encabritado': (100, 0, 192)}[nombre]; asiento = {'quieto': 0, 'galope': 120, 'encabritado': 0}[nombre]; n1 = blend + asiento
     def cuerpo_en(f):                         # pose del cuerpo: reposo, transición y clip
         g = f - pre
         if g < 0 or nombre == 'quieto': return ob0(f)
@@ -274,7 +274,7 @@ def simula(X, nombre):
     def amb(f): g = f - pre; return env0(f) if g < 0 or nombre == 'quieto' else env(g if nombre != 'galope' else g % 30)
     N_ = pre + n1 + rec; g0 = 0
     A = corre(S, cuerpo_en, N_, amb, pinf=pega(S.piel0), sub=8, it=4, damp=.996, log=nombre + ' sobrevesta', graba=0); sv = lambda f: A[min(max(f, 0), len(A) - 1)]
-    o2 = con(cuerpo_en, sv, S.T); K = capa(M, r, q, S); envc = env0 if nombre == 'quieto' else ambiente(nombre, .92); sep = np.zeros_like(K.x); sep[:, 0] = -(2 * K.uv[:, 0] - 1) * 7. * np.clip(K.uv[:, 1] * 1.6, 0, 1); sgx = np.sign((M.pega(K.top, q[0])[-1] - M.pega(K.top, q[0])[0])[0]); sep[:, 0] *= -sgx
+    o2 = con(cuerpo_en, sv, S.T); K = capa(M, r, q, S); envc = env0 if nombre == 'quieto' else ambiente(nombre, 1.3 if nombre == 'galope' else 1.05); sep = np.zeros_like(K.x); sep[:, 0] = -(2 * K.uv[:, 0] - 1) * 7. * np.clip(K.uv[:, 1] * 1.6, 0, 1); sgx = np.sign((M.pega(K.top, q[0])[-1] - M.pega(K.top, q[0])[0])[0]); sep[:, 0] *= -sgx
     # la capa cae primero con el cuerpo quieto
     corre(K, lambda f: o2(0), 150, lambda f: ((0, -9.81, 0), (0, 0, -1.2), (.2, .2, .2, (f / 80) % 1)), pinf=lambda f: M.pega(K.top, q[0]), sub=8, it=5, damp=.992, log='capa cae', ex=sep * .6); ambc = lambda f: envc((f - pre) if nombre != 'galope' else (f - pre) % 30) if f >= pre else env0(f); B = corre(K, o2, N_, ambc, pinf=pega(K.top), sub=9, it=5, damp=.997, log=nombre + ' capa', ex=sep * (.6 if nombre == 'quieto' else 1.)); n = normales(B[0], K.T); print('   sentido de la capa', round(float((n * [0, .3, -1]).sum(1).mean()), 2))
     H = melena(M, r); fl = np.sign((n * [0, .3, -1]).sum(1).mean()); KT = K.T if fl > 0 else K.T[:, ::-1]; o3 = con(o2, lambda f: B[min(max(f, 0), len(B) - 1)], KT, .008); hp = (H.h0[H.pines], np.eye(len(KEEP))[np.full(len(H.pines), IX['Head'])])

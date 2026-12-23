@@ -52,3 +52,7 @@
 ## Huevo «sarrio» (`sarrio.pack`, `media/selecciones/sarrio.mp3`)
 - El sarrio (malla, pelo, esqueleto y movimientos): propio, generado por código con `tools/sarrio.py`.
 - Sonido: jota instrumental, pezuñas, silbido y balido generados para este proyecto con ElevenLabs; público, locutor, helicóptero y balón de las tomas del proyecto; golpes y muelles sintetizados en `tools/sarrio_sonido.py`, que lo mezcla todo.
+
+## Ana en su especial («ana», «jaca»)
+- `ana-persona.pack`, `ana-persona-*.webp`: cuerpo genérico, avatar `Female_Adult_08` y clips `f_*` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (© Microsoft Corporation, licencia MIT), con la camiseta repintada en `tools/ana_persona.py`. No retrata a nadie: la cara va en una careta con su foto.
+- `media/selecciones/ana-foto.jpg`: foto de Ana que ha dado Joan, solo encuadrada.
