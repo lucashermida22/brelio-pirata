@@ -1,0 +1,53 @@
+/* Chuleta de atajos: papel de cómic, tinta gorda y sombra dura, como las fichas de Mati en modo JoJo */
+html.con-chuleta{overflow:hidden}
+.chuleta{--tinta:#14081c;--papel:#fdf0cf;position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;color:var(--tinta);background:#17123f;clip-path:circle(0 at var(--x) var(--y));animation:chAbre .42s cubic-bezier(.6,0,.3,1) forwards;-webkit-user-select:none;user-select:none}
+.chuleta::backdrop{background:none}
+@keyframes chAbre{to{clip-path:circle(150vmax at var(--x) var(--y))}}
+.chuleta.sale{animation:none;clip-path:none;opacity:0;transition:opacity .24s}
+.ch-lienzo{position:absolute;inset:0;width:100%;height:100%;display:block}.ch-lienzo[hidden]{display:none}
+.ch-espera{position:absolute;inset:0;display:flex;justify-content:center;align-items:center;gap:3vw;font:900 clamp(48px,10vw,130px)/1 "Hiragino Kaku Gothic StdN","Hiragino Sans","Noto Sans CJK JP",sans-serif;color:#7a1fd0}
+.ch-espera b{-webkit-text-stroke:6px #07050a;paint-order:stroke fill;animation:chGo .5s ease-in-out infinite alternate}.ch-espera b:nth-child(2n){animation-delay:-.25s;font-size:1.3em}
+@keyframes chGo{from{transform:rotate(-8deg) scale(.94)}to{transform:rotate(5deg) scale(1.08)}}
+.chuleta.dentro .ch-espera,.chuleta.plana .ch-espera{display:none}
+
+.ch-rollo{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;display:flex;flex-direction:column;justify-content:safe center;gap:14px;padding:28px 40px 28px calc(34% + 12px);visibility:hidden}
+.chuleta.dada .ch-rollo{visibility:visible}
+.ch-titulo{opacity:0;transform:translateY(10px)}.chuleta.dada .ch-titulo{opacity:1;transform:none;transition:opacity .3s .5s,transform .3s .5s}
+.ch-titulo h2{margin:0;font:400 clamp(34px,4.4vw,68px)/1 Anton,Impact,sans-serif;text-transform:uppercase;color:#fff;-webkit-text-stroke:.16em var(--tinta);paint-order:stroke fill;transform:skewX(-8deg);transform-origin:0 100%;letter-spacing:.01em}
+.ch-titulo p{display:inline-block;margin:10px 0 0;padding:6px 12px;background:var(--tinta);color:#fff;font-size:15px;font-weight:500;line-height:1.35}
+.ch-mesa{columns:2;column-gap:18px}
+.ch-carta{break-inside:avoid;margin:0 0 18px;background:var(--papel);border:4px solid var(--tinta);box-shadow:6px 6px 0 var(--tinta);--c:#f3d24a;will-change:transform}
+.ch-carta[data-tono=cian]{--c:#3cc8d8}.ch-carta[data-tono=magenta]{--c:#ff6fb5}.ch-carta[data-tono=naranja]{--c:#f58a1c}
+.ch-carta header{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;padding:7px 12px;background:var(--c);border-bottom:4px solid var(--tinta)}
+.ch-carta header b{grid-row:span 2;min-width:34px;text-align:center;font:800 27px/1 Cinzel,Georgia,serif}
+.ch-carta h3{margin:0;font:400 21px/1.1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.02em}.ch-carta header p{margin:0;font-size:12.5px;font-weight:600;line-height:1.3}
+.ch-carta ul{list-style:none;margin:0;padding:4px 0}
+.ch-carta li>button,.ch-carta li>div{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:4px 12px;border:0;background:none;text-align:left;color:inherit;font-size:14px;line-height:1.25}
+.ch-carta button{cursor:pointer;touch-action:manipulation}@media (hover:hover){.ch-carta li>button:hover{background:var(--c)}}
+.ch-k{flex:none;display:inline-flex;align-items:center;gap:5px;min-width:86px}.ch-k small{font-size:12px}.ch-k i{font-weight:700}
+.ch-carta kbd{display:inline-block;padding:3px 8px 4px;background:#fff;border:2px solid var(--tinta);border-radius:5px;box-shadow:0 2px 0 var(--tinta);font:700 14px/1.1 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.ch-carta button:active kbd{transform:translateY(2px);box-shadow:none}
+.ch-carta .ch-sub{padding:7px 12px 1px;font-size:13px;font-weight:700}.ch-carta .ch-sub:not(:first-child){margin-top:3px;border-top:2px dashed #14081c40}
+.ch-carta .ch-varias{display:flex;flex-wrap:wrap;gap:2px;padding:3px 8px 4px}.ch-carta .ch-varias button{display:inline-block;width:auto;min-height:0;padding:4px}
+@media (hover:hover){.ch-carta .ch-varias button:hover{background:none}.ch-carta .ch-varias button:hover kbd{background:var(--c)}}
+.ch-sorpresa{display:flex;align-items:stretch;background:#3a1a78;color:#fff}.ch-sorpresa>i{flex:none;width:92px;background:url(/media/mati/hero.jpg) -104px 0/270px auto;border-right:4px solid var(--tinta)}
+.ch-sorpresa div{display:flex;align-items:center;gap:12px;padding:10px 14px}.ch-sorpresa b{font:400 48px/1 Anton,Impact,sans-serif;color:#ffd34d}.ch-sorpresa p{margin:0;font-size:14px;line-height:1.4}.ch-sorpresa strong{color:#ffd34d}
+.ch-cierra,.ch-salta{position:absolute;z-index:2;border:3px solid var(--tinta);background:var(--papel);color:var(--tinta);cursor:pointer;box-shadow:3px 3px 0 var(--tinta)}
+.ch-cierra{top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));width:46px;height:46px;display:grid;place-items:center}.ch-cierra svg{width:22px;stroke:currentColor;stroke-width:3;fill:none}
+.ch-salta{right:16px;bottom:max(16px,env(safe-area-inset-bottom));padding:8px 14px;font-weight:700;font-size:15px;display:none}.chuleta.dentro:not(.dada) .ch-salta{display:block}
+.ch-cierra:hover,.ch-salta:hover{background:#ffd34d}.chuleta :focus-visible{outline:3px solid #1a5ddc;outline-offset:2px}.ch-carta li>button:focus-visible{outline-offset:-3px}.ch-sorpresa:focus-visible{outline-color:#fff}
+@media (min-width:900px) and (max-height:880px){.ch-rollo{gap:10px;padding-top:16px;padding-bottom:16px}.ch-titulo h2{font-size:clamp(32px,3.2vw,48px)}.ch-titulo p{margin-top:6px;font-size:14px;padding:4px 10px}.ch-mesa{column-gap:16px}.ch-carta{margin-bottom:14px}.ch-carta header{padding:4px 12px}.ch-carta li>button,.ch-carta li>div{min-height:31px;padding-top:2px;padding-bottom:2px}.ch-carta .ch-sub{padding-top:4px}.ch-carta .ch-varias{padding-top:0;padding-bottom:2px}.ch-sorpresa div{padding:5px 14px}}
+/* sin 3D: su foto donde iría él */
+.chuleta.plana{background:#f3d24a repeating-conic-gradient(from 0deg at 17% 50%,#f0a08a 0 9deg,#f3d24a 9deg 18deg)}
+.chuleta.plana::before{content:"";position:absolute;left:3%;top:50%;width:28%;aspect-ratio:3/4;transform:translateY(-50%) rotate(-4deg);background:url(/media/mati/hero.jpg) center top/cover;border:5px solid var(--tinta);box-shadow:8px 8px 0 var(--tinta)}
+@media (min-width:1500px){.ch-mesa{columns:3}}
+@media (max-width:1100px) and (min-width:900px){.ch-rollo{padding-right:20px;padding-left:31%}}
+@media (max-width:899px){
+  .ch-rollo{display:block;padding:46dvh 14px max(24px,env(safe-area-inset-bottom))}
+  .ch-titulo{margin-bottom:14px}.ch-titulo h2{font-size:clamp(34px,10.5vw,60px)}.ch-mesa{columns:1}
+  .ch-carta li>button,.ch-carta li>div{min-height:44px;font-size:15px}.ch-carta .ch-varias button{padding:7px 4px}
+  .chuleta.plana{background:#f3d24a repeating-conic-gradient(from 0deg at 50% 22%,#f0a08a 0 9deg,#f3d24a 9deg 18deg)}
+  .chuleta.plana::before{left:50%;top:22%;width:min(44vw,26dvh);transform:translate(-50%,-50%) rotate(-4deg)}
+}
+@media (min-width:620px) and (max-width:899px){.ch-mesa{columns:2}}
+@media (prefers-reduced-motion:reduce){.chuleta{animation:none;clip-path:none}.chuleta *{transition:none!important;animation:none!important}}
