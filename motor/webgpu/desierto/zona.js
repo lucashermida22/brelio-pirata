@@ -17,7 +17,7 @@ export const eje = (z) => [260 * Math.sin(z / 900), z];
 // Al suroeste la arena se acaba al pie de las mesas de Monument Valley. El norte de las paredes queda al sol y el este en sombra.
 export const MESAS = { lugar: 'monumento', centro: [-6000, 5000], cero: 1650 }, ORILLA = { hacia: [-0.83, 0.558], desde: 2600, hasta: 6800, hunde: 170 };
 
-export function zonaDesierto({ id = 'desierto', base, plano = LIBRE, mas, mesas = MESAS, orilla = mesas && ORILLA, niebla = '', surcos = null, camara = CAMARA, ...cambia } = {}) {
+export function zonaDesierto({ id = 'desierto', base, plano = LIBRE, mas, mesas = MESAS, orilla = mesas && ORILLA, niebla = '', surcos = null, centro, camara = CAMARA, ...cambia } = {}) {
   const z = { ...LUZ, ...cambia }, L = v.norma(z.sol), X = v.norma([L[2], 0, -L[0]]), Y = v.cruz(L, X), esol = solSuelo(z, L[1]), R = 4500, p = polvo(z);
   const lados = [X, Y, L].map((e) => { const q = [-R, R].flatMap((x) => [-R, R].flatMap((w) => [-60, 260].map((y) => v.punto(e, [x, y, w])))); return [Math.min(...q), Math.max(...q)]; });
   return {
@@ -40,7 +40,7 @@ export function zonaDesierto({ id = 'desierto', base, plano = LIBRE, mas, mesas 
       // la luz del cielo según hacia dónde mira la arena: una base y su cambio por eje. Leerla de la foto del cielo deja costuras en el cenit.
       const q = 0.5, u = Math.sqrt(1 - q * q), [cenital, xa, xb, za, zb] = [[0, 1, 0], [q, u, 0], [-q, u, 0], [0, u, q], [0, u, -q]].map(media), cupula = [cenital, xa.map((x, i) => (x - xb[i]) / (2 * q)), za.map((x, i) => (x - zb[i]) / (2 * q))];
       const fondo = mesas ? await creaFondo(k, k.datos.sitio, { sol: L, centro: mesas.centro, cero: mesas.cero }) : null;
-      const desierto = await creaDesierto(k, { base, orilla, fondo, surcos, sol: L, cenital, cupula });
+      const desierto = await creaDesierto(k, { base, orilla, fondo, surcos, centro, sol: L, cenital, cupula });
       return [...(mas ? await mas(k, { ...desierto, alto: fondo ? (x, z) => Math.max(desierto.alto(x, z), fondo.alto(x, z)) : desierto.alto }) : []), desierto, ...(fondo ? [fondo] : []), { opaco(q, f2) { q.setPipeline(pFon); q.setBindGroup(0, f2.gBase); q.draw(3); }, fuera: () => t.destroy() }];
     },
   };

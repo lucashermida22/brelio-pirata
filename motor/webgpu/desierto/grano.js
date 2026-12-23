@@ -49,7 +49,7 @@ fn alrededor(d: vec3f, l: f32) -> vec3f { let c = mix(vec3f(.52, .30, .145) * ES
       let sale = vec3f(dot(s2, X), dot(s2, Y), dot(s2, Z)); let r = reflect(d, N); let re = vec3f(dot(r, X), dot(r, Y), dot(r, Z)); let turbio = textureSampleLevel(tRui, sRep, q * .4 + D * .2, 0.).b;
       let traga = exp(-g * vec3f(.30, 1.05, 2.9)); var gu = .03; for (var i = 0; i < 6; i++) { gu += max(-canto(S * .55 + q * .45 + H * gu), .04); }
       c = alrededor(sale, 2.5) * traga * mix(1., .55, turbio); c += sol * exp(-gu * vec3f(.35, .95, 2.4)) * (.03 + .16 * turbio * turbio + .9 * pow(sat(dot(D, H)), 9.));      // el sol que se le queda dentro
-      c = mix(c, alrededor(re, 1.5), f) + sol * 3.2 * brillo(N, -d, H, .16, vec3f(.05)) + sol * brillo(N, -d, H, .42, vec3f(.05)) + vec3f(1., .60, .17) * lum(ESOL) * (.016 + .05 * turbio * traga.g) * smoothstep(.3, 1., n);
+      c = mix(c, alrededor(re, 1.5), f) + sol * 3.2 * brillo(N, -d, H, .16, vec3f(.05)) + sol * brillo(N, -d, H, .42, vec3f(.05)) + vec3f(1., .40, .06) * lum(ESOL) * (.022 + .07 * turbio * traga.g) * smoothstep(.3, 1., n);
       a = smoothstep(.03, .004, e);
     }
   }

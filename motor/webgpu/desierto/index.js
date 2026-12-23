@@ -2,6 +2,7 @@
 //   const d = await creaDesierto(k, { base, sol, viento, arena, orilla, fondo })     sin base, las dunas de assets/; dentro de monta(k), con el cielo ya puesto; es una pieza del motor
 //   d.alto(x, z)      altura del suelo
 //   surcos            algo escrito en la arena (surcos.js)
+//   centro            [x, z] de lo que se ve: ahí las sombras de las dunas salen exactas, sin borde en sierra. Con surcos, el suyo
 //   orilla            dónde se acaba la arena (campo.wgsl.js);  fondo: la pieza de lejos/ que asoma ahí
 // De dónde sale cada cosa, en LEEME.md.
 import { CAMPO, LADO, PASO, ALZA, SUBE, VUELTA, MITADES, CIMAS, SOMBRA, REBOTE, PROYECTA, ondaJS } from './campo.wgsl.js';
@@ -27,7 +28,7 @@ async function abre(bin) {
   return h;
 }
 
-export async function creaDesierto(k, { base, sol, viento = [0.95, -0.31], arena = [0.49, 0.225, 0.098], cenital = [1, 1.3, 1.8], cupula = [cenital, [0, 0, 0], [0, 0, 0]], orilla = null, fondo = null, surcos = null, tope = 30000 }) {
+export async function creaDesierto(k, { base, sol, viento = [0.95, -0.31], arena = [0.49, 0.225, 0.098], cenital = [1, 1.3, 1.8], cupula = [cenital, [0, 0, 0], [0, 0, 0]], orilla = null, fondo = null, surcos = null, centro = surcos?.centro, tope = 30000 }) {
   const { G, Lbase } = k, B = GPUBufferUsage, X = GPUTextureUsage, VF = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, C = GPUShaderStage.COMPUTE, U = X.TEXTURE_BINDING | X.STORAGE_BINDING;
   const H = await abre(await k.baja(base ? `${base}/dunas.bin` : new URL('./assets/dunas.bin', import.meta.url).href)); const suelto = [], tex = (n, format, usage, niveles = 1) => { const t = G.createTexture({ size: [n, n], format, usage, mipLevelCount: niveles }); suelto.push(t); return t; };
   const tDun = tex(LADO, 'rg32float', U | X.COPY_DST, 8), tCima = tex(1024, 'r32float', U, 10), tPla = tex(1024, 'r32float', U, 10), tSom = [0, 1].map(() => tex(N, 'rgba16float', U)), tReb = [0, 1].map(() => tex(1024, 'rgba16float', U));
@@ -35,7 +36,7 @@ export async function creaDesierto(k, { base, sol, viento = [0.95, -0.31], arena
 
   // ---------- lo que se calcula una vez, en envíos cortos ----------
   const compu = (code, entryPoint = 'main') => G.createComputePipelineAsync({ layout: 'auto', compute: { module: k.modulo(code, 'desierto'), entryPoint } });
-  const [cMit, cPri, cMed, cVec, cSom, cReb] = await Promise.all([compu(MITADES), compu(CIMAS, 'primera'), compu(CIMAS, 'mitad'), compu(CIMAS, 'vecinos'), compu(SOMBRA(surcos && orilla, surcos?.centro)), compu(REBOTE(surcos && orilla, surcos?.centro))]);
+  const [cMit, cPri, cMed, cVec, cSom, cReb] = await Promise.all([compu(MITADES), compu(CIMAS, 'primera'), compu(CIMAS, 'mitad'), compu(CIMAS, 'vecinos'), compu(SOMBRA(centro && orilla, centro)), compu(REBOTE(centro && orilla, centro))]);
   const nivel = (t, l) => t.createView({ baseMipLevel: l, mipLevelCount: 1 }), dato = (...a) => k.bufer(new Float32Array(a), B.UNIFORM);
   const pon = async (p, r, n) => { const e = G.createCommandEncoder(), q = e.beginComputePass(); q.setPipeline(p); q.setBindGroup(0, G.createBindGroup({ layout: p.getBindGroupLayout(0), entries: r.map((x, binding) => ({ binding, resource: x instanceof GPUBuffer ? { buffer: x } : x })) })); q.dispatchWorkgroups(n, n); q.end(); G.queue.submit([e.finish()]); await G.queue.onSubmittedWorkDone(); };
   for (let l = 1; l < 8; l++) await pon(cMit, [nivel(tDun, l - 1), nivel(tDun, l)], (LADO >> l) / 8);
@@ -54,7 +55,7 @@ export async function creaDesierto(k, { base, sol, viento = [0.95, -0.31], arena
   const vis = VF | C, L1 = G.createBindGroupLayout({ entries: [...[0, 1].map((binding) => ({ binding, visibility: vis, texture: { sampleType: 'unfilterable-float' } })), ...[2, 3].map((binding) => ({ binding, visibility: vis, texture: {} })), { binding: 4, visibility: vis, buffer: {} }, ...(surcos ? [{ binding: 5, visibility: vis, texture: {} }, { binding: 6, visibility: vis, buffer: {} }] : [])] }), sur = surcos && await creaSurcos(k, surcos);
   const Lav = G.createBindGroupLayout({ entries: [{ binding: 0, visibility: C, storageTexture: { format: 'r32float' } }] }), Lle = k.forma('z', GPUShaderStage.FRAGMENT);
   const uD = dato(...arena, 0, ...viento, 0, 0, tope, 0, 0, 0, ...cupula.flatMap((c) => [...c, 0])), g1 = G.createBindGroup({ layout: L1, entries: [tDun, tCima, tSom[s], tReb[r]].map((t, binding) => ({ binding, resource: t.createView() })).concat({ binding: 4, resource: { buffer: uD } }, sur ? [{ binding: 5, resource: sur.vista }, { binding: 6, resource: { buffer: sur.dato } }] : []) });
-  const mA = k.modulo(k.comun + ARENA(orilla, fondo && RELIEVE(3), surcos), 'arena');
+  const mA = k.modulo(k.comun + ARENA(orilla, fondo && RELIEVE(3), surcos, centro), 'arena');
   const [cAva, pAre] = await Promise.all([k.calcula(AVANCE(orilla), k.capa(Lbase, L1, Lav), 'avance', 'avance'), G.createRenderPipelineAsync({ label: 'arena', layout: k.capa(Lbase, L1, Lle, ...(fondo ? [fondo.capa] : [])), vertex: { module: mA }, fragment: { module: mA, targets: [{ format: k.HDR }, { format: k.MOV }] }, depthStencil: { format: k.PRO, depthWriteEnabled: true, depthCompare: 'greater' } })]);
   tPla.destroy(); tSom[1 - s].destroy(); tReb[1 - r].destroy();
   let tAv = null, gAv, gLe;
