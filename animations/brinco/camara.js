@@ -49,7 +49,40 @@ function sinTapar(o, ve, forma, alza = 0) {
   if (!va) return { o, u, bola: c && { d, pos: bola } };
   const pos = en(va), k = suave(va * 1.6), alla = sitio(forma, ve.d + 5.5, ve.lado * 0.7, 1 + ve.alto * 0.7); return { o: { ...o, pos, target: o.target.map((p, i) => p + (alla[i] - p) * k), fov: Math.min(100, o.fov + 12 * k) }, u, bola: c && { d, pos: bola } };
 }
+// ---- de paseo ----
+// Para no marear: horizonte siempre recto, campo de visión fijo, nada tiembla ni se tumba, y la cámara va más atrás y llega a los sitios despacio.
+// Lo que se suaviza es dónde está respecto a la pista, no respecto a Brinco: así ni sus saltos ni sus quiebros mueven el cuadro de golpe.
+const ARRIBA = [0, 1, 0], media = (forma, l) => l.map((d) => forma.curva(d)).reduce((a, c) => ({ p: a.p.map((x, i) => x + c.p[i] / l.length), n: a.n.map((x, i) => x + c.n[i] / l.length) }), { p: [0, 0, 0], n: [0, 0, 0] });
+const cruza = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function calmada(e, forma, lado, y) {
+  const d = e.d, tapa = cerrado(forma, d), atras = mezcla(9.5, 7.5, tapa), c = media(forma, [d - atras - 3, d - atras, d - atras + 3]), n = uno(c.n), r = cruza(forma.curva(d - atras).t, n), alto = mezcla(4.4, 3.4, tapa) + Math.max(0, y) * 0.85;
+  const m = media(forma, [d + 5, d + 9, d + 13]), nm = uno(m.n), rm = cruza(forma.curva(d + 9).t, nm); let o = { toma: 'detras', arriba: ARRIBA, fov: 60, pos: c.p.map((x, i) => x + n[i] * alto + r[i] * lado * 0.5), target: m.p.map((x, i) => x + nm[i] * (1.2 + Math.max(y, -1) * 0.85) + rm[i] * lado * 0.45) };
+  const v = abre(o, e, forma, 16 / 9); o = { ...o, pos: v.pos, target: v.target, fov: 60 + (v.fov - 60) * 0.5 };
+  // un rizo se mira de lado y de lejos, entero, en vez de darse la vuelta con él
+  for (const q of forma.rizos || []) { const k = suave((d - q.de + 34) / 40) * suave((q.a + 26 - d) / 40); if (!k) continue; const aqui = sitio(forma, d, 0, 1); o = { ...o, pos: o.pos.map((x, i) => mezcla(x, q.pos[i], k)), target: o.target.map((x, i) => mezcla(x, q.centro[i] + (aqui[i] - q.centro[i]) * 0.55, k)) }; }
+  return o;
+}
+function creaCalmada({ e, forma }) {
+  let ladoL = e.lado || 0, y = Math.max(0, e.alto), q = null, ant = null, corte = false, dAnt = e.d, signo = 1;
+  const rel = (o) => { const p = sitio(forma, e.d), f = uno(menos(o.target, o.pos)); return { pos: menos(o.pos, p), dir: f, fov: o.fov }; };
+  const yo = {
+    get rumbo() { return e.giro; }, golpe() {},
+    /** 1 si la derecha de la pista cae a la derecha de la pantalla, -1 si está del revés: A y D son siempre los lados de la pantalla */
+    get signo() { return signo; },
+    paso() {
+      const salto = Math.abs(e.d - dAnt) > 1.2; dAnt = e.d; ladoL = mezcla(ladoL, e.lado, cerca(0.22)); y = salto ? Math.max(0, e.alto) : mezcla(y, e.alto, cerca(0.2));
+      const o = rel(calmada(e, forma, ladoL, y)), k = cerca(0.22); ant = q; if (!q || salto) { q = o; ant = o; corte = !!salto; } else q = { pos: q.pos.map((x, i) => mezcla(x, o.pos[i], k)), dir: uno(q.dir.map((x, i) => mezcla(x, o.dir[i], k))), fov: mezcla(q.fov, o.fov, k) };
+      const c = forma.curva(e.d), s = punto(cruza(c.t, c.n), uno(cruza(q.dir, ARRIBA))); if (Math.abs(s) > 0.3) signo = Math.sign(s);
+    },
+    vista(ve, k = 1, aspecto = 16 / 9) {
+      if (!q) yo.paso(); const m = (n) => ant[n].map((x, i) => mezcla(x, q[n][i], k)), p = sitio(forma, ve.d), pos = m('pos').map((x, i) => x + p[i]), dir = uno(m('dir')), s = forma.piso?.(Math.max(0, ve.d - 9), ladoL * 0.5, 1e3), c = corte; corte = false;
+      if (Number.isFinite(s) && s > 0.5) { const a = forma.curva(ve.d - 9), h = punto(menos(pos, a.p), a.n), falta = s + 1.2 - h; if (falta > 0 && s < 8) pos.forEach((x, i) => { pos[i] = x + a.n[i] * falta; }); }
+      return { toma: 'detras', near: 0.2, far: 6000, pos, target: pos.map((x, i) => x + dir[i] * 20), arriba: ARRIBA, fov: mezcla(ant.fov, q.fov, k) * (aspecto < 1 ? 1.3 : 1), corte: c, obturador: 0 };
+    },
+  }; return yo;
+}
 export function creaCamara(p) {
+  if (p.e.calma) return creaCalmada(p);
   const { e, forma } = p, carrera = !!forma.curva; let desde = null; let rumbo = e.giro, y = forma.curva ? e.alto : e.pos[1], lejos = 6.4, fov = 52, ant = null, tiembla = 0, alza = 0, ladoP = e.lado || 0, ladoT = ladoP, derra = 0, tira = 0, dAnt = e.d, vuela = false, corta = true;
   const foto = () => ({ rumbo, y, lejos, fov, tiembla, alza, ladoP, ladoT, derra, tira }), yo = {
     get rumbo() { return rumbo; }, golpe(f) { tiembla = Math.max(tiembla, f); },

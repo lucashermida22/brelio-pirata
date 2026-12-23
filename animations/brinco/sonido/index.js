@@ -5,6 +5,7 @@
 // Brinco no va con guion (cada partida es distinta), por eso tiene su AudioContext y no cuelga del reloj de Noche de Selecciones.
 import { creaMotor } from '../../../motor/sonido/index.js';
 import { MUSICA, EFECTOS } from './tomas.js';
+const VOLUMEN = 0.6;      // el de todo el juego, música y efectos
 import mus from './assets/musica.js';
 import efe from './assets/efectos.js';
 
@@ -46,7 +47,8 @@ export function creaSonido(juego, { ac = null, destino = null } = {}) {
   const abre = (k) => { if (!abiertas.has(k)) abiertas.set(k, fetch(MUSICA[k]).then((r) => { if (!r.ok) throw new Error(`${r.status} ${k}`); return r.arrayBuffer(); }).then((b) => ac.decodeAudioData(b)).catch((e) => { console.warn('[brinco] sin música', k, e.message || e); abiertas.delete(k); return null; })); return abiertas.get(k); };
   const prepara = (tramo) => Promise.all([...Object.keys(CAPAS[tramo]), ...(tramo === 'casa' || tramo === 'vuelta' ? ['final'] : [])].map(abre)), suelta = (tramo, otro) => { for (const k in CAPAS[tramo]) if (!(k in CAPAS.prado) && !(otro && k in CAPAS[otro])) abiertas.delete(k); };      // las del prado se quedan: hacen falta al volver a empezar y en el camino a la casa
   const carga = (async () => {
-    M = await creaMotor({ ac, destino: destino ?? ac.destination, grupos: GRUPOS, reglas: REGLAS, eco: ECO, ganancia: 3 }); if (!vivo) return M.fuera();
+    const general = ac.createGain(); general.gain.value = VOLUMEN; general.connect(ac.destination);
+    M = await creaMotor({ ac, destino: destino ?? general, grupos: GRUPOS, reglas: REGLAS, eco: ECO, ganancia: 3 }); if (!vivo) return M.fuera();
     // lo que hace el jugador suena ya: sin el retraso de la distancia ni la pérdida del aire
     const cerca = { retraso: 0, aire: 0, ref: 7, caida: .6 };
     F = {
@@ -79,7 +81,7 @@ export function creaSonido(juego, { ac = null, destino = null } = {}) {
   const parado = () => carrera() && ve().estado === 'quieto', turbo = () => ve().turbo > 0 && !parado();      // en carrera solo se para al acabar el tramo, y ve se queda congelado
   const lejos = () => ve().caza?.lejos ?? 99, miedo = () => (parado() ? 0 : pinza((15 - lejos()) / 11));      // 0 a 15 m, .64 a 8 m, 1 a 4 m
   const meta = (tramo, k) => {
-    const e = CAPAS[tramo][k], v = ve(), c = carrera(); if (e === 'caza') return c ? 1 : 0; if (e === 'turbo') return turbo() ? 1 : 0; if (e === 'peligro') return miedo() ** 1.3;
+    const e = CAPAS[tramo][k], v = ve(), c = carrera(); if (e === 'caza') return c && !v.calma ? 1 : 0; if (e === 'turbo') return turbo() ? 1 : 0; if (e === 'peligro') return miedo() ** 1.3;
     return (e ? rampa((v.total / (v.de || 30)) * (c ? 2 : 1), e) : tramo === 'casa' ? 1.4 : tramo === 'torre' ? 1.5 : 1) * (1 - .5 * miedo()) * (v.estado === 'liado' ? .35 : 1);      // corriendo se cogen menos: con la mitad ya está todo dentro
   };
   const suena = (tramo, k) => tramo !== 'tunel' || k === dibujo || k === dibujo + '-extra' || typeof CAPAS.tunel[k] === 'string';
