@@ -1,7 +1,9 @@
-Banda sonora del especial de Ana (media/selecciones/ana.mp3, tools/ana_musica.py)
+Banda sonora del especial de Ana (media/selecciones/ana.mp3 y jaca.mp3; tools/ana_musica.py, ana_efectos.py, ana_locuras_sonido.py, ana_reloj.py)
 - Música: composición original para esta animación, escrita a nota en tools/ana_musica.py (tema y coda en forma de jota; la jota aragonesa es un género tradicional, la melodía es nuestra).
 - Instrumentos de orquesta: MuseScore General (© S. Christian Collins y otros, licencia MIT; partes en dominio público o CC0) y FluidR3 GM (© Frank Wen, licencia MIT), tocados con FluidSynth.
   https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/
-- Bandurrias, laúd, guitarras, ukelele, castañuelas, palmas, silbido, cascos, relinchos, resoplidos, cuerno, espada, campana de Huesca, virote, manotazo, corona, olas, gaviotas y águila: síntesis propia con numpy.
-- Público, rugido, viento, silbato, balón, chapoteo, confeti y brillo: tomas ya hechas para «Noche de Selecciones» (ElevenLabs), las mismas del resto de la animación.
-- Narración: toma grabada para esta escena, sin estirar ni cortar, desde el segundo 5,40.
+- Bandurrias, laúd, guitarras, ukelele, castañuelas, palmas, silbido, pájaros, grillos, saltamontes, abeja, roce de hierba, tierra que cae, cuerno, silbato del tren, campana de Huesca, virote, manotazo, corona, gaviotas, golpes graves y aire de cámara: síntesis propia con numpy.
+- Tomas hechas para esta escena con ElevenLabs (efectos, una de cada; 18 en total): galope, relincho, resoplido, cota de malla, prado, hierba, águila, impacto, muralla, campanas, bandera, burro, playa, espada, flecha, río, ciervos que corren y ciervo que pasta. No están en el repo.
+- Viento, silbato, balón, chapoteo, confeti, lumbre y brillo: tomas ya hechas para «Noche de Selecciones» (ElevenLabs), las mismas del resto de la animación.
+- Narración: toma grabada para esta escena, sin estirar; se corta en los silencios y cada trozo va donde dice «voz» en ana/tiempos.json. «¡Final del partido!» se queda fuera.
+- Nadie la ha oído todavía entera: niveles, tiempos y claridad de la voz están medidos, no escuchados.

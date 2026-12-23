@@ -3,8 +3,14 @@ Paisaje de «Ana» (Alto Aragón): fuentes y licencias
 Relieve: SRTM de 1 segundo de arco (NASA / USGS, dominio público), teselas N42E000 y N42W001 de Terrain Tiles
   (Mapzen / Tilezen), servidas por AWS Open Data: https://registry.opendata.aws/terrain-tiles/
   Zona de Ordesa y Monte Perdido, altura × 1,25. Barrancos, estratos y prado añadidos con tools/ana_paisaje.py.
-Cielo: Poly Haven, «evening_road_01_puresky» (CC0): https://polyhaven.com/a/evening_road_01_puresky
+Cielo: Poly Haven, «table_mountain_1_puresky» (CC0): https://polyhaven.com/a/table_mountain_1_puresky (también da la luz: tools/ana_luz.py)
 Texturas de Poly Haven (CC0), https://polyhaven.com:
-  rock_boulder_dry · marble_cliff_03 · aerial_grass_rock · sandstone_blocks_05
-Abetos: imágenes propias a partir del modelo «fir_tree_01» de Poly Haven (CC0): https://polyhaven.com/a/fir_tree_01
-Castillo y señera: modelado propio con tools/ana_castillo.py, inspirado en el castillo de Loarre (Huesca). No reproduce ningún modelo ajeno.
+  rock_boulder_dry · marble_cliff_01 · aerial_grass_rock · withered_grass · sandstone_blocks_05
+Color del monte y arbolado: imagen Sentinel-2 L2A del 1 de octubre de 2025 (S2C_30TYN_20251001_0_L2A), servida por AWS Open Data:
+  https://registry.opendata.aws/sentinel-2-l2a-cogs/ · Contiene datos modificados de Copernicus Sentinel 2025.
+Árboles, matorral y hierba: imágenes propias (tools/ana_vegetacion.py) a partir de modelos de Poly Haven (CC0):
+  fir_tree_01 · fir_sapling · fir_sapling_medium · pine_tree_01 · pine_sapling_small · island_tree_02 · tree_small_02 · grass_medium_01 · grass_medium_02
+  wild_rooibos_bush · searsia_lucida · fern_02 · flower_heliophila · flower_ursinia · dandelion_01 · periwinkle_plant
+Castillo de Loarre (Huesca): modelado propio con tools/ana_castillo.py. La planta está calcada de la ortofoto PNOA de máxima actualidad,
+  CC BY 4.0 scne.es (Instituto Geográfico Nacional): https://www.ign.es/wms-inspire/pnoa-ma . Las alturas son estimaciones hechas sobre fotografías.
+  Girado y apoyado en el terreno de la escena; no reproduce ningún modelo 3D ajeno. Señera: modelado propio.

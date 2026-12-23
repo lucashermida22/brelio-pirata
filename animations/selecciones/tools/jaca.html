@@ -1,0 +1,18 @@
+<!doctype html>
+<!-- La entrada de Jaca en tiempo real: el ciervo, la subida y la manada que huye. Se abre con el servidor del repo: /animations/selecciones/tools/jaca.html
+     Espacio: pausa · R: desde el principio · ?q=0 calidad baja · ?vuelta=0 se para al acabar (y avisa a la página que la contiene con postMessage 'fin') -->
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Jaca</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}#i{position:fixed;left:14px;bottom:12px;font:13px/1.4 system-ui;color:#fff;text-shadow:0 1px 3px #000;opacity:.8}</style>
+<canvas id="c"></canvas><div id="i">Cargando Jaca…</div>
+<script type="module">
+import { createEngine } from '../engine/index.js'; import { jaca, DURA } from './prueba-ana-jaca.js';
+const Q = new URLSearchParams(location.search), $ = (x) => document.getElementById(x), info = $('i');
+try {
+  const E = createEngine($('c')); await jaca(E, { entrada: 1, q: Q.has('q') ? +Q.get('q') : 1 }); E.resize(); addEventListener('resize', () => E.resize());
+  let t = 0, antes = performance.now(), para = false, n = 0, desde = antes; window.JACA = { get t() { return t; }, n: 0 };
+  addEventListener('keydown', (e) => { if (e.code === 'Space') { para = !para; e.preventDefault(); } if (e.key === 'r' || e.key === 'R') t = 0; });
+  const bucle = (ahora) => { const d = Math.min(.1, (ahora - antes) / 1000); antes = ahora; if (!para) t += d; if (t >= DURA) { if (Q.get('vuelta') === '0') { t = DURA - .001; if (!para) parent.postMessage('fin', '*'); para = true; } else t = 0; } E.frame(t); n++; window.JACA.n++;
+    if (ahora - desde > 1000) { info.textContent = `${Math.round(n * 1000 / (ahora - desde))} fps · ${t.toFixed(1)} s · espacio: pausa · R: repetir`; n = 0; desde = ahora; } requestAnimationFrame(bucle); };
+  requestAnimationFrame(bucle);
+} catch (e) { info.textContent = 'No se ha podido cargar: ' + e.message; console.error(e); }
+</script></html>

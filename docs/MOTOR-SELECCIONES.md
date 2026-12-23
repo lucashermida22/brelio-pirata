@@ -73,6 +73,18 @@ materiales por fotograma, sin tocar el lienzo. De momento solo lo usa el especia
 La piel no sigue un paper: es un truco que deja pasar algo de luz roja en el borde de la sombra. Los haces de luz usan pasos
 regulares con ruido, no el muestreo equiangular de los papers.
 
+## Acabado de foto (opcional, apagado de serie)
+
+Una escena puede pedir en su `post` un acabado más fotográfico. Sin pedirlo, la imagen sale igual que siempre (el partido, Lucas, Alex y «dep» no cambian). Hoy solo lo usa «ana».
+
+- `pelicula: 1`: revelado AgX en vez de ACES. Los colores fuertes se van al blanco como en una cámara y no se quedan chillones. `contrast` pasa a ser la pendiente alrededor del gris medio (0,4 a 0,8) y hay que volver a medir `exposure`.
+- `contacto: [metros, fuerza]`: sombra corta trazada en pantalla hacia el sol, para que las cosas pisen el suelo.
+- `rebote: 0–1`: color que se pasan las superficies cercanas (con el mismo recorrido que la oclusión).
+- `aoSombra: 0–1`: la oclusión solo oscurece la luz indirecta, no lo que da el sol.
+- Un material sin luz propia (`unlit`) recibe la sombra del sol con `defines: { SOMBRA: 1 }` y `solVis(vWP, n)` en su `surf`; si además escribe `gDir` (parte de sol directo, 0–1), la oclusión y el contacto se comportan como en los demás.
+
+La luz de los montes de «ana» se cuece con `tools/ana_luz.py`: mide sol y cielo en una foto HDR (`ana/luz-monte.js`, `ana-cielo.webp`) y calcula sobre el relieve real la luz que rebota y hasta qué altura está en sombra el aire (`ana-rebote.webp`). La exposición del monte la mide `P.revela(cam)` según la altura de la cámara (sin saltos en una grúa); llámala al terminar de colocar una cámara nueva. Jaca y El Pilar usan el mismo cielo y el mismo revelado; si cambias `ana-cielo.webp`, su `cieloEn` tiene que leerlo igual que el de `ana/paisaje.js`.
+
 ## Añadir una pieza
 
 1. Crea `world/mi-pieza.js`:

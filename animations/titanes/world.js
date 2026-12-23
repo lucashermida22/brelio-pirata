@@ -1,67 +1,23 @@
 // El escenario: la muralla (su adarve es y = 0), la ciudad a sus pies y los titanes marchando al otro lado.
+import { wetStone } from './cine.js';
+import { buildEscenario, makeSky } from './escenario.js';
+import { makeTitanKit } from './titan.js';
 import { beastJaw, boxerGeometry, makeBoxer, mixPose, POSE } from '../ring/boxer.js';
 const rnd = (i) => { const s = Math.sin(i * 127.1 + 31.7) * 43758.5453; return s - Math.floor(s); };
 export const GROUND = -30, STREET = 26, PERCH = { x: 66, y: -11.5 };
 
 const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
-const stone = (base, w = 1024, h = 1024, rows = 16) => cv(w, h, (g) => {
-  g.fillStyle = '#2b2422'; g.fillRect(0, 0, w, h); const H = h / rows;
-  for (let r = 0; r < rows; r++) for (let c = -1; c < 9; c++) { const W = w / 8, x = c * W + (r % 2) * W / 2, k = rnd(((c + 8) % 8) * 13 + r * 7.7); g.fillStyle = `hsl(${base},${10 + k * 8}%,${27 + k * 13}%)`; g.fillRect(x + 2, r * H + 2, W - 4, H - 4); g.fillStyle = 'rgba(255,230,200,.07)'; g.fillRect(x + 2, r * H + 2, W - 4, 5); }
-  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(15,10,8,${rnd(i) * .16})`; g.beginPath(); g.ellipse(rnd(i + 5) * w, rnd(i + 9) * h, 4 + rnd(i + 2) * 42, 8 + rnd(i + 3) * 70, 0, 0, 7); g.fill(); }
-});
-const facade = () => cv(512, 768, (g, w, h) => {      // entramado de madera con ventanas encendidas
-  g.fillStyle = '#b3a184'; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(60,40,25,${rnd(i) * .13})`; g.fillRect(rnd(i + 3) * w, rnd(i + 8) * h, 10 + rnd(i) * 90, 4 + rnd(i + 1) * 40); }
-  g.strokeStyle = '#3a2517'; g.lineWidth = 20;
-  for (let f = 0; f < 4; f++) { const y = f * h / 4; g.strokeRect(0, y, w, h / 4); [1, 2, 3].forEach((c) => { g.beginPath(); g.moveTo(c * w / 4, y); g.lineTo(c * w / 4, y + h / 4); g.stroke(); });
-    g.lineWidth = 12; g.beginPath(); g.moveTo(0, y + h / 4); g.lineTo(w / 4, y); g.moveTo(w, y + h / 4); g.lineTo(w * .75, y); g.stroke(); g.lineWidth = 20;
-    [1, 2].forEach((c) => { const lit = rnd(f * 5 + c) > .45, x = c * w / 4 + 30, yy = y + 48; g.fillStyle = lit ? '#ffc46b' : '#2a2320'; g.fillRect(x, yy, w / 4 - 60, h / 4 - 86); g.strokeStyle = '#2b1a10'; g.lineWidth = 7; g.strokeRect(x, yy, w / 4 - 60, h / 4 - 86); g.beginPath(); g.moveTo(x + (w / 4 - 60) / 2, yy); g.lineTo(x + (w / 4 - 60) / 2, yy + h / 4 - 86); g.stroke(); g.strokeStyle = '#3a2517'; g.lineWidth = 20; }); }
-});
-const tiles = () => cv(512, 512, (g) => { g.fillStyle = '#4b1c13'; g.fillRect(0, 0, 512, 512); for (let r = 0; r < 16; r++) for (let c = -1; c < 16; c++) { const k = rnd(((c + 16) % 16) * 3 + r * 17); g.fillStyle = `hsl(${10 + k * 9},${42 + k * 12}%,${21 + k * 13}%)`; g.beginPath(); g.roundRect(c * 32 + (r % 2) * 16 + 1, r * 32 + 2, 30, 34, [0, 0, 13, 13]); g.fill(); } });
 
-export function buildWorld(g, U, win = false) {
+export const CARNE = (mob) => (mob ? ['a', 'b', 'c', 'e', 'soldado'] : ['a', 'b', 'c', 'd', 'e', 'f', 'soldado']);
+// quién va en cada fila: [cuerpo, tamaño, tono de piel, pelo]
+const FILAS = [[['e', .98], ['c', 1.16], ['b', .92], ['a', 1.12], ['d', 1.02], ['f', .84]], [['a', .92, 0xf2d8cc, [.06, .05, .05]], ['b', 1.12, 0xffe9df, [.42, .30, .18]], ['c', .95, 0xe8d6cf, [.12, .10, .09]], ['f', 1.1, 0xf6e0d6, [.42, .16, .07]], ['e', 1.1, 0xf0d9cf, [.10, .08, .07]], ['d', .95, 0xffeee4, [.44, .33, .2]], ['a', 1.02, 0xe9cfc4, [.5, .4, .26]]]];
+export function buildWorld(g, U, win = false, carne = null, cabeza = null) {
   // un solo píxel no numérico (normal degenerada) ennegrecería toda la pantalla al pasar por el bloom
   const SC = g.T.ShaderChunk; if (SC && !SC.opaque_fragment.includes('/*sano*/')) SC.opaque_fragment += '\n/*sano*/ if(!(gl_FragColor.r<=200.&&gl_FragColor.g<=200.&&gl_FragColor.b<=200.&&gl_FragColor.r>=0.&&gl_FragColor.g>=0.&&gl_FragColor.b>=0.)) gl_FragColor=vec4(.1,.04,.02,1.);';
   const { T, scene, tex, q } = g, std = (o) => new T.MeshStandardMaterial(o);
   const rep = (c, x, y) => { const t = tex(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(x, y); return t; };
-  scene.fog = new T.FogExp2(0x7a3420, .0085);
-
-  // ---- cielo: ocaso en llamas con humo ----
-  const sky = new T.Mesh(new T.SphereGeometry(420, 48, 24), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { uT: U.time },
-    vertexShader: 'varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `varying vec3 d; uniform float uT; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5); }
-      float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-      float fb(vec2 p){ float a=0.,w=.5; for(int i=0;i<5;i++){ a+=n(p)*w; p=p*2.07+3.1; w*=.5; } return a; }
-      void main(){ vec3 v=normalize(d); float y=v.y; float s=max(1e-4,dot(v,normalize(vec3(.05,.07,-1.))));
-        vec3 c=mix(vec3(.95,.36,.09),vec3(.33,.055,.035),smoothstep(-.02,.3,y)); c=mix(c,vec3(.045,.018,.035),smoothstep(.22,.85,y));
-        c+=vec3(1.,.55,.2)*(pow(s,9.)*.5+pow(s,90.)*1.1);
-        vec2 p=vec2(atan(v.x,-v.z)*2.6,y*5.); float k=fb(p*vec2(1.,1.7)+vec2(uT*.02,-uT*.012)+fb(p*2.)*.8);
-        float sm=smoothstep(.42,.82,k)*smoothstep(-.05,.12,y); c=mix(c,vec3(.09,.028,.022)+vec3(.8,.28,.08)*pow(s,5.)*.35,sm*.82);
-        gl_FragColor=vec4(c,1.); }` })); sky.frustumCulled = false; scene.add(sky);
-
-  // ---- muralla ----
-  const sideM = std({ map: rep(stone(22), 26, 3), roughness: .95 }), topM = std({ map: rep(stone(26, 1024, 1024, 8), 44, 1), roughness: .9 });
-  const wall = new T.Mesh(new T.BoxGeometry(420, -GROUND, 9.4), [sideM, sideM, topM, topM, sideM, sideM]); wall.position.y = GROUND / 2; wall.receiveShadow = true; scene.add(wall);
-  const crenM = std({ map: rep(stone(24, 512, 512, 4), .25, 1), roughness: .92 }), M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), S = new T.Vector3(1, 1, 1), Y = new T.Vector3(0, 1, 0);
-  const cren = new T.InstancedMesh(new T.BoxGeometry(1.5, 1.0, .6), crenM, 80); for (let i = 0; i < 80; i++) cren.setMatrixAt(i, M.makeTranslation((i - 39.5) * 2.6, .5, -4.4)); cren.castShadow = cren.receiveShadow = true; scene.add(cren);
-  const lip = new T.Mesh(new T.BoxGeometry(420, .34, .6), crenM); lip.position.set(0, -.1, 4.75); scene.add(lip);
-  const but = new T.InstancedMesh(new T.BoxGeometry(3.2, -GROUND - 2.5, 2.2), std({ map: rep(stone(22, 512, 1024, 16), .5, 3), roughness: .95 }), 22); for (let i = 0; i < 22; i++) but.setMatrixAt(i, M.makeTranslation((i - 10.5) * 17, GROUND / 2 - 1.2, 5.4)); scene.add(but);
-
-  // ---- ciudad ----
-  const gnd = std({ color: 0x3a2a21, roughness: 1 }), ground = new T.Mesh(new T.PlaneGeometry(700, 500), gnd); ground.rotation.x = -Math.PI / 2; ground.position.y = GROUND; scene.add(ground);
-  const fac = tex(facade()), bodyM = std({ map: fac, roughness: .9, emissive: 0xffffff, emissiveMap: tex(cv(512, 768, (g2, w, h) => { g2.fillStyle = '#000'; g2.fillRect(0, 0, w, h); for (let f = 0; f < 4; f++) [1, 2].forEach((c) => { if (rnd(f * 5 + c) > .45) { g2.fillStyle = '#d9822e'; g2.fillRect(c * w / 4 + 34, f * h / 4 + 52, w / 4 - 68, h / 4 - 94); } }); })), emissiveIntensity: .8 }), roofM = std({ map: rep(tiles(), 2, 2), roughness: .85, side: T.DoubleSide });
-  const box = new T.BoxGeometry(1, 1, 1); box.translate(0, .5, 0);
-  const roof = new T.BufferGeometry(); { const a = .56, v = [-a, 0, a, a, 0, a, a, 1, 0, -a, 1, 0, a, 0, -a, -a, 0, -a, -a, 1, 0, a, 1, 0], u = [0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1]; roof.setAttribute('position', new T.Float32BufferAttribute([...v, -a, 0, a, -a, 1, 0, -a, 0, -a, a, 0, a, a, 0, -a, a, 1, 0], 3)); roof.setAttribute('uv', new T.Float32BufferAttribute([...u, 0, 0, .5, 1, 1, 0, 0, 0, 1, 0, .5, 1], 2)); roof.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 11, 12, 13]); roof.computeVertexNormals(); }
-  const H = [];
-  [13.2, 36.6, 48, 60, 72, 85, 99, 114].forEach((z, r) => { const near = r < 2; for (let x = -112; x <= 112; x += 8.4) { const id = r * 100 + x; if (!r && Math.abs(x) < 15) continue; if (!near && rnd(id) > .86) continue; H.push([x + (near ? 0 : (rnd(id + 1) - .5) * 3), z, 7.6 + rnd(id + 2) * .7, near ? 8.2 : 8 + rnd(id + 3) * 3, (near ? 15.5 : 9) + rnd(id + 4) * 6.5, rnd(id + 5)]); } });
-  const hb = new T.InstancedMesh(box, bodyM, H.length), hr = new T.InstancedMesh(roof, roofM, H.length), C = new T.Color();
-  H.forEach(([x, z, w, d, h, k], i) => { const turn = k > .5 && i > 60; Q.setFromAxisAngle(Y, turn ? Math.PI / 2 : 0); hb.setMatrixAt(i, M.compose(P.set(x, GROUND, z), Q, S.set(w, h, d))); hr.setMatrixAt(i, M.compose(P.set(x, GROUND + h, z), Q, S.set(w, 3.4 + k * 2, d))); C.setHSL(.07 + k * .03, .1 + k * .2, .62 + k * .25); hb.setColorAt(i, C); });
-  [hb, hr].forEach((m) => { m.frustumCulled = false; m.receiveShadow = true; scene.add(m); });
-  // torres: las dos azoteas de salida y unas agujas de iglesia
-  const tw = new T.MeshStandardMaterial({ map: rep(stone(20), 1, 2), roughness: .95 });
-  const tower = (x, z, w, y, spire) => { const m = new T.Mesh(new T.BoxGeometry(w, y - GROUND, w), tw); m.position.set(x, (y + GROUND) / 2, z); m.receiveShadow = m.castShadow = true; scene.add(m); const c = new T.Mesh(new T.BoxGeometry(w + .7, .5, w + .7), tw); c.position.set(x, y - .25, z); c.receiveShadow = true; scene.add(c); if (spire) { const s = new T.Mesh(new T.ConeGeometry(w * .78, spire, 4), roofM); s.rotation.y = Math.PI / 4; s.position.set(x, y + spire / 2, z); scene.add(s); } };
-  [-1, 1].forEach((s) => tower(s * PERCH.x, STREET, 8.5, PERCH.y));
-  [[-34, 54, 6, -6, 11], [28, 66, 6.5, -3, 13], [74, 54, 5.5, -7, 10], [-80, 78, 6, -4, 12], [4, 92, 7, -1, 15]].forEach((a) => tower(...a));
+  const sky = makeSky(T, U, q.mob); scene.add(sky);
+  const { wet } = buildEscenario(g, U, { wetStone, tex, GROUND, STREET, PERCH });
 
   // ---- titanes en marcha, a contraluz ----
   // variantes: piel, hueso/dientes, pelo, tamaño, cabeza, brazos y encorvado
@@ -81,7 +37,13 @@ const KIND = [
     s.fragmentShader = 'uniform float uBl; varying vec3 vBp;\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
       if(uBl>0.){ float a=atan(vBp.x,vBp.z+.01); float n=.5+.28*sin(a*7.+1.3)+.22*sin(a*17.+vBp.y*3.); float reach=1.56-uBl*(.12+n*n*.95); float k=smoothstep(reach-.015,reach+.02,vBp.y)*step(abs(vBp.x),.3+n*.1); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.004,.008),k*.95); }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n if(uBl>0.&&diffuseColor.g<.03) roughnessFactor=.16;'); }; return u; };
+  const kit = carne && makeTitanKit(T, g, U, U.sun);
   rows.forEach(([z, n, sc], r) => { const big = sc > 50; for (let i = 0; i < n; i++) {
+    if (!big && kit) {
+      let [key, es, tint, hair] = FILAS[r][i]; if (!carne[key]) key = key === 'f' ? 'a' : 'e'; const d = carne[key], G_ = kit.geos(key, d), { list, S: st } = kit.mats(key, d, { tint, hair, hz: r ? .42 : q.mob ? .1 : .05 }), b = makeBoxer(T, G_.base, list, null, null), far_ = r;
+      b.mesh.castShadow = b.mesh.receiveShadow = !q.mob; b.mesh.frustumCulled = true; b.mesh.boundingSphere = new T.Sphere(new T.Vector3(0, .9, 0), 2.4); b.root.scale.setScalar(sc * es * (.97 + rnd(i + r * 9) * .06)); const x = (i - (n - 1) / 2) * (r ? 27 : 25) + (rnd(i * 3 + r) - .5) * 7; b.root.position.set(x, GROUND - 1.5, z - rnd(i + 40) * 8); scene.add(b.root);
+      const eyes = new T.Object3D(); b.bones.head.add(eyes); giants.push({ ...b, carne: 1, tint: tint || 0xffffff, st, d, G_, kit, key, bl: st.uBl, big: false, eyes, row: r, sc: b.root.scale.x, v: key === 'a' ? 1 : 2, lean: { a: -.02, b: -.07, c: .2, d: .1, e: .14, f: -.03 }[key], mats: list, hy: b.bones.head.position.y, ph: (i + r) % 2, x, buf: new Float32Array(POSE.walkL.length), z0: b.root.position.z, id: i + r * 10 }); continue;
+    }
     const v = big ? 5 : CAST[r][i], J_ = KIND[v], far_ = r && !big, warm_ = (c, k) => new T.Color(c).lerp(new T.Color(0xc8603c), far_ ? k : 0), gv = boxerGeometry(T, false, 'titan' + v); if (big) geo = gv;
     const mk = (c, em, rough) => new T.MeshStandardMaterial({ vertexColors: true, color: warm_(c, .42), emissive: far_ ? 0x57200f : em, roughness: rough, fog: false, transparent: true });
     const m = mk(J_.skin, J_.em, big ? .95 : .55), mb = mk(J_.bone, 0x2c1408, .5), mh = mk(J_.hair || 0x2a1710, 0x0c0403, .7), mf = mk(J_.head, v && v < 4 ? J_.em : 0x2c1408, .6);
@@ -109,26 +71,31 @@ const KIND = [
 
   const far = new T.Vector3(0, -8, 60);
   const dart = new T.Mesh(new T.ConeGeometry(.42, 2.6, 6).rotateX(Math.PI / 2), new T.MeshStandardMaterial({ color: 0xc4ccd6, metalness: .85, roughness: .25 })), cord = new T.Mesh(new T.CylinderGeometry(.13, .13, 1, 8).rotateX(Math.PI / 2).translate(0, 0, .5), dart.material); dart.visible = cord.visible = false; scene.add(dart, cord);
+  // la cabeza vieja (cráneo, cuernos y colmillos) sale de la malla y entra la viva; las garras se quedan
+  function ponCabeza(b) {
+    if (!cabeza) return; const id = geo.index.array, si = geo.attributes.skinIndex, I = [], gs = []; geo.groups.forEach((r) => { const s0 = I.length; if (r.materialIndex !== 3) for (let i = r.start; i < r.start + r.count; i += 3) if (r.materialIndex !== 1 || si.getX(id[i]) !== 4) I.push(id[i], id[i + 1], id[i + 2]); if (I.length > s0) gs.push([s0, I.length - s0, r.materialIndex]); });
+    const g2 = new T.BufferGeometry(); Object.keys(geo.attributes).forEach((k) => g2.setAttribute(k, geo.attributes[k])); g2.setIndex(I); gs.forEach((r) => g2.addGroup(...r)); b.mesh.geometry = geo = g2; const c = cabeza.craneo; c.position.set(0, .145, .015); c.renderOrder = b.mesh.renderOrder; b.bones.head.add(c); b.mats.push(cabeza.mat); b.eyes.position.set(0, .148, .02); }
   function fur(b) {
-    const gf = geo, fa = gf.attributes.fur, id = gf.index.array, gr = gf.groups, I = []; [0, 3].forEach((mi) => { const r = gr.find((x) => x.materialIndex === mi); for (let i = r.start; i < r.start + r.count; i += 3) if (fa.getX(id[i]) + fa.getX(id[i + 1]) + fa.getX(id[i + 2]) > .1) I.push(id[i], id[i + 1], id[i + 2]); });
+    ponCabeza(b); const gf = geo, fa = gf.attributes.fur, id = gf.index.array, gr = gf.groups, I = []; [0, 3].forEach((mi) => { const r = gr.find((x) => x.materialIndex === mi); if (!r) return; for (let i = r.start; i < r.start + r.count; i += 3) if (fa.getX(id[i]) + fa.getX(id[i + 1]) + fa.getX(id[i + 2]) > .1) I.push(id[i], id[i + 1], id[i + 2]); });
     const fg = new T.BufferGeometry(); Object.keys(gf.attributes).forEach((k) => fg.setAttribute(k, gf.attributes[k])); fg.setIndex(I); const N = q.mob ? 10 : 24, shell = [], shellM = [], cuts = Array.from({ length: NCUT }, () => new T.Vector4()); b.cuts = cuts;
     for (let i = 1; i <= N; i++) { const u = { uH: { value: i / N }, uO: { value: 1 }, uDm: { value: 1 }, uCut: { value: cuts }, uT: U.time, uBl: b.bl }, m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, fog: false, transparent: false }); m.onBeforeCompile = (s) => { Object.assign(s.uniforms, u);
       s.vertexShader = 'attribute float fur; uniform float uH,uT; varying vec3 vB; varying float vF;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vB=position; vF=fur; float ln=fur*.042*(.75+.5*sin(position.x*23.+position.y*17.)*sin(position.z*21.-position.y*9.)); transformed+=objectNormal*uH*ln+vec3(sin(uT*3.+position.y*14.)*.12,-.55,-.18)*uH*uH*ln;');
       s.fragmentShader = 'uniform vec4 uCut['+NCUT+']; uniform float uH,uO,uBl,uDm; varying vec3 vB; varying float vF; vec3 h3(vec3 p){ p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))); return fract(sin(p)*43758.5); }\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         if(vF<.04) discard; vec3 q=vB*vec3(150.,128.,150.); vec3 c=floor(q), f=fract(q)-.5; vec3 r=h3(c); float d=length(f-(r-.5)*.55); if(d>.62*(1.-uH*.82)||r.x<uH*uH*.75||h3(c+9.).y>uO) discard;
         float cl=.5+.5*sin(vB.x*31.+sin(vB.y*27.)*2.)*sin(vB.y*24.+vB.z*19.); vec3 root=vec3(.012,.009,.012), tip=mix(vec3(.075,.06,.066),vec3(.42,.37,.35),smoothstep(1.3,2.3,vF)*.75+r.y*.12); diffuseColor.rgb=mix(root,tip*(.6+.6*cl),pow(uH,1.25)); if(vB.y>1.15&&length(vB.xz)<.36){ float ph=atan(vB.x,-(vB.z+.02)), gs=0.; for(int i=0;i<${NCUT};i++){ vec4 k=uCut[i]; if(k.x==k.y) continue; float q_=(ph-k.x)/(k.y-k.x); if(k.y>3.1416&&ph<k.y-6.28318) q_=(ph+6.28318-k.x)/(k.y-k.x); if(q_<0.||q_>1.) continue; float w_=.0125*pow(max(1e-4,sin(q_*3.1416)),.6), d_=abs(vB.y-.02*uH-mix(k.z,k.w,q_)+(r.z-.5)*.008); if(d_<w_&&uH>.22) discard; gs=max(gs,1.-smoothstep(w_*.9,w_*2.6+.004,d_)); } diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.003,.006)*(.5+uH),gs); } if(uBl>0.){ float a=atan(vB.x,vB.z); float rch=1.6-uBl*(.2+.5*pow(.5+.5*sin(a*7.),2.)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.003,.006),smoothstep(rch-.03,rch+.03,vB.y)); }`).replace('#include <opaque_fragment>', '#include <opaque_fragment>\n gl_FragColor.rgb*=uDm;'); };
-      const sm_ = new T.SkinnedMesh(fg, m); sm_.frustumCulled = false; sm_.renderOrder = b.mesh.renderOrder; b.mesh.parent.add(sm_); sm_.bind(b.mesh.skeleton, b.mesh.bindMatrix); shell.push(u); shellM.push(m); }
-    b.shell = shell; b.shellM = shellM; const jm = b.mats[1].clone(); jm.color.set(0xcdbf9f); relief(jm, 0); const jaw = new T.Mesh(beastJaw(T), jm); jaw.position.set(0, .145 - .062, .015 + .015); jaw.frustumCulled = false; jaw.renderOrder = b.mesh.renderOrder; b.bones.head.add(jaw); b.jaw = jaw; b.mats.push(jm); return b;
+      const sm_ = new T.SkinnedMesh(fg, m); sm_.frustumCulled = false; sm_.renderOrder = b.mesh.renderOrder; b.mesh.parent.add(sm_); sm_.bind(b.mesh.skeleton, b.mesh.bindMatrix); shell.push(u); shellM.push(m); if (cabeza) { const m2 = m.clone(); m2.onBeforeCompile = m.onBeforeCompile; m2.customProgramCacheKey = () => 'pelo-cabeza'; shellM.push(m2); [cabeza.craneo, cabeza.mandibula].forEach((o) => { const c = new T.Mesh(pelo(o.geometry), m2); c.frustumCulled = false; c.renderOrder = sm_.renderOrder; o.add(c); }); } }
+    b.shell = shell; b.shellM = shellM; const jm = b.mats[1].clone(); jm.color.set(0xcdbf9f); relief(jm, 0); const jaw = cabeza ? cabeza.mandibula : new T.Mesh(beastJaw(T), jm); jaw.position.set(0, .145 - .062, .015 + .015); jaw.frustumCulled = false; jaw.renderOrder = b.mesh.renderOrder; b.bones.head.add(jaw); b.jaw = jaw; b.mats.push(jm); return b;
   }
+  const pelos = new Map(), pelo = (g_) => { if (pelos.has(g_)) return pelos.get(g_); const f = g_.attributes.fur, id = g_.index.array, I = [], o = new T.BufferGeometry(); for (let i = 0; i < id.length; i += 3) if (f.getX(id[i]) + f.getX(id[i + 1]) + f.getX(id[i + 2]) > .2) I.push(id[i], id[i + 1], id[i + 2]); Object.keys(g_.attributes).forEach((k) => o.setAttribute(k, g_.attributes[k])); o.setIndex(I); pelos.set(g_, o); return o; };
   const tilt = new T.Quaternion(), ax = new T.Vector3(.35, 0, 1).normalize();
   // hueso viejo: grietas, mugre en los huecos y anillos en los cuernos
   function relief(m, horn) { m.onBeforeCompile = (s) => { s.vertexShader = 'varying vec3 vB;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vB=position;'); s.fragmentShader = `varying vec3 vB; vec3 rh(vec3 p){ p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6))); return fract(sin(p)*43758.5); } float rn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(rh(i).x,rh(i+vec3(1,0,0)).x,f.x),mix(rh(i+vec3(0,1,0)).x,rh(i+vec3(1,1,0)).x,f.x),f.y),mix(mix(rh(i+vec3(0,0,1)).x,rh(i+vec3(1,0,1)).x,f.x),mix(rh(i+vec3(0,1,1)).x,rh(i+vec3(1,1,1)).x,f.x),f.y),f.z); }\n` + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
         float g1=rn(vB*26.), g2=rn(vB*95.+g1*3.); ${horn ? 'vec2 hc=vec2(length(vB.zy-vec2(-.045,1.735)),atan(vB.y-1.735,vB.z+.045)); float ring=abs(vB.x)>.06&&vB.y>1.5?.5+.5*sin(hc.y*34.+g1*2.5):1.; diffuseColor.rgb*=mix(vec3(.3,.22,.16),vec3(1.),smoothstep(.0,.55,ring))*(.62+.5*g2);' : 'float cr=abs(rn(vB*vec3(17.,21.,11.)+g2*.5)-.5), c2=abs(rn(vB*vec3(43.,38.,30.)+7.)-.5); float crack=smoothstep(.0,.022,cr)*mix(1.,smoothstep(.0,.03,c2),.45); diffuseColor.rgb*=mix(vec3(.2,.13,.1),vec3(1.),crack)*mix(vec3(.62,.5,.38),vec3(1.05),smoothstep(.25,.7,g1))*(.82+.3*g2);'} `).replace('#include <opaque_fragment>', '#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'relief' + horn; }
   // corte del cuello de la Bestia: vértebra, músculo por haces y borde de piel, todo mojado
-  function stump(b, rad = .128, py = .115, head = 0) { const m = new T.Mesh(new T.CircleGeometry(.128, 48).rotateX(-Math.PI / 2), new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, uniforms: { uO: { value: 1 } }, vertexShader: 'varying vec2 p; varying vec3 vV; void main(){ p=position.xz/.128; vec3 q=position; q.y+=.018*(1.-dot(p,p))+.006*sin(p.x*13.)*sin(p.y*11.); vec4 v=modelViewMatrix*vec4(q,1.); vV=v.xyz; gl_Position=projectionMatrix*v; }',
+  function stump(b, rad = .128, py = .115, head = 0) { const cg_ = b.carne ? b.kit.capGeo(b.key, b.d) : null, m = new T.Mesh(cg_ || new T.CircleGeometry(.128, 48).rotateX(-Math.PI / 2), new T.ShaderMaterial({ side: T.DoubleSide, transparent: true, uniforms: { uO: { value: 1 } }, vertexShader: (cg_ ? 'attribute vec2 pq; ' : '') + 'varying vec2 p; varying vec3 vV; void main(){ p=' + (cg_ ? 'pq' : 'position.xz/.128') + '; vec3 q=position; q.y+=.018*(1.-dot(p,p))+.006*sin(p.x*13.)*sin(p.y*11.); vec4 v=modelViewMatrix*vec4(q,1.); vV=v.xyz; gl_Position=projectionMatrix*v; }',
     fragmentShader: `uniform float uO; varying vec2 p; varying vec3 vV; vec2 h(vec2 q){ return fract(sin(vec2(dot(q,vec2(127.1,311.7)),dot(q,vec2(269.5,183.3))))*43758.5); }
       float hgt(vec2 q){ float a=9.,b=9.; vec2 g=floor(q*8.),f=fract(q*8.); for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec2 o=vec2(float(x),float(y)); float d=length(o+h(g+o)-f); if(d<a){b=a;a=d;}else if(d<b)b=d; } float r=length(q-vec2(0.,-.12)); float m=smoothstep(.0,.22,b-a); float bone=smoothstep(.24,.17,r)*(1.-.8*smoothstep(.12,.07,r)); return max(m*.6*smoothstep(.26,.36,r),bone*1.3); }
-      void main(){ float r=length(p-vec2(0.,-.12)), R=length(p), H=hgt(p), e=.012; vec2 g=vec2(hgt(p+vec2(e,0.))-H,hgt(p+vec2(0.,e))-H)/e; vec3 N=normalize(vec3(-g.x*.22,1.,-g.y*.22)); float bone=smoothstep(.24,.17,r); vec3 c=mix(vec3(.045,.001,.003),vec3(.13,.004,.006),H*1.3)*(.75+.5*sin(p.x*5.+p.y*7.)*sin(p.y*4.)); c=mix(c,mix(vec3(.07,.003,.004),vec3(.3,.12,.075),smoothstep(.1,.16,r)),bone*.8); c*=1.-.75*smoothstep(.8,1.,R); float s=pow(max(0.,dot(N,normalize(vec3(.25,.9,.35)))),60.); gl_FragColor=vec4(c*(.55+.5*N.y)+vec3(1.1,.8,.65)*s*.5,uO); }` })); m.position.set(0, py, 0); m.scale.setScalar(rad / .128); if (head) m.rotation.x = Math.PI; m.frustumCulled = false; m.renderOrder = b.mesh.renderOrder; m.visible = false; b.bones[head ? 'head' : 'neck'].add(m); return m; }
+      void main(){ float r=length(p-vec2(0.,-.12)), R=length(p), H=hgt(p), e=.012; vec2 g=vec2(hgt(p+vec2(e,0.))-H,hgt(p+vec2(0.,e))-H)/e; vec3 N=normalize(vec3(-g.x*.22,1.,-g.y*.22)); float bone=smoothstep(.24,.17,r); vec3 c=mix(vec3(.045,.001,.003),vec3(.13,.004,.006),H*1.3)*(.75+.5*sin(p.x*5.+p.y*7.)*sin(p.y*4.)); c=mix(c,mix(vec3(.07,.003,.004),vec3(.3,.12,.075),smoothstep(.1,.16,r)),bone*.8); c*=1.-.75*smoothstep(.8,1.,R); float s=pow(max(0.,dot(N,normalize(vec3(.25,.9,.35)))),60.); gl_FragColor=vec4(c*(.55+.5*N.y)+vec3(1.1,.8,.65)*s*.5,uO); }` })); if (cg_) { m.position.set(b.d.c[0], head ? -.0352 : .0745, b.d.c[1]); if (head) m.scale.y = -1; } else { m.position.set(0, py, 0); m.scale.setScalar(rad / .128); if (head) m.rotation.x = Math.PI; } m.frustumCulled = false; m.renderOrder = b.mesh.renderOrder; m.visible = false; b.bones[head ? 'head' : 'neck'].add(m); return m; }
   const hW = new T.Vector3(), hQ = new T.Quaternion(), dv = new T.Vector3(), UP_ = new T.Vector3(0, 1, 0);
   // vuelo de la cabeza en unidades de cuerpo: posición del centro y giro respecto a como estaba en el momento del tajo
   function simHead({ cx, ez = .3, hd = 1, ground, g = .56, free, R = .15 }) {
@@ -156,7 +123,7 @@ const KIND = [
           for (let i = 0; i <= S; i++) { const q0 = i / S; let q = q0, t_ = th * (1 + 1.6 * Math.pow(Math.abs(q0 - .5) * 2, 3)); if (sn > 0) { const h = q0 < .5 ? q0 / .5 : (1 - q0) / .5, l = .5 * Math.max(0, 1 - sn); q = q0 < .5 ? h * l : 1 - h * l; t_ *= (1 - h * .85) * Math.max(0, 1 - sn * .7); } c0.lerpVectors(A, B, q); c0.y -= Math.sin(q * 3.1416) * sc * .02 * Math.min(1, L * 6); c0.addScaledVector(u, Math.sin(q * 7 + k * 2 + a * 9) * sc * .004);
             for (let c = 0; c < C; c++) { const g_ = c / C * 6.283, o = ((k * (S + 1) + i) * C + c) * 3, cs = Math.cos(g_), si = Math.sin(g_); N[o] = u.x * cs + w.x * si; N[o + 1] = u.y * cs + w.y * si; N[o + 2] = u.z * cs + w.z * si; P[o] = c0.x + N[o] * t_; P[o + 1] = c0.y + N[o + 1] * t_; P[o + 2] = c0.z + N[o + 2] * t_; } } }
         m.visible = any; pa.needsUpdate = na.needsUpdate = true; } }; })();
-  const api = { giants, sky,
+  const api = { giants, sky, kit, wet,
   // ---- la Bestia ----
   beast: boss[0] && { ...fur(boss[0]), sc: boss[0].sc, y0: GROUND - .5, z0: -100 },
   beastPose(p, { pos, jaw, eye, w, nod, sight, cut }) {
@@ -173,27 +140,28 @@ const KIND = [
   // punto real de la superficie: el vértice más cercano a (x,y,z) en reposo, ya deformado
   beastSkin(x, y, z, o) { const b = boss[0], P = geo.attributes.position, key = [x, y, z].join(); b.near = b.near || {}; let i = b.near[key]; if (i === undefined) { let m = 9; for (let k = 0; k < P.count; k++) { const d = Math.hypot(P.getX(k) - x, P.getY(k) - y, P.getZ(k) - z); if (d < m) { m = d; i = k; } } b.near[key] = i; } b.mesh.skeleton.update(); b.mesh.getVertexPosition(i, o); return b.mesh.localToWorld(o); },
   dart(a, b) { dart.visible = cord.visible = true; dart.position.copy(a); dart.lookAt(b); dart.rotateX(Math.PI); cord.position.copy(a); cord.lookAt(b); cord.scale.set(1, 1, a.distanceTo(b)); }, dartOff() { dart.visible = cord.visible = false; },
-  swat(b, k) { if (k <= 0 || k >= 1) return; const e = (x) => x * x * (3 - 2 * x), up = e(Math.min(1, k / .42)), go = e(Math.max(0, Math.min(1, (k - .42) / .3))), back = e(Math.max(0, (k - .78) / .22)), t = b.tmp || (b.tmp = new Float32Array(b.buf.length)); mixPose(POSE.swatA, POSE.swatB, go, t); mixPose(b.buf, t, up * (1 - back), b.buf); b.pose(b.buf); },
+  swat(b, k) { b.bite = k > 0 && k < 1 ? .5 * Math.sin(k * Math.PI) : 0; if (k <= 0 || k >= 1) return; const e = (x) => x * x * (3 - 2 * x), up = e(Math.min(1, k / .42)), go = e(Math.max(0, Math.min(1, (k - .42) / .3))), back = e(Math.max(0, (k - .78) / .22)), t = b.tmp || (b.tmp = new Float32Array(b.buf.length)); mixPose(POSE.swatA, POSE.swatB, go, t); mixPose(b.buf, t, up * (1 - back), b.buf); b.pose(b.buf); },
   // titán abatido: la cabeza resbala, el cuerpo se arrodilla y todo se evapora (a = segundos desde el tajo)
   // decapitación con peso: la hoja muerde y arrastra la cabeza, el cuello hace de bisagra, se suelta con la inercia del tajo
   // y a partir de ahí es un sólido rígido (precalculado) que rebota en los hombros y en el suelo; el cuerpo recibe el tirón,
   // se queda sin tono, dobla las rodillas y se desploma
   slain(b, a) {
-    const H = b.bones.head, N = b.bones.neck; H.position.set(0, b.hy, 0); b.pivot.rotation.set(0, 0, 0); b.root.quaternion.identity(); b.bl.value = 0; if (a < 0) { b.mats.forEach((m) => { m.opacity = 1; }); b.root.visible = true; if (!b.big && b.v < 1 || b.v > 3) b.eyes.visible = true; if (b.st) b.st.forEach((m) => { m.visible = false; }); return; }
-    b.root.visible = a < 3.7; if (!b.root.visible) return; b.eyes.visible = false; b.bl.value = Math.min(1, a * .75); if (!b.st) b.st = [stump(b, .07, .083, 0), stump(b, .062, -.026, 1)];
+    const H = b.bones.head, N = b.bones.neck; H.position.set(0, b.hy, 0); b.pivot.rotation.set(0, 0, 0); b.root.quaternion.identity(); b.bl.value = 0; if (a < 0) { b.carne ? (b.st.uEv.value = 0, b.st.uNape.value = 0, b.nape && b.nape.off(), b.mesh.geometry = b.G_.base) : b.mats.forEach((m) => { m.opacity = 1; }); b.root.visible = true; if (!b.big && b.v < 1 || b.v > 3) b.eyes.visible = true; if (b.caps) b.caps.forEach((m) => { m.visible = false; }); return; }
+    b.root.visible = a < 3.7; if (!b.root.visible) { b.nape && b.nape.off(); return; } b.eyes.visible = false; b.bl.value = Math.min(1, a * .75); const dec = !b.carne || b.dec; if (b.carne && dec) b.mesh.geometry = b.G_.cut; if (b.carne) b.st.uJaw.value = .12 + .4 * Math.exp(-a * 1.6); if (!dec && !b.nape) b.nape = b.kit.nape(b); if (!dec) b.caps = b.caps || []; if (!b.caps) b.caps = b.carne ? [stump(b, 0, 0, 0), stump(b, 0, 0, 1)] : [stump(b, .07, .083, 0), stump(b, .062, -.026, 1)];
     b.root.updateMatrixWorld(true); H.getWorldPosition(hW); H.getWorldQuaternion(hQ); const cx = b.cx || 1, sc = b.sc, im = Math.exp(-4.2 * a) * Math.sin(12 * a), sg = (x, y) => Math.max(0, Math.min(1, x / y)), sm = (x) => x * x * (3 - 2 * x), p = b.buf;
     if (!b.fly) b.fly = simHead({ cx, ez: b.id % 3 === 1 ? -.25 : .4, hd: H.scale.x, ground: -1.5 });
     mixPose(p, POSE.limp, sm(sg(a - .1, .55)), p); mixPose(p, POSE.kneel, Math.pow(sg(a - .5, .7), 1.6), p); p[9] += cx * .62 * im; p[10] -= cx * .34 * im; p[7] -= cx * .2 * im; p[8] += .16 * im; p[4] -= cx * .1 * im; b.pose(p);
     const T_ = sg(a - 1.1, 1), th = 1.5 * Math.pow(T_, 2.4) - (T_ === 1 ? .07 * Math.abs(Math.sin((a - 2.1) * 9)) * Math.exp(-(a - 2.1) * 6) : 0), s_ = b.id % 3 === 0 ? .25 : .9; b.root.quaternion.setFromAxisAngle(dv.set(Math.sqrt(1 - s_ * s_), 0, -cx * s_), th); b.root.position.x += cx * .02 * sc * sm(sg(a, .25));
-    b.root.updateMatrixWorld(true); headTo(b, b.fly, a, hW, hQ, sc);
-    const o = 1 - sm(sg(a - 2.5, 1.1)); b.mats.forEach((m) => { m.opacity = o; }); b.st.forEach((m) => { m.visible = a > .02; m.material.uniforms.uO.value = o; });
+    if (!dec) b.nape.chunk0(b);
+    b.root.updateMatrixWorld(true); if (dec) headTo(b, b.fly, a, hW, hQ, sc); else { const lo = sm(sg(a - .06, .6)), sw = Math.exp(-a * 3) * Math.sin(a * 9); H.quaternion.multiply(tilt.setFromAxisAngle(dv.set(1, 0, 0), .62 * lo + .12 * sw)).multiply(tilt.setFromAxisAngle(dv.set(0, 0, 1), -cx * (.5 * lo + .2 * sw))); H.updateMatrixWorld(true); b.nape.fly(b, a, cx); }
+    const o = 1 - sm(sg(a - 2.5, 1.1)); b.carne ? (b.st.uEv.value = 1 - o) : b.mats.forEach((m) => { m.opacity = o; }); b.caps.forEach((m) => { m.visible = a > .02 && (!b.carne || o > .45); m.material.uniforms.uO.value = o; });
   },
-  stumpAt(b, o, d) { const N = b.bones.neck; N.localToWorld(o.set(0, .09, 0)); if (d) d.set(0, 1, 0).applyQuaternion(N.getWorldQuaternion(tilt)); return o; },
+  stumpAt(b, o, d) { const N = b.bones.neck; if (b.carne && !b.dec) { N.localToWorld(o.set(0, .022, -.055)); if (d) d.set(0, .45, -.9).normalize().applyQuaternion(N.getWorldQuaternion(tilt)); return o; } N.localToWorld(o.set(0, .09, 0)); if (d) d.set(0, 1, 0).applyQuaternion(N.getWorldQuaternion(tilt)); return o; },
   headAt(b, o) { return b.bones.head.localToWorld(o.set(0, .14, 0)); },
   sinew(b, a, r, y0, y1, L) { sin_.set(b, a, r, y0, y1, L); }, sinewOff() { sin_.m.visible = false; },
   hitY(b) { return b.fly ? b.fly.hits : []; }, march(t, bar, eye) {      // un paso por compás, con el peso cayendo en el pulso
     giants.forEach((b) => { const p = t / bar + b.ph + (b.id % 3) * .04, i = Math.floor(p), f = p - i, k = f < .62 ? 0 : (f - .62) / .38, e = k * k * (3 - 2 * k), A = i % 2 ? POSE.walkL : POSE.walkR, Z = i % 2 ? POSE.walkR : POSE.walkL;
-      mixPose(A, Z, e, b.buf); b.buf[5] += b.lean; b.buf[8] += b.lean * .6; b.pose(b.buf); b.root.position.z = b.z0 + Math.min(14, t * .35); b.root.position.y = GROUND - .4 + Math.sin(e * Math.PI) * .7; eye ? b.look(eye, .55, .05) : b.look(far, .15, .12); });
+      mixPose(A, Z, e, b.buf); b.buf[5] += b.lean; b.buf[8] += b.lean * .6; b.pose(b.buf); b.root.position.z = b.z0 + Math.min(14, t * .35); b.root.position.y = GROUND - .4 + Math.sin(e * Math.PI) * .7; eye ? b.look(eye, .55, .05) : b.look(far, .15, .12); if (b.carne) { b.st.uJaw.value = .05 + .05 * Math.sin(t * 1.3 + b.id * 2) + (b.bite || 0); if (eye) { const h = b.bones.head.worldToLocal(dv.copy(eye)); h.y -= b.d.h.eyes[0][1] - 1.58; h.z -= b.d.h.eyes[0][2]; const m = Math.max(.3, h.z / Math.max(1e-3, h.length())), c_ = (x) => Math.max(-1.3, Math.min(1.3, x)); b.st.uLook.value.set(c_(h.x / h.length() / m * 1.4), c_(h.y / h.length() / m * 1.4)); } else b.st.uLook.value.set(Math.sin(t * .4 + b.id) * .4, .15); } });
   } };
   if (boss[0]) { const b = boss[0]; b.pose(POSE.slam); b.root.position.set(0, 0, 0); b.root.updateMatrixWorld(true); api.handOff = b.bones.haR.localToWorld(new T.Vector3(-.12, 0, 0)); b.root.visible = false; }
   return api;
