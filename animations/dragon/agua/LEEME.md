@@ -28,3 +28,7 @@ agua.dibuja(pase, { prof, fondo });   // fondo: copia de lo ya pintado
 
 Si cambia `plano.json` o la animación «cascada» del dragón, hay que volver a hornear:
 `python3 agua_hornea.py dragon.glb plano.json relieve.bin valle.json agua.bin` (numpy, scipy y pillow; 10 s).
+
+## La rotura
+
+`rotura.js` pone lo grueso del agua que el dragón revienta: unos miles de estampas de agua blanca (`assets/agua-salpica.webp`) que vuelan con la misma fórmula que los puntos y se deshacen en hebras y gotas por umbral. Con ella, los puntos solo dejan una bruma fina: la capa borrosa que ponían delante de la cámara parecía humo. Se enchufa con `creaAgua(device, { ..., rotura: creaRotura(imagen) })`; en el motor propio se apaga con `ajustes.trozos = false`.

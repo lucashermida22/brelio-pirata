@@ -18,7 +18,7 @@ struct F {
   lc: vec4f,       // centro del volumen de luz, w = primer hilo que no es de ala
   lu: vec4f, lv: vec4f,     // ejes de la luz; w = altura de la primera y de la última fila de láminas
   cur: vec4f,      // primera etiqueta de la cortina, puntos por segundo, opacidad por punto, primera fila
-  est: vec4f,      // etiqueta inicial, puntos por segundo, opacidad por punto, cuánto pintan los puntos de la cortina sin romper (1 sin láminas)
+  est: vec4f,      // etiqueta inicial, 1 si lo grueso de la rotura son trozos (rotura.js), opacidad por punto, cuánto pintan los puntos de la cortina sin romper (1 sin láminas)
   hil: vec4f,      // etiqueta inicial, puntos por segundo, opacidad por punto, número de hilos
   hp: vec4f,       // hilos: inicio en segundos del plano, muestras por segundo, muestras, 1/400
   org: vec4f,      // xyz del origen, w = última etiqueta del mapa
@@ -188,7 +188,7 @@ struct T { i0: u32, tipo: u32, n: u32, paso: u32 };
     let z = textureLoad(prof, vec2i(uv*dp), 0); if (tapado(zz, z)) { continue; }
     let px = vec2u(uv*f.tam.xy); let o = (px.y*W+px.x+lejos*nc)*3u; let a = min(tau*(1.-cer)/f32(ns), tope)*512.;
     if (cer < .98) { atomicAdd(&cap[o], u32(a+h.x)); let so = u32(a*ls+h.y); if (so > 0u) { atomicAdd(&cap[o+1u], so); } atomicAdd(&cap[o+2u], u32(a*la+h.x)); }
-    let nie = select(0., 1., cer > .25)+select(0., 4., cer <= .25 && (i & 3u) == 0u);
+    let nie = select(select(0., 1., cer > .25)+select(0., 4., cer <= .25 && (i & 3u) == 0u), 0., f.est.y > .5);     // con trozos no hace falta la bruma borrosa, que de cerca parecía humo
     if (q.c > 0u && k == 0u && nie > 0.) {     // bruma: lo más fino, a baja resolución y desenfocado
       let j2 = vec2f(gau(h.yzx)*clamp(ab*.2, 2.2, 9.))+uv*f.tam.zw; if (all(j2 >= vec2f(0.)) && all(j2 < f.tam.zw)) { let pb = vec2u(j2); let ob = nc*6u+(pb.y*u32(f.tam.z)+pb.x)*3u; let ab = min(q.o*pxm*pxm, 30.)*nie*smoothstep(2., 10., c0.w)*max(cer, select(0., .5, q.c == 2u))*(f.tam.z*f.tam.w)/(f.tam.x*f.tam.y)*512.*16.;
         atomicAdd(&cap[ob], u32(ab+h.x)); atomicAdd(&cap[ob+1u], u32(ab*ls+h.y)); atomicAdd(&cap[ob+2u], u32(ab*la+h.z)); }
@@ -302,7 +302,7 @@ fn saleM(c: vec4f, uv: vec2f, z: f32, p: vec3f, v: vec3f) -> Sale { return Sale(
 const PRE = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } };
 
 /** Lee agua.bin (gzip) y prepara todo. `calidad`: 1 = plena; 0,5 = la mitad de puntos. `escala`: resolución de la capa de agua. */
-export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, escala = .5, invertida = false, cortina = true, laminas = true, estallido = true, datos, anfitrion = {} } = {}) {
+export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, escala = .5, invertida = false, cortina = true, laminas = true, estallido = true, datos, anfitrion = {}, rotura } = {}) {
   let bruto = datos || await (await fetch(new URL('agua.bin', new URL(base, globalThis.location?.href)))).arrayBuffer();
   const u8 = new Uint8Array(bruto); if (u8[0] === 0x1f && u8[1] === 0x8b) bruto = await new Response(new Blob([bruto]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const nc = new DataView(bruto).getUint32(0, true), C = JSON.parse(new TextDecoder().decode(new Uint8Array(bruto, 4, nc)));
@@ -373,6 +373,7 @@ export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, esc
     const ib = dev.createBuffer({ size: ix.byteLength, usage: BU.INDEX | BU.COPY_DST }); dev.queue.writeBuffer(ib, 0, ix);
     La = { he, ib, pinta, ver: false, sam: dev.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: 8 }) };
   }
+  const rot = rotura && await rotura({ dev, COMUN, wgsl, g0, grupos, objetivos, luz: T.luz });
   const gl = tandas.map((b) => dev.createBindGroup({ layout: L.luz, entries: [{ binding: 0, resource: { buffer: b } }, { binding: 1, resource: { buffer: cel } }, { binding: 2, resource: { buffer: bul } }, { binding: 3, resource: T.luz.createView() }, { binding: 4, resource: { buffer: cie } }] }));
   let S = null;
   function medida(an, al) {
@@ -406,9 +407,9 @@ export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, esc
     const cd = Math.hypot(ojo[0] - C.labio[0], ojo[1] - 74, ojo[2] - z74), ba = 400000; // etiquetas positivas
     F.set(vp, 0); F.set([...ojo, w], 16); F.set([...s, obturador / fps * corre], 20); F.set([...sol.color, invertida ? 1 : 0], 24); F.set([...cielo, cd - 2.6], 28); F.set([S.w, S.h, S.bw, S.bh], 32);
     F.set([...C.labio, C.ancho], 36); F.set([C.g, K, C.vz, pxm], 40); F.set([C.s[0], C.s[1], C.w[0], C.w[1]], 44); F.set([C.x[0], C.x[1], C.w[0] + .06, 36], 48); F.set([-17, 72, -418, C.hilos_ala], 52); F.set([...a, Math.min(C.labio[1], yb + 5)], 56); F.set([...b, Math.max(-1, ya - 5)], 60); if (La) La.ver = mira;
-    F.set([s0, rC, 1.75 * area / Math.max(rC, 1), 0], 64); F.set([C.s[0], 0, 2000 / (NS * NX * POR), La ? .4 : 1], 68); F.set([w - 2.6, 1.6e5 * calidad / 2.6, 420 / (1.6e5 * calidad), H.n], 72); F.set([C.hilos_t[0], C.hilos_t[1], H.m, wf], 76); F.set([...C.origen, wf + 2], 80); F.set([...C.sol_lo, 0], 84); F.set([...C.sol_hi, 0], 88);
+    F.set([s0, rC, 1.75 * area / Math.max(rC, 1), 0], 64); F.set([C.s[0], rot ? 1 : 0, (rot ? 700 : 2000) / (NS * NX * POR), La ? .4 : 1], 68); F.set([w - 2.6, 1.6e5 * calidad / 2.6, 420 / (1.6e5 * calidad), H.n], 72); F.set([C.hilos_t[0], C.hilos_t[1], H.m, wf], 76); F.set([...C.origen, wf + 2], 80); F.set([...C.sol_lo, 0], 84); F.set([...C.sol_hi, 0], 88);
     const quedan = Math.round(1024 * Math.min(1, Math.max(.12, (cerca / cd) ** 1.7))), n = [Math.floor(nC / 1024) * quedan, nE | 0, nH | 0];
-    F.set([quedan, 1024 / quedan, 1, vive], 100);
+    F.set([quedan, 1024 / quedan, 1, vive], 100); rot?.prepara(e0, w > C.w[0] ? van(w) : 0, vive);
     const i0 = [Math.max(0, Math.floor((s0 + 20) * rC / 1024) * 1024), e0 * POR, Math.max(0, Math.floor((w - 2.6 + 20) * 1.6e5 * calidad / 2.6))];
     n.forEach((x, i) => dev.queue.writeBuffer(tandas[i], 0, new Uint32Array([i0[i], i, x, 8])));
     tg.forEach((x, i) => dev.queue.writeBuffer(x, 0, new Uint32Array([i0[i + 1], i + 1, n[i + 1], i ? 3 : 4])));
@@ -431,7 +432,8 @@ export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, esc
     r.setBindGroup(0, grupo0);
     if (La?.ver) { r.setPipeline(La.pinta); r.setIndexBuffer(La.ib, 'uint16'); r.setBindGroup(1, dev.createBindGroup({ layout: L.laminas, entries: [La.he.createView(), La.sam, pv, T.luz.createView()].map((resource, binding) => ({ binding, resource })) })); r.drawIndexed(COLS * FILAS * 6, CAPAS); }
     r.setPipeline(rJunta); r.setBindGroup(1, dev.createBindGroup({ layout: L.junta, entries: [S.a, S.b, S.c].map((x, i) => ({ binding: i, resource: x.createView() })) })); r.draw(3);
+    rot?.dibuja(r, pv);
     r.setPipeline(rGotas); [[1, 4], [2, 3]].forEach(([i, p]) => { if (!nn[i]) return; r.setBindGroup(1, dev.createBindGroup({ layout: L.gotas, entries: [{ binding: 0, resource: { buffer: tg[i - 1] } }, { binding: 1, resource: pv }, { binding: 2, resource: T.luz.createView() }, { binding: 3, resource: cv }] })); r.draw(4, Math.floor(nn[i] / p)); });
   }
-  return { calcula, dibuja, medida, agua, destruye() { for (const x of [...Object.values(T), uni, cel, cie, bul, ...tandas, ...tg, S.cap, S.a, S.b, S.c, ...(La ? [La.he, La.ib] : [])]) x.destroy(); } };
+  return { calcula, dibuja, medida, agua, destruye() { rot?.destruye(); for (const x of [...Object.values(T), uni, cel, cie, bul, ...tandas, ...tg, S.cap, S.a, S.b, S.c, ...(La ? [La.he, La.ib] : [])]) x.destroy(); } };
 }
