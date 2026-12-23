@@ -2,4 +2,5 @@
 export const PIEZAS = [
   () => import('./plantas.js'),
   () => import('./agua.js'),
+  () => import('./particulas.js'),
 ];
