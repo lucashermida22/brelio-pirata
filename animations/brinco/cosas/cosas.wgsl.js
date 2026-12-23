@@ -24,8 +24,8 @@ struct Mo { largo: f32, trama: f32, viento: f32, alto: f32 };
 struct Co { a: mat3x4f, b: mat3x4f, c: vec4f, d: vec4f };      // matriz por filas, la de antes; color y azar; modelo, capa de imagen, y dos libres
 @group(1) @binding(0) var<storage, read> C: array<Co>; @group(1) @binding(1) var<storage, read> Or: array<u32>; @group(1) @binding(2) var<storage, read> Mod: array<Mo>;
 @group(1) @binding(3) var tLan: texture_2d_array<f32>; @group(1) @binding(4) var tTel: texture_2d_array<f32>; @group(1) @binding(5) var tOvi: texture_2d_array<f32>;
-struct E { @location(0) p: vec3f, @location(1) n: vec4f, @location(2) t: vec4f, @location(3) c: vec4f, @location(4) m: vec4u };
-struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec3f, @location(2) n: vec3f, @location(3) t: vec3f, @location(4) r: vec3f, @location(5) rn: vec3f, @location(6) c: vec4f, @location(7) h: vec4f, @location(8) @interpolate(flat) i: vec3u };
+struct E { @location(0) p: vec3f, @location(1) n: vec4f, @location(2) t: vec4f, @location(3) c: vec4f, @location(4) m: vec4u, @location(5) uv: vec2f };
+struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec3f, @location(2) n: vec3f, @location(3) t: vec3f, @location(4) r: vec3f, @location(5) rn: vec3f, @location(6) c: vec4f, @location(7) h: vec4f, @location(8) @interpolate(flat) i: vec3u, @location(9) uv: vec2f };
 fn apl(m: mat3x4f, p: vec4f) -> vec3f { return vec3f(dot(m[0], p), dot(m[1], p), dot(m[2], p)); }
 fn viento(p: vec3f, t: f32, az: f32) -> vec3f { let r = sin(t * .9 - p.x * .10 - p.z * .07) * .5 + .5; let a = sin(t * 2.1 + az * 6.28 + p.z * .2) * .5 + sin(t * 3.7 + az * 11.) * .2; return vec3f(.75, 0., .35) * (r * .7 + a * .5); }
 @vertex fn vs(e: E, @builtin(instance_index) j: u32) -> V {
@@ -33,7 +33,7 @@ fn viento(p: vec3f, t: f32, az: f32) -> vec3f { let r = sin(t * .9 - p.x * .10 -
   let solo = nc < .5; let h = select((nc - k) / max(nc, 1.), .6, solo); let es = length(vec3f(x.a[0].x, x.a[1].x, x.a[2].x)); let l = max(e.n.w, 0.) * mo.largo * es;
   let n = normalize(apl(x.a, vec4f(e.n.xyz, 0.))); let t = normalize(apl(x.a, vec4f(e.t.xyz, 0.)) + vec3f(1e-5)); let base = vec3f(x.a[0].w, x.a[1].w, x.a[2].w); let am = mo.viento * f32(e.m.z) / 255. * .16 * es * max(mo.alto * .2, .5);
   let vi = viento(base, M.t.x, x.c.w); let tum = t * .42 + vec3f(0., -.10, 0.) + vi * .10 * mo.viento; let d = (n * h + (tum - n * dot(tum, n) * .6) * h * h) * l;
-  v.p = apl(x.a, vec4f(e.p, 1.)) + d + vi * am; v.q = apl(x.b, vec4f(e.p, 1.)) + d + viento(base, M.t.x - M.t.z, x.c.w) * am; v.n = n; v.t = t; v.r = e.p; v.rn = e.n.xyz; let b = pow(e.c.rgb, vec3f(2.2)); v.c = vec4f(b * mix(vec3f(1.), x.c.rgb, f32(e.m.y) / 255.), e.c.a); v.h = vec4f(h, l, mo.trama, es); v.i = vec3u(e.m.x, i, select(0u, 1u, solo));
+  v.p = apl(x.a, vec4f(e.p, 1.)) + d + vi * am; v.q = apl(x.b, vec4f(e.p, 1.)) + d + viento(base, M.t.x - M.t.z, x.c.w) * am; v.n = n; v.t = t; v.r = e.p; v.rn = e.n.xyz; let b = pow(e.c.rgb, vec3f(2.2)); v.c = vec4f(b * mix(vec3f(1.), x.c.rgb, f32(e.m.y) / 255.), e.c.a); v.h = vec4f(h, l, mo.trama, es); v.i = vec3u(e.m.x, i, select(0u, 1u, solo)); v.uv = e.uv;
   v.s = M.vp * vec4f(v.p, 1.); if (!solo) { let liso = M.vp * vec4f(v.p - d + n * l * (.40 + .12 * h), 1.); v.s.z = liso.z / liso.w * v.s.w; } return v;
 }
 fn sombra(e: E, j: u32) -> vec3f { let x = C[Or[j] & 0xfffffu]; let l = max(e.n.w, 0.) * Mod[u32(x.d.x)].largo; return apl(x.a, vec4f(e.p + e.n.xyz * l * .4, 1.)); }
@@ -53,8 +53,21 @@ fn ovillo(v: V, g: f32, dx0: vec3f, dy0: vec3f) -> Sale {
   var L = c * ESOL * so * sat((nl + .22) / 1.22) * 1.1 + c * ambienteC(N) * a.a * 1.05 + brillo(N, V0, S, .62, vec3f(.04)) * ESOL * so * .5; L += canto * sqrt(c) * a.a * (ambienteC(N) * .45 + ESOL * mix(so, 1., .3) * mu * .7);
   return cierra(L, v.p, v.q, v.s, capa);
 }
+// lo tejido: hilo gordo enrollado (20) o punto de media (21). uv: cuántos hilos a lo largo y qué vuelta
+fn tejido(v: V, g: f32, px: vec3f, py: vec3f, ux: vec2f, uy: vec2f) -> Sale {
+  let V0 = normalize(M.cam.xyz - v.p); var N0 = normalize(v.n); if (dot(N0, V0) < 0.) { N0 = -N0; } let c1 = cross(py, N0); let c2 = cross(N0, px); let T = c1 * ux.x + c2 * uy.x; let B = c1 * ux.y + c2 * uy.y; let im = inverseSqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); let Tn = T * im; let Bn = B * im;
+  let an = max(length(ux), length(uy)); let k = 1. - smoothstep(.30, .85, an); var N = N0; var oc = 1.; var to = 1.; let x = C[v.i.y];
+  if (v.i.x == 20u) {
+    let vu = floor(v.uv.y); let a = clamp((v.uv.y - vu) * 2. - 1., -1., 1.); let co = sqrt(max(1. - a * a, 0.)); let k2 = k * (1. - smoothstep(.10, .34, an)); let w = asin(a) * 1.5 - v.uv.x * 2.72 + vu * 1.7; let cabo = mix(.75, abs(sin(w)), k2); let q = cos(w) * sign(sin(w)) * k2; let fib = (sin(asin(a) * 9. - v.uv.x * 15.2) + sin(asin(a) * 17. - v.uv.x * 24.8 + vu)) * .5 * k2;
+    N = normalize(N0 * max(co, .25) + Bn * a * .95 * k + (Bn * (q * .50 * (1. - cabo * cabo * cabo) + .12 * fib) + Tn * q * .34)); oc = mix(.72, (.22 + .78 * smoothstep(.0, .75, co)) * (.55 + .45 * cabo), k); to = (.90 + .20 * fract(sin(vu * 12.9 + x.c.w * 7.) * 43758.5)) * (1. + .16 * fib) * mix(1., mix(.72, 1.08, cabo), k2);
+  } else {
+    let q = v.uv / 8. + x.c.w; let te = textureSampleGrad(tTel, sRep, q, 0u, ux / 8. * M.jit.w, uy / 8. * M.jit.w); let t2 = te.xy * 2. - 1.; N = normalize(N0 + (Tn * t2.x + Bn * t2.y) * 1.25); oc = .30 + .75 * te.b; to = (.50 + .95 * te.a) * mix(1., .45 + .75 * te.b, k);
+  }
+  if (dot(N, V0) < 0.) { N = normalize(N - V0 * dot(N, V0) * 1.05); } oc *= v.c.a; let c = v.c.rgb * to; let S = M.sol.xyz; let so = solC2(v.p, N0, g) * mix(.55, 1., oc); let canto = pow(1. - sat(dot(N0, V0)), 3.); let mu = pow(sat(dot(-V0, S) * .5 + .5), 4.);
+  let L = c * ESOL * so * sat((dot(N, S) + .25) / 1.25) * 1.12 + c * ambienteC(N) * oc * 1.1 + canto * sqrt(c) * oc * (ambienteC(N) * .4 + ESOL * mix(so, 1., .3) * mu * .6); return cierra(L, v.p, v.q, v.s, x.d.z);
+}
 @fragment fn fs(v: V, @builtin(front_facing) cara: bool) -> Sale {
-  let g = grano(v.s.xy); let dx = dpdx(v.r); let dy = dpdy(v.r); let px = dpdx(v.p); let py = dpdy(v.p); if (v.i.x == 12u) { return ovillo(v, g, dx, dy); }
+  let g = grano(v.s.xy); let dx = dpdx(v.r); let dy = dpdy(v.r); let px = dpdx(v.p); let py = dpdy(v.p); let ux = dpdx(v.uv); let uy = dpdy(v.uv); if (v.i.x == 12u) { return ovillo(v, g, dx, dy); } if (v.i.x >= 20u) { return tejido(v, g, px, py, ux, uy); }
   let solo = v.i.z == 1u; let h = v.h.x; if (h > 0. && !solo && v.h.y < .003) { discard; }
   let N = normalize(v.n); let V0 = normalize(M.cam.xyz - v.p); let ru = textureSampleLevel(tRui, sRep, v.r * .53 / v.h.z * .4, 0.).zwz - .5; let an = abs(v.rn) + ru * .35; let x = C[v.i.y]; let lana = v.i.x == 0u;
   if (lana || (v.h.y > .003 && h > 0.)) {
@@ -71,7 +84,9 @@ fn ovillo(v: V, g: f32, dx0: vec3f, dy0: vec3f) -> Sale {
   var c = v.c.rgb; var oc = v.c.a; var Nn = N; let S = M.sol.xyz; let so = solC2(v.p, N, g) * mix(.55, 1., oc); let canto = pow(1. - sat(dot(N, V0)), 3.); let mu = pow(sat(dot(-V0, S) * .5 + .5), 4.);
   if (v.i.x == 2u) { let ve = textureSampleLevel(tRui, sRep, v.r * vec3f(9., .8, 9.), 0.); c *= .55 + .8 * ve.z; let L = c * ESOL * so * sat(dot(N, S)) + c * ambienteC(N) * oc + (brillo(N, V0, S, .38, vec3f(.04)) * ESOL * so + entorno(vec3f(.04), .38, sat(dot(N, V0))) * cielo(reflect(-V0, N), 4.) * factorInd() * oc); return cierra(L, v.p, v.q, v.s, x.d.z); }
   let es = v.h.w / .24; let te = textureSampleGrad(tTel, sRep, q * es + x.c.w * 3., 3u, qx * es * M.jit.w, qy * es * M.jit.w); let t2 = te.xy * 2. - 1.; let c1 = cross(py, N); let c2 = cross(N, px); let T = c1 * qx.x + c2 * qy.x; let B = c1 * qx.y + c2 * qy.y; Nn = normalize(N + (T * t2.x + B * t2.y) * inverseSqrt(max(max(dot(T, T), dot(B, B)), 1e-20)) * 1.7); if (dot(Nn, V0) < 0.) { Nn = normalize(Nn - V0 * dot(Nn, V0) * 1.05); }
-  let r3 = textureSampleLevel(tRui, sRep, v.p * .8, 0.).z; c *= (.45 + 1.1 * te.a) * (.72 + .56 * r3); oc *= .5 + .5 * te.b; let nl = dot(Nn, S);
+  let r3 = textureSampleLevel(tRui, sRep, v.p * .8, 0.).z; c *= (.45 + 1.1 * te.a) * (.72 + .56 * r3); oc *= .5 + .5 * te.b;
+  if (v.i.x == 3u) { let bo = .31 - max(abs(v.r.x), abs(v.r.z)); let la = select(v.r.x, v.r.z, abs(v.r.x) > abs(v.r.z)); let d = fract(la * 9.) - .5; let hi = smoothstep(.040, .028, abs(bo - .075)) * smoothstep(.36, .28, abs(d)); let hu = smoothstep(.075, .03, abs(bo - .075)) * smoothstep(.5, .4, abs(d)); c = mix(c * (1. - .45 * hu), vec3f(.90, .78, .52) * (.7 + .3 * sin(la * 330. + bo * 200.)), hi); }      // las puntadas del borde
+  let nl = dot(Nn, S);
   var L = c * ESOL * so * sat((nl + .15) / 1.15) + c * ambienteC(Nn) * oc + canto * sqrt(c) * (ambienteC(N) * .7 + ESOL * mix(so, 1., .3) * mu * .8) * v.c.a; return cierra(L, v.p, v.q, v.s, x.d.z);
 }`;
 
