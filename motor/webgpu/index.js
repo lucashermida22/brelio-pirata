@@ -152,14 +152,14 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     if (S) for (const t of S.todo) t.destroy();
     const todo = [], T = (...a2) => { const t = tex(...a2); todo.push(t); return t; };
     nie[1] = Math.max(8, Math.round((nie[0] * H) / W));
-    const col = T(w, h, HDR, RT | X.COPY_SRC | X.COPY_DST), copia = T(w, h, HDR, X.TEXTURE_BINDING | X.COPY_DST), tin = T(w, h, HDR, RT), mov = T(w, h, MOV, RT | X.COPY_SRC), pro = T(w, h, PRO, RT), his = [T(W, H, HDR, RT), T(W, H, HDR, RT)], br = [0, 1, 2].map(() => T(nie[0], nie[1], HDR, uvw, { capas: nie[2], dim: '3d' }));
+    const col = T(w, h, HDR, RT | X.COPY_SRC | X.COPY_DST), copia = T(w, h, HDR, X.TEXTURE_BINDING | X.COPY_DST), tin = T(w, h, HDR, RT), pin = T(w, h, HDR, RT), mov = T(w, h, MOV, RT | X.COPY_SRC), pro = T(w, h, PRO, RT), his = [T(W, H, HDR, RT), T(W, H, HDR, RT)], br = [0, 1, 2].map(() => T(nie[0], nie[1], HDR, uvw, { capas: nie[2], dim: '3d' }));
     const bri = []; for (let i = 0, a2 = W >> 1, b2 = H >> 1; i < 6; i++, a2 >>= 1, b2 >>= 1) bri.push(T(Math.max(1, a2), Math.max(1, b2), HDR, RT));
     const uP = G.createBuffer({ size: 48, usage: B.UNIFORM | B.COPY_DST }), uR = G.createBuffer({ size: 48, usage: B.UNIFORM | B.COPY_DST }); todo.push(uP, uR);
     const PG = (p, r) => grupo(p.getBindGroupLayout(0), r);
     S = { todo, col, copia, mov, pro, his, br, bri, uP, uR, turno: 0, hay: false,
       gPin: grupo(Lpin, [copia, pro]), gIny: [0, 1].map((i) => grupo(Lbru, [br[i], br[1 - i]])), gInt: [0, 1].map((i) => grupo(Lbru, [br[2], br[i]])),
-      tin, gMem: [col, tin].map((de) => [0, 1].map((i) => PG(pMem, [uP, de, mov, his[1 - i], sFij, pro]))), gBaj: [0, 1].map((i) => bri.map((_, k) => PG(pBaj, [k ? bri[k - 1] : his[i], sFij]))), gSub: bri.slice(1).map((b2) => PG(pSub, [b2, sFij])), gRev: [0, 1].map((i) => PG(pRev, [uR, his[i], mov, bri[0], sFij])) };
-    est.ata({ col, mov, pro, his, bri: bri[0], uR, s: sFij }); ata();
+      tin, pin, gMem: [col, tin, pin].map((de) => [0, 1].map((i) => PG(pMem, [uP, de, mov, his[1 - i], sFij, pro]))), gBaj: [0, 1].map((i) => bri.map((_, k) => PG(pBaj, [k ? bri[k - 1] : his[i], sFij]))), gSub: bri.slice(1).map((b2) => PG(pSub, [b2, sFij])), gRev: [0, 1].map((i) => PG(pRev, [uR, his[i], mov, bri[0], sFij])) };
+    est.ata({ col, tin, mov, pro, his, bri: bri[0], uR, s: sFij }); ata();
   }
 
   // ---------- un fotograma ----------
@@ -194,8 +194,8 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     { const q = e.beginRenderPass({ colorAttachments: mira('load'), ...reloj(lapso, 'agua') }); for (const x of piezas) { q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); x.agua?.(q, F); } q.end(); }
     for (const x of piezas) x.acaba?.(e, F);
     const pasa = (view, p2, gr, carga = 'clear', mas = {}) => { const q = e.beginRenderPass({ colorAttachments: [{ view, loadOp: carga, storeOp: 'store' }], ...mas }); q.setPipeline(p2); q.setBindGroup(0, gr); q.draw(3); q.end(); };
-    if (dib) est.entinta(e, S.tin, S.gE, reloj(lapso, 'estilo'));
-    pasa(S.his[i].createView(), pMem, S.gMem[dib ? 1 : 0][i], 'clear', reloj(lapso, 'suavizado')); S.bri.forEach((b, k) => pasa(b.createView(), pBaj, S.gBaj[i][k], 'clear', k ? {} : reloj(lapso, 'brillo', 1))); for (let k = S.bri.length - 2; k >= 0; k--) pasa(S.bri[k].createView(), pSub, S.gSub[k], 'load', k ? {} : reloj(lapso, 'brillo', 2));
+    if (dib) { est.entinta(e, S.tin, S.gE, reloj(lapso, 'estilo', est.pincel ? 1 : 3)); if (est.pincel) est.pinta(e, S.pin, S.gE, reloj(lapso, 'estilo', 2)); }
+    pasa(S.his[i].createView(), pMem, S.gMem[dib ? (est.pincel ? 2 : 1) : 0][i], 'clear', reloj(lapso, 'suavizado')); S.bri.forEach((b, k) => pasa(b.createView(), pBaj, S.gBaj[i][k], 'clear', k ? {} : reloj(lapso, 'brillo', 1))); for (let k = S.bri.length - 2; k >= 0; k--) pasa(S.bri[k].createView(), pSub, S.gSub[k], 'load', k ? {} : reloj(lapso, 'brillo', 2));
     if (dib) est.revela(e, ctx.getCurrentTexture(), S.gE, i, reloj(lapso, 'revelado')); else pasa(ctx.getCurrentTexture().createView(), pRev, S.gRev[i], 'clear', reloj(lapso, 'revelado'));
     if (lapso) { e.resolveQuerySet(med.q, 0, nq, med.r, 0); e.copyBufferToBuffer(med.r, 0, med.l, 0, nq * 8); med.libre = false; }
     G.queue.submit([e.finish()]); enVuelo++; const llega = () => { enVuelo--; }; G.queue.onSubmittedWorkDone().then(llega, llega);
