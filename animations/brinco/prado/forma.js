@@ -16,6 +16,7 @@ export function curva(d) { const z = zDe(d), e = 0.5, t = norma([camino(z + e) -
 export const punto = (d, lado = 0, alto = 0) => { const { p, t, n } = curva(d), r = [t[1] * n[2] - t[2] * n[1], t[2] * n[0] - t[0] * n[2], t[0] * n[1] - t[1] * n[0]]; return [0, 1, 2].map((i) => p[i] + r[i] * lado + n[i] * alto); };
 
 // ---- lo que se cruza ----
+// Entre una decisión y la siguiente, 14 m (0,8 s; con turbo, 0,45), y tras cada grupo, un respiro de más de un segundo. Más junto no da tiempo a verlo venir.
 const FIN = dDe(LARGO - 12), HOYO = [338, 354]; export const BARRANCO = HOYO.map(zDe);
 const rampas = [
   { que: 'rampa', d0: 58, d1: 72, lado: 0, medio: 3.2, h1: 4.4 },
@@ -26,13 +27,13 @@ const rampas = [
 const cosas = [], pon = (que, d, lado, mas) => cosas.push({ que, d, lado, ...{ muro: { medio: 2, largo: 0.45, alto: 1.1 }, oveja: { medio: 0.75, largo: 0.8, alto: 1.35 }, bota: { medio: 1.5, largo: 1.4, alto: 2 }, turbo: { medio: 1.5, largo: 2.2, alto: 0.1 }, aro: { medio: 2.1, alto: 5 } }[que], ...mas });
 const muro = (d, a, b, alto = 1.1) => { for (let l = a; l < b; l += 2) pon('muro', d, l + 1, { medio: 1, alto }); };
 pon('aro', 88, 0, { alto: 7, medio: 2.6 }); pon('turbo', 112, -4); pon('turbo', 112, 4);
-for (const [d, l] of [[124, 0], [131, -3], [131, 3.2], [139, 0.6], [147, -2.4], [147, 4.4], [155, 1.6], [163, -4], [163, -0.6]]) pon('oveja', d, l);
+for (const [d, l] of [[124, 0], [138, -3.2], [138, 2.6], [152, 0.6], [167, -3.6], [167, 3.4]]) pon('oveja', d, l);
 muro(190, -8, 4); pon('turbo', 199, 5.8); pon('turbo', 236, 4.6, { medio: 2 }); pon('turbo', 264, 4.6, { medio: 2 });
-pon('bota', 228, -3); pon('oveja', 244, -5); pon('oveja', 250, -1); pon('bota', 262, -4); pon('oveja', 276, -1.5);
-for (const [d, f, v] of [[298, 0, 1.5], [306, 2.2, -1.7], [314, 4, 1.9]]) pon('oveja', d, 0, { mueve: (s) => 5.5 * Math.sin(s * v + f) });
+pon('bota', 228, -3); pon('oveja', 246, -4.4); pon('bota', 262, -4);
+for (const [d, f, v] of [[299, 0, 1.4], [314, 2.4, -1.6]]) pon('oveja', d, 0, { mueve: (s) => 5.5 * Math.sin(s * v + f) });
 pon('aro', 350, 0, { alto: 6.2, medio: 2.4 });
 for (const [d, l] of [[376, 4.6], [392, -4.6], [408, 4.6], [424, -4.6], [440, 0]]) pon('turbo', d, l);
-for (const [d, l] of [[384, 1.5], [400, -1.5], [416, 1.5], [432, -2]]) pon('oveja', d, l);
+for (const [d, l] of [[400, -1.5], [432, -2]]) pon('oveja', d, l);
 muro(462, -8, 8); muro(484, -8, 8); muro(506, -8, 8, 1.4);
 pon('bota', 522, -4); pon('bota', 522, 4); pon('turbo', 530, 0); pon('aro', 574, 0, { alto: 8, medio: 2.8 });
 
