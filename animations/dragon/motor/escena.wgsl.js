@@ -33,12 +33,14 @@ fn capa(p: vec3f, dx: vec3f, dy: vec3f, w: vec3f, k: i32, esc: f32) -> Capa {   
   let ch = textureSampleLevel(tRui, sRep, vec3f(v.p.x / 21., v.p.y / 260., v.p.z / 21.), 0.).b; let chor = smoothstep(.47, .6, ch) * lado; c *= mix(1., .5, chor);
   // mojado: solo donde salpica la cascada, en los chorretones cercanos y en la orilla
   let r = length((v.p.xz - vec2f(-18., -428.)) / vec2f(1., .8)); var ag = sat(1.15 - r / 34. + (ru2.b - .5) * .9); for (var i = 1; i < 5; i++) { let q = CAIDAS[i].p; ag = max(ag, sat(1.2 - distance(v.p.xz, q.xz) / (q.w * 1.5 + 7.) + (ru2.b - .5) * .8)); } var moj = sat(max(ag, smoothstep(.5, .95, v.m.y) * .75) + chor * mix(.4, .8, smoothstep(190., 40., r)) + smoothstep(2.2, .2, v.p.y + ru3.b));
+  // al lado de la cascada grande el agua resbala por la piedra en hilos que brillan
+  var hil = 0.; if (r > 9. && r < 30.) { let b = textureSampleLevel(tRui, sRep, vec3f(v.p.x * .55, (v.p.y + M.t.y * 7.) / 17., v.p.z * .55) + ru3.b * .12, 0.); hil = smoothstep(.55, .72, b.b + (b.a - .5) * .5 - (h - .5) * .25) * smoothstep(30., 17., r) * lado; moj = max(moj, hil); }
   // verde: sale por las repisas y las grietas, y cuelga en vetas por donde baja el agua
   let arr = N0.y + n.y * .3; let gana = v.m.x * .40 + moj * .15 + (ru.b - .5) * 2.4 + (ru2.b - .5) * 1.6; let mu = smoothstep(.0, .22, arr * .95 - .60 + gana * .5 - (h - .5) * .7); let vet = smoothstep(.55, .64, ch + (ru2.b - .5) * .35) * smoothstep(.5, .8, 1. - h + (ru3.b - .5) * .5) * sat(.2 + moj * .8) * .7; let mus = max(mu, vet);
   var ver = vec3f(0.); if (mus > .01) {
     let S = capa(v.p, dx, dy, w, 2, 17.); let H = capa(v.p, dx, dy, w, 3, 9.); let q = smoothstep(.7, .93, arr + (ru2.b - .5) * .4); ver = mix(S.c, H.c, q) * mix(vec3f(.55, .66, .58), vec3f(1.05, .98, .74), smoothstep(.35, .65, ru2.b * .6 + ru3.b * .4));
     c = mix(c, ver, mus); n = mix(n, mix(S.n, H.n, q) * .8 + (vec3f(ru3.a, ru3.b, ru3.r) - .5) * .5, mus); h = mix(h, .35 + mix(S.h, H.h, q) * .6, mus); }
-  moj *= 1. - mus * .6; c = mix(c, pow(c, vec3f(1.22)) * .82, moj);      // empapada: más oscura y con más color
+  moj *= 1. - mus * .6; c = mix(c, pow(c, vec3f(1.22)) * .82, moj); c = mix(c, vec3f(.5, .53, .54), hil * .55);      // empapada: más oscura y con más color
   // la rugosidad sube con lo que se arruga la normal dentro del punto: sin esto la pared chispea como papel de plata
   let N = normalize(N0 + n * .85); let vx = dpdx(N); let vy = dpdy(N); let va = min(.5, dot(vx, vx) + dot(vy, vy)); var rug = mix(.95, mix(.36, .66, h), moj * lado); rug = mix(rug, .96, mus); let r2 = rug * rug; rug = sqrt(sqrt(min(1., r2 * r2 + va + .05 * smoothstep(60., 260., dist))));
   let oc = mix(.5, 1., smoothstep(.05, .75, h)) * hueco; let ndl = dot(N, M.sol.xyz); var so = 0.; if (max(ndl, dot(N0, M.sol.xyz) + .3 * mus) > 0.) { so = solPared(v.p, N0, .0011, g) * solDragon(v.p, .008, g, .0005); }
@@ -138,6 +140,6 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f };
   // espuma: hierve al pie y se va en tiras
   let e1 = textureSampleLevel(tRui, sRep, vec3f(pie / 31. - normalize(pie + .01) * T * .055, T * .035), 0.); let e2 = textureSampleLevel(tRui, sRep, vec3f(pie / 9.7 - normalize(pie + .01) * T * .12, T * .06), 0.);
   let esq = sat((exp(-max(rp - 11., 0.) / 15.) * 1.75 + (e1.a - .52) * 1.7 + (e2.a - .5) * .95 - .55 + smoothstep(1.4, 0., esp) * .5) * 1.5) * (exp(-rp / 120.) * .9 + .1); let lad = sat(dot(M.sol.xyz, N));
-  L = mix(L, vec3f(.8) * (luzMedia(v.p) * factorInd() * 1.5 + ESOL * so * lad * .8), sat(esq) * .92);
+  L = mix(L, vec3f(.8) * (.7 + e2.b * .7) * (luzMedia(v.p) * factorInd() * mix(1.5, 3., agi) + ESOL * so * lad * .8), sat(esq) * .92);
   return Sale(vec4f(conBruma(L, uv, z), 1.), vec4f(vel(v.p, v.p), -1., 1.));
 }`;

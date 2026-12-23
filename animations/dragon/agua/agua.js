@@ -1,7 +1,7 @@
 // Agua de la cascada: cortina, estallido al paso del dragón, gotas, bruma del choque y agua de las alas.
 // WebGPU puro y sin dependencias. No guarda estado entre fotogramas: cada punto sale de una fórmula del
 // segundo pedido, así que se puede saltar a cualquier momento. Cómo se usa y cómo funciona, en LEEME.md.
-import { HEBRAS, REDUCE, LAMINAS, COLS, FILAS, CAPAS, LADO } from './laminas.js';
+import { HEBRAS, REDUCE, LAMINAS, PIE, BOCANADAS, COLS, FILAS, CAPAS, LADO } from './laminas.js';
 
 const COMUN = /* wgsl */`
 struct F {
@@ -302,7 +302,7 @@ fn saleM(c: vec4f, uv: vec2f, z: f32, p: vec3f, v: vec3f) -> Sale { return Sale(
 const PRE = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } };
 
 /** Lee agua.bin (gzip) y prepara todo. `calidad`: 1 = plena; 0,5 = la mitad de puntos. `escala`: resolución de la capa de agua. */
-export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, escala = .5, invertida = false, cortina = true, laminas = true, estallido = true, datos, anfitrion = {} } = {}) {
+export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, escala = .5, invertida = false, cortina = true, laminas = true, estallido = true, espuma, datos, anfitrion = {} } = {}) {
   let bruto = datos || await (await fetch(new URL('agua.bin', new URL(base, globalThis.location?.href)))).arrayBuffer();
   const u8 = new Uint8Array(bruto); if (u8[0] === 0x1f && u8[1] === 0x8b) bruto = await new Response(new Blob([bruto]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const nc = new DataView(bruto).getUint32(0, true), C = JSON.parse(new TextDecoder().decode(new Uint8Array(bruto, 4, nc)));
@@ -364,14 +364,16 @@ export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, esc
   // láminas: malla que cae y su textura de hebras, tejida al cargar
   let La = null;
   if (cortina && laminas) {
-    const m = mod(wgsl + LAMINAS), NM = Math.log2(LADO) - 1, he = dev.createTexture({ size: [LADO, LADO], format: 'rgba8unorm', mipLevelCount: NM, usage: TU.TEXTURE_BINDING | TU.STORAGE_BINDING }), v1 = (i) => he.createView({ baseMipLevel: i, mipLevelCount: 1 });
+    espuma ??= await createImageBitmap(await (await fetch(new URL('agua-espuma.webp', new URL(base, globalThis.location?.href)))).blob(), { colorSpaceConversion: 'none' });
+    const fo = tex([LADO, LADO], 'rgba8unorm', TU.TEXTURE_BINDING | TU.COPY_DST | TU.RENDER_ATTACHMENT); dev.queue.copyExternalImageToTexture({ source: espuma }, { texture: fo }, [LADO, LADO]);
+    const m = mod(wgsl + LAMINAS), mPie = mod(wgsl + PIE), NM = Math.log2(LADO) - 1, he = dev.createTexture({ size: [LADO, LADO], format: 'rgba8unorm', mipLevelCount: NM, usage: TU.TEXTURE_BINDING | TU.STORAGE_BINDING }), v1 = (i) => he.createView({ baseMipLevel: i, mipLevelCount: 1 });
     const suelto = (code, entryPoint) => dev.createComputePipelineAsync({ layout: 'auto', compute: { module: dev.createShaderModule({ code }), entryPoint } });
-    const [teje, baja, pinta] = await Promise.all([suelto(HEBRAS, 'teje'), suelto(REDUCE, 'baja'), dev.createRenderPipelineAsync({ layout: lay(L.laminas, ...grupos), vertex: { module: m, entryPoint: 'vs' }, fragment: { module: m, entryPoint: 'fs', targets: objetivos } })]);
-    const en = dev.createCommandEncoder(), c = en.beginComputePass(); c.setPipeline(teje); c.setBindGroup(0, dev.createBindGroup({ layout: teje.getBindGroupLayout(0), entries: [{ binding: 0, resource: v1(0) }] })); c.dispatchWorkgroups(LADO / 8, LADO / 8); c.setPipeline(baja);
+    const [teje, baja, pinta, salpica] = await Promise.all([suelto(HEBRAS, 'teje'), suelto(REDUCE, 'baja'), dev.createRenderPipelineAsync({ layout: lay(L.laminas, ...grupos), vertex: { module: m, entryPoint: 'vs' }, fragment: { module: m, entryPoint: 'fs', targets: objetivos } }), dev.createRenderPipelineAsync({ layout: lay(L.laminas, ...grupos), vertex: { module: mPie, entryPoint: 'vs' }, fragment: { module: mPie, entryPoint: 'fs', targets: objetivos }, primitive: { topology: 'triangle-strip' } })]);
+    const en = dev.createCommandEncoder(), c = en.beginComputePass(); c.setPipeline(teje); c.setBindGroup(0, dev.createBindGroup({ layout: teje.getBindGroupLayout(0), entries: [{ binding: 0, resource: v1(0) }, { binding: 1, resource: fo.createView() }] })); c.dispatchWorkgroups(LADO / 8, LADO / 8); c.setPipeline(baja);
     for (let i = 1; i < NM; i++) { c.setBindGroup(0, dev.createBindGroup({ layout: baja.getBindGroupLayout(0), entries: [{ binding: 0, resource: v1(i) }, { binding: 1, resource: v1(i - 1) }] })); const k = Math.ceil((LADO >> i) / 8); c.dispatchWorkgroups(k, k); } c.end(); dev.queue.submit([en.finish()]);
     const ix = new Uint16Array(COLS * FILAS * 6); let o = 0; for (let y = 0; y < FILAS; y++) for (let x = 0; x < COLS; x++) { const i = y * (COLS + 1) + x, j = i + COLS + 1; ix.set([i, j, i + 1, i + 1, j, j + 1], o); o += 6; }
     const ib = dev.createBuffer({ size: ix.byteLength, usage: BU.INDEX | BU.COPY_DST }); dev.queue.writeBuffer(ib, 0, ix);
-    La = { he, ib, pinta, ver: false, sam: dev.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: 8 }) };
+    La = { he, fo, ib, pinta, salpica, ver: false, sam: dev.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: 8 }) };
   }
   const gl = tandas.map((b) => dev.createBindGroup({ layout: L.luz, entries: [{ binding: 0, resource: { buffer: b } }, { binding: 1, resource: { buffer: cel } }, { binding: 2, resource: { buffer: bul } }, { binding: 3, resource: T.luz.createView() }, { binding: 4, resource: { buffer: cie } }] }));
   let S = null;
@@ -406,7 +408,7 @@ export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, esc
     const cd = Math.hypot(ojo[0] - C.labio[0], ojo[1] - 74, ojo[2] - z74), ba = 400000; // etiquetas positivas
     F.set(vp, 0); F.set([...ojo, w], 16); F.set([...s, obturador / fps * corre], 20); F.set([...sol.color, invertida ? 1 : 0], 24); F.set([...cielo, cd - 2.6], 28); F.set([S.w, S.h, S.bw, S.bh], 32);
     F.set([...C.labio, C.ancho], 36); F.set([C.g, K, C.vz, pxm], 40); F.set([C.s[0], C.s[1], C.w[0], C.w[1]], 44); F.set([C.x[0], C.x[1], C.w[0] + .06, 36], 48); F.set([-17, 72, -418, C.hilos_ala], 52); F.set([...a, Math.min(C.labio[1], yb + 5)], 56); F.set([...b, Math.max(-1, ya - 5)], 60); if (La) La.ver = mira;
-    F.set([s0, rC, 1.75 * area / Math.max(rC, 1), 0], 64); F.set([C.s[0], 0, 2000 / (NS * NX * POR), La ? .4 : 1], 68); F.set([w - 2.6, 1.6e5 * calidad / 2.6, 420 / (1.6e5 * calidad), H.n], 72); F.set([C.hilos_t[0], C.hilos_t[1], H.m, wf], 76); F.set([...C.origen, wf + 2], 80); F.set([...C.sol_lo, 0], 84); F.set([...C.sol_hi, 0], 88);
+    F.set([s0, rC, 1.75 * area / Math.max(rC, 1), 0], 64); F.set([C.s[0], 0, 2000 / (NS * NX * POR), La ? .22 : 1], 68); F.set([w - 2.6, 1.6e5 * calidad / 2.6, 420 / (1.6e5 * calidad), H.n], 72); F.set([C.hilos_t[0], C.hilos_t[1], H.m, wf], 76); F.set([...C.origen, wf + 2], 80); F.set([...C.sol_lo, 0], 84); F.set([...C.sol_hi, 0], 88);
     const quedan = Math.round(1024 * Math.min(1, Math.max(.12, (cerca / cd) ** 1.7))), n = [Math.floor(nC / 1024) * quedan, nE | 0, nH | 0];
     F.set([quedan, 1024 / quedan, 1, vive], 100);
     const i0 = [Math.max(0, Math.floor((s0 + 20) * rC / 1024) * 1024), e0 * POR, Math.max(0, Math.floor((w - 2.6 + 20) * 1.6e5 * calidad / 2.6))];
@@ -429,9 +431,9 @@ export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, esc
   function dibuja(r, { prof, fondo }) {
     const pv = vis(prof), cv = vis(fondo);
     r.setBindGroup(0, grupo0);
-    if (La?.ver) { r.setPipeline(La.pinta); r.setIndexBuffer(La.ib, 'uint16'); r.setBindGroup(1, dev.createBindGroup({ layout: L.laminas, entries: [La.he.createView(), La.sam, pv, T.luz.createView()].map((resource, binding) => ({ binding, resource })) })); r.drawIndexed(COLS * FILAS * 6, CAPAS); }
+    if (La) { r.setBindGroup(1, dev.createBindGroup({ layout: L.laminas, entries: [La.he.createView(), La.sam, pv, T.luz.createView()].map((resource, binding) => ({ binding, resource })) })); if (La.ver) { r.setPipeline(La.pinta); r.setIndexBuffer(La.ib, 'uint16'); r.drawIndexed(COLS * FILAS * 6, CAPAS); } r.setPipeline(La.salpica); r.draw(4, BOCANADAS); }
     r.setPipeline(rJunta); r.setBindGroup(1, dev.createBindGroup({ layout: L.junta, entries: [S.a, S.b, S.c].map((x, i) => ({ binding: i, resource: x.createView() })) })); r.draw(3);
     r.setPipeline(rGotas); [[1, 4], [2, 3]].forEach(([i, p]) => { if (!nn[i]) return; r.setBindGroup(1, dev.createBindGroup({ layout: L.gotas, entries: [{ binding: 0, resource: { buffer: tg[i - 1] } }, { binding: 1, resource: pv }, { binding: 2, resource: T.luz.createView() }, { binding: 3, resource: cv }] })); r.draw(4, Math.floor(nn[i] / p)); });
   }
-  return { calcula, dibuja, medida, agua, destruye() { for (const x of [...Object.values(T), uni, cel, cie, bul, ...tandas, ...tg, S.cap, S.a, S.b, S.c, ...(La ? [La.he, La.ib] : [])]) x.destroy(); } };
+  return { calcula, dibuja, medida, agua, destruye() { for (const x of [...Object.values(T), uni, cel, cie, bul, ...tandas, ...tg, S.cap, S.a, S.b, S.c, ...(La ? [La.he, La.fo, La.ib] : [])]) x.destroy(); } };
 }
