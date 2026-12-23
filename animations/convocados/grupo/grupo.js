@@ -1,5 +1,6 @@
-// El principio: el chat de los Macacos en un móvil, de noche. ARENITA; van contestando «va»; Álvaro manda una foto de ver una sola vez y «voy»; Jordi amaga; pasa el rato y el dedo pulsa LLAMAR A TODOS. Con pinta(FINAL + s), el mismo chat al acabar la película.
+// El principio: el chat de los Macacos en un móvil, de noche. ARENITA; van contestando «va»; Álvaro manda una foto de ver una sola vez y «voy»; Jordi amaga; pasa el rato y el dedo pulsa LLAMAR A TODOS: el botón es ahora el dragón, llamando. Con pinta(FINAL + s), el mismo chat al acabar la película.
 // Un dibujo en 2D con la forma de las escenas de vivo/otros.js: await grupo(lienzo, { ancho, alto, dpr, marcas }) → { tam, pinta(s), fuera }
+import ICONO from '../llamada/icono.svg?raw';
 import { FINAL, MARCAS, MARCAS_FINAL as F, escribe } from './marcas.js';
 
 const de = (f) => new URL(f, import.meta.url).href;
@@ -11,7 +12,8 @@ const GENTE = {
 };
 const LETRA = 'system-ui, "SF Pro Text", Inter, sans-serif', AN = 800, AL = 1640, X = -AN / 2, ARRIBA = -486, CABE = 168, SUELO = 486;      // el móvil, en puntos de una pantalla de 1080 de alto, con el cero en el centro
 const pinza = (x) => Math.min(1, Math.max(0, x)), sua = (a, b, x) => { const k = pinza((x - a) / (b - a)); return k * k * (3 - 2 * k); }, bota = (k) => (k <= 0 ? 0 : 1 - Math.exp(-7 * k) * Math.cos(9 * k)), mez = (a, b, k) => a + (b - a) * k;
-const HUECO = 14, ALTO = { arenita: 330, dice: 112, foto: 150, escribe: 78 };
+const [DRAGON, HUECOS] = [...ICONO.matchAll(/ d="([^"]+)"/g)].map((m) => new Path2D(m[1]));      // el dragón que llama, en una caja de 100
+const HUECO = 14, ALTO = { fin: 58, arenita: 330, dice: 112, foto: 150, escribe: 78 };
 const luces = Array.from({ length: 26 }, (_, i) => { const r = (n) => { const v = Math.sin((i + 1) * n) * 43758.5453; return v - Math.floor(v); }; return [r(12.98) * 2 - 1, r(78.23) * 1.1 - 0.75, 18 + r(37.7) * 62, r(4.1), r(9.7)]; });
 const lienzoDe = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 const imagen = (src) => new Promise((r) => { const i = new Image(); i.onload = () => i.decode().then(() => r(i), () => r(i)); i.onerror = () => r(null); i.src = src; });
@@ -44,11 +46,10 @@ function mono() {
 
 export async function grupo(lienzo, { ancho, alto, dpr, marcas }) {
   const M = { ...MARCAS, ...marcas }, g = lienzo.getContext('2d', { alpha: false }), D = dedo(), MONO = mono(); let fondo = null, papel = null, S = 0;
-  const [original, ...caras] = await Promise.all([imagen(de('./assets/foto.webp')), ...Object.values(GENTE).map((p) => imagen(p[2]))]), CARA = Object.fromEntries(Object.entries(GENTE).map(([q, p], i) => [q, cara(p, caras[i], p.slice(3))]));
-  let foto = null; if (original) { const [c, q] = lienzoDe(original.width, original.height); q.drawImage(original, 0, 0); foto = c; }      // ya descomprimida: abrirla no da tirones
+  const [foto, ...caras] = await Promise.all([imagen(de('./assets/foto.webp')), ...Object.values(GENTE).map((p) => imagen(p[2]))]), CARA = Object.fromEntries(Object.entries(GENTE).map(([q, p], i) => [q, cara(p, caras[i], p.slice(3))]));
   // los mensajes, por orden: desde es cuándo se le ve escribir; quita, si deja de escribir sin mandar nada
   const LARGO = 'ya he salido, arenita?', CHARLA = [{ que: 'arenita', t: M.arenita }, ...M.va.map(([quien, t]) => ({ que: 'dice', quien, t, desde: escribe(t, M), dice: 'va' })), { que: 'foto', quien: 'alvaro', t: M.foto, desde: M.duda }, { que: 'dice', quien: 'alvaro', t: M.voy, desde: M.cierra - 0.4, dice: 'voy' }, { que: 'amaga', quien: 'jordi', desde: M.jordi[0], quita: M.jordi[1] }];
-  const DESPUES = [{ que: 'foto', quien: 'alvaro', t: -9 }, { que: 'dice', quien: 'alvaro', t: -9, dice: 'voy' }, { que: 'dice', quien: 'jordi', t: F.sale, dice: LARGO }]; let final = false;
+  const DESPUES = [{ que: 'foto', quien: 'alvaro', t: -9 }, { que: 'dice', quien: 'alvaro', t: -9, dice: 'voy' }, { que: 'fin', t: -9 }, { que: 'dice', quien: 'jordi', t: F.sale, dice: LARGO }]; let final = false;
   const caja = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); }, texto = (t, x, y, peso, px, color, donde = 'left') => { g.font = `${peso} ${px}px ${LETRA}`; g.fillStyle = color; g.textAlign = donde; g.textBaseline = 'alphabetic'; g.fillText(t, x, y); };
   const redonda = (q, x, y, d) => g.drawImage(CARA[q] || MONO, x, y, d, d);
 
@@ -60,9 +61,15 @@ export async function grupo(lienzo, { ancho, alto, dpr, marcas }) {
   }
   const tam = (w, h, d) => { const a = Math.round(w * d), b = Math.round(h * d); if (lienzo.width === a && lienzo.height === b && fondo) return; lienzo.width = a; lienzo.height = b; fondo = cuarto(a, b); papel = hazPapel(b / 1080); };
 
+  // el dragón es la llamada: dorado, suena; gris, terminada
+  function icono(x, y, r, fondo_, dragon) {
+    g.save(); g.translate(x, y); g.scale(r / 48, r / 48); g.fillStyle = fondo_; g.beginPath(); g.arc(0, 0, 48, 0, 7); g.fill(); g.translate(-50, -50); g.fillStyle = dragon; g.fill(DRAGON); g.fillStyle = fondo_; g.fill(HUECOS); g.beginPath(); g.arc(83, 41, 1.7, 0, 7); g.fill(); g.restore();
+  }
+  const FIN = -172, finalizada = (y) => icono(FIN, y + 29, 23, '#4a5362', '#1a2230');
   const burbuja = (x, y, w, h, color, mia) => { g.fillStyle = 'rgba(0,0,0,.28)'; caja(x, y + 4, w, h, 30); g.fill(); g.fillStyle = color; caja(x, y, w, h, mia ? [30, 30, 8, 30] : [30, 30, 30, 8]); g.fill(); };
   const IZQ = X + 104;
   function mensaje(m, y, s) {
+    if (m.que === 'fin') { g.fillStyle = 'rgba(40,48,64,.85)'; caja(-212, y, 424, 58, 29); g.fill(); finalizada(y); texto('Llamada finalizada', FIN + 42, y + 39, 600, 30, '#aab5c8'); return; }
     if (m.que === 'amaga' && s >= m.quita) return; const k = s - (m.t ?? Infinity), llega = k >= 0, e = bota((llega ? k : s - m.desde) / 0.42), mia = m.que === 'arenita'; if (e <= 0) return; const px = mia ? X + AN - 30 : IZQ, h = llega ? ALTO[m.que] : ALTO.escribe;
     g.save(); g.globalAlpha = pinza((llega ? k : s - m.desde) / 0.08); g.translate(px, y + h); g.scale(0.6 + 0.4 * e, 0.6 + 0.4 * e); g.translate(-px, -y - h);
     if (mia) {
@@ -88,25 +95,29 @@ export async function grupo(lienzo, { ancho, alto, dpr, marcas }) {
   const botonY = 372;
 
   function pantalla(s) {
-    if (foto && !final) g.drawImage(foto, X, ARRIBA, 4, 4); g.drawImage(papel, X, ARRIBA, AN, 1100); const L = sitios(s);
+    g.drawImage(papel, X, ARRIBA, AN, 1100); const L = sitios(s);
     if (!final) { const t = 'Mati ha cambiado el nombre a «Macacos»', y = S - 74; g.font = `500 25px ${LETRA}`; const w = g.measureText(t).width + 48; g.fillStyle = 'rgba(40,48,64,.85)'; caja(-w / 2, y, w, 46, 23); g.fill(); texto(t, 0, y + 32, 500, 25, '#aab5c8', 'center'); }
     for (const [m, y] of L) if (y > ARRIBA - 200) mensaje(m, y, s);
-    if (final && s > F.visto) { g.globalAlpha = pinza((s - F.visto) / 0.25); texto('Visto por 7', IZQ + 8, S + ALTO.foto + 2 * ALTO.dice + 3 * HUECO + 34, 600, 34, '#9aa6ba'); g.globalAlpha = 1; }
+    if (final && s > F.visto) { g.globalAlpha = pinza((s - F.visto) / 0.25); texto('Visto por 7', IZQ + 8, L.at(-1)[1] + ALTO.dice + HUECO + 34, 600, 34, '#9aa6ba'); g.globalAlpha = 1; }
     // la cabecera
     g.fillStyle = '#1b212d'; g.fillRect(X, ARRIBA, AN, CABE); g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(X, ARRIBA + CABE - 2, AN, 2);
     const b0 = final ? 0 : sua(M.salto - 0.12, M.salto + 0.1, s) * (1 - sua(M.salto + 0.75, M.salto + 1.1, s));      // el reloj crece para que se vea el salto
-    g.save(); g.translate(X + 54, ARRIBA + 45); g.scale(1 + 0.8 * b0, 1 + 0.8 * b0); texto(final ? '02:14' : s < M.salto ? '21:07' : '21:52', 0, 11 * b0, 700, 27, b0 > 0.5 ? '#ffc557' : '#ffffffd0'); g.restore(); caja(-58, ARRIBA + 16, 116, 32, 16); g.fillStyle = '#000'; g.fill(); caja(X + AN - 104, ARRIBA + 24, 50, 24, 7); g.strokeStyle = '#ffffffb0'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#ffffffd0'; g.fillRect(X + AN - 99, ARRIBA + 29, 15, 14);
+    g.save(); g.translate(X + 54, ARRIBA + 45); g.scale(1 + 1.5 * b0, 1 + 1.5 * b0); texto(final ? '02:14' : s < M.salto ? '21:07' : '21:52', 0, 11 * b0, 700, 27, b0 > 0.5 ? '#ffc557' : '#ffffffd0'); g.restore(); caja(-58, ARRIBA + 16, 116, 32, 16); g.fillStyle = '#000'; g.fill(); caja(X + AN - 104, ARRIBA + 24, 50, 24, 7); g.strokeStyle = '#ffffffb0'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#ffffffd0'; g.fillRect(X + AN - 99, ARRIBA + 29, 15, 14);
     g.strokeStyle = '#dfe6f3'; g.lineWidth = 6; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(X + 42, ARRIBA + 92); g.lineTo(X + 26, ARRIBA + 110); g.lineTo(X + 42, ARRIBA + 128); g.stroke(); g.drawImage(MONO, X + 66, ARRIBA + 68, 84, 84);
     texto('Macacos', X + 170, ARRIBA + 106, 800, 42, '#fff'); const quien = L.filter(([m]) => m.desde && s >= m.desde && s < (m.t ?? m.quita)).map(([m]) => GENTE[m.quien][0]);
     texto(quien.length > 1 ? `${quien.length} están escribiendo…` : quien.length ? `${quien[0]} está escribiendo…` : 'Alex, Álvaro, Ana, Jordi, Lucas, Mati, Pol, tú', X + 170, ARRIBA + 143, 500, 24, quien.length ? '#ffc557' : '#9aa6ba'); telefono(X + AN - 62, ARRIBA + 110, 0.62, '#dfe6f3');
     // la hoja de llamar
-    if (final) { const n = sua(F.bloquea, F.bloquea + 0.12, s); if (n > 0) { g.fillStyle = `rgba(1,1,2,${n})`; g.fillRect(X, ARRIBA, AN, AL); } return; }
+    if (final) { const n = sua(F.bloquea, F.bloquea + 0.12, s); if (n > 0) { g.fillStyle = `rgba(1,1,2,${n})`; g.fillRect(X, ARRIBA, AN, AL); g.globalAlpha = 1 - sua(F.bloquea + 0.2, F.fin - 0.05, s); finalizada(L.find(([m]) => m.que === 'fin')[1]); g.globalAlpha = 1; } return; }      // lo último que se apaga es el dragón
     const b = sua(M.boton, M.boton + 0.35, s);
     if (b > 0) {
       const l = s - M.pulsa, p = sua(M.pulsa - 0.05, M.pulsa, s) * (1 - sua(M.pulsa + 0.1, M.pulsa + 0.22, s)), y0 = 186 + (1 - b) * 400; g.fillStyle = `rgba(4,6,10,${0.3 * b + 0.45 * sua(0, 0.6, l)})`; g.fillRect(X, ARRIBA, AN, AL); g.fillStyle = '#1e2532'; caja(X, y0, AN, 1000, [48, 48, 0, 0]); g.fill();
-      Object.keys(GENTE).forEach((q, i) => redonda(q, -268 + i * 67, y0 + 22, 66));
-      for (let i = 0; i < 4 && l > 0; i++) { const k = l / 0.9 - i * 0.28; if (k <= 0 || k >= 1) continue; g.strokeStyle = `rgba(92,230,150,${0.9 * (1 - k)})`; g.lineWidth = 16 * (1 - k) + 2; const r = 60 + k * 620; caja(-270 - r, botonY - r, 540 + 2 * r, 2 * r, r); g.stroke(); }
-      g.save(); g.translate(0, botonY + (1 - b) * 360); g.scale(1 - 0.05 * p, 1 - 0.05 * p); g.fillStyle = 'rgba(0,0,0,.3)'; caja(-300, -56, 600, 128, 66); g.fill(); g.fillStyle = p > 0.4 ? '#27a862' : '#33c777'; caja(-300, -66, 600, 132, 66); g.fill(); telefono(-226, 0, 0.95, '#fff'); texto('LLAMAR A TODOS', 50, 18, 800, 50, '#fff', 'center'); g.restore();
+      const c = sua(0.05, 0.28, l); g.globalAlpha = 1 - c;      // al pulsar, el botón se encoge y dentro está el dragón, llamando
+      Object.keys(GENTE).forEach((q, i) => redonda(q, -268 + i * 67, y0 + 22, 66)); g.globalAlpha = 1;
+      for (let i = 0; i < 4 && l > 0; i++) { const k = l / 0.9 - i * 0.28; if (k <= 0 || k >= 1) continue; g.strokeStyle = `rgba(255,199,95,${0.9 * (1 - k)})`; g.lineWidth = 16 * (1 - k) + 2; g.beginPath(); g.arc(0, botonY, 84 + k * 660, 0, 7); g.stroke(); }
+      const late = 1 + 0.09 * c * Math.max(0, Math.sin(l * 13)), w = mez(300, 84, c), h = mez(66, 84, c); g.save(); g.translate(0, botonY + (1 - b) * 360); g.scale((1 - 0.05 * p) * late, (1 - 0.05 * p) * late); g.fillStyle = 'rgba(0,0,0,.3)'; caja(-w, -h + 10, 2 * w, 2 * h, h); g.fill(); g.fillStyle = p > 0.4 ? '#27a862' : '#33c777'; caja(-w, -h, 2 * w, 2 * h, h); g.fill();
+      if (c < 1) { g.globalAlpha = 1 - pinza(c * 2.5); telefono(-226, 0, 0.95, '#fff'); texto('LLAMAR A TODOS', 50, 18, 800, 50, '#fff', 'center'); }
+      if (c > 0) { g.globalAlpha = c; g.shadowColor = 'rgba(255,190,80,.75)'; g.shadowBlur = 40 * late; icono(0, 0, 84, '#ffc75f', '#1b1410'); } g.restore();
+      if (c > 0) { g.globalAlpha = c; texto('Llamando…', 0, botonY - 112, 800, 54, '#ffc75f', 'center'); g.globalAlpha = 1; }
     }
     // la foto: crece desde su mensaje hasta llenar la pantalla
     const a = sua(M.abre + 0.12, M.abre + 0.46, s) * (1 - sua(M.cierra - 0.3, M.cierra, s));
