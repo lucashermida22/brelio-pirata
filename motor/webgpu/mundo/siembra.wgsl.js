@@ -49,7 +49,7 @@ export const MALLA = MUNDO + CUERPO + /* wgsl */`
 @vertex fn vsSol(e: En, @builtin(instance_index) i: u32) -> V { let a = Sa[Gr.x + i]; var v: V; v.p = a.p + gira(e.p * a.h, a.giro); v.uv = e.uv; v.k = vec4f(f32(e.k.x), 0., 1., 0.); v.s = E.cerca * vec4f(v.p, 1.); return v; }
 @fragment fn fsSol(v: V) { if (v.k.x < 3.5 && textureSampleLevel(tHo, sRep, v.uv, i32(v.k.x), 1.5).a < .4) { discard; } }
 @fragment fn fs(v: V, @builtin(front_facing) cara: bool) -> Sale {
-  let t = textureSample(tHo, sRep, v.uv, min(i32(v.k.x), 3)); if (trama(v.k.z, v.s)) { discard; } var N = normalize(v.n);
+  let t = textureSampleBias(tHo, sRep, v.uv, min(i32(v.k.x), 3), M.jit.z); if (trama(v.k.z, v.s)) { discard; } var N = normalize(v.n);
   if (v.k.x > 3.5) { let w = abs(N); let q = v.p / 3.1; let uv = select(select(q.xy, q.zy, w.x > w.z), q.xz, w.y > max(w.x, w.z)); let f = textureSampleLevel(tC, sRep, uv, 1, 1.5).rgb; let mu = smoothstep(.45, .85, N.y + (f.g - .2) * 1.5) * E.agua.w; return pintaPlanta(mix(f * v.t * 5., vec3f(.045, .06, .018), mu * .8), N, v.p, v.p, 0., v.l.x, v.s, 1.); }
   let fo = v.k.x < 2.5; if (fo && t.a < .38 + (grano(v.s.xy) - .5) * .25) { discard; } var c = t.rgb; if (fo && v.k.x < 1.5) { c = c * v.t * 5.; } if (v.k.x > 1.5) { c *= .5; } return pintaPlanta(c * mix(.72, 1.2, v.k.y), N, v.p, v.q, select(0., 1., v.k.x < 1.5), v.l.x, v.s, 1.);
 }`;
