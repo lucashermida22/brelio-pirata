@@ -125,5 +125,7 @@ export async function crearRave(D) {
       D.di(u, T.drop + PULSO * .8, () => D.rot('grito chico2 rave', '144 AÑOS PARA ESTE DROP')); D.di(u, T.dominio + 37.6 * PULSO, () => { D.fuera(); E.cut(); }); D.di(u, T.dominio + 34.6 * PULSO, () => E.cut());
     },
   };
-  return { planos, en: {}, relleno: { jacuzzi: 0, fiesta: 0, visita: 0, drop: 0 }, piezas: [Pu, Bn, To, Na, Es, Pm, Vo, Me, Ra, Gd, Br, Pt, LM], publico, mando };
+  // Gaudí DJ esconde al Gaudí de siempre: vuelve, y sin viento, antes de cada fotograma: en los planos siguientes sale
+  const antes = () => { D.G.crew.visible = true; D.G.viento.fill(0); };
+  return { planos, en: {}, relleno: { jacuzzi: 0, fiesta: 0, visita: 0, drop: 0 }, piezas: [Pu, Bn, To, Na, Es, Pm, Vo, Me, Ra, Gd, Br, Pt, LM], publico, mando, antes };
 }
