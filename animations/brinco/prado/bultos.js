@@ -56,7 +56,7 @@ export async function creaBultos(k, { alto, camino, lejos, LARGO, BARRANCO, L1, 
   // por trozos de 48 m: se pinta lo que cae dentro de la imagen
   for (const t of tipos) { t.paso = t.lod ? 20 : 48; const T = new Map(), R = Math.max(...t.m.datos.filter((_, i) => i % 10 < 3).map(Math.abs)); for (const s of t.sitios) { const c = s[7] ? `${T.size}` : `${Math.floor(s[0] / t.paso)} ${Math.floor(s[2] / t.paso)}`; if (!T.has(c)) T.set(c, []); T.get(c).push(s); } const D = new Float32Array(Math.max(1, t.sitios.length) * 8); let o = 0; t.trozos = [...T.values()].map((l) => { const de = o; for (const s of l) D.set(s, o++ * 8); const c = [0, 1, 2].map((i) => l.reduce((a, s) => a + s[i], 0) / l.length); return [de, l.length, c, Math.max(...l.map((s) => Math.hypot(s[0] - c[0], s[1] - c[1], s[2] - c[2]) + R * 1.6 * Math.max(s[4], s[5]))) + (l[0][7] ? 70 : 0)]; }); t.lod = (t.lod || [[1e9, t.m]]).map(([d, m]) => [d, k.bufer(m.datos, U.VERTEX), k.bufer(m.indices, U.INDEX), m.indices.length]); t.g = k.grupo(Lq, [k.bufer(D, U.STORAGE)]); }
   const Lnu = G.createBindGroupLayout({ entries: [{ binding: 0, visibility: 3, buffer: { type: 'read-only-storage' } }] }), nubes = new Float32Array(26 * 8), [pN, pH] = await Promise.all([{ n: 'nubes de lana' }, { n: 'hilos de las nubes', vs: 'vsHilo', fs: 'fsHilo' }].map((o) => k.pinta(NUBES, k.capa(k.L0, k.Lpin, Lnu), { ...o, mezcla: 1, tira: 1 })));
-  for (let i = 0; i < 26; i++) { const an = 0.12 + ((i + r() * 0.6) / 26) * 6.283, d = 620 + r() * 900, t = 60 + r() * 70; nubes.set([Math.cos(an) * d, 250 + d * 0.13 + r() * 120, LARGO * 0.5 + Math.sin(an) * d, r(), t * 1.5, t * 0.62, t, 0], i * 8); } const gN = k.grupo(Lnu, [k.bufer(nubes, U.STORAGE)]);
+  for (let i = 0; i < 26; i++) { const an = 0.12 + ((i + r() * 0.6) / 26) * 6.283, d = 620 + r() * 900, t = 60 + r() * 70; nubes.set([Math.cos(an) * d, 250 + d * 0.13 + r() * 120, LARGO * 0.5 + Math.sin(an) * d, r(), t * 1.5, t * 0.86, t * 1.1, 0], i * 8); } const gN = k.grupo(Lnu, [k.bufer(nubes, U.STORAGE)]);
   const dibuja = (q, cam, seVe) => {
     let c = 0; for (const t of tipos) {
       if (!cam && !t.sombra) continue; q.setBindGroup(2, t.g); let puesta = -1;
@@ -66,5 +66,5 @@ export async function creaBultos(k, { alto, camino, lejos, LARGO, BARRANCO, L1, 
       }
     } return c;
   };
-  return { nubes(q) { q.setPipeline(pN); q.setBindGroup(2, gN); q.draw(4, 26); q.setPipeline(pH); q.draw(4, 26); }, cuentas: () => ({ peñas: n, tipos: tipos.map((t) => [t.sitios.length, t.m.indices.length / 3]) }), sombra(q) { q.setPipeline(pS); q.setBindGroup(1, g1); dibuja(q); }, pinta(q, f, seVe) { q.setPipeline(pP); q.setBindGroup(1, g1); f.cuenta(dibuja(q, f.cam, seVe)); } };
+  return { nubes(q) { q.setBindGroup(2, gN); q.setPipeline(pH); q.draw(4, 26); q.setPipeline(pN); q.draw(4, 26); }, cuentas: () => ({ peñas: n, tipos: tipos.map((t) => [t.sitios.length, t.m.indices.length / 3]) }), sombra(q) { q.setPipeline(pS); q.setBindGroup(1, g1); dibuja(q); }, pinta(q, f, seVe) { q.setPipeline(pP); q.setBindGroup(1, g1); f.cuenta(dibuja(q, f.cam, seVe)); } };
 }
