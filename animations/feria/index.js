@@ -8,7 +8,7 @@ export default {
   title: 'COCHES DE CHOQUE', winTitle: '¡CAMPEONES DE LA FERIA!', sub: '', btn: 'Bajarse del coche',
   pops: [], hold: 4500,
   rename(teams) { if (teams.length >= 2) { teams[0].name = 'Gitanos'; teams[1].name = 'Payos'; } },
-  warm: () => Promise.all([loadThree(), import('./scene.js')]),
+  warm: () => Promise.all([loadThree({ ao: true }), import('./scene.js')]),
   async play(ctx) {
     const { playFeria } = await import('./scene.js');
     return playFeria(ctx);

@@ -301,7 +301,10 @@ export function createEngine(canvas, opts = {}) {
       contacto: [0, 0], rebote: 0, aoSombra: 0, pelicula: 0,
       // último pase sobre la imagen ya revelada, hecho con E.filtro(glsl): dibujo, ondas, tramas… (ejemplo: sagrada/jojo.js)
       filtro: null },
-    scale: opts.scale ?? 1, blend: .1, time: 0, viewProj: VPn, view: V, proj: PR,
+    scale: opts.scale ?? 1, blend: .1,
+    // montaje por adelantado (previa.js): turno() espera a que se pueda trabajar sin estorbar; poco: los programas se piden de dos en dos y no todos de golpe
+    turno: opts.turno || (async () => {}), poco: !!opts.turno,
+    time: 0, viewProj: VPn, view: V, proj: PR,
   };
   E.presetEnv = presetEnv; E.captureEnv = captureEnv; E.envs = envs; E.white = white;
   E.setEnv = (e) => { E.env = typeof e === 'string' ? envs.get(e) || presetEnv(e) : e; };
@@ -382,15 +385,16 @@ export function createEngine(canvas, opts = {}) {
     const L = []; const go = (n) => { if (vistos && !n.visible) return; if (n.isObj && n.mat) { L.push(variant(n.mat, n, false)); if (n.mat.blend === 'opaque' && n.mat.cast !== false) L.push(variant(n.mat, n, true)); } n.children.forEach(go); }; go(root); for (const k in P) if (k !== 'sky' && k !== 'pre' && (E.post.pelicula || !['aoR', 'fogF', 'finalP'].includes(k))) L.push(P[k]()); return [...new Set(L)];
   };
   E.compile = async (root = scene) => {
-    const L = Array.isArray(root) ? root : E.programas(root), t0 = performance.now(); if (PAR) while (!dead && L.some((p) => !p.u && !p.ready()) && performance.now() - t0 < 30000) await new Promise((r) => setTimeout(r, 16)); let n = 0; for (const p of L) { if (dead) return; if (!p.u) { p.init(); cur = null; if (++n % 12 === 0) await new Promise((r) => setTimeout(r)); } } gl.useProgram(null); cur = null;
+    if (E.poco && !Array.isArray(root)) { await E.compilaPoco(root, 2, () => E.poco); await E.turno(); if (dead) return; }      // montando por adelantado: sin prisa y sin ráfagas
+    const L = Array.isArray(root) ? root : E.programas(root), t0 = performance.now(); if (PAR) while (!dead && L.some((p) => !p.u && !p.ready()) && performance.now() - t0 < 30000) await new Promise((r) => setTimeout(r, 16)); let n = 0; for (const p of L) { if (dead) return; if (!p.u) { p.init(); cur = null; if (++n % (E.poco ? 2 : 12) === 0) { await new Promise((r) => setTimeout(r)); await E.turno(false); } } } gl.useProgram(null); cur = null;
   };
   // Lo mismo sin tirones, con la película en marcha: pide un par de programas por fotograma y remata cada uno cuando el navegador lo tiene listo
-  E.compilaPoco = async (root = scene, porFoto = 2) => {
+  E.compilaPoco = async (root = scene, porFoto = 2, sigue = () => true) => {
     const obs = [], cola = new Set(), foto = () => new Promise((r) => { const id = setTimeout(r, 50); requestAnimationFrame(() => { clearTimeout(id); r(); }); }); const anda = (o) => { if (o.isObj && o.mat) obs.push(o); o.children.forEach(anda); }; anda(root); let n = 0;
     const pide = (p) => { if (cola.has(p)) return; cola.add(p); if (!p.u) n++; };
-    for (const o of obs) { if (dead) return; pide(variant(o.mat, o, false)); if (o.mat.blend === 'opaque' && o.mat.cast !== false) pide(variant(o.mat, o, true)); if (n >= porFoto) { n = 0; await foto(); } }
+    for (const o of obs) { if (dead || !sigue()) return; if (!n) await E.turno(false); pide(variant(o.mat, o, false)); if (o.mat.blend === 'opaque' && o.mat.cast !== false) pide(variant(o.mat, o, true)); if (n >= porFoto) { n = 0; await foto(); } }
     const t0 = performance.now(); let faltan = [...cola].filter((p) => !p.u);
-    while (faltan.length && !dead) { const p = faltan.find((x) => !PAR || x.ready() || performance.now() - t0 > 30000); if (p) { if (!p.u) { p.init(); cur = null; } } await foto(); if (dead) return; faltan = faltan.filter((x) => !x.u); }
+    while (faltan.length && !dead) { const p = faltan.find((x) => !PAR || x.ready() || performance.now() - t0 > 30000); if (p) { if (!p.u) { p.init(); cur = null; } } await foto(); await E.turno(false); if (dead || !sigue()) return; faltan = faltan.filter((x) => !x.u); }
   };
   // Estreno sin parón. Compilar no basta: la tarjeta remata cada material la primera vez que lo dibuja, según destino, mezcla y vértices, y entonces sube geometría y texturas.
   // Dibuja una vez cada objeto de root, visible o no, en un píxel de los mismos destinos que usa el fotograma: color, sombras, transparencias y captura de entorno. Al lienzo no llega nada.
@@ -399,7 +403,7 @@ export function createEngine(canvas, opts = {}) {
   // `root` puede ser una lista: se estrena en ese orden. `visto` guarda lo ya estrenado, para seguir en otra llamada sin repetirlo.
   E.calienta = async (root, { tope = 8000, nuevos = 2, lote = 16, visto = new Map() } = {}) => {
     const foto = () => new Promise((r) => { const id = setTimeout(r, 50); requestAnimationFrame(() => { clearTimeout(id); r(); }); }); const raices = Array.isArray(root) ? root : [root]; for (const r of raices) await E.compile(r); if (dead) return null; if (!R) E.resize(); if (!E.env) E.env = presetEnv('night');
-    const cola = [], cubo = new Set(), t0 = performance.now(), anda = (o) => { if (o.isObj && o.mat && !(o.imat && !o.count && !o.icap)) { const m = o.mat; if (m.blend !== 'opaque') cola.push([o, 'trans']); else { cola.push([o, 'color']); if (m.cast !== false && o.cast !== false) cola.push([o, 'sombra']); const p = variant(m, o, false); if (capDepth && !cubo.has(p)) { cubo.add(p); cola.push([o, 'cubo']); } } } o.children.forEach(anda); }; raices.forEach(anda);
+    const cola = [], cubo = new Set(), anda = (o) => { if (o.isObj && o.mat && !(o.imat && !o.count && !o.icap)) { const m = o.mat; if (m.blend !== 'opaque') cola.push([o, 'trans']); else { cola.push([o, 'color']); if (m.cast !== false && o.cast !== false) cola.push([o, 'sombra']); const p = variant(m, o, false); if (capDepth && !cubo.has(p)) { cubo.add(p); cola.push([o, 'cubo']); } } } o.children.forEach(anda); }; raices.forEach(anda);
     const pinta = ([o, que]) => {
       const m = o.mat, n = o.count, wh = que === 'cubo' ? [EN, EN] : que === 'sombra' ? [SN, SN] : [R.w, R.h]; raster(true, true); newPass(); cullOn = null; gl.depthMask(true); E._capture = que === 'cubo';
       if (que === 'cubo') { face(srcCube, 0, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, capDepth); } else gl.bindFramebuffer(gl.FRAMEBUFFER, que === 'sombra' ? sh.fbo[0] : que === 'trans' ? R.trans : R.main);
@@ -409,7 +413,8 @@ export function createEngine(canvas, opts = {}) {
     };
     // ¿es la primera vez que este programa se dibuja en este destino?
     const estrena = ([o, que]) => { const p = variant(o.mat, o, que === 'sombra'); let q = visto.get(p); if (!q) visto.set(p, q = new Set()); if (q.has(que)) return 0; q.add(que); return 1; };
-    let i = 0, k = nuevos, peor = 0; while (i < cola.length && !dead && performance.now() - t0 < tope) {
+    let i = 0, k = nuevos, peor = 0, t0 = performance.now(); while (i < cola.length && !dead && performance.now() - t0 < tope) {
+      { const a = performance.now(); await E.turno(false); t0 += performance.now() - a; if (dead) break; }      // lo que se espera el turno no cuenta para el tope
       const st = { ...stats }; gl.bindVertexArray(null); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, 0, 1, 1); for (let j = 0, e = 0; j < lote && e < k && i < cola.length; j++) { e += estrena(cola[i]); pinta(cola[i++]); }
       gl.disable(gl.SCISSOR_TEST); E._capture = false; raster(false, false); gl.depthMask(true); gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER, null); newPass(); cullOn = null; Object.assign(stats, st);
       const v = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0), t1 = performance.now(); let n = 0; gl.flush(); do { await foto(); n++; } while (!dead && v && gl.getSyncParameter(v, gl.SYNC_STATUS) !== gl.SIGNALED && performance.now() - t0 < tope); gl.deleteSync(v); peor = Math.max(peor, performance.now() - t1); k = n > 2 ? Math.max(1, k - 1) : n < 2 ? Math.min(nuevos * 2, k + 1) : k;
@@ -425,7 +430,7 @@ export function createEngine(canvas, opts = {}) {
     const r = await fetch(url); if (!r.ok) throw new Error('pack ' + url); let ab = await r.arrayBuffer(); const sig = new Uint8Array(ab, 0, 2);
     if (sig[0] === 0x1f && sig[1] === 0x8b) ab = await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
     const n = new DataView(ab).getUint32(4, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 8, n))), b0 = 8 + n, O = { geo: {}, data: {}, extras: J.extras || {}, clips: {}, skel: null };
-    let tm = performance.now(); for (const k in J.meshes) { if (performance.now() - tm > 10) { await new Promise((f) => setTimeout(f)); tm = performance.now(); } const m = J.meshes[k], a = m.a, N = m.n, d = {}; const q_ = new Uint16Array(ab, b0 + a.position, N * 4), p = new Float32Array(N * 3); for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) p[i * 3 + j] = q_[i * 4 + j] / 65535 * m.s[j] + m.lo[j]; d.position = p;
+    let tm = performance.now(); for (const k in J.meshes) { if (performance.now() - tm > 10) { await new Promise((f) => setTimeout(f)); await E.turno(); tm = performance.now(); } const m = J.meshes[k], a = m.a, N = m.n, d = {}; const q_ = new Uint16Array(ab, b0 + a.position, N * 4), p = new Float32Array(N * 3); for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) p[i * 3 + j] = q_[i * 4 + j] / 65535 * m.s[j] + m.lo[j]; d.position = p;
       if (a.normal !== undefined) d.normal = new Int16Array(ab, b0 + a.normal, N * 4); for (const [k2, s] of [['uv', 2], ['uv2', 2]]) if (a[k2] !== undefined) d[k2] = new Float32Array(ab, b0 + a[k2], N * s); for (const k2 of ['color', 'joints', 'weights']) if (a[k2] !== undefined) d[k2] = new Uint8Array(ab, b0 + a[k2], N * 4);
       if (m.i) d.index = m.i[2] === 4 ? new Uint32Array(ab, b0 + m.i[0], m.i[1]) : new Uint16Array(ab, b0 + m.i[0], m.i[1]); O.data[k] = d; let g = null; Object.defineProperty(O.geo, k, { enumerable: true, get: () => (g ||= geo(d)) }); }
     if (J.skel) {

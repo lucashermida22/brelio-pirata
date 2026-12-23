@@ -14,7 +14,7 @@ import { createDep } from '../dep/dep.js';
 import { buildSarrios } from '../sarrios/sarrio.js';
 import { buildCaballo } from '../ana/caballo.js';
 import { createOtras } from '../supremo/otras.js';
-import { crearSonido } from '../supremo/sonido.js';
+import { crearPista } from '../audio/pista.js';
 import { buildFuera } from './fuera.js';
 import { buildDentro } from './dentro.js';
 import { buildRezo } from './rezo.js';
@@ -32,14 +32,14 @@ const REBOTES = [.2, .68, 1.12, 1.52, 1.88, 2.2, 2.48, 2.76, 3, 3.24, 3.44, 3.64
 const NEUTRO = { pelicula: 0, contacto: [0, 0], rebote: 0, aoSombra: 0, streak: 0, flash: [1, 1, 1, 0], black: 0 };
 
 // monta las piezas de tres en tres y deja pasar un fotograma entre medias, para que el partido no se pare
-async function porTurnos(ff) { const r = []; let i = 0; const foto = () => new Promise((f) => { const id = setTimeout(f, 50); requestAnimationFrame(() => { clearTimeout(id); f(); }); }); await Promise.all([0, 1, 2].map(async () => { while (i < ff.length) { const k = i++; r[k] = await ff[k](); await foto(); } })); return r; }
+async function porTurnos(E, ff) { const r = []; let i = 0; const foto = () => new Promise((f) => { const id = setTimeout(f, 50); requestAnimationFrame(() => { clearTimeout(id); f(); }); }); await Promise.all([0, 1, 2].map(async () => { while (i < ff.length) { const k = i++; await E.turno(); r[k] = await ff[k](); await foto(); } })); return r; }
 const copia = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Array.isArray(v) || ArrayBuffer.isView(v) ? Array.from(v) : v]));
 
 export async function crear(o) {
-  const { E, M, S, X, ctx } = o, son = crearSonido({ ctx, pista: 'sagrada' }), K = createKit({ ...o, au: MUDO }), root = K.root; K.win = false; K.base = [];
+  const { E, M, S, X, ctx } = o, son = crearPista({ ctx, pista: 'sagrada' }), K = createKit({ ...o, au: MUDO }), root = K.root; K.win = false; K.base = [];
   await Promise.race([document.fonts?.load('400 104px Anton'), new Promise((r) => setTimeout(r, 1200))]).catch(() => {});
   const low = E.quality === 'low', q = low ? .45 : 1, NS = low ? 8 : 16;
-  const [Fu, De, Ge, A, Mu, Mo, Ti, Lu, An, Al, C, SR, Dp, Ot, Bo, Ba, Bg, Co, Pp, Pm, Hu, Tp, Re] = await porTurnos([
+  const [Fu, De, Ge, A, Mu, Mo, Ti, Lu, An, Al, C, SR, Dp, Ot, Bo, Ba, Bg, Co, Pp, Pm, Hu, Tp, Re] = await porTurnos(E, [
     () => K.pieza('fuera', () => buildFuera(E, { q, url: undefined })), () => K.pieza('dentro', () => buildDentro(E, { q, url: o.url })), () => K.pieza('gente', () => buildGente(E, { q })), () => K.amigos(), () => K.muleta(), () => K.moto(), () => K.tiburon(),
     () => K.pieza('lucas', () => createLucas(E, o.url)), () => K.pieza('ana', () => createAna(E, o.url)), () => K.pieza('alex', () => createAlex(E, o.url)), () => K.pieza('caballo', () => buildCaballo(E)), () => K.pieza('sarrios', () => buildSarrios(E, { cerca: low ? 2 : 4, total: NS })),
     () => K.pieza('dep', () => createDep(E, { teams: S.teams, stands: false })), () => K.pieza('otras', () => createOtras(E, o.url)), () => K.pieza('boton', () => boton(E)), () => K.pieza('balon', () => buildBall(E)), () => K.pieza('balon grande', () => buildBall(E, { r: 5 })),
@@ -301,21 +301,22 @@ export async function crear(o) {
   const D = { E, M, S, X, K, T, SITIO, H, DY, Z, AGUA, NS, KN, q, low, url: o.url, MM, AA, az, Fu, De, Ge, G, P, DG, DP, A, Mu, Mo, Ti, Lu, An, Al, C, SR, Dp, Ot, Bo, Ba, Bg, Co, Pp, Pm, Hu, Tp,
     di, fuera, rot, dice, c_, toma, relleno, mati, sinJug, jugadores, bola, gaudi, pavo, portadores, amazona, nadie, sombra, mirones, flota, coches, golpeA, golpe, cuerda, parado, caidos, dedos,
     get L() { return L; }, get foco() { return foco; }, get post() { return post; }, get cam() { return cam; }, set cam(c) { cam = c; } };
-  const piezas = []; for (const [n, f] of [['jojo', crearJojo], ['dominio', crearDominio], ['rave', crearRave]]) { const p = await f(D); D[n] = p; piezas.push(p); Object.assign(PLANOS, p.planos); Object.assign(EN, p.en); for (const k in p.planos) delete RELLENO[k]; Object.assign(RELLENO, p.relleno); }
+  const piezas = []; for (const [n, f] of [['jojo', crearJojo], ['dominio', crearDominio], ['rave', crearRave]]) { await E.turno(); const p = await f(D); D[n] = p; piezas.push(p); Object.assign(PLANOS, p.planos); Object.assign(EN, p.en); for (const k in p.planos) delete RELLENO[k]; Object.assign(RELLENO, p.relleno); }
   CUAL = Object.entries(T).filter(([k]) => PLANOS[k]);
   function luces(W) { const K_ = W.look; E.lights = foco.length ? [...K_.lights, ...foco].slice(0, 8) : K_.lights; E.points = [...K_.points, ...L].slice(-8); E.halos = K_.halos || VACIO; E.ambient = K_.ambient; E.envSpec = K_.envSpec; E.envDiff = K_.envDiff; E.clear = K_.clear; E.shadowFocus = K_.shadowFocus; }
 
   // reflejos de los dos mundos nuevos y estreno sin parón: todo se dibuja una vez, en un píxel, con el partido aún en pantalla
   root.visible = false; E.scene.add(root);
-  { const g = { env: E.env, lights: E.lights, points: E.points, halos: E.halos, ambient: E.ambient, envSpec: E.envSpec, envDiff: E.envDiff, clear: E.clear, shadowFocus: E.shadowFocus, fog: copia(E.fog) }, vis = E.scene.children.map((n) => [n, n.visible]), hijos = root.children.map((n) => [n, n.visible]); await E.compilaPoco(root, 6);
+  { const g = { env: E.env, lights: E.lights, points: E.points, halos: E.halos, ambient: E.ambient, envSpec: E.envSpec, envDiff: E.envDiff, clear: E.clear, shadowFocus: E.shadowFocus, fog: copia(E.fog) }, vis = E.scene.children.map((n) => [n, n.visible]), hijos = root.children.map((n) => [n, n.visible]); await E.compilaPoco({ children: [Fu, De, Ge, Ba, Pp].map((x) => x.root || x) }, 6);
     for (const [n] of vis) n.visible = n === root; for (const [k, W] of [['fuera', Fu], ['dentro', De]]) { for (const [n] of hijos) n.visible = n === W.root; W.update(0, 0); L = []; foco = []; luces(W); Object.assign(E.fog, copia(W.look.fog)); E.setEnv('studio'); E.captureEnv(W.look.capture || W.captura, 'sagrada ' + k); } for (const [n, v] of [...vis, ...hijos]) n.visible = v; Object.assign(E, g, { fog: E.fog }); Object.assign(E.fog, g.fog); E.setEnv(g.env); E.cut(); }
   // Se estrena por orden de aparición. Antes de cortar, solo lo de los primeros 20 s; el resto, con la escena ya en marcha y mucho antes de que salga (Álex llega en el 22 y la nave en el 40)
-  const raiz = (x) => x.root || x, ya = [Fu, Ge, Ba, Pp].map(raiz), luego = [Al, Hu, Ti, Mu, A, Mo, An, C, SR, Lu, Co, Ot, De, Re, Dp, Pm, Tp, Bo, Bg, ...piezas.flatMap((p) => p.piezas || [])].map(raiz), visto = new Map(), dice_ = (n, c) => c && console.debug(`[selecciones] sagrada: ${n}`, JSON.stringify(c));
+  const raiz = (x) => x.root || x, ya = [Fu, Ge, Ba, Pp].map(raiz), jo = piezas[0].piezas || [], luego = [Al, Hu, Ti, Mu, A, ...jo, Mo, An, C, SR, Lu, Co, Ot, De, Re, Dp, Pm, Tp, Bo, Bg, ...piezas.slice(1).flatMap((p) => p.piezas || [])].map(raiz), visto = new Map(), dice_ = (n, c) => c && console.debug(`[selecciones] sagrada: ${n}`, JSON.stringify(c));
   dice_('ensayo', await E.calienta(ya, { visto })); root.remove(); root.visible = true;
-  E.calienta([...luego, ...root.children.filter((n) => !ya.includes(n) && !luego.includes(n))], { visto, tope: 30000 }).then((c) => dice_('resto', c)).catch((e) => console.warn('[selecciones] sagrada: resto', e));
+  const resto = [...luego, ...root.children.filter((n) => !ya.includes(n) && !luego.includes(n))];      // compilar lo que aún no sale tampoco hace esperar: va después del corte, poco a poco
+  E.compilaPoco({ children: resto }, 1).then(() => E.calienta(resto, { visto, tope: 30000 })).then((c) => dice_('resto', c)).catch((e) => console.warn('[selecciones] sagrada: resto', e));
 
   return {
-    root, dur: T.dur, sinFondo: true, corte: ['ruido', 'corte'], T,
+    root, dur: T.dur, sinFondo: true, corte: ['ruido', 'corte'], T, oye: son.oye, ve: son.ve,
     entra(t) {
       if (import.meta.env.DEV) window.__meme = 'sagrada';
       t0 = t; plano = zona = ''; ant = -1; cap = puntos = null; for (const p of piezas) p.entra?.(); hechas = -1; antes = { env: E.env, apagon: S.apagon, cut: S.cut, near: E.cam.near, far: E.cam.far, envSpec: E.envSpec, envDiff: E.envDiff, clear: E.clear, sf: E.shadowFocus, post: copia(E.post), fog: copia(E.fog), gags: X.gags?.root?.visible }; K.apaga(); K.tele(false); o.hud?.clear?.(); Fu.crac(0); Fu.luz(.8); De.abre(0); De.calma(0); De.feria(0); son.entra();
@@ -326,7 +327,7 @@ export async function crear(o) {
       Object.assign(E.post, copia(antes.post), NEUTRO, { flash: [1, 1, 1, 0] }); S.lights = 1; S.hype = 1;
       if (z === 'campo') { E.shadowFocus = antes.sf; M.fondo(t0 + u, dt); E.shadowFocus = { c: [...E.shadowFocus.c], r: E.shadowFocus.r }; post = E.post; Fu.luz(1.6); } else { const W = z === 'fuera' ? Fu : De; for (const n of tapados) n.visible = false; K.ve(W, true); post = copia({ sat: 1, tint: [1, 1, 1], ...W.look.post }); post.flash = [1, 1, 1, 0]; if (z === 'fuera') { Fu.luz(.8); Fu.enciende(0); Fu.crac(0); Fu.entera.pos = [0, 0, 0]; Fu.entera.dirty = true; } else { sinJug(); De.abre(0); calma(u); De.feria(0); } }
       E.post.shutter = dt > 0 ? clamp(.0085 / dt, .04, .6) : .5; if (X.gags) { X.gags.root.visible = true; X.gags.libre?.(() => {}); } if (/mati|posa|sepia|alvaro|ana|crac|pinball|boton|despega|ciudad|pam|obra|alex/.test(p)) sinJug();
-      for (const x of piezas) x.antes?.(u, v, p); PLANOS[p](u, v); if (RELLENO[p]) relleno(RELLENO[p]); Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0 }, cam); if (Ge.root.visible) Ge.update(u, dt); if (z !== 'campo') { const W = z === 'fuera' ? Fu : De; W.update(u, dt); Object.assign(E.post, post); luces(W); } else { if (casa.visible) Fu.update(u, dt); if (L.length || casa.visible) E.points = [...(E.points || []), ...L, ...(casa.visible ? Fu.look.points : [])].slice(-8); if (foco.length) E.lights = [...E.lights, ...foco].slice(0, 8); }
+      for (const x of piezas) x.antes?.(u, v, p); PLANOS[p](u, v); if (RELLENO[p]) relleno(RELLENO[p]); Fu.plano(post.filtro?.u.uK >= 1); Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0 }, cam); if (Ge.root.visible) Ge.update(u, dt); if (z !== 'campo') { const W = z === 'fuera' ? Fu : De; W.update(u, dt); Object.assign(E.post, post); luces(W); } else { if (casa.visible) Fu.update(u, dt); if (L.length || casa.visible) E.points = [...(E.points || []), ...L, ...(casa.visible ? Fu.look.points : [])].slice(-8); if (foco.length) E.lights = [...E.lights, ...foco].slice(0, 8); }
       if (SR.root.visible) SR.manda(E.cam); Ot.mira(E.cam); ant = u;
     },
     sal() {

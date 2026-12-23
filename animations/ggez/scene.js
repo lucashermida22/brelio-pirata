@@ -220,7 +220,7 @@ export async function playGG3D(X){
   const sparkTex = tex(glowCanvas([[0, 'rgba(255,255,255,1)'], [.25, 'rgba(255,255,255,.7)'], [1, 'rgba(0,0,0,0)']]));
   const ringGeo = new T.RingGeometry(.9, 1, sg(64));
   function floorRing(parent, pos, color, maxR, dur){
-    const m = new T.Mesh(ringGeo, new T.MeshBasicMaterial({ color: hdr(color, 3), ...AB, side: T.DoubleSide }));
+    const m = new T.Mesh(ringGeo, new T.MeshBasicMaterial({ color: hdr(color, 3), ...AB, side: T.DoubleSide, forceSinglePass: true }));
     m.rotation.x = -Math.PI / 2; m.position.copy(pos); parent.add(m);
     fxList.push({ obj: m, parent, t: 0, dur, upd: (o, k) => { o.scale.setScalar(.1 + maxR * (1 - Math.pow(1 - k, 3))); o.material.opacity = 1 - k; } });
   }

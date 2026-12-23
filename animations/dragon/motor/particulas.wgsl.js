@@ -51,7 +51,7 @@ fn nace(i: u32, ciclo: u32) -> Pa {
   // en qué paso le toca nacer: con enteros, para que salga siempre el mismo
   let ci = i32(E.n.y); let h0 = azar(i * 5u + u32(E.o.z) * 104729u + 3u); var ed = 0; var ciclo = 0u;
   if (E.o.x > .5) { ed = 1; } else if (E.n.w == 0u) { let a = S.k.x - i32(floor(h0.x * f32(ci))) + ci * 64; ed = a % ci; ciclo = u32(a / ci); } else { ed = S.k.x - i32(E.n.z) - i32(floor(h0.x * f32(E.n.w))); }
-  if (ed == 0) { P[i] = nace(i, ciclo); return; }
+  if (ed == 0) { var x = nace(i, ciclo); if (S.k.z == 1) { x.p.w = -1.; } P[i] = x; return; }
   var a = P[i]; if (ed < 0 || (S.k.y == 1)) { a.p.w = -1.; P[i] = a; return; } if (a.p.w < 0.) { return; }
   let T = f32(S.k.x) * DT; a.p.w += DT; if (a.p.w > a.w.w && E.o.x < .5) { a.p.w = -1.; P[i] = a; return; }
   let h = azar(i * 5u + ciclo * 7919u + u32(E.o.z) * 104729u + 4u); var p = a.p.xyz; var v = a.v.xyz; var w = viento(p, S.k.x, T);
