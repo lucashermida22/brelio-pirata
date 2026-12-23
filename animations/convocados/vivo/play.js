@@ -18,9 +18,6 @@ const ESPERA = 120;      // segundos que se espera, como mucho, a que esté todo
 const reloj = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const luego = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
-// Dónde empieza cada escena del sonido. Provisional: es el de antes del guion de 5:35, así que sus golpes solo casan al principio de cada una
-const SUENAN = Object.fromEntries(Object.entries({ arranque: 'cutre', mundo: 'desierto', pueblo: 'pueblo', alex: 'alex', cubos: 'cubos', vuelo: 'pol', nether: 'joan', ciervo: 'ana', alvaro: 'alvaro', mati: 'mati', lucas: 'lucas', jordi: 'jordi', arena: 'arena', contodo: 'contodo', ocho: 'ocho', fin: 'desconectado', continuara: 'ojo' }).map(([k, id]) => [k, enPantalla(id, 0)]).concat([['cascada', enPantalla('cutre', 11.2)], ['valle', null], ['ojo', null], ['juntan', null]]));
-
 export async function play(ctx) {
   const q = new URLSearchParams(location.search), corta = new AbortController(), desde = ctx.win ? enPantalla('anillo', 4.5) : pinza(+q.get('t') || 0, 0, DUR - 1), hasta = ctx.win ? enPantalla('anillo', 10) : DUR;
   let t = desde, corre = false, acabada = false, salta = true, antes = 0, rueda = 0, son = null, D = null, m = null, Z = null, sonaba = false, ve = 0;
@@ -44,7 +41,7 @@ export async function play(ctx) {
   ctx.onClosing(() => { corre = false; son?.sal(); });
   const cierra = () => { corta.abort(new Error('cerrada')); cancelAnimationFrame(rueda); deja(); son?.dispose(); D ? D.fuera() : m?.fuera(); P?.fuera(); sala.remove(); };
   const deja = vigilaPestana(() => { antes = 0; }); ctx.onClose(cierra);
-  const conSonido = creaSonidoConvocados({ ac: contextoComun() || undefined, volumen: trackGain, reloj: { latencia, freno, sonando }, cortes: TRAMOS.slice(1).map((T) => T.de), guion: { ESCENAS, DUR, segundo: enPelicula, enPantalla }, salen: SUENAN })
+  const conSonido = creaSonidoConvocados({ ac: contextoComun() || undefined, volumen: trackGain, reloj: { latencia, freno, sonando }, cortes: TRAMOS.slice(1).map((T) => T.de), guion: { ESCENAS, DUR, segundo: enPelicula, enPantalla } })
     .then((s) => { if (corta.signal.aborted || !s.guion) s.dispose(); else son = s; }).catch((e) => console.error('[convocados] sin sonido', e));
   const enVivo = (async () => {
     if (q.get('pinta') === '0' || !navigator.gpu || quality().mob) return;
