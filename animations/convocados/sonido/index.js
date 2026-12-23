@@ -1,5 +1,5 @@
 // El sonido de «Convocados», el tráiler entero: música, efectos y voces, cada cosa desde su sitio. Vale para cualquier motor gráfico: solo hay que decirle por qué segundo va la imagen.
-//   const son = await creaSonidoConvocados({ volumen: trackGain, reloj: { latencia, freno, sonando }, guion: { ESCENAS, segundo }, sitios, cortes });
+//   const son = await creaSonidoConvocados({ volumen: trackGain, reloj: { latencia, freno, sonando }, guion: { ESCENAS, enPantalla }, sitios, cortes });
 //   guion: el de la imagen, y cada golpe le sigue (recoloca, abajo). Dónde ha quedado todo, en segundos de la película: son.tiempos.escenas y son.tiempos.golpes.alex.sello…
 //   son.entra();  en cada fotograma: son.paso(t)  y la imagen sigue a son.oye();  son.sal(); son.dispose();
 // sitios(t) → { camara: { pos, target }, dragon: { pos }, alex: { pos }, ... } en metros de la escena. Lo que no se diga suena donde pone assets/guion.json, que va respecto a la cámara.
@@ -16,18 +16,18 @@ const norma = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / 
 function alMundo({ pos, target }) { const f = norma(target.map((x, i) => x - pos[i])), d = norma(Math.abs(f[1]) > .999 ? [1, 0, 0] : cruz(f, [0, 1, 0])), a = cruz(d, f); return (p) => pos.map((x, i) => x + d[i] * p[0] + a[i] * p[1] - f[i] * p[2]); }
 
 // Cada escena, a su hora: devuelve el guion con las escenas donde diga la película, y con ellas su música, sus golpes, sus sitios y sus silencios.
-//   { guion: { ESCENAS, segundo } }                    lo normal: el de la imagen. Cada golpe cae en segundo(escena, s), aunque el guion la frene o la alargue
+//   { guion: { ESCENAS, enPantalla } }                 lo normal: el de la imagen. Cada golpe cae en enPantalla(escena, s): son segundos de pantalla, no de los que se rodaron. Si no la hay, en segundo(escena, s)
 //   { salen: { alex: 14, mati: 80.5, jordi: null } }   en qué segundo empieza cada una; null, no sale; la que no se diga va pegada a la anterior
 //   { salen: ['cutre', 'cascada', 'mati'] }            solo esas, en ese orden y seguidas
 export function recoloca(G, { guion, salen = {} } = {}) {
-  const E = Object.entries(G.tiempos.escenas), largo = Object.fromEntries(E.map(([k, de], i) => [k, (E[i + 1]?.[1] ?? G.tiempos.dur) - de])), de0 = G.tiempos.escenas, r = (v) => Math.round(v * 1e4) / 1e4, pon = {}, L = guion ? [...guion.ESCENAS] : [];
+  const E = Object.entries(G.tiempos.escenas), largo = Object.fromEntries(E.map(([k, de], i) => [k, (E[i + 1]?.[1] ?? G.tiempos.dur) - de])), de0 = G.tiempos.escenas, r = (v) => Math.round(v * 1e4) / 1e4, pon = {}, L = guion ? [...guion.ESCENAS] : [], lleva = guion?.enPantalla ?? guion?.segundo;
   if (guion) for (const e of L) { if (largo[e.id]) pon[e.id] = e; else console.warn(`«Convocados»: la escena ${e.id} no tiene sonido`); }
   else {
     const orden = Array.isArray(salen) ? salen : E.map(([k]) => k).filter((k) => salen[k] !== null); let t = 0; for (const k of orden) { if (!largo[k]) throw new Error(`«Convocados» no tiene la escena ${k}`); const de = Array.isArray(salen) ? t : salen[k] ?? t; t = de + largo[k]; L.push(pon[k] = { id: k, de, a: t }); }
   }
   L.sort((x, y) => x.de - y.de); const fin = Math.max(...L.map((e) => e.a)), dur = fin + G.dur - G.tiempos.dur;
   // del segundo s de una escena al de la película. Lo que empieza antes o acaba después de su escena, pegado a su borde
-  const a = (k, s) => { const e = pon[k]; return r(s < 0 ? e.de + s : s >= largo[k] - 1e-6 ? e.a + s - largo[k] : guion?.segundo ? guion.segundo(k, s) : e.de + s); }, va = (k, t) => a(k, t - de0[k]);
+  const a = (k, s) => { const e = pon[k]; return r(s < 0 ? e.de + s : s >= largo[k] - 1e-6 ? e.a + s - largo[k] : lleva ? lleva(k, s) : e.de + s); }, va = (k, t) => a(k, t - de0[k]);
   const curva = (q) => (q.curva ? { curva: q.curva.map(([t, v]) => [va(q.e, t), v]) } : {}), ambiente = (q) => G.fuentes[q.fuente].grupo === 'ambiente';
   // un ambiente al que le alargan la escena da la vuelta y sigue; la música lleva dos segundos de sala de más
   const toque = (q) => { const z = { ...q, t: va(q.e, q.t), ...curva(q) }, seg = z.curva && z.curva.at(-1)[0] - z.t; return ambiente(q) && seg > G.segundos[q.toma] / (q.vel ?? 1) + .02 ? { ...z, bucle: true, dura: seg } : z; };

@@ -5,8 +5,8 @@ Música original, efectos y voces de «La llamada de la Arenita» (334,8 s, 21 e
 ## Ponerlo en la película
 
 ```js
-import { ESCENAS, segundo } from '../guion.js';
-const son = await creaSonidoConvocados({ volumen: trackGain, reloj: { latencia, freno, sonando }, guion: { ESCENAS, segundo }, sitios, cortes });
+import { ESCENAS, enPantalla } from '../guion.js';
+const son = await creaSonidoConvocados({ volumen: trackGain, reloj: { latencia, freno, sonando }, guion: { ESCENAS, enPantalla }, sitios, cortes });
 ```
 
 - **`guion`** es el de la imagen. `ESCENAS` da `{ id, de, a }` y `segundo(id, s)` dice en qué segundo de la película cae el segundo `s` de una escena. Cada golpe, curva y silencio pasa por ahí. Si la escena se alarga, los ambientes dan la vuelta y la música deja sonar la sala, dos segundos como mucho.
