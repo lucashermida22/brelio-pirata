@@ -68,7 +68,7 @@ export async function play(ctx) {
     ctx.done();
   }
 
-  const toca = compas(); let cuenta = 0, cuando = 0, fps = 0, peor = 0, peorAhora = 0;
+  const toca = compas(), tirones = []; let cuenta = 0, cuando = 0, fps = 0, peor = 0, peorAhora = 0;
   function va(ahora) {
     rueda = requestAnimationFrame(va); if (!toca(ahora)) return; const real = antes ? (ahora - antes) / 1000 : 1 / 60; antes = ahora;
     if (corre) {
@@ -77,11 +77,11 @@ export async function play(ctx) {
     } else if (!salta) return;
     const B = bandas(t); mide(B.cine); const x = D ? D.cuadro(t, corre ? real : 1 / 60, salta, alto / ancho) : null; ensena(x); pon.escena(t, !!x); const T = TRAMOS[cual(t)]; rotula(t, Z?.[T.zona]?.cabezas?.(T.E.id, t - T.E.de, alto / ancho)); sala.dataset.vivo = x ? 'si' : ''; P?.cuadro(t, x, !!D?.fresco, salta, D?.otra);
     caja.style.clipPath = B.tapa ? `inset(${12.78 * B.tapa}% 0)` : ''; salta = !corre && salta && !!D && !!x && !D.fresco;
-    barra.value = t; hora.textContent = reloj(t); peorAhora = Math.max(peorAhora, real); cuenta++;
+    barra.value = t; hora.textContent = reloj(t); peorAhora = Math.max(peorAhora, real); cuenta++; if (datos && corre && real > 0.06) tirones.push({ t: +t.toFixed(2), ms: Math.round(real * 1000), escena: T.zona, hace: D?.hace || '' });
     if (ahora - cuando > 1000) { fps = cuenta * 1000 / (ahora - cuando); peor = peorAhora; cuenta = 0; peorAhora = 0; cuando = ahora; if (datos) datos.textContent = `${t.toFixed(1)} s · ${fps.toFixed(0)} fps · el peor, ${(peor * 1000).toFixed(0)} ms · ${sala.dataset.vivo ? 'en vivo' : 'en negro'}\n${m?.datos() || 'sin gráfica'}\nlistas: ${D?.listas.join(', ') || '-'}${D?.rotas.size ? `\nno salen: ${[...D.rotas].join(', ')}` : ''}`; }
   }
 
   P?.calienta(); ancho = 0; mide(bandas(desde).cine); vs.onReady?.(); await Promise.race([Promise.all([conSonido, enVivo]), luego(ESPERA)]); if (corta.signal.aborted) return;
   carga.remove(); marcha(true); asoma(); rueda = requestAnimationFrame(va);
-  if (q.has('datos') || q.has('pasos')) window.CONVOCADOS = { irA, marcha, get t() { return t; }, get m() { return m; }, get D() { return D; }, get son() { return son; }, get P() { return P; } };
+  if (q.has('datos') || q.has('pasos')) window.CONVOCADOS = { irA, marcha, tirones, get t() { return t; }, get m() { return m; }, get D() { return D; }, get son() { return son; }, get P() { return P; } };
 }

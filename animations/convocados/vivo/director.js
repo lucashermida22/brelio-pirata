@@ -12,7 +12,7 @@ const luego = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const FORMA = { cine: 1 / 2.388, tele: 9 / 16 };
 
 export function director(m, Z, { memoria = 1.4, avisa = () => {}, comunes, lienzo } = {}) {
-  const nombreDe = (z) => Object.keys(Z).find((n) => Z[n].zona === z), rotas = new Set(), estrenadas = new Set(); let i = -1, enMarcha = false, quiero = [], fin = false, fresco = false, ensayo = 0, otra = null;
+  const nombreDe = (z) => Object.keys(Z).find((n) => Z[n].zona === z), rotas = new Set(), estrenadas = new Set(); let i = -1, enMarcha = false, quiero = [], fin = false, fresco = false, ensayo = 0, otra = null, hace = '';
   const asiento = [nombreDe(m.zona), null], cortes = [true, true], vivos = [false, false]; // qué escena tiene cada puesto del motor común
   const nombres = Object.keys(Z), aparte = new Map(), lista = (n) => (Z[n].otro ? !!aparte.get(n)?.e : m.lista(Z[n].zona)); let medida = [1280, 720, 1], enPantalla = [];
   const ocupada = (n) => enPantalla.some((q) => q === n || Z[q].con === n) || (!Z[n].otro && m.zona === Z[n].zona);
@@ -38,10 +38,11 @@ export function director(m, Z, { memoria = 1.4, avisa = () => {}, comunes, lienz
   let faena = null; const trabajo = () => (faena ??= prepara().finally(() => { faena = null; }));
   async function prepara() {
     while (!fin) {
-      for (const n of nombres) if (!quiero.includes(n) && lista(n) && !ocupada(n)) { if (enMarcha) { await luego(1.5); if (fin || quiero.includes(n) || ocupada(n)) continue; } const k = asiento.indexOf(n); if (k >= 0) asiento[k] = null; await suelta(n); }
+      for (const n of nombres) if (!quiero.includes(n) && lista(n) && !ocupada(n)) { if (enMarcha) { await luego(1.5); if (fin || quiero.includes(n) || ocupada(n)) continue; } const k = asiento.indexOf(n); if (k >= 0) asiento[k] = null; hace = `suelta ${n}`; await suelta(n); hace = ''; }
       const n = quiero.find((q) => !lista(q) && !rotas.has(q)); if (!n || fin) break;
-      const t0 = performance.now();
+      const t0 = performance.now(); hace = `prepara ${n}`;
       try { await (Z[n].otro ? monta(n) : m.prepara(Z[n].zona)); avisa(`${n}: ${((performance.now() - t0) / 1000).toFixed(1)} s`); } catch (e) { if (!fin) { rotas.add(n); console.warn(`[convocados] «${n}» no sale: ${e.message}`); } }
+      hace = '';
     }
   }
   // sienta la escena en un puesto (en el suyo, si ya lo tiene) y deja el motor en él
@@ -72,6 +73,8 @@ export function director(m, Z, { memoria = 1.4, avisa = () => {}, comunes, lienz
   }
   return {
     rotas, get listas() { return nombres.filter(lista); },
+    /** Lo que se está preparando o soltando ahora, para saber de quién es un tirón. */
+    get hace() { return hace; },
     /** Si el lienzo que ha dado cuadro() se acaba de pintar: el de WebGPU solo se puede copiar entonces. */
     get fresco() { return fresco; },
     /** Prepara lo que quepa desde t y pinta a escondidas unos segundos de cada escena, para que luego ninguna dé un tirón. cuenta(hechas, todas) */
