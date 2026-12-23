@@ -13,7 +13,7 @@ import { FOTOS } from './fotos.js';
 const F32 = (...a) => new Float32Array(a), FINO = 8192, LEJOS = 32768, PARCELAS = FINO / LADO;
 const punto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-const AJUSTES = { n: 4096, luz: 2048, sombra: 2048, radio: 230, vista: 5200, detalle: 1.7, foto: 1024, cerca: 1500, media: 9000, lejos: 260000 };
+const AJUSTES = { n: 4096, luz: 2048, sombra: 2048, radio: 230, vista: 5200, detalle: 1.7, foto: 1024, cerca: 1500, media: 9000, lejos: 260000, pisado: 1 };      // pisado: detalle de lo que se pisa (cerca.wgsl.js); 0, sin él
 const tex = (G, w, format, usage, capas = 1, niveles = 1) => G.createTexture({ size: [w, w, capas], format, usage, mipLevelCount: niveles });
 const mitades = (G, p, e, t, n, capa = 0) => { const q = e.beginComputePass(); q.setPipeline(p); for (let i = 1; i < n; i++) { const v = (l) => t.createView({ dimension: '2d', baseMipLevel: l, mipLevelCount: 1, baseArrayLayer: capa, arrayLayerCount: 1 }), w = Math.ceil((t.width >> i) / 8); q.setBindGroup(0, G.createBindGroup({ layout: p.getBindGroupLayout(0), entries: [{ binding: 0, resource: v(i - 1) }, { binding: 1, resource: v(i) }] })); q.dispatchWorkgroups(w, w); } q.end(); };
 
@@ -78,7 +78,7 @@ export async function creaMundo(k, { zona, ajustes = {} }) {
   const encola = async (l) => { for (const t of l) { const e = G.createCommandEncoder(); t(e); G.queue.submit([e.finish()]); await G.queue.onSubmittedWorkDone(); } };
   function ponE(pos, sol) {
     const z = viva.z, { fino, lejos } = viva; dE.set([fino.o, fino.o, FINO, fino.n, lejos.o, lejos.o, LEJOS, lejos.n, z.agua ?? -1e4, z.agua == null ? 0 : 1, A.vista, z.musgo ?? 0.6, ...pos, A.radio], 0); dE.set(sol, 16);
-    z.especies.forEach((s, i) => dE.set([s.alto[0], s.alto[1], nombres.indexOf(s.modelo), s.copa ?? 0, ...s.tinte, Math.min(s.vista ?? A.vista, A.vista)], 32 + i * 8)); dE.set([z.mapa ? 1 : 0, 0, 0, 0, ...(z.mapa?.nivel ?? [])], 96); G.queue.writeBuffer(uE, 0, dE);
+    z.especies.forEach((s, i) => dE.set([s.alto[0], s.alto[1], nombres.indexOf(s.modelo), s.copa ?? 0, ...s.tinte, Math.min(s.vista ?? A.vista, A.vista)], 32 + i * 8)); dE.set([z.mapa ? 1 : 0, A.pisado, 0, 0, ...(z.mapa?.nivel ?? [])], 96); G.queue.writeBuffer(uE, 0, dE);
   }
   async function fabrica(z) {
     const sol = z.sol.dir, sh = Math.hypot(sol[0], sol[2]), dir = [sol[0] / sh, sol[2] / sh], cae = sol[1] / sh, U = X.TEXTURE_BINDING | X.STORAGE_BINDING;
@@ -137,7 +137,7 @@ export async function creaMundo(k, { zona, ajustes = {} }) {
     return [Xx[0] / R, Y[0] / R, L[0] * sz, 0, Xx[1] / R, Y[1] / R, L[1] * sz, 0, Xx[2] / R, Y[2] / R, L[2] * sz, 0, -x / R, -y / R, -(z - 700) * sz, 1];
   };
   return {
-    alto, zona,
+    alto, zona, ajustes: A,
     datos: () => ({ trozos: nNod, triangulos: nNod * 8192, parcelas: nPar }),
     async cuenta() { const b = bufer(bAr.size, B.COPY_DST | B.MAP_READ), e = G.createCommandEncoder(); e.copyBufferToBuffer(bAr, 0, b, 0, bAr.size); G.queue.submit([e.finish()]); await b.mapAsync(1); const u = new Uint32Array(b.getMappedRange()), r = topes.map((t, i) => ({ que: t.lejos ? 'lejos' : `${nombres[t.m]} ${t.sombra ? 'sombra' : t.l ? 'media' : 'cerca'}`, n: u[i * 5 + 1], tope: t.n, triangulos: (u[i * 5 + 1] * (t.lejos ? 2 : mallas[t.m][t.l].n / 3)) })); b.destroy(); return r.filter((x) => x.n); },
     antes(e, f) {

@@ -21,13 +21,13 @@ fn siembra(p: vec2f, h: f32, N: vec3f, hum: f32, hue: f32) -> array<f32, 8> {   
   materia: /* wgsl */`
 fn materia(p: vec3f, N: vec3f, hum: f32, hue: f32, ru: f32, bo: f32) -> Mat {
   let c = mapa(p.xz, max(log2(distance(p, M.cam.xyz) / 3000.), 0.)).rgb; let l = dot(c, vec3f(.3, .6, .1)); let pared = smoothstep(.72, .5, N.y);
-  var m: Mat; m.roca = select(8, 9, ru > .5); m.eR = select(20., 12.6, ru > .5); let gris = vec3f(.25, .245, .235) * mix(.8, 1.15, smoothstep(.35, .65, ru)); m.tR = mix(c, gris, pared * .65) / .18;
+  var m: Mat; m.cer = vec3i(10, 11, 13); m.roca = select(8, 9, ru > .5); m.eR = select(20., 12.6, ru > .5); let gris = vec3f(.25, .245, .235) * mix(.8, 1.15, smoothstep(.35, .65, ru)); m.tR = mix(c, gris, pared * .65) / .18;
   m.s1 = 3; m.e1 = 17.; m.t1 = mix(c, vec3f(.15, .125, .085), .2) / .18; m.s2 = 4; m.e2 = 3.6; m.t2 = mix(vec3f(.085, .068, .042), vec3f(.085, .08, .045), smoothstep(.45, .6, ru)) / .18; m.rug = .92; m.copa = vec3f(.027, .032, .018);
   let pel = smoothstep(.15, .24, l);      // roca pelada, vista desde arriba
   m.kR = max(smoothstep(.80, .64, N.y + (ru - .5) * .3), pel * .9); m.k2 = sat(max(bo * 1.2, smoothstep(.985, .998, N.y) * .8) + hum * .3 - pel + (ru - .5) * .5);
   let le = smoothstep(900., 3000., distance(p, M.cam.xyz)); m.t1 = mix(m.t1, c / .18, le); m.k2 *= 1. - le;      // de lejos manda el color medido: la hierba supuesta lo volvía todo pradera
-  let gv = smoothstep(2.6, .9, p.y - nivel(p.x) + (ru - .5) * 2.); if (gv > .02) { m.s2 = 2; m.e2 = 9.; m.t2 = vec3f(.24, .225, .2) / .18; m.k2 = max(m.k2 * (1. - gv), gv); m.kR *= 1. - gv; }
-  let ni = smoothstep(1350., 1750., p.y + (ru - .5) * 500. - N.z * 200.) * smoothstep(.55, .75, N.y); if (ni > .02) { m.s2 = 6; m.e2 = 21.; m.t2 = vec3f(3.9, 4.05, 4.3); m.k2 = max(m.k2 * (1. - ni), ni); m.kR *= 1. - ni; }
+  let gv = smoothstep(2.6, .9, p.y - nivel(p.x) + (ru - .5) * 2.); if (gv > .02) { m.s2 = 2; m.e2 = 9.; m.cer.y = 10; m.t2 = vec3f(.24, .225, .2) / .18; m.k2 = max(m.k2 * (1. - gv), gv); m.kR *= 1. - gv; }
+  let ni = smoothstep(1350., 1750., p.y + (ru - .5) * 500. - N.z * 200.) * smoothstep(.55, .75, N.y); if (ni > .02) { m.cer.y = 0; m.s2 = 6; m.e2 = 21.; m.t2 = vec3f(3.9, 4.05, 4.3); m.k2 = max(m.k2 * (1. - ni), ni); m.kR *= 1. - ni; }
   return m;
 }`,
 };
