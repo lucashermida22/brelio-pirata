@@ -4,6 +4,7 @@
 // De la casa: la tinta (contorno dibujado), los rayos de sol entre siluetas y el fotograma de impacto.
 import * as G from '../selecciones/engine/glsl.js';
 import { makeLens } from './cine.js';
+import { testigo } from '../../app/versus/ritmo.js';
 
 const cambia = (s, a, b) => { if (!s.includes(a)) throw new Error('motor: el shader de Selecciones ha cambiado (' + a.slice(0, 40) + ')'); return s.replace(a, b); };
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
@@ -137,10 +138,11 @@ function monta({ T, g, q, U, sun, key, calm }) {
   const MIRADAS = { choque: [], calle: [[.80, 1.0, 1.12], [.0, .015, .027], .40, .84, 1.16, .0024, [.13, .13, .135]], muro: [[.92, 1, 1.13], [.0, .013, .030], .40, .96, 1.14, .0016, [.22, .13, .12]], llano: [[.97, 1, 1.07], [.002, .005, .016], .44, .90, 1.02, .0021, [.40, .14, .07]], boca: [[1.06, .92, .9], [.012, .0, .002], .36, 1.05, 1.0, .001, [.3, .08, .05]], silencio: [[.84, .95, 1.18], [.0, .008, .02], .55, .5, .9, .002, [.2, .12, .12]], siega: [[1, .97, 1.02], [.002, .002, .010], .60, .98, .90, .0030, [.44, .16, .07]], noche: [[.74, .86, 1.24], [.0, .005, .022], .55, .86, .86, .003, [.16, .07, .10]], bestia: [[.98, .97, 1.05], [.003, .004, .014], .46, 1.02, .98, .0026, [.36, .12, .07]], triunfo: [[1.05, 1, .95], [.006, .003, .004], .28, 1.05, 1.04, .0034, [.46, .17, .07]] }; let mir = '';
   const v2 = (x, y) => T2[0].set(x, y);
 
+  const util = testigo();
   function pinta() {
     if (muerto) return; const w = performance.now(), dt = w - antes; antes = w; R.getDrawingBufferSize(sz); const W = Math.max(16, sz.x), H = Math.max(16, sz.y);
     // resolución interna según lo que tarde cada fotograma; se cambia en los cortes, para que no se note
-    if (!window.__noAdapt && dt < 200) { media += (dt - media) * .06; nf++; if ((cortado && nf > 25) || (nf > 40 && media > 30)) { if (media > 19) escala = Math.max(hi ? .5 : .45, escala * (media > 28 ? .72 : .86)); else if (media < 13.5) escala = Math.min(1, escala / .86); nf = 0; } } cortado = false;
+    if (!window.__noAdapt && dt < 200) { media += (dt - media) * .06; nf++; if ((cortado && nf > 25) || (nf > 40 && media > 30)) { if (media > 19) { const piso = hi ? .5 : .45, r = util.mira(media, escala, w, escala <= piso); /* si bajar no sirve (ahorro de batería: 30 fps fijos), se queda nítido */ if (r === undefined) escala = Math.max(piso, escala * (media > 28 ? .72 : .86)); else if (r) escala = r; } else { util.bien(); if (media < 13.5) escala = Math.min(1, escala / .86); } nf = 0; } } cortado = false;
     if (!B || B.w !== W || B.h !== H) sale(W, H); const iw = Math.max(16, Math.round(W * escala)), ih = Math.max(16, Math.round(H * escala)); if (!I || I.w !== iw || I.h !== ih) entra(iw, ih);
     n++; const i = n % 16 + 1, jx = halton(i, 2) - .5, jy = halton(i, 3) - .5, p = cam.projectionMatrix.elements, p8 = p[8], p9 = p[9]; cam.updateMatrixWorld(); camP.setFromMatrixPosition(cam.matrixWorld); NF.set(cam.near, cam.far);
     VPn.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); if (!hist) VPp.copy(VPn); p[8] -= 2 * jx / iw; p[9] -= 2 * jy / ih; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); VPj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); IVP.copy(VPj).invert();

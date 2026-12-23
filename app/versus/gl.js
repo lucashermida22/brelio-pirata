@@ -9,6 +9,7 @@
 // Todo trabaja en espacio lineal y HDR; el tono y el sRGB se aplican al final.
 import { $ } from '../util.js';
 import { vs } from './state.js';
+import { crearRitmo } from './ritmo.js';
 
 let T = null;
 export const threeNS = () => T;
@@ -129,9 +130,6 @@ function resetRenderer(T, renderer) {
   } catch (e) { /* nada */ }
 }
 
-// resolución adaptativa
-const ADAPT_WINDOW = 1000, SLOW_MS = 22, FAST_MS = 12;
-
 export function glInit(opts = {}) {
   const T = threeNS(), fx = $('#vsFx'), P = T.PP, q = quality();
   if (R.active) R.active.release();   // una animación anterior que no llegó a cerrarse
@@ -245,26 +243,10 @@ export function glInit(opts = {}) {
 
   // ---- bucle ----
   let raf = 0, fn = null, t0 = null, tCall = 0, prev = 0, dead = false, booting = false;
-  // resolución adaptativa: media de ~1 s; > 22 ms baja, < 12 ms (4 ventanas seguidas) sube; tras cada cambio se salta alguna ventana
-  const minPr = Math.min(q.dpr, q.mob ? .75 : 1);
-  let aWin = 0, aN = 0, aSum = 0, aSkip = 2, aFast = 0, aLow = false;
-  const adapt = (ft, now) => {
-    if (ft > 250) { aSkip = Math.max(aSkip, 1); return; }     // pestaña oculta o parón: no cuenta
-    if (!aWin) aWin = now;
-    aSum += ft; aN++;
-    if (now - aWin < ADAPT_WINDOW) return;
-    const avg = aSum / aN; aSum = 0; aN = 0; aWin = now;
-    if (aSkip > 0) { aSkip--; return; }
-    if (window.__noAdapt) return;
-    if (avg > SLOW_MS) {
-      aFast = 0;
-      if (pr > minPr + .01) { pr = Math.max(minPr, +(pr * .85).toFixed(2)); renderer.setPixelRatio(pr); applySize(); aSkip = 2; }
-      else if (!aLow && post.ao) { aLow = true; post.ao.configuration.halfRes = true; aSkip = 2; }   // recompila el AO una vez
-    } else if (avg < FAST_MS) {
-      if (++aFast >= 4 && pr < q.dpr - .01) { aFast = 0; pr = Math.min(q.dpr, +(pr / .85).toFixed(2)); renderer.setPixelRatio(pr); applySize(); aSkip = 3; }
-    } else aFast = 0;
-  };
+  // resolución adaptativa (ritmo.js); si ni al mínimo va fluida, la oclusión pasa a media resolución (recompila una vez)
+  const ritmo = crearRitmo({ max: q.dpr, min: Math.min(q.dpr, q.mob ? .75 : 1), pon: (s) => { pr = s; renderer.setPixelRatio(pr); applySize(); }, alFondo: () => { if (post.ao) post.ao.configuration.halfRes = true; } });
   let fpsCap = opts.fps || 0;
+  const adapt = (ft, now) => { if (!window.__noAdapt) ritmo(fpsCap ? Math.max(16, ft - 1000 / fpsCap + 16.7) : ft, now); };   // con tope de fps, la espera a propósito no es lentitud
   const loop = (now) => {
     if (dead) return;
     if (fpsCap && t0 !== null && now - prev < 1000 / fpsCap - 3) { raf = requestAnimationFrame(loop); return; }   // tope de fps (escenas de fondo)
