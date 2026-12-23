@@ -49,9 +49,18 @@ export const japon = (base) => ({
 });
 ```
 
-`await m.prepara(zona)` la deja lista por detrás y `await m.cambia(zona)` pasa a ella; `m.suelta(zona)` libera su memoria. `plano.json` manda cámara, ritmo y ruta del dragón de cada una.
+Los planos del viaje están en `animations/dragon/planos.js`, en orden. `motor/webgpu/pelicula.js` los encadena: prepara la zona siguiente mientras se ve la de ahora, cambia en el corte y suelta la anterior. Lo que la zona crea con `k.tex`, `k.bufer` y `k.pila` se libera solo; el resto, en `fuera()`. `plano.json` manda cámara, ritmo y ruta del dragón de cada una.
 
 El dragón (`animations/dragon/motor/dragon.js`) acepta la luz de alrededor de cada zona (`ambiente`, en WGSL) y lo mojado y alumbrado que está (`estado(t)`).
+
+## Aire
+
+`motor/webgpu/ambiente/` pone niebla baja, aire lejano, nubes con volumen, cielo según la hora, lluvia, nieve, rayos y halos de farol. Una zona lo usa con dos cosas:
+
+- `plano.ambiente = 'hora-azul'`, o por claves para que cambie solo: `[[0, 'cascada'], [6, 'cascada'], [9, 'tormenta']]`. Los nombres están en `recetas.js`; `{ de: 'hora-azul', techo: 4 }` parte de uno y cambia lo que diga. Halos: `plano.faroles = [[x, y, z, alcance, r, g, b], …]`.
+- En `monta(k)`, tras dar su cielo, `await crea(k, { estela })` y a la lista, detrás del agua y delante de las partículas. Ejemplo mínimo: `animations/dragon/zonas/nubes/`.
+
+Sin receta no hay pieza y la imagen no cambia. Quien pinte superficies multiplica su luz de alrededor por `factorInd()` y lee `mojadoAire()` y `nevadoAire()`; en JavaScript, `f.luz.indirecta`. Si la receta mueve el sol, la sombra fija de la zona deja de valer y solo quedan la de la criatura y la de las nubes: para conservarla, que el sol de la receta sea el de `solar`.
 
 ## Mundo
 

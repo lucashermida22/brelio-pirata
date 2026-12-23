@@ -1,5 +1,5 @@
 // El aire del mundo: viento general, remolinos y la estela del dragón. Lo comparten partículas, plantas, niebla y agua.
-//   const vi = await vientoDe(k);   el mismo para todas las piezas del motor
+//   const vi = await vientoDe(k);   el mismo para todas las piezas de la zona. k es el del núcleo más dr, el dragón ya leído; sin dragón no hay estela
 //   Sombreador: vi.wgsl(grupo, hueco) declara cuatro huecos seguidos y da viento(p, paso, T) → vec3f en m/s; vi.recursos() los llena.
 // La estela: cada punta de ala deja un tubo de aire que gira (dos vórtices), y cada aletazo y el cuerpo arrastran el aire de alrededor.
 // Va con el segundo del agua (f.ta), para que la cámara lenta frene todo a la vez.
@@ -21,9 +21,9 @@ fn pot(p: vec3f) -> vec3f { return valor(p, 4u, 1u) + valor(p, 8u, 2u) * .42 + v
 }`;
 
 const wgsl = (g, b) => /* wgsl */`
-struct Aire { base: vec4f, racha: vec4f, est: vec4f };      // viento general y su turbulencia; tamaño de los remolinos, subida, fuerza de la estela; muestras
+struct Corriente { base: vec4f, racha: vec4f, est: vec4f };      // viento general y su turbulencia; tamaño de los remolinos, subida, fuerza de la estela; muestras
 struct Huella { i: vec4f, d: vec4f, c: vec4f, vi: vec4f, vd: vec4f, vc: vec4f };      // puntas izquierda y derecha y cuerpo; sus velocidades. w: giro, existe
-@group(${g}) @binding(${b}) var<uniform> aire: Aire;
+@group(${g}) @binding(${b}) var<uniform> aire: Corriente;
 @group(${g}) @binding(${b + 1}) var<storage, read> huella: array<Huella>;
 @group(${g}) @binding(${b + 2}) var tRemo: texture_3d<f32>;
 @group(${g}) @binding(${b + 3}) var sRemo: sampler;
@@ -51,7 +51,7 @@ fn viento(p: vec3f, paso: i32, T: f32) -> vec3f {
 }`;
 
 const hechos = new WeakMap();
-export function vientoDe(k) { let v = hechos.get(k.G); if (!v) hechos.set(k.G, (v = crea(k))); return v; }
+export function vientoDe(k) { let v = hechos.get(k.plano); if (!v) hechos.set(k.plano, (v = crea(k))); return v; }
 
 async function crea({ G, plano, rit, enT, dr, bufer, modulo, ajustes }) {
   const B = GPUBufferUsage, X = GPUTextureUsage, M = 64;
@@ -62,9 +62,9 @@ async function crea({ G, plano, rit, enT, dr, bufer, modulo, ajustes }) {
   // segundo del plano que toca en cada segundo del agua
   const nf = rit.length, tDe = (ta) => { let a = 0, b = nf - 1; while (b - a > 1) { const m = (a + b) >> 1; if (rit[m] <= ta) a = m; else b = m; } return (a + Math.min(1, Math.max(0, (ta - rit[a]) / (rit[b] - rit[a] || 1)))) / plano.fps; };
   // las puntas: el vértice más lejano a cada lado
-  let i0 = 0, i1 = 0; { const F = new Float32Array(dr.vb); for (let i = 0; i < dr.nv; i++) { if (F[i * 16] < F[i0 * 16]) i0 = i; if (F[i * 16] > F[i1 * 16]) i1 = i; } }
-  const N = Math.ceil(rit[nf - 1] / PASO) + 1, sitio = (ta) => { const x = Math.min(nf - 1.001, tDe(ta) * plano.fps), a = Math.floor(x), w = x - a, l = (i) => { const p = dr.pose(i, a), q = dr.pose(i, a + 1); return p.map((c, j) => c + (q[j] - c) * w); }; return [l(i0), l(i1), enT(plano.dragon.pos, x / plano.fps)]; };
-  const T = Array.from({ length: N + 1 }, (_, i) => sitio(i * PASO)), d = new Float32Array(N * 24), vel = (i, c) => T[i + 1][c].map((x, j) => (x - T[i][c][j]) / PASO);
+  let i0 = 0, i1 = 0; if (dr) { const F = new Float32Array(dr.vb); for (let i = 0; i < dr.nv; i++) { if (F[i * 16] < F[i0 * 16]) i0 = i; if (F[i * 16] > F[i1 * 16]) i1 = i; } }
+  const N = dr ? Math.ceil(rit[nf - 1] / PASO) + 1 : 0, sitio = (ta) => { const x = Math.min(nf - 1.001, tDe(ta) * plano.fps), a = Math.floor(x), w = x - a, l = (i) => { const p = dr.pose(i, a), q = dr.pose(i, a + 1); return p.map((c, j) => c + (q[j] - c) * w); }; return [l(i0), l(i1), enT(plano.dragon.pos, x / plano.fps)]; };
+  const T = dr ? Array.from({ length: N + 1 }, (_, i) => sitio(i * PASO)) : [], d = new Float32Array(Math.max(N, 1) * 24), vel = (i, c) => T[i + 1][c].map((x, j) => (x - T[i][c][j]) / PASO);
   // cuál es la izquierda se ve en la marcha: que el aire baje entre las dos puntas
   for (let i = 0; i < N; i++) {
     const v = [0, 1, 2].map((c) => vel(i, c)), [a, b, c] = T[i], ab = b.map((x, j) => x - a[j]), lado = Math.sign(ab[2] * v[2][0] - ab[0] * v[2][2]) || 1, r = Math.min(1, Math.hypot(...v[2]) / 12);

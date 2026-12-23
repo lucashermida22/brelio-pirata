@@ -1,5 +1,6 @@
 // ESOL (luz del sol) y LEJOS (tope de la bruma) se escriben así en cualquier sombreador: el núcleo los cambia por el dato del fotograma.
 // Lo que comparten todos los sombreadores: datos del fotograma, sol, cielo, bruma y ruido.
+import { AIRE } from './ambiente/ambiente.wgsl.js';
 export const COMUN = /* wgsl */`
 struct Marco {
   vp: mat4x4f, vpN: mat4x4f, vpP: mat4x4f, solVP: mat4x4f, draVP: mat4x4f,
@@ -41,11 +42,12 @@ fn cielo(d: vec3f, nivel: f32) -> vec3f { return textureSampleLevel(tCie, sRep, 
 
 fn enSombra(m: mat4x4f, p: vec3f) -> vec3f { let q = m * vec4f(p, 1.); return vec3f(q.x * .5 + .5, .5 - q.y * .5, q.z); }
 fn solMontana(p: vec3f, r: f32, g: f32) -> f32 {      // suave
+  if (sinMapa()) { return sombraNube(p); }
   let q = enSombra(M.solVP, p); if (any(q.xy < vec2f(0.)) || any(q.xy > vec2f(1.))) { return 0.; }
   var s = 0.; for (var i = 0; i < 6; i++) { let a = (f32(i) + g) * 2.39996; let o = sqrt((f32(i) + .5) / 6.) * r * vec2f(cos(a), sin(a)); s += textureSampleCompareLevel(tSol, sCmp, q.xy + o, max(q.z, 0.) + .0008); }
-  return s / 6.;
+  return s / 6. * sombraNube(p);
 }
-fn solMontana1(p: vec3f) -> f32 { let q = enSombra(M.solVP, p); if (any(q.xy < vec2f(0.)) || any(q.xy > vec2f(1.))) { return 0.; } return textureSampleCompareLevel(tSol, sCmp, q.xy, max(q.z, 0.) + .0008); }
+fn solMontana1(p: vec3f) -> f32 { if (sinMapa()) { return sombraNube(p); } let q = enSombra(M.solVP, p); if (any(q.xy < vec2f(0.)) || any(q.xy > vec2f(1.))) { return 0.; } return textureSampleCompareLevel(tSol, sCmp, q.xy, max(q.z, 0.) + .0008) * sombraNube(p); }
 fn solDragon(p: vec3f, r: f32, g: f32, sesgo: f32) -> f32 {
   let q = enSombra(M.draVP, p); if (any(q.xy < vec2f(0.)) || any(q.xy > vec2f(1.)) || q.z > 1.) { return 1.; }
   var s = 0.; for (var i = 0; i < 5; i++) { let a = (f32(i) + g) * 2.39996; let o = sqrt((f32(i) + .5) / 5.) * r * vec2f(cos(a), sin(a)); s += textureSampleCompareLevel(tDra, sCmp, q.xy + o, max(q.z, 0.) + sesgo); }
@@ -55,7 +57,7 @@ fn solDragon1(p: vec3f) -> f32 { let q = enSombra(M.draVP, p); if (any(q.xy < ve
 
 fn zBruma(z: f32) -> f32 { return log(max(z, CERCA) / CERCA) / log(M.esol.a / CERCA); }
 fn bruma(uv: vec2f, z: f32) -> vec4f { return textureSampleLevel(tNie, sFij, vec3f(uv, zBruma(z)), 0.); }
-fn conBruma(c: vec3f, uv: vec2f, z: f32) -> vec3f { let b = bruma(uv, z); return c * b.a + b.rgb; }
+fn conBruma(c: vec3f, uv: vec2f, z: f32) -> vec3f { let b = bruma(uv, z); if (!hayLejano()) { return c * b.a + b.rgb; } let q = uv * vec2f(2., -2.) + vec2f(-1., 1.); let d = M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w; let l = length(d); return aireLejano(c, d / l, z * l) * b.a + b.rgb; }
 fn fase(m: f32, g: f32) -> f32 { return (1. - g * g) / (4. * PI * pow(max(1. + g * g - 2. * g * m, 1e-4), 1.5)); }
 
 fn fresnel(f0: vec3f, c: f32) -> vec3f { return f0 + (1. - f0) * pow(1. - c, 5.); }
@@ -68,6 +70,14 @@ fn vel(p: vec3f, q: vec3f) -> vec2f {   // cuánto se ha movido en la imagen
   let a = M.vpN * vec4f(p, 1.); let b = M.vpP * vec4f(q, 1.); return (a.xy / a.w - b.xy / b.w) * vec2f(.5, -.5);
 }
 struct Sale { @location(0) c: vec4f, @location(1) v: vec4f };
+` + AIRE;
+
+// Lectura de lo ya pintado (color y fondo), para lo que va encima: agua, gotas, nubes. Pide el grupo Lpin en el 1.
+export const PINTADO = /* wgsl */`
+@group(1) @binding(0) var tCol: texture_2d<f32>; @group(1) @binding(1) var tPro: texture_depth_2d;
+fn lejos(d: f32) -> f32 { let n = M.cam.w; let f = M.f.w; return f * n / (d * (f - n) + n); }
+fn zEscena(s: vec2f) -> f32 { return lejos(textureLoad(tPro, vec2i(s), 0)); }
+fn rayo(s: vec2f) -> vec3f { let q = (s - M.jit.xy) * M.tam.zw * vec2f(2., -2.) + vec2f(-1., 1.); return M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w; }   // por metro de fondo
 `;
 
 // ---------- se calcula una vez ----------

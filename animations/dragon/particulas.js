@@ -1,12 +1,13 @@
 // Página para probar cada tipo de partícula con el dragón pasando.  /animations/dragon/particulas.html?ver=petalos
 //   ?mide=1 pasa por todos y dice lo que cuesta cada uno frente a no tener ninguno
 import { crea } from './motor/index.js';
-import { mezcla, estelaBalon, vivasDe } from './motor/particulas.js';
+import { mezcla, estelaBalon, vivasDe } from '../../motor/webgpu/particulas/index.js';
 const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), base = import.meta.url.replace(/[^/]*$/, 'assets/');
 const bandada = { tipo: 'pajaros', fuente: (t) => [-58 + 26 * Math.sin(t * 0.42), 92 + 5 * Math.sin(t * 0.7), -372 + 20 * Math.cos(t * 0.42)] };
 // [nombre, emisores, exposición]
 const VER = {
   estela: ['Estela del balón', (p) => estelaBalon(p)], petalos: ['Pétalos', () => [{ tipo: 'petalos' }]], hojas: ['Hojas', () => [{ tipo: 'hojas' }]], pajaros: ['Pájaros', () => [{ ...bandada, n: 260 }, { tipo: 'polvo' }]],
+  farolillos: ['Farolillos', (p) => { const c = p.camara.target[222], u = [-0.75, 0, 0.66]; return [{ tipo: 'farolillos', desde: 5, puntos: Array.from({ length: 140 }, (_, i) => { const a = (i % 20) - 9.5, b = Math.floor(i / 20) - 3; return [c[0] + u[0] * b * 5 + u[2] * a * 1.5, c[1] - 1 + (b % 2) * 1.8 + (a * a) / 45, c[2] + u[2] * b * 5 - u[0] * a * 1.5]; }) }, { tipo: 'petalos' }]; }, 0.35],
   brasas: ['Brasas y ceniza', () => [{ tipo: 'brasas' }, { tipo: 'ceniza' }], 0.45], luciernagas: ['Luciérnagas', () => [{ tipo: 'luciernagas', n: 1600 }], 0.16], esporas: ['Esporas de luz', () => [{ tipo: 'esporas' }], 0.22], nada: ['Nada', () => []],
 };
 let m = null, t = 0, antes = 0, corre = true, salto = true, fps = 0, quieto = 0, cual = VER[q.get('ver')] ? q.get('ver') : 'estela';
