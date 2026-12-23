@@ -7,7 +7,7 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 O, T = sys.argv[1:3]
 # nombre, cuánto color propio conserva, contraste
-CAPAS = [('marble_cliff_01', .5, .85), ('marble_cliff_03', .5, .95), ('aerial_rocks_02', .8, 1.), ('rocky_terrain_02', 1., 1.), ('forest_ground_04', 1., .9), ('coast_sand_05', .5, 1.), ('snow_field_aerial', .3, .8), ('leafy_grass', 1., .9)]
+CAPAS = [('marble_cliff_01', .5, .85), ('marble_cliff_03', .5, .95), ('aerial_rocks_02', .8, 1.), ('rocky_terrain_02', 1., 1.), ('forest_ground_04', 1., .9), ('coast_sand_05', .5, 1.), ('snow_field_aerial', .3, .8), ('leafy_grass', 1., .9), ('marble_cliff_05', .35, 1.1), ('marble_cliff_04', .22, 1.1)]
 def abre(n, m):
     im = Image.open(glob.glob(f'{T}/{n}_{m}.*')[0])
     if m == 'h': a = np.asarray(im, np.float32); a = a if a.ndim == 2 else a[..., 0]; return np.asarray(Image.fromarray(a).resize((1024, 1024), Image.LANCZOS))

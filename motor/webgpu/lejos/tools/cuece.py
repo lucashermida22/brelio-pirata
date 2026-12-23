@@ -72,6 +72,9 @@ def main(q, de, a, solo=None):
         for r in (60, 20, 6): r = r * 4 / m + 1; b = gauss(w, r); x = np.stack([gauss(num[..., k], r) for k in range(4)], -1) / np.maximum(b, 1e-4)[..., None]; t = np.clip(b * 6, 0, 1)[..., None]; rel = x if rel is None else rel * (1 - t) + x * t
         alb = alb * w[..., None] + rel * (1 - w[..., None]); alb = np.clip(alb, .005, .9)
         ndvi = (alb[..., 3] - alb[..., 0]) / (alb[..., 3] + alb[..., 0])
+        if 'repisas' in L and i < 2:      # laderas de roca por debajo de estas cotas: el satélite las ve de canto y pierde los pinos y las encinas que crecen a corros
+            a0, a1 = L['repisas']; z = sum(gauss(np.random.default_rng(j).standard_normal((n, n)).astype('f4'), x / m) * x / m * w for j, (x, w) in enumerate(((9, 1.), (30, 1.4)))) * 3.5 / 1.7
+            rep = np.clip((nz - .42) / .16, 0, 1) * np.clip((a1 - h) / (a1 - a0), 0, 1) * np.clip(z * .7 + .75, 0, 1); ndvi = np.maximum(ndvi, .05 + .5 * rep)
         Image.fromarray(np.uint8(srgb(alb[..., :3]) * 255 + .5)).resize((2048, 2048), Image.LANCZOS).save(f'{a}/color{i}.webp', quality=90, method=5)
         paso = [.2, .5, 2.][i]; hs = h if i else np.where(nz > .9, gauss(h, .6), h)
         if i < 2: hs = esculpe(hs, m, **L.get('roca', {}))

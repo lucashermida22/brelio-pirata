@@ -16,7 +16,7 @@ LUGARES = {
         fechas=['2023/6/S2B_{t}_20230608_0', '2023/6/S2A_{t}_20230623_0', '2023/6/S2B_{t}_20230628_0', '2024/6/S2A_{t}_20240617_0', '2025/6/S2B_{t}_20250617_0', '2025/6/S2C_{t}_20250612_0', '2025/6/S2B_{t}_20250627_0'], sol=(128.5, 69.6),
         agujas=[(580565, 4094107, 11, 1866)]),      # el pulgar de West Mitten: el relieve de 10 m lo aplana (este, norte, radio y cota de la punta)
     'yosemite': dict(epsg=32611, E=267600, N=4179400, niveles=[(4, 3072), (16, 3072), (64, 3072)],
-        fino=[], hoja='11', roca=dict(choque=8, juntas=((46, 7), (19, 3)), capas=0), s2=['11/S/KB'], lejos=['11/S/KC', '11/S/LB', '11/S/LC', '10/S/GH', '10/S/GG'], fechas=None, sol=(130., 68.)),
+        fino=[], hoja='11', roca=dict(choque=8, juntas=((46, 7), (19, 3)), capas=0), repisas=(2050, 2350), s2=['11/S/KB'], lejos=['11/S/KC', '11/S/LB', '11/S/LC', '10/S/GH', '10/S/GG'], fechas=None, sol=(130., 68.)),
 }
 S2 = 'https://sentinel-cogs.s3.us-west-2.amazonaws.com/'
 

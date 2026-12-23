@@ -8,7 +8,8 @@ export function mundo(D, F, n, ruidoT) {
   const m = 1024, h = new Float32Array(m * m); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) h[j * m + i] = D.alto(D.x0 + (i + .5) * D.L / m, D.z0 + (j + .5) * D.L / m); const a = new T.DataTexture(medios(h), m, m, T.RedFormat, T.HalfFloatType); a.minFilter = a.magFilter = T.LinearFilter; a.needsUpdate = true;
   const W = { D, uSol: uniform(new T.Vector3(...D.sol).normalize()), cSol: uniform(new T.Color(1, .74, .46).multiplyScalar(21)), cCielo: uniform(new T.Color(.46, .60, .80)), t: uniform(0), ta: uniform(0), ritmo: uniform(1), nube: uniform(new T.Vector4(0, 0, 0, 0)), ruidoT };
   W.st = (xz) => xz.sub(vec2(D.x0, D.z0)).div(D.L); W.campo = (xz) => texture(c, W.st(xz)).level(0); W.alto = (xz) => texture(a, W.st(xz)).level(0).r;
-  W.da = (p, f = W.campo(p.xz)) => smoothstep(-2.2, 2.2, p.y.sub(f.r)); W.ruido = (q) => texture(ruidoT, q); W.sd = null;
+  W.da = (p, f, a = 2.2) => smoothstep(-a, a, p.y.sub((f || W.campo(p.xz)).r));   // `a`: metros de penumbra; en el agua, mucha: la luz se reparte entre las gotas y la sombra no hace borde
+   W.ruido = (q) => texture(ruidoT, q); W.sd = null;
   W.sombra = (v) => Fn(([x]) => (W.sd ? x.mul(v).mul(W.sd(positionWorld)) : x.mul(v)));   // sombra fina (fija) × relieve × dragón
   return W;
 }
@@ -33,8 +34,8 @@ export function suelo(W, X, p, ng, c0) {
 // una normal de relieve que da la espalda a la cámara dispara el brillo del sol: se endereza lo justo
 const deCara = (N) => { const V = normalize(cameraPosition.sub(positionWorld)); return normalize(N.add(V.mul(float(.12).sub(dot(N, V)).max(0)))); };
 const vista = (N) => S.transformDirection ? N.transformDirection(S.cameraViewMatrix) : N;
-export function matSuelo(W, X) {   // color = musgo, humedad, cielo abierto; color1 = luz indirecta cocida (la misma para los dos motores)
-  const m = new T.MeshStandardNodeMaterial({ side: T.DoubleSide }), g = normalize(normalWorld), c0 = attribute('color', 'vec4').toVarying(), c1 = attribute('color_1', 'vec4').toVarying(), s = suelo(W, X, positionWorld, g, c0), E = c1.rgb.mul(c1.rgb).mul(vec3(.84, 1, 1.2)).mul(6 * 3.2); s.oc = s.oc.mul(.34); m.emissiveNode = s.col.mul(E).mul(s.gri); m.colorNode = s.col; m.normalNode = vista(deCara(s.N)); m.roughnessNode = s.rug; m.aoNode = s.oc; m.metalness = 0; const v = W.da(positionWorld); m.receivedShadowNode = W.sombra(v); return m;
+export function matSuelo(W, X) {   // color = musgo, humedad, cielo abierto; color1 = luz indirecta cocida (la misma para los dos motores); ya trae cielo y rebotes, así que el entorno no se suma
+  const m = new T.MeshStandardNodeMaterial({ side: T.DoubleSide }), g = normalize(normalWorld), c0 = attribute('color', 'vec4').toVarying(), c1 = attribute('color_1', 'vec4').toVarying(), s = suelo(W, X, positionWorld, g, c0), E = c1.rgb.mul(c1.rgb).mul(6 * 3.2); m.envNode = vec3(0); m.emissiveNode = s.col.mul(E).mul(s.gri); m.colorNode = s.col; m.normalNode = vista(deCara(s.N)); m.roughnessNode = s.rug; m.aoNode = s.oc; m.metalness = 0; const v = W.da(positionWorld); m.receivedShadowNode = W.sombra(v); return m;
 }
 export function matLejos(W) {
   const m = new T.MeshStandardNodeMaterial(), p = positionWorld, gi = (e, a) => vec2(p.x.mul(Math.cos(a)).sub(p.z.mul(Math.sin(a))), p.x.mul(Math.sin(a)).add(p.z.mul(Math.cos(a))).add(p.y.mul(.6))).div(e), r = W.ruido(gi(3700, .5)).r.mul(.6).add(W.ruido(gi(1130, 1.9)).r.mul(.4)), q = W.ruido(gi(1470, 1.2)).g.mul(.55).add(W.ruido(gi(431, 2.6)).g.mul(.45)), N = normalWorld; m.colorNode = mix(vec3(.10, .10, .105), vec3(.035, .052, .03), smoothstep(.55, .85, N.y.add(q.sub(.5).mul(.5)))).mul(r.mul(.6).add(.7)).add(vec3(.5).mul(smoothstep(430, 560, p.y.add(q.mul(120))).mul(smoothstep(.45, .75, N.y)))); m.roughness = 1; const re = (e, a) => W.ruido(gi(e, a)).ba.sub(.5), o = re(1470, 1.2).mul(1.2).add(re(431, 2.6).mul(1.1)).add(re(139, .7).mul(.7)); m.normalNode = vista(normalize(N.add(vec3(o.x, 0, o.y)))); return m;

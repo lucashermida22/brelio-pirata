@@ -11,7 +11,8 @@ const reduce = (d, n) => {      // d: RGBA de n x n, el color ya al cuadrado
 export async function abreFotos(k, donde, especie, { lado: N, capas }) {
   const lee = async (f, w) => { const im = await k.foto(k.url(donde(`${especie}-${f}.webp`))), c = new OffscreenCanvas(w, im.height), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0); im.close(); return x.getImageData(0, 0, w, c.height).data; };
   const [a, b] = await Promise.all([lee('color', N * 2), lee('relieve', N)]), niveles = Math.log2(N) - 1, uso = GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST;
-  const color = k.tex(N, N, 'rgba8unorm-srgb', uso, { capas, niveles }), relieve = k.tex(N, N, 'rgba8unorm', uso, { capas, niveles });
+  const hace = () => {
+  const color = k.deTodas.tex(N, N, 'rgba8unorm-srgb', uso, { capas, niveles }), relieve = k.deTodas.tex(N, N, 'rgba8unorm', uso, { capas, niveles });
   for (let c = 0; c < capas; c++) {
     let d = new Float32Array(N * N * 4), r = new Float32Array(N * N * 4);
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const q = (y * N + x) * 4, i = ((c * N + y) * N * 2 + x) * 4, j = ((c * N + y) * N + x) * 4, al = a[i + N * 4] / 255; for (let e = 0; e < 3; e++) { d[q + e] = (a[i + e] / 255) ** 2; r[q + e] = b[j + e] / 255; } d[q + 3] = r[q + 3] = al; }
@@ -20,5 +21,8 @@ export async function abreFotos(k, donde, especie, { lado: N, capas }) {
       const pon = (t, dat) => k.G.queue.writeTexture({ texture: t, mipLevel: l, origin: [0, 0, c] }, dat, { bytesPerRow: n * 4 }, [n, n]); pon(color, u); pon(relieve, w); d = reduce(d, n); r = reduce(r, n);
     }
   }
+  return [color, relieve].map(k.deTodas.aprieta);
+  };
+  let par; const de = k.url(donde(`${especie}-color.webp`)), [color, relieve] = [0, 1].map((i) => k.comparte(`árbol ${de} ${i}`, () => (par ??= hace())[i]));      // la misma especie en dos zonas, una vez
   return { color, relieve };
 }

@@ -52,7 +52,7 @@ struct Datos { lo: vec4f, s: vec4f, tlo: vec4f, ts: vec4f, alo: vec4f, as_: vec4
 @group(1) @binding(5) var<uniform> D: Datos;                          // cajas de cada malla; volumen de luz; k: z del primer tramo, paso, cuántos; dra: por dónde ha pasado el dragón y cuánto empuja aún
 struct E { @location(0) p: vec4u, @location(1) n: vec2f, @location(2) uv: vec2f, @location(3) l: vec4f };
 fn deOct(e: vec2f) -> vec3f { let y = 1. - abs(e.x) - abs(e.y); let t = max(-y, 0.); return normalize(vec3f(e.x - select(-t, t, e.x >= 0.), y, e.y - select(-t, t, e.y >= 0.))); }
-fn trozoC(uv: vec2f, k: i32, dx: vec2f, dy: vec2f) -> vec4f { return textureSampleGrad(tC, sRep, uv, k, dx, dy); }
+fn trozoC(uv: vec2f, k: i32, dx: vec2f, dy: vec2f) -> vec4f { return textureSampleGrad(tC, sRep, uv, k, dx * M.jit.w, dy * M.jit.w); }
 struct Luces { d: f32, e: vec3f };
 fn cercanos(p: vec3f, N: vec3f, N0: vec3f, V0: vec3f, rug: f32, f0: vec3f) -> Luces {     // relieve y brillos de los farolillos más próximos
   var a = .02; var b = .02; var e = vec3f(0.); let k = i32(floor((p.z - D.k.x) / D.k.y)); if (k < 0 || k >= i32(D.k.z)) { return Luces(1., e); }
@@ -62,9 +62,9 @@ fn cercanos(p: vec3f, N: vec3f, N0: vec3f, V0: vec3f, rug: f32, f0: vec3f) -> Lu
 struct Capa { c: vec3f, n: vec3f, h: f32 };
 fn capa(p: vec3f, dx: vec3f, dy: vec3f, w: vec3f, k: i32, esc: f32) -> Capa {
   var o: Capa; let q = p / esc; let a = dx / esc; let b = dy / esc; let mn = min(w.x, min(w.y, w.z)); var ww = max(w - mn, vec3f(0.)); ww /= ww.x + ww.y + ww.z;
-  if (ww.x > .02) { let c = trozoC(q.zy * vec2f(1., -1.), k, a.zy * vec2f(1., -1.), b.zy * vec2f(1., -1.)).rgb; let n = textureSampleGrad(tN, sRep, q.zy * vec2f(1., -1.), k, a.zy, b.zy).rgb; o.c += c * ww.x; o.h += n.b * ww.x; o.n += vec3f(0., n.g * 2. - 1., n.r * 2. - 1.) * ww.x; }
-  if (ww.y > .02) { let c = trozoC(q.xz, k, a.xz, b.xz).rgb; let n = textureSampleGrad(tN, sRep, q.xz, k, a.xz, b.xz).rgb; o.c += c * ww.y; o.h += n.b * ww.y; o.n += vec3f(n.r * 2. - 1., 0., 1. - n.g * 2.) * ww.y; }
-  if (ww.z > .02) { let c = trozoC(q.xy * vec2f(1., -1.), k, a.xy * vec2f(1., -1.), b.xy * vec2f(1., -1.)).rgb; let n = textureSampleGrad(tN, sRep, q.xy * vec2f(1., -1.), k, a.xy, b.xy).rgb; o.c += c * ww.z; o.h += n.b * ww.z; o.n += vec3f(n.r * 2. - 1., n.g * 2. - 1., 0.) * ww.z; }
+  if (ww.x > .02) { let c = trozoC(q.zy * vec2f(1., -1.), k, a.zy * vec2f(1., -1.), b.zy * vec2f(1., -1.)).rgb; let n = textureSampleGrad(tN, sRep, q.zy * vec2f(1., -1.), k, a.zy * M.jit.w, b.zy * M.jit.w).rgb; o.c += c * ww.x; o.h += n.b * ww.x; o.n += vec3f(0., n.g * 2. - 1., n.r * 2. - 1.) * ww.x; }
+  if (ww.y > .02) { let c = trozoC(q.xz, k, a.xz, b.xz).rgb; let n = textureSampleGrad(tN, sRep, q.xz, k, a.xz * M.jit.w, b.xz * M.jit.w).rgb; o.c += c * ww.y; o.h += n.b * ww.y; o.n += vec3f(n.r * 2. - 1., 0., 1. - n.g * 2.) * ww.y; }
+  if (ww.z > .02) { let c = trozoC(q.xy * vec2f(1., -1.), k, a.xy * vec2f(1., -1.), b.xy * vec2f(1., -1.)).rgb; let n = textureSampleGrad(tN, sRep, q.xy * vec2f(1., -1.), k, a.xy * M.jit.w, b.xy * M.jit.w).rgb; o.c += c * ww.z; o.h += n.b * ww.z; o.n += vec3f(n.r * 2. - 1., n.g * 2. - 1., 0.) * ww.z; }
   return o;
 }
 fn fin(L: vec3f, p: vec3f, q: vec3f, s: vec4f) -> Sale { let z = dot(p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conBruma(L, s.xy * M.tam.zw, z), 1.), vec4f(vel(p, q), 0., 1.)); }
@@ -85,10 +85,10 @@ fn petalos(p: vec3f, n: vec3f, d: f32) -> f32 {      // cuánto pétalo hay en e
 }
 @fragment fn fs(v: V) -> Sale {
   let k = i32(v.c); let dx = dpdx(v.uv); let dy = dpdy(v.uv); let gx = dpdx(v.p); let gy = dpdy(v.p); let N0 = normalize(v.n); let V0 = normalize(M.cam.xyz - v.p);
-  var c = trozoC(v.uv, k, dx, dy).rgb; var nh = textureSampleGrad(tN, sRep, v.uv, k, dx, dy).rgb; var h = nh.b; var fina = vec2f(0.);
+  var c = trozoC(v.uv, k, dx, dy).rgb; var nh = textureSampleGrad(tN, sRep, v.uv, k, dx * M.jit.w, dy * M.jit.w).rgb; var h = nh.b; var fina = vec2f(0.);
   if (v.c == 15u) { let w = pow(abs(N0), vec3f(5.)); let A = capa(v.p, gx, gy, w, 15, 1.9); let B = capa(v.p + 3.7, gx, gy, w, 15, .53); c = A.c * mix(1., lum(B.c) / .2, .55); h = mix(A.h, B.h, .4); nh = vec3f(.5, .5, h); fina = vec2f(0.); }
   else if (v.c != 8u && v.c != 10u) {      // de cerca, otra vuelta más fina de la misma foto: vetas, poros y suciedad menuda
-    let q = v.uv * 3.71 + .37; let c2 = trozoC(q, k, dx * 3.71, dy * 3.71).rgb; let n2 = textureSampleGrad(tN, sRep, q, k, dx * 3.71, dy * 3.71).rgb; let me = lum(textureSampleLevel(tC, sRep, q, k, 8.).rgb);
+    let q = v.uv * 3.71 + .37; let c2 = trozoC(q, k, dx * 3.71, dy * 3.71).rgb; let n2 = textureSampleGrad(tN, sRep, q, k, dx * 3.71 * M.jit.w, dy * 3.71 * M.jit.w).rgb; let me = lum(textureSampleLevel(tC, sRep, q, k, 8.).rgb);
     c *= mix(1., clamp(lum(c2) / max(me, .004), .3, 2.4), select(.6, .95, v.c == 5u || v.c == 2u || v.c == 0u)); h = mix(h, n2.b, .3); fina = (n2.rg * 2. - 1.) * vec2f(1., -1.) * .6; }
   // ejes de la foto sobre la cara
   let px = dpdx(v.p); let py = dpdy(v.p); let q1 = cross(py, N0); let q2 = cross(N0, px); let T = q1 * dx.x + q2 * dy.x; let B = q1 * dx.y + q2 * dy.y; let im = inverseSqrt(max(max(dot(T, T), dot(B, B)), 1e-20)); var xy = nh.rg * 2. - 1.; xy.y = -xy.y; xy += fina;
@@ -137,7 +137,7 @@ fn tronco(q: vec3f, i: I, t: f32) -> vec3f { let k = max(q.y, 0.) / 7.; return i
 export const MADERA = PLANTA + /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) n: vec3f, @location(2) uv: vec2f, @location(3) q: vec3f, @location(4) @interpolate(flat) c: u32 };
 @vertex fn vs(e: E, i: I) -> V { let q = delArbol(e); var v: V; v.p = tronco(q, i, M.t.y); v.q = tronco(q, i, M.t.y - M.t.z); v.s = M.vp * vec4f(v.p, 1.); v.n = enSitio(deOct(e.n), i); v.uv = e.uv * 32.; v.c = e.p.w; return v; }
-@fragment fn fs(v: V) -> Sale { let N = normalize(v.n); var c = textureSample(tC, sRep, v.uv, i32(v.c)).rgb * .75; let h = textureSample(tN, sRep, v.uv, i32(v.c)).b; let a = aire(v.p + N * .3); let L = c * mix(.4, 1., h) * (deCielo(N) * a.x * .6 + SUELTA * a.y * .8); return fin(L, v.p, v.q, v.s); }`;
+@fragment fn fs(v: V) -> Sale { let N = normalize(v.n); var c = textureSampleBias(tC, sRep, v.uv, i32(v.c), M.jit.z).rgb * .75; let h = textureSampleBias(tN, sRep, v.uv, i32(v.c), M.jit.z).b; let a = aire(v.p + N * .3); let L = c * mix(.4, 1., h) * (deCielo(N) * a.x * .6 + SUELTA * a.y * .8); return fin(L, v.p, v.q, v.s); }`;
 export const HOJAS = PLANTA + /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) n: vec3f, @location(2) uv: vec2f, @location(3) q: vec3f, @location(4) k: vec3f, @location(5) a: vec2f };
 fn hoja(q: vec3f, e: E, i: I, t: f32) -> vec3f { let p = tronco(q, i, t); return p + mece(p + e.l.z * 5., e.l.y * .55, e.l.z, t * 1.3); }
@@ -155,7 +155,7 @@ fn gira(p: vec3f, i: I, t: f32) -> vec3f {      // péndulo de su cuerda
   let so = soplo(i.a.xyz);  let w = 5.2 / sqrt(max(i.a.w, .2) * 1.6); let m = .055 + .05 * sin(t * .37 + i.a.z * .13); let a = m * sin(t * w * .62 + i.b.x * 6.28) + .02 * sin(t * w + i.b.x * 17.) + so.x * .75; let b = m * .7 * sin(t * w * .55 + i.b.x * 11.) + so.z * .75; let y = i.b.x * 6.28 + .25 * sin(t * .5 + i.b.x * 9.); let q = vec3f(p.x * cos(y) + p.z * sin(y), p.y, p.z * cos(y) - p.x * sin(y)); return vec3f(q.x - q.y * a, q.y, q.z - q.y * b); }
 @vertex fn vs(e: E, i: I) -> V { let p = D.flo.xyz + vec3f(e.p.xyz) / 65535. * D.fs.xyz; var v: V; v.p = i.a.xyz + gira(p, i, M.t.y) * i.a.w; v.q = i.a.xyz + gira(p, i, M.t.y - M.t.z) * i.a.w; v.s = M.vp * vec4f(v.p, 1.); v.n = gira(deOct(e.n), i, M.t.y); v.uv = e.uv * 32.; v.l = vec4f(p.y, i.b.x, e.l.z * 1.25, e.l.w); v.c = e.p.w; return v; }
 @fragment fn fs(v: V) -> Sale {
-  let N = normalize(v.n); let V0 = normalize(M.cam.xyz - v.p); let c = textureSample(tC, sRep, v.uv, i32(v.c)).rgb; let h = textureSample(tN, sRep, v.uv, i32(v.c)).b; let a = aire(v.p + N * .6); var L = c * v.l.z * (deCielo(N) * a.x * .7 + SUELTA * a.y);
+  let N = normalize(v.n); let V0 = normalize(M.cam.xyz - v.p); let c = textureSampleBias(tC, sRep, v.uv, i32(v.c), M.jit.z).rgb; let h = textureSampleBias(tN, sRep, v.uv, i32(v.c), M.jit.z).b; let a = aire(v.p + N * .6); var L = c * v.l.z * (deCielo(N) * a.x * .7 + SUELTA * a.y);
   if (v.l.w > .5) { let y = (v.l.x + .85) / .6; let f = sat(dot(N, V0)); let nuc = exp(-(y + .25) * (y + .25) * 2.2) * (.35 + .65 * f * f); let id = v.l.y; L += mix(FUEGO, vec3f(1., .56, .22), .35 + .65 * nuc) * c * (.55 + 3.3 * nuc) * (.75 + .25 * h) * mix(.8, 1.2, id) * tiembla(id) * 1.25; }
   return fin(L, v.p, v.q, v.s);
 }`;

@@ -23,6 +23,7 @@ fn erosiona(h0: vec3f, p: vec2f, l0: f32, o: i32, k: f32, s: i32) -> vec3f {
   for (var i = 0; i < o; i++) { let g = h.yz; let m = length(g); if (m > 1e-4) { let r = franjas(p / l, vec2f(-g.y, g.x) / m, s + i * 13); let A = l * k * a * sua(.05, .75, m); h += vec3f((r.x - .35 * a) * A, r.yz * A / l); } l *= .5; a *= .92; }
   return h;
 }
+fn cresta(p: vec2f, s: i32) -> f32 { return 1. - 2. * abs(rug(p, s).x); }      // filos y canales
 fn escalones(h: f32, paso: f32, k: f32) -> f32 { let x = h / paso; let f = fract(x); return (floor(x) + mix(f, sua(.25, .75, f), k)) * paso; }
 `;
 
@@ -33,6 +34,26 @@ fn media(p: vec2f) -> f32 { let e = C.lado / C.n * .5; return (altura(p + vec2f(
 fn media(p: vec2f) -> f32 { return altura(p); }`) + /* wgsl */`
 @group(0) @binding(0) var<uniform> C: Caja; @group(0) @binding(1) var sale: texture_storage_2d<r32float, write>; @group(0) @binding(2) var<uniform> T: vec4u;
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) { let i = g.xy + T.xy; if (any(i >= vec2u(u32(C.n)))) { return; } textureStore(sale, i, vec4f(media(C.o + (vec2f(i) + .5) * C.lado / C.n), 0., 0., 1.)); }`;
+
+// Relieve medido de un sitio real: base de 16 bits en dos colores y, encima, el detalle fino que se le quitó, en raíz cuadrada
+export const MEDIDA = CAJA + /* wgsl */`
+@group(0) @binding(0) var<uniform> C: Caja; @group(0) @binding(1) var tB: texture_2d<f32>; @group(0) @binding(2) var tF: texture_2d<f32>; @group(0) @binding(3) var sale: texture_storage_2d<r32float, write>; @group(0) @binding(4) var<uniform> Q: vec4f; @group(0) @binding(5) var<uniform> T: vec4u;      // Q: cota más baja, cuánto detalle
+fn b(i: vec2i) -> f32 { let c = textureLoad(tB, clamp(i, vec2i(0), vec2i(textureDimensions(tB)) - 1), 0); return (round(c.r * 255.) * 256. + round(c.g * 255.)) / 20. + Q.x; }
+fn d(i: vec2i) -> f32 { let e = (textureLoad(tF, clamp(i, vec2i(0), vec2i(textureDimensions(tF)) - 1), 0).r * 255. - 128.) / 127.; return sign(e) * e * e * 16.; }
+@compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) {
+  let i = g.xy + T.xy; if (any(i >= vec2u(u32(C.n)))) { return; } let u = (vec2f(i) + .5) / C.n; var x = u * vec2f(textureDimensions(tB)) - .5; var j = vec2i(floor(x)); var f = fract(x); var h = mix(mix(b(j), b(j + vec2i(1, 0)), f.x), mix(b(j + vec2i(0, 1)), b(j + vec2i(1, 1)), f.x), f.y);
+  if (Q.y > 0.) { x = u * vec2f(textureDimensions(tF)) - .5; j = vec2i(floor(x)); f = fract(x); h += Q.y * mix(mix(d(j), d(j + vec2i(1, 0)), f.x), mix(d(j + vec2i(0, 1)), d(j + vec2i(1, 1)), f.x), f.y); } textureStore(sale, i, vec4f(h, 0., 0., 1.));
+}`;
+// Color del suelo y altura de los árboles, juntos en una foto
+export const JUNTA = /* wgsl */`
+@group(0) @binding(0) var tS: texture_2d<f32>; @group(0) @binding(1) var tC: texture_2d<f32>; @group(0) @binding(2) var s: sampler; @group(0) @binding(3) var sale: texture_storage_2d<rgba8unorm, write>;
+@compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) { let u = (vec2f(g.xy) + .5) / vec2f(textureDimensions(sale)); let c = textureSampleLevel(tS, s, u, 0.).rgb; var a = textureSampleLevel(tC, s, u, 0.).r;
+  if (textureDimensions(tC).x == 1u) { let v = c * c; a = max(clamp((.243 - dot(v, vec3f(.3, .6, .1))) / .09, 0., 1.) * 13., clamp((v.g / max(v.r, .01) - .96) * 9., 0., 1.) * 9.) / 51.; }      // fuera del cuadro medido no hay altura de árboles: se saca de lo oscuro o lo verde que es el suelo, calibrado con lo de dentro
+  textureStore(sale, g.xy, vec4f(c, a)); }`;
+// El suelo con los árboles puestos encima, para que la sombra del bosque llegue a cualquier distancia
+export const COPAS = /* wgsl */`
+@group(0) @binding(0) var H: texture_2d<f32>; @group(0) @binding(1) var tM: texture_2d<f32>; @group(0) @binding(2) var s: sampler; @group(0) @binding(3) var sale: texture_storage_2d<r32float, write>;
+@compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) { let n = vec2f(textureDimensions(sale)); let u = (vec2f(g.xy) + .5) / n; let c = textureSampleLevel(tM, s, u, 0.).a * 51.; textureStore(sale, g.xy, vec4f(textureLoad(H, vec2i(u * vec2f(textureDimensions(H))), 0).r + max(c - 2., 0.) * .9, 0., 0., 1.)); }`;
 
 // Normal (x, z), humedad y hueco (0,5 llano; menos, barranco; más, cresta)
 export const NORMAL = CAJA + /* wgsl */`
@@ -58,14 +79,16 @@ fn lee(q: vec2f) -> f32 { let n = vec2f(textureDimensions(H)); if (any(q < vec2f
   let n = vec2f(textureDimensions(sale)); let k = vec2f(textureDimensions(H)) / n; let p = vec2f(g.xy) + .5; let q = p * k; let d = C.sol.xy * T.x * n.x / C.lado * k;
   textureStore(sale, g.xy, vec4f(max(select(lee(q), -1e4, T.y > .5), lee(q + d) - C.sol.z * T.x), 0., 0., 1.)); }`;
 
-// Junta sombra, cielo que se ve desde el suelo, árboles que hay y altura media
-export const LUZ = (zona) => RUIDOS + CAJA + zona.siembra + /* wgsl */`
+// Junta sombra, cielo que se ve desde el suelo, árboles que hay y luz que devuelven las laderas de alrededor cuando les da el sol
+// En un sitio medido, el tercer dato no son los árboles (esos vienen en el mapa), sino la sombra del monte sin contar el bosque.
+export const LUZ = (zona) => RUIDOS + CAJA + (zona.mapa ? '@group(0) @binding(5) var S2: texture_2d<f32>;' : zona.siembra) + /* wgsl */`
 @group(0) @binding(0) var<uniform> C: Caja; @group(0) @binding(1) var H: texture_2d<f32>; @group(0) @binding(2) var S: texture_2d<f32>; @group(0) @binding(3) var N: texture_2d<f32>; @group(0) @binding(4) var sale: texture_storage_2d<rgba16float, write>;
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) {
-  let nh = i32(C.n); let ns = f32(textureDimensions(sale).x); let k = C.n / ns; let i = vec2i((vec2f(g.xy) + .5) * k); let h = textureLoad(H, i, 0).r; let m = C.lado / C.n; var v = 0.;
-  for (var a = 0; a < 8; a++) { let an = (f32(a) + .5) * .7853982; let d = vec2f(cos(an), sin(an)); var t = 0.; var r = 14.; for (var j = 0; j < 7; j++) { let q = i + vec2i(d * r / m); if (all(q >= vec2i(0)) && all(q < vec2i(nh))) { t = max(t, (textureLoad(H, q, 0).r - h) / r); } r *= 2.1; } v += 1. - t / sqrt(1. + t * t); }
-  let q = textureLoad(N, i, 0); let nx = q.xy * 2. - 1.; let nn = vec3f(nx.x, sqrt(max(0., 1. - dot(nx, nx))), nx.y); let e = siembra(C.o + (vec2f(g.xy) + .5) * C.lado / ns, h, nn, q.z, q.w);
-  textureStore(sale, g.xy, vec4f(textureLoad(S, g.xy, 0).r, v / 8., clamp(e.x + e.y, 0., 1.), h));
+  let nh = i32(C.n); let ns = f32(textureDimensions(sale).x); let k = C.n / ns; let i = vec2i((vec2f(g.xy) + .5) * k); let h = textureLoad(H, i, 0).r; let m = C.lado / C.n; var v = 0.; var bo = 0.; let L = normalize(vec3f(C.sol.x, C.sol.z, C.sol.y));
+  for (var a = 0; a < 8; a++) { let an = (f32(a) + .5) * .7853982; let d = vec2f(cos(an), sin(an)); var t = 0.; var r = 14.; var qm = i; for (var j = 0; j < 7; j++) { let q = i + vec2i(d * r / m); if (all(q >= vec2i(0)) && all(q < vec2i(nh))) { let u = (textureLoad(H, q, 0).r - h) / r; if (u > t) { t = u; qm = q; } } r *= 2.1; } v += 1. - t / sqrt(1. + t * t);
+    if (t > .05) { let a2 = textureLoad(N, qm, 0).xy * 2. - 1.; let n2 = vec3f(a2.x, sqrt(max(0., 1. - dot(a2, a2))), a2.y); let da = smoothstep(-6., 10., textureLoad(H, qm, 0).r - textureLoad(S, vec2i(vec2f(qm) / k), 0).r); bo += max(dot(n2, L), 0.) * da * t / sqrt(1. + t * t); } }
+  let q = textureLoad(N, i, 0); let nx = q.xy * 2. - 1.; let nn = vec3f(nx.x, sqrt(max(0., 1. - dot(nx, nx))), nx.y); ${zona.mapa ? 'let ter = textureLoad(S2, g.xy, 0).r;' : 'let e = siembra(C.o + (vec2f(g.xy) + .5) * C.lado / ns, h, nn, q.z, q.w); let ter = clamp(e[0] + e[1] + e[4], 0., 1.);'}
+  textureStore(sale, g.xy, vec4f(textureLoad(S, g.xy, 0).r, v / 8., ter, bo / 8.));
 }`;
 
 // Lo que baja al procesador: alturas para no chocar, y la más baja y la más alta de cada parcela

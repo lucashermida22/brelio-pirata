@@ -6,6 +6,7 @@
 //     cero     qué altura sobre el mar es y = 0;  escala: 1, tamaño real
 //     error    cuántos puntos de pantalla puede equivocarse la silueta;  tope: trozos por fotograma (2.312 triángulos cada uno), y si no caben sube el error
 //     matas    false si la vegetación de cerca la pone otra pieza
+//     hueco    [x0, z0, x1, z1] en metros de la zona: cuadro que pinta otra pieza;  los trozos que lo pisan a medias se parten
 //     desde    no se pinta más cerca de estos metros, si ahí manda otra pieza
 //   f.alto(x, z)            altura del fondo en JS, para choques o cámara
 //   f.capa, f.grupo         grupo de WebGPU para leerlo desde otra pieza: RELIEVE(g) en su WGSL da fondoAlto(xz) y fondoColor(xz, dFdx, dFdy)
@@ -49,14 +50,14 @@ export async function creaCielo(k, c, sol, fuerza = 1) {
 }
 
 const MAX = 3000, MATAS_MAX = 120000;
-export async function creaFondo(k, D, { sol, centro = [0, 0], cero = 1560, escala = 1, desde = 0, error = 1.5, tope = 600, matas = D.matas } = {}) {
+export async function creaFondo(k, D, { sol, centro = [0, 0], cero = 1560, escala = 1, desde = 0, hueco, error = 1.5, tope = 420, matas = D.matas } = {}) {
   const { G } = k, B = GPUBufferUsage, X = GPUTextureUsage, VF = 3, L = v.norma(sol), nL = Math.min(N, k.ajustes.lejos || N), niv = D.niveles, topeAlto = Math.max(...niv.map((x) => x.max));
   // ---------- datos en la gráfica ----------
   const tAlt = k.tex(N, N, 'r16uint', X.TEXTURE_BINDING | X.COPY_DST, { capas: 3 }); D.alto.forEach((a, i) => G.queue.writeTexture({ texture: tAlt, origin: [0, 0, i] }, a, { bytesPerRow: N * 2 }, [N, N]));
   const arr = (ims, format) => k.pila(ims, format), tCol = arr(D.col, 'rgba8unorm-srgb'), tVer = arr(D.ver, 'rgba8unorm'), tDet = arr(D.deta, 'rgba8unorm');
   const afila = 0.6, uLu = k.bufer(new Float32Array([...niv.flatMap((x) => [x.m, x.min, x.paso, 0]), ...centro, cero, escala, nL, 0, topeAlto, afila]), B.UNIFORM);
   // ---------- luz: una vez, a trozos cortos para no parar lo que se esté viendo ----------
-  const nN = Math.floor(Math.log2(nL)) + 1, tLuz = k.tex(nL, nL, 'rgba8unorm', X.TEXTURE_BINDING | X.STORAGE_BINDING | X.RENDER_ATTACHMENT, { capas: 3, niveles: nN }), A2 = { viewDimension: '2d-array' };
+  const nN = Math.floor(Math.log2(nL)) + 1; let tLuz = k.tex(nL, nL, 'rgba8unorm', X.TEXTURE_BINDING | X.STORAGE_BINDING | X.RENDER_ATTACHMENT, { capas: 3, niveles: nN }); const A2 = { viewDimension: '2d-array' };
   const Lz = G.createBindGroupLayout({ entries: [{ binding: 0, visibility: 4, buffer: {} }, { binding: 1, visibility: 4, texture: { sampleType: 'uint', ...A2 } }, { binding: 2, visibility: 4, texture: A2 }, { binding: 3, visibility: 4, sampler: {} }, { binding: 4, visibility: 4, storageTexture: { format: 'rgba8unorm', ...A2 } }, { binding: 5, visibility: 4, buffer: {} }] });
   const cLuz = await G.createComputePipelineAsync({ layout: k.capa(Lz), compute: { module: k.modulo(LUZ, 'luz de lo lejano') } }), sF = G.createSampler({ magFilter: 'linear', minFilter: 'linear' }), PT = 512, uT = k.bufer(new Float32Array(8), B.UNIFORM), arrT = (t) => t.createView({ dimension: '2d-array' });
   const gT = G.createBindGroup({ layout: Lz, entries: [{ buffer: uLu }, arrT(tAlt), arrT(tVer), sF, tLuz.createView({ dimension: '2d-array', mipLevelCount: 1 }), { buffer: uT }].map((resource, binding) => ({ binding, resource })) });
@@ -64,7 +65,7 @@ export async function creaFondo(k, D, { sol, centro = [0, 0], cero = 1560, escal
     const d = new ArrayBuffer(32); new Float32Array(d, 0, 4).set([...L, 0]); new Uint32Array(d, 16).set([x, y, i, nL]); G.queue.writeBuffer(uT, 0, d);
     const e = G.createCommandEncoder(), q = e.beginComputePass(); q.setPipeline(cLuz); q.setBindGroup(0, gT); q.dispatchWorkgroups(PT / 8, PT / 8); q.end(); G.queue.submit([e.finish()]); if ((x / PT) % 3 === 2) await G.queue.onSubmittedWorkDone();
   }
-  k.niveles(tLuz, 'rgba8unorm', nN, 3);
+  k.niveles(tLuz, 'rgba8unorm', nN, 3); tLuz = k.aprieta(tLuz);
   // ---------- trozos ----------
   const bTr = G.createBuffer({ size: MAX * 32, usage: B.STORAGE | B.COPY_DST }), dTr = new Float32Array(MAX * 8), idx = []; for (let y = 0; y < 34; y++) for (let x = 0; x < 34; x++) { const a = y * 35 + x; idx.push(a, a + 35, a + 1, a + 1, a + 35, a + 36); }
   const bIdx = k.bufer(new Uint16Array(idx), B.INDEX), tex2 = (binding, mas = {}) => ({ binding, visibility: VF, texture: { ...A2, ...mas } }), L1 = G.createBindGroupLayout({ entries: [{ binding: 0, visibility: VF, buffer: {} }, tex2(1, { sampleType: 'uint' }), tex2(2), { binding: 3, visibility: 1, buffer: { type: 'read-only-storage' } }, tex2(4), tex2(5), tex2(6)] });
@@ -86,9 +87,10 @@ export async function creaFondo(k, D, { sol, centro = [0, 0], cero = 1560, escal
       const lado = 128 * 2 ** l, me = tam[l] / 2, x0 = (ix - me) * lado, z0 = (iy - me) * lado, o = ini[l] + (iy * tam[l] + ix) * 3, er = D.arbol[o] / 10, y0 = D.arbol[o + 1] - 1000, y1 = D.arbol[o + 2] - 1000;
       const X0 = x0 + lado / 2 - cx, Z0 = z0 + lado / 2 - cz, dx = Math.max(Math.abs(X0) - lado / 2, 0), dz = Math.max(Math.abs(Z0) - lado / 2, 0), hor = X0 * X0 + Z0 * Z0, cae = hor * 6.8e-8 * escala, Y0 = (y0 + y1) / 2 - cae - cy, my = (y1 - y0) / 2 + 8, dy = Math.max(Math.abs(Y0) - my, 0), dis = Math.hypot(dx, dy, dz);
       if (desde && Math.hypot(Math.abs(X0) + lado / 2, Math.abs(Z0) + lado / 2) * escala < desde) return;
+      let parte = false; if (hueco) { const a = x0 * escala + centro[0], b = z0 * escala + centro[1], s = lado * escala; if (a >= hueco[0] && b >= hueco[1] && a + s <= hueco[2] && b + s <= hueco[3]) return; parte = a < hueco[2] && b < hueco[3] && a + s > hueco[0] && b + s > hueco[1]; }
       const ra = Math.hypot(lado * 0.7072, my), zf = X0 * f[0] + Y0 * f[1] + Z0 * f[2]; if (zf < -ra) return;
       if (Math.abs(X0 * r[0] + Y0 * r[1] + Z0 * r[2]) - zf * c.tx > ra * nx || Math.abs(X0 * u[0] + Y0 * u[1] + Z0 * u[2]) - zf * c.ty > ra * ny) return;
-      if (l > 0 && er * per > Math.max(dis, 1)) { const a = (ix - me) * 2 + tam[l - 1] / 2, b = (iy - me) * 2 + tam[l - 1] / 2; if (a >= 0 && b >= 0 && a < tam[l - 1] && b < tam[l - 1]) { for (let j = 0; j < 4; j++) mira(l - 1, a + (j & 1), b + (j >> 1)); return; } }
+      if (l > 0 && (parte || er * per > Math.max(dis, 1))) { const a = (ix - me) * 2 + tam[l - 1] / 2, b = (iy - me) * 2 + tam[l - 1] / 2; if (a >= 0 && b >= 0 && a < tam[l - 1] && b < tam[l - 1]) { for (let j = 0; j < 4; j++) mira(l - 1, a + (j & 1), b + (j >> 1)); return; } }
       if (cuantos < MAX) lista[cuantos++] = [x0, z0, lado / 32, er * 1.5 + lado / 64, dis];
     };
     const u0 = tam.length - 1; for (let y = 0; y < tam[u0]; y++) for (let x = 0; x < tam[u0]; x++) mira(u0, x, y);

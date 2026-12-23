@@ -130,7 +130,7 @@ def ejes_ramas(P, F):
         for x in q: s = p[np.argsort(np.abs(t - x))[:max(5, len(p) // 6)]]; m.append(s.mean(0)); d = s - m[-1]; g.append(np.median(np.linalg.norm(d - np.outer(d @ a, a), axis=1)))
         m = np.array(m)
         if np.hypot(*m[0][[0, 2]]) > np.hypot(*m[2][[0, 2]]): m = m[::-1]; g = g[::-1]
-        r.append((L, m, np.array(g)))
+        g0 = min(g[0], .009 * L + .003); r.append((L, m, g0 * np.array([1, .6, .12])))      # medir una rama curva engorda; y la madera acaba en punta, no en un corte
     return sorted(r, key=lambda x: -x[0])
 
 
@@ -180,12 +180,18 @@ def haz(raiz, especie, salida):
         # cada ramita pertenece a la rama más cercana, y se mueve con ella
         C = np.array([o for _, _, o in cop]); largas = [r for r in ramas if r[0] > .5] or ramas; T = cKDTree(np.concatenate([np.linspace(m[0], m[2], 9) for _, m, _ in largas])); de = T.query(C)[1] // 9; fase = az.random(len(largas))
         A = Malla(); A.tubo(ct, rt, 9, FC, 1, 2.6 * rt[3] * 3, 0, 0)
-        for j, (L, m, g) in enumerate(largas[:48]): A.tubo(m, np.maximum(g, .006), 3, FC, .3, 2.5, mecer(m), fase[j])
-        for L, m, g in secas[:14]: A.tubo(m[[0, 2]], np.maximum(g[[0, 2]], .004), 3, FC, .2, 2.5, mecer(m[[0, 2]]), az.random())
+        for j, (L, m, g) in enumerate(largas[:48]): A.tubo(m, np.maximum(g, .0012), 5 if g[0] > .008 else 3, FC, .3, 2.5, mecer(m), fase[j])
+        for L, m, g in secas[:14]: A.tubo(m[[0, 2]], np.maximum(g[[0, 2]], .001), 3, FC, .2, 2.5, mecer(m[[0, 2]]), az.random())
         ve = copa.luz(C)[0]; tapada = np.quantile(ve, .14)      # las ramitas enterradas en la copa no se ven
+        x = np.linspace(0, 1, 17)[:, None]; puntos = np.concatenate([a + (b - a) * x for a, b in [*zip(ct[:-1], ct[1:]), *(par for _, m, _ in largas[:48] for par in zip(m[:-1], m[1:]))]]); madera = cKDTree(puntos); sueltas = 0
         for j, (k, g, o) in enumerate(cop):
             if ve[j] < tapada: continue
-            q, u, v, w, h, f = marcos[k]; u, v, w = g @ u, g @ v, g @ w; esc = np.linalg.norm(w); q = g @ q + o; A.lamina(q, u, v, w, h, f, mecer, fase[de[j]], 1.)
+            q, u, v, w, h, f = marcos[k]; u, v, w = g @ u, g @ v, g @ w; q = g @ q + o; pie = q + v * .5
+            d, i = madera.query(pie)
+            if d > .09 * H: sueltas += 1; continue      # sin rama a la vista que la sostenga
+            if d > max(.05, .009 * H): t = np.array([puntos[i], pie + u * .12]); A.tubo(t, np.array([.004, .0015]), 3, FC, .2, 2.5, mecer(t), fase[de[j]])      # su tallo hasta la madera: ninguna queda en el aire
+            A.lamina(q, u, v, w, h, f, mecer, fase[de[j]], 1.)
+        print(f'{H:.1f} m, {sueltas} ramitas sin rama de {len(cop)}')
         # media distancia: grupos de ramitas vecinas
         K = E['media']; pocas = len(cop) < K * 1.4; madre = cKDTree(np.concatenate([np.linspace(m[0], m[2], 9) for _, m, _ in largas[:70]])).query(C)[1] // 9; et = grupos_de(C, madre, K); G = []
         for j in range(et.max() + 1):

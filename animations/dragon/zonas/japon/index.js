@@ -28,7 +28,7 @@ export const japon = (base, { plano, gente = [], retoca = (p) => p, cae = () => 
     plano.faroles ??= pack.J.farolillo.sitios.map(([x, y, z, e]) => [x, y - 0.85 * e, z, 5 + 6 * e, 5 * e, 2.2 * e, 0.7 * e]);
     const personas = await Promise.all(gente.map((g) => leePersona(url(g.glb), { ...g, dur: plano.dur }, baja.cuenta)));
     // no hay sol: la sombra fija tapa todo y la luz viene cocida en el volumen y en los vértices
-    return { plano, dr, pack, fotos, personas, solar: { X: [1, 0, 0], Y: [0, 0, 1], L: [0, 1, 0], x: [-400, 400], y: [-1000, -200], z: [-200, 400] }, esol: [0.02, 0.02, 0.03], lejos: 1100, comun: COMUN(pack.J), densidad: DENSIDAD(pack.J.termal, POZA), diafragma: plano.diafragma || [[0, 2.1], [4.6, 2.1], [6, 2.3], [7, 2.3]] };
+    return { plano, dr, pack, fotos, personas, sinSol: true, solar: { X: [1, 0, 0], Y: [0, 0, 1], L: [0, 1, 0], x: [-400, 400], y: [-1000, -200], z: [-200, 400] }, esol: [0.02, 0.02, 0.03], lejos: 1100, comun: COMUN(pack.J), densidad: DENSIDAD(pack.J.termal, POZA), diafragma: plano.diafragma || [[0, 2.1], [4.6, 2.1], [6, 2.3], [7, 2.3]] };
   },
   async monta(k) {
     const { G, L0, HDR, PRO, tex, capa, pinta, una, niveles, datos: { dr } } = k, X = GPUTextureUsage;
