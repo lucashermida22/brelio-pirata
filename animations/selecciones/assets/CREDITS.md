@@ -61,3 +61,4 @@
 - Basílica, esculturas, andamio y grúas: modelo propio generado por código (`tools/sagrada_fuera.py`, `sagrada_fachadas.py`, `sagrada_piezas.py`). Las fotos solo se han mirado; ninguna es textura.
 - `sagrada-piedra.webp`: mezcla de los materiales [hacked_concrete](https://polyhaven.com/a/hacked_concrete) y [granular_concrete](https://polyhaven.com/a/granular_concrete) de Poly Haven (CC0).
 - El cielo es `ana-cielo.webp`, ya acreditado. El barrio se monta en `sagrada/fuera.js`.
+- `sagrada-dentro.pack`, `sagrada-vidrio.webp`, `sagrada-luz.webp`: propios, generados con `tools/sagrada_dentro.py` (geometría, dibujo de las vidrieras y luz cocida). Medidas y número de puntas de las columnas, del blog de la Sagrada Família; las fotos de la nave solo se miraron, no hay ninguna dentro.

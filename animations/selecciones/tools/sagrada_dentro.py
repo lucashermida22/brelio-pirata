@@ -325,8 +325,8 @@ def vidrio(q=2):
 # ---------- cocción ----------
 def region_uv(k, a, y): mw, mh, yb = MED[k]; x0, y0, w, h = REG[k]; return np.stack([(x0 + a / mw * w), (y0 + h - (y - yb) / mh * h)], -1)
 CRISTAL = [('pasion', (-MURO - .5, Z0, -MURO - .5, Z1), (0, 30)), ('nacimiento', (MURO + .5, Z0, MURO + .5, Z1), (0, 30)), ('altopas', (-CLAR - .46, 11.25, -CLAR - .46, Z1), (31, 44)), ('altonac', (CLAR + .46, 11.25, CLAR + .46, Z1), (31, 44)), ('gloria', (-23, GLORIA + .75, 23, GLORIA + .75), (6.6, 46))]
-SENO = {'pasion': 2.6, 'altopas': 2.4, 'nacimiento': 1.15, 'altonac': 1.0, 'gloria': 1.0, 'abside': 1.25}      # luminancia del cielo que se ve por cada vidriera
-E_SOL, L_CIELO = np.array([17., 14.2, 10.6]), np.array([2.6, 2.25, 1.75])
+SENO = {'pasion': 2.0, 'altopas': 2.2, 'nacimiento': 2.5, 'altonac': 2.2, 'gloria': 1.9, 'abside': 1.6}      # luminancia del cielo que se ve por cada vidriera
+E_SOL, L_CIELO = np.array([17., 14.2, 10.6]), np.array([4.2, 3.8, 3.1])
 FOCOS = []      # luces de feria: guirnaldas entre columnas; las usa también dentro.js
 for k, z in enumerate((18.75, 26.25, 33.75, 41.25)):
     for j, x in enumerate((-15, -7.5, 0, 7.5, 15)): FOCOS.append((x, 8.6 - (1.3 if j % 2 == 0 else 0.) + (k % 2) * .5, z, (k * 2 + j) % 5))
@@ -408,10 +408,10 @@ if __name__ == '__main__':
     PR, PO, X = construye(); D = {k: m.fin() for k, m in PR.items()}; tot = 0
     for k, m in D.items(): t = len(m['index']) * len(PO[k]); tot += t; print(f"{k:10s} {len(m['position']):7d} v {len(m['index']):7d} t × {len(PO[k])}")
     print(f'total {tot} triángulos, {time.time() - t0:.0f} s', flush=True)
-    vid = vidrio(); Image.fromarray(np.round(np.where(vid <= .0031308, vid * 12.92, 1.055 * np.maximum(vid, 1e-6) ** (1 / 2.4) - .055) * 255).astype(np.uint8)).save(os.path.join(A, 'sagrada-vidrio.webp'), quality=82, method=6); print(f'vidrio {time.time() - t0:.0f} s', flush=True)
+    vid = vidrio(); Image.fromarray(np.round(np.where(vid <= .0031308, vid * 12.92, 1.055 * np.maximum(vid, 1e-6) ** (1 / 2.4) - .055) * 255).astype(np.uint8)).save(os.path.join(A, 'sagrada-vidrio.webp'), quality=70, method=6); print(f'vidrio {time.time() - t0:.0f} s', flush=True)
     if ar.solo_malla: sys.exit()
     base, dia, feria, nv = cuece(D, PO, X, vid, ar.rayos); W = 512; H = int(np.ceil(nv / W)); L = np.zeros((2 * H * W, 3), np.uint8)
-    for i, E in enumerate((dia, feria)): L[i * H * W:i * H * W + nv] = np.round(np.sqrt(np.clip(E / LMAX, 0, 1)) * 255)
+    for i, E in enumerate((dia, feria)): L[i * H * W:i * H * W + nv] = np.round(np.sqrt(np.clip(E / LMAX, 0, 1)) * 127) * 2
     print('irradiancia: mediana', np.median(dia, 0), 'p99', np.percentile(dia, 99, axis=0), 'feria', np.median(feria, 0)); Image.fromarray(L.reshape(2 * H, W, 3)).save(os.path.join(A, 'sagrada-luz.webp'), lossless=True, quality=100, method=6)
     ex = dict(W=W, H=H, lmax=LMAX, sol=SOL.tolist(), esol=E_SOL.tolist(), cielo=[[round(float(v), 3) for v in c] for c in X['cielo']], focos=FOCOS, feria=FERIA.tolist(), seno=SENO, reg=REG, med=MED,
               copias={k: [[*[round(float(v), 5) for v in M.T.ravel()], b, d] for (M, d), b in zip(PO[k], base[k])] for k in PO})

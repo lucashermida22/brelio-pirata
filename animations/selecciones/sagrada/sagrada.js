@@ -42,7 +42,7 @@ export async function crear(o) {
     () => K.pieza('cosas', () => createCosas(E, { hueco: H, pie: DY, soga: [-6.2, 7.6, DY + 1.12, Z - .55] })), () => K.polvo('golpe', { n: 36, r: 2.4, alto: 1.2, seed: 9 }), () => K.polvo('caida', { n: 60, r: 34, alto: 12, seed: 21, tint: [.74, .68, .58] }), () => K.polvo('cemento', { n: 40, r: 5, alto: 2.4, seed: 5, tint: [.8, .8, .78] }),
     () => K.trozos('piedra', { n: 90, origen: [H[0], H[1], H[2] + .3], radio: .8, vel: [1, 6], abre: 5, tam: [.02, .16], color: [.46, .36, .24], cesped: 0, dura: .2, suelo: DY, seed: 6 }),
   ]);
-  await Promise.race([son.listo, new Promise((r) => setTimeout(r, 4000))]);
+  await Promise.race([Promise.all([son.listo, De.listo]), new Promise((r) => setTimeout(r, 4000))]);
   for (const n of Dp.root.children.slice(5)) n.remove(); const caja = Dp.root.children[3];
   const casa = E.group(); casa.visible = false; root.add(casa);      // la basílica cuando ya no está en su barrio
   const { gaudi: G, pavo: P } = Ge, KN = Math.min(K.n, 9), DG = G.dur, DP = P.dur;
