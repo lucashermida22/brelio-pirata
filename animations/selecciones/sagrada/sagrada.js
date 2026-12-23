@@ -168,7 +168,8 @@ export async function crear(o) {
     // 14 · Los coches de choque entran en fila y en silencio, por no molestar… hasta que a uno se le escapa el claxon
     puerta(u, v) {
       const w = u - T.claxon, c1 = 2.6, x = fila(3, 9);
-      calma(u); De.abre(smooth(.1, 2.6, v)); coches(u, -1);
+      calma(u); De.abre(smooth(.1, 3.2, v)); coches(u, -1); if (u > 65.85 && u < 66.2) { const q = fila(0, v); L.push({ pos: [q[0], 2.6, q[2]], color: [40, 52, 80].map((c) => c * Math.exp(-(u - 65.85) * 14)), radius: 7 }); }      // chispa tímida de la pértiga, con su chasquido
+     
       cam = v < c1 ? toma(v / c1, { pos: [.9, 1.0, 33.5], target: [0, 2.3, 48], fov: 44 }, { pos: [.6, .9, 35], target: [0, 1.8, 48], fov: 44 }) : w < 0 ? toma((v - c1) / (T.claxon - T.puerta - c1), { pos: [-3.7, .75, 40.5], target: [0, .95, 45.6], fov: 46 }, { pos: [-3.5, .7, 38.2], target: [0, .9, 42.6], fov: 46 }) : c_([x[0] - 1.15, 1.35, x[2] - 2.1 + .1 * smooth(0, 1.2, w)], [x[0] + .02, 1.34, x[2] + .1], 44); post.exposure *= lerp(1, .52, smooth(c1 - 1.4, c1 + .6, v));
       if (w > 0 && w < .3) cam = K.tiembla(cam, u, .5); di(u, T.claxon, () => rot('bocata', '¡MEEEC!')); di(u, T.claxon + .55, () => dice('El de los choques', 'perdón')); di(u, T.choques - .05, fuera);
     },
