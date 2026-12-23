@@ -163,6 +163,7 @@ def pinta(e, de_bedrock=False):
     elif n in ('hopper', 'cauldron', 'water_cauldron', 'brewing_stand', 'bell', 'grindstone', 'lectern', 'armor_stand'): cajas = {'hopper': [[0, 10, 0, 16, 16, 16], [4, 4, 4, 12, 10, 12], [6, 0, 6, 10, 4, 10]], 'lectern': [[0, 0, 0, 16, 2, 16], [4, 2, 4, 12, 14, 12], [0, 13, 1, 16, 17, 15]], 'bell': [[4, 5, 4, 12, 13, 12], [7, 13, 0, 9, 15, 16]], 'brewing_stand': [[1, 0, 1, 15, 2, 15], [7, 2, 7, 9, 14, 9]]}.get(n, [[0, 3, 0, 16, 16, 16]])
     elif n == 'anvil' or n.endswith('_anvil'): cajas = [gira(x, f + 1) for x in ([2, 0, 2, 14, 4, 14], [4, 4, 3, 12, 5, 13], [6, 5, 4, 10, 10, 12], [3, 10, 0, 13, 16, 16])]
     elif n in ('nether_portal', 'portal'): cajas = [[0, 0, 6, 16, 16, 10] if p.get('axis', p.get('portal_axis', 'x')) != 'z' else [6, 0, 0, 10, 16, 16]]; b.update(dibujo='cristal', color='8a3df0', arriba='8a3df0', dibujoArriba='cristal', luz=1.4); b.pop('raro', None)
+    if cajas and re.search('torch|lantern|end_rod|ladder|sign|rail|candle|chain|bell|bamboo|head|skull|cake', n): b.pop('raro', None)
     if cajas: b['forma'] = 'cajas'; b['cajas'] = cajas
     if p.get('waterlogged') == 'true': b['mojado'] = 1
     return b

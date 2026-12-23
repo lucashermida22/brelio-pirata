@@ -14,7 +14,7 @@ class Nbt {
     if (h > 64) throw Error('NBT demasiado hondo')
     if (FIJO[t]) this.o += FIJO[t]
     else if (t === 8) this.o += 2 + this.b.readUInt16BE(this.o)
-    else if (POR[t]) this.o += this.largo() * POR[t]
+    else if (POR[t]) { const n = this.largo(); this.o += n * POR[t] }
     else if (t === 9) {
       const s = this.u8(), n = this.largo()
       if (FIJO[s]) this.o += FIJO[s] * n
@@ -86,7 +86,8 @@ export function trozo(b, conCarteles) {
   })
   const seccion = () => {
     let y = 0, pal = null, o = 0, l = 0
-    const paleta = () => { pal = []; n.lista(() => { let nom = 'air', p = ''; n.campos((k, t) => { if (k === 'Name' && t === 8) { nom = suelo(n.texto()); return true } if (k === 'Properties' && t === 10) { n.campos((k2, t2) => { if (t2 !== 8) return; p += (p ? ',' : '|') + k2 + '=' + n.texto(); return true }); return true } }); pal.push(nom + p) }) }
+    const paleta = () => { pal = []; n.lista(s => { let nom = 'air', p = ''; if (s === 8) { pal.push(suelo(n.texto())); return }      // desde la 26.3, sin propiedades va el nombre suelto
+      n.campos((k, t) => { if ((k === 'Name' || k === 'id' || k === '') && t === 8) { nom = suelo(n.texto()); return true } if ((k === 'Properties' || k === 'properties') && t === 10) { n.campos((k2, t2) => { if (t2 !== 8) return; p += (p ? ',' : '|') + k2 + '=' + n.texto(); return true }); return true } }); pal.push(nom + p) }) }
     const datos = () => { l = n.largo(); o = n.o; n.o += l * 8 }
     n.campos((k, t) => {
       if (k === 'Y') { y = n.entero(t); return true }

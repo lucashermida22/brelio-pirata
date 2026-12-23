@@ -147,7 +147,7 @@ async function principal() {
     const [a, b, c, d] = lados(g), que = new Map(), est = new Set(); let seg = 0
     for (const q of g) { seg = Math.max(seg, q.seg); q.est.forEach(e => est.add(e)); for (const [k, v] of q.que) que.set(k, (que.get(k) || 0) + v) }
     const bajo = g.map(q => q.y0).sort((x, y) => x - y)[div(g.length * .05)], alto = Math.max(...g.map(q => q.y1))
-    obras.push({ dim, x: (a + b + 1) * LADO / 2, y: bajo, z: (c + d + 1) * LADO / 2, x0: a * LADO, z0: c * LADO, ancho: (b - a + 1) * LADO, fondo: (d - c + 1) * LADO, alto: alto - bajo + 1, puestos: n, puntos: Math.round(p), minutos: Math.round(seg / 60), delJuego: [...est], bloques: [...que].sort((x, y) => y[1] - x[1]).slice(0, 10).map(([k, v]) => [noms[k], v]) })
+    obras.push({ dim, x: (a + b + 1) * LADO / 2, y: bajo, z: (c + d + 1) * LADO / 2, x0: a * LADO, z0: c * LADO, ancho: (b - a + 1) * LADO, fondo: (d - c + 1) * LADO, alto: alto - bajo + 1, puestos: n, puntos: Math.round(p), minutos: Math.round(seg / 60), ranaluz: [...que].reduce((s, [k, v]) => s + (noms[k].endsWith('froglight') ? v : 0), 0), delJuego: [...est], bloques: [...que].sort((x, y) => y[1] - x[1]).slice(0, 10).map(([k, v]) => [noms[k], v]) })
   }
   // primero lo que más se ha trabajado y pisado; en las dos dimensiones por separado
   const nota = o => o.puntos * (1 + Math.min(o.minutos, 600) / 60); obras.sort((a, b) => nota(b) - nota(a)); const cu = { normal: 0, nether: 0 }
@@ -160,10 +160,11 @@ async function principal() {
   fs.writeFileSync(path.join(salida, 'mapa.gz'), zlib.gzipSync(Buffer.concat([l, h, ...mapa])))      // por trozo: cx, cz y 64 × (altura, bloque), en i16
 
   // 3. sacar los trozos, con terreno alrededor
-  const elegidas = [...obras.filter(o => o.dim === 'normal').slice(0, 70), ...obras.filter(o => o.dim === 'nether').slice(0, 12)], AIRE_ = { normal: 28, nether: 12 }; let suma = 0, hechas = 0
+  const elegidas = [...obras.filter(o => o.dim === 'normal' && (+o.id.slice(1) <= 70 || o.ranaluz >= 100)), ...obras.filter(o => o.dim === 'nether').slice(0, 12)], AIRE_ = { normal: 28, nether: 12 }; let suma = 0, hechas = 0
   await reparte(elegidas.map(o => { const m = AIRE_[o.dim]; return para(o.dim, { x0: o.x0 - m, y0: o.y - 14, z0: o.z0 - m, nx: o.ancho + 2 * m, ny: Math.min(o.alto + 24, 384), nz: o.fondo + 2 * m }, o.id) }), (i, r, e) => { hechas++; if (e) console.log(`${elegidas[i].id}: ${e}`); else suma += r.bytes })
   console.log(`\n${trozos} trozos leídos (${viejos} de versiones antiguas y ${mal} ilegibles, sin leer). Construcciones: ${cu.normal} en el mundo normal, ${cu.nether} en el Nether.`)
   for (const o of [...obras.filter(o => o.dim === 'normal').slice(0, 25), ...obras.filter(o => o.dim === 'nether').slice(0, 5)]) console.log(`${o.id}  x ${o.x} y ${o.y} z ${o.z}  ${o.ancho}×${o.fondo}×${o.alto}  ${o.puestos} bloques  ${o.minutos} min  ${o.bloques.slice(0, 4).map(b => b[0]).join(', ')}`)
+  const rana = obras.filter(o => o.ranaluz >= 20).sort((a, b) => b.ranaluz - a.ranaluz).slice(0, 8); if (rana.length) console.log('Con más ranaluz: ' + rana.map(o => `${o.id} (${o.ranaluz}, x ${o.x} z ${o.z}, alto ${o.alto})`).join('; '))
   console.log(`\nListo en ${salida}: construcciones.json, mapa.gz, trozos/ (${hechas}, ${MB(suma)}) y PRIVADO-carteles.json, que no se publica. La carpeta partes/ es para poder seguir y no hace falta copiarla.`)
 }
 
