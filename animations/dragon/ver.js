@@ -1,11 +1,13 @@
-// Página para mirar el plano del dragón y comparar los dos motores.  /animations/dragon/ver.html?t=4&motor=propio&escala=0.67
+// Página para mirar el plano del dragón y comparar los dos motores.  /animations/dragon/ver.html?t=4&motor=propio&escala=0.5
 const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), base = import.meta.url.replace(/[^/]*$/, 'assets/');
 const abre = {
-  propio: async (o) => (await import('./motor/index.js')).crea({ ...o, escala: +(q.get('escala') || 0.67) }),
-  hecho: async (o) => { const n = await (await import('../selecciones/tools/motores/hecho.js')).crea({ canvas: o.canvas, avisa: o.avisa, plano }); n.tam(960, 402, 1); await n.calienta?.(); return n; },
+  propio: async (o) => (await import('./motor/index.js')).crea({ ...o, escala: +(q.get('escala') || 0) }),
+  hecho: async (o) => { const n = await (await import('../selecciones/tools/motores/hecho.js')).crea({ canvas: o.canvas, avisa: o.avisa, plano, dragon: `${base}dragon.glb` }); n.tam(960, 402, 1); await n.calienta?.(); return n; },
 };
 let m = null, lienzo = null, plano = null, t = +(q.get('t') || 0), corre = !q.has('t'), antes = 0, turno = 0, salto = true, fps = 0, quieto = 0;
 const di = (s) => { $('#d').textContent = s; };
+
+const detalle = (x) => (x ? `${x.gpu ? 'GPU: ' + Object.entries(x.gpu).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ') + ' ms' : 'esta gráfica no da tiempos por pasada'}\nCarga: ${Object.entries(x.carga).map(([k, v]) => `${k} ${(v / 1000).toFixed(1)} s`).join(', ')}` : '');
 
 function mide() {   // cine: 2,39 a 1, a todo lo ancho
   if (!lienzo) return;
@@ -29,7 +31,7 @@ function va(ahora) {
   if (corre) { t += dt; if (t >= plano.dur) { t = 0; salto = true; } $('#b').value = t; }
   const c = plano.camara, x = Math.min(t * plano.fps, c.pos.length - 1.001);
   m.cuadro(t, dt || 1 / 60, { pos: en(c.pos, x), target: en(c.target, x), fov: en(c.fov, x), near: 0.3, far: 3000, corte: salto }, false); salto = false;
-  if (Math.floor(ahora / 500) !== Math.floor((ahora - dt * 1000) / 500)) di(`${t.toFixed(1)} s · ${fps.toFixed(0)} fps · ${m.datos()}`);
+  if (Math.floor(ahora / 500) !== Math.floor((ahora - dt * 1000) / 500)) di(`${t.toFixed(1)} s · ${fps.toFixed(0)} fps · ${m.datos()}\n${detalle(m.detalle?.())}`);
   document.body.classList.toggle('solo', corre && ahora - quieto > 2500);
 }
 document.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => pon(b.dataset.m)));
