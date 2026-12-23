@@ -10,7 +10,7 @@ const deQ = ([x, y, z, w]) => [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 *
 const lamina = async ruta => { const i = await createImageBitmap(await (await fetch(ruta)).blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), c = new OffscreenCanvas(i.width, i.height).getContext('2d'); c.drawImage(i, 0, 0); return { w: i.width, d: c.getImageData(0, 0, i.width, i.height).data } }
 
 /** V: lo que ofrece volar.js. Devuelve { DUR, pon(t) }: deja cámara, dragón y cubos en el segundo t. */
-export async function cubos(V) {
+export async function cubos(V, { chispa = false } = {}) {
   const { gl, base, C, D, S, capaNueva } = V, json = f => fetch(base + f).then(r => r.json()), [rutas, entero, roto, capa, oveja, lana] = await Promise.all([json('dragon-natural-rutas.json'), json('plano3.json'), json('plano3-roto.json'), json('plano3-capas.json'), lamina(base + 'sheep.png'), lamina(base + 'sheep_wool.png')])
   const [A, B] = await Promise.all([entero, roto].map(j => V.losa(j.losas[0]))), cambia = f => V.pone(entero.losas[0].f.replace(/-plano3/, ''), f)
   // el verde de la hierba de aquí, leído del propio mundo
@@ -34,7 +34,10 @@ export async function cubos(V) {
     if (t < .62) return null; let p = BOTES[2][3], w = 7; for (const [a, b, o, f, h] of BOTES) if (t >= a && t < b) { const k = (t - a) / (b - a); p = mez(o, f, k); p[1] += 4 * h * k * (1 - k); w = (t - .62) * 5 } if (t >= 2.78) { const k = 1 - Math.exp(-(t - 2.78) * 2.2); p = [p[0] + k * .5, p[1], p[2] + k * .2]; w = (2.78 - .62) * 5 + k * .8 }
     const c = t - ROMPE - .16; if (c > 0) { p[1] -= 11 * c * c; w += c * 4 } return [p, w]
   }
-  const ponBalon = t => { const q = balon(t); if (!q) return solido.nada(solido.n + bolas.reduce((s, b) => s + [0, 1, 2, 3, 4, 5].filter(i => b[3] >> i & 1).length, 0)); const R = por3(G, giro(.3, .5, -q[1])), c = punto(q[0]), [X, Y, Z] = [0, 3, 6].map(i => R.slice(i, i + 3).map(v => v * LB)); for (const [x, y, z, s, col] of bolas) solido.cubo([0, 1, 2].map(i => c[i] + X[i] * x + Y[i] * y + Z[i] * z), X, Y, Z, BLANCA, col, 0, 240, s) }
+  // en «Convocados» no hay balón: va la chispa dorada, un cubo que brilla y su reguero
+  const vaChispa = t => { const k = (t - .62) / 1.95; return k < 0 ? null : [14.5 * k ** 1.3 + .5 * Math.sin(t * 6), 1.2 + 5.2 * k * (1.55 - k) + .35 * Math.sin(t * 9), 2.5 * Math.sin(k * 5) + 8 * k] }
+  const ponChispa = t => { for (let i = 0; i < 26; i++) { const s = t - i * .022, q = vaChispa(s), l = i ? .17 * (1 - i / 26) : .34; if (!q) { solido.nada(solido.n + 6); continue } const R = giro(i + t, i * 2, t * 3 + i), p = punto([q[0] + Math.sin(i * 7.1) * .012 * i, q[1] - .0009 * i * i, q[2] + Math.cos(i * 5.3) * .012 * i]); solido.cubo(p, ...[0, 3, 6].map(k => R.slice(k, k + 3).map(v => v * l)), BLANCA, [255, 176, 46], 2, 255) } }
+  const ponBalon = t => { if (chispa) return ponChispa(t);  const q = balon(t); if (!q) return solido.nada(solido.n + bolas.reduce((s, b) => s + [0, 1, 2, 3, 4, 5].filter(i => b[3] >> i & 1).length, 0)); const R = por3(G, giro(.3, .5, -q[1])), c = punto(q[0]), [X, Y, Z] = [0, 3, 6].map(i => R.slice(i, i + 3).map(v => v * LB)); for (const [x, y, z, s, col] of bolas) solido.cubo([0, 1, 2].map(i => c[i] + X[i] * x + Y[i] * y + Z[i] * z), X, Y, Z, BLANCA, col, 0, 240, s) }
 
   // gotas: salen del agua, crecen a cubito y giran; al caer desaparecen
   const N = 1150, gotas = Array.from({ length: N }, (_, i) => { const r = k => azar(i * 11 + k), chorro = i < 820, nace = chorro ? .12 + r(0) * r(1) * 1.15 : .8 + r(0) * 1.5, a = r(2) * 6.283, d = 1.2 + r(3) * 4.2, k = chorro ? 1 - nace * .35 : 0; return { nace, chorro, p: [Math.cos(a) * d, .05, Math.sin(a) * d * .8 + 1.5], v: [Math.cos(a) * (1 + r(4) * 4.2) * k, (4.5 + r(5) * 9.5) * k, Math.sin(a) * (1 + r(4) * 4.2) * k + 1.2], l: .08 + r(6) * r(7) * .34, w: [r(8) * 9 - 4.5, r(9) * 9 - 4.5, r(10) * 6 - 3], a: r(3) * 14 - 7, b: r(4) } })

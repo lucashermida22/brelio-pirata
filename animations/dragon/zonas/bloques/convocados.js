@@ -14,7 +14,7 @@ const TOMAS = [
   { desde: 3.8, hasta: 5, pos: [[12.6, 196.9, -.6], [11.6, 196.4, -1.8]], mira: [[8.4, 195.6, -7.4], [8.4, 195.4, -7.2]], f: [52, 50] },
   { desde: 9, hasta: 12, pos: [[15.6, 104.4, 50], [14.7, 103.2, 41]], mira: [[14.8, 103.4, 30], [14.6, 102.9, 30]], f: [60, 58] }]
 export async function convocados(V, P, casa) {
-  const { D, S, C, gl, base } = V, K = await cubos(V), blanca = V.capaNueva(new Uint8Array(1024).map((_, i) => i % 4 === 3 ? 255 : (i >> 2 & 15) === 15 || i >> 6 === 15 ? 205 : 240)), piel = new Vivos(gl, 65536), otro = new Vivos(gl, 65536); V.extras.push(piel.g)
+  const { D, S, C, gl, base } = V, K = await cubos(V, { chispa: true }), blanca = V.capaNueva(new Uint8Array(1024).map((_, i) => i % 4 === 3 ? 255 : (i >> 2 & 15) === 15 || i >> 6 === 15 ? 205 : 240)), piel = new Vivos(gl, 65536), otro = new Vivos(gl, 65536); V.extras.push(piel.g)
   const [pol, joan, ana, ciervo] = await Promise.all(['pol', 'joan', 'ana', 'ciervo'].map(n => Dragon.trae(`${base}${n}-cubos.glb`, S, true)))
   const agua = P.agua.tomas, corte = [...new Set([0, 3.8, ...P.cortes_secos])].sort((a, b) => a - b); let ant = -1
   const camara = t => {
