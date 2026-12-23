@@ -19,7 +19,7 @@ const HDR = 'rgba16float', MOV = 'rg16float', PRO = 'depth32float';
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
 
 export async function crea({ canvas, base, avisa = () => {}, escala = 0.67, ajustes = {} }) {
-  const A = { sombra: 4096, sombraDragon: 1536, ruido: 128, bruma: [176, 96], gotas: 110000, nubes: 5000, escurre: 60000, textura: 2048, exposicion: 0.82, ...ajustes };
+  const A = { sombra: 4096, sombraDragon: 1536, ruido: 128, bruma: [176, 96], cortinaPuntos: true, textura: 2048, exposicion: 0.82, ...ajustes };
   if (!navigator.gpu) throw new Error('Este navegador no tiene WebGPU');
   const ad = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
   if (!ad) throw new Error('WebGPU no encuentra tarjeta gráfica');
