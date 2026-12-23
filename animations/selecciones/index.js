@@ -14,7 +14,9 @@ export default {
   rename(teams) { const p = sortea(teams.length); teams.forEach((t, i) => { t.name = p[i % p.length] + (i >= p.length ? ' B' : ''); }); },
   warm: () => import('./play.js').then((m) => m.warm()),
   winMessage: ({ team }) => `🏆 ${team.name}, campeona del mundo de pachangas`,
-  async play(ctx) { const { play } = await import('./play.js'); return play(ctx); },
+  // con la portada en pantalla: película y escenas montadas por adelantado (app/versus/previa.js)
+  prepara: (ctx, o) => import('./previa.js').then((m) => m.prepara(ctx, o)),
+  async play(ctx) { if (ctx.opts.previa) return ctx.opts.previa.play(ctx); const { play } = await import('./play.js'); return play(ctx); },
 };
 // los mismos nombres que people/countries.js (aquí solo los nombres, para no cargar nada pesado al abrir la app)
 const RIVALES = ['Argentina', 'Brasil', 'Francia', 'Portugal', 'Inglaterra', 'Alemania', 'Italia', 'Países Bajos', 'Croacia', 'Uruguay', 'México', 'Japón', 'Marruecos', 'Colombia', 'Escocia', 'Noruega', 'Polonia'];

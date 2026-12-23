@@ -326,3 +326,8 @@ footer .row{align-items:center}.pie-botones{order:1;width:100%;display:grid;grid
 @media (max-width:700px){.pie-botones{order:0;grid-template-columns:1fr 1fr}}
 @media (max-width:380px){.chuleta-btn{padding-right:8px;gap:7px}}
 .chuleta-btn:hover{background:var(--field)}.chuleta-btn:hover i{transform:rotate(-10deg) scale(1.25)}
+
+/* instalar */
+.instalar-btn{grid-column:1/-1;justify-self:center}.instalar-btn img{border-radius:6px}.instalar-btn[hidden]{display:none}
+.ajustes #instalar{margin-top:12px}.ajustes [hidden]{display:none}
+.instala-dlg{max-width:340px;padding:22px;border:0;border-radius:18px;color:var(--ink)}.instala-dlg::backdrop{background:#18181b80}.instala-dlg p{margin:0 0 14px}

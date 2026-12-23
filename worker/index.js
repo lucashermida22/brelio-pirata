@@ -1,4 +1,4 @@
-// Worker de Lerelio: API (/api/*) y recursos (/media/*). La web estática la sirven los assets.
+// Worker de Lerelio: API (/api/*), recursos (/media/*) y ficheros del build (/assets/*). Lo demás lo sirven los assets estáticos.
 import { authenticate, authMode, safeEqual, unconfigured } from './auth.js';
 import { HttpError, errorJson, json, readJson } from './http.js';
 import players from './routes/players.js';
@@ -23,6 +23,16 @@ async function login(request, env) {
   return json({ ok: true }, 200, { 'set-cookie': cookie });
 }
 
+// Ficheros del build (/assets/nombre-HASH.ext): si cambian, cambia la URL, así que el navegador se los queda un año sin preguntar.
+// Pasa por aquí y no por un _headers porque ese también marcaría los que no existen (la SPA devuelve index.html con 200): un móvil con
+// la página a medio desplegar se guardaría el HTML un año como si fuera el módulo.
+async function conHash(request, env) {
+  const res = await env.ASSETS.fetch(request);
+  if (res.status !== 304 && (!res.ok || (res.headers.get('content-type') || '').startsWith('text/html'))) return errorJson(404, 'No encontrado');
+  const headers = new Headers(res.headers); headers.set('cache-control', 'public, max-age=31536000, immutable');
+  return new Response(res.body, { status: res.status, headers });
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -30,6 +40,7 @@ export default {
     try {
       const isApi = pathname.startsWith('/api/');
       if (!isApi && !pathname.startsWith('/media/')) {
+        if (pathname.startsWith('/assets/') && env.ASSETS) return await conHash(request, env);
         // Normalmente no llega aquí (run_worker_first); por si acaso, delegar en los assets
         return env.ASSETS ? env.ASSETS.fetch(request) : errorJson(404, 'No encontrado');
       }
