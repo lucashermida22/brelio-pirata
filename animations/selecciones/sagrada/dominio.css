@@ -1,0 +1,7 @@
+/* Rótulos de la expansión de dominio. Van en la capa de los memes (.mm). */
+.mm .susurro{left:0;right:0;bottom:12%;text-align:center}.mm .susurro b{display:inline-block;font-style:italic;font-size:calc(var(--u)*2.7);letter-spacing:.14em;color:#e9ddff;-webkit-text-stroke:calc(var(--u)*.34) #0b0414;animation:domSusurro 1.4s ease-out both}
+.mm .dominio{left:0;right:0;top:7%;text-align:center}.mm .dominio b{display:block;line-height:1;font-style:normal}
+.mm .dominio b:nth-child(1){font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP","IPAPGothic",serif;font-weight:700;font-size:calc(var(--u)*5.4);letter-spacing:.32em;text-indent:.32em;color:#fff;-webkit-text-stroke:0;text-shadow:0 0 calc(var(--u)*.6) #a45bff,0 0 calc(var(--u)*2.4) #6a1cff;animation:domSusurro .5s ease-out both}
+.mm .dominio b:nth-child(2),.mm .dominio b:nth-child(3){position:absolute;left:0;right:0;font-size:calc(var(--u)*11.5);-webkit-text-stroke:calc(var(--u)*1.1) #0b0414}
+.mm .dominio b:nth-child(2){top:calc(var(--u)*7.2);color:#b6ff2e;animation:domIzq .22s cubic-bezier(.1,.9,.3,1) .30s both}.mm .dominio b:nth-child(3){top:calc(var(--u)*41);color:#ff2e8a;animation:domDer .22s cubic-bezier(.1,.9,.3,1) .62s both}
+@keyframes domSusurro{from{opacity:0;filter:blur(calc(var(--u)*.6))}}@keyframes domIzq{from{opacity:0;transform:translateX(-60%)}}@keyframes domDer{from{opacity:0;transform:translateX(60%)}}

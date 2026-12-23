@@ -363,6 +363,8 @@ export function createEngine(canvas, opts = {}) {
     for (let k = 0; k < n; k++) { const jx = halton(k + 1, 2) - .5, jy = halton(k + 1, 3) - .5; const dep = drawScene(t, t, jx, jy, k ? 2 : 1), his = flip ? B.h1 : B.h0; dst = flip ? B.h0 : B.h1; flip ^= 1; full(P.taa, dst.fbo, B.w, B.h, { uC: R.fog, uV: R.vel, uDepth: dep, uH: his, uJit: [jx, jy], uIn: [R.w, R.h], uOut: [B.w, B.h], uBlend: k ? -1 / (k + 1) : 1 }); prevVP.set(VPn); }
     histOk = true; develop(dst, true); gl.finish();
   };
+  // copia del último fotograma (lineal, sin revelar) como textura: sirve para romper la pantalla en trozos. La misma copia se reutiliza en cada llamada
+  let copiaRT = null; E.copiaPantalla = () => { if (dead || !B) return null; const s = flip ? B.h1 : B.h0; if (!copiaRT || copiaRT.w !== B.w || copiaRT.h !== B.h) { if (copiaRT) { gl.deleteTexture(copiaRT.tex); gl.deleteFramebuffer(copiaRT.fbo); } copiaRT = Object.assign(rt(B.w, B.h, H), { isTex: true }); } gl.bindFramebuffer(gl.READ_FRAMEBUFFER, s.fbo); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, copiaRT.fbo); gl.blitFramebuffer(0, 0, B.w, B.h, 0, 0, B.w, B.h, gl.COLOR_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return copiaRT; };
   // compila por adelantado todo lo que cuelga de la escena (en paralelo si el navegador sabe)
   // vistos: solo lo que ahora mismo está visible (para compilar primero lo de los primeros planos)
   E.programas = (root = scene, { vistos = false } = {}) => {
