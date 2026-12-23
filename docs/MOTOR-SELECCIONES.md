@@ -189,7 +189,7 @@ Descargar no es lo que tarda: es montar (geometría, texturas, programas, reflej
 - Memoria de la tarjeta: unos 0,7 GB la película y entre 0,5 y 0,9 cada escena. Una escena por ordenador como mucho y ninguna en el móvil. Al minuto con la pestaña tapada se suelta todo (en el móvil, al momento),
   y no se hace nada con ahorro de datos ni con movimiento reducido, ni en móviles que digan tener 4 GB o menos.
 - Entre trozo y trozo, `await E.turno()`: espera un hueco si se está montando por adelantado, y no hace nada si no. En un bucle o una función larga, `await E.respira()` cada poco: solo suelta el hilo si lleva 8 ms de faena,
-  así que se puede poner muchas veces. **Si tu `crear()` hace mucho trabajo seguido, repártelos**, que ninguno pase de 50 ms.
+  así que se puede poner muchas veces. **Si tu `crear()` hace mucho trabajo seguido, repártelo**, y que ningún trozo pase de 50 ms.
 - Las fotos grandes (`ImageBitmap`) se suben a la tarjeta por franjas mientras se monta por adelantado; `E.tex()` se usa igual.
 - Para ver qué bloquea la portada, con nombre de función y milisegundos: `node animations/selecciones/tools/tirones.mjs` (`--gpu 1` en un ordenador con tarjeta).
 - Si se pulsa a medias, la película se acaba a toda prisa y la escena que estuviera a medias se queda quieta hasta que alguien teclee algo.
