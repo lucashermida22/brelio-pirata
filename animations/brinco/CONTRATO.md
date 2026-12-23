@@ -241,3 +241,14 @@ A y D o flechas de lado, ESPACIO para saltar y girar, R para volver a empezar, E
 ## Topes
 
 Los del motor: 14 ms de gráfica por fotograma en el Mac, 40 MB por zona, 25 MB por fichero. Brinco con Ana, hasta 6 MB y 120.000 triángulos de cerca.
+
+## Paseo y carrera
+
+Se abre en paseo (`calma: true`, `ve.calma`); con V, el botón o `?modo=carrera` se pasa a la carrera, desde el principio. `P`, el botón o cambiar de pestaña lo paran.
+
+- El paseo es la misma simulación a pasos de 1/60 con el reloj a 0,4 (`?ritmo=`), y a 0,3 en el túnel. Todo lo que se mueve se lee de `juego.ve`, que va interpolado: quien cuente pasos irá a saltos.
+- En paseo `ve.caza` y `ve.fantasma` son `null`, chocar es un bote y no hay cronómetro ni medallas.
+- Cámara del paseo, en `creaCalmada` (`camara.js`): horizonte recto, sin temblor ni desenfoque, y nunca más de unos 35 grados por segundo reales. Los `rizos` de una forma (`{ de, a, pos, centro }`) se miran enteros desde `pos`.
+- `vistas: [{ de, a, mira, atras, sube, peso, fov, funde, gira }]`: metros donde la cámara se abre hacia algo grande. `gira`, cuánto puede irse Brinco hacia el borde, de 0 a 1.
+- En la carrera nada tapa a Brinco: la cámara sube por encima de la bola, y donde no puede, la bola se pinta detrás de la cámara (`sinTapar`).
+- El volumen de todo es `VOLUMEN`, en `sonido/index.js`.
