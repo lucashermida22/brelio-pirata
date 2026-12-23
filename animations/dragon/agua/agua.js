@@ -21,7 +21,8 @@ struct F {
   hp: vec4f,       // hilos: inicio en segundos del plano, muestras por segundo, muestras, 1/400
   org: vec4f,
   slo: vec4f, shi: vec4f,   // caja del sol de la montaña
-  cab: vec4f, tor: vec4f,   // cabeza y torso del dragón; w = 1 si está
+  cab: vec4f, tor: vec4f,   // cabeza y torso del dragón; cab.w = 1 si está, tor.w = profundidad justo detrás de él
+  rec: vec4f,      // de lejos bastan menos puntos: cuántos de cada 1024 de cortina, y cuánto tapa de más cada uno (cortina, estallido)
 };
 @group(0) @binding(0) var<uniform> f: F;
 @group(0) @binding(1) var ruido: texture_3d<f32>;
@@ -44,6 +45,15 @@ fn n3(p: vec3f) -> vec3f { return textureSampleLevel(ruido, rep, p, 0.).xyz; }
 // caída con freno del aire: sitio respecto al labio tras a segundos
 fn cae(a: f32) -> vec3f { let k = f.fis.y; let e = (1.-exp(-k*a))/k; return vec3f(0., -f.fis.x/k*(a-e), f.fis.z*e); }
 fn vcae(a: f32) -> vec3f { let k = f.fis.y; let q = exp(-k*a); return vec3f(0., -f.fis.x/k*(1.-q), f.fis.z*q); }
+
+// aire limpio alrededor del dragón: lo que cruzaría por delante de la cabeza y el torso se aparta
+fn limpia(p: vec3f) -> f32 {
+  let a = f.cab.xyz-f.ojo.xyz; let D = length(a); let e = a/D; let v = p-f.ojo.xyz; let z = dot(v, e); if (f.cab.w < .5 || z < .5) { return 1.; }
+  let q = v*D/z-a; let b = f.tor.xyz-f.ojo.xyz; let t = b*D/max(dot(b, e), .5)-a; let u = clamp(dot(q, t)/max(dot(t, t), .01), 0., 1.);
+  let l = length(q-t*u); let r = 4.+n3(vec3f(p.xy*.021, f.ojo.w*.05)).x*3.+n3(vec3f(p.xy*.07, f.ojo.w*.09)).y*1.6;
+  // por detrás queda el boquete, con el borde roto y la roca oscura al fondo
+  return mix(mix(.26, 1., smoothstep(r-1., r+3., l)), mix(.07, 1., smoothstep(1.2, 6.5, l)), smoothstep(9., -1., z-D));
+}
 
 // un trozo de agua (x en el labio, hueco en grosor, etiqueta = instante en que salió del labio)
 fn trozo(x: f32, zo: f32, s: f32, w: f32, h: vec3f, op: f32) -> P {
@@ -80,20 +90,16 @@ fn trozo(x: f32, zo: f32, s: f32, w: f32, h: vec3f, op: f32) -> P {
   let e = (1.-exp(-k*b))/k; let aire = vs*.1*exp(-b*.4) + vec3f(0., -vf.y*-.05, .6); let vt = vec3f(0., -f.fis.x/k, 0.);
   q.p = pe + v0*e + (aire+vt)*(b-e); q.v = v0*exp(-k*b) + (aire+vt)*(1.-exp(-k*b));
   // el agua deshecha tapa más al principio y se va aclarando
-  q.o = q.o*mix(1., select(1.5, 2.1, q.c == 2u), fu)*exp(-b*select(.35, .55, q.c == 2u));
-  q.r = select(0., mix(.021, .005, t/.5), t < .5); return q;
-}
-// aire limpio alrededor del dragón: lo que cruzaría por delante de la cabeza y el torso se aparta
-fn limpia(p: vec3f) -> f32 {
-  let a = f.cab.xyz-f.ojo.xyz; let D = length(a); let e = a/D; let v = p-f.ojo.xyz; let z = dot(v, e); if (f.cab.w < .5 || z < .5) { return 1.; }
-  let q = v*D/z-a; let b = f.tor.xyz-f.ojo.xyz; let t = b*D/max(dot(b, e), .5)-a; let u = clamp(dot(q, t)/max(dot(t, t), .01), 0., 1.);
-  return mix(1., mix(.07, 1., smoothstep(1.2, 6.5, length(q-t*u))), smoothstep(9., -1., z-D));
+  q.o = q.o*mix(1., select(2., 2.4, q.c == 2u), fu)*exp(-b*select(.35, .65, q.c == 2u));
+  q.r = select(0., mix(.021, .005, t/.5), t < .5); q.o *= limpia(q.p); return q;
 }
 // el número de punto fija su etiqueta (corrida 20 s para que nunca sea negativa)
+// qué punto toca: el recorte quita siempre los mismos, así no parpadea
+fn cual(i0: u32, tipo: u32, j: u32) -> u32 { if (tipo != 0u) { return i0+j; } let k = u32(f.rec.x); return i0+(j/k)*1024u+j%k; }
 fn etiq(i: u32, porS: f32) -> f32 { return f32(i >> 10u)*1024./porS-20.+f32(i & 1023u)/porS; }
 fn cortina(i: u32, w: f32) -> P {
   let s0 = etiq(i, f.cur.y); let h = h3(vec3u(i, 7u, 1u)); let hb = h3(vec3u(i, 11u, 5u)); var x: f32; var s: f32; let W = f.labio.w;
-  var o = f.cur.z;
+  var o = f.cur.z*f.rec.y;
   if (h.x < .6) {     // cometas: cabeza densa y cola que se queda atrás
     let n = select(600u, 90u, h.x < .3); let j = i/n; let c = h3(vec3u(j, n, 3u)); let g = gau(h3(vec3u(i, 3u, 9u)));
     // pocas grandes y muchas menudas: si todas miden lo mismo, la cortina parece pelo
@@ -107,9 +113,10 @@ fn cortina(i: u32, w: f32) -> P {
   return trozo(x+f.labio.x, (hb.y-.5+hb.z-.5)*2.2, s, w, h3(vec3u(i, 23u, 2u)), o);
 }
 fn estallido(i: u32, w: f32) -> P {
-  let h = h3(vec3u(i, 41u, 8u)); let s = f.est.x+(f32(i)+h.z)/f.est.y; let x = mix(f.x.x, f.x.y, h.x);
+  let h = h3(vec3u(i, 41u, 8u)); // en orden áureo: con los primeros n ya se cubre todo el golpe
+  let s = f.est.x+f32(i*2654435769u)/4294967296.*f.est.w; let x = mix(f.x.x, f.x.y, h.x);
   let dens = clamp(.6+n3(vec3f(x*.09, s*2.7, h.y*.2)).x*2.2+n3(vec3f(x*.27, s*6.1, h.y*.3)).y*1.3, .03, 3.);
-  var q = trozo(x, (h.y-.5)*2.6, s, w, h3(vec3u(i, 43u, 6u)), f.est.z*dens); if (q.c == 0u) { q.o = 0.; } q.o *= limpia(q.p)*select(1., .55, q.c == 2u)*mix(1., .15, smoothstep(.7, 2., q.b)); return q;
+  var q = trozo(x, (h.y-.5)*2.6, s, w, h3(vec3u(i, 43u, 6u)), f.est.z*f.rec.z*dens); if (q.c == 0u) { q.o = 0.; } q.o *= select(1., .55, q.c == 2u)*mix(1., .15, smoothstep(.7, 2., q.b)); return q;
 }
 fn via(h: f32, m: f32) -> vec3f { let u = textureDimensions(hilos); let a = clamp(m, 0., f32(u.x)-1.001); let j = vec2i(i32(a), i32(h)); return mix(textureLoad(hilos, j, 0).xyz, textureLoad(hilos, j+vec2i(1, 0), 0).xyz, fract(a)); }
 fn hilo(i: u32, w: f32) -> P {
@@ -141,7 +148,7 @@ struct T { i0: u32, tipo: u32, n: u32, paso: u32 };
 @group(1) @binding(3) var luz: texture_3d<f32>;
 @compute @workgroup_size(128) fn pinta(@builtin(global_invocation_id) g: vec3u, @builtin(num_workgroups) nw: vec3u) {
   let j = g.x+g.y*nw.x*128u; if (j >= t.n) { return; }
-  let i = t.i0+j; let q = punto(i, t.tipo, f.ojo.w); if (q.o <= .002) { return; }
+  let i = cual(t.i0, t.tipo, j); var q = punto(i, t.tipo, f.ojo.w); if (q.o <= .002) { return; }
   let c0 = f.vp*vec4f(q.p, 1.); if (c0.w < .4) { return; }
   let n0 = c0.xy/c0.w; if (any(abs(n0) > vec2f(1.08))) { return; }
   let h = h3(vec3u(i, 97u, t.tipo)); let W = u32(f.tam.x); let H = u32(f.tam.y); let nc = W*H;
@@ -151,7 +158,9 @@ struct T { i0: u32, tipo: u32, n: u32, paso: u32 };
   let fase = min(.42+.30*(1.-ga*ga)/pow(1.+ga*ga-2.*ga*mu, 1.5), 1.5);
   let ls = solAgua(q.p)*(exp(-l.x)*fase*.8+exp(-l.x*.22)*.16);
   let la = .22+.78*exp(-l.y*.42);
-  let pxm = f.fis.w/c0.w; let ab = select(0., select(.05+.34*(1.-exp(-1.6*q.b)), .02+.05*q.b, t.tipo == 2u), q.c > 0u)*pxm; let tau = min(q.o*pxm*pxm, 14.)*smoothstep(1.5, 9., c0.w);           // de m² a opacidad en un píxel
+  let pxm = f.fis.w/c0.w; let ab = select(0., select(.05+.34*(1.-exp(-1.6*q.b)), .02+.05*q.b, t.tipo == 2u), q.c > 0u)*pxm; // lo que cruza por delante de las alas no las vela
+  if (t.tipo < 2u && q.c > 0u && f.cab.w > .5) { let zd = textureLoad(prof, vec2i(clamp(n0*vec2f(.5, -.5)+.5, vec2f(0.), vec2f(.9999))*vec2f(textureDimensions(prof))), 0); if (tapado(f.tor.w, zd)) { q.o *= .22; } }
+  let tau = min(q.o*pxm*pxm, 14.)*smoothstep(1.5, 9., c0.w);           // de m² a opacidad en un píxel
   let lejos = u32(c0.w > f.cielo.w); let cer = smoothstep(3., 15., ab);
   let c1 = f.vp*vec4f(q.p-q.v*f.sol.w, 1.); let n1 = c1.xy/max(c1.w, .4);
   let largo = length((n1-n0)*f.tam.xy*.5); var ns = clamp(u32(largo/1.3)+1u, 1u, 5u); if (ab > .7) { ns = max(ns, select(3u, 6u, ab > 3.)); }
@@ -178,7 +187,7 @@ struct T { i0: u32, tipo: u32, n: u32, paso: u32 };
 const N = ${NL};
 fn deja(p: vec3f, o: f32, h: vec3f) { let c = vec3i(floor(aluz(p)*f32(N)+h-.5)); if (any(c < vec3i(0)) || any(c >= vec3i(N))) { return; } atomicAdd(&cel[u32(c.x+N*(c.y+N*c.z))], u32(o*4096.+h.x)); }
 @compute @workgroup_size(128) fn siembra(@builtin(global_invocation_id) g: vec3u, @builtin(num_workgroups) nw: vec3u) {
-  let j = (g.x+g.y*nw.x*128u)*t.paso; if (j >= t.n) { return; } let i = t.i0+j; let q = punto(i, t.tipo, f.ojo.w); if (q.o <= .002) { return; }
+  let j = (g.x+g.y*nw.x*128u)*t.paso; if (j >= t.n) { return; } let i = cual(t.i0, t.tipo, j); let q = punto(i, t.tipo, f.ojo.w); if (q.o <= .002) { return; }
   deja(q.p, q.o*f32(t.paso), h3(vec3u(i, 5u, 77u)));
 }
 @compute @workgroup_size(64) fn cuerpo(@builtin(global_invocation_id) g: vec3u) {     // el dragón también da sombra al agua
@@ -347,21 +356,22 @@ export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, esc
     const mira = yb > ya - 1, fv = Math.hypot(vp[1], vp[5], vp[9]), pxm = fv * S.h * .5;
     // la franja que tiñe de sombra es algo mayor que la que se ve
     const s0 = mira ? w - tau(C.labio[1] - Math.max(0, ya - 4)) : 0, s1 = mira ? w - tau(Math.max(.5, C.labio[1] - yb - 7)) + (yb > C.labio[1] - 9 ? 1.6 : .1) : 0, dur = Math.max(.2, s1 - s0), rC = 8e5 * calidad, nC = mira && cortina ? Math.min(3.2e6 * calidad, dur * rC) : 0, dw = w - wr;
-    const nE = w > C.w[0] && dw < 5.5 ? 2.2e6 * calidad * Math.min(1, Math.max(.15, 1.6 - dw * .3)) : 0, dE = C.s[1] - C.s[0], nH = w > C.w[0] && dw < 7 ? 3.2e5 * calidad : 0;
-    const area = C.ancho * 30 * 1.0;
+    const nE = w > C.w[0] && dw < 5.5 ? 2.2e6 * calidad * Math.min(1, Math.max(.2, 1.5 - dw * .5)) : 0, dE = C.s[1] - C.s[0], nH = w > C.w[0] && dw < 7 ? 3.2e5 * calidad : 0;
+    const area = C.ancho * 30 * 1.0, cerca = 42;
     const cd = Math.hypot(ojo[0] - C.labio[0], ojo[1] - 74, ojo[2] - z74), ba = 400000; // etiquetas positivas
     F.set(vp, 0); F.set([...ojo, w], 16); F.set([...s, obturador / fps * corre], 20); F.set([...sol.color, invertida ? 1 : 0], 24); F.set([...cielo, cd - 2.6], 28); F.set([S.w, S.h, S.bw, S.bh], 32);
     F.set([...C.labio, C.ancho], 36); F.set([C.g, K, C.vz, pxm], 40); F.set([C.s[0], C.s[1], C.w[0], C.w[1]], 44); F.set([C.x[0], C.x[1], C.w[0] + .06, 36], 48); F.set([-17, 72, -418, C.hilos_ala], 52); F.set([...a, 0], 56); F.set([...b, 0], 60);
-    F.set([s0, rC, 1.75 * area / Math.max(rC, 1), 0], 64); F.set([C.s[0], 2.2e6 * calidad / dE, 2600 / (2.2e6 * calidad), 0], 68); F.set([w - 2.6, 3.2e5 * calidad / 2.6, 420 / (3.2e5 * calidad), H.n], 72); F.set([C.hilos_t[0], C.hilos_t[1], H.m, wf], 76); F.set([...C.origen, 0], 80); F.set([...C.sol_lo, 0], 84); F.set([...C.sol_hi, 0], 88);
-    const n = [nC | 0, nE ? (2.2e6 * calidad) | 0 : 0, nH | 0];
-    const i0 = [Math.max(0, Math.floor((s0 + 20) * rC)), 0, Math.max(0, Math.floor((w - 2.6 + 20) * 3.2e5 * calidad / 2.6))];
+    F.set([s0, rC, 1.75 * area / Math.max(rC, 1), 0], 64); F.set([C.s[0], 2.2e6 * calidad / dE, 2600 / (2.2e6 * calidad), dE], 68); F.set([w - 2.6, 3.2e5 * calidad / 2.6, 420 / (3.2e5 * calidad), H.n], 72); F.set([C.hilos_t[0], C.hilos_t[1], H.m, wf], 76); F.set([...C.origen, 0], 80); F.set([...C.sol_lo, 0], 84); F.set([...C.sol_hi, 0], 88);
+    const quedan = Math.round(1024 * Math.min(1, Math.max(.3, (cerca / cd) ** 1.5))), n = [Math.floor(nC / 1024) * quedan, nE | 0, nH | 0];
+    F.set([quedan, 1024 / quedan, nE ? 2.2e6 * calidad / nE : 1, 0], 100);
+    const i0 = [Math.max(0, Math.floor((s0 + 20) * rC / 1024) * 1024), 0, Math.max(0, Math.floor((w - 2.6 + 20) * 3.2e5 * calidad / 2.6))];
     n.forEach((x, i) => dev.queue.writeBuffer(tandas[i], 0, new Uint32Array([i0[i], i, x, 8])));
     tg.forEach((x, i) => dev.queue.writeBuffer(x, 0, new Uint32Array([i0[i + 1], i + 1, n[i + 1], i ? 5 : 16])));
     const bx = Math.min(Math.max((t - C.bulto_t[0]) * C.bulto_t[1], 0), B.m - 1.001), bi = bx | 0, bf = bx - bi; for (let i = 0; i < B.n; i++) for (let k = 0; k < 3; k++) { const o = (i * B.m + bi) * 4 + k; BP[i * 4 + k] = B.r[o] * (1 - bf) + B.r[o + 4] * bf; } dev.queue.writeBuffer(bul, 0, BP);
     // cabeza: lo que va más adelantado; torso: el centro de lo demás
     let zm = -1e9; for (let i = 0; i < B.n; i++) zm = Math.max(zm, BP[i * 4 + 2]); const ce = [0, 0, 0, 0], to = [0, 0, 0, 0];
     for (let i = 0; i < B.n; i++) { const e = BP[i * 4 + 2] > zm - 2.2 ? ce : BP[i * 4 + 2] > zm - 11 ? to : null; if (e) { for (let k = 0; k < 3; k++) e[k] += BP[i * 4 + k]; e[3]++; } }
-    if (t > C.bulto_t[0] && to[3]) { F.set([ce[0] / ce[3], ce[1] / ce[3], ce[2] / ce[3], 1], 92); F.set([to[0] / to[3], to[1] / to[3], to[2] / to[3], 0], 96); } else F.fill(0, 92, 100);
+    if (t > C.bulto_t[0] && to[3]) { F.set([ce[0] / ce[3], ce[1] / ce[3], ce[2] / ce[3], 1], 92); const T3 = [to[0] / to[3], to[1] / to[3], to[2] / to[3]], dt = Math.hypot(...T3.map((x, k) => x - ojo[k])), at = T3.map((x, k) => x + (x - ojo[k]) / dt * 12), cl = (i) => vp[i] * at[0] + vp[4 + i] * at[1] + vp[8 + i] * at[2] + vp[12 + i]; F.set([...T3, cl(2) / cl(3)], 96); } else F.fill(0, 92, 100);
     dev.queue.writeBuffer(uni, 0, F);
     en.clearBuffer(S.cap); en.clearBuffer(cel);
     const reparte = (c, k) => { const g = Math.ceil(k / 128), x = Math.min(g, 32768); if (g) c.dispatchWorkgroups(x, Math.ceil(g / x)); };
