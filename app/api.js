@@ -70,12 +70,17 @@ const saveLocalPlayers = (list) => ls.setJson(LS_PLAYERS, list);
 
 export const localPhotos = () => ls.json(LS_PHOTOS, {});
 
+// Huella de cada fichero de media/, que pone el build (scripts/pwa.mjs). Va en la URL, así que el navegador lo guarda para siempre y, si
+// alguien cambia el fichero, la URL es otra. En desarrollo, y en lo subido desde «Recursos», no hay huella y se pregunta siempre.
+let HUELLAS = {};
+try { HUELLAS = __MEDIA_V__; } catch (e) { /* desarrollo */ }
+
 // URL de una clave de foto (R2 o local)
 export function mediaUrl(key) {
   if (!key) return null;
   if (key.startsWith('data:')) return key;
   if (key.startsWith('local/')) return localPhotos()[key] || null;
-  return '/media/' + key.split('/').map(encodeURIComponent).join('/');
+  return '/media/' + key.split('/').map(encodeURIComponent).join('/') + (HUELLAS[key] ? '?v=' + HUELLAS[key] : '');
 }
 
 // Datos antiguos (v1): lista de nombres + asignaciones de foto → formato nuevo

@@ -1,6 +1,6 @@
 // La Sagrada Familia por fuera, terminada (14 torres), y su barrio. La basílica la hornea tools/sagrada_fuera.py; el Eixample se monta aquí.
 // Metros, Y arriba, origen en el crucero: +Z fachada de la Gloria, +X Nacimiento, −X Pasión. Sitios comunes en tiempos.js.
-// buildFuera(E, { q, url }) → { root, look, update(u, dt), torres, entera, hueco(k), enciende(k), crac(k), puerta(k), luz(k), grua(a), apunta(x, y, z, r) }
+// buildFuera(E, { q, url }) → { root, look, update(u, dt), torres, entera, hueco(k), enciende(k), crac(k), plano(k), puerta(k), luz(k), grua(a), apunta(x, y, z, r) }
 //   entera: lo que despega (basílica, andamio, grúas y la roca que arranca). Su piedra la alumbran las luces del motor, así que sirve también dentro del estadio.
 import { clamp, lerp, rng, wobble } from '../engine/math.js';
 import { sphere } from '../engine/shapes.js';
@@ -16,13 +16,14 @@ const [HX, HY, HZ] = SITIO.hueco, PX = 97, PZ = 6;                              
 
 // ── piedra de la basílica: el tipo va en vCol.r (×12,75), tono en g, canto en b y oclusión en a ──
 const PIEDRA = `
-uniform sampler2D uPie; uniform float uLuz,uCrac;
+uniform sampler2D uPie; uniform float uLuz,uCrac,uPlano;
 vec3 tono3(float h){ return clamp(abs(fract(h+vec3(0.,.6667,.3333))*6.-3.)-1.,0.,1.); }
 vec3 tri(vec3 p,vec3 w,float k){ return texture(uPie,p.zy*k).rgb*w.x+texture(uPie,p.xz*k).rgb*w.y+texture(uPie,p.xy*k).rgb*w.z; }
 float junta(vec2 m,vec2 t,float px,out float h){ float j=floor(m.y/t.y),x=m.x/t.x+.5*mod(j,2.),i=floor(x); h=hash21(vec2(i,j)); vec2 f=vec2(fract(x)*t.x,fract(m.y/t.y)*t.y); f=min(f,t-f); return (1.-smoothstep(.004,.012+px,min(f.x,f.y)))*smoothstep(t.y*.6,t.y*.12,px); }
 float quiebro(float x,float k){ float i=floor(x); return mix(hash21(vec2(i,k)),hash21(vec2(i+1.,k)),x-i); }
 void surf(inout Surface s){ vec3 p=vOP,n=s.normal,q=p+vInst.xyz*37.; float t=floor(vCol.r*12.75+.5),to=vCol.g,filo=vCol.b,ao=vCol.a,d=length(uCam-vWP),rug=.88; vec3 a,w=pow(abs(n),vec3(4.)); w/=w.x+w.y+w.z; float l=abs(n.x)>abs(n.z)?q.z:q.x; vec2 m=vec2(l,p.y); float px=length(fwidth(m)),h=.5,met=0.; vec3 em=vec3(0.);
-  float man=fbm(q*.21),man2=fbm(vec2(l*1.1,p.y*.13)+7.),cae=smoothstep(.48,.78,man2)*smoothstep(.75,.2,abs(n.y));
+  // uPlano: con el estilo JoJo encima la piedra se queda en tres tintas, así que se ahorra el detalle que no se ve
+  bool pl=uPlano>.5; float man=.5*noise(q*.21)+(pl?.22:.25*noise(q*.4263+7.1)+.09); vec2 mc=vec2(l*1.1,p.y*.13)+7.; float man2=.5*noise(mc)+(pl?.22:.25*noise(mat2(1.6,1.2,-1.2,1.6)*mc)+.09),cae=smoothstep(.48,.78,man2)*smoothstep(.75,.2,abs(n.y));
   if(t<1.5||t==4.||t==6.||t==12.){ bool v=t==1.; float j=0.;
     if(t==12.){ float g=fbm(q*vec3(1.5,.55,1.5))+.5*fbm(q*vec3(5.,2.2,5.)); a=mix(vec3(.29,.21,.135),vec3(.66,.54,.39),clamp(g*.75+to*.65-.28,0.,1.)); a=mix(a,vec3(.12,.10,.08),smoothstep(.6,.2,ao)*.55); a=mix(a,vec3(.62,.54,.42),smoothstep(.3,1.,n.y)*.35); vec3 e=vec3(noise(q*3.7),noise(q*3.7+11.),noise(q*3.7+23.))+.6*vec3(noise(q*9.1),noise(q*9.1+11.),noise(q*9.1+23.))-.8; n=normalize(n+e*.42*smoothstep(170.,40.,d)); }
     else
@@ -30,9 +31,9 @@ void surf(inout Surface s){ vec3 p=vOP,n=s.normal,q=p+vInst.xyz*37.; float t=flo
     else if(t==4.){ a=vec3(.72,.67,.57)*(.9+.2*man); a*=1.-.22*cae; }
     else { j=junta(m,t==6.?vec2(2.6,1.3):vec2(1.7,.86),px,h); a=mix(vec3(.43,.335,.225),vec3(.66,.555,.415),clamp(to*.75+man*.35,0.,1.)); if(t==6.) a=mix(a,vec3(.40,.38,.35),.75); a*=.93+.14*h; a*=1.-.24*cae; a=mix(a,a*vec3(1.05,.93,.78),smoothstep(.4,.7,noise(q*.09))*.7); if(vInst.z>.5) a=mix(a*vec3(.70,.60,.50),vec3(.20,.165,.13),cae*.4*smoothstep(110.,40.,p.y)); }
     a*=1.-(v?.36:.22)*j; a*=1.+.35*filo*filo;
-    float kd=smoothstep(140.,20.,d); if(kd>0.){ vec3 e=tri(q,w,.42),g=d<16.?tri(q.yzx,w.yzx,1.9):vec3(.5); a*=mix(1.,.45+1.1*e.b,kd); a*=mix(1.,.5+g.b,smoothstep(16.,4.,d)); vec2 b=(e.xy-.5)*kd*.75+(g.xy-.5)*smoothstep(16.,4.,d)*.7; vec3 T=normalize(cross(vec3(0.,1.,.01),n)+vec3(1e-4)),B=cross(n,T); n=normalize(n+T*b.x+B*b.y); }
+    float kd=smoothstep(140.,20.,d); if(kd>0.){ vec3 e=tri(q,w,.42),g=d<16.&&!pl?tri(q.yzx,w.yzx,1.9):vec3(.5); a*=mix(1.,.45+1.1*e.b,kd); a*=mix(1.,.5+g.b,smoothstep(16.,4.,d)); vec2 b=(e.xy-.5)*kd*.75+(g.xy-.5)*smoothstep(16.,4.,d)*.7; vec3 T=normalize(cross(vec3(0.,1.,.01),n)+vec3(1e-4)),B=cross(n,T); n=normalize(n+T*b.x+B*b.y); }
     if(uCrac>0.&&p.z>49.){ vec2 c=p.xy-vec2(${HX.toFixed(1)},${HY.toFixed(1)}); float r=length(c),an=atan(c.x,c.y)+(quiebro(r*1.7,floor(atan(c.x,c.y)*1.1141+.3))-.5)*.42+(quiebro(r*7.,5.)-.5)*.22/(1.+r),g=abs(fract(an*1.1141+.3)-.5)*r*.9,L=uCrac*(5.+3.*hash11(floor(an*1.1141+.3)+3.)); float k=smoothstep(L,L-.6,r)*step(.11,r); a=mix(a,vec3(.012),k*smoothstep(.03+px,.004,g-.022*(1.-r/L))); } }
-  else if(t==2.){ vec2 c=m*vec2(2.2,1.6); h=hash21(floor(c)+floor(vInst.x*9.)); float pl=max(smoothstep(.42,.48,abs(fract(c.x)-.5)),smoothstep(.42,.48,abs(fract(c.y)-.5)))*smoothstep(.5,.15,px); float ve=hash21(floor(vec2(l/3.1,p.y/7.))); vec3 co=tono3(fract((p.x>0.?.36:.97)+.24*ve+.10*h)); co=mix(co,vec3(1.,.8,.45),.25*h); a=mix(vec3(.018,.02,.026),vec3(.02),pl); em=mix(vec3(1.,.55,.2),co,.62)*(1.-pl)*(.12+.75*h*h)*(.5+.7*ve)*uLuz; rug=.16+.1*h; ao=max(ao,.55); }
+  else if(t==2.){ vec2 c=m*vec2(2.2,1.6); h=hash21(floor(c)+floor(vInst.x*9.)); float plo=max(smoothstep(.42,.48,abs(fract(c.x)-.5)),smoothstep(.42,.48,abs(fract(c.y)-.5)))*smoothstep(.5,.15,px); float ve=hash21(floor(vec2(l/3.1,p.y/7.))); vec3 co=tono3(fract((p.x>0.?.36:.97)+.24*ve+.10*h)); co=mix(co,vec3(1.,.8,.45),.25*h); a=mix(vec3(.018,.02,.026),vec3(.02),plo); em=mix(vec3(1.,.55,.2),co,.62)*(1.-plo)*(.12+.75*h*h)*(.5+.7*ve)*uLuz; rug=.16+.1*h; ao=max(ao,.55); }
   else if(t==3.){ vec2 c=(m+vec2(noise(m*9.),noise(m*9.+5.))*.06)*7.; h=hash21(floor(c)+floor(p.z*3.)); float px7=px*7.; vec3 co=tono3(to*.96); co=mix(vec3(lum(co)),co,.92)*vec3(.62,.50,.46); co=mix(co,vec3(.72,.68,.58),step(.84,h)); a=co*(.65+.6*fract(h*7.1)); vec2 f=abs(fract(c)-.5); a=mix(a,vec3(.42,.36,.28),smoothstep(.43,.49,max(f.x,f.y))*smoothstep(1.,.3,px7)); n=normalize(n+(hash33(vec3(floor(c),2.))-.5)*.22*smoothstep(1.4,.3,px7)); rug=.2; }
   else if(t==5.){ vec2 c=m*vec2(5.,3.); h=hash21(floor(c)); a=mix(vec3(.12,.075,.035),vec3(.26,.17,.085),to*.7+h*.3); a=mix(a,vec3(.09,.17,.13),smoothstep(.5,.75,man)*.5); met=.75; rug=.42; n=normalize(n+(hash33(vec3(floor(m*vec2(14.,9.)),1.))-.5)*.3*smoothstep(.1,.02,px)); }
   else if(t==7.){ a=to>.9?vec3(.62,.36,.02):to>.8?vec3(.55,.30,.03):to>.45?vec3(.36,.37,.38):to>.25?vec3(.10,.105,.11):to>.08?vec3(.19,.085,.04):vec3(.45,.03,.015); a*=.75+.4*noise(q*5.); met=to>.45&&to<.8?.7:0.; rug=.5; }
@@ -156,7 +157,7 @@ export async function buildFuera(E, { q = 1, url = {} } = {}) {
   const tp = E.tex(bp, { srgb: false }), tc = E.tex(bc, { srgb: false }); bp.close?.(); bc.close?.();
   await pausa();
   // ---- la basílica ----
-  const mP = E.mat({ name: 'sagrada-piedra', side: 'double', surf: PIEDRA, uniforms: { uPie: tp, uLuz: .8, uCrac: 0 } }), pon = (n, ex = {}, g = entera) => { const o = E.obj({ geo: G[n], mat: mP, ...ex }); g.add(o); return o; };
+  const mP = E.mat({ name: 'sagrada-piedra', side: 'double', surf: PIEDRA, uniforms: { uPie: tp, uLuz: .8, uCrac: 0, uPlano: 0 } }), pon = (n, ex = {}, g = entera) => { const o = E.obj({ geo: G[n], mat: mP, ...ex }); g.add(o); return o; };
   for (const n of ['cuerpo', 'gloria', 'clave', 'nacimiento', 'pasion', 'andamio', 'ferralla', 'jesus', 'maria', 'remates']) if (G[n]) { await pausa(); pon(n, n === 'maria' ? { pos: [0, 0, X.maria[1]] } : {}); }
   const puertas = pon('puertas'), rep = (n, L) => pon(n, { instances: new Float32Array(L.flatMap((l) => l.m)), inst: new Float32Array(L.flatMap((l) => l.d)) });
   rep('apostol', X.apostoles.map(([x, z, h], i) => ({ m: matriz(x, 0, z, i * 1.5708, h / 107), d: [i + 1, i * .37 % 1, i < 4 ? 1 : 0, 0] }))); rep('evangelista', X.evangelistas.map(([x, z], i) => ({ m: matriz(x, 0, z, Math.atan2(x, z) - Math.PI / 4), d: [i + 11, i * .61 % 1, 0, 0] })));
@@ -208,7 +209,7 @@ export async function buildFuera(E, { q = 1, url = {} } = {}) {
     root, look, entera, zona, torres, sol, balon: bola, crater,
     // 0: el balón tapa el hueco; hasta 1 sale hacia fuera y desaparece (a partir de ahí lo lleva quien lo haya sacado)
     hueco(k) { bola.root.visible = k < 1; pb[2] = HZ - .035 + k * .5; bola.set(pb, .6 + k * .8); },
-    crac(k) { mP.u.uCrac = k; }, puerta(k) { puertas.pos[1] = 13.5 * k; puertas.dirty = true; puertas.visible = k < 1; }, luz(k) { mP.u.uLuz = k; }, grua(a) { giro = a; },
+    crac(k) { mP.u.uCrac = k; }, plano(k) { mP.u.uPlano = k ? 1 : 0; }, puerta(k) { puertas.pos[1] = 13.5 * k; puertas.dirty = true; puertas.visible = k < 1; }, luz(k) { mP.u.uLuz = k; }, grua(a) { giro = a; },
     // la sombra nítida va donde está la acción y el sol se mueve con ella para no cambiar de ángulo
     apunta(x, y, z, r) { const f = sol.focus; foco[0] = f.c[0] = sol.target[0] = x; foco[1] = f.c[1] = sol.target[1] = y; foco[2] = f.c[2] = sol.target[2] = z; foco[3] = f.r = r; for (let i = 0; i < 3; i++) solP[i] = f.c[i] + DS[i] * D0; },
     enciende(k) { kF = k; fuego.visible = humo.visible = k > .01; mF.u.uK = mH.u.uK = k; for (const m of mats) m.u.uFuego = k; if (k > .01 !== look.points.length > 0) { if (k > .01) look.points.push(luzF); else look.points.length = 0; } },

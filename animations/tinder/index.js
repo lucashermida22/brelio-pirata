@@ -9,7 +9,7 @@ export default {
   pops: [], hold: 4500,
   rename(teams) { ['Matches ❤️', 'Nope 💔', 'Super likes ⭐', 'Bloqueados 🚫'].forEach((nm, i) => { if (teams[i]) teams[i].name = nm; }); },
   winMessage: ({ team, matchWin }) => (matchWin ? '💘 Ganan tus matches: os habéis enamorado' : `💔 Ganan ${team.name}… y tú te quedas sin match`),
-  warm: () => Promise.all([loadThree(), import('./scene.js')]),
+  warm: () => Promise.all([loadThree({ ao: true }), import('./scene.js')]),
   async play(ctx) {
     const { playTinder } = await import('./scene.js');
     return playTinder(ctx);
