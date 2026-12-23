@@ -4,12 +4,29 @@
 export const PASO = 1.875, LADO = 4096, VUELTA = PASO * LADO, ALZA = 1.5, SUBE = 32;       // metros por punto, puntos, metros hasta repetirse; las dunas medidas se amplían 1,5 en todo
 export const TECHO = 190;
 
-export const CAMPO = (g = 1) => /* wgsl */`
+// Orilla: hacia dónde se acaba la arena. Allí el suelo de dunas se hunde despacio y asoma el terreno de verdad (la pieza de fondo lejano)
+//   { hacia: [x, z] normalizado, desde, hasta: metros a lo largo de esa dirección, hunde: metros }
+const num = (x) => Number(x).toFixed(5), SERPEA = 550;
+const orillaW = (o) => (o ? `
+const OR = vec2f(${num(o.hacia[0])}, ${num(o.hacia[1])}); const OD = ${num(o.desde)}; const OH = ${num(o.hasta - o.desde)}; const OM = ${num(o.hunde)}; const PEN = ${num(0.022 + (1.62 * o.hunde) / (o.hasta - o.desde))};
+fn afuera(p: vec2f) -> f32 { let l = p.x * OR.y - p.y * OR.x; return (dot(p, OR) + 330. * sin(l / 1170.) + 220. * sin(l / 430. + 1.7) - OD) / OH; }
+fn hunde(p: vec2f) -> f32 { let t = clamp(afuera(p), 0., 1.); return OM * t * t * (3. - 2. * t); }
+fn pend(p: vec2f, l: i32) -> f32 { return select(.022, PEN, dot(p, OR) + ${SERPEA}. + PASO * 4. * exp2(f32(l)) > OD); }` : `
+fn afuera(p: vec2f) -> f32 { return -1.; }
+fn hunde(p: vec2f) -> f32 { return 0.; }
+fn pend(p: vec2f, l: i32) -> f32 { return .022; }`);
+export const ondaJS = (x, z, o) => {
+  let h = 15 * Math.sin(x / 1510 + 1.3 * Math.sin(z / 2230)) + 13 * Math.sin(z / 1370 + x / 3300 + 2.1);
+  if (o) { const l = x * o.hacia[1] - z * o.hacia[0], t = Math.min(1, Math.max(0, (x * o.hacia[0] + z * o.hacia[1] + 330 * Math.sin(l / 1170) + 220 * Math.sin(l / 430 + 1.7) - o.desde) / (o.hasta - o.desde))); h -= o.hunde * t * t * (3 - 2 * t); }
+  return h;
+};
+
+export const CAMPO = (g = 1, orilla = null) => /* wgsl */`
 @group(${g}) @binding(0) var tDun: texture_2d<f32>;
-const PASO = ${PASO}; const LADO = ${LADO}.; const VUELTA = ${VUELTA}.;
+const PASO = ${PASO}; const LADO = ${LADO}.; const VUELTA = ${VUELTA}.;${orillaW(orilla)}
 // Ondulación de varios kilómetros, para que dos vueltas del mapa nunca queden iguales
-fn onda(p: vec2f) -> f32 { return 15. * sin(p.x / 1510. + 1.3 * sin(p.y / 2230.)) + 13. * sin(p.y / 1370. + p.x / 3300. + 2.1); }
-fn ondaG(p: vec2f) -> vec2f { let a = cos(p.x / 1510. + 1.3 * sin(p.y / 2230.)); let b = cos(p.y / 1370. + p.x / 3300. + 2.1); return vec2f(15. * a / 1510. + 13. * b / 3300., 15. * a * 1.3 * cos(p.y / 2230.) / 2230. + 13. * b / 1370.); }
+fn onda(p: vec2f) -> f32 { return 15. * sin(p.x / 1510. + 1.3 * sin(p.y / 2230.)) + 13. * sin(p.y / 1370. + p.x / 3300. + 2.1) - hunde(p); }
+fn ondaG(p: vec2f) -> vec2f { let hu = hunde(p); let hg = (vec2f(hunde(p + vec2f(4., 0.)), hunde(p + vec2f(0., 4.))) - hu) / 4.; let a = cos(p.x / 1510. + 1.3 * sin(p.y / 2230.)); let b = cos(p.y / 1370. + p.x / 3300. + 2.1); return vec2f(15. * a / 1510. + 13. * b / 3300., 15. * a * 1.3 * cos(p.y / 2230.) / 2230. + 13. * b / 1370.) - hg; }
 fn dos(i: vec2i, l: i32) -> vec2f { return textureLoad(tDun, i & vec2i((${LADO} >> u32(l)) - 1), l).rg; }
 fn losa(p: vec2f, l: i32) -> f32 {       // altura sin la ondulación
   let x = p / (PASO * exp2(f32(l))) - .5; let i = vec2i(floor(x)); let f = fract(x);
@@ -31,9 +48,9 @@ export const MARCHA = /* wgsl */`
 fn cima(p: vec2f, l: i32) -> f32 { return textureLoad(tCima, vec2i(floor(p / (PASO * 4. * exp2(f32(l))))) & vec2i((1024 >> u32(l)) - 1), l).r; }
 // cono: cuánto se abre el rayo por metro. Con cono, devuelve hasta dónde pueden saltar a ciegas todos los rayos de dentro.
 fn marcha(o: vec3f, d: vec3f, t0: f32, cono: f32, pasos: i32, tope: f32) -> vec2f {
-  var t = t0; var l = 3; let hl = max(length(d.xz), 1e-4); let cae = d.y - cono - .022 * hl; let sube = max(.74 * hl - d.y + cono, .02); let pun = 2. * M.u.w * M.tam.w;
+  var t = t0; var l = 3; let hl = max(length(d.xz), 1e-4); let sube = max(.78 * hl - d.y + cono, .02); let pun = 2. * M.u.w * M.tam.w;
   for (var i = 0; i < pasos; i++) {
-    let p = o + d * t; let y = p.y - onda(p.xz) - cono * t; if ((y > ${TECHO}. && cae >= 0.) || t > tope) { return vec2f(t, 0.); }
+    let p = o + d * t; let y = p.y - onda(p.xz) - cono * t; let cae = d.y - cono - pend(p.xz, l) * hl; if ((y > ${TECHO}. && cae >= 0.) || t > tope) { return vec2f(t, 0.); }
     let m = cima(p.xz, l); 
     if (y > m) { var s = PASO * 4. * exp2(f32(l)) / hl; if (cae < 0.) { s = min(s, (y - m) / -cae); } t += max(s, .02); l = min(l + 1, 9); }
     else { let a = pun * t; var h = 0.; if (t < 90. && cono == 0. && y - m > -30.) { let q = liso(p.xz, 0); h = min(q.h.x, q.h.y); } else { h = losa(p.xz, clamp(i32(log2(a / PASO)), 0, 6)); } let c = y - h; if (c < .3 * a + .002) { return vec2f(t, 1.); } t += c / sube; l = max(l - 1, 0); }
@@ -86,6 +103,6 @@ fn da(p: vec2f, h: f32) -> vec3f {       // lo que devuelve la arena de p
 }`;
 
 // Las dunas vistas desde el sol, en el mapa fijo de la zona: la sombra que reciben el dragón y el polvo
-export const PROYECTA = CAMPO(0) + /* wgsl */`
+export const PROYECTA = (orilla) => CAMPO(0, orilla) + /* wgsl */`
 struct S { vp: mat4x4f, o: vec4f }; @group(0) @binding(1) var<uniform> U: S;
 @vertex fn vs(@builtin(vertex_index) i: u32, @builtin(instance_index) k: u32) -> @builtin(position) vec4f { let c = array<vec2f, 6>(vec2f(0., 0.), vec2f(0., 1.), vec2f(1., 0.), vec2f(1., 0.), vec2f(0., 1.), vec2f(1., 1.))[i % 6u]; let q = i / 6u; let n = u32(U.o.z); let p = U.o.xy + (vec2f(f32(q % 128u), f32(q / 128u)) + 128. * vec2f(f32(k % n), f32(k / n)) + c) * U.o.w; return U.vp * vec4f(p.x, altura(p) - .6, p.y, 1.); }`;

@@ -1,19 +1,20 @@
 import { CAMPO, MARCHA, VUELTA } from './campo.wgsl.js';
 
-const GRUPO = CAMPO(1) + /* wgsl */`
+const GRUPO = (o) => CAMPO(1, o) + /* wgsl */`
 @group(1) @binding(1) var tCima: texture_2d<f32>; @group(1) @binding(2) var tSom: texture_2d<f32>; @group(1) @binding(3) var tReb: texture_2d<f32>; @group(1) @binding(4) var<uniform> D: Desierto;
-struct Desierto { arena: vec4f, viento: vec4f, borde: vec4f };      // albedo de la arena; viento en planta; dónde acaba la arena (metros desde el origen) y cuánto tarda
+struct Desierto { arena: vec4f, viento: vec4f, borde: vec4f, cupula: array<vec4f, 3> };      // albedo de la arena; viento en planta; hasta dónde se busca arena; luz del cielo de frente y lo que cambia por x y por z
 `;
 
 // Un rayo por cada 8 x 8 puntos, con cono: deja a los demás a las puertas de la duna
-export const AVANCE = GRUPO + MARCHA + /* wgsl */`
+export const AVANCE = (orilla) => GRUPO(orilla) + MARCHA + /* wgsl */`
 @group(2) @binding(0) var sale: texture_storage_2d<r32float, write>;
 @compute @workgroup_size(8, 8) fn avance(@builtin(global_invocation_id) g: vec3u) {
   if (any(g.xy >= textureDimensions(sale))) { return; } let q = (vec2f(g.xy) * 8. + 4.) * M.tam.zw * vec2f(2., -2.) + vec2f(-1., 1.); let v = M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w; let l = length(v);
-  let r = marcha(M.cam.xyz, v / l, 0., 13. * M.u.w * M.tam.w / l, 80, D.borde.z); textureStore(sale, g.xy, vec4f(max(r.x * .995 - .1, 0.)));
+  let r = marcha(M.cam.xyz, v / l, 0., 13. * M.u.w * M.tam.w / l, 80, D.borde.x); textureStore(sale, g.xy, vec4f(max(r.x * .995 - .1, 0.)));
 }`;
 
-export const ARENA = GRUPO + MARCHA + /* wgsl */`
+// fondo: el WGSL que da fondoAlto y fondoColor (grupo 3), para que la arena muera sobre el terreno con su mismo color
+export const ARENA = (orilla, fondo) => GRUPO(orilla) + MARCHA + (fondo || '') + /* wgsl */`
 @group(2) @binding(0) var tAva: texture_2d<f32>;
 struct V { @builtin(position) s: vec4f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { return V(vec4f(vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1., 0., 1.)); }
@@ -22,13 +23,14 @@ struct Pinta { @location(0) c: vec4f, @location(1) v: vec4f, @builtin(frag_depth
 fn h22(i: vec2i, s: i32) -> vec4f { return azar(u32(i.x * 73856093) ^ u32(i.y * 19349663) ^ u32(s * 83492791)); }
 fn gira(v: vec2f, a: f32) -> vec2f { let c = cos(a); let s = sin(a); return vec2f(c * v.x - s * v.y, s * v.x + c * v.y); }
 
-// Ondas de arena: ruido de fase (Tricard y otros, 2019) con la fase casi coherente. Sale un dibujo continuo que gira con el viento de cada ladera
-// y con las horquillas de las ondas de verdad. Devuelve pendiente (x, z), altura entre -1 y 1 y lo que se ha perdido por ser menor que un punto.
-fn ondas(p: vec2f, dir: vec2f, l: f32, pisa: vec2f, s: i32) -> vec4f {
-  let k = 6.2831853 / l; let c = l * 3.2; let g = p / c; let i0 = vec2i(floor(g)); let f = fract(g); var z = vec2f(0.); var w = 0.;
-  for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let o = vec2i(x, y); let r = h22(i0 + o, s); let q = (f - vec2f(o) - r.xy) * c; let e = exp(-dot(q, q) / (c * c) * 2.6); let d = gira(dir, (r.z - .5) * .30); let fa = k * dot(d, q) + 6.2831853 * fract(dot(D.viento.xy, (vec2f(i0 + o) + r.xy) * c) / l) + (r.w - .5) * 1.6; z += e * vec2f(cos(fa), sin(fa)); w += e; } }
-  let a = atan2(z.y, z.x); let fu = smoothstep(.05, .45, length(z) / w); let av = exp(-.5 * pow(k * .42 * abs(dot(pisa, vec2f(1.))), 2.)); let t = a + .55 * cos(a); let am = l / 40. * fu;
-  return vec4f(dir * cos(t) * (1. - .55 * sin(a)) * k * am * av, sin(t) * fu * av, (1. - av * av) * pow(k * am, 2.) * .5);
+// Ondas de arena. La fase es una sola función del suelo (viento + serpenteo + altura): el dibujo gira con cada ladera y no se rompe nunca.
+// Encima, ruido de fase (Tricard y otros, 2019) que la desordena un poco: de ahí salen las horquillas de las ondas de verdad.
+// Devuelve pendiente (x, z), altura entre -1 y 1 y lo que se ha perdido por ser menor que un punto.
+fn ondas(p: vec2f, F: f32, G: vec2f, l: f32, pisa: vec2f, s: i32) -> vec4f {
+  let k = 6.2831853 / l; let c = l * 5.; let g = p / c; let i0 = vec2i(floor(g)); let f = fract(g); var z = vec2f(0.); var w = 0.;
+  for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let o = vec2i(x, y); let r = h22(i0 + o, s); let q = (f - vec2f(o) - r.xy) * c; let e = exp(-dot(q, q) / (c * c) * 2.6); let fa = k * dot(gira(G, (r.z - .5) * .09) - G, q) + (r.w - .5) * 1.7; z += e * vec2f(cos(fa), sin(fa)); w += e; } }
+  let a = atan2(z.y, z.x) + k * F; let fu = smoothstep(.02, .30, length(z) / w); let av = exp(-.5 * pow(k * .42 * abs(dot(pisa, vec2f(1.))), 2.)); let t = a + .55 * cos(a); let am = l / 40. * fu;
+  return vec4f(normalize(G) * cos(t) * (1. - .55 * sin(a)) * k * am * av, sin(t) * fu * av, (1. - av * av) * .0062);
 }
 
 // Arena como medio de granos (Hapke): los granos se iluminan entre sí. De ahí salen el color más vivo a la sombra, la vuelta de luz con el sol detrás y la falta de brillo de plástico.
@@ -55,7 +57,7 @@ fn destellos(p: vec2f, a: f32, H: vec3f, nh: f32) -> f32 {
 
 @fragment fn fs(v: V) -> Pinta {
   let q0 = v.s.xy * M.tam.zw * vec2f(2., -2.) + vec2f(-1., 1.) - vec2f(2., -2.) * M.jit.xy * M.tam.zw; let v0 = M.f.xyz + M.r.xyz * q0.x * M.r.w + M.u.xyz * q0.y * M.u.w; let d = normalize(v0);
-  let ia = vec2i(v.s.xy) / 8; let r = marcha(M.cam.xyz, d, textureLoad(tAva, ia, 0).r, 0., 90, D.borde.z); if (r.y < .5) { discard; }
+  let ia = vec2i(v.s.xy) / 8; let r = marcha(M.cam.xyz, d, textureLoad(tAva, ia, 0).r, 0., 90, D.borde.x); if (r.y < .5) { discard; }
   let t = r.x; let p = M.cam.xyz + d * t; let a = 2. * M.u.w * M.tam.w * t; let g = grano(v.s.xy); let V0 = -d; let L = M.sol.xyz; let z = dot(p - M.cam.xyz, M.f.xyz);
 
   // ---------- duna ----------
@@ -65,12 +67,15 @@ fn destellos(p: vec2f, a: f32, H: vec3f, nh: f32) -> f32 {
   let cara = smoothstep(.50, .585, pe);       // cara de avalancha: ahí no hay ondas
 
   // ---------- ondas: cada una se dibuja mientras quepa en un punto; cuando no, pasa a ser aspereza ----------
-  var dv = D.viento.xy; let tr = gr - dv * dot(gr, dv); dv = normalize(dv - tr * .8); dv = gira(dv, (zona.b - .5) * .8 + (zon2.b - .5) * .5);
+  let lj = liso(p.xz, 2); let kj = f32(lj.h.y > lj.h.x); let gj = mix(vec2f(lj.x.y, lj.z.y), vec2f(lj.x.x, lj.z.x), kj);
+  // serpenteo del dibujo, con su pendiente exacta
+  let w1 = dot(p.xz, vec2f(.021, .034)); let w2 = dot(p.xz, vec2f(-.052, .061)); let w3 = dot(p.xz, vec2f(.17, .11)); let F = dot(D.viento.xy, p.xz) + 3.6 * sin(w1) + 1.3 * sin(w2) + .35 * sin(w3) - .62 * min(lj.h.x, lj.h.y);
+  let G = D.viento.xy + 3.6 * cos(w1) * vec2f(.021, .034) + 1.3 * cos(w2) * vec2f(-.052, .061) + .35 * cos(w3) * vec2f(.17, .11) - .62 * gj; let dv = normalize(G);
   let pisa = vec2f(a * abs(dot(dv, vec2f(-vh.y, vh.x))), a * abs(dot(dv, vh)) / nv0); var s = vec2f(0.); var hh = 0.; var va = 0.; let on = 1. - cara;
   if (on > .01) {
-    let f1 = on * mix(.65, 1.15, zon3.b); let l1 = .17; if (a < l1 * 1.5) { let o = ondas(p.xz, dv, l1, pisa, 1); s += o.xy * f1; hh += o.z * f1; va += o.w * f1 * f1; } else { va += .0062 * f1 * f1; }
-    let f2 = on * smoothstep(.40, .62, zon2.b) * .75; if (f2 > .01) { let l2 = .74; if (a < l2 * 1.5) { let o = ondas(p.xz + 3.7, gira(dv, .12), l2, pisa, 2); s += o.xy * f2; hh += o.z * f2 * .6; va += o.w * f2 * f2; } else { va += .0062 * f2 * f2; } }
-    let f3 = on * smoothstep(.38, .66, zona.b) * .62; if (f3 > .01) { let l3 = 4.3; if (a < l3 * 1.5) { let o = ondas(p.xz + 9.1, gira(dv, -.16), l3, pisa, 3); s += o.xy * f3; hh += o.z * f3 * .4; va += o.w * f3 * f3; } else { va += .0062 * f3 * f3; } }
+    let f1 = on * mix(.65, 1.15, zon3.b); let l1 = .17; if (a < l1 * 1.5) { let o = ondas(p.xz, F, G, l1, pisa, 1); s += o.xy * f1; hh += o.z * f1; va += o.w * f1 * f1; } else { va += .0062 * f1 * f1; }
+    let f2 = on * smoothstep(.40, .62, zon2.b) * .6; if (f2 > .01) { let l2 = .74; if (a < l2 * 1.5) { let o = ondas(p.xz + 3.7, F, G, l2, pisa, 2); s += o.xy * f2; hh += o.z * f2 * .6; va += o.w * f2 * f2; } else { va += .0062 * f2 * f2; } }
+    let f3 = on * smoothstep(.40, .68, zona.b) * .5; if (f3 > .01) { let l3 = 4.3; if (a < l3 * 1.5) { let o = ondas(p.xz + 9.1, F, G, l3, pisa, 3); s += o.xy * f3; hh += o.z * f3 * .4; va += o.w * f3 * f3; } else { va += .0062 * f3 * f3; } }
   }
   // lenguas de arena que ha resbalado: vetas por la línea de máxima caída
   var le = 0.;
@@ -90,6 +95,7 @@ fn destellos(p: vec2f, a: f32, H: vec3f, nh: f32) -> f32 {
   // barreales claros en las hoyas, arena roja y vieja arriba, granos pesados y oscuros en el valle de las ondas
   let hoya = losa(p.xz, 6); var A = D.arena.rgb * mix(vec3f(.90, .86, .80), vec3f(1.08, 1.12, 1.18), smoothstep(.36, .64, zona.b * .6 + zon2.b * .4)); A *= mix(vec3f(1.), vec3f(1.04, .95, .86), smoothstep(-10., 40., hoya)); A *= 1. - .10 * (zon3.a - .4) - .07 * hh - .06 * le; A = mix(A, A * vec3f(1.05, 1.07, 1.1), cara * .6);
   let ba = smoothstep(-13., -19., y + (zon2.b - .5) * 9. + (zon3.b - .5) * 3.) * smoothstep(.16, .06, pe); A = mix(A, vec3f(.50, .40, .29) * mix(.86, 1.08, zon3.b), ba);
+  ${fondo ? `if (afuera(p.xz) > -.1) { let gor = p.y - fondoAlto(p.xz); let ff = fondoColor(p.xz, vec2f(a / nv0, 0.), vec2f(0., a / nv0)); A = mix(A, ff, max(smoothstep(0., 1., afuera(p.xz)) * .5, smoothstep(7., 0., gor + (zon2.b - .5) * 14. + (zon3.b - .5) * 6.))); }` : ''}
   if (a < .03) { let gs = textureSampleLevel(tRui, sRep, vec3f(p.xz / .21, .9), max(log2(a * 128. / .21), 0.)); let gt = textureSampleLevel(tRui, sRep, vec3f(p.zx / .057, .2), max(log2(a * 128. / .057), 0.)); A *= 1. + ((gs.b - .5) * .5 + (gt.b - .5) * .7) * smoothstep(.03, .004, a); }
 
   // ---------- luz ----------
@@ -99,13 +105,20 @@ fn destellos(p: vec2f, a: f32, H: vec3f, nh: f32) -> f32 {
   for (var k = 0; k < lados; k++) { let o = select(dv * sd * (f32(k) * 2. - 1.), vec2f(0.), lados == 1); let n = normalize(vec3f(-gr.x - s.x - o.x, 1., -gr.y - s.y - o.y)); let c = max(dot(n, V0), .02); let nl2 = dot(n, L); let mm = sat(nl2); di += c * hapke(A, mm, max(c, .05), cg) * smoothstep(0., .03, nl2); pw += c; }
   di /= pw; let geo = smoothstep(-.02, .05, dot(N0, L));
   let ab = p.xz - normalize(gr + 1e-5) * min(pe * 14., 7.); let re = textureSampleLevel(tReb, sRep, ab / VUELTA, 0.); let oc = 1. - .35 * sat(-hh) * on;
-  let ci = cielo(normalize(N + vec3f(0., .7, 0.)), 6.); var C = di * ESOL * so * geo + A * (ci * re.a + re.rgb) * oc;
+  let ci = max(D.cupula[0].rgb + D.cupula[1].rgb * N.x + D.cupula[2].rgb * N.z, vec3f(0.)); var C = di * ESOL * so * geo + A * (ci * re.a + re.rgb) * oc;
   // cuarzo: un brillo ancho y muy flojo, hecho de cristales sueltos mientras se distinguen
   let H = normalize(V0 + L); let nh = sat(dot(N, H)); let fr = .04 + .96 * pow(1. - sat(dot(V0, H)), 5.); let lob = pow(nh, 7.) * .55 * sat(dot(N, L)) / max(4. * max(dot(N, V0), .12) * .5, .3);
   var de = 1.; if (a < .12) { de = mix(destellos(p.xz, a, H, nh), 1., smoothstep(.05, .12, a)); } C += ESOL * so * geo * fr * lob * mix(1., de, .85);
   // espejismo: casi a ras de un llano caliente la luz se dobla y se ve el cielo
   let ras = asin(clamp(dot(N0, V0), 0., 1.)); let mi = smoothstep(.011, .004, ras + (zon3.b - .5) * .004) * smoothstep(500., 1800., t) * smoothstep(.10, .03, pe); if (mi > 0.) { C = mix(C, cielo(normalize(vec3f(d.x, .012 + .008 * sin(p.x * .02 + M.t.x * 2.) , d.z)), 1.), mi * .8); }
 
-  let c = M.vp * vec4f(p, 1.); let bo = smoothstep(D.borde.x, D.borde.x + D.borde.y, length(p.xz)); _ = bo;
+  // arena que corre a ras de suelo hacia la cresta, en hilos y a rachas
+  let sube_ = on * smoothstep(.03, .22, dot(gr, D.viento.xy)); if (sube_ > .02 && t < 900.) {
+    let e = vec2f(dot(p.xz, D.viento.xy), dot(p.xz, vec2f(-D.viento.y, D.viento.x))); let co = e.x - M.t.x * 7.5; let ra = textureSampleLevel(tRui, sRep, vec3f((p.xz - D.viento.xy * 9. * M.t.x) / 420., .37), 0.).b;
+    let h1 = textureSampleLevel(tRui, sRep, vec3f(co / 46., (e.y + 1.2 * sin(co * .11)) / 6.5, .5), max(log2(a * 128. / 6.5), 0.)).b; let h2 = textureSampleLevel(tRui, sRep, vec3f(co / 17., e.y / 2.1, .2), max(log2(a * 128. / 2.1), 0.)).b;
+    let hi = smoothstep(.48, .78, h1 * .62 + h2 * .38) * smoothstep(.40, .62, ra) * sube_ * .42 * smoothstep(900., 400., t); let m = dot(d, L); C = mix(C, vec3f(.84, .55, .32) * (ESOL * PI * (fase(m, .6) * .5 + fase(m, .0) * .5) * so + cielo(vec3f(0., 1., 0.), 7.) * .55), hi);
+  }
+
+  let c = M.vp * vec4f(p, 1.);
   return Pinta(vec4f(conBruma(lejania(C, p - M.cam.xyz), v.s.xy * M.tam.zw, min(z, LEJOS)), 1.), vec4f(vel(p, p), 0., 1.), c.z / c.w);
 }`;

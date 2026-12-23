@@ -18,6 +18,9 @@ fn lejania(c: vec3f, d0: vec3f) -> vec3f {
   let s = length(d0); let d = d0 / max(s, .001); let y = max(M.cam.y, 0.); let r = BR * columna(d.y, HR, y, s); let p = columna(d.y, HP, y, s); let t = r + BE * p; let T = exp(-t); let m = dot(d, M.sol.xyz);
   let E = ESOL * PI; let S = E * (r * fR(m) + BS * p * fP(m)) + cielo(vec3f(0., 1., 0.), 7.) * (r + BS * p) * .85; return c * T + S * (1. - T) / max(t, vec3f(1e-6));
 }
+// lo que piden las piezas de lejos/
+fn nubeSol(p: vec3f) -> f32 { return 1.; }
+fn cieloVivo(d: vec3f, nivel: f32) -> vec3f { return cielo(d, nivel); }
 `;
 
 export const CIELO = (z) => COMUN(z) + /* wgsl */`
@@ -30,7 +33,7 @@ fn mira(d: vec3f, tope: f32) -> Ve {
   let o = vec3f(0., RT + 60., 0.); let l = min(sale_(o, d, RT + 60e3), tope); const n = 32; let L = U.sol.xyz; let m = dot(d, L); var pr = 0.; var pp = 0.; var po = 0.; var c = vec3f(0.); let fr = fR(m); let fp = fP(m);
   for (var i = 0; i < n; i++) { let a = f32(i) / f32(n); let b = f32(i + 1) / f32(n); let t0 = a * a * l; let t1 = b * b * l; let p = o + d * (t0 + t1) * .5; let y = max(length(p) - RT, 0.); let er = exp(-y / HR); let ep = exp(-y / HP); let dt = t1 - t0;
     let q = sale_(p, L, RT + 60e3); var sr = 0.; var sp = 0.; var so = 0.; for (var j = 0; j < 8; j++) { let u = (f32(j) + .5) / 8.; let h = max(length(p + L * q * u * u) - RT, 0.); sr += exp(-h / HR) * q * u * .25; sp += exp(-h / HP) * q * u * .25; so += max(0., 1. - abs(h - 25e3) / 15e3) * q * u * .25; }
-    let T = exp(-(BR * (pr + er * dt * .5) + BE * (pp + ep * dt * .5) + BO * po)); let S = exp(-(BR * sr + BE * sp + BO * so)); c += T * dt * (S * (BR * er * fr + BS * ep * fp) + sqrt(S) * (BR * er + BS * ep) * .0796 * .30); pr += er * dt; pp += ep * dt; po += max(0., 1. - abs(y - 25e3) / 15e3) * dt; }
+    let T = exp(-(BR * (pr + er * dt * .5) + BE * (pp + ep * dt * .5) + BO * po)); let S = exp(-(BR * sr + BE * sp + BO * so)); c += T * dt * (S * (BR * er * fr + BS * ep * fp) + sqrt(S) * (BR * er + BS * ep) * .0796 * .45); pr += er * dt; pp += ep * dt; po += max(0., 1. - abs(y - 25e3) / 15e3) * dt; }
   return Ve(c * U.fuera.rgb * PI, exp(-(BR * pr + BE * pp + BO * po)));
 }
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) {
