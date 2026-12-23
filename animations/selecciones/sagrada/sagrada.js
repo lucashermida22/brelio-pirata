@@ -70,7 +70,7 @@ export async function crear(o) {
   const sinJug = () => { for (let i = 0; i < K.n; i++) K.jug(i, { visible: false }); K.flush(); };
   const jugadores = (f, n = K.n) => { for (let i = 0; i < K.n; i++) K.jug(i, { clip2: null, blend: 0, scale: 1, visible: i < n, ...(i < n ? f(i) : {}) }); K.flush(); };
   const bola = (p, w = 0, eje = [.3, .2, 1]) => { K.ve(Ba, true); Ba.spin(p, eje, w); };
-  const gaudi = (s) => { K.ve(Ge, true); G.set({ visible: true, matrix: null, scale: 1, clip2: null, blend: 0, ...s }); }, pavo = (s) => { K.ve(Ge, true); P.set({ visible: true, matrix: null, scale: 1, ...s }); };
+  const gaudi = (s) => { K.ve(Ge, true); G.crew.visible = true; G.set({ visible: true, matrix: null, scale: 1, clip2: null, blend: 0, ...s }); }, pavo = (s) => { K.ve(Ge, true); P.set({ visible: true, matrix: null, scale: 1, ...s }); };
   const portadores = (pos, yaw, t) => { K.ve(Dp, true); Dp.update(clamp(t, 0, 16), 0, null); Dp.root.matrix = desplaza(coloca(m4(), pos, yaw), [-caja.matrix[12], 0, -caja.matrix[14]]); caja.visible = false; K.ve(Co, true); Co.apaga(); Co.pon(Co.cemento, K.por(Dp.root.matrix, caja.matrix)); };
   // caballo con Ana encima; m: matriz del caballo
   const jinete = { root: { matrix: m4(), visible: true, dirty: false }, puno: undefined };

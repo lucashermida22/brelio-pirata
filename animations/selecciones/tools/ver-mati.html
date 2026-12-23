@@ -1,0 +1,16 @@
+<!doctype html><html lang="es"><head><link rel="icon" href="data:,"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mati en 3D</title>
+<style>
+html,body{margin:0;height:100%;background:#170d05;color:#fff8e6;font:600 15px/1.3 system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+#aviso{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:20px;background:#170d05}#aviso[hidden]{display:none}
+#guia{position:fixed;top:14px;left:16px;right:16px;font-weight:500;text-shadow:0 1px 3px #000a;pointer-events:none}
+nav{position:fixed;inset:auto 0 0;display:grid;gap:8px;padding:12px 16px max(14px,env(safe-area-inset-bottom));pointer-events:none}
+nav div{display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+button{pointer-events:auto;background:#130b1ee6;color:inherit;border:2px solid #fff3;border-radius:8px;padding:8px 12px;font:inherit;cursor:pointer}button:hover{border-color:#ffd34d}button:focus-visible{outline:3px solid #ffd34d;outline-offset:2px}button.ya{background:#ffd34d;color:#170d05;border-color:#ffd34d}button.gordo{background:#d3163f;border-color:#ffd34d;font-weight:800}button.gordo.ya{color:#fff}
+nav{transition:opacity .25s}nav.calla{opacity:0;pointer-events:none}nav.calla button{pointer-events:none}
+#go{position:fixed;inset:0;pointer-events:none;overflow:hidden}#go span{position:absolute;font:900 clamp(40px,9vw,130px)/1 "Hiragino Kaku Gothic StdN","Hiragino Sans","Noto Sans CJK JP",sans-serif;color:#7a1fd0;-webkit-text-stroke:6px #12041f;paint-order:stroke fill;opacity:0}
+</style></head><body>
+<canvas id="c" aria-label="Mati en 3D. Arrastra para girarlo"></canvas><div id="go" aria-hidden="true"></div>
+<div id="guia">Arrastra para girarlo. Con la rueda o dos dedos te acercas.</div>
+<nav id="nav"></nav><div id="aviso">Preparando a Mati…</div>
+<script type="module" src="./ver-mati.js"></script></body></html>
