@@ -17,7 +17,7 @@ const MOTIVO = { oro: 'No te llega el oro', banco: 'El banquillo está lleno', l
 export function buildPartida(E, { capa, Tb, au = null, pausa = () => {} }) {
   const J = Tb.dibujos, V = creaVista(E, J), M = creaMarcador(capa), S = creaSonido(au), g = M.lienzo.getContext('2d'); J.root.add(V.root); V.root.visible = false;
   const ui = { lleva: null, objeto: null, sobre: null, destino: null, mirando: false, resumen: false, rlado: 0, ficha: null, ayuda: false, rueda: false, B: null }, raton = { x: 0, y: 0, dentro: false };
-  let G = null, juega = false, sal = null, visto = false, espera = 0, mueve = null, tic = 0, ensena = 0, ancho = 1, alto = 1, gesto = 6, ventaja = -3, pasea = 0, sucio = true, hubo = 0;
+  let G = null, juega = false, sal = null, visto = false, espera = 0, mueve = null, tic = 0, ensena = 0, ancho = 1, alto = 1, gesto = 6, ventaja = -3, pasea = 0, sucio = true;
 
   // ---- lo que cuenta la partida ----
   function aviso(k, d) {
@@ -63,7 +63,7 @@ export function buildPartida(E, { capa, Tb, au = null, pausa = () => {} }) {
     pointermove(e) { if (!juega) return; if (ajeno(e.target)) { raton.dentro = false; return; } situa(e); e.stopImmediatePropagation(); if (ui.lleva) { const [x, z] = mano(); ui.lleva.x = x + ui.lleva.dx * .6; ui.lleva.z = z + ui.lleva.dz * .6; if (Math.hypot(raton.x - mueve.x, raton.y - mueve.y) > 6) mueve.ha = true; M.tienda.querySelector('.pj-ve')?.classList.toggle('ya', enTienda(objetivo(e))); } if (ui.objeto != null) M.mano(G.yo.objetos[ui.objeto], raton.x, raton.y); const t = objetivo(e).closest?.('[data-t]'); if (ui.lleva || ui.objeto != null || !t) M.globo(); else M.globo(t.dataset.t, t.dataset.i, G, ui, raton.x, raton.y); },
     pointerup(e) { if (ajeno(e.target)) return; if (!juega) return; para(e); situa(e); if (e.button) return; const t = objetivo(e); if (ui.lleva && !mueve?.ha) { ui.ficha = ui.ficha?.uid === ui.lleva.uid ? null : { uid: ui.lleva.uid }; suelta(true); return; } if (ui.lleva || ui.objeto != null) { suelta(false, t); return; } const k = t.closest('[data-k]'); if (k && HAZ[k.dataset.k]) { sucio = true; HAZ[k.dataset.k](+k.dataset.i, k); } },
     // un botón de la página que se quedó con el foco se pulsaría solo con el espacio o Intro (detail 0): también se para
-    click(e) { if (juega && !e.detail) return para(e); if (ajeno(e.target)) return; if (juega || hubo > performance.now()) return para(e); if (e.target.closest('.pj-jugar')) { para(e); pide(); } }, dblclick(e) { if (juega && !ajeno(e.target)) para(e); }, contextmenu(e) { if (juega && !ajeno(e.target)) para(e); }, pointercancel() { if (juega) suelta(true); },
+    click(e) { if (juega && !e.detail) return para(e); if (ajeno(e.target)) return; if (juega) return para(e); if (e.target.closest('.pj-jugar')) { para(e); pide(); } }, dblclick(e) { if (juega && !ajeno(e.target)) para(e); }, contextmenu(e) { if (juega && !ajeno(e.target)) para(e); }, pointercancel() { if (juega) suelta(true); },
     keydown(e) {
       if (e.key === 'Escape' || e.ctrlKey || e.metaKey || e.altKey) return; if (!juega) { if (visto && e.key === 'Enter') { para(e); pide(); } return; } if (/^(input|textarea|select)$/i.test(e.target?.tagName || '')) return; if (/^F\d+$/.test(e.key)) return; para(e); if (e.repeat) return; const k = e.key.toLowerCase(); if (ui.ayuda && k !== 'h') { ui.ayuda = false; sucio = true; return; } if (G.fase === 'fin' && k !== 'enter') return; sucio = true; TECLA[k]?.();
     }, keyup(e) { if (juega && e.key !== 'Escape' && !e.ctrlKey && !e.metaKey) para(e); },
@@ -75,7 +75,13 @@ export function buildPartida(E, { capa, Tb, au = null, pausa = () => {} }) {
   const muestra = (si) => { if (si === visto) return; visto = si; M.boton.hidden = !si; escucha(si || juega); };
   function pide() { muestra(false); pausa(); }
   function arranca() { suelta(true); Object.assign(ui, { mirando: false, resumen: false, ficha: null, ayuda: false, rueda: false, B: null, sobre: null }); M.rueda(false); G = new Partida({ semilla: 1 + Math.floor(Math.random() * 1e9), aviso, ventaja }); espera = 2.6; pasea = 3; ensena = 0; tic = 0; V.mio.dice = V.suyo.dice = null; V.abre(); M.abre(); S.toca('lanza'); S.musica('calma'); sucio = true; }
-  function vuelve() { const u = G.fase !== 'fin' ? null : G.ganador === 0 ? VUELTA.gana : VUELTA.pierde, f = sal; hubo = performance.now() + 400; para_(); f?.(u ?? T.partida.combate); }
+  // se sale al soltar el ratón o al pulsar Intro: el clic y las repeticiones de esa misma pulsación llegarían a la página, que cerraría la animación
+  function traga() {
+    const TIPOS = ['pointerdown', 'click', 'keydown', 'keyup'], fuera = () => { for (const k of TIPOS) removeEventListener(k, oye, true); };
+    function oye(e) { if (e.key === 'Escape' || e.type === 'pointerdown' || (e.type === 'keydown' && !e.repeat)) return fuera(); para(e); if (e.type !== 'keydown') fuera(); }
+    for (const k of TIPOS) addEventListener(k, oye, true);
+  }
+  function vuelve() { const u = G.fase !== 'fin' ? null : G.ganador === 0 ? VUELTA.gana : VUELTA.pierde, f = sal; para_(); traga(); f?.(u ?? T.partida.combate); }
   function para_() { juega = false; suelta(true); S.calla(); M.fuera(); V.root.visible = false; J.vacia(); escucha(false); visto = false; G = null; }
   const PISTAS = [[() => !G.yo.todas.length, 'Compra piezas en la tienda: haz clic en una carta'], [() => !G.yo.mesa.size, 'Arrástralas del banquillo al tablero'], [() => G.yo.mesa.size < G.yo.cabe && G.yo.banco.some(Boolean), () => `Te caben ${G.yo.cabe}: coloca más, o pasa el ratón por encima y pulsa W`], [() => G.yo.objetos.length, 'Arrastra los objetos a una pieza: dos componentes se juntan'], [() => true, 'D tira la tienda · F sube de nivel · botón derecho mueve tu ciervo · H ayuda']];
 
