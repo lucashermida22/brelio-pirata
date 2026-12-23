@@ -19,7 +19,7 @@ export async function crearJojo(D) {
   const Ma = await K.pieza('careta', () => crearCareta(E, A, pack)), Mg = await K.pieza('careta gigante', () => crearCareta(E, A, pack)), fig = crearFigura(Mt, K, Ma), gig = crearFigura(St, K, Mg), Co = await K.pieza('corona', () => crearCorona(E)), Gr = await K.pieza('grúa muleta', () => crearGrua(E)), As = await K.trozos('astillas', { n: 46, origen: [0, .05, 0], radio: .35, vel: [1.5, 5], abre: 2.4, tam: [.02, .11], color: [.42, .27, .13], cesped: 0, dura: .02, suelo: 0, seed: 15 });
   for (const o of St.crew.objs) o.cull = false;
   // dianas de los puños: la fachada entera y, a este lado, las narices de los que tiran de la soga. Queda libre el sitio de Mati y su cámara
-  const dianas = []; for (let i = 0, n = low ? 90 : 260; dianas.length < n && i < 4000; i++) { const x = -9.5 + 20 * R(), y = DY - 3 + 13 * R(), cerca = y < DY + 2.1 && x > 1.5; if (y < DY + .3 && !cerca || (Math.abs(x) < 1.75 && y < DY + 2.9) || (x < -1.5 && y < DY + 4.2)) continue; const p = [x, y, cerca ? 52.55 + .3 * R() : 50.95], s = cerca ? 2.6 + 1.6 * R() : 3.5 + 5 * R(); dianas.push({ p, d: [-.25 * x / 9 + (R() - .5) * .2, -.16 - .25 * R(), -1], s, f: R(), g: .012 + .05 * R(), g_: (R() - .5) * 1.2 }); }
+  const dianas = []; for (let i = 0, n = low ? 90 : 260; dianas.length < n && i < 6000; i++) { const pegado = i % 5 === 0, x = pegado ? -2.6 + 5.4 * R() : -9.5 + 20 * R(), y = pegado ? DY + .9 + 3 * R() : DY - 3 + 13 * R(), cerca = y < DY + 2.1 && x > 1.5; if (y < DY + .3 && !cerca || (x > -.55 && x < .95 && y < DY + 2.35) || (x < -1.9 && y < DY + 4.2) || (x < .3 && y < DY + 1.9)) continue; const junto = Math.abs(x) < 2.8 && y < DY + 4; const p = [x, y, cerca && !junto ? 52.55 + .3 * R() : 50.95], s = junto ? 1.3 + .8 * R() : cerca ? 2.6 + 1.6 * R() : 3.5 + 5 * R(); dianas.push({ p, d: [-.25 * x / 9 + (R() - .5) * .2, -.16 - .25 * R(), -1], s, f: R(), g: .012 + .05 * R(), g_: (R() - .5) * 1.2 }); }
   const Pu = await K.pieza('puños', () => crearPunos(E, St, dianas)), Pa = await K.pieza('palomas', () => crearPalomas(E, Array.from({ length: 16 }, () => ({ pos: [-3.5 + 9 * R(), 1.6 + 3.6 * R(), 60 + 8 * R()], yaw: PI + (R() - .5) * 2.4, s: 1.5 }))));
   await estilo.lista;
 
@@ -33,7 +33,7 @@ export async function crearJojo(D) {
   const TAM = 128, ZG = -78, gigante = (y, k, cam, q = 1, w = 9) => {      // q: la mano va a la careta (0…1); w: segundos desde que se la arranca
     gig.pose('stand', k).pon({ pos: [0, y, ZG], yaw: 0, s: TAM }); const c0 = gig.cara(), tira = smooth(0, .3, w), f = [c0[0] + lerp(-.10, -.62, tira) * TAM, c0[1] + lerp(-.02, .10, tira) * TAM, c0[2] + lerp(.20, .42, tira) * TAM]; if (w < 1.1) gig.toca('R', f, q * (1 - smooth(.7, 1.1, w)));
     if (w < 3) { const t = Math.max(0, w), m = mulM(m4(), gig.M.hueso('Head'), Mg.sitio); gig.careta(w <= 0 ? true : mulM(m4(), coloca(m4(), [(-.5 * t - .1 * t * t) * TAM, (.35 * t - .55 * t * t) * TAM, (.25 * Math.min(1, t * 4) + .5 * t) * TAM]), mulM(m4(), coloca(m4(), c0, -2.2 * t, 1.4 * t, 2.6 * t), mulM(m4(), coloca(m4(), c0.map((x) => -x)), m)))); }
-    gig.fin(cam); const h = gig.hueso('Head'), n = gig.hueso('Neck'), a = norm(sub(h, n)); K.ve(Co, true); Co.matrix = apoyo([0, 1, 2].map((i) => h[i] + a[i] * .185 * TAM), a, [0, 0, 1], TAM); Co.dirty = true; const em = gig.hueso('L Finger2'); K.ve(Gr, true); Gr.matrix = apoyo(em, [0, 1, 0], [0, 0, 1], TAM); Gr.dirty = true; const o = Mg.matrix, b = Mg.centro; return w < 3 ? [[0, 1, 2].map((i) => o[i] * b[0] + o[4 + i] * b[1] + o[8 + i] * b[2] + o[12 + i]).concat(.30 * TAM)] : []; };
+    gig.fin(cam); const h = gig.hueso('Head'), n = gig.hueso('Neck'), a = norm(sub(h, n)); K.ve(Co, true); Co.matrix = apoyo([0, 1, 2].map((i) => h[i] + a[i] * .185 * TAM), a, [0, 0, 1], TAM); Co.dirty = true; const em = gig.hueso('L Finger2'); K.ve(Gr, true); Gr.matrix = apoyo(em, [0, 1, 0], [0, 0, 1], TAM); Gr.dirty = true; const o = Mg.matrix, b = Mg.centro; return w < 3 ? [[0, 1, 2].map((i) => o[i] * b[0] + o[4 + i] * b[1] + o[8 + i] * b[2] + o[12 + i]).concat(.55 * TAM)] : []; };
   const PECHO = (y) => [0, y + 1.5 * TAM, ZG];
   let hechas = new Set(), vAnt = -1;
 
@@ -60,7 +60,7 @@ export async function crearJojo(D) {
     // 3 · Vuelve a caer, sale el bicho… y la imagen se queda en papel viejo. No se sabe si se lo ha comido
     sepia(u, v) {
       const Q = J1.sepia, t = Math.min(v, Q.quieto), w = t - Q.bicho, y = ALTO - .2 - 2.2 * t * t, s = smooth(Q.quieto - .02, Q.quieto + .10, v), sale = smooth(0, .55, w); D.sinJug(); Fu.hueco(0); D.sombra(X0, 2, Z0, 9);
-      const c = D.c_([X0 + 4.6, 1.5, Z0 + 6.6], [X0 - .5, lerp(3.7, 2.5, smooth(0, .7, t)), Z0 - .5], lerp(46, 42, clamp((v - Q.quieto) / 2))); D.cam = s > 0 ? c : K.tiembla(c, u, 1.5 * smooth(0, .15, w));
+      const c = D.c_([X0 + 4.6, 1.5, Z0 + 6.6], [X0 - .5, lerp(4.2, 2.5, smooth(0, .7, t)), Z0 - .5], lerp(46, 42, clamp((v - Q.quieto) / 2))); D.cam = s > 0 ? c : K.tiembla(c, u, 1.5 * smooth(0, .15, w));
       fig.pose('caida', t * .8).pon({ pos: [X0 + 1.22, y + 1.12, Z0 + .80], yaw: .62, cab: -lerp(.2, 3.0, smooth(0, .6, t)), ala: .12 }).muleta([.8, .5, .1]).careta(true).fin(D.cam);
       K.ve(Ti, w > 0); Ti.root.matrix = coloca(m4(), [X0, Y0 - 6.0 + 4.3 * sale, Z0 - 1.3], .62, .30 * sale); Ti.set({ boca: .1 + .95 * smooth(.12, .5, w), giro: 0, onda: .03, brasa: .9 }); Pp.set(w, [X0, Y0, Z0], 1); K.ve(Pp, w > 0);
       D.post.flash[3] = v > Q.quieto ? .30 * Math.exp(-(v - Q.quieto) * 14) : 0;
@@ -82,19 +82,20 @@ export async function crearJojo(D) {
     poses(u, v) {
       const G = J2.poses.golpe, n = v >= G[2] ? 2 : v >= G[1] ? 1 : 0; if (v < vAnt || !hechas.size) { hechas = new Set(); estilo.filtro.borra = [.03, .02, .05]; } vAnt = v;
       // si se entra a mitad, primero se pintan las viñetas que faltan: una por fotograma
-      let i = n; for (let j = 0; j < n; j++) if (!hechas.has(j)) { i = j; break; } if (!hechas.has(i)) E.cut(); hechas.add(i); const w = i < n ? .8 : v - G[i], g = Math.exp(-w * 9), p = [0, DY, 53.0]; D.sinJug(); D.nadie(); Fu.hueco(0); D.sombra(0, DY + 1, 53, 4);
+      let i = n; for (let j = 0; j < n; j++) if (!hechas.has(j)) { i = j; break; } if (!hechas.has(i)) E.cut(); hechas.add(i); const w = i < n ? .8 : v - G[i], g = Math.exp(-w * 9), p = [0, DY + 30, 78];      // en el aire, lejos de todo: las viñetas no llevan fondo
+      D.sinJug(); D.nadie(); Fu.hueco(0); D.sombra(p[0], p[1] + 1, p[2], 4);
       const V = [{ d: [-1.5, .35, 3.3], t: [.05, 1.18, 0], fov: 44, pal: 2, yaw: -.25, pose: 'heroe', roll: .10 }, { d: [.35, 1.35, 1.75], t: [.02, 1.66, 0], fov: 40, pal: 3, yaw: .15, pose: 'planta', roll: -.10 }, { d: [2.0, .30, 3.1], t: [0, 1.15, 0], fov: 45, pal: 4, yaw: .75, pose: 'absurda', roll: -.08 }][i];
       D.cam = { ...K.tiembla(D.c_(p.map((q, k) => q + V.d[k]), p.map((q, k) => q + V.t[k]), V.fov * (1 + .5 * g), { roll: V.roll }), u, .9 * g), shift: [-(i - 1) * .667, 0] };
-      fig.pose(V.pose, 0).pon({ pos: i === 2 ? [0, DY + .12, 53] : p, yaw: V.yaw }).muleta(i === 0 ? [.35, 1, .12] : i === 1 ? [.05, -1, .05] : [.62, .8, -.1]).careta(true).fin(D.cam);
-      const mas = i !== 1; K.ve(Ti, mas); if (mas) { Ti.root.matrix = coloca(m4(), [i ? .78 : -.72, DY + .06, 53.35], i ? .5 : -.35, 0, 0, [0, 0, 0], .17); Ti.set({ boca: .35 + .3 * g, giro: 0, onda: .05, brasa: 1 }); }
-      estilo.pon(D.post, { paleta: V.pal, dibujado: fig.caja(.3), caja: [[-3, DY - .6, 51.8], [3, DY + 5, 54.6]], centro: [.5 + (i - 1) / 3, .6], giro: .4 * w + i, lejos: 1, lineas: .5 * g, panel: [i ? i / 3 : -.2, i < 2 ? (i + 1) / 3 : 1.2, .07] });
+      fig.pose(V.pose, 0).pon({ pos: p, yaw: V.yaw }).muleta(i === 0 ? [.35, 1, .12] : i === 1 ? [.05, -1, .05] : [.62, .8, -.1]).careta(true).fin(D.cam);
+      const mas = i !== 1; K.ve(Ti, mas); if (mas) { Ti.root.matrix = coloca(m4(), [i ? .78 : -.72, p[1] + .06, p[2] + .35], i ? .5 : -.35, 0, 0, [0, 0, 0], .17); Ti.set({ boca: .35 + .3 * g, giro: 0, onda: .05, brasa: 1 }); }
+      estilo.pon(D.post, { paleta: V.pal, dibujado: fig.caja(.3), caja: [[-4, p[1] - 3, p[2] - 3], [4, p[1] + 5, p[2] + 3]], centro: [.5 + (i - 1) / 3, .6], giro: .4 * w + i, lejos: 1, lineas: .5 * g, panel: [i ? i / 3 : -.2, i < 2 ? (i + 1) / 3 : 1.2, .07] });
       if (i === n) { D.post.flash[3] = .5 * g; } D.di(u, T.stand - .03, () => { hechas = new Set(); });
     },
     // 6 · Su Stand: detrás de la basílica se levanta un Mati de luz, con las torres por corona y una grúa por muleta
     stand(u, v) {
       const Q = J2.stand, s = 1 - Math.pow(1 - clamp(v / Q.arriba), 3), y = lerp(-215, 58, s), k = clamp((v - Q.arriba) / 3.1), tr = 1.5 * (1 - smooth(Q.arriba - .3, Q.arriba + .4, v)) + 1.2 * Math.exp(-Math.abs(v - Q.arriba) * 6) + 2.6 * (v > Q.arranca ? Math.exp(-(v - Q.arranca) * 3) : 0); D.sinJug(); D.nadie(); Fu.hueco(0); D.sombra(0, 80, 0, 140);
-      D.cam = K.tiembla(D.c_([lerp(58, 44, k), lerp(50, 56, s), lerp(232, 218, k)], [lerp(24, 27, k), lerp(96, 146, s), 0], lerp(58, 55, k), { roll: lerp(-.05, .03, k) }), u, tr); const w = v - Q.arranca, poder = Math.exp(-Math.max(0, w) * 3) * (w > 0 ? 1 : 0), cs = gigante(y, .55 * smooth(0, .8, w), D.cam, smooth(Q.mano, Q.arranca - .12, v), w);
-      K.ve(Pm, v > .05); Pm.set(v, [0, 4, -40], 1); D.post.flash[3] = .25 * Math.exp(-Math.abs(v - Q.arriba) * 12) + .75 * poder * Math.exp(-w * 6);
+      D.cam = K.tiembla(D.c_([lerp(58, 44, k), lerp(50, 56, s), lerp(232, 218, k)], [lerp(24, 27, k), lerp(96, 146, s), 0], lerp(58, 55, k), { roll: lerp(-.05, .03, k) }), u, tr); if (v > Q.mano && v < Q.ficha - .05) { const z = smooth(Q.arranca, Q.ficha, v); D.cam = K.tiembla(D.c_([lerp(26, 20, z), lerp(150, 158, z), 190], [lerp(-6, -4, z), y + 1.80 * TAM, ZG + 10], v < Q.arranca ? 17 : lerp(20, 17, z), { roll: v < Q.arranca ? -.08 : .10 }), u, tr * .5); } const w = v - Q.arranca, poder = Math.exp(-Math.max(0, w) * 3) * (w > 0 ? 1 : 0), cs = gigante(y, .55 * smooth(0, .8, w), D.cam, smooth(Q.mano, Q.arranca - .12, v), w);
+      St.look({ ojos: smooth(.05, .25, w) }); K.ve(Pm, v > .05); Pm.set(v, [0, 4, -40], 1); D.post.flash[3] = .25 * Math.exp(-Math.abs(v - Q.arriba) * 12) + .75 * poder * Math.exp(-w * 6);
       estilo.pon(D.post, { paleta: 5, dibujado: [[-900, 34, ZG - 160], [900, 900, -47]], caras: cs, centro: [.40, .62], giro: v * .3, rayos: 16, lineas: Math.max(.8 * (1 - smooth(Q.arriba, Q.arriba + .5, v)), w > 0 ? Math.exp(-w * .9) : 0) });
       D.di(u, T.stand + Q.ficha, () => D.rot('poderes', '«MULETAZO»', ...[['Fuerza', 'A'], ['Velocidad', 'E'], ['Precisión', '2 dedos'], ['Alcance', 'Gràcia'], ['Permiso', 'no']].map(([a, b], i) => { const p = document.createElement('p'); p.style.animationDelay = (i + 1) * Q.linea + 's'; for (const x of [a, b]) { const c = document.createElement('span'); c.textContent = x; p.append(c); } return p; }))); D.di(u, T.zawarudo - .04, D.fuera);
     },
@@ -109,7 +110,7 @@ export async function crearJojo(D) {
         D.pavo({ pos: [2.35, 0, 66.6], yaw: -.55, clip: 'multas', t: tt - .22 }); K.ve(Pa, true); Pa.set(t); K.ve(SR, true); SR.vacia(); const L = [[-.9, 1.15, 64.6, .9, -.42], [.9, 2.0, 62.6, 1.15, -.1], [3.6, 1.5, 61.6, 1.0, .35], [-3.2, 1.9, 60.6, .8, -.2], [5.6, 2.3, 59.6, 1.2, .1], [1.4, .5, 58.8, .7, -.35]]; for (let i = 0; i < Math.min(NS, L.length); i++) { const [x, y, z, yaw, c] = L[i], d = (t - Q.quieto) * 6; SR.pon(i, { pos: [x, y, z], matrix: coloca(m4(), [x + Math.sin(yaw) * d, y + d * .12, z + Math.cos(yaw) * d], yaw, -c), clip: 'galopa', t: (t + i * .17) % SR.dur.galopa, data: [az(i, 1) * 2 - 1, az(i, 2) * .7, az(i, 3), 0] }); }
         const c0 = [0, 40, -78], dist = Math.hypot(...sub([1, 2, 64], c0)); estilo.pon(D.post, { paleta: 5, caja: [[-5, .15, 57], [8, 7, 68]], centro: [.5, .55], giro: .4, onda: [c0, dist + 90 * (v - Q.quieto + .04)], frio: 1 });
       }
-      D.di(u, T.zawarudo + .02, () => D.rot('grito warudo', '¡ZA WARUDO!')); D.di(u, T.punos - .05, D.fuera);
+      D.di(u, T.zawarudo + .02, () => D.rot('grito abajo warudo', '¡ZA WARUDO!')); D.di(u, T.zawarudo + Q.calle + .05, D.fuera);
     },
     // 8 · ¡MATI MATI MATI!: mil puños contra la fachada. Frenan todos a un milímetro. Silencio, y lo saca con dos dedos
     punos(u, v) {
@@ -118,7 +119,7 @@ export async function crearJojo(D) {
       K.ve(Pu, true); Pu.set(v, Q.frenan, 99); mano(v - Q.frenan - .45, q, D.cam);
       if (a) { const l = .6 + .4 * Math.sin(v * 70); D.L.push({ pos: [3, DY + 4, 55], color: [60 * l, 38 * l, 9 * l], radius: 16 }); D.post.flash[3] = .10 * l; } else D.post.flash[3] = .55 * Math.exp(-(v - Q.frenan) * 10);
       estilo.pon(D.post, { paleta: 6, dibujado: fig.caja(.22), caja: [[-10, DY - 4, 50.7], [12, DY + 14, 66]], caras: caras(), centro: a ? [.42, .5] : [.4, .55], giro: a ? v * 3 : .3, lineas: a ? .9 : 0, frio: a ? 0 : .0 + .85 * smooth(Q.frenan, Q.frenan + .12, v), lejos: 60 });
-      D.di(u, T.punos + .05, () => D.rot('grito rojo muda', '¡MATI MATI MATI!', '¡MATI MATI!')); D.di(u, T.punos + Q.frenan - .02, D.fuera); D.di(u, T.punos + Q.plop + .02, () => D.rot('bocata', 'plop')); D.di(u, T.punos + Q.plop + .9, D.fuera);
+      D.di(u, T.punos + .05, () => D.rot('grito rojo muda', '¡MATI MATI MATI!', '¡MATI MATI!')); D.di(u, T.punos + Q.frenan - .02, D.fuera); D.di(u, T.punos + Q.plop + .02, () => D.rot('bocata plop', 'plop')); D.di(u, T.punos + Q.plop + .9, D.fuera);
     },
     // 9 · Se gira, dice «Listo» y llegan los mil golpes a la vez
     listo(u, v) {

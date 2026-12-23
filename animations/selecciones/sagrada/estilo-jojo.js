@@ -27,7 +27,7 @@ void main(){
   // tinta
   float lw=1.35*px, i0=inv(q), sal=0.; vec2 dx=vec2(e.x*lw,0.),dy=vec2(0.,e.y*lw);
   float ix=inv(q-dx)+inv(q+dx)-2.*i0, iy=inv(q-dy)+inv(q+dy)-2.*i0, id=inv(q-dx-dy)+inv(q+dx+dy)-2.*i0, ie=inv(q-dx+dy)+inv(q+dx-dy)-2.*i0;
-  sal=max(max(abs(ix),abs(iy)),max(abs(id),abs(ie)))/i0; float tz=cielo?.0:smoothstep(.018,.05,sal); if(cielo) tz=smoothstep(1.,3.,sal);
+  sal=max(max(abs(ix),abs(iy)),max(abs(id),abs(ie)))/i0; float tz=cielo?.0:smoothstep(.018,.05,sal); if(cielo) tz=smoothstep(1.,3.,sal)*step(1./uLejos,(sal+1.)*i0);
   float gx=lu(texture(uImg,uv+dx).rgb)-lu(texture(uImg,uv-dx).rgb), gy=lu(texture(uImg,uv+dy).rgb)-lu(texture(uImg,uv-dy).rgb), tl=smoothstep(.13,.30,length(vec2(gx,gy)));
   bool suj=!cielo&&all(greaterThan(W,uCaja0))&&all(lessThan(W,uCaja1));
   bool dib=!cielo&&all(greaterThan(W,uDib0))&&all(lessThan(W,uDib1));
@@ -48,7 +48,7 @@ void main(){
   // rayas de velocidad desde el borde
   if(uLineas>0.){ float s1=floor(an*38.), h=h1(s1+floor(uT*14.)*17.), lg=mix(1.2,.42,h*uLineas); float ln=smoothstep(.5,.2,abs(fract(an*38.)-.5)*mix(3.,1.,smoothstep(lg,1.3,rr)))*step(lg,rr)*step(.45,h); if(!suj) r=mix(r,h>.75?vec3(1.):vec3(.04,.02,.07),ln*.9); }
   // la onda de ¡ZA WARUDO!: dentro, colores al revés; delante, un anillo de luz
-  if(uOnda.w>0.){ vec3 P=cielo?uCam+rd*2600.:W; float D=length(P-uOnda.xyz), an2=max(uOnda.w*.10,6.), x=(D-uOnda.w)/an2;
+  if(dib) {} else if(uOnda.w>0.){ vec3 P=cielo?uCam+rd*120.:W; float D=length(P-uOnda.xyz), an2=max(uOnda.w*.10,6.), x=(D-uOnda.w)/an2;
     if(x<0.){ vec3 n=1.-r; n=mix(n,vec3(lu(n))*vec3(.55,.75,1.25),.35); float fr=smoothstep(-2.5,-9.,x)*uFrio; r=mix(n,mix(vec3(.02,.03,.13),vec3(.62,.80,1.),pow(lu(r),.8)),fr); }
     float an3=exp(-x*x*5.); vec3 iris=.5+.5*cos(6.2831*(x*.8+vec3(0.,.33,.67))); r=mix(r,iris*1.2+.25,an3*.92); }
   else r=mix(r,mix(vec3(.02,.03,.13),vec3(.62,.80,1.),pow(lu(r),.8)),uFrio);
