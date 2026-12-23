@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import { revisa } from './scripts/atajos.mjs';
+import { pwa } from './scripts/pwa.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const MEDIA_DIR = path.join(root, 'media');
@@ -138,7 +139,7 @@ function atajos() {
 }
 
 export default defineConfig({
-  plugins: proxy ? [atajos(), bundleMedia()] : [atajos(), mediaPlugin(), bundleMedia()],
+  plugins: [atajos(), ...(proxy ? [] : [mediaPlugin()]), bundleMedia(), pwa(root)],
   resolve: { alias: { '@kit': path.join(root, 'app/versus/kit.js') } },
   server: { proxy: proxyCfg },
   preview: { proxy: proxyCfg },

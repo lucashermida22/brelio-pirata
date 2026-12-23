@@ -322,3 +322,10 @@ footer .row{align-items:center}
 .chuleta-btn{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px 0 5px;border:1px solid var(--line);border-radius:var(--r-pill);background:#fff;color:var(--ink);font-size:13px;font-weight:500;cursor:pointer;transition:background .18s ease,transform .18s ease}
 .chuleta-btn i{width:26px;height:26px;border-radius:6px;background:url(/media/mati/hero.jpg) -35px -1px/88px auto;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
 .chuleta-btn:hover{background:var(--field)}.chuleta-btn:hover i{transform:rotate(-10deg) scale(1.25)}
+
+/* instalar y descargar */
+.instalar-btn img{border-radius:6px}.instalar-btn[hidden]{display:none}
+.ajustes #instalar{margin-top:12px}.ajustes [hidden]{display:none}
+.sin-red{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.sin-red p{margin:6px 0 10px;color:#444}
+.sin-red progress{width:100%;height:6px;accent-color:#1a5ddc}
+.instala-dlg{max-width:340px;padding:22px;border:0;border-radius:18px;color:var(--ink)}.instala-dlg::backdrop{background:#18181b80}.instala-dlg p{margin:0 0 14px}

@@ -1,0 +1,100 @@
+// Service worker de Lerelio. El build (scripts/pwa.mjs) rellena las tres constantes y lo deja en /sw.js.
+//   portada            red primero; sin conexión (o si tarda más de 4 s), la última guardada. Así una versión vieja no se queda pegada
+//   /assets, /media?v  nunca cambian bajo el mismo nombre: de la caché si está y, si no, de la red y se guarda
+//   lo demás           red; la copia guardada solo sin conexión
+// Para apagarlo del todo: `pwa(root, { activo: false })` en vite.config.js y publicar. Para uno solo: abrir la web con ?sinsw
+const NUCLEO = /*NUCLEO*/[], VERSION = /*VERSION*/'', ACTIVO = /*ACTIVO*/true;
+const CACHE = 'lerelio-ficheros', FUENTES = 'lerelio-fuentes', ESPERA = 4000;
+const esHtml = (r) => (r.headers.get('content-type') || '').startsWith('text/html');
+const fija = (u) => u.pathname.startsWith('/assets/') || (u.pathname.startsWith('/media/') && u.searchParams.has('v'));
+const busca = (c, k, o) => c.match(k, { ignoreVary: true, ...o });
+
+self.addEventListener('install', (e) => {
+  self.skipWaiting();
+  if (ACTIVO) e.waitUntil(nucleo());
+});
+async function nucleo() {
+  const c = await caches.open(CACHE);
+  await Promise.all(NUCLEO.map(async (k) => {
+    const u = new URL(k, location.origin); if (fija(u) && await busca(c, u.href)) return;
+    const r = await fetch(u.href, fija(u) ? {} : { cache: 'no-cache' });
+    if (!r.ok || (k !== '/' && esHtml(r)) || (k === '/' && !(await r.clone().text()).includes(VERSION))) throw new Error(`falta ${k}`);      // publicación a medias: ya se instalará luego
+    await c.put(u.href, r);
+  }));
+}
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  if (!ACTIVO) { for (const k of await caches.keys()) if (k.startsWith('lerelio-')) await caches.delete(k); await self.registration.unregister(); return; }
+  await self.registration.navigationPreload?.enable().catch(() => {});
+  await self.clients.claim();
+})()));
+
+self.addEventListener('message', (e) => { if (ACTIVO && e.data?.lerelio === 'toma') e.waitUntil(self.clients.claim().catch(() => {})); });
+
+if (ACTIVO) self.addEventListener('fetch', (e) => {
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== 'GET') return;
+  if (u.origin !== location.origin) { if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) e.respondWith(fuente(e, u)); return; }
+  if (r.mode === 'navigate') { if (!/^\/(api|media|assets)\/|\./.test(u.pathname) && !u.searchParams.has('sinsw')) e.respondWith(portada(e, u)); return; }
+  if (fija(u)) e.respondWith(guardado(e, u));
+  else if (u.pathname.startsWith('/media/') || u.pathname === '/api/players' || /^\/[\w-]+\.(svg|png|webmanifest|json)$/.test(u.pathname)) e.respondWith(suelto(e, u));
+});
+
+async function portada(e, u) {
+  const c = await caches.open(CACHE), casa = new URL('/', location.origin).href;
+  const red = (async () => {
+    const r = (await e.preloadResponse) || await fetch(e.request);
+    if (r.ok && !r.redirected && u.pathname === '/' && esHtml(r)) { const copia = r.clone(); e.waitUntil(c.put(casa, copia).catch(() => {})); }
+    return r;
+  })();
+  red.catch(() => {});
+  const vieja = await busca(c, casa); if (!vieja) return red;
+  const lenta = new Promise((s) => setTimeout(s, ESPERA, null));
+  try { return (await Promise.race([red, lenta])) || vieja; } catch { return vieja; }
+}
+
+const enVuelo = new Map();      // dos que piden lo mismo a la vez comparten la descarga
+async function guardado(e, u) {
+  const k = u.href, c = await caches.open(CACHE), rango = e.request.headers.get('range');
+  let r = await busca(c, k);
+  if (!r && !rango && enVuelo.has(k)) { await enVuelo.get(k); r = await busca(c, k); }
+  if (r) return rango ? trozo(r, rango) : r;
+  if (rango) return fetch(e.request);      // <audio> y <video> piden a trozos: que empiecen a sonar ya; la copia entera la baja descargas.js
+  let fin; const espera = new Promise((s) => { fin = s; }); enVuelo.set(k, espera);
+  const acaba = () => { if (enVuelo.get(k) === espera) enVuelo.delete(k); fin(); };
+  try {
+    r = await fetch(e.request);
+    if (r.status === 404 || esHtml(r)) { acaba(); avisa(e.clientId); return new Response(null, { status: 404 }); }      // página de antes de publicar
+    if (r.status !== 200) { acaba(); return r; }
+    e.waitUntil(c.put(k, r.clone()).catch(() => {}).then(acaba));
+    return r;
+  } catch (x) { acaba(); throw x; }
+}
+async function avisa(id) { (await self.clients.get(id))?.postMessage({ lerelio: 'falta' }); }
+
+async function trozo(r, rango) {
+  const b = await r.blob(), m = /^bytes=(\d*)-(\d*)$/.exec(rango); if (!m || (!m[1] && !m[2])) return new Response(b, { headers: r.headers });
+  const a = m[1] ? +m[1] : Math.max(0, b.size - m[2]), z = m[1] && m[2] ? Math.min(+m[2], b.size - 1) : b.size - 1;
+  if (a > z) return new Response(null, { status: 416, headers: { 'content-range': `bytes */${b.size}` } });
+  const tipo = r.headers.get('content-type') || 'application/octet-stream';
+  return new Response(b.slice(a, z + 1, tipo), { status: 206, headers: { 'content-type': tipo, 'accept-ranges': 'bytes', 'content-range': `bytes ${a}-${z}/${b.size}`, 'content-length': String(z - a + 1) } });
+}
+
+async function suelto(e, u) {
+  const c = await caches.open(CACHE), rango = e.request.headers.get('range');
+  try {
+    const r = await fetch(e.request);
+    if (r.status === 200 && !rango && !esHtml(r)) { const copia = r.clone(); e.waitUntil(c.put(u.href, copia).catch(() => {})); }
+    return r;
+  } catch (x) {
+    const r = await busca(c, u.href, { ignoreSearch: true }); if (!r) throw x;
+    return rango ? trozo(r, rango) : r;
+  }
+}
+
+// letras de Google: la hoja se refresca de fondo; los ficheros no cambian
+async function fuente(e, u) {
+  const c = await caches.open(FUENTES), r = await busca(c, u.href), css = u.hostname === 'fonts.googleapis.com';
+  const red = async () => { const n = await fetch(u.href, { mode: 'cors', credentials: 'omit' }); if (n.ok) await c.put(u.href, n.clone()); return n; };
+  if (r) { if (css) e.waitUntil(red().catch(() => {})); return r; }
+  return red();
+}

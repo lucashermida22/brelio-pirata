@@ -1,4 +1,4 @@
-// Worker de Lerelio: API (/api/*) y recursos (/media/*). La web estática la sirven los assets.
+// Worker de Lerelio: API (/api/*), recursos (/media/*) y ficheros del build (/assets/*). Lo demás lo sirven los assets estáticos.
 import { authenticate, authMode, safeEqual, unconfigured } from './auth.js';
 import { HttpError, errorJson, json, readJson } from './http.js';
 import players from './routes/players.js';
@@ -23,11 +23,22 @@ async function login(request, env) {
   return json({ ok: true }, 200, { 'set-cookie': cookie });
 }
 
+// Ficheros del build (/assets/nombre-HASH.ext). El nombre cambia con el contenido, así que el navegador los guarda para siempre.
+// Si ya no existen (página abierta desde antes de publicar), 404 de verdad: los assets contestarían con la portada, que no es un .js.
+async function serveBuild(env, request) {
+  const res = await env.ASSETS.fetch(request);
+  if ((res.headers.get('content-type') || '').startsWith('text/html')) return errorJson(404, 'Esta versión ya no está');
+  const r = new Response(res.body, res);
+  if (res.ok || res.status === 304) r.headers.set('cache-control', 'public, max-age=31536000, immutable');
+  return r;
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const { pathname } = url;
     try {
+      if (pathname.startsWith('/assets/') && env.ASSETS) return await serveBuild(env, request);
       const isApi = pathname.startsWith('/api/');
       if (!isApi && !pathname.startsWith('/media/')) {
         // Normalmente no llega aquí (run_worker_first); por si acaso, delegar en los assets

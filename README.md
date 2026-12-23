@@ -54,6 +54,7 @@ app/                    la web
   versus/runtime.js     lo aburrido: cargar animaciones, música, limpiar al cerrar, Esc, huevos de pascua
   versus/dom.js         flujo común de las animaciones «de DOM» (kawaii, cine, bruh…)
   versus/kit.js         utilidades compartidas: lienzos, sonido sintetizado, base Three.js
+  pwa/                  instalar, service worker y descarga de fondo
   pulse/                el pulso de color de los botones que no hacen nada (ver abajo)
   styles/               CSS de la página
 animations/<id>/        una carpeta por animación (index.js + style.css + lo que necesite)
@@ -141,6 +142,17 @@ npm run upload-media -- --dry-run   # ver qué subiría
 npm run upload-media                # subir (R2 + apunta en D1 para que salga en «Recursos»)
 npm run upload-media -- furious     # solo claves que empiecen por «furious»
 ```
+
+## Instalable y sin conexión
+
+Lerelio se instala como app (botón en el pie y en Ajustes) y guarda en el dispositivo lo que va bajando.
+
+- **Nada se baja dos veces.** Los ficheros del build llevan su huella en el nombre, y los de `media/`, en la URL (`?v=…`, la pone `mediaUrl`). Pide siempre los recursos con `ctx.url(clave)`, nunca con `/media/…` a mano. Cambiar un fichero con el mismo nombre cambia su URL.
+- **Descarga de fondo** (`app/pwa/descargas.js`): la primera visita, solo la animación elegida; desde la segunda, todas; instalada o con «Descargar todo», también las escenas que se teclean. Se para con una animación abierta, con el ahorro de datos, con datos móviles o si queda poco sitio. Al teclear las primeras letras de un atajo ya se empieza a bajar su escena.
+- **La lista de qué baja cada animación** la saca el build del propio código (`scripts/pwa.mjs` → `dist/descargas.json`): no hay que apuntar nada al añadir una.
+- **Publicar con páginas abiertas**: si una pide un fichero que ya no existe, recarga una vez, al cerrar la animación, y conserva los equipos (`app/pwa/actualiza.js`).
+- **Apagarlo**: para todos, `pwa(root, { activo: false })` en `vite.config.js` y publicar; para un navegador, abrir la web con `?sinsw` (y con `?consw` se vuelve a encender).
+- En `npm run dev` no hay service worker. Se prueba con `npm run build && npm run preview`.
 
 ## El pulso de color
 

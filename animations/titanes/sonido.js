@@ -3,6 +3,7 @@
 //   au.fx('choque', { gain, rate, pan, delay })  → { stop(f) } o null     ('tajo', 'pasada' y 'acero' eligen toma al azar)
 //   au.loop('viento', gain, fade)                → gain 0 lo apaga
 import { trackGain, contextoComun } from '../../app/volume.js';
+import { urlOf } from '../../app/media.js';
 import { MAPA, MARCA } from './mapa-sonido.js';
 
 const VARIAS = { tajo: 3, pasada: 3, acero: 3 }, MAX = 40, prev = {};
@@ -26,7 +27,7 @@ export function makeSound(X) {
     const cv = ctx.createConvolver(); cv.buffer = ir; cv.connect(nodo(2.2, lim)); eco = nodo(1, cv);
   } catch (e) { ctx = null; }
 
-  if (ctx) fetch('/media/titanes/efectos.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
+  if (ctx) fetch(urlOf('titanes/efectos.mp3')).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
     .then((b) => new Promise((ok, ko) => { const p = ctx.decodeAudioData(b, ok, ko); if (p && p.catch) p.catch(ko); }))
     .then((b) => {
       if (dead) return; const d = b.getChannelData(0), m = Math.min(d.length, b.sampleRate * .28 | 0); let p = 0, i0 = 0;

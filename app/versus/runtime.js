@@ -221,6 +221,7 @@ export function initRuntime() {
     if (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); closeVersus(); return; }
     if (e.key.length !== 1) return;
     vs.keyBuf = (vs.keyBuf + e.key.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')).slice(-16);   // «álvaro» = «alvaro»
+    vs.onLetra?.(vs.anim, vs.keyBuf);      // con las primeras letras ya se empieza a bajar la escena (app/pwa/descargas.js)
     vs.types.forEach((h) => { if (vs.keyBuf.endsWith(h.seq)) h.fn(); });
   });
 }

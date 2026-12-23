@@ -11,7 +11,7 @@
     "directory": "./dist",
     "binding": "ASSETS",
     // Solo estas rutas pasan por el Worker; el resto lo sirven los assets estáticos
-    "run_worker_first": ["/api/*", "/media/*"],
+    "run_worker_first": ["/api/*", "/media/*", "/assets/*"],
     "not_found_handling": "single-page-application"
   },
   // R2 aún no está activado en la cuenta: sin esta línea los recursos se sirven desde dist/_media.
