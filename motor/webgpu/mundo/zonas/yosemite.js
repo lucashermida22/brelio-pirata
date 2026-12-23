@@ -2,6 +2,7 @@
 // Origen: UTM 11N, este 267600, norte 4179400, cota 1200 m. x crece al este y z al sur. Los ficheros los hace tools/yosemite.py.
 export default {
   id: 'sierra', nombre: 'Sierra', agua: -60, techo: 2200, cielo: 43, exposicion: 0.56, musgo: 0.35,
+  camara: { auto: 0.2 },
   sol: { dir: [-0.56, 0.62, 0.55], color: [11, 9.9, 8.4] },
   aire: { densidad: 0.000014, alto: 900, color: [1, 1, 1], nubes: 0.36 },
   ruta: [[-3560, 1500], [-3000, 1560], [-2300, 1500], [-1500, 1330], [-800, 1080], [0, 1080], [800, 960], [1600, 760], [2300, 480], [2800, 20], [3300, -480], [3650, -760]],
@@ -13,12 +14,14 @@ export default {
   },
   siembra: /* wgsl */`
 fn siembra(p: vec2f, h: f32, N: vec3f, hum: f32, hue: f32) -> array<f32, 8> {      // abeto, esbelto, frondoso, seco, mata, piedra, joven, joven2
-  let c = mapa(p, 0.).a; let d = .22 * c * 1.25 + 1.5; let bo = sua(2., 5., c) * min(20.9 / (.75 * d * d), .96) * sua(.45, .62, N.y);
-  let m = rug(p / 210., 80).x + .5 * rug(p / 61., 81).x; let fr = max(sua(15., 8., c) * sua(.97, .88, N.y) * .5, sua(.15, .5, m) * .2); let li = (1. - bo) * sua(1.5, 4., h - nivel(p.x));
+  let co_ = mapa(p, 0.); let c = co_.a; let lu_ = dot(co_.rgb, vec3f(.3, .6, .1)); let cae = h - min(min(alto(p + vec2f(9., 0.)), alto(p - vec2f(9., 0.))), min(alto(p + vec2f(0., 9.)), alto(p - vec2f(0., 9.))));      // cuánto baja el suelo a 9 m: en una repisa o en un borde no se planta
+  let d = .22 * c * 1.25 + 1.5; let bo = sua(2., 5., c) * min(20.9 / (.75 * d * d), .96) * sua(.45, .62, N.y) * sua(17., 11., cae);
+  let m = rug(p / 210., 80).x + .5 * rug(p / 61., 81).x; let fr = max(sua(15., 8., c) * sua(.97, .88, N.y) * .5, sua(.15, .5, m) * .2) * sua(9., 5., cae); let li = (1. - bo) * sua(1.5, 4., h - nivel(p.x));
   let jo = sua(17., 9., c); let co = bo * (1. - fr) * .97; let me = sua(-.5, .5, m);
-  return array<f32, 8>(co * (1. - jo) * me, co * (1. - jo) * (1. - me), bo * fr, bo * .008, li * .6 * sua(-.6, .2, m + .1) * sua(.6, .8, N.y), li * (.012 + .16 * sua(.93, .8, N.y) * sua(.55, .7, N.y) * sua(.2, .45, m + .3)), co * jo * me, co * jo * (1. - me));
+  let gr = rug(p / 47., 84).x + .55 * rug(p / 13., 85).x; let mat = (.75 * sua(.22, .5, gr) + .012) * sua(7., 4., cae) * sua(.24, .15, lu_ - .04 * gr);      // matas en corros, casi ninguna suelta, y no en roca pelada
+  return array<f32, 8>(co * (1. - jo) * me, co * (1. - jo) * (1. - me), bo * fr, bo * .008, li * mat, li * sua(12., 7., cae) * (.006 + .16 * sua(.93, .8, N.y) * sua(.55, .7, N.y) * sua(.2, .45, m + .3)), co * jo * me, co * jo * (1. - me));
 }`,
-  especies: [{ modelo: 'abeto', alto: [4, 52], copa: 1.3, tinte: [0.42, 0.36, 0.25] }, { modelo: 'esbelto', alto: [4, 56], copa: 1.4, tinte: [0.5, 0.42, 0.28] }, { modelo: 'frondoso', alto: [3.5, 22], copa: 1.1, tinte: [0.5, 0.46, 0.37] }, { modelo: 'seco', alto: [6, 30], copa: 1.1, tinte: [0.8, 0.76, 0.7], vista: 1500 }, { modelo: 'mata', alto: [0.9, 3.4], tinte: [0.62, 0.7, 0.42], vista: 2600 }, { modelo: 'piedra', alto: [0.7, 4.5], tinte: [0.17, 0.165, 0.15], vista: 1100 }, { modelo: 'joven', alto: [3, 18], copa: 1.2, tinte: [0.48, 0.4, 0.26] }, { modelo: 'joven2', alto: [3, 18], copa: 1.15, tinte: [0.52, 0.43, 0.29] }],
+  especies: [{ modelo: 'abeto', alto: [4, 52], copa: 1.3, tinte: [0.42, 0.36, 0.25] }, { modelo: 'esbelto', alto: [4, 56], copa: 1.4, tinte: [0.5, 0.42, 0.28] }, { modelo: 'frondoso', alto: [3.5, 22], copa: 1.1, tinte: [0.42, 0.35, 0.28] }, { modelo: 'seco', alto: [6, 30], copa: 1.1, tinte: [0.8, 0.76, 0.7], vista: 1500 }, { modelo: 'mata', alto: [0.6, 4.4], tinte: [0.66, 0.66, 0.44], vista: 2600 }, { modelo: 'piedra', alto: [0.7, 4.5], tinte: [0.12, 0.116, 0.105], vista: 1100 }, { modelo: 'joven', alto: [3, 18], copa: 1.2, tinte: [0.48, 0.4, 0.26] }, { modelo: 'joven2', alto: [3, 18], copa: 1.15, tinte: [0.52, 0.43, 0.29] }],
   menudo: [{ modelo: 'helecho', alto: [0.35, 0.95], tinte: [0.75, 0.8, 0.6] }, { modelo: 'brote', alto: [0.2, 0.5], tinte: [0.42, 0.5, 0.5] }, { modelo: 'piedra', alto: [0.12, 0.7], tinte: [0.12, 0.115, 0.1] }],
   poneMenudo: /* wgsl */`
 fn menudo(p: vec3f, N: vec3f, hum: f32, hue: f32, col: vec4f) -> array<f32, 4> {      // helechos a la sombra, brotes en los claros, piedras donde asoma la roca y junto al río
@@ -32,8 +35,8 @@ fn hierba(p: vec3f, N: vec3f, hum: f32, hue: f32, col: vec4f) -> vec3f {      //
 }`,
   materia: /* wgsl */`
 fn materia(p: vec3f, N: vec3f, hum: f32, hue: f32, ru: f32, bo: f32) -> Mat {
-  let c = mapa(p.xz, max(log2(distance(p, M.cam.xyz) / 3000.), 0.)).rgb; let l = dot(c, vec3f(.3, .6, .1)); let pared = smoothstep(.72, .5, N.y);
-  var m: Mat; m.cer = vec3i(10, 11, 13); m.roca = select(8, 9, ru > .5); m.eR = select(20., 12.6, ru > .5); let gris = vec3f(.25, .245, .235) * mix(.8, 1.15, smoothstep(.35, .65, ru)); m.tR = mix(c, gris, pared * .65) / .18;
+  let pared = smoothstep(.72, .5, N.y); let c = mapa(p.xz, max(max(log2(distance(p, M.cam.xyz) / 3000.), 0.), pared * 3.5)).rgb; let l = dot(c, vec3f(.3, .6, .1));      // en la pared, cada punto de la foto aérea es una columna entera
+  var m: Mat; m.cer = vec3i(10, 11, 13); m.roca = select(8, 9, ru > .5); m.eR = select(20., 12.6, ru > .5); let gris = vec3f(.25, .245, .235) * mix(.8, 1.15, smoothstep(.35, .65, ru)); m.tR = mix(c, gris, pared * .8) / .18;
   m.s1 = 3; m.e1 = 17.; m.t1 = mix(c, vec3f(.15, .125, .085), .2) / .18; m.s2 = 4; m.e2 = 3.6; m.t2 = mix(vec3f(.085, .068, .042), vec3f(.085, .08, .045), smoothstep(.45, .6, ru)) / .18; m.rug = .92; m.copa = vec3f(.027, .032, .018);
   let pel = smoothstep(.15, .24, l);      // roca pelada, vista desde arriba
   m.kR = max(smoothstep(.80, .64, N.y + (ru - .5) * .3), pel * .9); m.k2 = sat(max(bo * 1.2, smoothstep(.985, .998, N.y) * .8) + hum * .3 - pel + (ru - .5) * .5);

@@ -6,7 +6,6 @@ export const antes = 1.7, tras = 2.4, sueltaA = 0.26, cogeB = -0.3;
 const GIRA = [-1.55, 1.6];
 const vuelta = (t) => 2 * Math.PI * suave(...GIRA, t) - 0.10 * Math.sin(Math.PI * suave(-1.7, -1.0, t));      // coge impulso hacia el otro lado antes de girar
 
-const relojA = (t) => t * 0.8, relojB = (t) => 0.6 * t;
 export const camaraA = (x, c, t) => ({ ...empuja(c, 5 * suave(-1.3, 0.2, t)), giro: (c.giro || 0) + vuelta(t), fov: c.fov * (1 + 0.24 * suave(-1.2, 0, t)) });
 export const camaraB = (x, c, t) => ({ ...sube(empuja(c, -7 * (1 - frena(-0.3, 2.2, t))), 11 * (1 - frena(-0.3, 1.9, t))), giro: (c.giro || 0) + vuelta(t) - 2 * Math.PI, fov: c.fov * (1 + 0.30 * (1 - suave(-0.1, 1.7, t))) });
 
@@ -17,7 +16,7 @@ export const glsl = `
 // el barrido de un giro: cuanto más lejos del centro, más se corre. Y hacia dentro, porque además se cae
 vec3 barre(bool esB, vec2 p, float w, float cae) { vec3 s = vec3(0); float d = az(gl_FragCoord.xy * .71) - .5;
   for (int i = 0; i < 18; i++) { float k = (float(i) + .5 + d) / 18. - .5; vec2 q = gira(p, k * w) * (1. + k * cae) / vec2(aC, 1.) + .5; s += esB ? vB(q) : vA(q); } return s / 18.; }
-vec4 mezcla(vec2 u, float s) {
+vec4 mezcla(vec2 u, float x) { float s = seg;
   vec2 p = (u - .5) * vec2(aC, 1.); float w = D[0].x * .020, m = D[0].y, cae = D[0].z, hay = D[0].w, va = D[1].x, arena = D[1].y, an = D[1].z, r = length(p); vec3 c = vec3(0);
   // el cambio va por dentro de lo que cae: un remolino de motas que se cierra desde fuera
   float n = fb(vec2(atan(p.y, p.x) * 3. + 40., log(r + .06) * 2.2 + va * 3.)) * .5 + .5 * fb(gira(p, -an) * 7.), k = m <= 0. ? 0. : m >= 1. ? 1. : sua(n - .22, n + .22, m * 1.5 - .25 + (r - .5) * .25 * sin(m * PI));

@@ -3,10 +3,9 @@
 //   Técnica: macro (como el viaje de escalas de Powers of Ten): el objeto no se mueve de la pantalla y cambia el mundo que tiene detrás mientras lo tapa entero.
 import { suave, frena, golpe, empuja, cabeza, sube, mez } from './util.js';
 
-export const antes = 2.7, tras = 2.9, sueltaA = 0.6, cogeB = -0.6;
+export const niveles = true, antes = 2.7, tras = 2.9, sueltaA = 0.6, cogeB = -0.6;
 const PEGA = [-2.2, -0.35], SUELTA = [0.35, 2.1], CERCA = 1.17;
 
-const relojA = (t) => 0.5 * t, relojB = (t) => 0.55 * Math.max(0, t);
 export const camaraA = (x, c, t) => empuja(cabeza(c, 0, 0.10 * suave(-2.6, -0.4, t)), 6 * suave(-2.4, 0, t));
 export const camaraB = (x, c, t) => { const k = 1 - frena(0, 2.8, t); return sube(cabeza(c, 0.16 * k, -0.34 * k), 13 * k); };
 
@@ -23,7 +22,7 @@ bool cristal(vec3 o, vec3 d, out float a, out float b, out vec3 na, out vec3 nb,
   for (int i = 0; i < 8; i++) { vec3 n = normalize(CARA[i]); float w = .86 + .16 * fract(float(i) * .618), q = dot(n, d), e = dot(n, o); if (abs(q) < 1e-5) continue; float x = (-w - e) / q, y = (w - e) / q; vec3 m = -n; if (x > y) { float z = x; x = y; y = z; m = n; }
     if (x > a) { otra = a; a = x; na = m; } else otra = max(otra, x); if (y < b) { b = y; nb = -m; } } return a < b; }
 vec3 fuera(vec2 v, float n, float noche) { return mix(vAl(v, n), vBl(v, n), noche); }
-vec4 mezcla(vec2 u, float s) {
+vec4 mezcla(vec2 u, float x) { float s = seg;
   float D0 = D[0].x, noche = D[0].y, foco = D[0].w, visto = D[1].x; vec2 p = (u - .5) * vec2(aC, 1.); p.y += D[1].z * .5; bool esB = D[1].w > .5;
   vec3 col = esB ? vBl(u, 3.4 * foco) : vAl(u, 3.4 * foco); col *= 1. - .18 * foco;
   // otros granos que van con él, desenfocados

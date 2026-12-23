@@ -3,7 +3,7 @@
 import * as MATI from '../mati/acto.js';
 import { TRAMOS, cual, escena } from './tramos.js';
 import { partida } from './partida.js';
-import { crea, pinza } from './util.js';
+import { ROTULOS, crea, pinza } from './util.js';
 
 const GOS = [MATI.cuando(MATI.MARCA.stand), MATI.cuando(MATI.MARCA.empuja)];      // de cuándo a cuándo salen los ゴ
 const GO = [[6, 24, 1], [84, 9, 1.25], [90, 42, 0.8], [3, 50, 0.75], [80, 68, 0.65]];
@@ -33,12 +33,11 @@ function cubos(lienzo, foto) {
 
 // ---------- lo común a todas las escenas: el marcador, las cartas de aumento y los rótulos ----------
 const COLOR = { oro: ['#ffc65c', '#fff0c4', '#b9771d'], plata: ['#cfd9ea', '#ffffff', '#76849d'], prisma: ['#d58bff', '#ffffff', '#7b5cff'] };
-const ROTULOS = { '¿Con todo?': 'bocadillo', LERELIO: 'titulo' };      // los demás letreros los pinta cada escena o la interfaz de partida
 const sua = (k) => { const x = pinza(k); return x * x * (3 - 2 * x); }, bota = (k) => (k <= 0 ? 0 : 1 - Math.exp(-7 * k) * Math.cos(9 * k));
 
 function comunes(caja, url) {
   const juego = partida(caja, url), todo = crea('div', 'cv-comun', caja), marca = crea('div', 'cv-marca', todo), pide = crea('b', '', marca), cuantos = crea('i', '', marca);
-  const carta = crea('div', 'cv-carta', todo), dentro = crea('div', '', carta), quien = crea('small', '', dentro), que = crea('p', '', dentro), brillo = crea('span', '', carta), letra = crea('p', '', todo); let puesta = '', iba = '';
+  const carta = crea('div', 'cv-carta', todo), dentro = crea('div', '', carta), quien = crea('small', '', dentro), que = crea('p', '', dentro), brillo = crea('span', '', carta), letra = crea('p', '', todo), dice = crea('span', '', letra), debajo = crea('small', '', letra); let puesta = '', iba = '';
   const di = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   return (t, cabezas) => {
     const E = escena(t), x = t - E.de, R = E.letras?.find(([q, a, b]) => ROTULOS[q] && x >= a && x < b); juego(E, x, cabezas);
@@ -54,7 +53,7 @@ function comunes(caja, url) {
     }
     // los rótulos
     const forma = R ? ROTULOS[R[0]] : ''; if (forma !== iba) { iba = forma; letra.className = forma ? `cv-${forma}` : ''; letra.style.visibility = forma ? 'visible' : 'hidden'; }
-    if (forma) { const [frase, a, b] = R; di(letra, frase); const k = x - a; letra.style.opacity = pinza(k / (forma === 'titulo' ? 0.5 : 0.08)) * pinza((b - x) / 0.35); letra.style.transform = forma === 'titulo' ? `scale(${1.05 - 0.05 * sua(k / 2.5)})` : `scale(${0.6 + 0.4 * bota(k / 0.4)})`; if (forma === 'titulo') letra.style.letterSpacing = `${0.05 + 0.012 * k}em`; }
+    if (forma) { const [frase, a, b] = R, sub = E.letras.find(([, c, , que]) => que === 'sub' && c === a); di(dice, frase); di(debajo, sub ? sub[0] : ''); debajo.hidden = !sub; const k = x - a; letra.style.opacity = pinza(k / (forma === 'titulo' ? 0.5 : 0.08)) * pinza((b - x) / 0.35); letra.style.transform = forma === 'titulo' ? `scale(${1.05 - 0.05 * sua(k / 2.5)})` : `scale(${0.6 + 0.4 * bota(k / 0.4)})`; if (forma === 'titulo') letra.style.letterSpacing = `${0.05 + 0.012 * k}em`; }
   };
 }
 

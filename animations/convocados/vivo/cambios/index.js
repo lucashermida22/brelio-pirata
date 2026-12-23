@@ -6,9 +6,11 @@
 //   relojA(t), relojB(t)   opcionales: qué segundo de cada escena toca, contado también desde el corte. Si no, los dos van a la par con la película
 //   camaraA(x, c, t), camaraB(x, c, t)   opcionales: retocan la cámara { pos, target, fov, giro } de cada una. En las de otro motor (otros.js) se devuelven solo los añadidos { giro, cabeceo, alabeo, fov, avance }
 //   antes, tras   opcionales: segundos que dura a cada lado del corte, si no son los de la tabla
-//   datos(t, forma)   opcional: números para el dibujo, D[0], D[1]… de cuatro en cuatro (hasta 96). Con esto, mezcla recibe los segundos desde el corte en vez de x, y tiene vAl y vBl(u, nivel): las escenas, más borrosas cuanto más nivel
+//   datos(t, aC)   opcional: los números del fotograma, hasta 384, que el dibujo lee en vec4 D[96]
+//   niveles   opcional: con vAl(u, n) y vBl(u, n) se leen las escenas ya emborronadas (n, de 0 a 6)
 //   sueltaA, cogeB   opcionales: hasta qué segundo hace falta seguir pintando la que sale, y desde cuál la que entra. Fuera de ahí la gráfica se dedica entera a la otra
 //   pinta(g, { A, B, x, t, ancho, alto })   opcional, en vez de glsl: varias pasadas en WebGL2, con las dos texturas ya subidas y del revés (el cero, abajo)
+// El sonido de cada uno va con el de la película: ../../sonido/
 import * as campana from './campana.js';
 import * as grano from './grano.js';
 import * as gota from './gota.js';

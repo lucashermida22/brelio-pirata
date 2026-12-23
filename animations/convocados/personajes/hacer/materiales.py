@@ -19,13 +19,14 @@ TEJIDOS = {
     'traje': ('terlenka', .24, (.62, .115, .012), 1.0, .9, 1024, None),
     'guante': ('fabric_leather_02', .20, (.060, .062, .068), .8, .8, 512, None),
     'cuero': ('fabric_leather_02', .22, (.022, .014, .010), 1.0, .9, 512, None),
-    'camiseta': ('stretch_poplin', .30, (.56, .54, .49), .9, .5, 1024, None),
-    'delantal': ('terlenka', .20, (.30, .020, .016), 1.0, .9, 512, None),
+    'camiseta': ('stretch_poplin', .30, (.013, .012, .012), .9, .6, 1024, None),
+    'delantal': ('terlenka', .20, (.026, .022, .019), 1.0, .9, 512, None),
     'madera': ('japanese_cedar_planks', .60, (.23, .105, .042), 1.0, .5, 1024, None),
 }
 IGUAL = {'bata_cuello': ('bata', (.45, .45, .5)), 'traje2': ('traje', (.80, .75, .7)), 'correa': ('obi', (.38, .55, .75)), 'bota': ('guante', (.6, .6, .6))}
 # nombre → color lineal, aspereza, metal
 LISOS = {
+    'pan': ((.62, .40, .20), .8, 0), 'carne': ((.27, .10, .035), .38, 0), 'lechuga': ((.22, .40, .06), .45, 0), 'lombarda': ((.26, .05, .20), .4, 0), 'tomate': ((.55, .045, .02), .25, 0),
     'boton': ((.45, .36, .34), .25, 0), 'metal': ((.62, .62, .64), .28, 1), 'carton': ((.36, .24, .14), .9, 0), 'goma': ((.03, .03, .03), .8, 0),
     'acero': ((.60, .60, .62), .24, 1), 'suela': ((.014, .014, .015), .85, 0), 'taza': ((.055, .060, .065), .22, 0), 'cafe': ((.022, .009, .004), .06, 0), 'aluminio': ((.36, .37, .39), .34, 1),
     'negro': ((.006, .006, .007), .2, 0), 'raton': ((.30, .31, .33), .25, 1), 'blanco': ((.74, .74, .72), .32, 0), 'gris': ((.10, .105, .115), .5, 0),
@@ -199,10 +200,10 @@ def material(n, c, quien):
         pbr['metallicFactor'] = 0.
         return base, dict(color=a, normal=b, orm=o), TEJIDOS[m][1], m
     if n == 'piel':
-        a, b, o = piel(c, tono={'alex': (.46, .245, .150), 'alvaro': (.52, .30, .20), 'lucas': (.52, .30, .20)}.get(quien, (.46, .25, .15)))
+        a, b, o = piel(c, tono={'alex': (.46, .245, .150), 'alvaro': (.52, .30, .20), 'lucas': (.52, .30, .20), 'jordi': (.215, .105, .058)}.get(quien, (.46, .25, .15)))
         return base, dict(color=a, normal=b, orm=o), 1., n
     if n == 'pelo':
-        a, b, _ = pelo_tex({'alvaro': (.045, .028, .016)}.get(quien, (.014, .010, .008)))
+        a, b, _ = pelo_tex({'alvaro': (.045, .028, .016), 'jordi': (.007, .006, .006)}.get(quien, (.014, .010, .008)))
         pbr['roughnessFactor'] = .42
         return base, dict(color=a, normal=b), 1., n
     if n == 'careta':

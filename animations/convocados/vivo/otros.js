@@ -7,7 +7,7 @@ const FIGURAS = '/media/convocados/figuras/';      // los amigos no van al repo:
 
 async function alvaro(lienzo, { ancho, alto, dpr }) {
   const { crea } = await import('../alvaro/three/escena.js'), e = await crea({ canvas: lienzo, webgpu: true });
-  const tam = (w, h, d) => e.tam(w, h, justa(w, h, d)); tam(ancho, alto, dpr); await e.calienta([0, 2.9, 4.6, 6.5, 8.5]);      // 2,9: en plena arena del dragón
+  const tam = (w, h, d) => e.tam(w, h, justa(w, h, d)); tam(ancho, alto, dpr); await e.calienta();
   return { tam, pinta: (s, dt, cam) => e.pinta(Math.min(s, 8.99), cam), fuera: () => e.fuera(), espera: () => e.Rr.backend.device?.queue.onSubmittedWorkDone() };
 }
 
@@ -22,10 +22,16 @@ async function todos(lienzo, { ancho, alto, dpr }) {
 async function lucas(lienzo, { ancho, alto, dpr }) {
   const { crea } = await import('../orbita/escena-three.js'), e = await crea({ canvas: lienzo });
   const tam = (w, h, d) => e.tam(w, h, justa(w, h, d)); tam(ancho, alto, dpr); await e.calienta();
-  return { tam, pinta: (s) => e.pinta(Math.min(s, 16.39)), fuera: () => e.fuera() };
+  return { tam, pinta: (s) => e.pinta(Math.min(s, 23.39)), fuera: () => e.fuera() };
 }
 
-export const ESCENAS = { alvaro, todos, lucas };
+async function jordi(lienzo, { ancho, alto, dpr }) {
+  const { crea } = await import('../jordi/escena.js'), e = await crea({ lienzo });
+  const tam = (w, h, d) => e.tam(w, h, justa(w, h, d)); tam(ancho, alto, dpr); for (const s of [0, 3, 8]) e.pinta(s);
+  return { tam, pinta: (s) => e.pinta(s), fuera() { e.R.dispose(); e.R.forceContextLoss(); } };
+}
+
+export const ESCENAS = { alvaro, todos, lucas, jordi };
 
 export const aparte = (nombre) => (lienzo, medidas) => new Promise((bien, mal) => {
   const o = new Worker(new URL('./otros.obrero.js', import.meta.url), { type: 'module' }); let fallo = null; const cae = (m) => { fallo = new Error(m); mal(fallo); };

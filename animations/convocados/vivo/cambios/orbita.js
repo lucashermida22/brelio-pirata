@@ -16,7 +16,7 @@ vec4 nubes(vec2 p, float sube, float hay) { vec3 c = vec3(0); float a = 0.;
   for (int i = 0; i < 4; i++) { float k = fract(sube * .5 + float(i) * .25), z = mix(.35, 3.6, k * k); vec2 q = p * z + az2(vec2(float(i), floor(sube * .5 + float(i) * .25))) * 40.; float n = fb(q * 1.7), d = sua(.62 - .40 * hay, .86 - .40 * hay, n) * sua(0., .22, k) * sua(1., .8, k) * hay;
     float luz = sua(-.10, .16, fb((q + vec2(-.09, .12)) * 1.7) - n); vec3 b = mix(vec3(.97, .965, .95), vec3(.52, .62, .80), luz); c = mix(c, b, d); a = max(a, d) + min(a, d) * (1. - max(a, d)); }
   return vec4(c, a); }
-vec4 mezcla(vec2 u, float s) {
+vec4 mezcla(vec2 u, float x) { float s = seg;
   vec2 p = (u - .5) * vec2(aC, 1.); float r = D[1].x, d = length(p - vec2(D[2].x, D[1].y)), ver = D[1].z, e = 2.5 / 1080.; vec3 c = vec3(0);
   float dentro = ver <= 0. ? 1. : sua(e, -e, d - r);
   if (dentro > 0.) {

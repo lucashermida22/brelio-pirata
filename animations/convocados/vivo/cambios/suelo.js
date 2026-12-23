@@ -8,7 +8,6 @@ const ABRE = -1.35, DENTRO = -0.62, FONDO = 0.62;
 // metros caídos: se asoma despacio, cae cada vez más rápido y llega con todo
 const caida = (t) => (t < DENTRO ? -9 * (1 - suave(ABRE - 0.5, DENTRO + 0.75, t) / suave(ABRE - 0.5, DENTRO + 0.75, DENTRO)) : HONDO * (0.36 * ((t - DENTRO) / (FONDO - DENTRO)) + 0.64 * ((t - DENTRO) / (FONDO - DENTRO)) ** 2));
 
-const relojA = (t) => 0.35 * t, relojB = (t) => 0.75 * Math.max(0, t - 0.35);
 export const camaraA = (x, c, t) => { const k = suave(-1.9, -0.55, t); return { ...sube(cabeza(c, 0, -1.6 * k), 1.6 * Math.sin(Math.PI * suave(-1.9, -0.9, t)) - 5 * k * k), giro: (c.giro || 0) + 0.18 * k }; };
 export const camaraB = (x, c, t) => { const k = 1 - suave(0.55, 2.2, t), a = 1 - frena(FONDO - 0.05, 1.7, t); return { ...sube(cabeza(c, 0, -1.25 * k), 1.7 * a + 0.10 * golpe(1.35, t, 6) * Math.sin((t - 1.35) * 22)), giro: (c.giro || 0) - 0.18 * k, fov: c.fov * (1 + 0.25 * k) }; };
 
@@ -39,7 +38,7 @@ vec3 pozo(vec2 p, float h, float an, vec2 u, bool cerca) {
   vec2 q = o + d.xy * T; float a = k.x < k.y ? q.y : q.x, lado = k.x < k.y ? (d.x > 0. ? 7. : 21.) : (d.y > 0. ? 35. : 49.), luz; vec3 c = bloque(vec2(a + 1.5 + lado, -y), y, luz); float r = T * F;
   float dia = exp(-y * .16) * .9, abajo = sua(24., 44., y) * .75, morado = exp(-abs(y - 24.5) * .32); vec3 L = vec3(1., .96, .88) * dia + vec3(1., .45, .22) * abajo + vec3(.62, .28, 1.) * morado * .9 + vec3(1., .82, .6) * .55 / (1. + r * r * .05);
   L *= k.x < k.y ? .92 : .74; c = c * mix(L, vec3(1.25), luz); return mix(c, mix(vec3(.05, .05, .07), vec3(.30, .05, .03), sua(20., 34., y)), 1. - exp(-r * .035)); }
-vec4 mezcla(vec2 u, float s) {
+vec4 mezcla(vec2 u, float x) { float s = seg;
   float h = D[0].x, v = D[0].y; vec2 p = (u - .5) * vec2(aC, 1.) + D[1].y; if (h >= HONDO) { vec3 b = vec3(0); float e = .10 * sua(.45, 0., s - .62); for (int i = 0; i < 10; i++) b += vB(.5 + (u - .5) * (1. - e * (float(i) + az(gl_FragCoord.xy)) / 10.)); return vec4(b / 10., 1); }
   vec3 c = vec3(0); float d = az(gl_FragCoord.xy * .7); for (int i = 0; i < 8; i++) c += pozo(p, h + v * .6 * (float(i) + d) / 8., D[0].z, u, false); c /= 8.;
   c = mix(c, vec3(.70, .34, 1.), .38 * D[0].w); return vec4(c, 1); }`;

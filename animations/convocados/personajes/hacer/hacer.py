@@ -1,6 +1,6 @@
 """Hace los GLB de los personajes de «Convocados».
 
-uso: python hacer.py <salida> [alex-poza alex-pie alvaro-moto alvaro-pie lucas-orbita jordi-kebab]
+uso: python hacer.py <salida> [alex-poza alex-pie alvaro-moto alvaro-pie lucas-orbita jordi-kebab jordi-mallorca]
 Necesita bpy 5.3.1, numpy, scipy, numba y pillow, y las fuentes de MakeHuman (ver cuerpo.py). Un minuto por personaje.
 Cada GLB: un solo esqueleto, un clip «escena» que empieza con su escena, y puntos vacíos para colgar cosas.
 """
@@ -176,7 +176,11 @@ def viste(nombre, c, final, t0):
         T[:3, :3] = np.stack([[.95, 0, -.31], [0, 1, 0], [.31, 0, .95]], 1)
         T[:3, 3] = g[:3, 3] + [-.200, .036, .055]
         B = np.linalg.inv(g) @ T
-        O.append(('Recoge', 'Hand_L', cosas.bandejita(), lambda t, M: M[IX['Hand_L']] @ B))
+        if nombre == 'jordi-mallorca':
+            T[:3, :3] = np.stack([[.88, .05, .47], [0, 1, 0], [-.47, 0, .88]], 1)
+            T[:3, 3] = g[:3, 3] + [-.085, .022, .030]
+            B = np.linalg.inv(g) @ T
+        O.append(('Recoge', 'Hand_L', cosas.pita() if nombre == 'jordi-mallorca' else cosas.bandejita(), lambda t, M: M[IX['Hand_L']] @ B))
     return L, O
 
 

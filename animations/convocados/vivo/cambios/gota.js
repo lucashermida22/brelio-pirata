@@ -1,15 +1,11 @@
 // De Alex al mundo de cubos: el dragón salta del agua hacia la pantalla y lo deja todo perdido. El agua sube con él y, justo arriba, el tiempo se para. Una de las gotas cuelga delante de la cámara y la cámara le da la vuelta; dentro de la gota, del revés como en las de verdad,
-// ya se ve el otro mundo. La gota se cuadra, la cámara la atraviesa dando media vuelta y al otro lado el agua del estanque, en bloques, también está parada en el aire. Y el tiempo arranca.
+// ya se ve el otro mundo. La gota se cuadra, la cámara la atraviesa dando media vuelta y al otro lado el agua del estanque, en bloques, también está parada en el aire. Y el tiempo arranca (los relojes, en guion.json: el ritmo de las dos escenas).
 //   Técnica: tiempo parado con la cámara en marcha (Matrix), encaje de forma (gota y cubo) y un único giro que empieza en una escena y acaba en la otra.
 import { suave, frena, golpe, orbita, empuja, mez } from './util.js';
 
-export const antes = 3.1, tras = 2.6, sueltaA = 0.15;
-const PARA = [-3.1, -2.1], CUADRA = [-1.35, -0.75], ENTRA = [-0.85, 0.12], ARRANCA = [0.75, 1.5], QUIETO = 0.32;
+export const niveles = true, antes = 3.1, tras = 2.6, sueltaA = 0.15;
+const CUADRA = [-1.35, -0.75], ENTRA = [-0.85, 0.12];
 export const SALTA = -2.85;      // el segundo en que el dragón sale del agua
-const rampa = (a, b, t) => { const d = b - a, x = Math.min(d, Math.max(0, t - a)); return x * x / (2 * d) + Math.max(0, t - b); };      // segundos que corre un reloj que arranca poco a poco entre a y b
-
-const relojA = (t) => t - rampa(...PARA, t);
-const relojB = (t) => QUIETO + 0.55 * rampa(...ARRANCA, t);
 
 const vuelta = (t) => 0.30 * suave(-2.9, 0.9, t);      // un solo giro para las dos cámaras
 export const camaraA = (x, c, t) => empuja(orbita(c, 3.2, vuelta(t)), 0.5 * suave(-1.0, 0.1, t));
@@ -38,9 +34,9 @@ vec3 sueltas(vec3 col, vec2 p, float cuad, float gira, float visto) { float sube
 vec3 salpica(vec3 col, vec2 p, vec2 u) { float k = D[2].z * D[2].y, a = D[2].x; if (k < .01) return col; vec2 q = p - vec2(.12, -.34); float an = atan(q.x, q.y + .12), r = length(q * vec2(1., .8)) / (.16 + .95 * a);
   float hilo = fb(vec2(an * 9., r * 2.2 - a * 3.)) * .65 + .35 * fb(vec2(an * 34., r * 5. - a * 7.)), m = sua(1.05, .55, r) * sua(1.25, .5, abs(an)) * sua(.38 + .30 * a, .72 + .22 * a, hilo + .25 * (1. - r)) * k;
   vec2 e = vec2(.004, 0.); float b = fb((p + e) * 26.) - fb((p - e) * 26.); vec3 agua = vAl(u + vec2(b * .5, hilo * .10 - .05), 2.) * 1.5 + vec3(.16, .19, .23) * hilo; return mix(col, agua, min(m * 1.25, .92)); }
-vec4 mezcla(vec2 u, float s) {
+vec4 mezcla(vec2 u, float x) {
   float D0 = D[0].x, cu = D[0].z, gi = D[0].w, den = D[1].x, emp = D[1].y, foco = D[1].z; vec2 p = (u - .5) * vec2(aC, 1.);
-  if (den > .999) { vec2 d = u - .5; vec3 b = vec3(0); for (int i = 0; i < 10; i++) b += vB(.5 + d * (1. - .10 * emp * (float(i) + az(u * 911. + s)) / 10.)); return vec4(b / 10., 1); }
+  if (den > .999) { vec2 d = u - .5; vec3 b = vec3(0); for (int i = 0; i < 10; i++) b += vB(.5 + d * (1. - .10 * emp * (float(i) + az(u * 911. + x)) / 10.)); return vec4(b / 10., 1); }
   vec3 fondo = vAl(u, 3.2 * foco * sua(0., .28, length(p)));      // el foco pasa de Alex a la gota
   fondo *= 1. - .22 * foco; fondo = salpica(fondo, p, u); fondo = sueltas(fondo, p, cu, gi, D[2].y);
   vec3 ro = vec3(0, -D[0].y * D0 / F, D0), rd = normalize(vec3(p, -F)); mat3 M = giro(gi, .20 * cu); float b = dot(ro, rd), h = b * b - dot(ro, ro) + 2.1; vec3 col = fondo;

@@ -10,7 +10,7 @@ Todos los tiempos salen de una sola tabla, `../guion.json` (la lee `../guion.js`
 | `zonas.js` | cómo se crea cada zona |
 | `otros.js` | las escenas que no van en el motor común, cada una con su lienzo: el grupo, el juego cutre y, en su propio hilo (`otros.obrero.js`), Álvaro y Lucas |
 | `director.js` | prepara las escenas antes de que hagan falta, las pinta a escondidas una vez para que ninguna dé un tirón y suelta las que ya han pasado. Durante una transición pinta dos a la vez |
-| `cambios/` | las transiciones. El contrato está al principio de `cambios/index.js`; la que no esté ahí es un corte. Los segundos que dura cada una los pone su fichero (`antes`, `tras`); su sonido, `cambios/suena.js` |
+| `cambios/` | las transiciones. El contrato está al principio de `cambios/index.js`; la que no esté ahí es un corte. Los segundos que dura cada una los pone su fichero (`antes`, `tras`); su sonido va con el de la película, en `../sonido/` |
 | `paso.js` | mezcla las dos imágenes con el sombreador de la transición |
 | `encima.js` | lo que va encima: el marcador, las cartas de aumento y los rótulos |
 | `partida.js` | la interfaz de partida: retratos, barras de vida, mapa con pings y avisos |

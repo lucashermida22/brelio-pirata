@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>El kebab de Jordi</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{width:100%;height:100%;display:block}</style><canvas id="c"></canvas>
+<script type="module">
+import { crea } from './escena.js';
+const q = new URLSearchParams(location.search), c = document.querySelector('#c'), e = await crea({ lienzo: c, base: q.get('base') || undefined });
+const mide = () => e.tam(innerWidth, innerHeight, Math.min(devicePixelRatio, 2)); mide(); addEventListener('resize', mide);
+window.M = e; window.LISTO = true;
+if (!q.has('t')) { const cero = performance.now(); let antes = 0; requestAnimationFrame(function va(t) { requestAnimationFrame(va); if (t - antes < 15.5) return; antes = t; e.pinta((t - cero) / 1000 % 12); }); }
+</script>

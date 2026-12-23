@@ -12,8 +12,6 @@ import { TRAMOS, DUR, cual, bandas } from './tramos.js';
 import { director } from './director.js';
 import { encima } from './encima.js';
 import { paso } from './paso.js';
-import { dura } from './cambios/index.js';
-import { sonidoDePasos } from './cambios/suena.js';
 import { crea, pinza } from './util.js';
 
 const ESPERA = 120;      // segundos que se espera, como mucho, a que esté todo preparado
@@ -22,7 +20,7 @@ const luego = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 export async function play(ctx) {
   const q = new URLSearchParams(location.search), corta = new AbortController(), desde = ctx.win ? enPantalla('anillo', 4.5) : pinza(+q.get('t') || 0, 0, DUR - 1), hasta = ctx.win ? enPantalla('anillo', 10) : DUR;
-  let t = desde, corre = false, acabada = false, salta = true, antes = 0, rueda = 0, son = null, pasos = null, D = null, m = null, Z = null, sonaba = false, ve = 0;
+  let t = desde, corre = false, acabada = false, salta = true, antes = 0, rueda = 0, son = null, D = null, m = null, Z = null, sonaba = false, ve = 0;
 
   // ---------- la sala ----------
   const sala = crea('div', 'cv', ctx.stage), caja = crea('div', 'cv-caja', sala), lienzo = crea('canvas', 'cv-vivo', caja), segundo = crea('canvas', 'cv-vivo', caja), pon = encima(caja, { url: ctx.url }), P = paso(crea('canvas', 'cv-paso', caja)), rotula = pon.comun();
@@ -40,23 +38,23 @@ export async function play(ctx) {
   }
 
   // ---------- el sonido y la gráfica, a la vez ----------
-  ctx.onClosing(() => { corre = false; son?.sal(); pasos?.calla(); });
-  const cierra = () => { corta.abort(new Error('cerrada')); cancelAnimationFrame(rueda); deja(); pasos?.fuera(); son?.dispose(); D ? D.fuera() : m?.fuera(); P?.fuera(); sala.remove(); };
+  ctx.onClosing(() => { corre = false; son?.sal(); });
+  const cierra = () => { corta.abort(new Error('cerrada')); cancelAnimationFrame(rueda); deja(); son?.dispose(); D ? D.fuera() : m?.fuera(); P?.fuera(); sala.remove(); };
   const deja = vigilaPestana(() => { antes = 0; }); ctx.onClose(cierra);
   const conSonido = creaSonidoConvocados({ ac: contextoComun() || undefined, volumen: trackGain, reloj: { latencia, freno, sonando }, cortes: TRAMOS.slice(1).map((T) => T.de), guion: { ESCENAS, DUR, segundo: enPelicula, enPantalla } })
-    .then((s) => { if (corta.signal.aborted || !s.guion) s.dispose(); else { son = s; pasos = sonidoDePasos(TRAMOS, dura, { ac: s.ac, volumen: trackGain, retraso: latencia(s.ac) }); } }).catch((e) => console.error('[convocados] sin sonido', e));
+    .then((s) => { if (corta.signal.aborted || !s.guion) s.dispose(); else son = s; }).catch((e) => console.error('[convocados] sin sonido', e));
   const enVivo = (async () => {
     if (q.get('pinta') === '0' || !navigator.gpu || quality().mob) return;
     const [{ crea: motor }, { zonas }] = await Promise.all([import('../../../motor/webgpu/index.js'), import('./zonas.js')]); Z = zonas();
-    const x = await motor({ canvas: lienzo, zona: (Z[TRAMOS[cual(desde)].zona]?.zona || Z.cascada.zona), escala: +(q.get('escala') || 0), ajustes: q.has('ligera') ? { sombra: 1024, sombraCriatura: 512, cielo: 512, lejos: 512, textura: 512, bruma: [64, 36] } : {}, senal: corta.signal, avisa: (s) => { if (/^Se ha perdido/.test(s)) { D = m = null; ensena(null); } } });
+    const x = await motor({ canvas: lienzo, zona: (Z[TRAMOS[cual(desde)].zona]?.zona || Z.cascada.zona), escala: +(q.get('escala') || 0), ajustes: q.has('ligera') ? { balon: 'chispa', sombra: 1024, sombraCriatura: 512, cielo: 512, lejos: 512, textura: 512, bruma: [64, 36] } : { balon: 'chispa' }, senal: corta.signal, avisa: (s) => { if (/^Se ha perdido/.test(s)) { D = m = null; ensena(null); } } });
     if (corta.signal.aborted) return x.fuera();
     m = x; D = director(m, Z, { memoria: +(q.get('delante') || ((navigator.deviceMemory || 8) >= 8 ? 3.2 : 1.5)), comunes: [lienzo, segundo], lienzo: () => { const c = crea('canvas', 'cv-vivo'); lienzo.after(c); return c; }, avisa: (s) => { if (datos) console.info('[convocados]', s); } }); ancho = 0; mide(bandas(t).cine); await D.prepara(t, (n, de) => { avance.style.transform = `scaleX(${pinza(n / (de || 1))})`; });
   })().catch((e) => { if (!corta.signal.aborted) console.warn(`[convocados] sin imagen: ${e.message}`); });
 
   // ---------- mandos ----------
   const marca = () => { boton.className = corre ? 'pausa' : ''; boton.setAttribute('aria-label', corre ? 'Pausa' : 'Seguir'); };
-  const marcha = (si) => { if (si && acabada) { t = desde; salta = true; } if (si) acabada = false; corre = si; cartel.hidden = !acabada; antes = 0; if (si) { son?.entra(); } else { son?.sal(); pasos?.calla(); } marca(); };
-  const irA = (x) => { t = pinza(x, 0, DUR - 0.05); salta = true; acabada = false; cartel.hidden = true; pasos?.calla(); clearTimeout(ve); ve = setTimeout(() => { if (corre) son?.ve(t); }, 90); };
+  const marcha = (si) => { if (si && acabada) { t = desde; salta = true; } if (si) acabada = false; corre = si; cartel.hidden = !acabada; antes = 0; if (si) { son?.entra(); } else son?.sal(); marca(); };
+  const irA = (x) => { t = pinza(x, 0, DUR - 0.05); salta = true; acabada = false; cartel.hidden = true; clearTimeout(ve); ve = setTimeout(() => { if (corre) son?.ve(t); }, 90); };
   mandos.addEventListener('click', (e) => e.stopPropagation()); mandos.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
   boton.addEventListener('click', () => marcha(!corre)); barra.addEventListener('input', () => irA(+barra.value));
   let dormir = 0; const asoma = () => { sala.classList.add('mira'); clearTimeout(dormir); dormir = setTimeout(() => sala.classList.remove('mira'), 2200); }; sala.addEventListener('pointermove', asoma);
@@ -73,7 +71,7 @@ export async function play(ctx) {
   function va(ahora) {
     rueda = requestAnimationFrame(va); if (!toca(ahora)) return; const real = antes ? (ahora - antes) / 1000 : 1 / 60; antes = ahora;
     if (corre) {
-      const suena = son && son.ac.state === 'running', oido = suena ? son.oye() : null, a = avanza(real, t, oido); t += a.dt; if (suena && (a.vuelve || !sonaba)) son.ve(t); sonaba = suena; if (suena) { son.paso(t); pasos.paso(t); }
+      const suena = son && son.ac.state === 'running', oido = suena ? son.oye() : null, a = avanza(real, t, oido); t += a.dt; if (suena && (a.vuelve || !sonaba)) son.ve(t); sonaba = suena; if (suena) son.paso(t);
       if (t >= hasta) { t = hasta - 0.02; acaba(); }
     } else if (!salta) return;
     const B = bandas(t); mide(B.cine); const x = D ? D.cuadro(t, corre ? real : 1 / 60, salta, alto / ancho) : null; ensena(x); pon.escena(t, !!x); const T = TRAMOS[cual(t)]; rotula(t, Z?.[T.zona]?.cabezas?.(T.E.id, t - T.E.de, alto / ancho)); sala.dataset.vivo = x ? 'si' : ''; P?.cuadro(t, x, !!D?.fresco, salta, D?.otra);

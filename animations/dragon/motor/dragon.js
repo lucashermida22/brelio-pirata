@@ -3,8 +3,9 @@
 //   ambiente   WGSL con ambiente(p, N) y reflejo(p, d, rug, momento);  luz: lo que devuelve luz.js, con la oclusión y los rebotes propios
 //   detalle    WGSL con detalla(o, p, c, N, rug, oc), para primeros planos: retoca color, relieve, rugosidad y surcos en el punto o de la piel en reposo
 //   relleno    pantalla de cine que solo entra a contraluz;  estallido: cuánto le alumbra el agua blanca (estado)
-import { AMBIENTE, PIEL, POSE, DRAGON } from './escena.wgsl.js';
+import { AMBIENTE, PIEL, POSE, DRAGON, remate } from './escena.wgsl.js';
 import { capaDe, tablaDe } from './luz.js';
+import { enCorte } from './carga.js';
 
 // Sin luz cocida: nada le tapa y nada rebota en él.
 const suelta = (n) => { const q = new Int8Array(n * 12); for (let i = 0; i < n; i++) q[i * 12] = 127; return { nv: n, k: 12, nt: 2, fps: 1, q, tab: Float32Array.from({ length: 192 }, (_, i) => (i % 96 < 2 ? 1 : 0)) }; };
@@ -20,9 +21,9 @@ export async function creaDragon(k, dr, { ambiente = AMBIENTE, detalle = LISO, e
   const partes = dr.partes.map((p) => {
     const f = p.fotos; return { i: p.i, n: p.n, g: grupo(Lpiel, [f.color ? pila([f.color], 'rgba8unorm-srgb') : liso([255, 255, 255, 255]), f.normal ? pila([f.normal], 'rgba8unorm') : liso([128, 128, 255, 255]), f.orm ? pila([f.orm], 'rgba8unorm') : liso([255, 128, 0, 255]), bufer(new Float32Array([...p.color, p.ala ? 1 : 0, f.color ? 1 : 0, 0, 0]), B.UNIFORM)]) };
   });
-  const code = `const CAPA = ${personaje === undefined ? 1 : 10 + personaje}.;\n` + ambiente + (ambiente.includes('fn piel(') ? '' : PIEL) + detalle + POSE + DRAGON, disposicion = capa(L0, Lpose, Lpiel), [piel, sombra] = await Promise.all([pinta(code, disposicion, { n: 'dragon', pro: 'si' }), pinta(code, disposicion, { n: 'dragon sombra', vs: 'vsSol', sin: 1, pro: 'si' })]);
+  const code = `const CAPA = ${personaje === undefined ? 1 : 10 + personaje}.;\n` + remate(ambiente) + ambiente + (ambiente.includes('fn piel(') ? '' : PIEL) + detalle + POSE + DRAGON, disposicion = capa(L0, Lpose, Lpiel), [piel, sombra] = await Promise.all([pinta(code, disposicion, { n: 'dragon', pro: 'si' }), pinta(code, disposicion, { n: 'dragon sombra', vs: 'vsSol', sin: 1, pro: 'si' })]);
   const traza = (q, p) => { q.setPipeline(p); q.setBindGroup(1, gPose); q.setIndexBuffer(indices, 'uint32'); for (const d of partes) { q.setBindGroup(2, d.g); q.drawIndexed(d.n, 1, d.i); } };
-  const cuadro = (t) => Math.min(nf - 1.01, Math.max(0, t * plano.fps));
+  const cuadro = (t) => enCorte(Math.min(nf - 1.01, Math.max(0, t * plano.fps)), plano);
   return {
     Lpose, gPose,
     prepara(f) { if (mueve) mueve(f, huesos); else { f.foco.pos = enT(plano.dragon.pos, f.t); f.pose = [cuadro(f.t), cuadro(f.tAnt), dr.nh, nf]; } if (estado) f.cria = estado(f.t); tablaDe(pro, f.t, tabla); tabla.set([luz ? capaDe(luz.reflejos, f.t) : 0, relleno, estallido], 96); G.queue.writeBuffer(bTabla, 0, tabla); },
