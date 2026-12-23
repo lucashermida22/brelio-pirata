@@ -1,9 +1,10 @@
 // Estilo JoJo: último pase sobre la imagen ya revelada. Tinta en los contornos, tres tonos planos, tramas de puntos y rayado, colores imposibles y cielo de rayos.
 // Vale para cualquier plano y cualquier mundo: const J = crearEstilo(E); await J.lista; en cada fotograma, J.pon(D.post, { k, paleta, caja, ... }).
 //   caja [[x,y,z],[x,y,z]]: lo que queda dentro (en metros) guarda sus colores; lo demás se va a los tres de la paleta.
+//   dibujado [[x,y,z],[x,y,z]]: lo que ya viene con tinta y sombras planas (el Mati 3D); se queda como está.
 //   caras [[x,y,z,r]…]: esferas que se quedan sin tocar, para las fotos de los amigos.
 const GLSL = `
-uniform sampler2D uImg, uDepth; uniform vec2 uJit, uOut, uCentro; uniform mat4 uIVP; uniform vec3 uCam, uCaja0, uCaja1, uA, uB, uC, uR1, uR2; uniform vec4 uCara[12], uOnda, uPanel;
+uniform sampler2D uImg, uDepth; uniform vec2 uJit, uOut, uCentro; uniform mat4 uIVP; uniform vec3 uCam, uCaja0, uCaja1, uDib0, uDib1, uA, uB, uC, uR1, uR2; uniform vec4 uCara[12], uOnda, uPanel;
 uniform float uT, uK, uLejos, uLineas, uSepia, uGiro, uNR, uFrio, uTinta, uLiso;
 float h1(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
 float h2(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -29,10 +30,12 @@ void main(){
   sal=max(max(abs(ix),abs(iy)),max(abs(id),abs(ie)))/i0; float tz=cielo?.0:smoothstep(.018,.05,sal); if(cielo) tz=smoothstep(1.,3.,sal);
   float gx=lu(texture(uImg,uv+dx).rgb)-lu(texture(uImg,uv-dx).rgb), gy=lu(texture(uImg,uv+dy).rgb)-lu(texture(uImg,uv-dy).rgb), tl=smoothstep(.13,.30,length(vec2(gx,gy)));
   bool suj=!cielo&&all(greaterThan(W,uCaja0))&&all(lessThan(W,uCaja1));
+  bool dib=!cielo&&all(greaterThan(W,uDib0))&&all(lessThan(W,uDib1));
   vec2 fp=uv*uOut/px; float fino=smoothstep(500.,30.,z);
   mat2 g45=mat2(.7071,.7071,-.7071,.7071); vec2 t=g45*fp/8.5; float pun=length(fract(t)-.5), ray=abs(fract((fp.x+fp.y)/9.)-.5);
   vec3 r;
-  if(suj){      // el protagonista: su color, en tres tonos, con la sombra rayada
+  if(dib){ r=satura(cru,1.12); tz=0.; suj=true; }      // el Mati 3D ya viene dibujado, con su tinta
+  else if(suj){      // el protagonista: su color, en tres tonos, con la sombra rayada
     float n=l<.10?.42:l<.34?.80:1.12, som=smoothstep(.12,.05,l); vec3 k=satura(c/max(l,.02)*mix(l,l<.10?.055:l<.34?.26:.62,.62),1.55); r=k*mix(1.,n,.35)+uA*.10; r=mix(r,uB*.75+.06,smoothstep(.20,.05,ray)*smoothstep(.02,.05,l)*som*.8);
     tz=max(tz,tl*.75);
   } else {      // el resto: tres colores y trama de puntos entre uno y otro
@@ -74,9 +77,9 @@ export function crearEstilo(E) {
   return {
     filtro: F, lista: E.compile([F.programa()]),
     // k 0…1 lo hace entrar (estrella desde `centro`, en fracción de pantalla con el 0 abajo a la izquierda)
-    pon(post, { k = 1, paleta = 0, caja = nada, caras = [], centro = [.5, .55], rayos = 14, giro = 0, lejos = 1e9, lineas = 0, sepia = 0, onda = null, frio = 0, tinta = 1, liso = 0, panel = null } = {}) {
+    pon(post, { k = 1, paleta = 0, caja = nada, dibujado = nada, caras = [], centro = [.5, .55], rayos = 14, giro = 0, lejos = 1e9, lineas = 0, sepia = 0, onda = null, frio = 0, tinta = 1, liso = 0, panel = null } = {}) {
       if (k <= 0) { post.filtro = null; return; } const p = PALETAS[((paleta % PALETAS.length) + PALETAS.length) % PALETAS.length]; CA.fill(0); caras.slice(0, 12).forEach((c, i) => { CA[i * 4] = c[0]; CA[i * 4 + 1] = c[1]; CA[i * 4 + 2] = c[2]; CA[i * 4 + 3] = c[3] || .17; });
-      Object.assign(F.u, { uK: k, uA: p[0], uB: p[1], uC: p[2], uR1: p[3], uR2: p[4], uCaja0: caja[0], uCaja1: caja[1], uCara: CA, uCentro: centro, uNR: rayos, uGiro: giro, uLejos: lejos, uLineas: lineas, uSepia: sepia, uOnda: onda ? [...onda[0], onda[1]] : [0, 0, 0, 0], uFrio: frio, uTinta: tinta, uLiso: liso, uPanel: panel ? [...panel, 1] : [0, 1, 0, 0] });
+      Object.assign(F.u, { uK: k, uA: p[0], uB: p[1], uC: p[2], uR1: p[3], uR2: p[4], uCaja0: caja[0], uCaja1: caja[1], uDib0: dibujado[0], uDib1: dibujado[1], uCara: CA, uCentro: centro, uNR: rayos, uGiro: giro, uLejos: lejos, uLineas: lineas, uSepia: sepia, uOnda: onda ? [...onda[0], onda[1]] : [0, 0, 0, 0], uFrio: frio, uTinta: tinta, uLiso: liso, uPanel: panel ? [...panel, 1] : [0, 1, 0, 0] });
       F.lienzo = !!panel; post.filtro = F; post.grain = 0; post.ca = 0; post.vignette = .1; post.exposure = (post.exposure ?? 1) * 1.12;
     },
   };
