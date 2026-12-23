@@ -43,4 +43,6 @@ export function cuerpo(f) {
     f.mas?.(c, t, { gira, N, por, mundo });
   } };
 }
+/** Un hueso, inclinado hacia delante en los ejes de su padre. */
+export const inclina = (q, a) => por(eje(0, a), q);
 export { recta };

@@ -8,9 +8,12 @@ export const ACTOS = { arena: 0, puesto: 20, anillo: 32.8 }, JORDI = CIRCULOS[7]
 const GIRAN = 15.8, PUESTO = 24.5, RODEA = 32.8, FUEGO = 42.8;      // las siete cabezas a la vez; cae el puesto; alrededor de él; el fuego se echa encima
 export const CORTES = [10, 15, 17.5, 24, 28, RODEA, 45.3];      // cambios de plano: aquí nadie se desliza de un sitio a otro
 
+// sentado a la izquierda, a la altura de la fila. Baja el cuello para mirarlos de cerca. cuello: [segundo, cuánto se agacha, cuánto vuelve a levantar la cara]
 export const DRAGON = {
-  sitios: [[0, [-15.5, 0, 2], 1.42], [RODEA, [JORDI[0], 0, -8], 0]],
-  tramos: [{ clip: 'sentado', desde: 0 }, { clip: 'confuso', desde: 12.2 }, { clip: 'sentado', desde: 15.2 }, { clip: 'hombros', desde: 25.6 }, { clip: 'sentado', desde: 28.6 }, { clip: 'ruge', desde: 36.4 }, { clip: 'sentado', desde: 41.4 }],
+  talla: 1.5, alto: 3.45,      // alto: del origen del clip «sentado», que está en el cuerpo, a la planta de las patas
+  sitios: [[0, [-19.5, 0, 9], 1.6], [RODEA, [JORDI[0] - 1, 0, -13], .04]],
+  cuello: [[0, .25, .1], [9, .3, .15], [10, 1.25, .7], [16.2, 1.25, .7], [16.4, 1.12, .3], [17, 1.3, .8], [20, 1.25, .7], [24, .9, .5], [RODEA - .04, .9, .5], [RODEA, .5, .4], [36.4, .1, 0], [41.4, .1, 0], [43, .6, .4]],
+  tramos: [{ clip: 'sentado', desde: 0 }, { clip: 'sentado', desde: 6 }, { clip: 'sentado', desde: 12 }, { clip: 'sentado', desde: 18 }, { clip: 'hombros', desde: 25.6 }, { clip: 'sentado', desde: 28.6 }, { clip: 'ruge', desde: 36.4 }, { clip: 'sentado', desde: 41.4 }],
 };
 const caidas = [4.9, 4.9, 6.2, 6.2, 7.5, 7.5, 8.9];
 export const GOLPES = caidas.map((t, i) => ({ t, x: CIRCULOS[i][0], z: CIRCULOS[i][2], fuerza: [.8, .7, .8, .6, .9, 1.2, 1.8][i] }));
@@ -19,14 +22,14 @@ const hacia = ([x, , z], [a, , b], giro = 0) => { let g = Math.atan2(a - x, b - 
 const tope = (g, m) => Math.max(-m, Math.min(m, g));
 // cabeza y tronco de cada uno a lo largo de la escena: propias, sus miradas de antes de que gire todo el grupo
 const miradas = (i, propias) => {
-  const yo = CIRCULOS[i], dr = hacia(yo, [-12.5, 0, 3]), jo = hacia(yo, JORDI), c = tope(dr, 1.15), r = tope(dr - c, .75), d = i * .012;      // casi a la vez: unas centésimas de diferencia, o parecerían máquinas
+  const yo = CIRCULOS[i], dr = tope(hacia(yo, [-10, 0, 11]), 1.02), jo = hacia(yo, JORDI), c = tope(dr, .84), r = tope(dr - c, .3), d = i * .012;      // casi a la vez: unas centésimas de diferencia, o parecerían máquinas
   return {
     mira: [...propias, [14.95, ...propias.at(-1).slice(1)], [15, jo * .8, .06], [GIRAN + d, jo * .8, .06], [GIRAN + .24 + d, c, -.16], [17.4, c, -.16], [20, c, -.1], [24, c * .4, 0], [PUESTO + .05, c * .4, 0], [PUESTO + .3, jo * .6, .3], [PUESTO + .9, jo * .8, .1], [25.6 + d * 3, jo * .85, 0], [RODEA - .04, jo * .85, 0], [RODEA, 0, 0], [37, .35, 0], [40, -.3, 0], [FUEGO, 0, 0], [FUEGO + .9, 0, .6]],
     tronco: [[0, 0, 0, 0], [GIRAN + d, 0, 0, 0], [GIRAN + .3 + d, 0, r, 0], [20, 0, r, 0], [24, 0, 0, 0]],
   };
 };
 // en el anillo rodean el puesto, de espaldas a él y en guardia
-const RADIO = 3.6, orden = [-2.45, 1.45, .55, -.5, 2.45, -1.5, 3.3], anillo = (i) => { const a = orden[i]; return [JORDI[0] + Math.sin(a) * RADIO, 0, JORDI[2] - .6 + Math.cos(a) * RADIO, a]; };
+const RADIO = 3.6, orden = [-2.1, 1.2, .5, -.38, 1.9, -1.2, 2.6], anillo = (i) => { const a = orden[i]; return [JORDI[0] + Math.sin(a) * RADIO, 0, JORDI[2] - .6 + Math.cos(a) * RADIO, a * .8]; };      // nadie justo delante de Jordi
 const ruta = (i, propia, alto = 34) => { const s = CIRCULOS[i], t = caidas[i], [x, y, z, g] = anillo(i), u = propia.at(-1); return [[0, s[0], 400, s[2], 0], [t - 1.02, s[0], 400, s[2], 0], [t - .98, s[0], alto, s[2], 0], [t, ...s, 0, 'cae'], ...propia, [RODEA - .034, ...(u ? u.slice(1, 5) : [...s, 0])], [RODEA, x, y, z, g]]; };
 const cubre = (de, a) => [[FUEGO + .5, ...de], [FUEGO + 1.3, ...a], [DUR, ...a]];
 const agacha = (t, k, dura, mas = []) => [[t - .03, 0], [t + .07, k], [t + dura, 0], ...mas, [RODEA - .04, 0], [RODEA, .3], [35, .42], [38, .36], [41, .44], [FUEGO + .4, .4], [FUEGO + 1.2, .95]];
@@ -54,9 +57,9 @@ export const AMIGOS = [
 
 // la cámara, por planos: [segundo, x, y, z, a dónde mira (x, y, z), campo de visión]. Los que faltan son de quien monta el puesto
 export const PLANOS = [
-  { toma: 'vacia', de: 0, claves: [[0, 7, 3.2, 24, -3, 2.6, 4, 40], [4.5, 1, 1.15, 20.5, -2.2, 2.9, 7, 40], [10, 1, 1.15, 20.5, -2.2, 2.9, 7, 40]] },
+  { toma: 'vacia', de: 0, claves: [[0, 3, 5.5, 27, -4, 3.6, 0, 44], [4.4, -3.2, 1.5, 21.5, -2.4, 2.7, 7, 41], [10, -3.2, 1.5, 21.5, -2.4, 2.7, 7, 41]] },
   { toma: 'hueco', de: 10, claves: [[10, 7, 1.5, 13.4, 6.3, 1.2, 8, 36]] },
-  { toma: 'giran', de: 15, claves: [[15, -2.6, 1.3, 20.5, -2.9, 2.9, 7, 39]] },
-  { toma: 'miran', de: 24, claves: [[24, 1.4, 1.3, 19, .9, 2.4, 8, 38]] },
+  { toma: 'giran', de: 15, claves: [[15, -4.6, 1.4, 20.6, -2.6, 2.6, 7.4, 42]] },
+  { toma: 'miran', de: 24, claves: [[24, 2.6, 1.3, 19.6, .6, 2.2, 8, 41]] },
   { toma: 'anillo', de: RODEA, orbita: { en: [JORDI[0], 1.9, JORDI[2] - .6], claves: [[RODEA, -.78, 10.5, 1.1], [35.8, -.7, 10, 1.1], [FUEGO, .85, 9.2, 1.35], [45.3, .9, 9, 1.4]] }, fov: 42 },
 ];

@@ -3,6 +3,7 @@
 //   await creaPersona(k, p, { ambiente, luces, pantalla })                                 // al montar
 //     ambiente   WGSL con ambiente(p, N) y reflejo(p, d, rug, momento), el mismo que pide el dragón
 //     luces      { color: [r, g, b], sitios: [[x, y, z, fuerza], …] }: las cuatro que más cerca tiene. Reparten la luz cálida, no la suman
+//     sol        1 si le da el sol de la zona: con su luz y su sombra, propia y ajena (0 si no se dice). La sombra cabe donde llegue f.foco
 //     pantalla   { p: [x, y, z], n: [x, y, z], color }: lo que alumbra de verdad el portátil, en metros del mundo
 import { dragon as lee, enCorte } from './carga.js';
 import { POSE } from './escena.wgsl.js';
@@ -18,6 +19,7 @@ const PERSONA = POSE.replaceAll('M.pose', 'Pe[0]') + /* wgsl */`
 @group(2) @binding(0) var pC: texture_2d<f32>; @group(2) @binding(1) var pN: texture_2d<f32>; @group(2) @binding(2) var pO: texture_2d<f32>; @group(2) @binding(3) var<uniform> Ma: array<vec4f, 2>;      // color; aspereza, metal, luz propia, piel
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec3f, @location(2) n: vec3f, @location(3) t: vec4f, @location(4) uv: vec2f, @location(5) o: f32 };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { let e = Vs[i]; let m = matriz(e, Pe[0].x); var v: V; v.p = aplica(m, vec4f(e.p, 1.)); v.q = aplica(matriz(e, Pe[0].y), vec4f(e.p, 1.)); v.n = aplica(m, vec4f(e.n, 0.)); v.t = vec4f(aplica(m, vec4f(e.t.xyz, 0.)), e.t.w); v.uv = vec2f(e.u, e.v); v.o = To[i]; v.s = M.vp * vec4f(v.p, 1.); return v; }
+@vertex fn vsSol(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f { let e = Vs[i]; return M.draVP * vec4f(aplica(matriz(e, Pe[0].x), vec4f(e.p, 1.)), 1.); }
 @fragment fn fs(v: V, @builtin(front_facing) cara: bool) -> Sale {
   let tc = textureSampleBias(pC, sRep, v.uv, M.jit.z); let tn = textureSampleBias(pN, sRep, v.uv, M.jit.z).xyz * 2. - 1.; let to = textureSampleBias(pO, sRep, v.uv, M.jit.z); let g = grano(v.s.xy); if (tc.a < .35 + .3 * g) { discard; }
   var N0 = normalize(v.n); let T = normalize(v.t.xyz - N0 * dot(N0, v.t.xyz)); let B = cross(N0, T) * v.t.w; var N = normalize(T * tn.x + B * tn.y + N0 * max(tn.z, .2)); if (!cara) { N = -N; N0 = -N0; }
@@ -26,6 +28,10 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: v
   // la luz cálida llega de los faroles que tiene cerca: se reparte según hacia dónde mira cada punto
   var a = .06; var b = .06; var e = vec3f(0.); for (var i = 2; i < 6; i++) { let d = Pe[i].xyz - v.p; let r2 = dot(d, d); let l = d / sqrt(r2); let w = Pe[i].w / (r2 + .3); a += w * mix(sat(dot(N, l)), sat((dot(N, l) + .35) / 1.35), piel); b += w * .45; e += brillo(N, V0, l, max(rug, .14), F0) * w; }
   let cal = Pe[1].rgb * aire(v.p + N0 * .4).y; var L = dif * oc * (ambiente(v.p, N) + cal * (min(a / b, 2.4) - 1.) * .85) + e / b * cal * .3 * oc;
+  if (SOL > 0.) {      // la piel deja pasar algo de sol más allá del borde de la sombra propia
+    let S = M.sol.xyz; let nl = dot(N, S); let so = SOL * solPared(v.p, N0, .001, g) * solDragon(v.p + N0 * .03 + S * .02, .0011, g, .0008); let pasa = mix(vec3f(sat(nl)), vec3f(sat((nl + .3) / 1.3), sat((nl + .12) / 1.12), sat((nl + .08) / 1.08)), piel);
+    L += ESOL * (dif * pasa + brillo(N, V0, S, max(rug, .16), F0) * step(0., dot(N0, S))) * so;
+  }
   // pantalla encendida
   let d = Pe[6].xyz - v.p; let r2 = dot(d, d); let l = d / sqrt(r2); let w = sat(dot(-l, Pe[7].xyz)) / (r2 + .03); L += Pe[8].rgb * w * (dif * sat(dot(N, l)) + brillo(N, V0, l, max(rug, .2), F0)) * oc;
   let R = reflect(-V0, N); let F = fresnel(F0, sat(dot(N, V0))) * mix(pow(1. - rug, 1.5), 1., met); L += reflejo(v.p, R, rug, 0.) * F * oc;
@@ -33,17 +39,19 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: v
   let z = dot(v.p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conBruma(L, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.q), 0., 1.));
 }`;
 
-export async function creaPersona(k, pe, { ambiente, luces, pantalla }) {
+export async function creaPersona(k, pe, { ambiente, luces = { color: [0, 0, 0], sitios: [] }, pantalla, sol = 0 }) {
   const { G, forma, grupo, bufer, tex, pila, pinta, capa, L0 } = k, U = GPUBufferUsage, Lp = forma('r r r b', 3), Lm = forma('t t t b', 2), D = new Float32Array(36);
   const cerca = luces.sitios.map((l) => [l, l[3] / (1 + (l[0] - pe.pos[0]) ** 2 + (l[1] - pe.pos[1]) ** 2 + (l[2] - pe.pos[2]) ** 2)]).sort((a, b) => b[1] - a[1]).slice(0, 4);
   D.set([0, 0, pe.nh, 0, ...luces.color, 0]); cerca.forEach(([l], i) => D.set(l, 8 + i * 4)); if (pantalla) D.set([...pantalla.p, 0, ...pantalla.n, 0, ...pantalla.color, 0], 24);
   const bD = bufer(D, U.UNIFORM), gP = grupo(Lp, [bufer(new Float32Array(pe.vb), U.STORAGE), bufer(pe.H, U.STORAGE), bufer(pe.tono, U.STORAGE), bD]), bI = bufer(pe.ib, U.INDEX);
   const liso = (c) => { const t = tex(1, 1, 'rgba8unorm', GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST); G.queue.writeTexture({ texture: t }, new Uint8Array(c), { bytesPerRow: 4 }, [1, 1]); return t; };
   const partes = pe.partes.map((p) => { const r = p.mat.pbrMetallicRoughness || {}, f = p.fotos; return { i: p.i, n: p.n, g: grupo(Lm, [f.color ? pila([f.color], 'rgba8unorm-srgb') : liso([255, 255, 255, 255]), f.normal ? pila([f.normal], 'rgba8unorm') : liso([128, 128, 255, 255]), f.orm ? pila([f.orm], 'rgba8unorm') : liso([255, 255, 255, 255]), bufer(new Float32Array([...p.color, r.roughnessFactor ?? 1, r.metallicFactor ?? 1, p.mat.emissiveFactor ? 0.55 : 0, p.nombre === 'piel' ? 1 : 0]), U.UNIFORM)]) }; });
-  const code = ambiente + PERSONA, disposicion = capa(L0, Lp, Lm), piel = await pinta(code, disposicion, { n: 'persona', pro: 'si' });
+  const code = `const SOL = ${sol.toFixed(3)};\n` + ambiente + PERSONA, disposicion = capa(L0, Lp, Lm), [piel, sombra] = await Promise.all([pinta(code, disposicion, { n: 'persona', pro: 'si' }), sol ? pinta(code, disposicion, { n: 'persona sombra', vs: 'vsSol', sin: 1, pro: 'si' }) : null]);
+  const traza = (q, p) => { q.setPipeline(p); q.setBindGroup(1, gP); q.setIndexBuffer(bI, 'uint32'); for (const x of partes) { q.setBindGroup(2, x.g); q.drawIndexed(x.n, 1, x.i); } };
   const cuadro = (t) => enCorte(Math.min(pe.nf - 1.01, Math.max(0, t * pe.fps)), pe);
   return {
     prepara(f) { D[0] = cuadro(f.t); D[1] = cuadro(f.tAnt); G.queue.writeBuffer(bD, 0, D); },
-    opaco(q, f) { q.setPipeline(piel); q.setBindGroup(1, gP); q.setIndexBuffer(bI, 'uint32'); for (const p of partes) { q.setBindGroup(2, p.g); q.drawIndexed(p.n, 1, p.i); } f.cuenta(pe.ib.length / 3); },
+    ...(sol ? { sombra: (q) => traza(q, sombra) } : {}),
+    opaco(q, f) { traza(q, piel); f.cuenta(pe.ib.length / 3); },
   };
 }
