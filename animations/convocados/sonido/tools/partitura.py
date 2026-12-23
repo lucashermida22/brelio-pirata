@@ -36,8 +36,13 @@ def ojo(T):
     a, z, c = T['escenas']['ojo'], T['escenas']['cascada'], T['chispa']; p = Parte(a, z, -30, .1, 3.6, .5, 22); p.toca('violin', [(c, z - c, 93, 80), (c + .5, z - c - .5, 86, 76)], -26, .2, [(c, 5), (c + .8, 70), (z, 110)]); p.toca('bajos', [(c + .4, z - c - .4, 26, 100), (c + .4, z - c - .4, 27, 84)], -22, 0, [(c + .4, 5), (z - .8, 60), (z, 127)])
     p.toca('tremolo', [(z - 1.1, 1.1, k, 110) for k in (50, 51, 57, 63)], -21, -.2, [(z - 1.1, 5), (z, 127)]); p.pon(inverso(1.2), z - 1.2, -21); return p, -20, z, .004
 def cascada(T):
-    """la del plano del dragón, segundo a segundo; su último acorde se queda sonando encima de las nubes"""
-    a = T['escenas']['cascada']; fin = T['blanco'] + 1.9; return (lambda ex: DRAGON['musica'].copy()), -8.8, fin, 1.3
+    """la del plano del dragón, segundo a segundo, hasta el blanco. Allí acababa con el golpazo del balón; ahora es una chispa: el mismo acorde de re mayor, sin percusión, que florece y se queda encima de las nubes"""
+    a, w = T['escenas']['cascada'], T['blanco']; fin = w + 1.9; p = Parte(w, fin, -14, .1, 4.2, .55, 25); L = fin - w; e = [(w, 70), (w + .22, 112), (w + .8, 92), (fin, 55)]
+    p.toca('coro_u', [(w, L, k, 108) for k in (50, 57, 62, 66, 69, 74)], -15, 0, e); p.toca('cuerda_lenta', [(w, L, k, 100) for k in (62, 69, 74, 78, 81)], -17, -.3, e); p.toca('trompas', [(w, L * .8, k, 84) for k in (50, 57, 62)], -21, .2, e); p.toca('bajos', [(w, L, k, 92) for k in (26, 38)], -20, 0, e)
+    p.toca('arpa', [(w + i * .035, 1.2, k, 96 - i) for i, k in enumerate((50, 57, 62, 66, 69, 74, 78, 81, 86, 90, 93))], -18, .3); p.toca('glock', [(w + .06 + i * .07, .9, k, 80 - 5 * i) for i, k in enumerate((86, 90, 93, 98))], -24, -.3); p.toca('celesta', [(w + .1 + i * .11, .9, k, 84) for i, k in enumerate((78, 81, 86, 90))], -23, .3)
+    def junta(ex):
+        y = DRAGON['musica'].copy(); u = np.arange(len(y)) / SR + a; y *= np.interp(u, [w - .09, w - .01], [1, 0])[:, None]; g = p.suena(ex); g *= db(momento(y) - 3 - momento(g)); i = n(w - a); k = min(len(g), len(y) - i); y[i:i + k] += g[:k]; return y
+    return junta, -11.3, fin, 1.3
 def mundo(T):
     """las nubes, el desierto y la sierra: el tema entero de ancho. Seis notas; la séptima no llega, y nadie sabe aún que falta"""
     a, d, s, z = T['escenas']['mundo'], T['desierto'], T['sierra'], T['escenas']['pueblo']; q = (z - d) / 8; p = Parte(a, z, -9, 1.6, 4., .42, 23); e = [(a, 60), (a + 1.2, 88), (d - .1, 122), (d, 120), (z, 127)]
