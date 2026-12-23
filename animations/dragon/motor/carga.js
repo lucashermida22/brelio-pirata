@@ -49,7 +49,7 @@ export async function dragon(url, plano, cuenta) {
   };
   const prims = g.nodes.flatMap((n) => (n.mesh !== undefined && n.skin !== undefined ? g.meshes[n.mesh].primitives : []));
   const nv = prims.reduce((s, p) => s + g.accessors[p.attributes.POSITION].count, 0), ni = prims.reduce((s, p) => s + g.accessors[p.indices].count, 0);
-  const vb = new ArrayBuffer(nv * 64), F = new Float32Array(vb), U = new Uint32Array(vb), ib = new Uint32Array(ni), partes = [];
+  const vb = new ArrayBuffer(nv * 64), F = new Float32Array(vb), U = new Uint32Array(vb), ib = new Uint32Array(ni), tono = new Float32Array(nv).fill(1), partes = [];
   let v0 = 0, i0 = 0;
   for (const p of prims) {
     const A = p.attributes, P = lee(A.POSITION), Q = lee(A.NORMAL), t = lee(A.TEXCOORD_0), G = A.TANGENT !== undefined ? lee(A.TANGENT) : null, J = lee(A.JOINTS_0), W = lee(A.WEIGHTS_0), n = P.length / 3, I = lee(p.indices);
@@ -62,6 +62,7 @@ export async function dragon(url, plano, cuenta) {
       U[o + 12] = J[i * 4] | (J[i * 4 + 1] << 16); U[o + 13] = J[i * 4 + 2] | (J[i * 4 + 3] << 16);
       U[o + 14] = Math.round((w[0] / s) * 65535) | (Math.round((w[1] / s) * 65535) << 16); U[o + 15] = Math.round((w[2] / s) * 65535) | (Math.round((w[3] / s) * 65535) << 16);
     }
+    if (A.COLOR_0 !== undefined) { const C = lee(A.COLOR_0), pa = C.length / n, kc = C instanceof Float32Array ? 1 : C instanceof Uint8Array ? 1 / 255 : 1 / 65535; for (let i = 0; i < n; i++) tono[v0 + i] = C[i * pa] * kc; }      // oscuridad de contacto, si la trae
     for (let i = 0; i < I.length; i++) ib[i0 + i] = I[i] + v0;
     const m = g.materials[p.material];
     partes.push({ i: i0, n: I.length, v: v0, nv: n, ala: /ala|wing/i.test(m.name || ''), nombre: m.name, mat: m });
@@ -92,7 +93,9 @@ export async function dragon(url, plano, cuenta) {
   const nf = plano.dragon.pos.length, H = new Float32Array(nf * nh * 12), propio = clips[plano.clip];
   for (let f = 0; f < nf; f++) {
     const t = f / plano.fps, loc = g.nodes.map((n) => ({ translation: n.translation || [0, 0, 0], rotation: n.rotation || [0, 0, 0, 1], scale: n.scale || [1, 1, 1] }));
-    if (propio) pon(loc, propio, Math.min(t, propio.dur), 1);
+    const tr = plano.tramos?.length > 1 && plano.tramos.findLast((x) => t >= x.desde), suyo = tr && clips[tr.clip];
+    if (suyo) pon(loc, suyo, Math.min(t - tr.desde, suyo.dur), 1);
+    else if (propio) pon(loc, propio, Math.min(t, propio.dur), 1);
     else { const c = clips.vuela || Object.values(clips)[0]; if (c) pon(loc, c, (t * 0.8) % c.dur, 1); if (clips.ruge) pon(loc, clips.ruge, Math.min(4.9, Math.max(0, t - 4.6)), Math.min(1, Math.max(0, Math.min(t - 5, 8.4 - t))) * 0.999); }
     const raiz = trs(plano.dragon.pos[f], plano.dragon.quat[f], [1, 1, 1]), M = [];
     for (const i of orden) { const l = loc[i], m = trs(l.translation, l.rotation, l.scale); M[i] = mult(padre[i] < 0 ? raiz : M[padre[i]], m); }
@@ -103,5 +106,5 @@ export async function dragon(url, plano, cuenta) {
     for (let k = 0; k < 4; k++) if (w[k]) { const h = (f * nh + j[k]) * 12, q = w[k] / 65535; for (let a = 0; a < 3; a++) r[a] += q * (H[h + a * 4] * x + H[h + a * 4 + 1] * y + H[h + a * 4 + 2] * z + H[h + a * 4 + 3]); }
     return r;
   };
-  return { vb, ib, partes, nv, H, nh, nf, pose, propio: !!propio };
+  return { vb, ib, tono, partes, nv, H, nh, nf, pose, propio: !!propio };
 }
