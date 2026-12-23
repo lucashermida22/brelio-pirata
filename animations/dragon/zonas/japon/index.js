@@ -1,18 +1,19 @@
 // Zona japonesa: un pueblo de templos en la ladera, a la hora azul. Escalinata, casas con luz, pagoda, cerezos y una poza al pie.
-//   import { japon } from './zonas/japon/index.js';   motor({ zona: japon() })
+//   import { japon } from './zonas/japon/index.js';   motor({ zona: japon() })      // o japon(base, { plano }) con otro plano
 // Origen y medidas, en tools/sitio.py. Se rehace con tools/ (orden y ficheros, en LEEME.md).
 import { crea as creaAire } from '../../../../motor/webgpu/ambiente/index.js';
 import { dragon } from '../../motor/carga.js';
 import { creaDragon } from '../../motor/dragon.js';
 import { abre, creaPueblo } from './pueblo.js';
 import { COMUN, DENSIDAD, AMBIENTE, FONDO, CIELO } from './pueblo.wgsl.js';
-import { plano as provisional } from './plano.js';
+import { balon } from './plano.js';
 
 const PETALOS = [{ tipo: 'petalos', n: 9000, color: [0.34, 0.20, 0.17], color2: [0.40, 0.27, 0.23], luz: 0.4 }];
 
-export const japon = (base = new URL('./assets/', import.meta.url).href, { plano = provisional() } = {}) => ({
+export const japon = (base = new URL('./assets/', import.meta.url).href, { plano } = {}) => ({
   id: 'japon', base,
   async carga({ url, baja, foto }) {
+    plano ??= await fetch(url('plano.json')).then((r) => r.json()).then((p) => ({ balon: balon(p), ...p }));
     const [pack, dr, ...fotos] = await Promise.all([baja(url('japon.pack')).then(abre), dragon(url('../../../assets/dragon.glb'), plano, baja.cuenta), ...['japon-c', 'japon-n', 'hojas-c', 'hojas-n'].map((f) => foto(url(`${f}.webp`)))]);
     // el aire es la receta de la hora azul, con el cielo y la luz de aquí; la niebla que baja por la escalera va en DENSIDAD
     plano.ambiente ??= { de: 'hora-azul', sol: null, esol: null, exposicion: 1, cielo: 0, indirecta: [0.62, 0.92, 1.35], aire: 0.00022, niebla: 0.005, techo: 60.6, deshace: 4 };

@@ -106,7 +106,7 @@ fn capa(p: vec3f, dx: vec3f, dy: vec3f, w: vec3f, k: i32, esc: f32) -> Capa {
 }
 @fragment fn fs(v: V) -> Sale {
   let N0 = normalize(v.n); let dx = dpdx(v.p); let dy = dpdy(v.p); let V0 = normalize(M.cam.xyz - v.p); let w = pow(abs(N0), vec3f(5.)); let ru = textureSampleLevel(tRui, sRep, v.p / 71., 0.); let ru2 = textureSampleLevel(tRui, sRep, v.p / 15., 0.);
-  let A = capa(v.p, dx, dy, w, 15, 9.); let B = capa(v.p + 5.1, dx, dy, w, 15, 43.); var c = A.c * (.35 + B.c / .17) * .8; var h = mix(A.h, B.h, .4); var n = A.n * .7 + B.n * .7;
+  let A = capa(v.p, dx, dy, w, 15, 9.); let B = capa(v.p + 5.1, dx, dy, w, 15, 43.); var c = mix(vec3f(lum(A.c)), A.c, .8); c = mix(vec3f(.13, .125, .115), c, .5) * clamp(.45 + B.c / .26, vec3f(.55), vec3f(1.2)) * .8; var h = mix(A.h, B.h, .4); var n = A.n * .5 + B.n * .75;
   let ch = textureSampleLevel(tRui, sRep, vec3f(v.p.x / 15., v.p.y / 210., v.p.z / 15.), 0.).b; c *= mix(1.15, .5, smoothstep(.46, .6, ch) * (1. - smoothstep(.4, .8, N0.y)));
   let arr = N0.y + n.y * .3; let mu = smoothstep(0., .22, arr - .5 + (ru.b - .5) * 1.4 + (ru2.b - .5) * .9 - (h - .5) * .5); if (mu > .01) { let S = capa(v.p, dx, dy, w, 14, 5.3); c = mix(c, S.c * mix(vec3f(.5, .62, .5), vec3f(1.1, 1., .7), ru2.b), mu); n = mix(n, S.n, mu); h = mix(h, .4 + .5 * S.h, mu); }
   let N = normalize(N0 + n * .8); let oc = mix(.35, 1., smoothstep(.05, .7, h)); var L = c * (deCielo(N) * v.l.x * oc + SUELTA * v.l.y * oc);
@@ -128,7 +128,7 @@ fn hoja(q: vec3f, e: E, i: I, t: f32) -> vec3f { let p = tronco(q, i, t); return
 @vertex fn vs(e: E, i: I) -> V { let q = delArbol(e); var v: V; v.p = hoja(q, e, i, M.t.y); v.q = hoja(q, e, i, M.t.y - M.t.z); v.s = M.vp * vec4f(v.p, 1.); v.n = enSitio(deOct(e.n), i); v.uv = e.uv * 2.; v.k = vec3f(e.l.x, e.l.z, i.b.z); v.a = aire(v.p); return v; }
 @fragment fn fs(v: V, @builtin(front_facing) cara: bool) -> Sale {
   let tz = vec2f(textureDimensions(hC)); let dx = dpdx(v.uv) * tz; let dy = dpdy(v.uv) * tz; let niv = clamp(.5 * log2(max(dot(dx, dx), dot(dy, dy))), 0., 5.); let g = grano(v.s.xy); let t = textureSampleLevel(hC, sFij, v.uv, max(niv - .5, 0.)); if (t.a * (1. + niv * .3) < .3 + .35 * g) { discard; }
-  let nh = textureSampleLevel(hN, sFij, v.uv, niv); let N = normalize(normalize(v.n) + vec3f(nh.x - .5, nh.z - .4, nh.y - .5) * 1.1); let V0 = normalize(M.cam.xyz - v.p); let flor = v.uv.x < .5 && v.uv.y < .5;
+  let nh = textureSampleLevel(hN, sFij, v.uv, niv); let N = normalize(normalize(v.n) + vec3f(nh.x - .5, nh.z - .4, nh.y - .5) * 1.1); let V0 = normalize(M.cam.xyz - v.p); let flor = v.uv.x < .5 && v.uv.y < .334;
   let c = t.rgb * mix(.82, 1.12, fract(v.k.y * 7.3)) * mix(vec3f(1.), mix(vec3f(.94, .97, 1.04), vec3f(1.05, .94, .96), v.k.z), .8); let oc = v.k.x * mix(.55, 1., nh.b);
   let paso = select(.35, .6, flor); var L = c * (deCielo(N) * v.a.x * oc + deCielo(-V0) * v.a.x * paso * .5 * oc + SUELTA * v.a.y * .6 * (.6 + paso) * mix(oc, 1., .3)); return fin(L, v.p, v.q, v.s);
 }`;

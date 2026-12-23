@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Cerezo, pino torcido, bambú y arce, hechos con código, y su atlas de hojas.   python3 arboles.py SALIDA.pkl CARPETA_ASSETS"""
-import sys, pickle, numpy as np
+"""Cerezo, pino torcido, bambú y arce, hechos con código, y su atlas de hojas.   python3 arboles.py SALIDA.pkl CARPETA_ASSETS CARPETA_FERN_02"""
+import sys, json, pickle, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from malla import Malla, CAPAS
 TIPO = dict(cerezo=0, pino=1, bambu=2, arce=3)
 
-def atlas(O):
+def atlas(O, F):
     n = 1024; S = 2; r = np.random.default_rng(1); C = []; H = []
     def lienzo(): return Image.new('RGBA', (n * S, n * S), (0, 0, 0, 0)), Image.new('L', (n * S, n * S), 0)
     def fin(a, h, fondo):
@@ -43,10 +43,12 @@ def atlas(O):
         for k in range(7): b = g + (k - 3) * .74; e = l * (1 - .11 * abs(k - 3)); P += [(x + np.cos(b - .37) * l * .26, y + np.sin(b - .37) * l * .26), (x + np.cos(b - .10) * e * .6, y + np.sin(b - .10) * e * .6), (x + np.cos(b) * e, y + np.sin(b) * e), (x + np.cos(b + .10) * e * .6, y + np.sin(b + .10) * e * .6)]
         o = r.random(); d.polygon(P, fill=(int((196 + 30 * o) * v), int((44 + 60 * o) * v), int(26 * v), 255)); dh.polygon(P, fill=int(60 + 180 * q))
     fin(a, h, (120, 30, 16))
-    q = np.concatenate([np.concatenate(C[:2], 1), np.concatenate(C[2:], 1)]); Image.fromarray(q).save(f'{O}/hojas-c.webp', quality=82, method=4, exact=True)
+    al = Image.open(f'{F}/textures/alpha.png').convert('L'); C.append(np.dstack([np.asarray(Image.open(f'{F}/textures/fern_02_diff_1k.jpg').convert('RGB')), np.asarray(al)])); C.append(np.zeros_like(C[0]))      # helecho escaneado; el sexto hueco, libre
+    q = np.concatenate([np.concatenate(C[k:k + 2], 1) for k in (0, 2, 4)]); Image.fromarray(q).save(f'{O}/hojas-c.webp', quality=82, method=4, exact=True)
     nn = []
     for z in H: g = np.gradient(np.asarray(Image.fromarray(z.astype(np.uint8)).filter(ImageFilter.GaussianBlur(2)), np.float32) / 255); k = 14.; l = np.sqrt((g[0] * k) ** 2 + (g[1] * k) ** 2 + 1); nn.append(np.dstack([-g[1] * k / l * .5 + .5, g[0] * k / l * .5 + .5, z / 255]))
-    Image.fromarray((np.concatenate([np.concatenate(nn[:2], 1), np.concatenate(nn[2:], 1)]) * 255).astype(np.uint8)).save(f'{O}/hojas-n.webp', quality=80, method=4)
+    z = np.asarray(Image.open(f'{F}/textures/fern_02_nor_gl_1k.jpg').convert('RGB'), np.float32) / 255; ao = np.asarray(Image.open(f'{F}/textures/fern_02_arm_1k.jpg').convert('RGB'), np.float32)[..., :1] / 255; nn += [np.dstack([z[..., :1], 1 - z[..., 1:2], ao]), np.zeros((n, n, 3)) + .5]
+    Image.fromarray((np.concatenate([np.concatenate(nn[k:k + 2], 1) for k in (0, 2, 4)]) * 255).astype(np.uint8)).save(f'{O}/hojas-n.webp', quality=80, method=4)
 
 class Arbol:
     def __init__(s, sem): s.r = np.random.default_rng(sem); s.m = Malla(); s.pen = []        # penachos: centro, tamaño, normal, tipo, cuánto se mece
@@ -94,6 +96,15 @@ def mata(sem, H=.8, tipo=2, n=46):      # mata baja, de helecho o de arbusto
     a = Arbol(sem); r = a.r; a.rama([(0, -.2, 0), (0, H * .3, 0)], .03, .02, 'cerezo', 4)
     for _ in range(n): w = r.uniform(0, 6.28); z = H * .85 * np.sqrt(r.random()); a.penacho((np.cos(w) * z, H * (.18 + .55 * r.random() * (1 - (z / H) ** 2)), np.sin(w) * z), H * r.uniform(.42, .75), tipo, np.array([np.cos(w) * .8, .8, np.sin(w) * .8]) if tipo == 2 else None, .5)
     return a
+def helecho(carpeta, piezas, fila=2):
+    """Matas de helecho escaneado (fern_02 de Poly Haven). piezas: (cuál, x, z, giro, escala)."""
+    j = json.load(open(f'{carpeta}/fern_02.gltf')); b = open(f'{carpeta}/fern_02.bin', 'rb').read(); r = np.random.default_rng(5); O = [[], [], [], [], []]; n0 = 0
+    def lee(i): a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; t = {5123: np.uint16, 5125: np.uint32, 5126: np.float32}[a['componentType']]; k = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3}[a['type']]; return np.frombuffer(b, t, a['count'] * k, v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, k)
+    por = {n['name'][-1]: j['meshes'][n['mesh']]['primitives'][0] for n in j['nodes']}
+    for q, x, z, g, e in piezas:
+        p = por[q]; A = p['attributes']; P, N, U, I = lee(A['POSITION']), lee(A['NORMAL']), lee(A['TEXCOORD_0']), lee(p['indices']).reshape(-1, 3); R = np.array([[np.cos(g), 0, np.sin(g)], [0, 1, 0], [-np.sin(g), 0, np.cos(g)]]); V = P @ R.T * e + [x, 0, z]; M = N @ R.T + [0, .7, 0]; M /= np.linalg.norm(M, axis=1, keepdims=True); l = np.hypot(P[:, 0], P[:, 2])
+        O[0].append(V); O[1].append(M); O[2].append(np.stack([np.clip(U[:, 0], .002, .998) / 2, (fila + np.clip(U[:, 1], .002, .998)) / 3], 1)); O[3].append(np.stack([np.clip(.35 + P[:, 1] * 1.6 + l * .5, 0, 1), np.clip(l * .5, 0, 1), np.full(len(V), r.random()), l * 0], 1)); O[4].append(I + n0); n0 += len(V)
+    a = Arbol(1); a.rama([(0, -.2, 0), (0, .02, 0)], .02, .01, 'cerezo', 3); V, N, U, I, c, t, _ = a.m.junta(); return dict(V=V, N=N, U=U, I=I, c=c, t=t, **dict(zip(('hV', 'hN', 'hU', 'hK', 'hI'), map(np.concatenate, O))))
 def saca(a):
     """Madera y hojas como vértices. Hojas: dos láminas cruzadas por penacho; la normal mezcla la de la copa con la de la lámina."""
     V, N, U, I, c, t, e = a.m.junta(); r = a.r; C = np.array([p[0] for p in a.pen]); cen = C.mean(0); rad = np.abs(C - cen).max(0) + .5; hv, hn, hu, hk = [], [], [], []
@@ -103,7 +114,7 @@ def saca(a):
             if nor is None: f = r.normal(size=3); f /= np.linalg.norm(f)
             else: f = np.array(nor) + r.normal(0, .5 if q else .22, 3); f /= np.linalg.norm(f)
             x = np.cross(f, [np.cos(g), .3, np.sin(g)]); x /= np.linalg.norm(x); y = np.cross(f, x); out = (p - cen) / rad + [0, .25, 0]; out /= np.linalg.norm(out) + 1e-6; n = out if nor is None else np.array(nor) / np.linalg.norm(nor); fl = r.integers(0, 2)
-            for u, v in ((0, 0), (1, 0), (0, 1), (1, 1)): hv.append(p + (x * (u - .5) + y * (v - .5)) * s * 1.15); hn.append(n); hu.append(((tipo % 2 + (1 - u if fl else u)) / 2, (tipo // 2 + v) / 2)); hk.append((min(1, .14 + .90 * den ** 2), min(1, mece), r.random(), 0))
+            for u, v in ((0, 0), (1, 0), (0, 1), (1, 1)): hv.append(p + (x * (u - .5) + y * (v - .5)) * s * 1.15); hn.append(n); hu.append(((tipo % 2 + (1 - u if fl else u)) / 2, (tipo // 2 + v) / 3)); hk.append((min(1, .14 + .90 * den ** 2), min(1, mece), r.random(), 0))
     k = len(hv) // 4; b = np.arange(k)[:, None] * 4; HI = np.concatenate([b + [0, 1, 2], b + [1, 3, 2]], 1).reshape(-1, 3); return dict(V=V, N=N, U=U, I=I, c=c, t=t, hV=np.array(hv), hN=np.array(hn), hU=np.array(hu), hK=np.array(hk), hI=HI)
 if __name__ == '__main__':
-    A = dict(cerezo0=cerezo(1), cerezo1=cerezo(5, 7.4), cerezo2=cerezo(9, 5.6), pino0=pino(2), pino1=pino(4, 11.), pino2=pino(8, 7.), bambu0=bambu(3), arce0=arce(6), arce1=arce(12, 6.), mata0=mata(31), mata1=mata(32, .6, 2, 34), mata2=mata(33, .75, 0, 40)); S = {k: saca(a) for k, a in A.items()}; pickle.dump(S, open(sys.argv[1], 'wb')); print({k: (len(s['I']), len(s['hI'])) for k, s in S.items()}); atlas(sys.argv[2]); im = Image.open(f'{sys.argv[2]}/hojas-c.webp'); b = Image.new('RGBA', im.size, (90, 110, 140, 255)); b.alpha_composite(im); b.convert('RGB').resize((1000, 1000)).save('/tmp/j/hojas.jpg')
+    A = dict(cerezo0=cerezo(1), cerezo1=cerezo(5, 7.4), cerezo2=cerezo(9, 5.6), pino0=pino(2), pino1=pino(4, 11.), pino2=pino(8, 7.), bambu0=bambu(3), arce0=arce(6), arce1=arce(12, 6.), mata2=mata(33, .75, 0, 40)); S = {k: saca(a) for k, a in A.items()}; F = sys.argv[3]; S['mata0'] = helecho(F, (('a', 0, 0, 0, 1.7), ('d', .55, .3, 2., 1.7), ('d', -.4, -.45, 4., 1.4))); S['mata1'] = helecho(F, (('b', 0, 0, 0, 1.6),)); S['mata3'] = helecho(F, (('a', 0, 0, 1., 1.9),)); pickle.dump(S, open(sys.argv[1], 'wb')); print({k: (len(s['I']), len(s['hI'])) for k, s in S.items()}); atlas(sys.argv[2], F)

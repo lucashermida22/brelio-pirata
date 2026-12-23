@@ -55,7 +55,7 @@ class Malla:
     def barrido(s, P, w, h, capa, tono=1.):
         """Viga de sección w x h a lo largo de puntos (cumbreras curvas, dintel del torii)."""
         P = np.asarray(P, float); d = np.gradient(P, axis=0); d /= np.linalg.norm(d, axis=1, keepdims=True); l = np.cross(d, [0, 1., 0]); l /= np.linalg.norm(l, axis=1, keepdims=True); u = np.cross(l, d); w = np.broadcast_to(w, len(P))[:, None] / 2; h = np.broadcast_to(h, len(P))[:, None]; E = [P - l * w, P - l * w + u * h, P + l * w + u * h, P + l * w]
-        for i in range(4): s.rejilla(np.stack([E[i], E[(i + 1) % 4]], 1), capa, dentro=True, tono=tono)
+        for i in range(4): s.rejilla(np.stack([E[i], E[(i + 1) % 4]], 1), capa, tono=tono)
         for k, g in ((0, 1), (-1, -1)): q = [e[k] for e in E]; q = q if g > 0 else q[::-1]; s.pon(q, np.broadcast_to(-d[k] * g, (4, 3)), np.array([[0, 0], [0, 1], [1, 1], [1, 0]]) * .2, [[0, 2, 1], [0, 3, 2]], capa, tono)
 
     # ---------- tejados ----------
@@ -83,7 +83,10 @@ class Malla:
         a, b = w / 2 + lados, d / 2 + vuelo; ba = h * vuelo / (d / 2); c = y + h; e = y - ba * .75
         s.faldon((-a, c, 0), (a, c, 0), (a, e, b), (-a, e, b), cae, sube, vuelo=vuelo, **k); s.faldon((a, c, 0), (-a, c, 0), (-a, e, -b), (a, e, -b), cae, sube, vuelo=vuelo, **k); x = np.linspace(-a, a, 7); s.cumbrera(np.stack([x, c - .05 + .10 * (x / a) ** 4, x * 0], 1))
         for g in (-1, 1):        # tabla de remate y triángulo del hastial
-            V = np.array([[g * w / 2, y, -d / 2], [g * w / 2, y, d / 2], [g * w / 2, c - .12, 0]]); s.pon(V, np.tile([g, 0, 0], (3, 1)), V[:, [2, 1]] / 4, [[0, 1, 2]] if g < 0 else [[0, 2, 1]], 'yeso', .9)
+            u, v = np.meshgrid(np.linspace(-1, 1, 13), np.linspace(0, 1, 7), indexing='ij'); H = h - .12; s.rejilla(np.stack([u * 0 + g * w / 2, y + v * H, u * (1 - v) * d / 2], 2), 'yeso', dentro=g < 0, tono=.95)
+            pie = [(0., 0., .97)] + [(q * d / 2, 0., 1 - abs(q)) for q in (-.62, -.31, .31, .62)]      # entramado: pies derechos y dos tirantes
+            for z, y0, l in pie: s.caja((g * (w / 2 + .02), y + H * l / 2, z), (.09, H * l, .15), 'madera', sin='yY', tono=.85)
+            for q in (.04, .46): s.caja((g * (w / 2 + .035), y + H * q, 0), (.11, .17, d * (1 - q)), 'madera', sin='zZ', tono=.85)
             for f in (-1, 1): q = np.linspace(0, 1, 6); P = np.stack([q * 0 + g * (a - .06), c - (c - e) * q - cae * q * (1 - q) * 4 - .33 + sube * q ** 2, f * b * q], 1); s.barrido(P if f > 0 else P[::-1], .07, .3, 'madera', .9)
     def cuatroaguas(s, a, d, a2, d2, y, h, cae=.3, sube=.55, vuelo=1.5, n=11, esq=True, **k):
         """Alero de medio ancho a y medio fondo d; arriba, a2 y d2."""
