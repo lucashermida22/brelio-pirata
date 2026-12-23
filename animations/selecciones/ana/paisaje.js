@@ -264,7 +264,7 @@ export async function buildPaisaje(E, { q = 1, libre = [] } = {}) {
   // ---- luz, revelado y foco de sombra ----
   const kc = (D0 / 100) ** 2, sol = { pos: solP, target: [0, 0, 0], color: SOL.map((c) => c * kc), angle: 24, soft: .25, size: 12, shadow: true, focus: { c: [0, 0, 0], r: 60 }, on: 1 };
   const look = { lights: [sol], points: [], halos: [], fog: { color: [.45, .5, .6], density: 0, falloff: .01, base: 0 }, ambient: [0, 0, 0], envSpec: 1, envDiff: 1, clear: [.4, .45, .55], capture: [4, height(4, -30) + 4, -30], shadowFocus: sol.focus,
-    post: { exposure: .74, bloom: .045, streak: 0, vignette: .22, contrast: .68, sat: .94, tint: [.96, 1, 1.07], lift: [.001, .001, .002], grain: .018, sharpen: .15, aoRadius: 1.6, contacto: [.45, .8], rebote: .8, aoSombra: .8, pelicula: 1 } };
+    post: { exposure: .74, bloom: .045, streak: 0, vignette: .22, contrast: .68, sat: .94, tint: [.98, .965, 1.13], lift: [.001, .001, .002], grain: .018, sharpen: .15, aoRadius: 1.6, contacto: [.45, .8], rebote: .8, aoSombra: .8, pelicula: 1 } };
   // el sol y su sombra siguen al sujeto del plano; giro lo desplaza en azimut (en la cresta, para el contraluz)
   const D2 = [0, 0, 0], apunta = (x, y, z, r, giro = 0) => { const c = Math.cos(giro), s = Math.sin(giro); D2[0] = D[0] * c - D[2] * s; D2[1] = D[1]; D2[2] = D[0] * s + D[2] * c; sol.focus.c[0] = sol.target[0] = x; sol.focus.c[1] = sol.target[1] = y; sol.focus.c[2] = sol.target[2] = z; sol.focus.r = r; solP[0] = x + D2[0] * D0; solP[1] = y + D2[1] * D0; solP[2] = z + D2[2] * D0; };
   // reparte la hierba de detalle alrededor de un punto; cerca = briznas finas pegadas a la cámara (planos a ras de suelo). lx y lz no deben cambiar dentro de un plano: las matas saltarían
@@ -277,7 +277,7 @@ export async function buildPaisaje(E, { q = 1, libre = [] } = {}) {
   const cam = (o) => ({ pos: [0, 0, 0], target: [0, 0, 0], fov: 35, roll: 0, focus: 0, aperture: 0, near: .5, far: 60000, ...o }), ca = cam(), cc = cam(), cr = cam({ near: .12 }), cg = cam({ near: .3 }), cp = cam({ near: .15 }), g0 = { pos: [0, 0, 0], yaw: 0, pitch: 0 }, ease = (k) => k * k * (3 - 2 * k);
   const mira = (c, az, el, d = 1000) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; c.target[0] = c.pos[0] + Math.sin(a) * Math.cos(e) * d; c.target[1] = c.pos[1] + Math.sin(e) * d; c.target[2] = c.pos[2] - Math.cos(a) * Math.cos(e) * d; };
 // cada plano se mide como lo haría el cámara: a ras de suelo manda el prado; desde lo alto, la nieve y las paredes al sol. Es continuo, para que una grúa no salte
-  const revela = (c) => { const h = c.pos[1] - height(c.pos[0], c.pos[2]), k = clamp((h - 3) / 9); E.post.exposure = look.post.exposure = lerp(.86, .66, k * k * (3 - 2 * k)); return c; };
+  const revela = (c) => { const h = c.pos[1] - height(c.pos[0], c.pos[2]), k = clamp((h - 3) / 9); E.post.exposure = look.post.exposure = lerp(.86, .60, k * k * (3 - 2 * k)); return c; };
   const cams = {
     aerea(u, k) { const e = k * .8 + ease(k) * .2; ca.pos[0] = lerp(-66, 26, e); ca.pos[2] = lerp(104, -48, e); ca.pos[1] = lerp(16, 58, e) + wobble(u * .5, 1) * .5; mira(ca, lerp(45, 38, e), lerp(-2.5, -6, e)); ca.fov = 36; ca.roll = lerp(.018, -.012, e); apunta(70, 6, 0, 110); siembra(ca.pos[0] + 14, ca.pos[2] - 26, 56, 46, .42, false); return revela(ca); },
     castillo(u, k) { camCastillo(cc, K, k); cc.pos[1] += wobble(u * .5, 2) * .3; apunta(K[0] - 22, K[1] + 4, K[2] + 24, 86); siembra(cc.pos[0] + 16, cc.pos[2] - 26, 60, 44, .4, false); return revela(cc); },
