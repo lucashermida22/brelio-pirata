@@ -1,6 +1,5 @@
-// Cascadas en volumen y bruma con rayos de sol. Las gotas y la cascada grande, en ../agua/agua.js.
-export const BRUMA = /* wgsl */`
-@group(1) @binding(0) var sale: texture_storage_3d<rgba16float, write>; @group(1) @binding(1) var antes: texture_3d<f32>;
+// Cascada en volumen y cuánta bruma hay en cada punto del valle.
+export const DENSIDAD = /* wgsl */`
 fn densidad(p: vec3f) -> f32 {
   let T = M.t.y; let CA = CAIDAS; var d = .00014 * exp(-max(p.y, 0.) / 90.) + .00035 * exp(-max(p.y, 0.) / 14.);
   let n = textureSampleLevel(tRui, sRep, vec3f(p.x, p.y - T * 2.2, p.z - T * 1.3) / 74., 0.); let m = textureSampleLevel(tRui, sRep, vec3f(p.x + T, p.y - T * 4.5, p.z - T * 2.6) / 27., 0.); let nu = sat((n.b * .6 + n.a * .3 + m.a * .35 - .42) * 2.6);
@@ -14,22 +13,7 @@ fn densidad(p: vec3f) -> f32 {
   let e = M.t.y - ROMPE; if (e > 0. && e < 6.) { let q = (p - vec3f(M.boca.xy, -422. + min(e, 3.) * 2.6)) / vec3f(1.25, 1., .9); let r = 4. + 13. * (1. - exp(-e * 1.3)); let l = length(q + (m.gba - .5) * 7.); d += .03 * exp(-e * .9) * sat(e * 4.) * smoothstep(r, r * .35, l) * (.1 + 1.6 * nu); }
   return d * mix(.25, 1., smoothstep(15., 130., distance(p, M.cam.xyz)));      // el primer término, limpio y oscuro
 }
-@compute @workgroup_size(4, 4, 4) fn inyecta(@builtin(global_invocation_id) g: vec3u) {
-  let n = M.nie.xyz; let j = azar(u32(M.sol.w)).xyz - .5; let j2 = grano(vec2f(g.xy)) - .5; let uvw = (vec3f(g) + .5 + vec3f(j.xy, fract(j.z + j2 + 1.) - .5) * vec3f(.9, .9, .95)) / n;
-  let z = CERCA * pow(LEJOS / CERCA, uvw.z); let q = uvw.xy * vec2f(2., -2.) + vec2f(-1., 1.); let dir = M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w; let p = M.cam.xyz + dir * z; let V = normalize(dir);
-  var o = vec4f(0.);
-  if (p.y > -1.) {
-    let d = densidad(p); let so = solMontana1(p) * solDragon1(p); let mu = dot(V, M.sol.xyz); let ph = fase(mu, .72) * .62 + fase(mu, -.15) * .38;
-    let abre = .32 + .68 * smoothstep(0., 170., p.y); let am = mix(vec3f(.34, .50, .74), vec3f(.50, .66, .95), sat(p.y / 160.)) * abre * .42; o = vec4f((mix(ESOL, vec3f(7.2), .4) * PI * ph * so * .6 + am * .8) * d, d);
-  }
-  let z0 = CERCA * pow(LEJOS / CERCA, (f32(g.z) + .5) / n.z); let q0 = (vec2f(g.xy) + .5) / n.xy * vec2f(2., -2.) + vec2f(-1., 1.); let p0 = M.cam.xyz + (M.f.xyz + M.r.xyz * q0.x * M.r.w + M.u.xyz * q0.y * M.u.w) * z0; let c = M.vpP * vec4f(p0, 1.);
-  if (c.w > CERCA) { let u = vec3f(c.xy / c.w * vec2f(.5, -.5) + .5, zBruma(c.w)); if (all(u > vec3f(0.)) && all(u < vec3f(1.))) { o = mix(o, textureSampleLevel(antes, sFij, u, 0.), M.nie.w); } }
-  textureStore(sale, g, o);
-}
-@compute @workgroup_size(8, 8) fn integra(@builtin(global_invocation_id) g: vec3u) {
-  let n = M.nie.xyz; let q = (vec2f(g.xy) + .5) / n.xy * vec2f(2., -2.) + vec2f(-1., 1.); let la = length(M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w); var a = vec4f(0., 0., 0., 1.); var z0 = CERCA;
-  for (var k = 0u; k < u32(n.z); k++) { let z1 = CERCA * pow(LEJOS / CERCA, (f32(k) + 1.) / n.z); let m = textureLoad(antes, vec3u(g.xy, k), 0); let ex = max(m.a, 1e-7); let tr = exp(-ex * (z1 - z0) * la); a = vec4f(a.rgb + a.a * m.rgb / ex * (1. - tr), a.a * tr); textureStore(sale, vec3u(g.xy, k), a); z0 = z1; }
-}`;
+`;
 
 export const CORTINA = /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) @interpolate(flat) i: u32 };
