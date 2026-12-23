@@ -49,7 +49,7 @@ export const japon = (base) => ({
 });
 ```
 
-`await m.prepara(zona)` la deja lista por detrás y `await m.cambia(zona)` pasa a ella; `m.suelta(zona)` libera su memoria. `plano.json` manda cámara, ritmo y ruta del dragón de cada una.
+Los planos del viaje están en `animations/dragon/planos.js`, en orden. `motor/webgpu/pelicula.js` los encadena: prepara la zona siguiente mientras se ve la de ahora, cambia en el corte y suelta la anterior. Lo que la zona crea con `k.tex`, `k.bufer` y `k.pila` se libera solo; el resto, en `fuera()`. `plano.json` manda cámara, ritmo y ruta del dragón de cada una.
 
 El dragón (`animations/dragon/motor/dragon.js`) acepta la luz de alrededor de cada zona (`ambiente`, en WGSL) y lo mojado y alumbrado que está (`estado(t)`).
 

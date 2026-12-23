@@ -6,7 +6,7 @@ El dragón rompe la cascada (12 s, en bucle). Prueba para comparar motores; no e
 
 - `?t=7` se queda en ese segundo. `?escala=.5` baja la resolución interna (de fábrica, .6). `?abetos=3000`, `?reflejo=.2` y `?pasos=12` aligeran.
 - `hecho.js` es el módulo (`crea({ canvas, plano, dragon })`); `hecho/` lleva datos, materiales y agua.
-- `empaca-valle.mjs` encoge el valle y `encoge-glb.py` las texturas del dragón.
+- `empaca-valle.mjs` encoge el valle; `encoge-glb.py` reduce texturas si hiciera falta (el dragón va a 4K, sin encoger).
 
 ## Procedencia
 
