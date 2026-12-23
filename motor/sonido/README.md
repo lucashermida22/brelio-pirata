@@ -39,3 +39,9 @@ const son = await creaPelicula({ motor, guion, reloj: { latencia, freno, sonando
 - `PositionalAudio` de three.js es un envoltorio del `PannerNode` del navegador: sitúa y baja el volumen con la distancia. No tiene retraso, Doppler, aire, tapado ni eco, y ata el sonido al motor gráfico.
 - El navegador quitó su Doppler del `PannerNode` hace años; se rehace moviendo un `DelayNode`, que es lo que hacemos.
 - Los filtros, retrasos, HRTF y convoluciones ya son código nativo del navegador. Rust solo compensaría para un proceso que el navegador no traiga, y de esos solo hay uno, la mesa, que es pequeña.
+
+## Más de dos altavoces
+
+`creaMotor({ salida: '5.1' })`, `'7.1'` o `'7.1.4'`: un canal por altavoz, en el orden de WAV (delante izquierda, delante derecha, centro, subwoofer, detrás, lados, techo). `motor.cabe('5.1')` dice si el equipo elegido en el ordenador los tiene, y `motor.salida(...)` cambia en marcha. Cada fuente con sitio suena entre los dos altavoces más cercanos (`reparto.js`); la música y los ambientes sin sitio van delante, con una copia floja detrás; el grave de efectos y criatura va también al subwoofer.
+
+`salida: 'envolvente'` es para dos altavoces: binaural quitando lo que cada altavoz mete en el otro oído (`cruce.js`). Depende de estar sentado en el centro y nadie lo ha juzgado de oído.
