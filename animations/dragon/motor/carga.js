@@ -35,6 +35,16 @@ export async function sombra(url, cuenta) {
 
 const N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }, T = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
 
+// Las fotos del dragón son las mismas en todas las zonas (seis de 4096): se abren una vez y llevan su `llave`, para que el motor suba una sola copia a la gráfica.
+// Medio minuto después de la última zona se olvidan aquí; las de la gráfica se quedan hasta apagar el motor.
+const abiertas = new Map(); let olvida = 0;
+function comun(datos, tipo) {
+  let h = 2166136261; const paso = Math.max(1, datos.length >> 12); for (let i = 0; i < datos.length; i += paso) h = Math.imul(h ^ datos[i], 16777619);
+  const llave = `${datos.length}-${h >>> 0}`; clearTimeout(olvida); olvida = setTimeout(() => abiertas.clear(), 30000);
+  if (!abiertas.has(llave)) abiertas.set(llave, createImageBitmap(new Blob([datos], { type: tipo }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }).then((b) => Object.assign(b, { llave })));
+  return abiertas.get(llave);
+}
+
 /** Dragón: vértices empaquetados, texturas si las trae, y su pose en cada fotograma del plano ya en el mundo. piel: otro GLB del que sacar las texturas, si este solo trae el movimiento. */
 export async function dragon(url, plano, cuenta, piel) {
   const b = (await baja(url, cuenta)).buffer, dv = new DataView(b);
@@ -73,7 +83,7 @@ export async function dragon(url, plano, cuenta, piel) {
   const foto = async (r) => {
     if (!r) return null;
     const x = gt.textures[r.index], im = gt.images[x.extensions?.EXT_texture_webp?.source ?? x.source], w = gt.bufferViews[im.bufferView];
-    return createImageBitmap(new Blob([new Uint8Array(bt, bint + (w.byteOffset || 0), w.byteLength)], { type: im.mimeType }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    return comun(new Uint8Array(bt, bint + (w.byteOffset || 0), w.byteLength), im.mimeType);
   };
   for (const p of partes) { const m = p.mat, r = m.pbrMetallicRoughness || {}; p.fotos = { color: await foto(r.baseColorTexture), normal: await foto(m.normalTexture), orm: await foto(r.metallicRoughnessTexture) }; p.color = r.baseColorFactor || [1, 1, 1, 1]; }
 

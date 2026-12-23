@@ -94,10 +94,12 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     }
     G.queue.submit([e.finish()]);
   };
+  const repetidas = new Map();      // las fotos con `llave` salen en varias zonas: una sola copia en la gráfica, que se queda hasta apagar el motor
   const pila = (ims, format) => {
+    const llave = ims.length === 1 && ims[0].llave && `${format} ${ims[0].llave}`; if (llave && repetidas.has(llave)) return repetidas.get(llave);
     const w = ims[0].width, h = ims[0].height, n = Math.floor(Math.log2(Math.max(w, h))) + 1, t = tex(w, h, format, X.TEXTURE_BINDING | X.COPY_DST | X.RENDER_ATTACHMENT, { capas: ims.length, niveles: n });
-    ims.forEach((im, i) => { G.queue.copyExternalImageToTexture({ source: im }, { texture: t, origin: [0, 0, i] }, [w, h]); im.close(); });
-    niveles(t, format, n, ims.length); return aprieta(t);
+    ims.forEach((im, i) => { G.queue.copyExternalImageToTexture({ source: im }, { texture: t, origin: [0, 0, i] }, [w, h]); if (!im.llave) im.close(); });
+    niveles(t, format, n, ims.length); const c = aprieta(t); if (llave) { c.repetida = true; repetidas.set(llave, c); } return c;
   };
   const una = (code, recursos, ...n) => { const p = G.createComputePipeline({ layout: 'auto', compute: { module: modulo(code) } }), e = G.createCommandEncoder(), q = e.beginComputePass(); q.setPipeline(p); q.setBindGroup(0, grupo(p.getBindGroupLayout(0), recursos)); q.dispatchWorkgroups(...n); q.end(); G.queue.submit([e.finish()]); };
   const PRE = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } }, PREV = { color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'zero' } };
@@ -127,7 +129,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     fase('descargar y abrir'); avisa('Preparando la gráfica');
     const { plano, solar: so } = D, nf = plano.camara.pos.length, ritmo = plano.ritmo || Array(nf).fill(1), rit = new Float32Array(nf); for (let i = 1; i < nf; i++) rit[i] = rit[i - 1] + (ritmo[i - 1] + ritmo[i]) / 2 / plano.fps;
     const enT = (l, t) => { const x = Math.min(nf - 1.001, Math.max(0, t * plano.fps)), i = Math.floor(x), k = x - i; return typeof l[i] === 'number' ? l[i] + (l[i + 1] - l[i]) * k : v.mezcla(l[i], l[i + 1], k); };
-    const suyo = [], mio = (f) => (...a) => { const x = f(...a); suyo.push(x); return x; };      // lo que crea la zona con k se libera con ella
+    const suyo = [], mio = (f) => (...a) => { const x = f(...a); if (!x.repetida) suyo.push(x); return x; };      // lo que crea la zona con k se libera con ella
     const cerca = A.cerca && D.cerca, lado = cerca ? A.sombra * 0.75 : A.sombra;      // con mapa fino, los dos a tres cuartos: casi la misma memoria que uno solo entero
     const comun = COMUN + ESTILO + D.comun, solVP = plana(so.X, so.Y, so.L, so.x, so.y, so.z), mSol = tex(lado, lado, SOM, RT, { capas: cerca ? 2 : 1 }), capaSol = (i) => mSol.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1 }), tSol = { createView: () => capaSol(0) }, vSol = mSol.createView({ dimension: '2d-array' }), bDat = bufer(D.datos || new Float32Array(4), B.STORAGE);
     const pinta = (code, layout, o = {}) => { const m = modulo(comun + code, o.n); return G.createRenderPipelineAsync({ label: o.n, layout, vertex: { module: m, entryPoint: o.vs || 'vs', buffers: o.buffers || [] }, fragment: o.sin ? undefined : { module: m, entryPoint: o.fs || 'fs', targets: [{ format: HDR, blend: o.mezcla && PRE }, { format: MOV, blend: o.mezcla && PREV }] }, primitive: { topology: o.tira ? 'triangle-strip' : 'triangle-list', cullMode: o.cara || 'none' }, depthStencil: o.pro ? { format: o.sin ? SOM : PRO, depthWriteEnabled: o.pro !== 'mira', depthCompare: o.pro === 'mira' ? 'greater-equal' : 'greater', ...(o.sin ? { depthBias: -2, depthBiasSlopeScale: -1.5 } : {}) } : undefined }); };
@@ -150,7 +152,8 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     await tope(G.queue.onSubmittedWorkDone(), 60, 'La gráfica tarda demasiado en preparar la escena', senal); fase('sombreadores y piezas');
     return { z, D, plano, so, nf, ritmo, rit, enT, solVP, solC, vSol, g0, gSS, piezas: piezas.filter(Boolean), cIny, cInt, pCon, pRep, sol: v.norma(so.L), fuera() { for (const x of this.piezas) x.fuera?.(); for (const x of suyo) x.destroy(); mSol.destroy(); bDat.destroy(); } };
   }
-  const listas = new Map(), hechas = new Map(), prepara = (z) => { if (!listas.has(z)) { const p = abre(z); p.catch(() => listas.delete(z)); listas.set(z, p); p.then((x) => { if (listas.get(z) === p) hechas.set(z, x); }, () => {}); } return listas.get(z); };
+  let cargando = 0, frenada = false;      // preparar una zona ocupa la gráfica: lo que se mide entonces no dice si la escena cabe
+  const listas = new Map(), hechas = new Map(), prepara = (z) => { if (!listas.has(z)) { const p = abre(z), acaba = () => { cargando--; frenada = true; }; cargando++; p.then(acaba, acaba); p.catch(() => listas.delete(z)); listas.set(z, p); p.then((x) => { if (listas.get(z) === p) hechas.set(z, x); }, () => {}); } return listas.get(z); };
   let Z = await tope(prepara(zona), 600, SIN, senal); est.linea(Z.plano.estilos);
   const [pMem, pBaj, pSub, pRev, pRap, pVec, pMid] = await acabado; await est.lista;
 
@@ -185,6 +188,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     if (!vivo || !S || enVuelo > 1) return false;
     // por encima de 15 ms no cabe en 60 por segundo: baja la resolución interna de una vez. Cuando sobra tiempo la sube poco a poco,
     // solo si con los puntos de más seguiría por debajo de 12 ms; y si una subida acaba en bajada, tarda el doble en volver a probar: así no baila
+    if (cargando || frenada) { repaso = n; if (med && !cargando) med.ms = 0; frenada = false; }
     if (!esc && med?.ms && n - repaso > 60) {
       const antes = puntos, cabe = PUNTOS[1]; let nuevo = puntos;
       if (med.ms > 15) { nuevo = Math.max(PUNTOS[0], puntos * Math.max(0.6, 12.5 / med.ms)); if (n - quieto < 600) espera = Math.min(3840, espera * 2); }
