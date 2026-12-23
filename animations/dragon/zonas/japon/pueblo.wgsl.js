@@ -65,8 +65,9 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) n: v
 const RUG = array<f32, 16>(.62, .74, .40, .92, .40, .70, .50, .55, .85, .7, .85, .42, .9, .9, .95, .8);
 const MOJ = array<f32, 16>(.15, .10, .10, .0, .55, .35, 1., 1., 0., 0., 0., .2, 0., 0., .3, 0.);
 fn petalos(p: vec3f, n: vec3f, d: f32) -> f32 {      // cuánto pétalo hay en este punto; de lejos, la media
-  let q = select(p.xy * vec2f(1., 1.4) + p.z * 3.7, p.xz, n.y > .5); var s = 0.; for (var i = 0; i < 2; i++) { let u = q * (19. + 8. * f32(i)) + f32(i) * 7.3; let c = floor(u); let h = fract(sin(vec3f(dot(c, vec2f(127.1, 311.7)), dot(c, vec2f(269.5, 183.3)), dot(c, vec2f(419.2, 371.9)))) * 43758.5453); let e = u - c - .3 - .4 * h.xy; let a = h.z * 6.28; let r = vec2f(e.x * cos(a) + e.y * sin(a), e.y * cos(a) - e.x * sin(a)); s = max(s, step(h.y, select(.10, .42, n.y > .5)) * smoothstep(.30, .22, length(r * vec2f(1., 1.7)))); }
-  return mix(s, select(.012, .07, n.y > .5), smoothstep(9., 22., d));
+  let pl = n.y > .5; let q = select(vec2f(p.x + p.z, p.y * 1.3), p.xz, pl); var s = 0.;
+  for (var i = 0; i < 3; i++) { let k = f32(i); let g = k * 1.9 + .6; let u = vec2f(q.x * cos(g) + q.y * sin(g), q.y * cos(g) - q.x * sin(g)) * (13. + 5.3 * k) + k * 7.3; let c = floor(u); let h = fract(sin(vec3f(dot(c, vec2f(127.1, 311.7)), dot(c, vec2f(269.5, 183.3)), dot(c, vec2f(419.2, 371.9)))) * 43758.5453); let e = u - c - .22 - .56 * h.xy; let a = h.z * 6.28; let r = vec2f(e.x * cos(a) + e.y * sin(a), e.y * cos(a) - e.x * sin(a)); s = max(s, step(fract(h.x * 7.7 + h.z), select(.035, .34, pl)) * smoothstep(.21, .15, length(r * vec2f(1., 1.7 - r.x * 1.5))) * (.7 + .3 * h.y)); }
+  return mix(s, select(.004, .05, pl), smoothstep(9., 22., d));
 }
 @fragment fn fs(v: V) -> Sale {
   let k = i32(v.c); let dx = dpdx(v.uv); let dy = dpdy(v.uv); let N0 = normalize(v.n); let V0 = normalize(M.cam.xyz - v.p);

@@ -10,7 +10,7 @@ def panel(m, x0, x1, y0, y1, z, que, r, prof=.05):
     w, h = x1 - x0, y1 - y0; c = (x0 + x1) / 2
     if que == 'yeso': m.cara((x0, y0, z - prof), (w, 0, 0), (0, h, 0), 'yeso', 1.1, tono=r.uniform(.8, 1.)); return
     if que == 'tabla': m.cara((x0, y0, z - prof), (w, 0, 0), (0, h, 0), 'tabla', 1.1, tono=r.uniform(.6, .85)); return
-    if que == 'hueco': m.cara((x0, y0, z - .9), (w, 0, 0), (0, h, 0), 'madera', 1.1, tono=.25); return
+    if que == 'hueco': m.cara((x0 - 1.6, y0 - .3, z - .9), (w + 3.2, 0, 0), (0, h + .6, 0), 'madera', 1.1, tono=.5); return
     luz = r.choice([0, .35, .75, 1.], p=[.26, .2, .27, .27]); capa = 'papel' if que == 'papel' else 'celosia'
     m.cara((x0, y0, z - prof), (w, 0, 0), (0, h, 0), capa, 1.1, tono=1., emi=luz * r.uniform(.75, 1.), entero=True)
     if luz > 0: m.luces.append(((c, (y0 + y1) / 2, z + .35), luz * w * h * (.55 if capa == 'papel' else .3), .5))
@@ -106,7 +106,7 @@ def puerta(a=9.5, d=4.2):      # rōmon de dos pisos en lo alto de la escalera
 
 def escalera(m):
     """Tramos de 32 peldaños entre pretiles, con arriate a cada lado."""
-    a = 8.2; hu, ta = SUBE / 32, 9.5 / 32
+    a = 8.3; hu, ta = SUBE / 32, 9.5 / 32
     for k in range(NT):
         z0, y0 = Z0 - k * FONDO, 0 + 61.4 + k * SUBE
         for i in range(32):
@@ -115,13 +115,13 @@ def escalera(m):
             X[-1] = a
             for xa, xb in zip(X[:-1], X[1:]):      # losa con el canto matado que vuela sobre la tabica
                 t = AZ.uniform(.72, 1.08); q, h = AZ.uniform(-.018, .018), hu + AZ.uniform(-.012, .012); u = tuple(AZ.random(2)); w = xb - xa - AZ.uniform(.008, .03); x = xa + AZ.uniform(0, .008); k_ = dict(capa='losa', paso=.9, uv0=u)
-                m.cara((xa, y - .03, z - .045), (xb - xa, 0, 0), (0, h - .07, 0), tono=t * .8, **k_); m.cara((x, y + h - .115, z - .05), (w, 0, 0), (0, 0, .05 + q), tono=t * .6, **k_); m.cara((x, y + h - .115, z + q), (w, 0, 0), (0, .092, 0), tono=t, **k_)
+                m.cara((xa, y - .03, z - .045), (xb - xa, 0, 0), (0, h + .022, 0), tono=t * .8, **k_); m.cara((x, y + h - .115, z - .05), (w, 0, 0), (0, 0, .05 + q), tono=t * .6, **k_); m.cara((x, y + h - .115, z + q), (w, 0, 0), (0, .092, 0), tono=t, **k_)
                 m.cara((x, y + h - .023, z + q), (w, 0, 0), (0, .023, -.024), tono=t * 1.1, **k_); m.cara((x, y + h, z + q - .024), (w, 0, 0), (0, 0, -ta - .03), tono=t, **k_)
         zf = z0 - 9.5; m.cara((-15, y0 + SUBE, zf), (30, 0, 0), (0, 0, -3.02), 'adoquin', .8)
         for g in (-1, 1):
-            P = np.array([[g * (a + .3), y0 - .1, z0 + .25], [g * (a + .3), y0 + SUBE - .1, zf + .25]]); m.barrido(np.linspace(P[0], P[1], 9), .6, .62, 'losa'); [m.caja((g * (a + .3), yy + .3, zz), (.8, 1.7, .8), 'losa') for yy, zz in ((y0, z0 + .3), (y0 + SUBE, zf + .1))]
-            q = np.linspace(0, 1, 12); w = np.linspace(a + .55, 15.1, 5); U, W = np.meshgrid(q, w, indexing='ij'); G = np.stack([g * W, y0 + .12 + U * SUBE + .28 * np.sin(U * 9 + W * 2 + k) * np.sin((W - a - .5) / 6.4 * np.pi), z0 - U * 9.5], 2); m.rejilla(G, 'suelo', dentro=g > 0)
-            m.une(linterna(1.05), (g * (a + .3), y0 + SUBE + 1.1, zf + .1))
+            P = np.array([[g * (a + .2), y0 - .1, z0 + .25], [g * (a + .2), y0 + SUBE - .1, zf + .25]]); m.barrido(np.linspace(P[0], P[1], 9), .6, .62, 'losa'); [m.caja((g * (a + .2), yy + .3, zz), (.8, 1.7, .8), 'losa') for yy, zz in ((y0, z0 + .3), (y0 + SUBE, zf + .1))]
+            q = np.linspace(0, 1, 12); w = np.linspace(a + .55, 15.1, 5); U, W = np.meshgrid(q, w, indexing='ij'); G = np.stack([g * W, y0 + .12 + U * SUBE + .28 * np.sin(U * 9 + W * 2 + k) * np.sin((W - a - .5) / 6.4 * np.pi), z0 - U * 9.5], 2); m.rejilla(G, 'suelo', dentro=g < 0)
+            m.une(linterna(1.05), (g * (a + .2), y0 + SUBE + 1.1, zf + .1))
 
 def farol_de_calle(m, p, g):
     p = np.asarray(p, float); m.tubo(p, p + [0, 4.6, 0], .09, .075, 'madera', n=8); m.caja(p + [-g * .55, 4.35, 0], (1.5, .1, .1), 'madera'); farolillo(m, p + [-g * 1.15, 4.3, 0], .72)
@@ -139,9 +139,9 @@ def pueblo():
             for u in (.18, .62): farol_de_calle(m, (g * 9.6, 61.4 + (k + u) * SUBE + .1, z1 - 9.5 * u), g)
             if k in (1, 4, 6) and g > 0 or k in (2, 5): m.telas.append(((g * 9.9, y + 5.2, z1 - 10.9), (.75, 0, 0), 4.2, 1)); m.tubo((g * 9.45, y, z1 - 10.9), (g * 9.45, y + 5.6, z1 - 10.9), .05, .04, 'madera', n=6)
     # plaza de abajo, con la poza
-    px, pz, pr, py = POZA; a = np.linspace(0, 2 * np.pi, 49); q = np.array([pr, pr + .7]); U, W = np.meshgrid(a, q, indexing='ij'); m.rejilla(np.stack([px + np.cos(U) * W, U * 0 + 61.4 + .42, pz + np.sin(U) * W], 2), 'losa', dentro=False); m.tubo((px, 61.4 - .1, pz), (px, 61.83, pz), pr + .7, pr + .7, 'losa', n=48, tapa=False); U, W = np.meshgrid(a, np.array([61.83, 58.]), indexing='ij'); m.rejilla(np.stack([px + np.cos(U) * pr, W, pz + np.sin(U) * pr], 2), 'muro', dentro=True); m.pon(np.stack([px + np.cos(a) * pr, a * 0 + 58., pz + np.sin(a) * pr], 1), np.tile([0, 1., 0], (49, 1)), np.stack([np.cos(a), np.sin(a)], 1) * 2, [[0, i + 1, i] for i in range(1, 47)], 'adoquin')
+    px, pz, pr, py = POZA; a = np.linspace(0, 2 * np.pi, 49); q = np.array([pr, pr + .7]); U, W = np.meshgrid(a, q, indexing='ij'); m.rejilla(np.stack([px + np.cos(U) * W, U * 0 + 61.4 + .42, pz + np.sin(U) * W], 2), 'losa', dentro=True); m.tubo((px, 61.4 - .1, pz), (px, 61.83, pz), pr + .7, pr + .7, 'losa', n=48, tapa=False); U, W = np.meshgrid(a, np.array([61.83, 58.]), indexing='ij'); m.rejilla(np.stack([px + np.cos(U) * pr, W, pz + np.sin(U) * pr], 2), 'muro', dentro=True); m.pon(np.stack([px + np.cos(a) * pr, a * 0 + 58., pz + np.sin(a) * pr], 1), np.tile([0, 1., 0], (49, 1)), np.stack([np.cos(a), np.sin(a)], 1) * 2, [[0, i + 1, i] for i in range(1, 47)], 'adoquin')
     # suelo de la plaza: anillos que dejan libre la poza
-    R = np.concatenate([[pr + .69], np.linspace(pr + 1.7, 46, 34)]); a = np.linspace(0, 2 * np.pi, 121); U, W = np.meshgrid(a, R, indexing='ij'); X = px + np.cos(U) * W; Z = pz + np.sin(U) * W; Z = np.maximum(Z, Z0 - .05); X = np.clip(X, -39, 39); G = np.stack([X, X * 0 + 61.4, Z], 2); m.rejilla(G, 'adoquin', G[..., [0, 2]] / 3.)
+    R = np.concatenate([[pr + .69], np.linspace(pr + 1.7, 46, 34)]); a = np.linspace(0, 2 * np.pi, 121); U, W = np.meshgrid(a, R, indexing='ij'); X = px + np.cos(U) * W; Z = pz + np.sin(U) * W; Z = np.maximum(Z, Z0 - .05); X = np.clip(X, -39, 39); G = np.stack([X, X * 0 + 61.4, Z], 2); m.rejilla(G, 'adoquin', G[..., [0, 2]] / 3., dentro=True)
     for g in (-1, 1):
         for q, (z, w) in enumerate(((-531.5, 9.5), (-519, 9.8))): r = np.random.default_rng(300 + q * 2 + (g > 0)); c = casa(r, w, 8.5, 2, tienda=True, giraTejado=q == (g > 0)); m.une(c, (g * 23.2, 61.4, z), giro(-g * np.pi / 2))
         [m.une(linterna(1.2), (g * x, 61.4, z)) for x, z in ((9.6, -539), (11.5, -526), (11.5, -504))]; farol_de_calle(m, (g * 13.5, 61.4, -532.5), g)
