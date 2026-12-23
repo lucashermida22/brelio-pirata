@@ -1,10 +1,10 @@
 // El valle de la torre: una fórmula, no el mundo del servidor. Un cerro con la torre y la puerta, el río alrededor y colinas de cerezos.
 import { cresta, fbm, paso } from '../casa/ruido.js';
-import { CRUZ, pista } from './camino.js';
+import { CRUZ, TORRE, pista } from './camino.js';
 export const AGUA = -27;      // alto del río
 export function campo(x, z) {
-  const r = Math.hypot(x + 6, (z + 24) / 1.12), b = (fbm(x / 34 + 9, z / 34 + 2) - 0.5) * 26, cerro = 1 - paso(50, 76, r + b), fuera = paso(88, 140, r + b);
-  let y = -34 + 33 * cerro - 4 * paso(26, 48, -z) * cerro + (fbm(x / 26, z / 26) - 0.5) * 7 * paso(24, 50, r);
+  const zt = z - TORRE[2], r = Math.hypot(x + 6, (zt + 24) / 1.12), b = (fbm(x / 34 + 9, z / 34 + 2) - 0.5) * 26, cerro = 1 - paso(50, 76, r + b), fuera = paso(88, 140, r + b);
+  let y = -34 + 33 * cerro - 4 * paso(26, 48, -zt) * cerro + (fbm(x / 26, z / 26) - 0.5) * 7 * paso(24, 50, r);
   y += fuera * (34 + 34 * fbm(x / 130 + 3, z / 130 + 8)); const c = Math.hypot((x - CRUZ[0]) / 1.15, z - CRUZ[2]); y = Math.max(y, CRUZ[1] - 1 - 46 * paso(9, 56, c) + (fbm(x / 9, z / 9) - 0.5) * 3 * paso(6, 20, c));
   const m = Math.max(paso(300, 760, z), paso(330, 800, Math.abs(x)), paso(420, 900, -z)); return y + m * 210 * cresta(x / 270 + 3.3, z / 270 + 1.2);
 }

@@ -209,7 +209,7 @@ fn nubeEn(p: vec3f) -> f32 { let v = (p.y - 150.) / 16.; if (v < 0. || v > .62) 
 struct V { @builtin(position) s: vec4f, @location(0) q: vec2f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1.; return V(vec4f(q, 0., 1.), q); }
 @fragment fn fs(v: V) -> Sale {
-  let d = normalize(M.f.xyz + M.r.xyz * v.q.x * M.r.w + M.u.xyz * v.q.y * M.u.w); var c = cieloCubos(d); let o = M.cam.xyz; let desde = acos(clamp(dot(d, normalize(vec3f(.1, -.12, 1.))), -1., 1.)) / PI; let abre = smoothstep(0., .16, M.t.x * .36 - .42 - desde + .05 * sin(atan2(d.x, d.y) * 7. + M.t.x)); let raya = sat(1. - abs(M.t.x * .36 - .34 - desde + .05 * sin(atan2(d.x, d.y) * 7. + M.t.x)) * 9.);
+  let d = normalize(M.f.xyz + M.r.xyz * v.q.x * M.r.w + M.u.xyz * v.q.y * M.u.w); var c = cieloCubos(d); let o = M.cam.xyz; let desde = acos(clamp(dot(d, normalize(vec3f(.1, -.12, 1.))), -1., 1.)) / PI; let abre = smoothstep(0., .16, M.t.x * .8 - .40 - desde + .05 * sin(atan2(d.x, d.y) * 7. + M.t.x)); let raya = sat(1. - abs(M.t.x * .8 - .32 - desde + .05 * sin(atan2(d.x, d.y) * 7. + M.t.x)) * 9.);
   if (!NETHER) {
     let sx = normalize(cross(HSOL, vec3f(0., 1., 0.))); let sy = cross(sx, HSOL); let co = dot(d, HSOL); if (co > 0. && max(abs(dot(d, sx)), abs(dot(d, sy))) / co < .050) { c += vec3f(34., 24., 12.); }
     let lo = 150.; let hi = 166.; var t0 = 0.; if (o.y < lo) { t0 = (lo - o.y) / d.y; } else if (o.y > hi) { t0 = (hi - o.y) / d.y; } let t1 = min((select(lo, hi, d.y > 0.) - o.y) / d.y, t0 + 420.);

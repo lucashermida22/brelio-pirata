@@ -1,6 +1,6 @@
-// Por dónde se corre en la torre de Pol: del túnel, por debajo del puente, una vuelta entera a la torre y tobogán hasta la cruz.
+// Por dónde se corre en la torre de Pol: del túnel, en lo alto y lejos, para verla entera; por debajo del puente de su puerta, una vuelta abierta alrededor y tobogán hasta la cruz.
 import { creaPista } from '../casa/pista.js';
-export const CRUZ = [-21, 13, 100];      // pie de la cruz
-export const BOCA = [-16, 15, -108], OLA = [0.75, 8.2];      // la boca del túnel; segundos de la primera y la última ola de bloques
-const R = 17, vuelta = Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * 2 * Math.PI; return [-R * Math.cos(a), 4 + 47 * (i / 12), R * Math.sin(a)]; });
-export const pista = creaPista([[-16, 11.5, -109], [-16, 7, -94], [-16, -1.6, -74], [-16, -3.9, -62], [-16, -3.9, -50], [-17, -2, -32], [-18, 0.6, -12], ...vuelta, [-R - 1, 51.5, 1], [-R - 2, 48, 14], [-R - 3, 37, 32], [-21, 25.5, 52], [CRUZ[0], 17.4, 72], [CRUZ[0], CRUZ[1] + 0.2, 84], [CRUZ[0], CRUZ[1] + 0.2, CRUZ[2] - 6]]);
+export const TORRE = [0, 0, -50], CRUZ = [-21, 13, 104];      // dónde están la torre y el pie de la cruz
+export const BOCA = [-16, 48, -228], OLA = [0.1, 4];      // la boca del túnel; segundos de la primera y la última ola de bloques
+const R = 55, CX = 0, CZ = TORRE[2], vuelta = Array.from({ length: 13 }, (_, i) => { const k = i / 12, a = k * 2 * Math.PI; return [CX - R * Math.cos(a), 2 + 56 * k ** 0.75, CZ + R * Math.sin(a)]; });
+export const pista = creaPista([[-16, 44.5, -229], [-16, 40, -212], [-16, 28, -188], [-16, 13, -163], [-16, 1.5, -140], [-16, -3.6, -124], [-16, -3.9, -112], [-17, -3.8, -100], [-26, -2.6, -87], [-43, -0.4, -73], ...vuelta, [-53, 57, -32], [-46, 51, -10], [-35, 41, 12], [-26, 29, 34], [-21, 20.5, 54], [CRUZ[0], 15, 74], [CRUZ[0], CRUZ[1] + 0.2, 87], [CRUZ[0], CRUZ[1] + 0.2, CRUZ[2] - 6]], { peralte: 3 });
