@@ -18,6 +18,7 @@ export async function crearJojo(D) {
   const estilo = crearEstilo(E), pack = X.jug.pack, [Mt, St, Le] = await Promise.all([K.pieza('mati3d', () => creaMati(E, { pack })), K.pieza('stand3d', () => creaMati(E, { pack, stand: true })), K.pieza('letras go', () => crearLetras(E, 14))]);
   const Ma = await K.pieza('careta', () => crearCareta(E, A, pack)), Mg = await K.pieza('careta gigante', () => crearCareta(E, A, pack)), fig = crearFigura(Mt, K, Ma), gig = crearFigura(St, K, Mg), As = await K.trozos('astillas', { n: 46, origen: [0, .05, 0], radio: .35, vel: [1.5, 5], abre: 2.4, tam: [.02, .11], color: [.42, .27, .13], cesped: 0, dura: .02, suelo: 0, seed: 15 });
   for (const o of St.crew.objs) o.cull = false;
+  Mg.sitio = mulM(m4(), Mg.sitio, coloca(m4(), [0, -.075, .10]));      // la careta del gigante va por delante de la corona
   // dianas de los puños: la fachada entera y, a este lado, las narices de los que tiran de la soga. Queda libre el sitio de Mati y su cámara
   const dianas = []; for (let i = 0, n = low ? 90 : 260; dianas.length < n && i < 6000; i++) { const pegado = i % 5 === 0, x = pegado ? -2.6 + 5.4 * R() : -9.5 + 20 * R(), y = pegado ? DY + .9 + 3 * R() : DY - 3 + 13 * R(), cerca = y < DY + 2.1 && x > 1.5; if (y < DY + .3 && !cerca || (x > -.55 && x < .95 && y < DY + 2.35) || (x < -1.9 && y < DY + 4.2) || (x < .3 && y < DY + 1.9)) continue; const junto = Math.abs(x) < 2.8 && y < DY + 4; const p = [x, y, cerca && !junto ? 52.55 + .3 * R() : 50.95], s = junto ? 1.3 + .8 * R() : cerca ? 2.6 + 1.6 * R() : 3.5 + 5 * R(); dianas.push({ p, d: [-.25 * x / 9 + (R() - .5) * .2, -.16 - .25 * R(), -1], s, f: R(), g: .012 + .05 * R(), g_: (R() - .5) * 1.2 }); }
   const Pu = await K.pieza('puños', () => crearPunos(E, St, dianas)), Pa = await K.pieza('palomas', () => crearPalomas(E, Array.from({ length: 16 }, () => ({ pos: [-3.5 + 9 * R(), 1.6 + 3.6 * R(), 60 + 8 * R()], yaw: PI + (R() - .5) * 2.4, s: 1.5 }))));
@@ -31,7 +32,7 @@ export async function crearJojo(D) {
   const tiran = (ti) => { const w = ti - T.tira; D.cuerda(ti, .10 * Math.sin(w * 2.6) + .04 * Math.sin(w * 9), (i) => .30 + .14 * Math.sin(w * 5.2 + i * .5), ti); };
   // el gigante, detrás de la basílica; y: a qué altura tiene los pies
   const TAM = 128, ZG = -78, gigante = (y, k, cam, q = 1, w = 9) => {      // q: la mano va a la careta (0…1); w: segundos desde que se la arranca
-    gig.pose('stand', k).pon({ pos: [0, y, ZG], yaw: 0, s: TAM }).muleta([0, -1, 0]); const c0 = gig.cara(), tira = smooth(0, .3, w), f = [c0[0] + lerp(-.10, -.62, tira) * TAM, c0[1] + lerp(-.02, .10, tira) * TAM, c0[2] + lerp(.20, .42, tira) * TAM]; if (w < 1.1) gig.toca('R', f, q * (1 - smooth(.7, 1.1, w)));
+    gig.pose('stand', k).pon({ pos: [0, y, ZG], yaw: 0, s: TAM }).muleta([0, -1, 0]); const c0 = gig.cara(), tira = smooth(0, .3, w), f = [c0[0] + lerp(-.10, -.62, tira) * TAM, c0[1] + lerp(-.12, .10, tira) * TAM, c0[2] + lerp(.33, .42, tira) * TAM]; if (w < 1.1) gig.toca('R', f, q * (1 - smooth(.7, 1.1, w)));
     if (w < 3) { const t = Math.max(0, w), m = mulM(m4(), gig.M.hueso('Head'), Mg.sitio); gig.careta(w <= 0 ? true : mulM(m4(), coloca(m4(), [(-.5 * t - .1 * t * t) * TAM, (.35 * t - .55 * t * t) * TAM, (.25 * Math.min(1, t * 4) + .5 * t) * TAM]), mulM(m4(), coloca(m4(), c0, -2.2 * t, 1.4 * t, 2.6 * t), mulM(m4(), coloca(m4(), c0.map((x) => -x)), m)))); }
     gig.fin(cam); const o = Mg.matrix, b = Mg.centro; return [...['L Hand', 'R Hand'].map((n) => [...gig.hueso(n), .16 * TAM]), ...(w < 3 ? [[0, 1, 2].map((i) => o[i] * b[0] + o[4 + i] * b[1] + o[8 + i] * b[2] + o[12 + i]).concat(.55 * TAM)] : [])]; };
   const PECHO = (y) => [0, y + 1.5 * TAM, ZG];
@@ -119,7 +120,7 @@ export async function crearJojo(D) {
       K.ve(Pu, true); Pu.set(v, Q.frenan, 99); mano(v - Q.frenan - .45, q, D.cam);
       if (a) { const l = .6 + .4 * Math.sin(v * 70); D.L.push({ pos: [3, DY + 4, 55], color: [60 * l, 38 * l, 9 * l], radius: 16 }); D.post.flash[3] = .10 * l; } else D.post.flash[3] = .55 * Math.exp(-(v - Q.frenan) * 10);
       estilo.pon(D.post, { paleta: 6, dibujado: fig.caja(.22), caja: [[-10, DY - 4, 50.7], [12, DY + 14, 66]], caras: caras(), centro: a ? [.42, .5] : [.4, .55], giro: a ? v * 3 : .3, lineas: a ? .9 : 0, frio: a ? 0 : .0 + .85 * smooth(Q.frenan, Q.frenan + .12, v), lejos: 60 });
-      D.di(u, T.punos + .05, () => D.rot('grito rojo muda', '¡MATI MATI MATI!', '¡MATI MATI!')); D.di(u, T.punos + Q.frenan - .02, D.fuera); D.di(u, T.punos + Q.plop + .02, () => D.rot('bocata plop', 'plop')); D.di(u, T.punos + Q.plop + .9, D.fuera);
+      D.di(u, T.punos + .05, () => D.rot('grito rojo muda seco', '¡MATI MATI MATI!', '¡MATI MATI!')); D.di(u, T.punos + Q.frenan - .02, D.fuera); D.di(u, T.punos + Q.plop + .02, () => D.rot('bocata plop', 'plop')); D.di(u, T.punos + Q.plop + .9, D.fuera);
     },
     // 9 · Se gira, dice «Listo» y llegan los mil golpes a la vez
     listo(u, v) {
@@ -130,7 +131,7 @@ export async function crearJojo(D) {
       }
       const g = smooth(0, .45, v); listoMati(u, g, D.cam);
       const fin = smooth(Q.vuelve, Q.vuelve + .45, v), k = 1 - fin; estilo.pon(D.post, { k, paleta: 6, dibujado: fig.caja(.35), caja: w < 0 ? [[-10, DY - 4, 50.7], [12, DY + 14, 66]] : [[-30, DY - .05, 50.9], [30, DY + 40, 75]], caras: w < 2.4 ? caras() : [], centro: w < 0 ? [.5, .55] : [.47, .42], giro: w < 0 ? .3 : .3 + 2 * w * Math.exp(-w), frio: w < 0 ? .85 : 0, lineas: w > 0 ? Math.exp(-w * 1.6) : 0, lejos: w < 0 ? 60 : 1e9 });
-      D.di(u, T.listo + Q.dice, () => D.dice('Mati', 'Listo')); D.di(u, T.listo + Q.llegan - .02, D.fuera); D.di(u, T.listo + Q.llegan + .02, () => D.rot('grito rojo tiembla', '¡¡PAM!!')); D.di(u, T.listo + Q.silencio - .25, D.fuera);
+      D.di(u, T.listo + Q.dice, () => D.rot('bocata seco', 'Listo', 'Mati')); D.di(u, T.listo + Q.llegan - .02, D.fuera); D.di(u, T.listo + Q.llegan + .02, () => D.rot('grito rojo tiembla', '¡¡PAM!!')); D.di(u, T.listo + Q.silencio - .25, D.fuera);
     },
   };
 
