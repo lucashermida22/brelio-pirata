@@ -13,6 +13,7 @@ Nada de esto lo carga todavía la web.
 | `azotea.js`, `escena-three.js` | La escena montada con three.js |
 | `zona.js`, `zona.wgsl.js`, `esqueleto.js`, `decorado.js`, `escena-motor.js` | La misma escena como zona del motor propio, con su cambio de estilo. Es lo que enseña la página; con `?motor=three`, la de three.js, que no lleva dragón. `mati({ carta: false })` deja sitio a la carta del tráiler, y `sitioCarta(s)` da su matriz |
 | `dragon.js`, `assets/dragon-tinta.bin` | El dragón que asoma detrás del Stand y de Mati, dibujado con la misma tinta. Sitio, tamaño y segundos, en `DRAGON` y `dragon(s)` de `acto.js`; colores, en `paletas.js`. Solo motor propio |
+| `assets/carta-mati.webp` | Relieve de la carta del tráiler: cara y dorso |
 | `tools/hornea-dragon.mjs` | Lo saca del `dragon.glb` del tráiler. Hay que repetirlo si cambia `DRAGON.clip` o el modelo |
 | `tools/hornea.mjs` | Vuelve a sacar el GLB: `node animations/convocados/mati/tools/hornea.mjs`. Las poses, en `tools/poses.mjs` |
 
@@ -21,3 +22,7 @@ El Stand va en `ESTANTE.pos` a escala `ESTANTE.talla`: el GLB lo trae a tamaño 
 ## De dónde sale
 
 La figura, la ropa y la cara son las de `animations/selecciones/sagrada`, con sus licencias en `animations/selecciones/sagrada/CREDITOS-mati3d.txt`. La azotea, la lluvia, las poses y el dibujo son propios, hechos por código. La foto de la careta es `media/mati/hero.jpg`, que ya estaba en el repo.
+
+## Grabarla
+
+Abre `ver.html?graba` a 1920 × 1080 con densidad 2 (la imagen sale a 3840 × 2160 y se reduce a la mitad). Espera a `window.LISTO`; después, `await GRABA(i)` con i de 0 a 299 deja puesto cada fotograma, a 30 por segundo, y se captura la página entera, porque los ゴ y la frase van por encima del lienzo. Cada fotograma sale solo de sí mismo, con 24 muestras quietas (`?graba=48` para más), así que da igual el orden y lo que tarde.

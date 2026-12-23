@@ -40,7 +40,9 @@ fn cose(v: V, c: vec3f, foto: vec3f, venas: f32, dib: bool) -> Sale { if (F.x.x 
   let c = matiRopa(z, v.uv, v.uv2, v.z, v.p, v.w, n, vi, SOL, F.pal[z].rgb, F.pal[z + 10].rgb, F.pal[20].rgb, F.pal[3].rgb, F.dobla, !fr, 1., F.x.x * .3);
   return cose(v, c, noche(v.c.rgb, n, vi, v.w, .8, 0.), 0., dibujado(v.w, uvDe(v.s))); }
 @fragment fn fsCareta(v: V, @builtin(front_facing) fr: bool) -> Sale {
-  let n = normalize(select(-v.n, v.n, fr)); let vi = normalize(M.cam.xyz - v.w); let c = matiCareta(v.z.x, v.p, textureSample(tFoto, sFij, v.uv).rgb); return da(noche(c, n, vi, v.w, .6, 0.), c * 1.05, dibujado(v.w, uvDe(v.s)), vel(v.w, v.wP)); }
+  let n = normalize(select(-v.n, v.n, fr)); let vi = normalize(M.cam.xyz - v.w); let c = matiCareta(v.z.x, v.p, textureSample(tFoto, sFij, v.uv).rgb);
+  if (v.z.x < .1 && F.k.w < 3.4) { discard; }      // la goma de la careta asomaba entre el pelo, de espaldas, como dos puntos blancos
+  return da(noche(c, n, vi, v.w, .6, 0.), c * 1.05, dibujado(v.w, uvDe(v.s)), vel(v.w, v.wP)); }
 @fragment fn fsCorona(v: V) -> Sale {
   let n = normalize(v.n); let vi = normalize(M.cam.xyz - v.w); let c = matiCuerpo(3, vec2f(-1., 0.), vec4f(0., 1., 0., 1.), v.p, n, vi, SOL, F.pal[3].rgb, F.pal[13].rgb, F.pal[20].rgb, F.pal[3].rgb, vec4f(0.), 0., 0., .3); return cose(v, c, c, 0., true); }
 @fragment fn fsTinta(v: V) -> Sale { if (F.x.x < .5 && !dibujado(v.w, uvDe(v.s))) { discard; } let c = F.pal[20].rgb; return cose(v, c, c, 0., true); }
@@ -108,13 +110,15 @@ fn desde(u: vec2f) -> vec2f { return (u - .5) * vec2f(Es.mas.w, -1.) - A.centro.
   let u = uvDe(v.s); let q = u * vec2f(2., -2.) + vec2f(-1., 1.); let r = normalize(M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w); let w = M.cam.xyz + r * 900.;
   return da(mix(vec3f(.030, .014, .055), vec3f(.004, .005, .012), smoothstep(-.05, .45, r.y)), matiCielo(desde(u), A.a.rgb, A.b.rgb, A.rayo.x, A.rayo.y, A.rayo.z, M.t.x, M.tam.w), dibujado(w, u), vel(w, w)); }
 @fragment fn fsFrente(v: P) -> Sale { let l = matiLineas(desde(uvDe(v.s)), A.rayo.z, M.t.x); let k = A.rayo.w; let a = max(l.a, k); let c = mix(l.rgb, vec3f(1., .96, .84), select(0., max(k, 1. - l.a), k > .001)); return Sale(vec4f(c * a / Es.mas.y, a), vec4f(0., 0., 2., a)); }
-// la carta provisional, entera o en trozos: vértices ya en el mundo
+// la carta, entera o en trozos: vértices ya en el mundo
 struct T { @builtin(position) s: vec4f, @location(0) w: vec3f, @location(1) wP: vec3f, @location(2) uv: vec2f, @location(3) n: vec3f };
 @vertex fn vsCarta(@location(0) p: vec3f, @location(1) q: vec3f, @location(2) uv: vec2f, @location(3) n: vec3f) -> T { return T(M.vp * vec4f(p, 1.), p, q, uv, n); }
+@group(2) @binding(0) var tCarta: texture_2d<f32>;      // el relieve de la carta: la cara a la izquierda y el dorso a la derecha
 @fragment fn fsCarta(v: T) -> Sale {
-  let n = normalize(v.n); let vi = normalize(M.cam.xyz - v.w); let r = dot(reflect(-vi, n), SOL); let m = max(abs(v.uv.x), abs(v.uv.y)); let q = v.uv * vec2f(.075, .1125);
-  var c = mix(mix(vec3f(.85, .38, .04), vec3f(1.05, .68, .10), step(-.2, r)), vec3f(1.2, 1.1, .75), step(.72, fract((q.x + q.y) * 5. + M.t.x * .5)) * step(-.6, r)); c = mix(c, vec3f(.55, .16, .02), step(.86, m) * step(m, .93)); c = mix(c, vec3f(.03, .008, 0.), step(.985, m));
-  return da(noche(vec3f(1., .55, .07), n, vi, v.w, .28, 1.) + vec3f(.32, .10, .005) * .8, c, dibujado(v.w, uvDe(v.s)), vel(v.w, v.wP)); }
+  let n = normalize(v.n); let vi = normalize(M.cam.xyz - v.w); let r = dot(reflect(-vi, n), SOL); let atras = step(2., v.uv.x); let u = vec2f(v.uv.x - 4. * atras, v.uv.y); let m = max(abs(u.x), abs(u.y)); let q = u * vec2f(.075, .1125);
+  let tu = vec2f((u.x * mix(1., -1., atras) * .5 + .5 + atras) * .5, .5 - u.y * .5); let re = textureSample(tCarta, sFij, tu).r; let so = textureSample(tCarta, sFij, tu + vec2f(-.0035, -.0045)).r; let e = max(fwidth(re), .04) * .8; let al = smoothstep(.5 - e, .5 + e, re); let sm = smoothstep(.5 - e, .5 + e, so) * (1. - al);
+  let brilla = step(.72, fract((q.x + q.y) * 5. + M.t.x * .5)) * step(-.6, r); var c = mix(vec3f(.80, .30, .03), vec3f(1., .55, .06), step(-.2, r)); c = mix(c, vec3f(1.1, .78, .22), brilla); c = mix(c, vec3f(.36, .09, .01), sm); c = mix(c, mix(vec3f(1.1, .92, .48), vec3f(1.25, 1.2, 1.), brilla), al); c = mix(c, vec3f(.03, .008, 0.), step(.985, m));
+  return da(noche(mix(vec3f(1., .55, .07), vec3f(1., .8, .4), al), n, vi, v.w, .28, 1.) + vec3f(.32, .10, .005) * .8, c, dibujado(v.w, uvDe(v.s)), vel(v.w, v.wP)); }
 `;
 // la imagen a trozos, al final. Lo que queda al descubierto, en negro
 export const ROMPE = ACTO + ROTURA + /* wgsl */`

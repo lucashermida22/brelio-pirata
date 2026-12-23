@@ -3,7 +3,7 @@
 // Formato: uint32 con el largo de la cabecera, cabecera JSON { nv, ni, nh, nf, fps, desde, trozos: { nombre: [byte, largo] } } y los trozos.
 //   v     28 bytes por vértice: posición (3 float32), normal (4 snorm8; la cuarta, 1 si es ala), uv (2 unorm16), huesos (4 uint8), pesos (4 unorm8)
 //   filo  un float32 por vértice: metros hasta el borde de la membrana (9 si no es ala)     h  por fotograma y hueso, 12 float32: las tres primeras filas de su matriz
-//   im    webp de 1024 × 1536: el color del cuerpo arriba y el del ala abajo
+//   im    webp de 2048 × 3072: el color del cuerpo arriba y el del ala abajo
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { lee } from '../esqueleto.js';
@@ -37,7 +37,7 @@ function pose(c) { const E = g.estado('asoma', alza(c)), R = g.estado('ruge', c)
 const nf = Math.round((DRAGON.clip[1] - DRAGON.clip[0]) * FPS) + 1, H = new Float32Array(nf * nh * 12), T = new Float32Array((nh + 1) * 16);
 for (let f = 0; f < nf; f++) { g.huesos(pose(DRAGON.clip[0] + f / FPS), 'dragon', T); for (let j = 0; j < nh; j++) for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) H[(f * nh + j) * 12 + r * 4 + c] = T[j * 16 + c * 4 + r]; }
 const tmp = fs.mkdtempSync('/tmp/dragon-'), im = (n) => { fs.writeFileSync(`${tmp}/${n}.webp`, g.imagen(n)); return `${tmp}/${n}.webp`; };
-execFileSync('convert', [im('dragon_color'), '-resize', '1024x1024!', '(', im('ala_color'), '-resize', '1024x512!', ')', '-append', '-quality', '82', `${tmp}/todo.webp`]);
+execFileSync('convert', [im('dragon_color'), '-resize', '2048x2048!', '(', im('ala_color'), '-resize', '2048x1024!', ')', '-append', '-quality', '82', `${tmp}/todo.webp`]);
 const B = { v: V, filo: Buffer.from(filo.buffer), i: Buffer.from(I.buffer), h: Buffer.from(H.buffer), im: fs.readFileSync(`${tmp}/todo.webp`) }, trozos = {}; let q = 0; for (const [k, x] of Object.entries(B)) { trozos[k] = [q, x.length]; q += Math.ceil(x.length / 4) * 4; }
 let C = Buffer.from(JSON.stringify({ nv, ni, nh, nf, fps: FPS, desde: DRAGON.clip[0], trozos })); C = Buffer.concat([C, Buffer.alloc((4 - C.length % 4) % 4, 32)]); const L = Buffer.alloc(4); L.writeUInt32LE(C.length);
 const sale = new URL('../assets/dragon-tinta.bin', import.meta.url).pathname; fs.writeFileSync(sale, Buffer.concat([L, C, ...Object.values(B).flatMap((x) => [x, Buffer.alloc((4 - x.length % 4) % 4)])])); fs.rmSync(tmp, { recursive: true });
