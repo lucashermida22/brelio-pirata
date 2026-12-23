@@ -12,19 +12,20 @@ export function makeStrokes(T, scene, n = 26) {
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setIndex(I);
   const L = Array.from({ length: n }, () => { const u = { a: { value: new T.Vector2() }, b: { value: new T.Vector2() }, c: { value: new T.Vector2() }, uW: { value: .1 }, uAs: { value: 1 }, uR: { value: new T.Vector2(0, 1) }, uSd: { value: 0 }, uG: { value: 0 }, uA: { value: 1 } };
     const m = new T.Mesh(geo, new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, uniforms: u,
-      vertexShader: `uniform vec2 a,b,c,uR; uniform float uW,uAs; varying vec2 v; void main(){ float q=position.x, s=mix(uR.x,uR.y,q); vec2 A=a*vec2(uAs,1.),B=b*vec2(uAs,1.),C=c*vec2(uAs,1.); vec2 p=mix(mix(A,B,s),mix(B,C,s),s), t=normalize(mix(B-A,C-B,s)+1e-5);
-        float w=uW*pow(max(1e-4,sin(3.14159*pow(q,.62))),.72); p+=vec2(-t.y,t.x)*position.y*w*1.45; v=vec2(q,position.y); gl_Position=vec4(p/vec2(uAs,1.),0.,1.); }`,
+      vertexShader: `uniform vec2 a,b,c,uR; uniform float uW,uAs,uG; varying vec2 v; void main(){ float q=position.x, s=mix(uR.x,uR.y,q); vec2 A=a*vec2(uAs,1.),B=b*vec2(uAs,1.),C=c*vec2(uAs,1.); vec2 p=mix(mix(A,B,s),mix(B,C,s),s), t=normalize(mix(B-A,C-B,s)+1e-5);
+        float w=uG>.5?uW*.62*mix(1.5,.22,pow(q,.7)):uW*.40*pow(max(1e-4,sin(3.14159*pow(q,.8))),.8); p+=vec2(-t.y,t.x)*position.y*w; v=vec2(q,position.y); gl_Position=vec4(p/vec2(uAs,1.),0.,1.); }`,
       fragmentShader: `uniform float uSd,uG,uA; varying vec2 v; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-        void main(){ float q=v.x, e=v.y*1.45, ae=abs(e); float fr=n(vec2(q*46.+uSd,e*2.+uSd))*.2+n(vec2(q*130.,uSd))*.1; float edge=1.-fr*(e*(fract(uSd)-.5)>0.?1.7:.5);
-          float body=1.-smoothstep(edge-.05,edge,ae); float dry=n(vec2(q*7.+uSd,e*15.+uSd*3.)); body*=smoothstep(.0,.09,dry-(.62-q*1.5)); body*=1.-step(.93,n(vec2(q*70.-uSd,e*22.)))*step(q,.6);
-          float rim=smoothstep(.5,1.,ae); vec3 hot=mix(vec3(2.3),vec3(.28,.95,2.4),rim*.85); vec3 gas=mix(vec3(1.05,1.03,1.04),vec3(.62,.6,.68),smoothstep(-.2,.9,e)*step(.45,n(vec2(q*9.,e*3.+uSd))));
-          float glow=exp(-max(0.,ae-.75)*max(0.,ae-.75)*9.)*(1.-smoothstep(1.2,1.45,ae))*sin(3.14159*q)*.55*(1.-uG); vec3 col=mix(hot,gas,uG); float al=max(body,glow); if(al<.01) discard;
-          gl_FragColor=vec4(mix(vec3(.1,.35,1.5),col,body),al*uA); }` })); m.frustumCulled = false; m.renderOrder = 40; m.visible = false; scene.add(m); return { m, u }; });
+        void main(){ float q=v.x, x=fract(uSd*.5)<.5?v.y:-v.y;
+          // vapor del equipo: se abre y se deshace hacia atrás
+          if(uG>.5){ float e=1.-abs(v.y); float a=e*e*(.35+.65*n(vec2(q*7.-uSd,v.y*2.5+uSd)))*pow(q,1.1)*(1.-smoothstep(.93,1.,q))*.42; gl_FragColor=vec4(vec3(.92,.84,.78),a*uA); return; }
+          // acero: un filo fino que refleja la luz y, detrás, el barrido casi transparente de la hoja
+          float fin=sin(3.14159*pow(q,.75)), y=(x+1.)*.5, est=.55+.45*n(vec2(q*2.5+uSd,x*26.)); float barr=pow(y,2.6)*(1.-smoothstep(.93,1.,y))*est*.26, filo=smoothstep(.86,.94,y)*(1.-smoothstep(.96,1.,y))*(.45+.55*n(vec2(q*5.+uSd*2.,1.)));
+          vec3 col=mix(vec3(.60,.60,.64),vec3(1.65,1.42,1.18),filo); gl_FragColor=vec4(col,clamp(barr+filo*.8,0.,1.)*pow(max(0.,fin),.7)*uA); }` })); m.frustumCulled = false; m.renderOrder = 40; m.visible = false; scene.add(m); return { m, u }; });
   let used = 0, Q = [], as = 1; const v = new T.Vector3();
   return {
     begin(aspect) { used = 0; Q = []; as = aspect; },
     // puntos en pantalla [-1,1] o en el mundo (Vector3); age y life en segundos
-    add(a, b, c, w, age, life, o = {}) { if (age < 0 || age > life) return; Q.push([a, b, c, w, age / life, o]); },
+    add(a, b, c, w, age, life, o = {}) { if (!o.gas) life *= .7; if (age < 0 || age > life) return; Q.push([a, b, c, w, age / life, o]); },
     end(cam) { L.forEach((s) => { s.m.visible = false; }); Q.slice(0, n).forEach(([a, b, c, w, k, o]) => { const s = L[used++], u = s.u; let ok = true; [['a', a], ['b', b], ['c', c]].forEach(([key, p]) => { if (p.isVector3) { v.copy(p).project(cam); if (v.z > 1) ok = false; u[key].value.set(v.x, v.y); } else u[key].value.set(p[0], p[1]); }); if (!ok) return;
       u.uW.value = w; u.uAs.value = as; u.uR.value.set(o.stay ? 0 : ei((k - .25) / .75, 1.6) * .92, eo(k / .3, 2.4)); u.uSd.value = o.seed || 0; u.uG.value = o.gas ? 1 : 0; u.uA.value = (o.alpha ?? 1) * (o.stay ? 1 - ei(k, 2) : 1); s.m.renderOrder = o.back ? 21 : 40; s.m.visible = true; }); },
   };
@@ -58,7 +59,7 @@ export function makeFinale({ T, scene, cam, g, W, F, q, wTeam, set, portrait, at
   const gore = (i, t, t0, p, dir, size = 1, o = {}) => { const a = t - t0, on = a >= 0 && a < (o.hold || 2.3); const slow = o.slow ? .012 + Math.max(0, a - o.slow) + (1 - Math.exp(-a * 11)) * .3 + a * .05 : a; [jets[i], sprays[i]].forEach((b) => { b.k(Math.max(.22, size < 1 ? .3 + .7 * size : .45 + .55 * size) * (size < .2 ? .75 : 1)); b.m.visible = on; b.t.value = on ? slow : -1; b.o.value.copy(p); b.d.value.copy(dir); }); };
   const free = () => { if (wTeam[0].root.scale.x !== 1) wTeam.forEach((b) => b.root.scale.setScalar(1)); };
   const reset = () => { free(); Object.keys(S).forEach((k) => { S[k] = k === 'dim' || k === 'hoja' ? 1 : 0; }); coil.m.visible = false; [...jets, ...sprays, fount, mist, dust, rock].forEach((b) => { b.m.visible = false; b.t.value = -1; }); };
-  const puff = (b, a, p, max = 4) => { b.m.visible = a >= 0 && a < max; b.t.value = b.m.visible ? a : -1; b.o.value.copy(p); }, flash = (a, d = .05) => { if (a >= 0 && a < d) S.white = 1; else if (a >= d && a < d + .16) S.white = Math.max(S.white, .4 * (1 - (a - d) / .16)); };
+  const puff = (b, a, p, max = 4) => { b.m.visible = a >= 0 && a < max; b.t.value = b.m.visible ? a : -1; b.o.value.copy(p); }, flash = (a, d = .05) => { if (a >= 0 && a < d) S.white = .5; else if (a >= d && a < d + .16) S.white = Math.max(S.white, .2 * (1 - (a - d) / .16)); };
   // punto del brazo derecho: 0 muñeca, .5 codo, 1 hombro
   const arm = (s) => { const A = bp('haR'), B_ = bp('faR'), C = bp('uaR'); return s < .5 ? A.lerp(B_, s * 2) : B_.lerp(C, s * 2 - 1); };
   const UP = v3(0, 1, 0);
@@ -159,6 +160,6 @@ export function makeFinale({ T, scene, cam, g, W, F, q, wTeam, set, portrait, at
     look(an.clone().add(v3(e * lerp(-3, -5.5, k), lerp(-1.3, -.8, k), lerp(19, 21, k) * wideK())), an.clone().add(v3(e * lerp(2.5, -2, k), 3.6, 0)), 56, e * lerp(-.16, .08, k)); ST.add(p.clone().add(v3(e * 14, 1, 1)), an.clone().add(v3(0, 6, 9)), an.clone().add(v3(-e * 15, .5, 4)), .2, s + .03, .22, { seed: 6 + e }); ST.add([e * 1.3, .1], [0, -.5], [-e * 1.35, .25], .11, s - .03, .24, { seed: 14 + e }); ST.add(p.clone().add(v3(e * 9, .5, 0)), p.clone().add(v3(e * 5, -1, 0)), p.clone().add(v3(e * .8, 0, 0)), .06, .06 + a * .2, .3, { gas: 1, stay: 1, back: 1, seed: Math.floor(t * 12) + 1 });
     if (s > 0) { gore(e > 0 ? 4 : 5, t, t - s, an.clone().add(v3(0, 1, 3)), v3(-e * .8, .6, .5), .75); flash(s, .04); S.dark = s > .04 && s < .12 ? .8 : 0; } S.sh = s > 0 ? .5 * Math.exp(-s * 8) : .04; S.lines = .3; }
 
-  const NK = () => bp('neck', 0, .06, -.12); return { S, CZ, golpes: [{ t: at_(10.5) + .3 * .25 * BAR, L: [2, 1], p: () => null }, { t: at_(13.5) + .06, L: [2, 1, 3], p: () => hp(0, .05, .13) }, { t: PASS[3].t, L: [1, 2], p: () => null }, { t: LAST, L: [1, 3], p: () => null }, { t: at_(N_) + .34, L: [1, 2, 3, 2, 1], p: NK }], on: (c) => (CZ && c >= 100) || (c >= SHOTS[0][0] && c < 20.9), reset, cuts: SHOTS.map((s) => s[0]), passes: PASS, close: LAST,
+  const NK = () => bp('neck', 0, .06, -.12); return { S, CZ, golpes: [{ t: at_(N_) + .34, L: [1, 2], p: NK }], sobra: [{ t: at_(10.5) + .3 * .25 * BAR, L: [2, 1], p: () => null }, { t: at_(13.5) + .06, L: [2, 1, 3], p: () => hp(0, .05, .13) }, { t: PASS[3].t, L: [1, 2], p: () => null }, { t: LAST, L: [1, 3], p: () => null }, { t: at_(N_) + .34, L: [1, 2, 3, 2, 1], p: NK }], on: (c) => (CZ && c >= 100) || (c >= SHOTS[0][0] && c < 20.9), reset, cuts: SHOTS.map((s) => s[0]), passes: PASS, close: LAST,
     run(c, t) { reset(); PASS.forEach((o, i) => { const k = sm((t - o.t + .07) / .13); W.beastCut(i, o.f[0], lerp(o.f[0], o.f[1], k), o.y[0], lerp(o.y[0], o.y[1], k)); }); const s = SHOTS.find((x) => c >= x[0] && c < x[1]) || SHOTS[SHOTS.length - 1]; s[2](cl((c - s[0]) / (s[1] - s[0])), t, (c - s[0]) * BAR); W.beastDim(S.dim); W.beastGlow(S.glow); } };
 }
