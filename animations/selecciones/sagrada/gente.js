@@ -6,6 +6,7 @@
 // Modelos y movimientos: tools/sagrada_gente.py y tools/sagrada_pavo.py. Licencias en CREDITOS-gente.txt.
 import { peloS, sol, RUIDO } from '../ana/jinete.js';
 import { m4 } from '../engine/math.js';
+import { creaPavo } from './pavo.js';
 
 const U = { gaudi: new URL('../assets/sagrada-gaudi.pack', import.meta.url).href, gc: new URL('../assets/sagrada-gaudi-c.webp', import.meta.url).href, gn: new URL('../assets/sagrada-gaudi-n.webp', import.meta.url).href, pelo: new URL('../assets/ana-jinete-pelo.webp', import.meta.url).href };
 const bmp = async (u) => createImageBitmap(await (await fetch(u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
@@ -61,6 +62,6 @@ async function creaGaudi(E) {
 }
 
 export async function buildGente(E, { q = 1 } = {}) {
-  const root = E.group(), gaudi = await creaGaudi(E); root.add(gaudi.crew);
-  return { root, gaudi, look: {}, update() { gaudi.flush(); } };
+  const root = E.group(), [gaudi, pavo] = await Promise.all([creaGaudi(E), creaPavo(E)]); root.add(gaudi.crew, pavo.root);
+  return { root, gaudi, pavo, look: {}, update() { gaudi.flush(); pavo.flush(); } };
 }
