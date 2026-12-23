@@ -54,7 +54,7 @@ export const MALLA = MUNDO + HOJA + CUERPO + /* wgsl */`
 @fragment fn fs(v: V, @builtin(front_facing) cara: bool) -> Sale {
   let t = textureSample(tHo, sRep, v.uv, min(i32(v.k.x), 3)); if (trama(v.k.z, v.s)) { discard; } var N = normalize(v.n);
   if (v.k.x > 3.5) { let w = abs(N); let q = v.p / 3.1; let uv = select(select(q.xy, q.zy, w.x > w.z), q.xz, w.y > max(w.x, w.z)); let f = textureSampleLevel(tC, sRep, uv, 1, 1.5).rgb; let mu = smoothstep(.45, .85, N.y + (f.g - .2) * 1.5) * E.agua.w; return pintaPlanta(mix(f * v.t * 5., vec3f(.045, .06, .018), mu * .8), N, v.p, v.p, 0., v.l.x, v.s, 1.); }
-  let fo = v.k.x < 2.5; if (fo && t.a < .38 + (grano(v.s.xy) - .5) * .25) { discard; } var c = t.rgb; if (fo && v.k.x < 1.5) { c = c * v.t * 5.; } if (v.k.x > 1.5) { c *= .5; } return pintaPlanta(c * mix(.72, 1.2, v.k.y), N, v.p, v.q, select(0., 1., v.k.x < 1.5), v.l.x, v.s, 1.);
+  let fo = v.k.x < 2.5; if (fo && t.a < .38 + (grano(v.s.xy) - .5) * .25) { discard; } var c = t.rgb; if (fo && v.k.x < 1.5) { c = mix(c, vec3f(dot(c, vec3f(.3, .6, .1))), E.mapa.x * .55) * v.t * 5.; } if (v.k.x > 1.5) { c *= .5; } return pintaPlanta(c * mix(.72, 1.2, v.k.y), N, v.p, v.q, select(0., 1. - .6 * E.mapa.x, v.k.x < 1.5), v.l.x, v.s, 1.);
 }`;
 
 // Árbol escaneado: la misma siembra y la misma luz, con sus fotos de hoja, la normal de cada aguja y el viento por tronco, rama y ramita
@@ -108,7 +108,7 @@ const RADIO = 0.62;
 @fragment fn fs(v: W) -> Sale {
   let g = grano(v.s.xy); let g2 = fract(g * 7.7 + .31); let f = fract(v.c); let c = clamp(floor(v.c) + vec2f(select(0., 1., f.x > g), select(0., 1., f.y > g2)), vec2f(0.), vec2f(CARAS - 1.)); let uv = (c + clamp(v.uv, vec2f(.01), vec2f(.99))) / CARAS;
   let tz = f32(textureDimensions(tFo).x) / CARAS; let niv = clamp(log2(max(length(dpdx(v.uv)), length(dpdy(v.uv))) * tz) - .4, 0., 4.); let k = i32(v.k.x); let t = textureSampleLevel(tFo, sFij, uv, k, niv); if (trama(v.k.z, v.s)) { discard; } if (t.a < .42 - .07 * niv + (g2 - .5) * .3) { discard; }
-  let q = textureSampleLevel(tFn, sFij, uv, k, niv); let N = normalize(gira(q.xyz * 2. - 1., v.g)); let ro = v.k.x > 3.5 && v.k.x < 4.5; var co = t.rgb / max(t.a, .3); co *= v.t * 5.; if (k == 5) { co = t.rgb / max(t.a, .3) * .45; }
+  let q = textureSampleLevel(tFn, sFij, uv, k, niv); let N = normalize(gira(q.xyz * 2. - 1., v.g)); let ro = v.k.x > 3.5 && v.k.x < 4.5; var co = t.rgb / max(t.a, .3); if (!ro) { co = mix(co, vec3f(dot(co, vec3f(.3, .6, .1))), E.mapa.x * .55); } co *= v.t * 5.; if (k == 5) { co = t.rgb / max(t.a, .3) * .45; }
   if (((${reales.reduce((a, m) => a | (1 << m), 0)}u >> u32(k)) & 1u) == 1u) { let r = t.rgb / max(t.a, .3); let a = Sa[Gr.x + v.i]; return pintaPlanta(tonoHoja(r * r * E.esp[(a.clase >> 8u) * 2u + 1u].xyz, a.tono, a.p), N, v.p, v.q, 1., q.a, v.s, 0.); }
-  return pintaPlanta(co * mix(.72, 1.2, fract(v.k.y + .17)), N, v.p, v.q, select(1., 0., ro), q.a * mix(1., .85, sat(niv * .3)), v.s, 0.);
+  return pintaPlanta(co * mix(.72, 1.2, fract(v.k.y + .17)), N, v.p, v.q, select(1. - .6 * E.mapa.x, 0., ro), q.a * mix(1., .85, sat(niv * .3)), v.s, 0.);
 }`;

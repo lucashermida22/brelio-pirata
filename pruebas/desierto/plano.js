@@ -1,12 +1,13 @@
 // Plano del desierto para «Convocados» (24 a 26 s): el dragón salta una duna a ras, revienta la arena y su sombra le sigue por el suelo.  /pruebas/desierto/plano.html
 //   ?quieto y window.pinta(segundo) para sacarlo fotograma a fotograma
-import { crea } from '../../motor/webgpu/index.js';
+import { crea, MAXIMA } from '../../motor/webgpu/index.js';
 import { zonaDesierto } from '../../motor/webgpu/desierto/zona.js';
 import { creaEstela } from '../../motor/webgpu/desierto/estela.js';
 import { dragonLibre, DUR } from '../volar/dragon.js';
 
 const q = new URLSearchParams(location.search), canvas = document.createElement('canvas'); document.body.prepend(canvas);
-const TOTAL = 2, CRUZA = 0.95, V = 46, RAS = +(q.get('ras') || 5.5), SITIO = (q.get('sitio') || '-1178.1,1043.3').split(',').map(Number), VA = [-0.973, 0.231], MIRA = [-0.231, -0.973];      // cresta que salta, hacia dónde vuela y hacia dónde mira la cámara
+const TOTAL = 2, CRUZA = +(q.get('cruza') || 0.95), V = 46, RAS = +(q.get('ras') || 5.5), SITIO = (q.get('sitio') || '-2204.2,1045.6').split(',').map(Number);      // cresta que salta
+const G = (+(q.get('mira') || 141) * Math.PI) / 180, MIRA = [Math.cos(G), Math.sin(G)], VA = [MIRA[1], -MIRA[0]];      // la cámara mira a las mesas y el dragón vuela hacia la izquierda
 const LEJOS = +(q.get('lejos') || 50), VIENTO = [0.95, -0.31]; let alto, techo = null; const T0 = -4, HZ = 60;
 
 // Altura de vuelo: lo más alto del suelo bajo las alas, suavizado a lo largo del recorrido
@@ -30,9 +31,11 @@ function camara(t) {
 let ahora = 0;
 const zona = zonaDesierto({ base: new URL('../../motor/webgpu/desierto/assets', location.href).href, mas: async (k, d) => { alto = d.alto; prepara(); return [{ prepara(f) { ahora = f.t - 10; } }, await dragonLibre(k, () => dragon(ahora)), await creaEstela(k, { alto, viento: VIENTO, ruta: (t) => ruta(t - 10) })]; } });
 try {
-  const m = await crea({ canvas, zona, escala: +(q.get('escala') || 1), ajustes: { sombra: 2048, lejos: +(q.get('luz') || 1024), cielo: +(q.get('cielo') || 1024), rebotes: +(q.get('rebotes') || 2) } }); m.tam(+(q.get('w') || 1280), +(q.get('h') || 720), 1);
+  const m = await crea({ canvas, zona, escala: +(q.get('escala') || 1), ajustes: { ...(q.has('foto') ? { ...MAXIMA, lejos: 2048, cielo: 4096, rebotes: 3 } : { sombra: 2048, lejos: +(q.get('luz') || 1024), cielo: +(q.get('cielo') || 1024), rebotes: +(q.get('rebotes') || 2) }) } }); m.tam(+(q.get('w') || 1280), +(q.get('h') || 720), 1);
   // el segundo del motor va diez por delante, para que lo de antes del corte también tenga su arena en el aire
   window.pinta = async (t, dt = 1 / 30, corte = false) => { while (!m.cuadro(t + 10, dt, { ...camara(t), corte })) await m.espera(); await m.espera(); };
+  // modo foto: m.retrato reparte las muestras por el tiempo que el obturador está abierto
+  m.cam = (t) => camara(t - 10); window.retrata = (i, muestras = 48) => m.retrato(i / 30 + 10, { muestras });
   window.foto = (c = 0.95) => canvas.toDataURL('image/jpeg', c); window.listo = true;
   if (!q.has('quieto')) { const t0 = performance.now(); let a = 0; const va = () => { requestAnimationFrame(va); const t = ((performance.now() - t0) / 1000) % TOTAL; m.cuadro(t + 10, 1 / 60, { ...camara(t), corte: t < a }); a = t; }; va(); }
 } catch (e) { console.error(e); window.fallo = String(e.stack || e); }

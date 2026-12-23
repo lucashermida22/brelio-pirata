@@ -47,7 +47,7 @@ fn sol(p: vec3f, a: f32) -> f32 {
   let le = smoothstep(8., 30., s.y); s = mix(s, textureSampleLevel(tSom, sRep, p.xz / VUELTA, 0.).rg, le);
   let L = M.sol.xyz; let hl = length(L.xz); let y = p.y - onda(p.xz + L.xz / hl * s.y); let dy = y - s.x; let mar = .8 + s.y * .02; if (dy > mar) { return 1.; } if (y < mix(ba, s.x, le) - mar) { return 0.; }
   // borde nítido: se busca la cresta de verdad alrededor de ese sitio, sin dejar que contradiga al mapa más de lo que el mapa puede fallar
-  var c = 1e3; if (s.y < 80.) { let ce = max(s.y, 5.) / hl; for (var i = 0; i < 11; i++) { let t = max(ce + (f32(i) - 5.) * 1.25, .5 + f32(i) * .4); let q = p + L * t; c = min(c, q.y - losa(q.xz, 0) - onda(q.xz)); } }
+  var c = 1e3; if (s.y < 80.) { let ce = max(s.y, 5.) / hl; for (var i = 0; i < 11; i++) { let t = max(ce + (f32(i) - 5.) * 1.25, .5 + f32(i) * .4); let q = p + L * t; c = min(c, q.y - losa(q.xz, 0) - onda(q.xz) + .3 * exp(-t * .6)); } }      // junto al filo la malla recta asoma por encima de la curva suave: ese margen evita que la arena se haga sombra sola
   let tol = mix(8., .35, le); let an = s.y * .0065 + mix(.03, .12, le) + a * .5; return smoothstep(-1., 1., mix(clamp(c, dy - tol, dy + tol), dy, smoothstep(35., 80., s.y)) / an);
 }
 
