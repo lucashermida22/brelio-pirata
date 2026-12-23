@@ -36,3 +36,7 @@ Ninguna foto ni textura de arena: todo lo menor de dos metros es fórmula.
 ## Rehacer las dunas
 
 `tools/dunas.py` (dice qué cuatro hojas de lidar hay que bajar). Tarda un minuto y medio.
+
+## Arena que levanta algo que pasa
+
+`estela.js`: bocanadas de arena detrás de lo que vuela rasante, con cualquier recorrido (`ruta(t)`). Se ve en `/pruebas/desierto/plano.html`, el plano del desierto de «Convocados».
