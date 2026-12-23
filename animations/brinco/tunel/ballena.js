@@ -1,4 +1,4 @@
-// Pieza: la ballena de retales. Nada por en medio del rizo mientras Brinco lo recorre, y luego se va a su lado.
+// Pieza: la ballena de retales. Cruza el rizo por su ojo cuando Brinco va a subirlo, y al salir nada a su lado.
 import { malla, elipse, palo, bola, suaveMin, largo } from './escultura.js';
 import { COMUN_TUNEL } from './comun.wgsl.js';
 import { curva, sitio } from './forma.js';
@@ -51,8 +51,10 @@ fn estrella(p: vec2f, r: f32) -> f32 { let a = atan2(p.y, p.x) + .3; let k = cos
 
 // por dónde va, según el metro de Brinco: [metro, sitio]. El centro del rizo es la media de sus puntos
 const RIZO = [446, 546], C = (() => { let s = [0, 0, 0]; for (let d = RIZO[0]; d < RIZO[1]; d++) s = v.mas(s, curva(d).p, 0.01); return s; })(), A = (() => { const c = curva(RIZO[0]); return v.cruz(c.t, c.n); })();
-const RUTA = [[340, v.mas(v.mas(C, A, 170), [0, 1, 0], 40)], [420, v.mas(v.mas(C, A, 64), [0, 1, 0], 12)], [455, v.mas(v.mas(C, A, 34), [0, 1, 0], 3)], [500, v.mas(C, A, -2)], [545, v.mas(v.mas(C, A, -44), [0, 1, 0], 4)], [590, sitio(628, 30, 13)], [640, sitio(690, 20, 17)], [700, sitio(760, 30, 30)]];
-const enRuta = (d) => { const n = RUTA.length; let i = 0; while (i < n - 2 && d > RUTA[i + 1][0]) i++; const [a, b, c, e] = [i - 1, i, i + 1, i + 2].map((j) => RUTA[min(n - 1, max(0, j))]), h = c[0] - b[0], u = min(1, max(0, (d - b[0]) / h)), tan = (p, q) => v.por(v.menos(q[1], p[1]), h / (q[0] - p[0] || 1)), m = tan(a, c), o = tan(b, e), u2 = u * u, u3 = u2 * u; return [0, 1, 2].map((x) => b[1][x] * (2 * u3 - 3 * u2 + 1) + m[x] * (u3 - 2 * u2 + u) + c[1][x] * (3 * u2 - 2 * u3) + o[x] * (u3 - u2)); };
+const deLado = (a, y) => v.mas(v.mas(C, A, a), [0, 1, 0], y);
+// cruza el rizo por su ojo justo cuando Brinco va a subirlo, y al salir lo espera a la izquierda
+const RUTA = [[340, deLado(130, 34)], [405, deLado(44, 9)], [428, deLado(13, 2)], [442, deLado(-4, 0)], [458, deLado(-34, 3)], [510, deLado(-74, 24)], [555, sitio(618, -30, 18)], [590, sitio(640, -20, 9)], [615, sitio(653, -17, 7)], [640, sitio(677, -17, 9)], [700, sitio(760, -34, 30)]];
+export const enRuta = (d) => { const n = RUTA.length; let i = 0; while (i < n - 2 && d > RUTA[i + 1][0]) i++; const [a, b, c, e] = [i - 1, i, i + 1, i + 2].map((j) => RUTA[min(n - 1, max(0, j))]), h = c[0] - b[0], u = min(1, max(0, (d - b[0]) / h)), tan = (p, q) => v.por(v.menos(q[1], p[1]), h / (q[0] - p[0] || 1)), m = tan(a, c), o = tan(b, e), u2 = u * u, u3 = u2 * u; return [0, 1, 2].map((x) => b[1][x] * (2 * u3 - 3 * u2 + 1) + m[x] * (u3 - 2 * u2 + u) + c[1][x] * (3 * u2 - 2 * u3) + o[x] * (u3 - u2)); };
 const matriz = (d, o, a = 0) => { const p = enRuta(d), f = v.norma(v.menos(enRuta(d + 2), enRuta(d - 2))), x = v.norma(v.cruz([0, 1, 0], f)), y = v.cruz(f, x); o.set([...x, 0, ...y, 0, ...f, 0, ...p, 1], a); };
 
 export async function creaBallena(k, tunel) {

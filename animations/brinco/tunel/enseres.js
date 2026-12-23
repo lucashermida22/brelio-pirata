@@ -3,6 +3,7 @@
 import { malla, ruido, bola, palo, suaveMin, largo, dados } from './escultura.js';
 import { COMUN_TUNEL } from './comun.wgsl.js';
 import { curva, sitio, forma, ARO } from './forma.js';
+import { enRuta } from './ballena.js';
 import { v } from '../../../motor/webgpu/mates.js';
 
 const { min, max, abs, sin, cos, PI } = Math, TOPE = 420, NUM = 28;
@@ -90,7 +91,7 @@ export async function creaTaller(k, mallas, nombre = 'enseres', sombra = false) 
 
 // ---- dónde está cada cosa ----
 function siembra() {
-  const a = dados(77), camino = Array.from({ length: 180 }, (_, i) => curva(-20 + i * 5).p), L = [], cerca = (p) => min(...camino.map((q) => largo(p[0] - q[0], p[1] - q[1], p[2] - q[2])));
+  const a = dados(77), camino = [...Array.from({ length: 180 }, (_, i) => curva(-20 + i * 5).p), ...Array.from({ length: 25 }, (_, i) => enRuta(400 + i * 10))], L = [], cerca = (p) => min(...camino.map((q) => largo(p[0] - q[0], p[1] - q[1], p[2] - q[2])));
   const echa = (n, modelos, [r0, r1], [s0, s1], [d0, d1], tinte = () => [1, 1, 1, 0], gira = 0.5) => { for (let i = 0, v0 = 0; i < n && v0 < n * 30; v0++) {
     const d = d0 + a() * (d1 - d0), an = a() * 2 * PI, s = s0 + (s1 - s0) * a() ** 2.2, r = r0 + (r1 - r0) * a() ** 1.4 + s, p = sitio(d, r * cos(an), r * sin(an) * 0.8 + 1); if (cerca(p) < 7.6 + s * 1.25 || L.some((q) => largo(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]) < (q.s + s) * 1.1)) continue;
     L.push({ m: modelos[Math.floor(a() * modelos.length)], p, s, e: v.norma([a() - 0.5, a() - 0.5, a() - 0.5]), a: a() * 6, w: (a() - 0.5) * gira * 2, c: tinte(a), en: a() * 9 }); i++; } };
