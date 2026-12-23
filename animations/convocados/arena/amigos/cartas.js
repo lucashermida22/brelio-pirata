@@ -33,8 +33,8 @@ export async function creaCartas(k, cartas, garra) {
   const fotos = k.pila(await Promise.all(cartas.map(dibuja)), 'rgba8unorm-srgb'), g = grupo(L, [b, fotos.createView({ dimension: '2d-array' })]);
   const code = AMBIENTE + CARTA, [pl, so] = await Promise.all([pinta(code, capa(L0, L), { n: 'cartas', pro: 'si', tira: 1 }), pinta(code, capa(L0, L), { n: 'cartas sombra', vs: 'vsSol', sin: 1, pro: 'si', tira: 1 })]);
   const pon = (c, i, t, o) => {
-    const e = suave((t - c.abre) / .25) * 1.05, u = Math.min(1, Math.max(0, (t - c.sale) / (c.llega - c.sale))), s = suave(u), h = garra(Math.min(t, c.sale)), f = i - 3, de = [h[0] + 3.6 + f * .8, h[1] + 1.2 - Math.abs(f) * .12, h[2] + 1.6 + f * .02];
-    const p = [0, 1, 2].map((a) => de[a] + ([c.a[0], .06, c.a[2]][a] - de[a]) * s); p[1] += Math.sin(u * Math.PI) * 2.2;
+    const e = suave((t - c.abre) / .25) * 1.05, u = Math.min(1, Math.max(0, (t - c.sale) / (c.llega - c.sale))), s = suave(u), h = garra(Math.min(t, c.sale)), f = i - 3, de = [f * 1.05, h[1] + 1.4 - Math.abs(f) * .12, h[2] + 1.8 + f * .02];
+    const p = [0, 1, 2].map((a) => de[a] + ([c.a[0], c.a[1] + .06, c.a[2]][a] - de[a]) * s); p[1] += Math.sin(u * Math.PI) * 2.2;
     const x = INCLINA + (-Math.PI / 2 - INCLINA) * s, z = -f * .1 * (1 - s), y = s * Math.PI * 4, [cx, sx, cy, sy, cz, sz] = [x, y, z].flatMap((a) => [Math.cos(a), Math.sin(a)]);
     // gira sobre su eje largo (y), se ladea en el abanico (z) y se tumba (x)
     const ejes = [[cy, 0, -sy], [0, 1, 0], [sy, 0, cy]].map(([a, d, q]) => [a * cz - d * sz, a * sz + d * cz, q]).map(([a, d, q]) => [a, d * cx - q * sx, d * sx + q * cx]);

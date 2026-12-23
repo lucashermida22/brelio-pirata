@@ -9,7 +9,7 @@ import { dragon, enCorte } from '../../../dragon/motor/carga.js';
 import { creaDragon } from '../../../dragon/motor/dragon.js';
 import { AMBIENTE, AMBIENTE_PERSONA } from '../arena.wgsl.js';
 import { AMIGOS, PLANOS, CORTES, DUR, FPS, GOLPES, DRAGON, ACTOS, CARTAS } from './actuacion.js';
-import { clave, cuerpo, recta, inclina } from './cuerpo.js';
+import { camino, clave, cuerpo, recta, inclina } from './cuerpo.js';
 import { creaCartas } from './cartas.js';
 import suDragon from '../../../dragon/assets/dragon.glb?url';
 export { DRAGON, GOLPES, CIRCULOS, CORTES, ACTOS, CARTAS, luces, DUR, FPS } from './actuacion.js';
@@ -26,17 +26,16 @@ export function camara(t, ancho = 16 / 9) {
   const [a, b, c, r, pica, fov, rumbo] = [1, 2, 3, 4, 5, 6, 7].map((e) => clave(p.claves, t, e)), g = pica * Math.PI / 180, h = Math.cos(g) * r, m = [a + s * Math.sin(t * 83 + 2), b + s * Math.cos(t * 77), c];
   return { pos: [m[0] + Math.sin(rumbo) * h, m[1] + Math.sin(g) * r, m[2] + Math.cos(rumbo) * h], target: m, fov: ancho < 16 / 9 ? 2 * Math.atan(Math.tan(fov * Math.PI / 360) * 16 / 9 / ancho) * 180 / Math.PI : fov, near: .5, far: 1200, toma: p.toma };
 }
-export const foco = (t) => (t < ACTOS.anillo ? { pos: [0, 2, 2], radio: 19 } : { pos: [10, 3, 5], radio: 20 });
+export const foco = (t) => (t < ACTOS.contodo ? { pos: [0, 2, -3], radio: 19 } : { pos: [0, 3, -1], radio: 13 });
 
 // dónde está el dragón en cada fotograma y qué hace
 function planoDragon() {
-  const { talla, alto, cielo: [sale, toca, metros], vuelta, sitios, cuello, tramos } = DRAGON, en = Array.from({ length: N }, (_, i) => sitios.findLast((s) => i / FPS >= s[0] - 1e-6)); let H = null;
-  const y = (t) => (t < sale ? 400 : t < toca ? metros * (1 - ((t - sale) / (toca - sale)) ** 2) : 0) + clave(alto, t) * talla;
+  const { talla, alto, vuelta, ruta, cuello, tramos } = DRAGON, via = camino(ruta), en = Array.from({ length: N }, (_, i) => via.en(i / FPS)); let H = null;
   const gesto = ({ loc, nodos }, t) => {
     H ||= ['cuello1', 'cuello2', 'cuello3', 'cuello4', 'cabeza', 'raiz'].map((n) => nodos.findIndex((x) => x.name === n)); const [a, b, c] = [1, 2, 3].map((e) => clave(cuello, t, e));
     H.forEach((h, i) => { loc[h].rotation = i === 5 ? inclina(loc[h].rotation, recta(vuelta, t, 1), 0, recta(vuelta, t, 2)) : inclina(loc[h].rotation, i < 4 ? a * [.38, .3, .2, .12][i] : -b, c * .3); });
   };
-  return { fps: FPS, clip: 'planea', tramos, funde: .5, cortes: CORTES, gesto, dragon: { talla, pos: en.map(([, [x, , z]], i) => [x, y(i / FPS), z]), quat: en.map((s) => [0, Math.sin(s[2] / 2), 0, Math.cos(s[2] / 2)]) } };
+  return { fps: FPS, clip: 'planea', tramos, funde: .5, cortes: CORTES, gesto, dragon: { talla, pos: en.map(([x, y, z], i) => [x, y + clave(alto, i / FPS) * talla, z]), quat: en.map((s) => [0, Math.sin(s[3] / 2), 0, Math.cos(s[3] / 2)]) } };
 }
 export function reparto({ figuras, solo, sinDragon, remata = '' } = {}) {
   const plano = planoDragon(); let todo = null, altos = [];
