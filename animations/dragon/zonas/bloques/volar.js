@@ -3,9 +3,10 @@ import { Sombreado } from './sombreado.js'
 import { Dragon, vuelta } from './dragon.js'
 import { cubos } from './cubos.js'
 import { convocados } from './convocados.js'
+import { graba } from './graba.js'
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), lienzo = $('canvas'), gl = lienzo.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' })
 const dato = $('#dato'); if (!gl) { dato.textContent = 'Este navegador no puede abrir WebGL2.'; throw Error('sin WebGL2') }
-let VER = +(Q.get('lejos') || 420); const FOTO = Q.get('foto')
+const GRABA = Q.has('graba'); let VER = +(Q.get('lejos') || (GRABA ? 600 : 420)); const FOTO = Q.get('foto') || (GRABA ? '41,99,1066,20,100,1080,45' : null)
 
 // ---------- matrices (en columnas) ----------
 const mul = (a, b) => { const r = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; r[i * 4 + j] = s } return r }
@@ -113,9 +114,9 @@ let puesta = null; const empieza = u => { puesta = null; gl.uniform1i(u.Q, 15); 
 const caja = (u, g, o, d, q) => { if (puesta !== g.b) { puesta = g.b; gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, g.b) } gl.uniform3f(u.base, g.x - o[0], -o[1], g.z - o[2]); gl.uniform1i(u.ini, g.o); gl.drawArrays(gl.TRIANGLES, d * 6, q * 6) }
 const mover = (B, o, q) => mul(B, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, o[0] - q[0], o[1] - q[1], o[2] - q[2], 1]))
 let caras = 0, aspecto = Q.get('aspecto') || 'suave', hora = Q.get('hora') || 'tarde'
-let S = null; try { S = new Sombreado({ gl, T, CARA, programa, visibles, tramos, seVe, HACIA_SOL, empieza, caja, SOMBRA, mul, persp, orto, vista, ejes, mover, pro, uni, PIXEL }) } catch (e) { console.error(e); aspecto = 'sin' }
+let S = null; try { S = new Sombreado({ gl, T, CARA, programa, visibles, tramos, seVe, HACIA_SOL, empieza, caja, SOMBRA, mul, persp, orto, vista, ejes, mover, pro, uni, PIXEL, LADO: +(Q.get('sombras') || (GRABA ? 4096 : 2048)) }) } catch (e) { console.error(e); aspecto = 'sin' }
 function pinta(seg, quieta) { if (aspecto === 'sin') pintaSimple(seg); else S.pinta({ seg, quieta, C, VER, nether: dim === 'nether', aspecto, hora, cuenta, f: frente(), escala, w: lienzo.clientWidth, h: lienzo.clientHeight }) }
-let escala = +(Q.get('escala') || Math.min(devicePixelRatio || 1, 1))
+let escala = +(Q.get('escala') || 1)
 function pintaSimple(seg) {
   const e = Math.min(devicePixelRatio || 1, +(Q.get('escala') || 1.5)), w = Math.round(lienzo.clientWidth * e), h = Math.round(lienzo.clientHeight * e); if (lienzo.width !== w || lienzo.height !== h) { lienzo.width = w; lienzo.height = h }
   const f = frente(), V = vista(f), [R, U] = ejes(f), P = persp(C.f * Math.PI / 180, w / h, .1, VER * 1.7), M = mul(P, V), o = C.p; gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.frontFace(gl.CW); gl.disable(gl.BLEND)
@@ -132,8 +133,8 @@ function pintaSimple(seg) {
 }
 for (const [grupo, ops, pon] of [['Aspecto', [['suave', 'Suave'], ['calido', 'Cálido'], ['sin', 'Sin shaders']], v => { aspecto = S ? v : 'sin' }], ['Hora', [['dia', 'Mediodía'], ['tarde', 'Atardecer'], ['noche', 'Noche']], v => { hora = v }]]) { const d = document.createElement('span'); d.className = 'grupo'; for (const [v, t] of ops) { const b = document.createElement('button'); b.textContent = t; b.className = v === aspecto || v === hora ? 'puesto' : ''; b.onclick = () => { pon(v); d.querySelectorAll('button').forEach(q => { q.className = q === b ? 'puesto' : '' }); b.blur() }; d.append(b) } $('#luces').append(d) }
 // el dragón, si está en los datos: da vueltas alrededor del sitio en el que estés
-let D = null, centro = null; if (S) Dragon.trae(base + 'dragon.glb', S).then(d => { D = d; if (!d) return; const b = document.createElement('button'); b.textContent = 'Dragón'; b.onclick = () => { b.classList.toggle('puesto'); S.dragon = S.dragon ? null : D; b.blur(); if (S.dragon) { const s = sitios.reduce((a, q) => { const k = Math.hypot(q.hacia[0] - C.p[0], q.hacia[2] - C.p[2]); return k < a[0] ? [k, q] : a }, [1e9, null])[1]; centro = s ? [s.hacia[0], s.hacia[1] + 22, s.hacia[2]] : [C.p[0], C.p[1], C.p[2] + 60]; D.vivo = false } }; $('#luces').append(b) }).catch(e => console.error(e))
+let D = null, centro = null, conDragon = null; if (S) conDragon = Dragon.trae(base + 'dragon.glb', S).then(d => { D = d; if (!d) return; const b = document.createElement('button'); b.textContent = 'Dragón'; b.onclick = () => { b.classList.toggle('puesto'); S.dragon = S.dragon ? null : D; b.blur(); if (S.dragon) { const s = sitios.reduce((a, q) => { const k = Math.hypot(q.hacia[0] - C.p[0], q.hacia[2] - C.p[2]); return k < a[0] ? [k, q] : a }, [1e9, null])[1]; centro = s ? [s.hacia[0], s.hacia[1] + 22, s.hacia[2]] : [C.p[0], C.p[1], C.p[2] + 60]; D.vivo = false } }; $('#luces').append(b) }).catch(e => console.error(e))
 const vuela = t => { if (S?.dragon && dim === 'normal') { const q = vuelta(centro, 62, t); D.pon(q.mezclas, q.M) } }
 window.volar = { get S() { return S }, get D() { return D }, vuelta, C, ve, mira, pinta, gl, base, extras, capaNueva, losa, pone, cubos, convocados, listo: () => !faltan && !pidiendo, reparte }
-if (FOTO) { dato.textContent = ''; const t = setInterval(() => { reparte(); if (!faltan && !pidiendo) { clearInterval(t); if (!Q.get('video')) for (let i = 0; i < +(Q.get('pasadas') || 2); i++) { pinta(3, true); gl.finish() } window.listo = true } }, 200) }
+if (FOTO) { dato.textContent = ''; const t = setInterval(() => { reparte(); if (!faltan && !pidiendo) { clearInterval(t); if (!Q.get('video') && !GRABA) for (let i = 0; i < +(Q.get('pasadas') || 2); i++) { pinta(3, true); gl.finish() } window.listo = true; if (GRABA) conDragon.then(() => graba(volar, Q, lienzo)).catch(e => { console.error(e); document.title = `Error: ${e.message}` }) } }, 200) }
 else { let ant = performance.now(), n = 0, t0 = ant, r0 = 0; const cua = t => { requestAnimationFrame(cua); if (t - ant < 7) return; const dt = Math.min(.1, (t - ant) / 1000); ant = t; mueve(dt); if (t - r0 > 250) { r0 = t; reparte() } vuela(t / 1000); pinta(t / 1000); n++; if (t - t0 > 500) { dato.textContent = `${Math.round(n * 1000 / (t - t0))} fps   x ${Math.round(C.p[0])}  y ${Math.round(C.p[1])}  z ${Math.round(C.p[2])}${faltan ? '   cargando…' : ''}`; if (!faltan && document.hasFocus() && n * 1000 / (t - t0) < 57) { if (escala > .62) escala = Math.max(.6, escala - .1); else if (VER > 220) VER -= 40 } n = 0; t0 = t } }; requestAnimationFrame(cua) }
