@@ -2,8 +2,8 @@
 """Banda sonora de «No vendemos galletas» (teclas ana, nana y jaca): música, efectos y mezcla. Los tiempos se leen de galletas/tiempos.json.
 
 Un solo tema, GALLETAS, una jota nuestra que se va disfrazando: flauta de documental, fanfarria, pizzicato de puntillas, rondalla a la carrera, juego de
-mesa, armónica de campamento y caja de música. En «ronda» suena el estribillo de la grabación que trajo Joan («Finale con tutti», La Ronda de
-Boltaña), sin tocarle ni el tono ni la velocidad: doce compases desde el segundo RONDA_DESDE del fichero, que empieza justo con el compás.
+mesa, isla tranquila, vals de costura y caja de música. En «ronda» suena el estribillo de la grabación que trajo Joan («Finale con tutti», La Ronda de
+Boltaña), sin tocarle ni el tono ni la velocidad: dieciséis compases desde el segundo RONDA_DESDE del fichero, que empieza justo con el compás.
 
   python galletas_sonido.py            → media/selecciones/galletas.mp3 (entera) y galletas-jaca.mp3 (hasta «finJaca», con su acorde final)
   opciones: [--pistas /tmp/galletas] [--tomas …/ana/galletas/tomas] [--ronda otra.mp3] [--ronda-desde 191.08] [--partida otra.mp3] [--partida-desde 0]
@@ -20,12 +20,13 @@ ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDe
 ap.add_argument('--pistas', default='/tmp/galletas'); ap.add_argument('--tomas', default=f'{BASE}/ana/galletas/tomas')
 RONDA_DESDE = 191.08                                                         # el compás de antes del último estribillo completo
 ap.add_argument('--ronda', default=f'{BASE}/audio/originales/finale-con-tutti-original.mp3'); ap.add_argument('--ronda-desde', type=float, default=RONDA_DESDE)
+ap.add_argument('--narracion', default=f'{BASE}/ana/narracion-toma.mp3')
 ap.add_argument('--partida', help='otra música para la pelea, en vez de la nuestra'); ap.add_argument('--partida-desde', type=float, default=0.)
 A = ap.parse_args(); sys.argv = [sys.argv[0], '--pistas', A.pistas]            # ana_musica.py lee sus opciones al importarse
 import numpy as np, soundfile as sf
 import sonido as S, ana_efectos as X, ana_musica as M
 from sonido import SR, n, tt, est, pa, pb, pbanda, db, momento, barrido, paneo
-from ana_musica import Parte, frase, pon, punteo, rasgueo, guit, castanuelas, palmas, redoble, ostinato, colchon, raices, acorde, mete, repisa
+from ana_musica import CAJAS, caja, pulsa, Parte, frase, pon, punteo, rasgueo, guit, castanuelas, palmas, redoble, ostinato, colchon, raices, acorde, mete, repisa
 from ana_efectos import golpe, inverso, env, metal, din, tintin, aire, roce, terrones, toma, sin_sub, valle
 
 J = json.load(open(os.path.join(AQUI, '..', 'galletas', 'tiempos.json'))); G = J['golpes']; FIN, JACA = J['fin'], J['finJaca']; F, CAN, EN = J['partida'], J['cancion'], J['entrada']
@@ -59,6 +60,19 @@ def rondalla(p, mel, cs, t0, q, niv=-17, gaita=False):
     p.pon(castanuelas([((i * 3 + z) * q, v) for i in range(len(cs)) for z, v in ((0, 1), (1, .5), (1.5, .55), (2, .85))], seg), t0, niv - 5, .5)
     p.toca('bajos', [(t0 + (i * 3 + z) * q, q * .8, k, v) for i, c in enumerate(cs) for z, k, v in ((0, 38 if c == 'D' else 33, 108), (2, 45 if c == 'D' else 40, 84))], niv - 3, .1)
     if gaita: p.toca('gaita', pon(mel, q, t0, 0, 96, 1.), niv - 5, -.1); p.toca('gaita', [(t0, seg - .3, k, 80) for k in (50, 57)], niv - 9, .1)
+
+def yema(notas, seg, pan=0., semilla=1):
+    """guitarra de nailon tocada con la yema: ataque redondo, y la cuerda suena hasta que se apaga. notas (t, dur, midi, vel 0..127)"""
+    g = np.random.default_rng(semilla); y = np.zeros((n(seg + 1), 2))
+    for t, d, k, v in notas:
+        f = 440 * 2 ** ((k - 69) / 12); x = pulsa(f, d + .25, .8, float(np.interp(k, [40, 78], [6.5, 3.6])), g.uniform(.2, .3), g); x = pa(x, 900 + 14 * v, 1); x[:n(.006)] *= np.sin(np.linspace(0, np.pi / 2, n(.006))) ** 2
+        x *= np.interp(np.arange(len(x)) / SR, [0, d, d + .25], [1, .8, 0]); mete(y, paneo(x / (np.sqrt((x[:n(.3)] ** 2).mean()) + 1e-9) * v / 110, pan), t)
+    return caja(y, CAJAS['guitarra'])
+def sum_golpes(ts, seg):
+    """semillas: un huevo de percusión, flojito"""
+    y = np.zeros((n(seg) + n(.2), 2)); r = np.random.default_rng(53)
+    for t, v in ts: x = tt(.09); mete(y, est(pb(r.standard_normal(len(x)), 5000) * np.minimum(1, x / .02) * np.exp(-x / .025)), t, v)
+    return y
 
 # ---------- la partitura ----------
 PELEA = [('Dm', '0 1.5 D5|1.5 .5 A4|2 1 F5|3 1 E5'), ('Bb', '0 2.5 D5|2.5 .5 C5|3 1 D5'), ('F', '0 1.5 C5|1.5 .5 A4|2 1 F5|3 1 G5'), ('C', '0 1 E5|1 .5 D5|1.5 .5 C5|2 2 G5'),
@@ -128,8 +142,15 @@ def partes():
     q = (z - .5 - ja) / 12; mel, cs = versos(1); p = Parte(ja, z + .1, -15, 1.2, 3., .36, 9); b = 3 * q; cs = ['D', 'G', 'A7', 'A7']
     p.toca('cuerda', pon(mel, q, ja, 0, 104, 1.), -15, -.35); p.toca('violin', pon(mel, q, ja, 12, 92, 1.), -20, -.2); p.toca('trompas', pon(mel, q, ja, -12, 108, 1.), -16, .1); p.toca('chelos', ostinato(cs, ja, b, 38, 84), -20, .4); p.toca('bajos', raices(cs, ja, b, 28, 96, .96), -19, .3); p.toca('coro', colchon(cs, ja, b, 55, 69, 90), -21); p.toca('timbal', [(ja, .8, 38, 120)] + redoble(z - .7, z - .02, 45, 24, 100), -18); p.bate([(ja, 49, 112)], -20)
     p.toca('xilofono', [(uh + i * .085, .06, 81 if i % 3 else 86, 92) for i in range(10)], -23, .4, azar=0); P.append((p, ((0, 1), (z - .02, 1), (z + .12, 0)), -14))
+    # 4 bis · la noticia va de boca en boca: el documental otra vez, muy serio; con el rey, fanfarria; con «¿Gratis?», se desinfla, y al gnomo le toca silencio
+    a, k1, k2, k3, k4 = z, z + 4, z + 8.45, z + 10.15, z + 11.15; q = (k2 - .1 - a) / 24; b = 3 * q; mel, cs = versos(1, 3); p = Parte(a, k3 + .05, -17, .5, 2.6, .34, 45); ex = [(a, 50), (k1, 84), (k2, 124)]
+    p.toca('cuerda_lenta', [(a + i * b, b, k, 84) for i, c in enumerate(cs) for k in acorde(c, 50, 70)], -20, -.2, ex); p.toca('trompas', pon(mel, q, a, -12, 96, 1.), -18, .15, ex); p.toca('flauta', pon([x for x in mel if x[0] < 12], q, a, 0, 80), -22, -.3); p.toca('bajos', raices(cs, a, b, 26, 90, .96), -21, .3, ex)
+    p.toca('timbal', [(k1, .6, 38, 96)] + redoble(k1 + .9, k1 + 2.2, 38, 14, 110) + redoble(k2 - .6, k2 - .02, 45, 30, 122) + [(k2, .6, 38, 124)], -18); p.toca('chelos', ostinato(cs[4:], a + 4 * b, b, 38, 92), -21, .35)
+    p.toca('trompetas', [(k2 + t, d, k, 118) for t, d in ((0, .11), (.13, .11), (.26, 1.35)) for k in (69, 74, 78)], -16, -.3); p.toca('trombones', [(k2 + t, d, k, 112) for t, d in ((0, .11), (.26, 1.35)) for k in (50, 57, 62)], -18, .35); p.toca('coro', [(k2 + .26, 1.35, k, 108) for k in (62, 66, 69, 74)], -20); p.bate([(k2, 49, 110), (k2 + .26, 57, 96)], -21)
+    P.append((p, ((0, .5), (a + 6.9, .5), (a + 7.3, 1), (k3 - .02, 1), (k3 + .04, 0)), -15))        # bajo la narración, a la mitad
+    p = Parte(k3, k4, -22, .1, 1.2, .2, 46); p.toca('fagot', [(k3 + .12 + i * .2, .13, k, 92) for i, k in enumerate((50, 49, 48, 47))], -21, .2); p.toca('pizz', [(k3 + .12 + i * .2, .1, k, 88) for i, k in enumerate((62, 61, 60, 59))], -22, -.2); P.append((p, ((0, 1), (k4 - .05, 1), (k4, 0)), -23))
     # 5 · todo Aragón detrás: silencio, ¡PAM! y galope en re menor
-    pm, ga, co = g['pam'], g['galletaaas'], g['congela']; p = Parte(z, pm, -20, .1, 2., .3, 10); ex = [(z, 40), (pm - .25, 124)]; p.toca('tremolo', [(z, pm - .22 - z, k, 90) for k in (38, 50, 57, 62)], -20, 0, ex); p.toca('timbal', redoble(z + .2, pm - .24, 38, 16, 120), -17); P.append((p, ((0, 1), (pm - .22, 1), (pm - .2, 0)), -17))
+    z = E0['persecucion']; pm, ga, co = g['pam'], g['galletaaas'], g['congela']; p = Parte(z, pm, -20, .1, 2., .3, 10); ex = [(z, 40), (pm - .25, 124)]; p.toca('tremolo', [(z, pm - .22 - z, k, 90) for k in (38, 50, 57, 62)], -20, 0, ex); p.toca('timbal', redoble(z + .2, pm - .24, 38, 16, 120), -17); P.append((p, ((0, 1), (pm - .22, 1), (pm - .2, 0)), -17))
     N = round((co - pm) / .58); b = (co - pm) / N; q = b / 3; p = Parte(pm, co + .1, -12, .3, 2.2, .27, 11); low = M.menor(versos(0, 1)[0]); cs = (VUELTA * 3)[:N]; full = [(t + 24 * v, d, k) for v in range(3) for t, d, k in low if t + 24 * v < 3 * N]
     p.toca('trompas', pon(full, q, pm, -12, 116), -14.5, -.2); p.toca('trompetas', pon([x for x in full if x[0] >= 12], q, pm, 0, 110), -16.5, -.3); p.toca('trombones', [(pm + i * b, b * .45, k, 112) for i, c in enumerate(cs) for k in acorde(c, 45, 57)], -18, .35); p.toca('chelos', ostinato(cs, pm, b, 38, 100), -17, .35); p.toca('bajos', ostinato(cs, pm, b, 26, 100), -18, .3)
     p.toca('cuerda', [(pm + (i + j / 6) * b, b / 8, k, 84 + 14 * (j % 3 == 0)) for i, c in enumerate(cs) for j in range(6) for k in acorde(c, 69, 80)[:2]], -21, -.4); p.toca('coro', colchon(cs, pm, b, 57, 70, 108), -19); p.toca('taiko', [(pm + (i + w) * b, .3, k, v) for i in range(N) for w, k, v in ((0, 36, 120), (1 / 3, 38, 76), (2 / 3, 38, 92), (5 / 6, 38, 80))], -16); p.toca('timbal', [(pm + i * b, .4, {'Dm': 38, 'Bb': 46, 'C': 36, 'Gm': 43, 'A7': 45}[c], 114) for i, c in enumerate(cs)], -16); p.bate([(pm, 49, 122), (pm, 57, 118), (pm + 4 * b, 49, 104), (pm + 8 * b, 49, 108)], -19)
@@ -150,11 +171,18 @@ def partes():
     p = Parte(ul, vi, -16, .1, 2.2, .32, 42); p.toca('coro', [(ul, vi - ul - .1, k, 118) for k in (57, 62, 66, 69, 74, 78)], -15, 0, [(ul, 127), (vi - .1, 60)]); p.toca('trombones', [(ul, .3, k, 118) for k in (38, 45, 50)], -17, .3); P.append((p, ((0, 1), (vi - .06, 1), (vi, 0)), -21))
     w = .25 / 3; p = Parte(vi, z, -15, .3, 2.6, .3, 43); p.toca('trompetas', [(vi + i * w, .07, k, 116) for i in range(3) for k in (69, 74)] + [(vi + 3 * w, 1., k, 120) for k in (69, 74, 78, 81)], -15, -.25); p.toca('trompas', [(vi + 3 * w, 1., k, 112) for k in (57, 62, 66)], -17, .1); p.toca('trombones', [(vi, .35, 38, 114), (vi + 3 * w, 1., 38, 118), (vi + 3 * w, 1., 50, 112)], -17, .3); p.toca('timbal', redoble(vi, vi + 3 * w, 45, 80, 116) + [(vi + 3 * w, .6, 38, 124)], -17); p.toca('maquina', [(vi + 3 * w + i * .075, .07, k, 104) for i, k in enumerate((74, 78, 81, 86, 90, 93))], -21, .3, azar=0); p.bate([(vi + 3 * w, 49, 112)], -21); x = sum(M.M.oscila(M.M.hz(k), 1.3, 7, .012, 6500, k) for k in (62, 69, 74, 78)); p.pon(x * M.M.adsr(len(x), .004, .5, .3, .3), vi + 3 * w, -19, .3); p.pon(M.M.bombo(), vi + 3 * w, -17, .1)
     p.toca('arpa', [(vu + i * .09, 1.4, k, 88 - 3 * i) for i, k in enumerate((93, 90, 86, 81, 78, 74, 69, 66, 62, 57))], -20, .2, azar=.004); p.toca('cuerda_lenta', [(vu, z - vu - .1, k, 84) for k in (50, 57, 62, 66)], -23, -.2, [(vu, 90), (z - .1, 30)]); P.append((p, ((0, 1), (z - .3, 1), (z, 0)), -14.5))
-    # 7 · secuestro superado: armónica, guitarra y ni una prisa
-    a, z, ll = e0['campamento'], e1['campamento'], g['lata']; q = (z - a - .2) / 15; mel, cs = versos(3); mel = [(0, 1.5, 69), (1.5, .5, 71), (2, 1, 73)] + [(t + 3, d, k) for t, d, k in mel]; cs = ['A7'] + cs; p = Parte(a, z, -19, .5, 1.4, .2, 14)
-    p.toca('armonica', pon(mel, q, a + .1, 0, 96, .95), -18, .2); p.pon(rasgueo([((i * 3 + w) * q, guit('A7' if c == 'A' else c)[(0 if w == 0 else 3):], v, d, .3) for i, c in enumerate(cs) for w, v, d in ((0, .9, 1), (1, .55, 1), (2, .6, 1))], z - a, 'guitarra', -.3, 21, .012), a + .1, -19, .4); p.pon(punteo([(i * 3 * q, 2.6 * q, 50 if c == 'D' else 45, 80) for i, c in enumerate(cs)], z - a, 'laud', .4, 0, 5), a + .1, -24, .4); P.append((p, ((0, 1), (z - .15, 1), (z, 0)), -18))
+    # 7 · campamento: una isla tranquila, guitarra de nailon y marimba, hasta que llega la factura
+    a, z, al = e0['campamento'], e1['campamento'], g['cobra'] + 1.8; q = (al - a) / 8; p = Parte(a, z, -19, .5, 1.6, .22, 14); v = lambda s: [(float(x.split()[0]) * q, 1.6 * q, frase('0 1 ' + x.split()[1])[0][2], 84) for x in s.split('|')]
+    p.pon(yema(v('0 D3|.5 A3|1 F#4|1.5 A3|2 G2|2.5 D4|3 B4|3.5 D4|4 D3|4.5 A3|5 F#4|5.5 A3|6 A2|6.5 E4|7 G4|7.5 E4'), al - a, -.25, 51), a, -18, .4)
+    p.toca('marimba', pon(frase('.5 .5 F#5|1 .5 A5|2 .5 B5|2.5 1 D6|4 .5 A5|4.5 .5 F#5|5 .5 A5|6 .5 G5|6.5 .5 E5|7 .5 C#5'), q, a, 0, 92, .9), -19, .25); p.toca('bajo_dedo', [(a + i * 2 * q, 1.2 * q, k, 84) for i, k in enumerate((38, 43, 38, 33))], -23, 0); p.pon(sum_golpes([(i * q / 2, .5 if i % 2 else .25) for i in range(16)], al - a), a, -31, .5)
+    P.append((p, ((0, 1), (al - .03, 1), (al, 0)), -18)); p = Parte(al, z, -22, .2, 1.2, .2, 47); p.toca('pizz', [(al + .45 + i * .2, .1, k, 92) for i, k in enumerate((57, 58, 57, 58, 61, 64))], -21, -.2); P.append((p, ((0, 1), (z - .02, 1), (z, 0)), -21))
+    # 7 bis · la aguja: un vals de costura, una nota por puntada; al agarrar la tapa, la respiración contenida
+    a, pu_, ag, ta, z = e0['insignias'], g['puntadas'], g['agarra'], g['tapa'], e1['insignias']; h = pu_[1] - pu_[0]; q = 2 * h / 3; t0 = pu_[0] - h; p = Parte(a, z, -19, .4, 1.6, .24, 48); cs = ('D', 'G', 'A7', 'D')
+    B_ = {'D': (50, 57, 62, 66), 'G': (43, 59, 62, 67), 'A7': (45, 57, 61, 67)}; p.pon(yema([(i * 3 * q + w * q, (3 - w) * q, k, 86 if w == 0 else 60) for i, c in enumerate(cs) for w, ks in ((0, B_[c][:1]), (1, B_[c][1:]), (2, B_[c][1:])) for k in ks if t0 + (i * 3 + w) * q < ag - .1], ag - t0, -.2, 52), t0, -20, .4)
+    p.toca('marimba', [(t, h * .8, k, 96) for t, k in zip(pu_, (69, 74, 71, 79, 76, 73, 74))], -19, .2, azar=0); p.toca('celesta', [(t, h * .8, k + 12, 84) for t, k in zip(pu_, (69, 74, 71, 79, 76, 73, 74))], -23, .3, azar=0); p.toca('glock', [(pu_[-1] + .06 * i, .5, k, 84) for i, k in enumerate((86, 90, 93))], -25, .3, azar=0)
+    p.toca('tremolo', [(ag, ta - ag, k, 90) for k in (57, 61, 64, 67)], -22, 0, [(ag, 40), (ta, 118)]); p.toca('arpa', [(ta + i * .04, .9, k, 90) for i, k in enumerate((57, 61, 64, 67, 69, 73, 76, 79))], -21, .2, azar=.001); P.append((p, ((0, 1), (z - .1, 1), (z + .1, 0)), -18.5))
     # 8 · la mochila sin fondo: «¡LA LATA!», y una marcha de circo que sube medio tono con cada trasto
-    sa, lu = g['saca'], g['luz']; p = Parte(ll, lu, -16, .3, 1.4, .2, 15); p.toca('trompetas', [(ll, .3, k, 120) for k in (68, 74, 77)], -17, -.2); p.toca('trombones', [(ll, .3, k, 120) for k in (44, 50, 53)], -17, .3); p.toca('timbal', [(ll, .4, 38, 122)], -17); T = list(sa) + [sa[-1] + .8]
+    sa, ll, lu = g['saca'], g['lata'], g['luz']; p = Parte(ll, lu, -16, .3, 1.4, .2, 15); p.toca('trompetas', [(ll, .3, k, 120) for k in (68, 74, 77)], -17, -.2); p.toca('trombones', [(ll, .3, k, 120) for k in (44, 50, 53)], -17, .3); p.toca('timbal', [(ll, .4, 38, 122)], -17); T = list(sa) + [sa[-1] + .8]
     for i, t in enumerate(T):
         d = (T[i + 1] - t if i < len(T) - 1 else lu - t - .25) / 4; p.toca('tuba', [(t + w * d, d * .6, k + i, 106) for w, k in ((0, 38), (2, 33))], -20, .2); p.toca('trompas', [(t + w * d, d * .5, k + i, 88) for w in (1, 3) for k in (57, 62, 66)], -22, .3); p.toca('xilofono', [(t + w * d / 2, d * .4, k + i, 96) for w, k in enumerate((74, 73, 74, 78, 81, 78, 74, 69))], -20, -.2); p.toca('flautin', [(t + w * d / 2, d * .4, k + i + 12, 88) for w, k in enumerate((74, 73, 74, 78, 81, 78, 74, 69))], -23, .4); p.bate([(t + w * d, 38 if w % 2 else 36, 84) for w in range(4)] + [(t, 49, 70)], -23)
     P.append((p, ((0, 1), (ll + .32, 1), (ll + .45, .8), (lu - .25, 1), (lu - .12, 0)), -15.5))
@@ -164,19 +192,12 @@ def partes():
     p.toca('arpa', [(lu + i * .06, 2, k, 84) for i, k in enumerate((43, 50, 55, 59, 62, 67, 71, 74, 79, 83, 86))], -21, .3, azar=.002); p.toca('campanas', [(lu, 2, 67, 90), (lu + b, 1.6, 74, 96)], -22, .2); P.append((p, ((0, 1), (ab - .27, 1), (ab - .2, 0)), -14))
     p = Parte(hi, z, -18, .4, 1.6, .24, 17); w = (no - hi - .05) / 3; p.toca('sordina', [(hi + i * w, w * .9, k, 108) for i, k in enumerate((62, 61, 60))], -17, .1); p.toca('trombones', [(hi + i * w, w * .9, k, 100) for i, k in enumerate((50, 49, 48))], -19, .3); p.toca('cuerda', [(no, .9, k, 116) for k in (47, 53, 59, 62, 68)], -17, -.3); p.toca('timbal', [(no, .7, 47, 120)], -18); p.toca('trombones', [(no, .8, k, 116) for k in (35, 47, 53)], -18, .3)
     p.toca('pizz', [(z - .75, .1, 48, 92), (z - .45, .1, 43, 88), (z - .15, .1, 48, 96)], -24, 0); P.append((p, ((0, 1), (z, 1), (z + .3, 0)), -16.5))
-    # 11 · la décima galleta: un acorde que sube con cada mordisco, el temblor, silencio y ¡PUM!
-    ds, a, ti, pu, lv, z = e0['decima'], g['comidas'], g['tiembla'], g['pum'], g['llueven'], e1['decima']; p = Parte(ds, pu, -14, .1, 2., .28, 18); ex = [(ds, 50), (a[7], 96), (ti, 112), (pu - .3, 127)]; T = list(a) + [ti]
-    for i, t in enumerate(a): d = T[i + 1] - t; p.toca('cuerda', [(t, d * .95, k + i, 100) for k in (53, 60, 65, 69)], -18, -.3, ex); p.toca('trompas', [(t, min(d, .3), k + i, 108) for k in (57, 60, 65)], -18, .2, ex); p.toca('pizz', [(t + j * d / 2, .1, 41 + i + 7 * j, 100) for j in range(2)], -20, .3)
-    p.toca('tremolo', [(ti, pu - ti - .24, k, 112) for k in (46, 58, 61, 64, 67, 70)], -17, 0, ex); p.toca('violin', [(ti + i * .09, .1, 70 + i, 110) for i in range(int((pu - ti - .25) / .09))], -18, -.2, ex); p.toca('timbal', redoble(a[7], pu - .24, 45, 30, 127), -15); p.bate([(ti + i * .06, 38, 40 + 5 * i) for i in range(int((pu - ti - .25) / .06))], -19); P.append((p, ((0, 1), (pu - .23, 1), (pu - .21, 0)), -13))
-    # llueven ciervos: la melodía entera, contentísima
-    mel, cs = versos(1, 3); q = (z + .1 - lv) / 24; p = Parte(pu, z + .1, -14, .8, 2., .26, 19); p.toca('trombones', [(pu, .6, k, 120) for k in (38, 45, 50, 54)], -17, .3); p.toca('trompetas', [(pu, .6, k, 116) for k in (69, 74, 78)], -17, -.3); p.toca('coro', [(pu, lv - pu, k, 116) for k in (62, 66, 69, 74)], -18)
-    rondalla(p, mel, cs, lv, q, -17, True); p.toca('glock', pon(mel, q, lv, 12, 100, .8), -20, .3); p.toca('trompetas', pon([x for x in mel if x[0] >= 12], q, lv, 0, 104), -18, -.3); p.toca('tuba', [(lv + i * 3 * q, q, 38 if c == 'D' else 33, 108) for i, c in enumerate(cs)], -20, .2); p.bate([(lv, 49, 104), (lv + 12 * q, 49, 100)] + [(lv + (i * 3 + w) * q, 38, v) for i in range(8) for w, v in ((1, 70), (2, 78))], -22); P.append((p, ((0, 1), (z, 1), (z + .2, 0)), -13.5))
-    # 12 · tres estrellas, y una caja de música para el dulce de Jaca; al volver a la base, el último acorde
-    j2, j3, cr, co, mk, ba = (g[k] for k in ('junta2', 'junta3', 'crac', 'coronita', 'marcador', 'base')); p = Parte(j2, cr, -17, .8, 2.4, .32, 20)
-    p.toca('celesta', [(j2 + i * .07, .6, k, 96) for i, k in enumerate((74, 78, 81))] + [(j3 + i * .06, 1., k, 104) for i, k in enumerate((74, 78, 81, 86, 90, 93))], -19, .2, azar=.001); p.toca('trompas', [(j2, .7, k, 92) for k in (57, 62)] + [(j3, 1.3, k, 108) for k in (57, 62, 66, 69)], -18, -.2); p.toca('coro', [(j3, 1.4, k, 108) for k in (62, 66, 69, 74, 78)], -18, 0, [(j3, 120), (j3 + 1.4, 50)]); p.toca('arpa', [(j3 + i * .035, 1.4, k, 96) for i, k in enumerate((50, 57, 62, 66, 69, 74, 78, 81, 86))], -20, .3, azar=.001); p.bate([(j3, 49, 92)], -23); P.append((p, ((0, 1), (cr - .12, 1), (cr - .02, 0)), -15.5))
-    p = Parte(co, FIN - .05, -19, .05, 1.8, .28, 21); q = (ba - co) / 9; mel = [(t, d, k) for t, d, k in VERSOS[3] if t < 9]; p.toca('caja_musica', pon(mel, q, co, 12, 100, .9), -19, .1, azar=.003); p.toca('cuerda_lenta', [(co, ba - co, k, 80) for k in (57, 61, 64, 67)], -23, -.2); u = FIN - .75
-    p.toca('tremolo', [(ba, u - ba, k, 88) for k in (57, 61, 64, 67, 69)], -22, 0, [(ba, 40), (u, 120)]); p.toca('arpa', [(ba + (u - ba) * i / 16, .5, k, 60 + 3 * i) for i, k in enumerate((57, 61, 64, 67, 69, 73, 76, 79, 81, 85, 88, 91, 93, 97, 100, 103))], -21, .3); p.toca('pizz', [(u, .2, k, 118) for k in (38, 50, 62, 66, 69)], -18, 0); p.toca('glock', [(u, .6, 86, 104)], -22, .2); p.pon(rasgueo([(0, guit('D'), 1., 1, .6)], .7, 'guitarra', 0, 31), u, -18, .3)
-    P.append((p, ((0, 1), (FIN - .12, 1), (FIN - .01, 0)), -17)); return P
+    # 11 · la ronda es la canción, y la décima galleta va en silencio. Tras el ¡PUM!, todo flota: la melodía en caja de música, muy lejos
+    pu, vl, z = g['pum'], g['vuelan'], e1['traca']; p = Parte(vl - .55, vl, -20, .1, 2., .3, 19); p.toca('arpa', [(vl - .5 + i * .031, .5, k, 60 + 3 * i) for i, k in enumerate((50, 54, 57, 62, 66, 69, 74, 78, 81, 86, 90, 93, 98, 102, 105, 110))], -20, .3, azar=0); p.toca('tremolo', [(vl - .55, .54, k, 100) for k in (62, 66, 69, 74)], -20, 0, [(vl - .55, 20), (vl, 124)]); P.append((p, ((0, 1), (vl, 1), (vl + .3, 0)), -19))
+    q = (z - vl) / 9; p = Parte(vl, z, -22, .1, 3.6, .55, 20); p.toca('caja_musica', pon(versos(1)[0], q, vl, 12, 92, 1., hasta=9), -20, .15, azar=.006); p.toca('cuerda_lenta', [(vl, z - vl, k, 76) for k in (50, 57, 62, 66, 73)], -23, -.2); p.toca('coro', [(vl, z - vl, k, 60) for k in (62, 69, 78)], -27, .2)
+    P.append((p, ((0, 1), (z - .35, 1), (z + .25, 0)), -20))
+    # 12 · las migas: nada. Con la última galleta, una sola nota
+    t = g['toc']; p = Parte(t, FIN, -26, .01, 1., .2, 21); p.toca('pizz', [(t, .2, 50, 96), (t, .2, 62, 84)], -22, 0, azar=0); P.append((p, ((0, 1), (FIN - .1, 1), (FIN - .01, 0)), -25)); return P
 
 def musica(jaca=False):
     y = np.zeros((n(FIN) + n(6), 2)); fin = JACA if jaca else FIN; R = [r for r in partes() if r[0].t0 < fin - .01]
@@ -191,8 +212,8 @@ def musica(jaca=False):
     return y[:n(fin)]
 
 def ronda():
-    """el estribillo, en su sitio: entra con el fuego ya encendido y se apaga cuando empieza la escena siguiente"""
-    y = np.zeros((n(FIN), 2)); t = CAN['entra']; x = trozo(lee(A.ronda), A.ronda_desde - .02, A.ronda_desde + CAN['sale'] - t, .02, .65); mete(y, S.reverb(x * db(-12.5 - momento(x)), 1.2, .06, 200, 6000)[:len(x)], t - .02); return y
+    """el estribillo, en su sitio: entra con el fuego ya encendido y se corta en seco cuando toca la décima galleta"""
+    y = np.zeros((n(FIN), 2)); t = CAN['entra']; x = trozo(lee(A.ronda), A.ronda_desde - .02, A.ronda_desde + CAN['sale'] - t, .02, .012); mete(y, x * db(-12.5 - momento(x)), t - .02); return y
 
 # ---------- efectos ----------
 def alerta(k=0):
@@ -289,13 +310,51 @@ def mochila():
             *[(f + 1.16 + .045 * i, madera(700 + 60 * (i % 2), 80 + i), -19, .1) for i in range(4)], (f + 1.6, silbo(), -21, .1)]                       # y un sarrio encima
 def silbo(): x = tt(.28); u = x / .28; return S.reverb(est(np.sin(2 * np.pi * np.cumsum(2900 + 900 * np.sin(np.pi * u) ** .7) / SR) * np.sin(np.pi * u) ** .5 + pbanda(np.random.default_rng(6).standard_normal(len(x)), 2500, 5000) * .15 * np.sin(np.pi * u)), 1.3, .25, 800, 7000)
 
-def insignias(ef, a):
-    """la aguja que cose las insignias, desde el segundo a: siete puntadas a medio compás de la canción, y Ana abre la tapa"""
-    for i in range(7):
-        t = a + .4685 * (i + 1); g = i == 6; lado = -.35 + .11 * i; x = tt(.05); r = np.random.default_rng(400 + i)
+def insignias(ef):
+    """la aguja que cose las insignias, una puntada por golpe de música, y Ana abre la tapa"""
+    ag, ta = G['agarra'], G['tapa']
+    for i, t in enumerate(G['puntadas']):
+        g = i == 6; lado = -.35 + .11 * i; x = tt(.05); r = np.random.default_rng(400 + i)
         ef((pa(r.standard_normal(len(x)), 1400) * np.exp(-x / .007) + .7 * np.sin(2 * np.pi * (150 if g else 210) * x) * np.exp(-x / .016)) * np.minimum(1, x / .0008), t, -24 if g else -28, lado); ef(X.metal(((3900, .4, .03), (6700, .2, .02)), .12, .1), t, -32, lado)     # pinchazo en la lona
         x = tt(.4); u = x / .4; ef(pbanda(r.standard_normal(len(x)), 1500, 6500) * (.5 + .5 * np.sin(2 * np.pi * np.cumsum(60 + 70 * u) / SR)) * env(u, (0, 0), (.15, .7), (.8, 1), (1, 0)), t + .04, -23 if g else -26, lado)                                          # y el hilo que corre
-    ef(din(86), a + 3.28, -21, .3); ef(roce(.12, 60, 41), a + 3.935, -23); ef(cuerda_sale(.4, 42), a + 4., -22); ef(lonja(.55, 43), a + 4.0, -16); ef(pa(golpe(0, .2, .6, 44, .5), 400), a + 4.45, -17)       # agarra la tapa, la despega y bate
+    ef(din(86), G['puntadas'][-1], -21, .3); ef(roce(.12, 60, 41), ag, -23); ef(cuerda_sale(.4, 42), ag + .065, -22); ef(lonja(.55, 43), ag + .065, -16); ef(pa(golpe(0, .2, .6, 44, .5), 400), ta - .05, -17)       # agarra la tapa, la despega y bate
+
+def carcajada(golpes=6, f=128, sem=1):
+    """el rey se ríe: «ja» de pecho, cada vez más corto"""
+    r = np.random.default_rng(sem); y = np.zeros((n(1.8), 2)); t = 0.
+    for i in range(golpes):
+        d = .15 - .008 * i; x = tt(d + .05); f0 = f * (1.16 - .05 * i) * (1 - .25 * x / d); s = X.signal.sawtooth(2 * np.pi * np.cumsum(f0) / SR); h = r.standard_normal(len(x)); v = env(x, (0, 0), (.035, .1), (.055, 1), (d, .5), (d + .05, 0)); j = env(x, (0, 0), (.015, 1), (.06, .25), (d, .15), (d + .05, 0))
+        z = sum(pbanda(s, q * .85, q * 1.15, 1) * g for q, g in ((720, 1), (1180, .7), (2500, .3))) + pa(s, 240) * .6; mete(y, est(z * v + pbanda(h, 700, 3200) * j * .3), t, 1 - .07 * i); t += .185 - .006 * i
+    return S.reverb(y[:n(t + .1)], 1.2, .15, 150, 5000)
+def parlotea(texto, porseg, f=250, sem=1):
+    """el gnomo habla: una sílaba cortita cada dos letras, a la velocidad a la que sale el texto. Voz inventada aquí, con formantes"""
+    r = np.random.default_rng(sem); y = np.zeros((n(len(texto) / porseg + .2), 2)); VOC = dict(a=(820, 1400), e=(520, 2000), i=(340, 2500), o=(520, 950), u=(380, 850)); voc = 'e'
+    for i in range(0, len(texto), 2):
+        par = texto[i:i + 2].lower(); voc = next((c for c in par if c in VOC), voc)
+        if not any(c.isalnum() for c in par): continue
+        d = 2 / porseg * .92; x = tt(d); f0 = f * 2 ** ((3 * np.sin(i * .55) + r.uniform(-1.5, 1.5)) / 12) * (1 + .1 * x / d); s = X.signal.sawtooth(2 * np.pi * np.cumsum(f0) / SR); z = sum(pbanda(s, q * .85, q * 1.15, 1) * g for q, g in zip(VOC[voc], (1, .8))) + pa(s, 500) * .35
+        z += pbanda(r.standard_normal(len(x)), 2500, 7000) * np.exp(-x / .006) * .25; mete(y, est(z * np.sin(np.pi * x / d) ** .5), i / porseg)
+    return S.reverb(y, .5, .08, 300, 6000)[:len(y)]
+def taladro(seg):
+    """percutor contra la piedra: el gnomo llega con herramienta"""
+    x = tt(seg); r = np.random.default_rng(91); ph = np.cumsum(np.full(len(x), 26.)) / SR % 1; return est((pbanda(r.standard_normal(len(x)), 300, 4200) * np.exp(-ph * 5) + .5 * np.sin(2 * np.pi * 95 * x) * np.exp(-ph * 3) + .22 * X.signal.sawtooth(2 * np.pi * 310 * x)) * env(x / seg, (0, 0), (.06, 1), (.9, 1), (1, 0)))
+def tripa(seg=.42):
+    """rugen las tripas"""
+    x = tt(seg); r = np.random.default_rng(92); f = 78 + 34 * np.sin(2 * np.pi * 3.1 * x) + 12 * np.sin(2 * np.pi * 11 * x); y = np.sin(2 * np.pi * np.cumsum(f) / SR); y = np.tanh(3 * y * (.55 + .45 * np.sin(2 * np.pi * np.cumsum(19 + 9 * x) / SR))); return est(pbanda(y + .2 * r.standard_normal(len(x)), 90, 900, 1) * env(x / seg, (0, 0), (.12, 1), (.6, .7), (.75, 1), (1, 0)))
+def hipo():
+    """un hipo de nada"""
+    x = tt(.11); f = 520 + 700 * (x / .11) ** 1.5; return est((np.sin(2 * np.pi * np.cumsum(f) / SR) + .3 * np.sin(4 * np.pi * np.cumsum(f) / SR)) * env(x, (0, 0), (.004, 1), (.06, .8), (.075, 0), (.11, 0)))
+def suspiro(sem=1):
+    """un «uf» de alivio"""
+    r = np.random.default_rng(sem); d = r.uniform(.5, .7); x = tt(d); h = r.standard_normal(len(x)); s = X.signal.sawtooth(2 * np.pi * np.cumsum(r.uniform(110, 210) * (1 - .3 * x / d)) / SR); k = r.uniform(.9, 1.15); return est((pbanda(h, 500 * k, 1500 * k) + .25 * pbanda(s, 380 * k, 900 * k)) * env(x / d, (0, 0), (.12, 1), (.5, .5), (1, 0)))
+def cae_silbando(seg):
+    """silbido de lo que cae de muy arriba"""
+    x = tt(seg); f = 2300 * (620 / 2300) ** (x / seg); return est(np.sin(2 * np.pi * np.cumsum(f * (1 + .012 * np.sin(2 * np.pi * 9 * x))) / SR) * env(x / seg, (0, 0), (.15, .4), (.97, 1), (1, 0)))
+def narra(a, b):
+    """un trozo de la narración del documental, con su misma ecualización y su compresor"""
+    v = lee(A.narracion).mean(1)[n(a):n(b)]; v = pb(v, 80); v = v + pbanda(v, 2400, 5600, 1) * .22 - pbanda(v, 220, 420, 1) * .10; e = np.sqrt(M.signal.sosfiltfilt(M.signal.butter(1, 12, 'low', fs=SR, output='sos'), v ** 2).clip(1e-12)); L = 20 * np.log10(e / e.max())
+    y = S.bordes(est(v * db(-np.maximum(0, L + 20) * .55)), .012, .03); return y + S.reverb(y * .5, .8, .10, 300, 5000, .018)[:len(y)] - y * .5
+
 
 def efectos():
     P = {k: np.zeros((n(FIN) + n(8), 2)) for k in ('efectos', 'voces', 'ambiente')}; g = G; e0, e1 = E0, E1; r = np.random.default_rng(219)
@@ -330,6 +389,13 @@ def efectos():
     ef(cuerda_sale(.4, 3), es + .55, -22, .2); [ef(pop(300 - 40 * i), es + .5 + .1 * i, -21, .4 - .3 * i) for i in range(3)]                       # las piquetas saltan
     ef(aire(1.5, 140, 2200, .5, .7, 9), vu - .45, -17); ef(muelle(.6, 150), vu, -22); ef(aire(1.6, 120, 1500, .6, .8, 10), ja - .9, -20); ef(X.S.leer('viento')[:n(3)], ja, -31, capa='ambiente', ent=.4, sal=.3); ef(valle(toma('campanas', 1.46, 5., 260), 2.6, .4), ja + .1, -26, -.4, hasta=JACA)
     ef(golpe(0, .6, .7, 8, .8), uh, -17); ef(chicharra(.62, [(i * .1, .05, 1040 if i % 2 else 1320) for i in range(6)]), uh + .05, -25)               # última hora
+    # 4 bis · de boca en boca: la narración ya grabada, y lo que hace cada uno al enterarse
+    a = e0['presentan']; k2, k3, k4 = a + 8.45, a + 10.15, a + 11.15; [ef(narra(u, v), t, -12.5, capa='voces', hasta=h) for u, v, t, h in ((2.82, 6.44, a + .05, a + 3.9), (7.70, 10.74, a + 3.95, a + 7.2), (27.93, 29.09, k2 + .33, k3 + .1))]
+    ef(X.S.leer('viento')[:n(8)], a, -33, capa='ambiente', ent=.3, sal=.5, hasta=k3); ef(alerta(-5), a + .1, -24, -.2); ef(X.toma('muralla', .6, 1.6), a + .35, -26, -.2, sal=.4)                                    # el Cabezón
+    ef(alerta(-2), a + 4.5, -24, .2); lo = a + 5.4; ef(X.toma('muralla', .6, 2.3), lo - .3, -24, sal=.4); ef(terrones(1.7, 90, 76), lo, -29); ef(pa(golpe(0, .3, 1.6, 77, 2.2), 260), lo + .15, -20)                                                   # Loarre se pone de pie
+    ef(X.caballo(a + 7.15, k2, lambda t: 3., lambda t: .1, 2.1, .6, 78), a + 7.15, -23, hasta=k2); ef(toma('relincho', .28, 1.5), k2 - .02, -20, .25, sal=.2); ef(tintin(), k2 + .28, -24)
+    ef(din(79), k3 + .3, -27); ef(carcajada(), k3 + .45, -14.5, capa='voces', hasta=k4)                                                                                               # «¿Gratis?», y se ríe
+    gn = a + 12.3; ef(din(93), gn, -25); [ef(roce(.09, 90, 300 + i, (900, 4200)), gn + .1 + .02 * i + r.uniform(0, .05), -27, -.7 + .14 * i) for i in range(11)]; [ef(madera(r.uniform(420, 700), 310 + i), gn + .30 + .012 * i, -27, -.7 + .14 * i) for i in range(11)]           # silencio; tin; y las sillas, a la vez
     # 5 · todo Aragón
     pm, gs, co = g['pam'], g['galletaaas'], g['congela']; ef(inverso(1.1, 1600), pm - 1.32, -19, hasta=pm - .21); z = golpe(0, .9, 1.5, 11, 3.2); ef(np.tanh(z * 1.3), pm, -8.5); ef(terrones(1.8, 90, 12), pm + .1, -23)
     fn = EN['frena'] + .3; ciervos(pm + .3, fn, -19); ef(X.caballo(pm + .4, fn, lambda t: env(t, (pm, 8), (gs + 1.5, 3), (fn, 2.2)), lambda t: env(t, (pm, .7), (fn, .1)), 2.15, .6, 21), pm + .4, -18, hasta=fn); [ef(pa(golpe(0, .2, 1.1, 30 + i, 1.), 260), pm + 1.0 + i * .82, -17 + .3 * i, -.35) for i in range(int((fn - pm - 1.) / .82))]    # el castillo corre a zancadas
@@ -346,10 +412,11 @@ def efectos():
     for i, t in enumerate(g['compra']): ef(moneda((0, 2, 4, 7, 9)[i]), t, -16, -.5 + .25 * i); ef(carta(), t + .10, -16.5, -.5 + .25 * i); ef(din(74 + (0, 2, 4, 7, 9)[i]), t + .12, -24)
     ef(inverso(.8, 2600), si - .8, -21, hasta=si); ef(golpe(0, .8, .9, 13, 2.), si, -13); ef(tintin(), si + .1, -20); ef(X.S.leer('brillo'), si + .2, -21, sal=.5)
     ef(X.cuerno()[:n(2.)], li, -16, sal=.5); [ef(pop(620, .1), li + i * .5, -21) for i in range(3)]; ef(X.espada(), F['combate'] - .5, -20, .3); partida(ef, muerde, r)
-    # 7 · campamento
-    a, z, po, sl = e0['campamento'], e1['campamento'], g['portada'], g['siempreListos']; bichos(a, z, -35)
-    for i, (t, q) in enumerate(((0, 150), (.22, 185), (.4, 165), (.58, 210), (.8, 130))): ef(madera(q, i + 1), po + t, -16 if i < 4 else -13, -.4 + .2 * i)
-    ef(cuerda_sale(.35, 8), po + 1.0, -23); ef(muelle(.35, 210), po + 1.4, -26); ef(valle(toma('campanas', 1.46, 4.6, 240), 2.6, .4), a + .3, -29, .4, hasta=z); ef(mia('siempre_listos'), sl - .13, -10.5, capa='voces')
+    # 7 · campamento: la isla, el gnomo que cobra y la factura
+    a, z, cb = e0['campamento'], e1['campamento'], g['cobra']; bichos(a, z, -35); [ef(X.casco(.25, .6), cb - .75 + .105 * i, -28, .5 - .04 * i) for i in range(7)]
+    ef(parlotea('Son 98.000 galletas por la tienda. En cómodos plazos.', 34, 250, 1), cb + .1, -15, .2, 'voces'); al = cb + 1.8; ef(moneda(-5), cb + 1.66, -21, .2); ef(alerta(7), al, -14); ef(alerta(12), al + .24, -18, .3); ef(golpe(0, .4, .5, 79, .8), al, -20); ef(roce(.4, 50, 80), cb + 2.75, -27)
+    # 7 bis · la aguja
+    insignias(ef)
     # 8 · la mochila sin fondo
     ll, sa, lu = g['lata'], g['saca'], g['luz']; ef(golpe(0, .5, .7, 15, .9), ll, -16); [ef(aire(.3, 300, 1900, .5, .5, 20 + i), t - .16, -23) for i, t in enumerate(sa)]; [ef(pop(330 + 50 * i, .2), t, -17) for i, t in enumerate(sa)]
     for t, x, niv, pan in mochila(): ef(x, t, niv, pan)
@@ -358,21 +425,35 @@ def efectos():
     ef(X.metal(((640, .6, .10), (1480, .6, .14), (2650, .5, .1), (4300, .3, .07)), .5, .8), ab, -14); x = tt(.45); ef(np.sin(2 * np.pi * np.cumsum(900 + 900 * x + 60 * np.sin(2 * np.pi * 33 * x)) / SR) * np.sin(np.pi * x / .45), ab + .08, -28)                          # la tapa, y chirría
     for i in range(5): ef(madera(420 + 40 * i, 9 + i), hi + .06 + .1 * i * (1 + .15 * i), -24 - i, .1 + .15 * i)                               # un carrete rueda y se va
     ef(mia('nooo', .42), no, -9.5, capa='voces'); ef(golpe(0, .3, .8, 18, 1.6), no, -16); ef(paneo(X.grillo(z - no - 1.0, 4650, .42, 2), -.4), no + 1.45, -29, hasta=z)
-    # 10 · la ronda: lumbre y noche (la música es la canción)
-    a, z = e0['ronda'], e1['ronda']; x = X.S.leer('crepitar'); ef(np.tile(x, (6, 1))[:n(z - a + 1)], a, -29, .15, 'ambiente', .3, .5); [ef(paneo(X.grillo(z - a, f_, c_, q), p), a, -37, capa='ambiente', ent=.4, sal=.4) for f_, c_, q, p in ((4650, .43, 2, -.6), (5150, .37, 5, .6))]
-    # 11 · la décima
-    cm, ti, pu, lv, z = g['comidas'], g['tiembla'], g['pum'], g['llueven'], e1['decima']
-    for i, t in enumerate(cm): muerde(t, -19 + .25 * i, 1.12 - .045 * i, .5, .15 * (-1) ** i); d = min(.45, (cm[i + 1] if i < len(cm) - 1 else ti) - t - .08); ef(hincha(d, 110 * 1.09 ** i, 190 * 1.09 ** i, i + 3), t + .07, -20.5); ef(din(74 + (0, 2, 4, 5, 7, 9, 11, 12, 14)[i]), t + .05, -23)
-    ef(toma('bufido', .62, 1.7, 90), cm[-1] + .15, -20, 0, sal=.2); d = pu - .22 - ti; x = tt(d); ef(pa(X.S.ruido(d), 110) * (1 + .6 * np.sin(2 * np.pi * (11 + 9 * x) * x))[:, None] * env(x, (0, .3), (d, 1.3))[:, None], ti, -15, hasta=pu - .22); ef(hincha(d, 260, 1250, 40), ti, -17, hasta=pu - .22); ef(X.toma('muralla', .6, .6 + d), ti, -18, hasta=pu - .22)
-    ef(aire(.18, 4000, 900, .7, .4, 30), pu - .2, -30)                                                                                    # coge aire…
-    z_ = np.zeros((n(4.5), 2)); mete(z_, golpe(0, 1.2, 1.7, 41, 4.2), 0, 1.); m = S.recorta(toma('mazazo'), -9, .002); mete(z_, m / np.abs(m).max(), 0, .9); q_ = S.recorta(X.S.leer('petardo4'), -20, .002); mete(z_, q_ / np.abs(q_).max(), .015, .9); mete(z_, pop(180, .5), 0, 1.3); ef(np.tanh(z_ * 1.3), pu, -7); ef(X.S.leer('confeti'), pu + .1, -18, sal=.4); ef(X.S.leer('publico_ooh')[:n(1.8)], pu + .25, -22, capa='voces', sal=.6)
-    ef(mia('ciervitos'), lv, -14.5, capa='voces'); ef(tono(mia('ciervitos'), 1.25), lv + 1.3, -19, .4, 'voces', hasta=z + .2); [ef(pop(r.uniform(380, 1100), .12), t, -22 - r.uniform(0, 4), r.uniform(-.9, .9)) for t in np.sort(r.uniform(lv, z, 34))]
-    # 12 · la coronita
-    j2, j3, cr, co, mk, ba = (g[k] for k in ('junta2', 'junta3', 'crac', 'coronita', 'marcador', 'base')); bichos(z, FIN, -36)
-    for t, k in ((j2, 0), (j3, 5)): ef(aire(.4, 400, 3600, .85, .4, 31), t - .36, -22); ef(pop(520 + 40 * k, .2), t, -17); ef(moneda(k), t + .02, -17)
-    ef(golpe(0, .8, .7, 43, 1.6), j3, -15); ef(tintin(), j3 + .1, -19); muerde(cr, -14, 1.15, 1.); ef(farfulla('oea', 170, 5), co + .15, -22, .35, 'voces')                                              # «¡Eso es…!»
-    pi = S.recorta(X.S.leer('silbato'), -28, .001, -32)[:n(.24)]; ef(S.bordes(pi, .001, .04), mk, -18); ef(carta(), mk + .02, -20)
-    u = FIN - .75; x = tt(u - ba); w = x / (u - ba); ph = 2 * np.pi * np.cumsum(220 * 4 ** w) / SR; ef(est((np.sin(ph) + .5 * np.sin(1.5 * ph) + .3 * np.sin(2.01 * ph)) * (.6 + .4 * np.sin(2 * np.pi * (6 + 12 * w) * x)) * w ** .7), ba, -21, hasta=u); ef(inverso(u - ba, 3200), ba, -22, hasta=u); ef(pop(700, .2), u, -17); ef(X.S.leer('brillo')[:n(.7)], u, -23, sal=.4)
+    # 10 · la ronda: lumbre, bocados y uno que llega cada dos compases (la música es la canción, y va por delante). Todo se corta con ella
+    a, z = e0['ronda'], CAN['sale']; cm = g['comidas']; C = [CAN['compas'] + CAN['dura'] * i for i in range(CAN['compases'])]; q = CAN['dura'] / 3; x = X.S.leer('crepitar'); fu = lambda x, t, niv, pan=None, **k: ef(x, t, niv - 4, pan, hasta=z, **k)
+    ef(np.tile(x, (8, 1)), a, -29, .15, 'ambiente', .3, .02, hasta=z); [ef(paneo(X.grillo(z - a, f_, c_, k_), p), a, -37, capa='ambiente', ent=.4, hasta=z) for f_, c_, k_, p in ((4650, .43, 2, -.6), (5150, .37, 5, .6))]
+    for i, t in enumerate(cm[:-1]): muerde(t, -20, 1.10 - .04 * i, .5, .15 * (-1) ** i); fu(hincha(.4, 120 * 1.09 ** i, 210 * 1.09 ** i, i + 3), t + .07, -22)
+    [fu(aire(.35, 400, 2600, .8, .5, 130 + i), C[b] - .33, -23, p) for i, (b, p) in enumerate(((0, 0), (2, -.5), (4, .5), (6, -.3), (8, .3), (10, 0), (12, 0)))]
+    [fu(golpe(0, .4, .5, 140 + i, .7), C[0] + .05 * i, -20, -.6 + .3 * i) for i in range(5)]                                                                         # los amigos
+    fu(golpe(0, .5, .8, 145, 1.), C[2], -17, -.3); fu(toma('relincho', .28, 1.7), C[2] + .02, -15.5, -.3, sal=.2)                                                     # el rey
+    fu(golpe(0, .5, .5, 146, .7), C[4], -18, .3); fu(taladro(CAN['dura'] * .9), C[4] + .06, -18, .35); fu(taladro(CAN['dura'] * .4), C[5] + q, -21, .35)                 # el gnomo, con taladro
+    [fu(madera(r.uniform(380, 720), 150 + i), C[6] + .028 * i + r.uniform(0, .02), -18, r.uniform(-.8, .8)) for i in range(14)]; [fu(madera(560 + 90 * (k % 2), 170 + k), C[7] + k * q, -20, .4 * (-1) ** k) for k in range(3)]                       # las sillas
+    fu(np.tanh(golpe(0, .4, 1.3, 180, 2.) * 1.2), C[8], -13); fu(X.toma('muralla', .6, 1.6), C[8] + .02, -19, sal=.3)                                                       # el Cabezón
+    fu(np.tanh(golpe(0, .5, 1.7, 181, 3.) * 1.3), C[10], -10); fu(terrones(1.3, 80, 182), C[10] + .05, -19); [fu(pa(golpe(0, .2, 1.3, 183 + i, 1.2), 500), C[i], -16) for i in range(11, len(C))]                                        # Loarre, y un zancadón por compás
+    fu(np.tanh(golpe(0, .8, 1., 190, 1.8) * 1.2), C[12], -13.5); fu(X.S.leer('confeti'), C[12], -20); fu(palmas([(k * q, 1. if k % 3 == 0 else .7) for k in range(12)], CAN['dura'] * 4), C[12], -18.5)                                      # todos
+    # 11 · la décima: silencio. Se caen todos, dos pasitos atrás, un bocado… y a esperar
+    cl, at, bo, hp, av_, pu = g['clonc'], g['atras'], cm[-1], g['hipo'], g['alivio'], g['pum']; ef(np.tanh(golpe(0, .5, 1.2, 200, 1.) * 1.2), cl, -13, hasta=at[0]); [ef(madera(r.uniform(240, 640), 201 + i), cl + .012 * i + r.exponential(.05), -19 - .5 * i, r.uniform(-.8, .8)) for i in range(12)]
+    for i, t in enumerate(at): [ef(roce(.11, 80, 220 + 5 * i + k, (700, 5200)), t + .012 * k, -25, -.6 + .3 * k) for k in range(5)]; ef(pa(golpe(0, .2, .4, 230 + i, .4), 500), t + .07, -23)
+    muerde(bo, -13.5, .95, .5); ef(tono(mia('mordisco', .95, 1.35), .95), bo + .24, -25, sal=.1); ef(tripa(), 119., -20.5); ef(hipo(), hp, -21, .05); [ef(suspiro(240 + i), av_ + .035 * i, -25 - .5 * i, -.7 + .23 * i, 'voces') for i in range(7)]
+    ef(paneo(X.grillo(pu - z, 4650, .9, 2), -.6), z, -47, capa='ambiente', ent=.5, sal=.05, hasta=pu)                                    # un grillo lejísimos, para que el silencio no parezca una avería
+    d = pu - .05 - 121.15; ef(hincha(d, 170, 1150, 40), 121.15, -18, hasta=pu - .05)                                                                    # el globo, que ya no da más de sí
+    # 11 bis · ¡PUM!, casi parado y bajo el agua; coge carrerilla, y a flotar
+    vl, z = g['vuelan'], e1['traca']; z_ = np.zeros((n(4.5), 2)); mete(z_, golpe(0, 1.2, 1.7, 41, 4.2), 0, 1.); m = S.recorta(toma('mazazo'), -9, .002); mete(z_, m / np.abs(m).max(), 0, .9); q_ = S.recorta(X.S.leer('petardo4'), -20, .002); mete(z_, q_ / np.abs(q_).max(), .015, .9); mete(z_, pop(180, .5), 0, 1.3); z_ = np.tanh(z_ * 1.3)
+    k = np.clip((np.arange(len(z_)) / SR - .13) / .12, 0, 1)[:, None]; ef(z_ * (1 - k) + pa(z_, 260) * k * .5, pu, -6, hasta=vl)                                          # de cerca, entero; a la décima, todo se amortigua
+    ef(pa(tono(z_, .4), 380), pu + .16, -19, ent=.1, sal=.3, hasta=vl); ef(pa(tono(X.S.leer('publico_ooh')[:n(1.2)], .45), 520), pu + .25, -22, capa='voces', ent=.2, sal=.2, hasta=vl); [ef(pa(golpe(0, .1, .6, 250 + i, .5), 160), pu + .38 + .3 * i, -21) for i in range(2)]
+    ef(inverso(vl - pu - .9, 5200), pu + .9, -15.5, hasta=vl); ef(aire(1.1, 300, 5200, .45, .6, 251), vl - .5, -17); ef(X.S.leer('confeti'), vl - .05, -23, sal=.4)
+    ef(X.S.leer('viento')[:n(3.2)], vl - .1, -28, capa='ambiente', ent=.2, sal=.5, hasta=z + .3); ef(valle(pa(toma('ciervos', 0., 1.8), 2600), 3., .7), vl + 1.05, -28, -.5, sal=.5, hasta=z + .5); ef(X.lejos(tono(toma('relincho', .28, 1.3), .9)), vl + .35, -31, .6, hasta=z)
+    # 12 · migas. Casi nada; el gnomo cae el último, con la cuenta hecha, y la última galleta le toca al sombrero
+    f, ate, fa_, to = e0['fin'], g['aterriza'], g['faltan'], g['toc']; bichos(f, FIN, -41)
+    for i, t in enumerate(np.sort(f + r.beta(1., 2.2, 46) * (g['cierre'] - f))): ef(miga(260 + i), t, -34 - r.uniform(0, 5), r.uniform(-.9, .9))
+    ef(cae_silbando(.62), ate - .62, -24, -.2, hasta=ate); ef(golpe(0, .4, .7, 270, .7), ate, -15.5, -.2); ef(muelle(.4, 190), ate + .02, -23, -.2); ef(parlotea('Te faltan 97.990.', 30, 250, 2), fa_ + .05, -16, -.2, 'voces')
+    ef(madera(330, 271), to, -19); ef(miga(272), to, -23); [ef(miga(273 + i), to + .12 + .09 * i, -34, .1 * i) for i in range(3)]
     return {k: sin_sub(x[:n(FIN)]) for k, x in P.items()}
 
 # ---------- mezcla ----------
