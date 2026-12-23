@@ -77,6 +77,11 @@ function stopSounds(fade) {
   });
 }
 
+async function avisaSinRegistrar(anim, palabra, jugador) {      // solo en desarrollo; en el build lo comprueba scripts/atajos.mjs
+  const { ATAJOS } = await import('../atajos.js');
+  if (!ATAJOS.some((a) => a.anim === anim && (jugador ? a.jugador : a.palabra === palabra && !a.jugador))) { console.error(`[atajos] «${palabra}» (${anim}) no está en app/atajos.js`); toast(`Falta «${palabra}» en app/atajos.js`); }
+}
+
 function clearTimers() { vs.timers.forEach((t) => { clearTimeout(t); clearInterval(t); }); vs.timers = []; }
 function runTeardown() { const fns = vs.teardown; vs.teardown = []; vs.types = []; vs.holdClosing = null; fns.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); }
 
@@ -162,7 +167,8 @@ export async function play(teams, onDone, opts = {}) {
     isOpen: () => vs.open && vs.run === run,
     later: (fn, ms) => { const t = setTimeout(fn, ms); vs.timers.push(t); return t; },
     every: (fn, ms) => { const t = setInterval(fn, ms); vs.timers.push(t); return t; },
-    onType: (seq, fn) => { vs.types.push({ seq: seq.toLowerCase(), fn }); },
+    // toda palabra tiene que estar en app/atajos.js; { jugador: true } si es el nombre de quien juega
+    onType: (seq, fn, { jugador = false } = {}) => { vs.types.push({ seq: seq.toLowerCase(), fn }); if (import.meta.env.DEV) avisaSinRegistrar(id, seq.toLowerCase(), jugador); },
     onClose: (fn) => { vs.teardown.push(fn); },
     onClosing: (fn) => { vs.onClosing = fn; },
     done: () => { layer.classList.add('done'); vs.done = true; },

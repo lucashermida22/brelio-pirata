@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
+import { revisa } from './scripts/atajos.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const MEDIA_DIR = path.join(root, 'media');
@@ -127,8 +128,17 @@ function bundleMedia() {
   };
 }
 
+// El build se para si una animación escucha una palabra que no está en app/atajos.js, o al revés (ver scripts/atajos.mjs)
+function atajos() {
+  return {
+    name: 'brelio-atajos',
+    apply: 'build',
+    async buildStart() { const { mal } = await revisa(); if (mal.length) this.error(`Atajos sin cuadrar con app/atajos.js:\n- ${mal.join('\n- ')}`); },
+  };
+}
+
 export default defineConfig({
-  plugins: proxy ? [bundleMedia()] : [mediaPlugin(), bundleMedia()],
+  plugins: proxy ? [atajos(), bundleMedia()] : [atajos(), mediaPlugin(), bundleMedia()],
   resolve: { alias: { '@kit': path.join(root, 'app/versus/kit.js') } },
   server: { proxy: proxyCfg },
   preview: { proxy: proxyCfg },
