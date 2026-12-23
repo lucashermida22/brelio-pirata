@@ -151,6 +151,19 @@ fn caja(i: u32, n: u32) -> S { let c = Q[n]; let d = dado(i); var v: S; let x = 
 @vertex fn vs(@builtin(vertex_index) i: u32, @builtin(instance_index) n: u32) -> S { var v = caja(i, n); v.s = M.vp * vec4f(v.p, 1.); return v; }
 @vertex fn vsDra(@builtin(vertex_index) i: u32, @builtin(instance_index) n: u32) -> @builtin(position) vec4f { return M.draVP * vec4f(caja(i, n).p, 1.); }`;
 
+// Brinco y Ana: cada cubito va con su hueso. M.boca.x: cuánto se ha vuelto ya de cubos
+export const CUBEADO = (huesos, lado, dibujo) => DIBUJA + DADO + /* wgsl */`
+struct B { p: vec4f, c: vec4f };
+@group(1) @binding(0) var<storage, read> Q: array<B>; @group(1) @binding(3) var<storage, read> Hu: array<vec4f>;
+fn lleva(h: u32, p: vec4f) -> vec3f { return vec3f(dot(Hu[h], p), dot(Hu[h + 1u], p), dot(Hu[h + 2u], p)); }
+fn cubito(i: u32, n: u32) -> S {
+  let b = Q[n]; let d = dado(i); let h = u32(b.p.w) * 3u; let az = azar(n * 7u + 3u); let e = sat((M.boca.x * 1.12 - b.c.w - az.x * .03) / .09); let f = 1. - e; var v: S; if (e <= 0.) { v.s = vec4f(0., -900., 0., 1.); v.p = vec3f(0., -900., 0.); v.q = v.p; return v; }
+  let an = f * f * 6.; let gi = vec4f(normalize(az.xyz - .5) * sin(an * .5), cos(an * .5)); let fuera = vec3f(b.p.x * 1.4, .5 + az.y * .5, 0.) * sin(f * 3.1416) * .8; let x = b.p.xyz + fuera + gira(gi, d.p) * ${n(lado)} * (1. + .9 * f) * smoothstep(0., .25, e);
+  v.p = lleva(h, vec4f(x, 1.)); v.q = lleva(h + ${huesos * 3}u, vec4f(x, 1.)); v.n = normalize(lleva(h, vec4f(gira(gi, d.n), 0.))); v.uv = vec4f(.3 + d.uv * .2, d.uv); v.k = vec4f(b.c.rgb * 1.15, smoothstep(.0, .5, f)); v.t = vec4f(b.c.rgb * (1.18 + .22 * (az.z - .5)), 0.); v.c = ${dibujo}u; return v;
+}
+@vertex fn vs(@builtin(vertex_index) i: u32, @builtin(instance_index) n: u32) -> S { var v = cubito(i, n); v.s = M.vp * vec4f(v.p, 1.); return v; }
+@vertex fn vsDra(@builtin(vertex_index) i: u32, @builtin(instance_index) n: u32) -> @builtin(position) vec4f { return M.draVP * vec4f(cubito(i, n).p, 1.); }`;
+
 // Agua y cristales. Primero se pinta solo su profundidad (fsHondo) y luego el color de la cara más cercana.
 export const AGUA = CARA.replaceAll('@group(1)', '@group(2)') + DIBUJA + /* wgsl */`
 @group(2) @binding(4) var tAgua: texture_depth_2d;

@@ -2,8 +2,9 @@
 import { crea } from '../../../motor/webgpu/index.js';
 import { zona } from './zona.js';
 import { creaPartida } from './prueba.js';
+import { creaBrinco } from '../brinco/index.js';
 
-const c = document.querySelector('canvas'), d = document.querySelector('#d'), q = new URLSearchParams(location.search), di = (x) => { d.textContent = x; }, P = creaPartida();
+const c = document.querySelector('canvas'), d = document.querySelector('#d'), q = new URLSearchParams(location.search), di = (x) => { d.textContent = x; }, P = creaPartida(); P.juego.brinco = (k) => creaBrinco(k, P.juego, { aspecto: 'cubos' });
 try {
   const m = await crea({ canvas: c, zona: zona(P.juego), avisa: di, escala: +q.get('escala') || 0, ajustes: q.has('ligera') ? { sombra: 2048, ruido: 32, bruma: [32, 32] } : {} }), mide = () => m.tam(innerWidth, innerHeight, devicePixelRatio); mide(); addEventListener('resize', mide);
   if (q.has('quieto')) {

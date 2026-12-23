@@ -6,6 +6,7 @@ import { PINTADO } from '../../../motor/webgpu/comun.wgsl.js';
 import { HORA as h, COMUN, DENSIDAD, AMBIENTE, PANORAMA, FONDO } from './cubos.wgsl.js';
 import { creaMundo, levanta, mapaDeNubes } from './mundo.js';
 import { creaVivos } from './vivos.js';
+import { creaCubea } from './cubea.js';
 import { BOCA } from './camino.js';
 import { HEBRAS } from './hebras.js';
 
@@ -21,7 +22,7 @@ export const zona = (juego, base = './') => ({
     const tCie = tex(512, 256, HDR, X.TEXTURE_BINDING | X.STORAGE_BINDING | X.RENDER_ATTACHMENT, { niveles: 7 }); una(PANORAMA(h), [tCie.createView({ mipLevelCount: 1 })], 64, 32); niveles(tCie, HDR, 7); k.pon('cielo', tCie); k.pon(14, mapaDeNubes(k));
     const [suelo, pFon] = await Promise.all([creaMundo(k, mundo, h.sol), pinta(FONDO, capa(L0), { n: 'cielo de la casa', pro: 'mira' })]);
     mundo.caras = mundo.vuelan = null;
-    const vivos = await creaVivos(k, juego, suelo, mundo.capas), brinco = await juego.brinco?.(k);
-    return [brinco, vivos, suelo, { opaco(q) { q.setPipeline(pFon); q.draw(3); } }];
+    const [vivos, brinco] = await Promise.all([creaVivos(k, juego, suelo, mundo.capas), juego.brinco?.(k)]), cubitos = brinco?.malla && await creaCubea(k, juego, suelo, mundo.capas, brinco);
+    return [brinco, cubitos, vivos, suelo, { opaco(q) { q.setPipeline(pFon); q.draw(3); } }];
   },
 });
