@@ -24,6 +24,9 @@ def bordes(F):                  # bucles del borde, en orden
         if len(l) > 20: L.append(np.array(l))
     return L
 def une(P, F, t=1e-6): _, ix, inv = np.unique(np.round(P / t).astype(np.int64), axis=0, return_index=True, return_inverse=True); return ix, inv.ravel()[F]
+def aligera(P, F, k):          # quita triángulos donde la tela es lisa; devuelve los que quedan y, para cada vértice, el más parecido de la malla fina
+    import bpy
+    bpy.ops.wm.read_factory_settings(use_empty=True); me = bpy.data.meshes.new('t'); me.from_pydata(P.tolist(), [], F.tolist()); o = bpy.data.objects.new('t', me); bpy.context.scene.collection.objects.link(o); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = k; e = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; Q = np.zeros(len(e.vertices) * 3); e.vertices.foreach_get('co', Q); Q = Q.reshape(-1, 3); G = np.array([p.vertices[:] for p in e.polygons]); return Q, G, cKDTree(P).query(Q)[1]
 def tubo_uv(C, r, n, cierra, ref, W, zona, gen, borde=9., trazo=.8):       # tubo con uv = (metros a lo largo, vuelta 0..1); W: un peso, o uno por punto
     C = np.asarray(C, float); k = len(C); P, F = tubo(C, r, n, cierra, ref); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; u = np.repeat(l, n); v = np.tile(np.arange(n) / n, k); W = np.asarray(W); w = np.repeat(W, n, 0) if W.ndim == 2 else np.broadcast_to(W, (k * n, len(W)))
     if not cierra: u = np.r_[u, l[0], l[-1]]; v = np.r_[v, .5, .5]; w = np.concatenate([w, w[:1], w[(k - 1) * n:(k - 1) * n + 1]])
@@ -55,14 +58,14 @@ class Vestuario(Ropa):
         W /= W.sum(1, keepdims=True); N, r = -normales(P, F), 1 - s.relieve(P, F, 4)
         for _ in range(2): r = .4 * r + .6 * (A @ r)
         for S in (0, 1):
-            I = ID[S]; nj, ni = I.shape; f = np.arange(nj * ni).reshape(nj, ni); G = np.stack([f[:-1, :-1], f[:-1, 1:], f[1:, 1:], f[1:, :-1]], -1).reshape(-1, 4); G = G if S == 0 else G[:, ::-1]; i = I.ravel(); uv = np.stack(np.broadcast_arrays(np.arange(ni)[None] / MC + 2 * S, y[:, None]), -1).reshape(-1, 2)
-            s.pon(Tela(P[i], G, W[i], BLANCO, LINO, uv, np.repeat(y - y[0], ni), r[i], 1.1, N[i])); b = I[0, :-1]; s.pon(tubo_uv(P[b] - N[b] * .002, .0032, 6, True, (0, 1, 0), W[b], BLANCO, LINO, 0., 1.))
+            fi = np.unique(np.r_[0, 1, 3, np.arange(5, len(y) - 1, 2), len(y) - 1]); I = ID[S][fi]; yf = y[fi]; nj, ni = I.shape; f = np.arange(nj * ni).reshape(nj, ni); G = np.stack([f[:-1, :-1], f[:-1, 1:], f[1:, 1:], f[1:, :-1]], -1).reshape(-1, 4); G = G if S == 0 else G[:, ::-1]; i = I.ravel(); uv = np.stack(np.broadcast_arrays(np.arange(ni)[None] / MC + 2 * S, yf[:, None]), -1).reshape(-1, 2)
+            s.pon(Tela(P[i], G, W[i], BLANCO, LINO, uv, np.repeat(yf - y[0], ni), r[i], 1.1 * (1 - sm(.035, .012, np.abs(P[i, 0])) * sm(.62, .74, P[i, 1])), N[i])); b = I[0, :-1:2]; s.pon(tubo_uv(P[b] - N[b] * .002, .0032, 6, True, (0, 1, 0), W[b], BLANCO, LINO, 0., 1.))
         s.tela_p = P
     def cintura(s, y, n=96): q = s.tela_p[np.abs(s.tela_p[:, 1] - y) < .012]; a = np.arctan2(q[:, 0], q[:, 2]); r = np.hypot(q[:, 0], q[:, 2]); h = np.linspace(-np.pi, np.pi, n, endpoint=False); R = np.array([r[np.abs((a - k + np.pi) % TAU - np.pi) < .12].max() for k in h]); return h, (np.roll(R, 1) + R * 2 + np.roll(R, -1)) / 4
 
     def camiseta(s):
         d = s.sim('camiseta'); P, B, F, P0, W = d['P'], d['B'], d['F'], d['P0'], d['W']; A = vecinos(F, len(P)); ax = np.min([np.linalg.norm(P - [k * .245, 1.415, .02], axis=1) for k in (1, -1)], 0); pz = np.min([np.linalg.norm(P - [k * .125, 1.425, .19], axis=1) for k in (1, -1)], 0)
-        k = np.maximum(sm(.085, .045, ax), .75 * sm(.055, .02, pz)); T = P
+        bj = np.linalg.norm((P - [0, 1.235, .163]) * [1, 1, .5], axis=1); k = np.max([sm(.085, .045, ax), .75 * sm(.055, .02, pz), sm(.065, .03, bj)], 0); T = P      # axilas, pecho y centro del bajo: sin dobleces cerrados
         for _ in range(22): T = T + (A @ T - T) * k[:, None]
         for _ in range(3): T = T + (A @ T - T) * .55; T = T - (A @ T - T) * .36
         for _ in range(4): W = A @ W
@@ -71,8 +74,8 @@ class Vestuario(Ropa):
         p = Pieza(T, F, np.c_[W, N, P0, bz], NEGRO, 1.1, np.c_[u, y], r); p = p.corta(corte(P0, s.J)); nw = W.shape[1]; W, N, bz = p.W[:, :nw], nrm(p.W[:, nw:nw + 3]), p.W[:, -1]; P, F = p.P, p.F; ix, F = une(P, F, 2e-6); P, W, N, bz, uv, r = P[ix], W[ix], N[ix], bz[ix], p.uv[ix], p.i[ix]; W = W / W.sum(1, keepdims=True); BL = bordes(F)
         for l in BL:            # el borde, peinado: sin dientes de sierra
             for _ in range(10): P[l] = (np.roll(P[l], 1, 0) + 2 * P[l] + np.roll(P[l], -1, 0)) / 4
-        h = cKDTree(P[np.concatenate(BL)]).query(P)[0]; t = Tela(P, F, W, NEGRO, PUNTO, uv, h, r, 1.1, N); t.uv2 = bz; s.pon(t); print('camiseta', len(P), [len(l) for l in BL])
-        for l in BL: s.pon(tubo_uv(P[l] - N[l] * .002, .0030, 6, True, (.1, .2, 1), W[l], NEGRO, PUNTO, 0., 1.))
+        h = cKDTree(P[np.concatenate(BL)]).query(P)[0]; Q, G, i = aligera(P, F, .36); t = Tela(Q, G, W[i], NEGRO, PUNTO, uv[i], h[i], r[i], 1.1, N[i]); t.uv2 = bz[i]; s.pon(t); print('camiseta', len(P), '→', len(Q))
+        for l in BL: l = l[::3]; s.pon(tubo_uv(P[l] - N[l] * .002, .0030, 6, True, (.1, .2, 1), W[l], NEGRO, PUNTO, 0., 1.))
 
     def cinturones(s):
         W = s.w(Pelvis=.8, Spine=.2); h, R = s.cintura(1.122); C = lambda e, y: np.stack([np.sin(h) * (R + e), np.broadcast_to(y, h.shape), np.cos(h) * (R + e)], 1); s.pon(tubo_uv(C(.007, 1.128), np.tile([.0055, .023], (len(h), 1)), 14, True, (0, 0, 1), W, NEGRO, CUERO, trazo=.8))
@@ -114,7 +117,7 @@ class Vestuario(Ropa):
             o['r'].append(getattr(p, 'uv2', np.full(len(p.P), -.2))); n += len(p.P)
         o = {k: np.concatenate(v) for k, v in o.items()}; P, N, F, W = o['P'], o['N'], o['F'], o['W']; F = F[np.linalg.norm(np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]), axis=1) > 1e-10]; a = s.hueco(P, N, F); jo = np.argsort(-W, 1)[:, :4]
         col = np.stack([o['z'] * 16, a * 255, o['i'] * 255, np.clip(o['t'], 0, 1.25) * 200], 1).clip(0, 255).round().astype(np.uint8)
-        uv = np.round(o['u'], 4); uv2 = np.round(np.c_[o['g'] + np.clip(o['b'], 0, .2) * 2, o['r'].clip(-.2, .2)], 3); m = dict(position=P + [0, .026, 0], normal=N, nq=127, uv=uv, uv2=uv2, color=col, joints=jo, weights=np.take_along_axis(W, jo, 1), index=F); B = s.B.copy(); B[:, 1, 3] += .026; write_pack(f'{ASSETS}/mati3d-ropa.pack', {'ropa': m}, dict(names=s.names, bind=B))
+        uv = np.round(o['u'] * 2000) / 2000; uv2 = np.round(np.c_[o['g'] + np.clip(o['b'], 0, .2) * 2, o['r'].clip(-.2, .2)], 3); m = dict(position=P + [0, .026, 0], normal=N, nq=127, uv=uv, uv2=uv2, color=col, joints=jo, weights=np.take_along_axis(W, jo, 1), index=F); B = s.B.copy(); B[:, 1, 3] += .026; write_pack(f'{ASSETS}/mati3d-ropa.pack', {'ropa': m}, dict(names=s.names, bind=B))
 
 if __name__ == '__main__':
     tr = sys.argv[1]; s = Vestuario(np.load(f'{tr}/cuerpo.npy', allow_pickle=True).item(), tr); s.camiseta(); s.pantalon(); s.cinturones(); s.chanclas(); s.cuello(); s.paquete()

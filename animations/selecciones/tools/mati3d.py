@@ -9,6 +9,7 @@ from mati3d_cuerpo import *
 from pack import write_pack
 from mati3d_base import *
 from mati3d_ropa import Ropa
+from mati3d_sim import corte
 
 class Mati(Ropa):
     def __init__(s, c):
@@ -24,7 +25,7 @@ class Mati(Ropa):
     # ---- piel ----
     def cuerpo(s):
         V, F = s.V, s.Fb; D = V - s.suave(V, 5); cur = (D * s.N).sum(1); esc = np.percentile(np.abs(cur[s.us]), 92); tin = np.clip(-cur / esc, 0, 1)
-        P, G, W = compacta(V, F, s.Wt); u = np.unique(F); p = Pieza(P, G, W, PIEL, 1., tinta=tin[u]); p.uv = s.uv_cara(P); f = s.campo_ropa(P, W); y = P[:, 1]; tapa = np.where((y < 1.13) & (y > .16) & (np.abs(P[:, 0]) < .36), -1., np.minimum(1., .035 - f)); s.pon(p.corta(tapa))
+        P, G, W = compacta(V, F, s.Wt); u = np.unique(F); p = Pieza(P, G, W, PIEL, 1., tinta=tin[u]); p.uv = s.uv_cara(P); f = corte(P, s.J); y = P[:, 1]; tapa = np.where(y > 1.69, 1., np.where((y < 1.13) & (y > .16) & (np.abs(P[:, 0]) < .36), -1., np.minimum(1., .022 - f))); s.pon(p.corta(tapa))      # la piel que tapa la ropa no se dibuja: así nunca asoma al moverse
     def uv_cara(s, P):          # la cabeza se desenrolla alrededor del eje vertical: u por ángulo (±115°), v por altura
         a = np.arctan2(P[:, 0], P[:, 2] - s.zc); u = .5 + a / np.radians(230); v = (s.y1 - P[:, 1]) / (s.y1 - s.y0); fuera = (P[:, 1] < s.y0) | (np.abs(P[:, 0]) > .19); u[fuera] = -1; v[fuera] = -1; return np.stack([u, v], 1)
     zc, y0, y1 = .05, 1.66, 1.97
