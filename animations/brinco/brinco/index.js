@@ -58,7 +58,7 @@ export async function creaBrinco(k, juego, { aspecto = 'lana', ambiente = AMBIEN
       const ve = juego.ve, corte = f.corte || pintado < 0; resto = Math.min(resto + Math.max(0, Math.min(f.dt, 0.1)), 0.1); const pasos = Math.floor(resto / PASO + 1e-6); resto -= pasos * PASO;
       if (pintado < 0) { for (let i = 0; i < 90; i++) mv.paso(ve, PASO); } else if (pasos) { const z = ve.zancada, za = this.z ?? z; for (let i = 1; i <= pasos; i++) mv.paso(pasos > 1 ? { ...ve, zancada: za + ((z - za) * i) / pasos } : ve, PASO); } else mv.paso(ve, 1e-5); this.z = ve.zancada; pintado = f.n;
       datos.copyWithin(nh * 12, 0, nh * 12); datos.set(mv.mat); hilos.copyWithin(CURVAS * NC * 8, 0, CURVAS * NC * 8); hilos.set(mv.hilos); if (corte) { datos.copyWithin(nh * 12, 0, nh * 12); hilos.copyWithin(CURVAS * NC * 8, 0, CURVAS * NC * 8); }
-      const q = f.cam.pos, dis2 = Math.hypot(q[0] - ve.pos[0], q[1] - ve.pos[1] - 1.2, q[2] - ve.pos[2]); n = capas || Math.round(Math.max(9, Math.min(26, 34 - dis2 * 2.6)));
+      const q = f.cam.pos, dis2 = Math.hypot(q[0] - ve.pos[0], q[1] - ve.pos[1] - 1.2, q[2] - ve.pos[2]); n = capas || Math.round(Math.max(8, Math.min(26, 31 - dis2 * 2.5)));
       U.set([...mv.gesto.viento, n, ...mv.gesto.ojos, ...mv.gesto.ojosAna, nh, ve.cubos || 0, mv.gesto.mareo, mv.tiempo]); G.queue.writeBuffer(bH, 0, datos); G.queue.writeBuffer(bU, 0, U); G.queue.writeBuffer(bHi, 0, hilos);
       const t = (ve.madejas || []).join(); if (t !== tono) { tono = t; tine(ve); }
       f.foco = { pos: [ve.pos[0], ve.pos[1] + 1.2, ve.pos[2]], radio: 4, fondo: 12 };

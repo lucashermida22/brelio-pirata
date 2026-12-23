@@ -135,7 +135,7 @@ export function creaMueve(huesos) {
     const raiz = punto(m, [0, 1.3 - c[1], -1.2 - c[2]]), atras = rumbo(m, [0, 0.1, -1]);
     if (!s.cola || Math.hypot(...raiz.map((x, i) => x - s.cola[0][0].p[i])) > 3) s.cola = Array.from({ length: HEBRAS }, (_, h) => Array.from({ length: NN }, (_, i) => { const p = raiz.map((x, j) => x + atras[j] * i * 0.05 - ar[j] * i * 0.05); return { p, a: [...p] }; }));
     for (let h = 0; h < HEBRAS; h++) {
-      const l = s.cola[h], a0 = azar(h) * 6.28, r = 0.028 * Math.sqrt(azar(h + 20)), L = (0.82 + 0.2 * azar(h + 5) + 0.012 * n) / (NN - 1), of = rumbo(m, [Math.cos(a0) * r, Math.sin(a0) * r, 0]), ab = rumbo(m, [Math.cos(a0) * 0.35, Math.sin(a0) * 0.3 + 0.1, -1]);
+      const l = s.cola[h], a0 = azar(h) * 6.28, r = 0.048 * Math.sqrt(azar(h + 20)), L = (0.82 + 0.2 * azar(h + 5) + 0.012 * n) / (NN - 1), of = rumbo(m, [Math.cos(a0) * r, Math.sin(a0) * r, 0]), ab = rumbo(m, [Math.cos(a0) * 0.35, Math.sin(a0) * 0.3 + 0.1, -1]);
       l[0].p = raiz.map((x, j) => x + of[j]); const l1 = Math.hypot(...ab); l[1].p = l[0].p.map((x, j) => x + (ab[j] / l1) * L);
       for (let i = 2; i < NN; i++) { const q = l[i], on = 5 * Math.sin(t * (6 + h * 0.31) + i * 0.9 + h * 1.7) * Math.min(1, (ve.rapidez || 0) / 5 + 0.08); for (let j = 0; j < 3; j++) { const v = (q.p[j] - q.a[j]) * Math.exp(-dt * 2.6); q.a[j] = q.p[j]; q.p[j] += v + (-ar[j] * 8.5 + ab[j] * 2.2 + (j === 1 ? on * 0.5 : on) + s.viento[j] * 7) * dt * dt; } }
       for (let v = 0; v < 6; v++) for (let i = 2; i < NN; i++) { const a = l[i - 1], b = l[i], q = b.p.map((x, j) => x - a.p[j]), d = Math.hypot(...q) || 1e-6, k = (d - L) / d; for (let j = 0; j < 3; j++) { if (i > 2) { a.p[j] += q[j] * k * 0.5; b.p[j] -= q[j] * k * 0.5; } else b.p[j] -= q[j] * k; } }
@@ -143,7 +143,7 @@ export function creaMueve(huesos) {
       for (let i = 0; i < NC; i++) {
         const u = (i / (NC - 1)) * (NN - 1), a = Math.min(NN - 2, Math.floor(u)), f = u - a, P = [Math.max(0, a - 1), a, a + 1, Math.min(NN - 1, a + 2)].map((x) => l[x].p), o = ((2 + h) * NC + i) * 8;
         for (let j = 0; j < 3; j++) { const [p0, p1, p2, p3] = P.map((x) => x[j]); hilos[o + j] = 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f); hilos[o + 4 + j] = of[j] / (r || 1); }
-        hilos[o + 3] = h < n ? 0.019 : 0; hilos[o + 7] = i / (NC - 1);
+        hilos[o + 3] = h < n ? 0.025 : 0; hilos[o + 7] = i / (NC - 1);
       }
     }
   }

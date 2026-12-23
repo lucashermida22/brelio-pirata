@@ -81,7 +81,7 @@ for i, s in lados:
     anade(f'oreja{i}', [Trozo(ext, '5a3028', f'oreja{i}', LANA, .02, .03), Trozo(cono((.2 * s, 1.66, .76), c - g @ V(.09 * s, 0, 0), .05, .05), '7a4028', f'oreja{i}', LANA, .025, .05)], .007, 1500, vacia=[(hue, .015)], pinta=po)
     parp = bola(ojoB(s), RB + .0065); cor = V(*S[f'parpado{i}'])
     anade(f'párpado{i}', [Trozo(parp, '6a3a30', f'parpado{i}', FIELTRO, 0, .01)], .006, 700, vacia=[(lambda P: P[:, 1] - 1.6, .006)])      # media esfera; baja girando
-    anade(f'ceja{i}', [Trozo(bola((.145 * s, 1.718, .968), (.05, .012, .014), giro(0, 27 * s, -4 * s)), 'e2c9a2', f'ceja{i}', LANA, .015, .01)], .006, 400)
+    anade(f'ceja{i}', [Trozo(bola((.145 * s, 1.718, .968), (.05, .012, .014), giro(0, 27 * s, 9 * s)), 'e2c9a2', f'ceja{i}', LANA, .015, .01)], .006, 400)
     anade(f'ojo{i}', [Trozo(bola(ojoB(s), RB), 'ffffff', 'cabeza', OJO, 0, .01)], .008, 900, pinta=lambda P, Nn, M, s=s: setattr(M, 'q', (P - ojoB(s)) / RB * .5))
 
 # ---------- arreos ----------
