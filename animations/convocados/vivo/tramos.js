@@ -15,7 +15,7 @@ const dicen = (quien) => { const L = momento(quien).planos; return { zona: quien
 // zona de cada escena. alto: para qué forma se encuadró, 'cine' (2,39 a 1) o 'tele' (16:9). Si la escena usa varias zonas, cada una con los segundos que le tocan.
 // desde: ya va con los segundos de la tabla, sin ritmo, contados a partir de ese (../grupo/marcas.js, FINAL). reloj: la cuenta la hace la propia escena. bandas: las negras las pinta la propia escena. cambio: el de la escena, si no vale el de la tabla. La que no está aquí aún no tiene quien la pinte: se ve negro
 const RODAJE = {
-  grupo: { zona: 'grupo' }, cascada: { zona: 'cascada' }, nubes: { zona: 'nubes', cambio: ['campana', 1.5, 2.6] }, desierto: { zona: 'desierto' }, pueblo: { zona: 'poza', reloj: segundoDeLlegada }, alex: { zona: 'poza', reloj: segundoDeAlex },
+  grupo: { zona: 'grupo' }, cascada: { zona: 'cascada' }, nubes: { zona: 'nubes' }, desierto: { zona: 'desierto' }, pueblo: { zona: 'poza', reloj: segundoDeLlegada }, alex: { zona: 'poza', reloj: segundoDeAlex },
   cubos: bloques, pol: dicen('pol'), joan: dicen('joan'), ana: dicen('ana'), alvaro: { zona: 'alvaro' }, mati: { zona: 'mati', encima: 'mati', desde: 0 }, lucas: { zona: 'lucas' }, jordi: { zona: 'jordi' },
   arena: { zona: 'partida', desde: ACTOS.arena, cambio: ['cuchillo', 0.9, 0] }, contodo: { zona: 'partida', desde: ACTOS.contodo }, ocho: { zona: 'partida', desde: ACTOS.puesto }, anillo: { zona: 'partida', desde: ACTOS.anillo }, desconectado: { zona: 'partida', desde: ACTOS.anillo + 15 }, plegado: { zona: 'grupo', desde: FINAL }, ojo: { zona: 'ojo' },
 };
