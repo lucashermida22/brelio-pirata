@@ -3,10 +3,14 @@
 const n = (x) => { const s = `${+x.toFixed(5)}`; return /[.e]/.test(s) ? s : `${s}.`; }, v3 = (l) => `vec3f(${l.map(n).join(', ')})`;
 
 // Alturas del sol y colores, en lineal. sol: hacia él; luz: la suya, ya dividida por pi; amb: la del cielo; arriba y borde: el cielo; halo: resplandor alrededor del sol
-export const HORA = { sol: [-0.52, 0.40, -0.76], luz: [6.5, 4.2, 2.05], amb: [0.50, 0.63, 1.02], arriba: [0.07, 0.21, 0.62], borde: [0.86, 0.66, 0.50], halo: [1.45, 0.80, 0.34], aire: 0.00028, exposicion: 1.06 };
+export const HORAS = {
+  tarde: { sol: [-0.52, 0.40, -0.76], luz: [6.5, 4.2, 2.05], amb: [0.50, 0.63, 1.02], arriba: [0.07, 0.21, 0.62], borde: [0.86, 0.66, 0.50], halo: [1.45, 0.80, 0.34], aire: 0.00028, exposicion: 1.06 },
+  manana: { sol: [-0.62, 0.62, -0.42], luz: [5.6, 4.7, 3.5], amb: [0.50, 0.70, 1.10], arriba: [0.10, 0.32, 0.86], borde: [0.60, 0.74, 0.92], halo: [0.70, 0.52, 0.34], aire: 0.00022, exposicion: 1.02 },
+  nether: { nether: true, sol: [0.1, 0.995, 0], luz: [0, 0, 0], amb: [0, 0, 0], arriba: [0.16, 0.03, 0.018], borde: [0.16, 0.03, 0.018], halo: [0, 0, 0], aire: 0.0024, exposicion: 1.5 },
+};
 
 const CIELOS = (h) => /* wgsl */`
-const HSOL = ${v3(h.sol)}; const HLUZ = ${v3(h.luz)}; const HAMB = ${v3(h.amb)}; const HARR = ${v3(h.arriba)}; const HBOR = ${v3(h.borde)}; const HHAL = ${v3(h.halo)}; const NETHER = false;
+const HSOL = ${v3(h.sol)}; const HLUZ = ${v3(h.luz)}; const HAMB = ${v3(h.amb)}; const HARR = ${v3(h.arriba)}; const HBOR = ${v3(h.borde)}; const HHAL = ${v3(h.halo)}; const NETHER = ${!!h.nether};
 fn cieloCubos(d: vec3f) -> vec3f {      // sin sol ni nubes: luz y reflejos
   if (NETHER) { return HBOR * (.7 + .5 * max(-d.y, 0.)); }
   let y = max(d.y, 0.); let h = exp(-y * 4.6); let c = max(dot(d, HSOL), 0.); let lado = .5 + .5 * dot(normalize(d.xz + 1e-4), normalize(HSOL.xz));
@@ -15,16 +19,16 @@ fn cieloCubos(d: vec3f) -> vec3f {      // sin sol ni nubes: luz y reflejos
 }
 `;
 /** Lo que comparten las piezas de la zona, también el dragón. ver: hasta dónde hay mundo, en metros. El hueco 14 lleva el mapa de nubes. */
-export const COMUN = (h, ver, boca, hebras, punto) => CIELOS(h) + /* wgsl */`
+export const COMUN = (h, ver, boca, hebras, punto, puesto, tunel) => CIELOS(h) + /* wgsl */`
 @group(0) @binding(14) var tNub: texture_2d<f32>;
-const VER = ${n(ver)}; const PUNTO = ${punto}u; const BOCA = ${v3(boca)}; const TARDA = .95;
+const VER = ${n(ver)}; const PUNTO = ${punto}u; const BOCA = ${v3(boca)}; const TARDA = .95; const TUNEL = ${!!tunel};
 const HEBRAS = array<vec3f, 6>(${hebras.map(v3).join(', ')});
 fn hebra(i: u32) -> vec3f { var l = HEBRAS; return l[i % 6u]; }
 fn azarB(c: vec3f) -> vec4f { return azar((u32(i32(c.x) + 4096) * 73856093u) ^ (u32(i32(c.y) + 4096) * 19349663u) ^ (u32(i32(c.z) + 4096) * 83492791u)); }
 // En qué segundo queda puesto cada bloque: una ola que sale de la boca del túnel, corre por delante de Brinco y acaba en las montañas
-fn puesto(c: vec3f, h: f32) -> f32 { return .55 + 1.12 * log(1. + distance(c, BOCA + vec3f(0., -16., 6.)) / 16.) + h * .4; }
+fn puesto(c: vec3f, h: f32) -> f32 { ${puesto} }
 fn cupula(N: vec3f) -> vec3f {      // luz de alrededor a cielo abierto
-  if (NETHER) { return vec3f(.40, .17, .12) * (.62 + .25 * N.y + .12 * abs(N.x)); }
+  if (NETHER) { return vec3f(.30, .16, .125) * (.62 + .25 * N.y + .12 * abs(N.x)); }
   var c = mix(HAMB * .62 + HBOR * .30, HAMB * 1.05 + HARR * .5, .5 + .5 * N.y); c += HHAL * .10 * max(dot(N, normalize(vec3f(HSOL.x, .15, HSOL.z))), 0.);
   return c + ESOL * max(HSOL.y, .12) * vec3f(.17, .16, .09) * (.62 - .38 * N.y);
 }
@@ -127,7 +131,7 @@ struct S { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: v
   let dx = dpdx(v.uv.xy); let dy = dpdy(v.uv.xy); let g = grano(v.s.xy); let N = normalize(v.n); let ex = dpdx(v.uv.zw); let ey = dpdy(v.uv.zw); let dib = dibujo(v.c, v.uv.xy, dx, dy); if (dib.a < .4 && v.k.w < .5) { discard; }
   let pu = dibujo(PUNTO, v.uv.zw, ex, ey).rgb; let al = mix(dib.rgb * v.t.rgb, v.k.rgb * pu, v.k.w);
   let r = v.p - M.cam.xyz; let d = length(r); let dir = r / d; let L = M.sol.xyz; let nl = mix(max(dot(N, L), 0.), sat(dot(N, L) * .75 + .25), v.k.w); var sh = 0.; if (nl > 0.) { sh = solAqui(v.p, N, g); }
-  var col = al * (ESOL * nl * sh + cupula(N) * factorInd() * .92) + al * v.t.w; col += v.k.rgb * (cupula(N) * .5 + ESOL * sh * .25) * pow(1. - max(dot(-dir, N), 0.), 3.) * .5 * v.k.w;      // la pelusa coge luz por el borde
+  var col = al * (ESOL * nl * sh + cupula(N) * factorInd() * .92) + al * v.t.w; if (NETHER) { col += al * vec3f(.62, .50, .42) * (.75 + .25 * N.y); } col += v.k.rgb * (cupula(N) * .5 + ESOL * sh * .25) * pow(1. - max(dot(-dir, N), 0.), 3.) * .5 * v.k.w;      // la pelusa coge luz por el borde
   return Sale(vec4f(conBruma(min(col, vec3f(60.)), v.s.xy * M.tam.zw, dot(r, M.f.xyz)), 1.), vec4f(vel(v.p, v.q), 0., 1.));
 }
 @fragment fn fsSol(v: S) {}`;
@@ -140,8 +144,8 @@ fn donde(c: vec3f, a: vec4f, e: f32, x: vec3f) -> vec3f {      // e: de 0, reci�
 }
 @vertex fn vs(@builtin(vertex_index) i: u32, @builtin(instance_index) n: u32) -> S {
   let a = Q[n]; let y = extractBits(i32(a.x), 16u, 8u); let c = vec3f(corto(a.x), f32(y), corto(a.y)) + .5; let az = azarB(floor(c)); let e = 1. + (M.t.x - puesto(c, az.x)) / TARDA; var v: S; if (e <= 0. || e >= 1.) { v.s = vec4f(2., 2., 2., 0.); return v; }
-  let d = dado(i); v.p = donde(c, az, e, d.p); v.q = donde(c, az, max(e - M.t.z / TARDA, 0.), d.p); let z = 1. - e; let k = z * z; let an = k * (5. + az.z * 6.); v.n = gira(vec4f(normalize(az.xyz - .5) * sin(an * .5), cos(an * .5)), d.n);
-  v.uv = vec4f(d.uv, d.uv); v.k = vec4f(hebra(u32(az.y * 6.)), 1.); v.t = vec4f(1., 1., 1., 0.); let ca = a.y >> 16u; v.c = select((ca >> 7u) & 127u, ca & 127u, abs(d.n.y) > .5); v.s = M.vp * vec4f(v.p, 1.); return v;
+  let d = dado(i); let me = smoothstep(4., 11., distance(donde(c, az, e, vec3f(0.)), M.cam.xyz)); if (me < .02) { v.s = vec4f(2., 2., 2., 0.); return v; } v.p = donde(c, az, e, d.p * me); v.q = donde(c, az, max(e - M.t.z / TARDA, 0.), d.p * me); let z = 1. - e; let k = z * z; let an = k * (5. + az.z * 6.); v.n = gira(vec4f(normalize(az.xyz - .5) * sin(an * .5), cos(an * .5)), d.n);
+  v.uv = vec4f(d.uv, d.uv); v.k = vec4f(hebra(u32(az.y * 6.)), 1.); v.t = vec4f(1., 1., 1., 0.); let ca = a.y >> 16u; v.c = select((ca >> 8u) & 255u, ca & 255u, abs(d.n.y) > .5); v.s = M.vp * vec4f(v.p, 1.); return v;
 }`;
 /** Cada uno, 24 números: sitio y dibujo de arriba, giro, sitio de antes y dibujo de los lados, tamaño y cuánta luz da, lana y cuánta queda, tinte y puntos de dibujo por metro */
 export const SUELTOS = DIBUJA + DADO + /* wgsl */`
@@ -214,7 +218,7 @@ struct V { @builtin(position) s: vec4f, @location(0) q: vec2f };
       for (var i = 0; i < 14 && T > .03; i++) { let p = o + d * t; t += pa; if (nubeEn(p) <= 0.) { continue; } let od = nubeEn(p + HSOL * 4.5) + nubeEn(p + HSOL * 9.) + nubeEn(p + HSOL * 13.5); let E = ESOL * exp(-od * .55) * fa * .62 + (HAMB * .55 + HARR * .5) * (.55 + .6 * sat((p.y - lo) / 12.)) + HBOR * .22; let a = 1. - exp(-pa * .40); L += T * a * E * .62; T *= 1. - a; }
       c = mix(c, c * T + L, exp(-t0 * .00075)); }
   }
-  if (abre < 1.) {      // lo que queda del túnel: noche morada con estrellas cuadradas, que se abre desde la montaña con un borde de hebras de colores
+  if (TUNEL && abre < 1.) {      // lo que queda del túnel: noche morada con estrellas cuadradas, que se abre desde la montaña con un borde de hebras de colores
     let q = d / max(max(abs(d.x), abs(d.y)), abs(d.z)) * 46.; let ce = azarB(floor(q) + .5); let es = step(.985, ce.x) * step(max(max(abs(fract(q.x) - .5), abs(fract(q.y) - .5)), abs(fract(q.z) - .5)), .5) * (.6 + .4 * sin(M.t.x * 3. + ce.y * 40.)); var no = mix(vec3f(.05, .012, .13), vec3f(.30, .06, .42), pow(1. - abs(d.y), 3.)) + es * vec3f(2.4, 2.1, 3.);
     no += hebra(u32(floor((atan2(d.x, d.y) / PI + 1.) * 21.))) * raya * raya * 1.8; c = mix(no, c, abre); }
   let p = o + d * 3000.; let b = bruma(v.s.xy * M.tam.zw, 500.); return Sale(vec4f(min(c, vec3f(60.)) * b.a + b.rgb, 1.), vec4f(vel(p, p), 0., 1.));

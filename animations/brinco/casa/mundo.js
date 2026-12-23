@@ -1,10 +1,9 @@
-// Pieza: el mundo de la casa. Pinta lo que cuece.js ha levantado: caras quietas que aparecen cuando llega su bloque, los cubos de lana que vuelan hasta su sitio, agua y cristales.
+// Pieza: el mundo de un tramo. Pinta lo que cuece.js ha levantado: caras quietas que aparecen cuando llega su bloque, los cubos de lana que vuelan hasta su sitio, agua y cristales.
 import { MUNDO, AGUA, VUELO } from './cubos.wgsl.js';
-import { OLA } from './camino.js';
 
 const GRUPO = 32;
 /** Las caras, en un hilo aparte */
-export const levanta = () => new Promise((si, no) => { const w = new Worker(new URL('./obrero.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => { w.terminate(); if (data.fallo) no(Error(data.fallo)); else { rellena(data.tex); si(data); } }; w.onerror = (e) => { w.terminate(); no(Error(e.message || 'No se ha podido levantar el mundo')); }; w.postMessage(0); });
+export const levanta = (w) => new Promise((si, no) => { w.onmessage = ({ data }) => { w.terminate(); if (data.fallo) no(Error(data.fallo)); else { rellena(data.tex); si(data); } }; w.onerror = (e) => { w.terminate(); no(Error(e.message || 'No se ha podido levantar el mundo')); }; w.postMessage(0); });
 // El color de los agujeros se rellena con el medio, para que de lejos no salgan bordes negros
 function rellena(t) {
   for (let c = 0; c < t.length; c += 1024) { const s = [0, 0, 0]; let n = 0; for (let i = c; i < c + 1024; i += 4) if (t[i + 3] > 12) { for (let k = 0; k < 3; k++) s[k] += t[i + k]; n++; } if (n && n < 256) for (let i = c; i < c + 1024; i += 4) if (t[i + 3] <= 12) for (let k = 0; k < 3; k++) t[i + k] = s[k] / n; }
@@ -42,11 +41,11 @@ function dentro(g, { pos: o, f, r, u, tx, ty }) {
 }
 
 
-export async function creaMundo(k, { caras, grupos: todos, tex: dibujos, vuelan }, sol) {
+export async function creaMundo(k, { caras, grupos: todos, tex: dibujos, vuelan }, sol, OLA) {
   const { G, L0, Lpin, PRO, forma, grupo, bufer, capa, pinta, modulo, comun, tSol, gSS } = k, B = GPUBufferUsage, L = forma('r r a s', 3), La = forma('r r a s p', 3), Lv = forma('r a s', 3);
   const T = atlas(k, dibujos), s = G.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' }), vT = () => T.createView({ dimension: '2d-array' });
   todos.forEach((g, i) => { g.k = i; g.l = GRUPO * g.esc; });
-  const r = [bufer(new Uint8Array(caras), B.STORAGE), bufer(new Float32Array(todos.flatMap((g) => [g.x, g.z, g.esc, 0])), B.STORAGE), vT(), s], gM = grupo(L, r), nV = vuelan.byteLength / 8, gV = grupo(Lv, [bufer(new Uint8Array(vuelan), B.STORAGE), vT(), s]);
+  const r = [bufer(new Uint8Array(caras), B.STORAGE), bufer(new Float32Array(todos.flatMap((g) => [g.x, g.z, g.esc, 0])), B.STORAGE), vT(), s], gM = grupo(L, r), nV = vuelan.byteLength / 8, gV = grupo(Lv, [bufer(new Uint8Array(nV ? vuelan : 8), B.STORAGE), vT(), s]);
   const m = modulo(comun + MUNDO, 'casa sombra'), hueca = (mas) => G.createRenderPipelineAsync({ layout: capa(L0, L), primitive: { cullMode: 'front' }, ...mas });
   const [pMun, pVue, pSol, pHondo, pAgua] = await Promise.all([pinta(MUNDO, capa(L0, L), { n: 'casa', pro: 'si', cara: 'front' }), pinta(VUELO, capa(L0, Lv), { n: 'cubos que vuelan', pro: 'si' }),
     hueca({ vertex: { module: m, entryPoint: 'vsSol' }, fragment: { module: m, entryPoint: 'fsSol', targets: [] }, depthStencil: { format: PRO, depthWriteEnabled: true, depthCompare: 'greater', depthBias: -2, depthBiasSlopeScale: -1.5 } }),
@@ -62,7 +61,7 @@ export async function creaMundo(k, { caras, grupos: todos, tex: dibujos, vuelan 
       const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tSol.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } }); q.setPipeline(pSol); q.setBindGroup(0, gSS); q.setBindGroup(1, gM); traza(q, cerca, (g) => tramos(g, mira)); q.end();
     },
     prepara(f) { const o = f.cam.pos; vistos = todos.filter((g) => dentro(g, f.cam)); for (const g of vistos) g.d = Math.hypot(g.x + g.l / 2 - o[0], (g.y0 + g.y1) / 2 - o[1], g.z + g.l / 2 - o[2]); vistos.sort((a, b) => a.d - b.d); mojados = vistos.filter((g) => g.nt); },
-    opaco(q, f) { const o = f.cam.pos; let n = 0; q.setPipeline(pMun); q.setBindGroup(1, gM); traza(q, vistos, function* (g) { for (const t of tramos(g, seVe(g, o))) { n += t[1]; yield t; } }); if (f.t < OLA[1]) { q.setPipeline(pVue); q.setBindGroup(1, gV); q.draw(36, nV); n += nV * 6; } f.cuenta(n * 2); },
+    opaco(q, f) { const o = f.cam.pos; let n = 0; q.setPipeline(pMun); q.setBindGroup(1, gM); traza(q, vistos, function* (g) { for (const t of tramos(g, seVe(g, o))) { n += t[1]; yield t; } }); if (nV && f.t < OLA[1]) { q.setPipeline(pVue); q.setBindGroup(1, gV); q.draw(36, nV); n += nV * 6; } f.cuenta(n * 2); },
     // la profundidad de la primera cara de agua o cristal, para no pintar las que tapa
     medio(e, f) {
       if (!mojados.length) return;
