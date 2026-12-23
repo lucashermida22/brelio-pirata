@@ -42,21 +42,25 @@ export const RAPIDO = TRI + /* wgsl */`
 @group(0) @binding(0) var tV: texture_2d<f32>;
 @fragment fn fs(v: V) -> @location(0) vec4f { let o = vec2i(v.p.xy) * ${BALDOSA}; let n = vec2i(textureDimensions(tV)); let e = vec2f(n); var r = vec2f(0.); var l = 0.; for (var y = 0; y < ${BALDOSA}; y += 2) { for (var x = 0; x < ${BALDOSA}; x += 2) { let q = textureLoad(tV, min(o + vec2i(x, y), n - 1), 0).xy; let k = dot(q * e, q * e); if (k > l) { l = k; r = q; } } } return vec4f(r, 0., 1.); }`;
 export const VECINAS = TRI + /* wgsl */`
-@group(0) @binding(0) var tV: texture_2d<f32>; @group(0) @binding(1) var tT: texture_2d<f32>;
-@fragment fn fs(v: V) -> @location(0) vec4f { let o = vec2i(v.p.xy); let n = vec2i(textureDimensions(tT)) - 1; let e = vec2f(textureDimensions(tV)); var r = vec2f(0.); var l = 0.; for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let q = textureLoad(tT, clamp(o + vec2i(x, y), vec2i(0), n), 0).xy; let k = dot(q * e, q * e); if (k > l) { l = k; r = q; } } } return vec4f(r, 0., 1.); }`;
+@group(0) @binding(0) var tV: texture_2d<f32>; @group(0) @binding(1) var tT: texture_2d<f32>; @group(0) @binding(2) var tMed: texture_2d<f32>;      // en z viaja la medida del fotómetro: al revelado no le queda sitio para otra textura
+@fragment fn fs(v: V) -> @location(0) vec4f { let o = vec2i(v.p.xy); let n = vec2i(textureDimensions(tT)) - 1; let e = vec2f(textureDimensions(tV)); var r = vec2f(0.); var l = 0.; for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let q = textureLoad(tT, clamp(o + vec2i(x, y), vec2i(0), n), 0).xy; let k = dot(q * e, q * e); if (k > l) { l = k; r = q; } } } return vec4f(r, textureLoad(tMed, vec2i(0), 0).x, 1.); }`;
 export const BAJA = TRI + /* wgsl */`
 @group(0) @binding(0) var t: texture_2d<f32>; @group(0) @binding(1) var s: sampler;
 @fragment fn fs(v: V) -> @location(0) vec4f { let e = 1. / vec2f(textureDimensions(t)); var c = vec3f(0.); for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let w = f32((2 - abs(x)) * (2 - abs(y))) / 16.; c += w * min(textureSample(t, s, v.uv + vec2f(f32(x), f32(y)) * e * 1.5).rgb, vec3f(60.)); } } return vec4f(c, 1.); }`;
 export const SUBE = TRI + /* wgsl */`
 @group(0) @binding(0) var t: texture_2d<f32>; @group(0) @binding(1) var s: sampler;
 @fragment fn fs(v: V) -> @location(0) vec4f { let e = 1. / vec2f(textureDimensions(t)); var c = vec3f(0.); for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let w = f32((2 - abs(x)) * (2 - abs(y))) / 16.; c += w * textureSample(t, s, v.uv + vec2f(f32(x), f32(y)) * e).rgb; } } return vec4f(c * .62, 1.); }`;
+// Fotómetro: a cuántos pasos está la imagen de una foto bien expuesta, con más peso en el centro. Sale de la última reducción del brillo, así que no guarda nada de un fotograma a otro
+export const MIDE = TRI + /* wgsl */`
+@group(0) @binding(0) var t: texture_2d<f32>;
+@fragment fn fs(v: V) -> @location(0) vec4f { let n = vec2i(textureDimensions(t)); var s = 0.; var k = 0.; for (var y = 0; y < n.y; y++) { for (var x = 0; x < n.x; x++) { let q = (vec2f(f32(x), f32(y)) + .5) / vec2f(n) - .5; let w = exp(-dot(q, q) * 3.); s += w * clamp(log2(max(dot(textureLoad(t, vec2i(x, y), 0).rgb, vec3f(.2126, .7152, .0722)), 1e-5)), -12., 5.); k += w; } } return vec4f(s / k, 0., 0., 1.); }`;
 export const BASE_REVELA = TRI + /* wgsl */`
-struct P { a: vec4f, b: vec4f, c: vec4f, d: vec4f };        // salida; exposición, segundo, arrastre, brillo; velo: color y cuánto; nitidez, cerca, lejos
+struct P { a: vec4f, b: vec4f, c: vec4f, d: vec4f, e: vec4f, f: vec4f };        // salida; exposición, segundo, arrastre, brillo; velo: color y cuánto; nitidez, cerca, lejos, grano; blanco y cuánto corrige el fotómetro; sombras, luces, color
 @group(0) @binding(0) var<uniform> U: P; @group(0) @binding(1) var tC: texture_2d<f32>; @group(0) @binding(2) var tV: texture_2d<f32>; @group(0) @binding(3) var tB: texture_2d<f32>; @group(0) @binding(4) var s: sampler; @group(0) @binding(5) var tPro: texture_depth_2d; @group(0) @binding(6) var tRap: texture_2d<f32>;
 fn agx(c0: vec3f) -> vec3f {
   let c = mat3x3f(.842479062253094, .0423282422610123, .0423756549057051, .0784335999999992, .878468636469772, .0784336, .0792237451477643, .0791661274605434, .879142973793104) * c0; let x = clamp((log2(max(c, vec3f(1e-9))) + 12.47393) / 16.5, vec3f(0.), vec3f(1.)); let x2 = x * x; let x4 = x2 * x2;
   var y = 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + .4298 * x2 + .1191 * x - .00232;
-  let l = dot(y, vec3f(.2126, .7152, .0722)); y = pow(max(y * vec3f(1.02, 1., .985), vec3f(0.)), vec3f(1.3)); y = mix(vec3f(l), y, 1.28);
+  let l = dot(y, vec3f(.2126, .7152, .0722)); y = pow(max(y * vec3f(1.02, 1., .985), vec3f(0.)), vec3f(1.3)); y = mix(vec3f(l), y, U.f.z);
   return mat3x3f(1.19687900512017, -.0528968517574562, -.0529716355144438, -.0980208811401368, 1.15190312990417, -.0980434501171241, -.0990297440797205, -.0989611768448433, 1.15107367264116) * y;
 }
 fn doma(c: vec3f) -> vec3f { return c / (1. + max(c.r, max(c.g, c.b))); }
@@ -79,9 +83,17 @@ fn movida(v: V) -> vec3f {
   return c / w;
 }
 fn lejosD(d: f32) -> f32 { return U.d.z * U.d.y / (d * (U.d.z - U.d.y) + U.d.y); }
+const GRIS = -2.64;      // el gris medio de una foto, .16, en pasos
+// Grano de película: monocromo, de algo más de un punto a 1080 y más visible en los medios tonos
+fn azarG(p: vec2f) -> f32 { let q = p + fract(U.b.y * 7.13) * 100.; return fract(sin(dot(q, vec2f(12.9898, 78.233))) * 43758.5453) + fract(sin(dot(q, vec2f(39.346, 11.135))) * 24634.63) - 1.; }
+fn grano_(p: vec2f) -> f32 { let i = floor(p); let f = fract(p); return mix(mix(azarG(i), azarG(i + vec2f(1., 0.)), f.x), mix(azarG(i + vec2f(0., 1.)), azarG(i + 1.), f.x), f.y); }
 fn foto(v: V) -> vec3f {
-  var c = movida(v);
-  c = mix(c, textureSampleLevel(tB, s, v.uv, 0.).rgb, U.b.w); let q = v.uv - .5; c *= 1. - dot(q, q) * .55; var o = mix(clamp(agx(c * U.b.x), vec3f(0.), vec3f(1.)), U.c.rgb, U.c.a);
-  let n = fract(sin(dot(v.p.xy + fract(U.b.y * 7.13) * 100., vec2f(12.9898, 78.233))) * 43758.5453) + fract(sin(dot(v.p.xy + fract(U.b.y * 3.7) * 70., vec2f(39.346, 11.135))) * 24634.63) - 1.; o += n * .011 * (1. - o); return o;
+  var c = movida(v); let hz = textureSampleLevel(tB, s, v.uv, 0.).rgb;
+  c = mix(c, hz, U.b.w) * U.e.rgb; let q = v.uv - .5; c *= 1. - dot(q, q) * .55;
+  // cámara: el fotómetro acerca la imagen a su gris medio y luego se abren un poco las sombras, mirando el entorno de cada punto para no aplanar el detalle (Local Exposure de Unreal)
+  let ex = U.b.x * exp2(clamp((GRIS - textureLoad(tRap, vec2i(0), 0).z - log2(U.b.x)) * U.e.a, -1.5, 1.5)); let lu = vec3f(.2126, .7152, .0722);
+  let ba = GRIS - mix(log2(max(dot(c, lu) * ex, 1e-4)), log2(max(dot(hz, lu) * ex * .4, 1e-4)), .55); c *= ex * exp2(clamp(ba * select(U.f.y, U.f.x, ba > 0.), -1., 1.5));
+  var o = mix(clamp(agx(c), vec3f(0.), vec3f(1.)), U.c.rgb, U.c.a);
+  let l = dot(o, lu); o += grano_(v.p.xy / max(U.a.y / 1080. * 1.25, 1.)) * U.d.w * (.35 + 2.6 * l * (1. - l)); return o;
 }`;
 export const REVELA = BASE_REVELA + /* wgsl */`@fragment fn fs(v: V) -> @location(0) vec4f { return vec4f(foto(v), 1.); }`;
