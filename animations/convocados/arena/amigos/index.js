@@ -48,6 +48,7 @@ export function reparto({ figuras, solo, sinDragon, remata = '' } = {}) {
   const garra = (dr) => { const [a, b] = ['pataBpI', 'pataBpD'].map((n) => dr.hueso(n)), h = a(7.5)[1] > b(7.5)[1] ? a : b, n = Math.ceil(14 * FPS), p = Array.from({ length: n }, (_, i) => h(i / FPS)); return (t) => p[Math.min(n - 1, Math.max(0, Math.round(t * FPS)))]; };
   return { lee, cabezas, async mas(k) {
     const [gente, dr] = await lee(k.baja.cuenta); todo = null; altos = gente.map(apunta);
-    return Promise.all([...gente.map((p) => creaPersona(k, p, { ambiente: AMBIENTE_PERSONA + remata, sol: 1 })), ...(dr ? [creaDragon({ ...k, plano: { ...k.plano, ...plano } }, dr, { ambiente: AMBIENTE + remata }), creaCartas(k, CARTAS, garra(dr))] : [])]);
+    const visto = remata ? gente.map((p) => ({ ...p, partes: p.partes.filter((x) => x.nombre !== 'cristal') })) : gente;      // pintado, Lucas va con la visera subida: si no, no se le ve la cara
+    return Promise.all([...visto.map((p) => creaPersona(k, p, { ambiente: AMBIENTE_PERSONA + remata, sol: 1 })), ...(dr ? [creaDragon({ ...k, plano: { ...k.plano, ...plano } }, dr, { ambiente: AMBIENTE + remata }), creaCartas(k, CARTAS, garra(dr))] : [])]);
   } };
 }
