@@ -1,4 +1,4 @@
-// Prueba de los fondos lejanos.  /pruebas/lejos/   ?lugar=monumento  ?vista=vuelo  ?escala=0.6 (resolución interna)  ?mide (mide solo y escribe una tabla)  ?luz=1536 (mapa de luz)  ?quieto (no arranca solo)
+// Prueba de los fondos lejanos.  /pruebas/lejos/   ?lugar=monumento  ?vista=vuelo  ?escala=0.6 (resolución interna)  ?mide (mide solo y escribe una tabla)  ?luz=1536 (mapa de luz)  ?luzfoto=0.6 (diafragma)  ?turbio=3 (aire cargado)  ?altura=45 (del sol, en grados)  ?quieto (no arranca solo)
 import { crea } from '../../motor/webgpu/index.js';
 import { compas } from '../../motor/webgpu/compas.js';
 import { v } from '../../motor/webgpu/mates.js';
@@ -6,13 +6,15 @@ import { aire, cargaFondo, cargaCielo, creaFondo, creaCielo, solDe } from '../..
 import { VISTAS, SITIOS } from './vistas.js';
 
 const q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), canvas = document.createElement('canvas'); document.body.prepend(canvas);
-const lugar = q.get('lugar') || 'monumento', sitio = SITIOS[lugar], cual = q.get('cielo') || sitio.cielo, vistas = VISTAS[lugar]; let vista = q.get('vista') || Object.keys(vistas)[0], fondo;
+const lugar = q.get('lugar') || 'monumento', sitio = { ...SITIOS[lugar] }, cual = q.get('cielo') || sitio.cielo, vistas = VISTAS[lugar]; let vista = q.get('vista') || Object.keys(vistas)[0], fondo;
 const di = (s) => { $('#d').textContent = s; };
+if (q.has('luzfoto')) sitio.exposicion = +q.get('luzfoto'); if (q.has('turbio')) sitio.aire = { ...sitio.aire, turbio: +q.get('turbio') };
 const RUMBO = +(q.get('sol') ?? sitio.sol) * Math.PI / 180;      // grados desde el norte, como en un mapa
 const zona = {
   id: `lejos ${lugar}`, base: '.',
   async carga(x) {
-    const [sitioD, cielo] = await Promise.all([cargaFondo(x, lugar), cargaCielo(x, cual)]), L = v.norma(solDe(cielo, RUMBO - Math.PI / 2)), X = v.norma([L[2], 0, -L[0]]), Y = v.cruz(L, X);
+    const [sitioD, cielo] = await Promise.all([cargaFondo(x, lugar), cargaCielo(x, cual)]); if (q.has('altura')) { const a = +q.get('altura') * Math.PI / 180, h = Math.hypot(cielo.sol[0], cielo.sol[2]); cielo.sol = [cielo.sol[0] / h * Math.cos(a), Math.sin(a), cielo.sol[2] / h * Math.cos(a)]; }
+    const L = v.norma(solDe(cielo, RUMBO - Math.PI / 2)), X = v.norma([L[2], 0, -L[0]]), Y = v.cruz(L, X);
     return { sitioD, cielo, L, solar: { X, Y, L, x: [-60, 60], y: [-60, 60], z: [-60, 60] }, esol: cielo.esol, comun: aire({ cota: sitio.cero, ...sitio.aire }), diafragma: [[0, sitio.exposicion], [1, sitio.exposicion]], plano: { fps: 1, camara: { pos: [[0, 0, 0], [0, 0, 0]], target: [[0, 0, -1], [0, 0, -1]], fov: [50, 50] } } };
   },
   async monta(k) { const { sitioD, cielo, L } = k.datos, c = await creaCielo(k, cielo, L); fondo = await creaFondo(k, sitioD, { sol: L, cero: sitio.cero, error: +(q.get('error') || 1.5), tope: +(q.get('tope') || 420) }); return [fondo, c]; },
