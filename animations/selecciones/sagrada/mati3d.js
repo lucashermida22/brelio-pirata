@@ -15,6 +15,7 @@ import { cylinder, sphere, merge, transform } from '../engine/shapes.js';
 import { trs } from '../engine/math.js';
 import { POSES } from './mati3d-poses.js';
 import { TELA, telas } from './mati3d-telas.js';
+import { anima } from './mati3d-stand.js';
 import { posador, apoyo, qrot, qmul } from '../memes/cuerpos.js';
 
 export { POSES };
@@ -102,11 +103,11 @@ export async function creaMati(E, { pack = null, stand = false } = {}) {
     pinza(S) { const a = M.hueso(`${S} Finger11`), b = M.hueso(`${S} Finger01`), w = M.hueso(`${S} Hand`), m = [0, 1, 2].map((i) => (a[12 + i] + b[12 + i]) / 2), d = norm([0, 1, 2].map((i) => m[i] - w[12 + i])); return m.map((v, i) => v + d[i] * .035 * esc); },
     palma(S, r = 0) { const f = (n) => { const m = M.hueso(`${S} ${n}`); return [m[12], m[13], m[14]]; }, w = f('Hand'), a = f('Finger2'), n = norm(cross(norm(sub(a, w)), sub(f('Finger1'), f('Finger4')))).map((v) => v * (S === 'L' ? 1 : -1)); return [0, 1, 2].map((i) => w[i] * .25 + a[i] * .75 + n[i] * (.02 * esc + r)); },
     flush(cam = E.cam) {
-      crew.flush(); mu.visible = !!muEst && (muEst.mano || muEst.pos) && !stand;
+      crew.flush(); mu.visible = !!muEst && (muEst.mano || muEst.pos);
       if (mu.visible) { const [p, e] = muEst.mano ? hueco(muEst.mano) : [null, [0, 1, 0]]; let d = muEst.dir; if (d) { const w = crew.state[0]; if (!w.matrix && w.yaw) { const c = Math.cos(w.yaw), s = Math.sin(w.yaw); d = [c * d[0] + s * d[2], d[1], c * d[2] - s * d[0]]; } } d = norm(d || e.map((v) => v * (muEst.vuelta ? -1 : 1))); const o = muEst.pos || p; mu.matrix = apoyo(o, d, [0, 0, 1], esc);
         if (muEst.suelo && d[1] > .3) { const w = crew.state[0], y0 = w.matrix ? w.matrix[13] : w.pos[1], k = clamp((o[1] - y0) / d[1] / (1.055 * esc), .85, 1.12); for (let i = 4; i < 7; i++) mu.matrix[i] *= k; } }     // la caña telescópica se ajusta para tocar el suelo
       const w = crew.state[0], c = w.matrix ? [w.matrix[12], w.matrix[13], w.matrix[14]] : w.pos, dist = Math.max(.3, len(sub(cam.pos, [c[0], c[1] + esc, c[2]]))), g = grosor * clamp(dist * Math.tan((cam.fov || 40) * Math.PI / 360) * .0030 / esc, .0008, .02); for (const m of mats) if (m.u.uGrueso !== undefined) m.u.uGrueso = g;
     },
   };
-  P.clip('idle', 0); M.set({ pos: [0, 0, 0], yaw: 0 }); M.flush(); return M;
+  P.clip('idle', 0); M.set({ pos: [0, 0, 0], yaw: 0 }); anima(E, M, { stand }); M.flush(); return M;
 }
