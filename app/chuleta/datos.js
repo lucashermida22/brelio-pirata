@@ -14,4 +14,8 @@ export const cartas = (nombre) => MAZO.map((c, i) => {
   const L = ATAJOS.filter((a) => visible(a) && (a.carta || 'demas') === c.id), anims = [...new Set(L.map((a) => a.anim))];
   return { ...c, num: ROMANOS[i], lista: c.id === 'demas' ? anims.flatMap((id) => [{ sub: nombre(id).split(' · ')[0] }, ...lista(L.filter((a) => a.anim === id))]) : lista(L) };
 });
-export const SORPRESAS = { palabras: ATAJOS.filter((a) => a.secreta).length, fondo: FONDO };
+const secretas = (n) => ATAJOS.filter((a) => a.secreta && (!n || a.asalto === n));
+export const SORPRESAS = { palabras: secretas().length, fondo: FONDO.length };
+/** Lo que se lleva quien gana el asalto 2 o el 3: una carta como las demás */
+export const premio = (n) => ({ num: '?', titulo: n === 2 ? 'Secretas' : 'Secretísimas', donde: 'Noche de Selecciones', tono: 'magenta', lista: secretas(n).map(linea) });
+export const fondo = () => FONDO.map((f) => f.que);

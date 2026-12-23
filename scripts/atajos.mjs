@@ -22,7 +22,7 @@ function dentro(s, i) {
 }
 
 export async function revisa() {
-  const { ATAJOS, CARTAS } = await import(pathToFileURL(path.join(RAIZ, 'app/atajos.js'))), { SECRETOS } = await import(pathToFileURL(path.join(RAIZ, 'animations/selecciones/secretos/index.js')));
+  const { ATAJOS, CARTAS, FONDO } = await import(pathToFileURL(path.join(RAIZ, 'app/atajos.js'))), { SECRETOS } = await import(pathToFileURL(path.join(RAIZ, 'animations/selecciones/secretos/index.js')));
   const mal = [], oye = new Map(), anota = (anim, k, donde) => oye.set(`${anim}/${k}`, donde), clave = (a) => `${a.anim}/${a.jugador ? '*' : a.palabra}`;
 
   // 1 · qué escucha el código: ctx.onType('palabra', …), ctx.onType(nombre, …, { jugador: true }) y las escenas de Noche de Selecciones
@@ -61,6 +61,11 @@ export async function revisa() {
   // 4 · los memes: cada palabra suya tiene escenas que enseñar
   const memes = lee('animations/selecciones/memes/index.js').match(/const ESCENAS = \{(.*)\};/)?.[1] || '', cortos = [...lee('animations/selecciones/memes/cortos.js').matchAll(/^ {2}(\w+): \[\{/gm)].map((m) => m[1]);
   for (const a of ATAJOS) if (a.escena === 'memes' && !cortos.includes(a.palabra) && !new RegExp(`(^|[\\s,])${a.palabra}\\s*[,:]`).test(memes)) mal.push(`app/atajos.js: «${a.palabra}» va a los memes, pero no tiene escena en memes/index.js (ESCENAS) ni en memes/cortos.js`);
+  // 5 · las secretas dicen en qué asalto se ganan, y las sorpresas de fondo son las que hay
+  for (const a of ATAJOS) if (a.secreta && !([2, 3].includes(a.asalto) && a.que)) mal.push(`app/atajos.js: «${a.palabra}» es secreta: necesita su asalto (2 o 3) y su frase (que)`);
+  const gags = ['rayas', ...[...lee('animations/selecciones/world/gags.js').matchAll(/^ {4}(\w+): \{ corto:/gm)].map((m) => m[1])], fondo = FONDO.map((f) => f.id);
+  for (const g of gags) if (!fondo.includes(g)) mal.push(`animations/selecciones/world/gags.js: «${g}» no está en FONDO, en app/atajos.js`);
+  for (const f of fondo) if (!gags.includes(f)) mal.push(`app/atajos.js: la sorpresa de fondo «${f}» no existe en world/gags.js`);
   return { mal, total: ATAJOS.length };
 }
 
