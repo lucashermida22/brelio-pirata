@@ -88,7 +88,7 @@ const RC = ${RADIO};
 fn trazo(q: vec2f) -> f32 { let r = length(q); var d = abs(r - RC) - .045; d = min(d, abs(r - RC * .84) - .012); let a = atan2(q.y, q.x) / .785398; let k = (a - round(a)) * .785398 * r; d = min(d, max(abs(k) - .02, abs(r - RC * .92) - .055)); return d; }
 `;
 export const SUELO = CIRCULO + /* wgsl */`
-@group(1) @binding(0) var tC: texture_2d<f32>; @group(1) @binding(1) var tN: texture_2d<f32>; @group(1) @binding(2) var<uniform> Ci: array<vec4f, 23>;      // pisadas: x, z, radio, cuánto hunden, desde la 9.  ocho círculos: x, z, cuánto lucen, 1 si es el que falta;  y el cráter de un golpe gordo: x, z, cuánto, radio (otros dos, en 21 y 22)
+@group(1) @binding(0) var tC: texture_2d<f32>; @group(1) @binding(1) var tN: texture_2d<f32>; @group(1) @binding(2) var<uniform> Ci: array<vec4f, 25>;      // pisadas: x, z, radio, cuánto hunden, desde la 9.  ocho círculos: x, z, cuánto lucen, 1 si es el que falta;  y el cráter de un golpe gordo: x, z, cuánto, radio (otros dos, en 21 y 22)
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f };
 @vertex fn vs(@location(0) p: vec3f) -> V { return V(M.vp * vec4f(p, 1.), p); }
 const TILE = 6.4;
@@ -126,7 +126,7 @@ fn alto(p: vec2f, l: f32) -> f32 { return textureSampleLevel(tN, sRep, p / TILE,
 
 // La cortina de luz que sube de cada círculo: un cilindro abierto que se deshace a la altura de la rodilla
 export const CORTINA = /* wgsl */`
-@group(2) @binding(0) var<uniform> Ci: array<vec4f, 23>;
+@group(2) @binding(0) var<uniform> Ci: array<vec4f, 25>;
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) u: vec2f, @location(2) @interpolate(flat) k: vec2f };
 @vertex fn vs(@builtin(vertex_index) i: u32, @builtin(instance_index) n: u32) -> V {
   let c = Ci[n]; let e = array<vec2f, 6>(vec2f(0., 0.), vec2f(1., 0.), vec2f(1., 1.), vec2f(0., 0.), vec2f(1., 1.), vec2f(0., 1.))[i % 6u]; let a = (f32(i / 6u) + e.x) / 48. * 6.2831853; let al = mix(.55, 1.5, c.w); let p = vec3f(c.x + cos(a) * ${RADIO}, e.y * al, c.y + sin(a) * ${RADIO}); return V(M.vp * vec4f(p, 1.), p, vec2f(a, e.y), c.zw);

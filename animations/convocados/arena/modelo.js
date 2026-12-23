@@ -2,7 +2,7 @@
 // Se construye en coordenadas de elipse: u (arco, de 0 a ARCOS), d (metros hacia fuera desde el borde del ruedo) e y.
 // Cada vértice: sitio (3 f32), normal (snorm8x4), foto en metros (2 f32), [materia, luz que le llega, azar, 0] (unorm8x4) y [x, y, ancho, alto] en la cara, en milímetros (uint16x4), para gastar los cantos; ancho 0, sin cantos. 36 bytes.
 // materia: 0 bloques, 1 piedra gastada, 2 hueco oscuro, 3 tela, 4 hierro
-import { RUEDO, SOL, BRASEROS } from './sitios.js';
+import { RUEDO, SOL } from './sitios.js';
 
 export const ARCOS = 64;
 const [A, B] = RUEDO, TAU = Math.PI * 2, PASOS = 4096;
@@ -18,7 +18,7 @@ const uSol = (() => { let m = 9, r = 0; const a = Math.atan2(SOL[2], SOL[0]); fo
 const lejosSol = (u) => { const e = Math.abs(u - uSol) % ARCOS; return Math.min(e, ARCOS - e); };
 
 export const CORTE = { podio: 3.1, filas1: 12, alza: 0.4, huella: 0.82, muro: 2.7, filas2: 8 };
-export function anfiteatro(adornos = false) {
+export function anfiteatro() {
   let cap = 1 << 18, n = 0, F = new Float32Array(cap * 9), Bt = new Uint8Array(F.buffer), Me = new Uint16Array(F.buffer), idx = [], cantos = 0;
   const vert = (p, no, uv, m, ao, r, me) => { if (n >= cap) { cap *= 2; const G = new Float32Array(cap * 9); G.set(F); F = G; Bt = new Uint8Array(F.buffer); Me = new Uint16Array(F.buffer); } const o = n * 9, b = o * 4; F[o] = p[0]; F[o + 1] = p[1]; F[o + 2] = p[2]; for (let i = 0; i < 3; i++) Bt[b + 12 + i] = Math.round(no[i] * 127) & 255; F[o + 4] = uv[0]; F[o + 5] = uv[1]; Bt[b + 24] = m; Bt[b + 25] = Math.round(Math.min(1, ao) * 255); Bt[b + 26] = Math.floor(r * 255); for (let i = 0; i < 4; i++) Me[o * 2 + 14 + i] = Math.min(65535, Math.round(me[i] * 1000)); return n++; };
   const cara = (P, U, m, ao, r = 0) => { const a = [0, 1, 2].map((i) => P[1][i] - P[0][i]), b = [0, 1, 2].map((i) => P[3][i] - P[0][i]), c = [0, 1, 2].map((i) => P[2][i] - P[0][i]), q = (x, y) => [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; let no = q(a, b); if (Math.hypot(...no) < 1e-7) no = q(a, c); if (Math.hypot(...no) < 1e-7) no = q(c, b); const l = Math.hypot(...no) || 1; no = no.map((x) => x / l); const k = typeof ao === 'number' ? [ao, ao, ao, ao] : ao, W = Math.hypot(...a), Hh = Math.hypot(...b), i = P.map((p, j) => vert(onda(p), no, U[j], m, k[j], r, cantos ? [j === 1 || j === 2 ? W : 0, j > 1 ? Hh : 0, W, Hh] : [0, 0, 0, 0]))[0]; idx.push(i, i + 1, i + 2, i, i + 2, i + 3); };
@@ -91,13 +91,6 @@ export function anfiteatro(adornos = false) {
   for (let i = 0; i < 420; i++) { const a = azar(i * 1.3), b = azar(i * 2.9), c = azar(i * 4.7), fuera = i % 3 === 0, u = fuera ? a * ARCOS : uSol + (a - 0.5) * 17, d = fuera ? 0.4 - 1.6 * c * c - 0.4 : 1.6 + c * (dTop - 2), y = d < 0.2 ? 0 : d < dMuro ? podio + Math.floor((d - 1.6) / huella + 1) * alza : d < dSube ? y2 : y2 + Math.floor((d - dSube) / huella + 1) * alza, t = (0.12 + 0.55 * b * b) * (fuera ? 0.6 : 1), o = punto(u, d, Math.min(y, y3));
     const e = [azar(i * 5.1) * 6, (azar(i * 6.1) - 0.5) * 0.9, (azar(i * 7.3) - 0.5) * 0.9], g = (p) => { let [x, y4, z] = p; [y4, z] = [y4 * Math.cos(e[1]) - z * Math.sin(e[1]), y4 * Math.sin(e[1]) + z * Math.cos(e[1])]; [x, y4] = [x * Math.cos(e[2]) - y4 * Math.sin(e[2]), x * Math.sin(e[2]) + y4 * Math.cos(e[2])]; return [o[0] + x * Math.cos(e[0]) + z * Math.sin(e[0]), o[1] + y4 + t * 0.35, o[2] - x * Math.sin(e[0]) + z * Math.cos(e[0])]; };
     const V = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => g([(q & 1 ? 1 : -1) * t * (0.75 + 0.35 * azar(i + q)), (q & 2 ? 1 : -1) * t * 0.55 * (0.7 + 0.4 * azar(i * 3 + q)), (q & 4 ? 1 : -1) * t * (0.7 + 0.4 * azar(i * 5 + q))])); cantos = 1; for (const q of [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]) cara(q.map((x) => V[x]), [[i, 0], [i + 2 * t, 0], [i + 2 * t, 2 * t], [i, 2 * t]], 0, q.map((x) => (x & 2 ? 0.95 : 0.55)), azar(i)); cantos = 0; }
-  // ---- solo en la partida: braseros, columnas rotas y pedruscos gordos, que llenan el ruedo visto desde arriba
-  if (adornos) {
-    const torno = (x, z, perfilR, lados, m, r, tumba) => { const pon = (a, [ra, y]) => { const p = [Math.cos(a) * ra, y, Math.sin(a) * ra]; if (!tumba) return [x + p[0], p[1], z + p[2]]; const [g, h] = tumba; return [x + p[1] * Math.cos(g) - p[2] * Math.sin(g), h + p[0], z + p[1] * Math.sin(g) + p[2] * Math.cos(g)]; }; cantos = 1; for (let i = 0; i + 1 < perfilR.length; i++) for (let j = 0; j < lados; j++) { const a = (j / lados) * TAU, b = ((j + 1) / lados) * TAU, [A0, B0] = [perfilR[i], perfilR[i + 1]], w = (TAU / lados) * Math.max(A0[0], B0[0], 0.2), l = Math.hypot(A0[0] - B0[0], A0[1] - B0[1]); cara([pon(a, A0), pon(b, A0), pon(b, B0), pon(a, B0)], [[j * w, 0], [(j + 1) * w, 0], [(j + 1) * w, l], [j * w, l]], m(i), 0.95, r); } cantos = 0; };
-    for (const [x, z] of BRASEROS) { torno(x, z, [[1.25, 0], [1.25, 0.4], [0.9, 0.5], [0.72, 1.5], [1.0, 1.7], [1.0, 1.95], [0, 1.95]], 8, () => 1, azar(x)); torno(x, z, [[0.5, 1.95], [1.15, 2.35], [1.22, 2.6], [1.0, 2.6], [0.9, 2.35], [0, 2.35]], 12, (i) => (i > 3 ? 2 : 5), 0.5); }
-    for (const [x, z, h] of [[-15.9, 4.2, 3.4], [15.4, -1.4, 2.2], [-9.6, -11.5, 4.6], [10.6, -12, 3.2], [-13.4, 13.6, 1.5]]) torno(x, z, [[1.3, 0], [1.3, 0.45], [0.95, 0.55], [0.88, h * 0.5], [0.84, h], [0.5, h + 0.12], [0, h - 0.1]], 10, () => 1, azar(x * 3));
-    for (const [x, z, g, l] of [[13.2, 1.3, 0.6, 2.6], [-17.4, 0.6, 2.2, 3.1], [12.6, 14.2, 2.7, 2.4]]) torno(x, z, [[0, 0], [0.82, 0], [0.86, l * 0.5], [0.82, l], [0, l]], 10, () => 1, azar(x * 5), [g, 0.8]);
-  }
   return { vb: F.slice(0, n * 9), ib: new Uint32Array(idx), nv: n };
 }
 // El suelo: llano, y al llegar al podio la arena que ha ido amontonando el viento, más en unos sitios que en otros
