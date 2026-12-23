@@ -1,0 +1,15 @@
+// Todo cable que toca a un titán le hace sangre: el gancho al clavarse (y mientras tira) y el hilo donde le corta la carne al pasar.
+// Mira cada cable una vez por fotograma; lleva memoria de cuándo se clavó cada uno, y un corte o un salto en el tiempo la borra.
+export function makePinchazos({ T, CU, BL, n, mob }) {
+  const v = () => new T.Vector3(), haz = (num, o) => BL.burst(mob ? Math.round(num * .6) : num, o), P = Array.from({ length: mob ? 5 : 8 }, () => ({ b: haz(110, { speed: 7, up: 2.4, grav: 13, drag: 1, size: .42, cone: .72, life: .95, emit: .32 }), g: haz(120, { speed: 15, up: 5, grav: 16, drag: .7, size: 1, cone: .72, life: 1.2, emit: .4 }), t0: -9, k: -1, o: v(), d: v(), big: false }));
+  const C = Array.from({ length: n }, () => ({ a: v(), z: v(), k: 0, on: false, t0: -9, ap: v(), hilo: -9 })), d = v(), p = v(), f = v(), pe = v(); let tp = -9;
+  const suelta = (t, o, dir, big, k) => { const s = P.reduce((m, x) => (x.t0 < m.t0 ? x : m)); s.t0 = t; s.o.copy(o); s.d.copy(dir); s.big = big; s.k = k; };
+  const fn = (t, B, L) => { const dt = t - tp; tp = t; if (dt < 0 || dt > .3) { C.forEach((c) => { c.on = false; c.hilo = -9; }); P.forEach((s) => { s.t0 = -9; }); } const T_ = L.filter((H) => H.root.visible);
+    C.forEach((c, i) => { if (c.k < .9) { c.on = false; return; } let H0 = null; for (const H of T_) { const sc = H.root.scale.x; pe.setFromMatrixPosition(H.bones.chest.matrixWorld); if (pe.distanceTo(c.z) > sc * 1.15) continue; if (CU.hondo(c.z, H, .035 * sc, f) > 0) { H0 = H; break; } }
+      // el gancho
+      if (H0) { const big = H0.key === 'bestia'; if (!c.on || c.ap.distanceTo(c.z) > (big ? 9 : 3)) { c.on = true; c.t0 = t; d.subVectors(c.a, c.z).normalize().add(f).normalize(); suelta(t, c.z, d, big, i); } else if (t - c.t0 > .42) { c.t0 = t; d.subVectors(c.a, c.z).normalize().add(f).normalize(); suelta(t, c.z, d, big, i); } c.ap.copy(c.z); P.forEach((s) => { if (s.k === i && t - s.t0 < .35) s.o.copy(c.z); }); } else c.on = false;
+      // el hilo: si atraviesa a alguno por el camino, lo corta
+      if (t - c.hilo < .3 || i % 2) return; for (const H of T_) { const sc = H.root.scale.x; pe.setFromMatrixPosition(H.bones.chest.matrixWorld); d.subVectors(c.z, c.a); const l2 = d.lengthSq(), k0 = Math.max(0, Math.min(1, p.subVectors(pe, c.a).dot(d) / Math.max(1e-6, l2))); if (p.copy(c.a).addScaledVector(d, k0).distanceTo(pe) > sc * .75) continue; for (const q of [.3, .45, .6, .75]) { p.copy(c.a).addScaledVector(d, q); if (H === H0 && p.distanceTo(c.z) < .12 * sc) break; if (CU.hondo(p, H, 0, f) > .01 * sc) { c.hilo = t; p.addScaledVector(f, .04 * sc); suelta(t, p, d.normalize().multiplyScalar(.5).add(f).normalize(), H.key === 'bestia', -1); return; } } } });
+    P.forEach((s) => { const a = t - s.t0, on = a >= 0 && a < 1.5; [[s.b, !s.big], [s.g, s.big]].forEach(([b, si]) => { b.m.visible = on && si; b.t.value = on && si ? a : -1; if (on && si) { b.o.value.copy(s.o); b.d.value.copy(s.d); } }); }); };
+  fn.cable = (i, a, z, k) => { const c = C[i]; c.k = k; if (k > 0) { c.a.copy(a); c.z.copy(z); } }; return fn;
+}

@@ -98,7 +98,7 @@ def construye():
     todo=lambda P:np.minimum.reduce([cabeza(P),cuerno(P),dientes(P)]); P_=[]
     def add(V,N,F,C,fur,mt,full,part): k=ao(full,V.astype(float),N); P_.append((V,N,F,np.clip(C,0,1),fur,np.broadcast_to(mt,len(V)).astype(float),k,part))
     V,N,F=malla(cabeza,O,HI,.0036,62000); x,y,z=np.abs(V[:,0]),V[:,1],V[:,2]; n1=noi(V,14)[:,None]; n2=noi(V,55)[:,None]
-    pelo=np.array([.100,.078,.064]); piel=np.array([.46,.36,.29]); cara=np.clip(ss(.020,.055,z)*(1-ss(.115,.150,y+x*.25))*(1-ss(.092,.112,x)*(y>.0)),0,1)
+    pelo=np.array([.115,.062,.030]); piel=np.array([.46,.36,.29]); cara=np.clip(ss(.020,.055,z)*(1-ss(.115,.150,y+x*.25))*(1-ss(.092,.112,x)*(y>.0)),0,1)
     C=pelo*(.65+.7*n1); pi=piel*(.58+.55*n1)*(.80+.4*n2); venas=1-ss(.0,.045,np.abs(noi(V*np.array([1,.55,1]),44)-.5)); pi=pi*(1-.42*venas[:,None]*np.array([.7,1,1])); C=C*(1-cara[:,None])+pi*cara[:,None]
     k=0
     for E,R in ((EYE,ER),(EY2,ER2)): ey=np.hypot(x-E[0],y-E[1]); k=np.maximum(k,(1-ss(R*1.05,R*2.1,ey))*(z>.05))
