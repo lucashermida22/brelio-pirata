@@ -6,7 +6,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const { MeshoptSimplifier: S } = await import(process.env.MESHOPT || 'meshoptimizer'); await S.ready;
-globalThis.fetch = async (u) => new Response(fs.readFileSync(fileURLToPath(u))); globalThis.createImageBitmap = async () => null;
+globalThis.fetch = async (u) => new Response(fs.readFileSync(fileURLToPath(u))); globalThis.createImageBitmap = async () => ({});
 const { valle, dragon } = await import('../../../dragon/motor/carga.js'), de = new URL('../../../dragon/assets/', import.meta.url).href;
 const plano = JSON.parse(fs.readFileSync(new URL('plano.json', de))), [va, ac, dr] = [await valle(`${de}valle.pack`), await valle(`${de}acantilados.pack`), await dragon(`${de}dragon.glb`, plano)];
 
