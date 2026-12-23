@@ -21,3 +21,5 @@ Luz: `sterkspruit_falls`, de Poly Haven (CC0).
 | Iris | Fibras con relieve desde la rendija, granulado y anillo oscuro | Los mismos |
 | Piel | Luz por dentro (roja la que más entra) y rugosidad distinta por escama | Unreal, Filament |
 | Escamas | Celdas de tamaños mezclados, estiradas a lo largo del párpado, con pliegues, grietas y mugre | Milinkovitch, *Science* 2013: las de la cabeza del cocodrilo son grietas |
+
+De esas fuentes, la página de Unity se ha leído; las demás se citan por lo que se conoce de ellas, sin abrirlas para este plano. No se ha copiado código.
