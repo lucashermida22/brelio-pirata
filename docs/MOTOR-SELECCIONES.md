@@ -31,8 +31,14 @@ motor común de three.js, explicado en [`MOTOR-3D.md`](MOTOR-3D.md). Blender y P
 Los reflejos salen de la propia escena: al cargar se fotografía el entorno desde cuatro puntos (aire, calle, túnel y campo; en la
 repetición del ganador, solo campo) y se filtra según la rugosidad.
 
-**Calidad automática.** `play.js` mide lo que tarda cada fotograma. Si la media pasa de 19 ms baja la resolución interna, y si baja de
-13,5 ms la recupera. Lo hace en los cortes de plano, para que no se note, o al momento si pasa de 30 ms.
+**Calidad automática.** `calidad.js` mide lo que tarda cada fotograma. Si la media pasa de 19 ms baja la resolución interna, en un corte
+de plano para que no se note, o al momento si pasa de 30 ms. Los tirones de montar una escena no cuentan. Para recuperarla sube un escalón
+en un corte y mira unos fotogramas: si se atasca, vuelve atrás y no lo intenta de nuevo en un minuto (una pantalla de 60 Hz nunca baja de
+16,7 ms, así que el margen no se puede medir, solo probar).
+
+**Estreno sin parón.** Compilar no basta: la tarjeta remata cada material la primera vez que lo dibuja, y en una escena grande eso congela
+la imagen. `await E.calienta(root)` lo hace antes, con el partido en marcha: dibuja cada objeto en un píxel de los destinos internos, un par de
+materiales por fotograma, sin tocar el lienzo. De momento solo lo usa el especial de Ana, que además toma ahí sus reflejos. Con una escena larga, `E.calienta([a, b], { visto })` antes de cortar solo con lo primero que sale, y otra llamada sin esperarla, con el mismo `visto`, para el resto (ejemplo: `sagrada/sagrada.js`).
 
 ## Cómo está hecho cada elemento
 
@@ -68,6 +74,23 @@ repetición del ganador, solo campo) y se filtra según la rugosidad.
 
 La piel no sigue un paper: es un truco que deja pasar algo de luz roja en el borde de la sombra. Los haces de luz usan pasos
 regulares con ruido, no el muestreo equiangular de los papers.
+
+## Acabado de foto (opcional, apagado de serie)
+
+Una escena puede pedir en su `post` un acabado más fotográfico. Sin pedirlo, la imagen sale igual que siempre (el partido, Lucas, Alex y «dep» no cambian). Hoy solo lo usa «ana».
+
+- `pelicula: 1`: revelado AgX en vez de ACES. Los colores fuertes se van al blanco como en una cámara y no se quedan chillones. `contrast` pasa a ser la pendiente alrededor del gris medio (0,4 a 0,8) y hay que volver a medir `exposure`.
+- `contacto: [metros, fuerza]`: sombra corta trazada en pantalla hacia el sol, para que las cosas pisen el suelo.
+- `rebote: 0–1`: color que se pasan las superficies cercanas (con el mismo recorrido que la oclusión).
+- `aoSombra: 0–1`: la oclusión solo oscurece la luz indirecta, no lo que da el sol.
+- Un material sin luz propia (`unlit`) recibe la sombra del sol con `defines: { SOMBRA: 1 }` y `solVis(vWP, n)` en su `surf`; si además escribe `gDir` (parte de sol directo, 0–1), la oclusión y el contacto se comportan como en los demás.
+- Dentro de `surf`, `gTinte` (color, 1 por defecto) tiñe la luz del primer foco en ese píxel, y `gAmb` (0–1, 1 por defecto) quita la luz ambiente general cuando el material ya trae la suya cocida. `solVis1(p)` es la sombra del sol con una sola muestra, para recorrer rayos en el aire. Los usa `sagrada/dentro.js`: el shader busca qué cristal de la vidriera cruza cada rayo de sol.
+
+La luz de los montes de «ana» se cuece con `tools/ana_luz.py`: mide sol y cielo en una foto HDR (`ana/luz-monte.js`, `ana-cielo.webp`) y calcula sobre el relieve real la luz que rebota y hasta qué altura está en sombra el aire (`ana-rebote.webp`). La exposición del monte la mide `P.revela(cam)` según la altura de la cámara (sin saltos en una grúa); llámala al terminar de colocar una cámara nueva. Jaca y El Pilar usan el mismo cielo y el mismo revelado; si cambias `ana-cielo.webp`, su `cieloEn` tiene que leerlo igual que el de `ana/paisaje.js`.
+
+## Un pase propio al final (opcional, apagado de serie)
+
+`E.filtro(glsl, uniforms)` crea un pase que recibe la imagen ya revelada y la profundidad, y se enciende con `E.post.filtro`. Sin él, el fotograma es exactamente el de siempre. El fragment declara lo que use de `uImg`, `uDepth`, `uNF`, `uIVP`, `uCam`, `uJit` (la profundidad se lee en `uv + uJit`), `uOut` y `uT`. Con `lienzo: true` pinta sobre lo que dejó en fotogramas anteriores (`discard` conserva). Se prepara antes de salir con `await E.compile([f.programa()])`. Ejemplo: el estilo JoJo, `sagrada/estilo-jojo.js`.
 
 ## Añadir una pieza
 
@@ -129,6 +152,9 @@ La larga añade los himnos antes de las fichas: 10 s por equipo hasta 4 equipos,
 
 ## Teclas secretas
 
+Todas están en el registro, `app/atajos.js`: de ahí salen estas teclas y la chuleta del pie de la portada. Las que llevan `secreta: true` solo se cuentan.
+`npm run atajos` comprueba que la lista y el código cuadran, y sin eso el build no pasa.
+
 Se teclean con la animación abierta:
 
 | Teclas | Qué pasa |
@@ -138,13 +164,15 @@ Se teclean con la animación abierta:
 | `ola` | el público hace la ola |
 | nombre de un jugador | primer plano suyo; desde el segundo 21, con nombres de 3 letras o más |
 | `mati`, `alvaro`, `nuclear` | las mismas palabras que en el resto de la app, llevadas al estadio |
-| `alex`, `lucas` | la película se para y entra su escena |
+| `alex`, `lucas`, `sarrio`, `ana` (o `nana`) | la película se para y entra su escena |
+| `supremo` | la película se para y entra el de todos (101 s): los easter eggs del estadio y las animaciones del resto de la app en una sola jugada. Tiempos en `supremo/tiempos.js`; si cambian, se rehacen el sonido (`tools/supremo_sonido.py`) y los vídeos (`tools/supremo_video.py`). Los modelos de las otras animaciones salen de `tools/supremo_modelos.mjs` |
+| `sagrada`, `gaudi` | la última piedra de la Sagrada Familia es nuestro balón (113 s): fachada, calma en la nave, forcejeo con Gaudí, despegue y aterrizaje en el estadio. Tiempos en `sagrada/tiempos.js`; si cambian, se rehace el sonido (`tools/sagrada_sonido.py`). La basílica sale de `tools/sagrada_fuera.py` y la nave, de `tools/sagrada_dentro.py`. |
 
-Hay más, en `memes/teclas.js`, y ahí se quedan: la gracia es descubrirlas. Si se teclea antes de que salgan los equipos, la palabra
+Hay más, en el registro con `secreta: true`, y ahí se quedan: la gracia es descubrirlas. Si se teclea antes de que salgan los equipos, la palabra
 espera y entra en cuanto estén en el campo.
 
 `dep`, `var`, `ola` y los nombres están en `play.js`. Las demás son ficheros sueltos que se descargan al teclearlas: para añadir una,
-una línea en `secretos/index.js`, que explica en la cabecera lo que tiene que devolver.
+una línea en `secretos/index.js`, que explica en la cabecera lo que tiene que devolver, y sus palabras en `app/atajos.js` con `escena: '<id>'`.
 
 El cambio entre el partido y una escena lo tapa una cortina (`hud/cortina.js`), a la ida y a la vuelta. Cada escena elige la suya con
 `corte: [entrada, salida]`: `tele` (barras con los colores de los equipos, la de siempre), `ruido`, `negro` o `corte`, para las que ya

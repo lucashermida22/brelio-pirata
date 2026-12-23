@@ -1,0 +1,18 @@
+// Banco de pruebas del Pilar de Ana. Planos (opts.plano): rio, y los del final con el rey y las letras: llegada, ana, corona, final. --t va de 0 a 1 (fracción del plano)
+// node animations/selecciones/tools/shot.mjs --mod tools/prueba-ana-pilar.js --fn pilar --opts '{"plano":"final"}' --t 0,.5,1 --size 960x540 --n 3 --out /tmp/p.jpg
+// --opts '{"pos":[x,y,z],"mira":[x,y,z],"fov":30}' pone la cámara a mano
+import { m4, trs, mulM, clamp } from '../engine/math.js';
+import { buildPilar } from '../ana/pilar.js';
+const DUR = { rio: 2.1, llegada: 3.7, ana: 3, corona: 2, final: 4 };
+// encuadres de prueba sobre las letras, en metros del oro: posición, mira y lente. Los del especial están en ana/camaras.js
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), LETRAS = { ana: [[-3.2, .3, 13.4, .5, 2.7, 0], [-1.4, 1.3, 11.2, .5, 3, 0], 38], corona: [[.6, 1.2, 8.2, 1.9, 3.7, 0], [1.2, 1.5, 7.4, 1.9, 3.7, 0], 38], final: [[1.2, 1.1, 15, 1.6, 4.2, 0], [2.4, 9.5, 34, 1.2, 7.4, 0], 44] };
+export async function pilar(E, o = {}) {
+  const n = o.plano || 'rio', con = n !== 'rio', M = await buildPilar(E), L = M.look, root = E.group(), gO = E.group(), rey = E.group(), sO = M.spots.oro; root.add(M.root, gO, rey); E.scene.add(root); E.lights = L.lights; E.points = L.points; E.halos = L.halos; E.ambient = L.ambient; E.envSpec = L.envSpec; E.envDiff = L.envDiff; Object.assign(E.fog, L.fog); E.clear = L.clear; Object.assign(E.post, L.post); E.shadowFocus = L.shadowFocus;
+  let O, J, C; if (con) { const [a, b, c] = await Promise.all([import('../ana/oro.js'), import('../ana/jinete.js'), import('../ana/caballo.js')]);[O, J, C] = await Promise.all([a.buildOro(E, { q: 1 }), b.buildJinete(E), c.buildCaballo(E)]); gO.add(O.root); rey.add(C.root, J.root); gO.pos = sO.pos; gO.rot = [0, sO.yaw, 0]; O.relleno([.62, .50, .36], sO.yaw); O.contraluz(M.look.lights[0].pos.map((v, i) => v - sO.pos[i]), [1.5, 1.0, .56]); O.banderas(0); O.confeti(0, 0); }
+  let foto = false; const still = E.still, frame = E.frame, g = { pos: [0, 0, 0] }, mR = m4(), mP = m4();
+  const pon = (k) => {
+    const u = k * DUR[n]; if (!foto) { foto = true; gO.visible = rey.visible = false; M.apunta(sO.pos[0], sO.pos[1], sO.pos[2], 17); E.setEnv('studio'); E.captureEnv(con ? sO.mundo([0, 2.2, 5.5], [0, 0, 0]) : L.capture, 'pilar'); E.setEnv('pilar'); rey.visible = con; gO.visible = con && n !== 'llegada'; }
+    if (con) { M.spots.galope(n === 'llegada' ? k * 3.7 : 9, g); trs(mR, g.pos, [0, g.yaw, 0], .94); mulM(C.root.matrix, mR, trs(mP, [0, 0, 0], [0, 0, 0], 1)); const cl = n === 'final' ? { clip: 'encabritado', t: clamp(u - .6, 0, 3.2) } : { clip: 'galope', t: g.s / 12, clip2: 'quieto', t2: u, blend: g.frena }, f = C.fase * .5; C.set(cl); J.set({ ...cl, t: cl.clip === 'galope' ? cl.t + f : cl.t }); C.monta(J, 1); C.root.dirty = J.root.dirty = true; O.update(u); O.letras(n === 'ana' ? clamp(u / .9) : 1); O.corona(n === 'ana' ? 0 : n === 'corona' ? clamp(u / 1.2) : 1); }
+    const Q = LETRAS[n]; if (Q) { const q = mix(Q[0], Q[1], k * k * (3 - 2 * k)); M.apunta(sO.pos[0], sO.pos[1] + 3, sO.pos[2], 17); const [x, , z] = sO.mundo([0, 0, q[2] * (n === 'final' ? .5 : .62)], [0, 0, 0]), l = n === 'final' ? 32 + q[2] : 22; M.siembra(x, z, l, l); Object.assign(E.cam, { pos: sO.mundo(q.slice(0, 3), [0, 0, 0]), target: sO.mundo(q.slice(3), [0, 0, 0]), fov: Q[2], roll: 0, focus: 0, aperture: 0, near: .05, far: 60000 }); } else Object.assign(E.cam, M.cams[n](u, k)); if (o.pos) { E.cam.pos = o.pos; E.cam.target = o.mira; E.cam.fov = o.fov || 40; } };
+  E.still = (t, q) => { pon(t); still(t * DUR[n], q); }; E.frame = (t) => { pon(Math.min(1, t / DUR[n])); frame(t); }; return { root, update() {} };
+}

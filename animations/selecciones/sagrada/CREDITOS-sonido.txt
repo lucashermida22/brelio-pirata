@@ -1,0 +1,9 @@
+Banda sonora de «sagrada» / «gaudi» (media/selecciones/sagrada.mp3; tools/sagrada_sonido.py y tools/sagrada_bloques.py)
+- Música: composición original para esta escena, un solo tema escrito a nota en tools/sagrada_sonido.py y disfrazado de película, órgano, sardana, rumba, piano con órgano y coro lejano, feria, tecno, pinball y despegue. La sardana y la rumba son géneros tradicionales; la melodía es nuestra.
+- Instrumentos: MuseScore General (© S. Christian Collins y otros, licencia MIT; partes en dominio público o CC0) y FluidR3 GM (© Frank Wen, licencia MIT), tocados con FluidSynth. Guitarras, bandurria, laúd, castañuelas y palmas: síntesis propia (tools/ana_musica.py).
+- Tomas hechas para esta escena con ElevenLabs, una de cada: pavo, sollozo, chirrido de la puerta, coches de puntillas, coches de choque, bocina, pinball, aspiradora, tirolina, forcejeo, multa, cohetes, aterrizaje, derrape, cristal, mil golpes, público de la rave y cuatro voces sintéticas («¡No se toca!», voz «Gaspar»; «Uy», voz «Juanjo Energico»; «Expansión de dominio», voz «Toribio»; «Mati, mati, mati», voz «Anselmo»), que no imitan a nadie. No están en el repo.
+- El resto de tomas (público, silbato, balón, moto, caída, chapuzones, relincho, galope, balidos…) son las ya hechas para «Noche de Selecciones» con ElevenLabs.
+- Crac, cinceles, silbidos, golpes graves, cuerda tensa, piedrecitas, tictac, roce de lana, zumbido y chispa: síntesis propia con numpy.
+- Nadie la ha oído todavía entera: niveles y tiempos están medidos, no escuchados.
+- Rave de Álvaro: techno propio a 144 pulsaciones por minuto (bombo, platos, palmas y ácido sintetizados con numpy; órgano y melodía salen del tema de la escena).
+- Mati modo JoJo: fragmentos de media/jojo/vento.mp3, la canción que ya usaba la app en su animación de JoJo. No es nuestra.

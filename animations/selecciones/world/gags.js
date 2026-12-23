@@ -213,6 +213,13 @@ export async function buildGags(E, { F = null, larga = false, rnd = Math.random 
   plan(F);
   /** Rótulo de última hora para el gag en marcha */
   const titular = (t) => { const h = activo(t); return h ? G[h.id].titular : null; };
-  return { root, update, cam, titular, plan, trigger, sfx, ids, agenda };
+  /** Para otras escenas: un fotograma con todo el reparto y el atrezo a su disposición, en coordenadas del campo. fn({ pon, lleva, coloca, donde, mete, obj, volcado, hacer }) */
+  const hacer = { ganso, cartel };
+  function libre(fn) {
+    g.visible = true; T.x = T.z = 0; T.d = 1; for (const k in R) R[k].usados = 0; for (const o of props) o.visible = false;
+    fn({ pon, lleva, coloca, donde, mete, obj, volcado, hacer });
+    for (const k in R) { const c = R[k]; c.visible = c.usados > 0; if (!c.visible) continue; for (let i = 0; i < c.count; i++) if (!(c.usados >> i & 1)) c.set(i, { visible: false }); c.flush(); }
+  }
+  return { root, update, cam, titular, plan, trigger, sfx, ids, agenda, libre };
 }
 export default buildGags;

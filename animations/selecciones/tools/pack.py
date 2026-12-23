@@ -47,7 +47,8 @@ def write_pack(path, meshes, skeleton=None, clips=None, extras=None):
         d['a']['position'] = put(q, np.uint16)
         if m.get('normal') is not None:
             N = np.asarray(m['normal'], float); N = N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
-            d['a']['normal'] = put(np.concatenate([np.round(N * 32767), np.zeros((n, 1))], 1), np.int16)
+            q = m.get('nq', 32767)      # nq: pasos de la normal; 127 pesa mucho menos comprimida
+            d['a']['normal'] = put(np.concatenate([np.round(np.round(N * q) * (32767 / q)), np.zeros((n, 1))], 1), np.int16)
         for k in ('uv', 'uv2'):
             if m.get(k) is not None: d['a'][k] = put(m[k], np.float32)
         if m.get('color') is not None:
