@@ -5,6 +5,7 @@ export default {
   sol: { dir: [-0.56, 0.62, 0.55], color: [11, 9.9, 8.4] },
   aire: { densidad: 0.000014, alto: 900, color: [1, 1, 1], nubes: 0.36 },
   ruta: [[-3560, 1500], [-3000, 1560], [-2300, 1500], [-1500, 1330], [-800, 1080], [0, 1080], [800, 960], [1600, 760], [2300, 480], [2800, 20], [3300, -480], [3650, -760]],
+  fondo: { lugar: 'yosemite', cero: 1200 },      // las montañas de fuera del cuadro, hasta 95 km: motor/webgpu/lejos
   mapa: {
     alto: new URL('../assets/yosemite/alto.webp', import.meta.url).href, fino: new URL('../assets/yosemite/fino.webp', import.meta.url).href, copa: new URL('../assets/yosemite/copa.webp', import.meta.url).href,
     suelo: new URL('../assets/yosemite/suelo.webp', import.meta.url).href, lejos: new URL('../assets/yosemite/lejos.webp', import.meta.url).href, sueloL: new URL('../assets/yosemite/sueloL.webp', import.meta.url).href,
@@ -17,7 +18,7 @@ fn siembra(p: vec2f, h: f32, N: vec3f, hum: f32, hue: f32) -> array<f32, 8> {   
   let jo = sua(17., 9., c); let co = bo * (1. - fr) * .97; let me = sua(-.5, .5, m);
   return array<f32, 8>(co * (1. - jo) * me, co * (1. - jo) * (1. - me), bo * fr, bo * .008, li * .6 * sua(-.6, .2, m + .1) * sua(.6, .8, N.y), li * (.012 + .16 * sua(.93, .8, N.y) * sua(.55, .7, N.y) * sua(.2, .45, m + .3)), co * jo * me, co * jo * (1. - me));
 }`,
-  especies: [{ modelo: 'abeto', alto: [4, 52], copa: 1.3, tinte: [0.42, 0.36, 0.25] }, { modelo: 'esbelto', alto: [4, 56], copa: 1.4, tinte: [0.5, 0.42, 0.28] }, { modelo: 'frondoso', alto: [3.5, 22], copa: 1.1, tinte: [0.036, 0.031, 0.024] }, { modelo: 'seco', alto: [6, 30], copa: 1.1, tinte: [0.09, 0.082, 0.07], vista: 1500 }, { modelo: 'mata', alto: [0.9, 3.4], tinte: [0.036, 0.033, 0.023], vista: 2600 }, { modelo: 'piedra', alto: [0.7, 4.5], tinte: [0.23, 0.225, 0.21], vista: 1100 }, { modelo: 'joven', alto: [3, 18], copa: 1.2, tinte: [0.48, 0.4, 0.26] }, { modelo: 'joven2', alto: [3, 18], copa: 1.15, tinte: [0.52, 0.43, 0.29] }],
+  especies: [{ modelo: 'abeto', alto: [4, 52], copa: 1.3, tinte: [0.42, 0.36, 0.25] }, { modelo: 'esbelto', alto: [4, 56], copa: 1.4, tinte: [0.5, 0.42, 0.28] }, { modelo: 'frondoso', alto: [3.5, 22], copa: 1.1, tinte: [0.5, 0.46, 0.37] }, { modelo: 'seco', alto: [6, 30], copa: 1.1, tinte: [0.8, 0.76, 0.7], vista: 1500 }, { modelo: 'mata', alto: [0.9, 3.4], tinte: [0.48, 0.44, 0.37], vista: 2600 }, { modelo: 'piedra', alto: [0.7, 4.5], tinte: [0.23, 0.225, 0.21], vista: 1100 }, { modelo: 'joven', alto: [3, 18], copa: 1.2, tinte: [0.48, 0.4, 0.26] }, { modelo: 'joven2', alto: [3, 18], copa: 1.15, tinte: [0.52, 0.43, 0.29] }],
   materia: /* wgsl */`
 fn materia(p: vec3f, N: vec3f, hum: f32, hue: f32, ru: f32, bo: f32) -> Mat {
   let c = mapa(p.xz, max(log2(distance(p, M.cam.xyz) / 3000.), 0.)).rgb; let l = dot(c, vec3f(.3, .6, .1)); let pared = smoothstep(.72, .5, N.y);

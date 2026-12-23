@@ -2,6 +2,8 @@
 // Vértice de 24 bytes: posición (3 f32, en alturas del modelo), normal (snorm8x4), uv (unorm16x2), extra (unorm8x4: foto, cuánto se mece, tono, luz que le llega).
 import JABETO from '../arboles/assets/abeto.json';
 import JJOVEN from '../arboles/assets/abeto-joven.json';
+import JANCHA from '../arboles/assets/hoja-ancha.json';
+import JSECO from '../arboles/assets/seco.json';
 import { abreFotos } from '../arboles/fotos.js';
 const azar = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 export const FOTOS = ['rama', 'hojas', 'seca', 'corteza'];
@@ -45,12 +47,6 @@ class Malla {
   }
 }
 
-function bola(foto, n, radio, alto, y, lam, tronco) {      // copa hecha de varios grumos de hojas, cada uno a su altura
-  const m = new Malla(), r = azar(31), g = Array.from({ length: tronco ? 9 : 4 }, (_, i) => { const a = i * 2.4 + r(), q = i ? 0.62 * Math.sqrt(r() * 0.6 + 0.4) : 0; return [Math.cos(a) * radio * q, y + alto * (i ? r() * 1.3 - 0.75 : 0.55), Math.sin(a) * radio * q, 0.36 + 0.26 * r()]; }); if (tronco) m.tronco(y, 0.022, 6, 0);
-  for (let i = 0; i < n; i++) { const [gx, gy, gz, gr] = g[i % g.length], a = i * 2.39996, h = 1 - (2 * (i + 0.5)) / n, q = Math.sqrt(1 - h * h), k = 0.7 + 0.3 * r(), R = radio * gr * 1.15, c = [gx + Math.cos(a) * q * R * k, gy + h * R * k, gz + Math.sin(a) * q * R * k], t = r() * 6.28, e = r() * 1.2 - 0.6, x = [Math.cos(t), 0, Math.sin(t)], z = [-Math.sin(t) * Math.sin(e), Math.cos(e), Math.cos(t) * Math.sin(e)]; if (!tronco && c[1] < 0.05) c[1] = 0.05 + r() * 0.1; const nor = (p) => [(p[0] - gx) / R + p[0] / radio * 0.6, (p[1] - gy) / R + 0.3, (p[2] - gz) / R + p[2] / radio * 0.6], bajo = Math.max(0, Math.min(1, (c[1] - y + alto) / (2 * alto))); m.lamina(c, x, z, lam * 0.8, lam * 0.8, foto, nor, r(), (0.35 + 0.65 * bajo) * (0.7 + 0.3 * h), 0.7); }
-  return m.sale();
-}
-function seco() { const m = new Malla(), r = azar(3); m.tronco(0.6, 0.02, 6); for (let i = 0; i < 9; i++) { const g = (i / 9) * 6.28 + r(), y = 0.25 + r() * 0.35; m.lamina([Math.cos(g) * 0.12, y + 0.25, Math.sin(g) * 0.12], [Math.cos(g), 0, Math.sin(g)], [0, 1, 0], 0.62, 0.62, 2, (p) => [p[0], 0.3, p[2]], r(), 0.9, 0.3); } return m.sale(); }
 function piedra(cortes, sem) {      // esfera de puntos con golpes planos, como un canto roto
   const m = new Malla(), r = azar(sem), t = (1 + Math.sqrt(5)) / 2, nor = (p) => { const l = Math.hypot(...p); return p.map((x) => x / l); };
   let P = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(nor), F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
@@ -64,6 +60,8 @@ function piedra(cortes, sem) {      // esfera de puntos con golpes planos, como 
 // Árboles escaneados: los prepara motor/webgpu/arboles, con el mismo vértice
 const REALES = {
   abeto: { ...JABETO, color: new URL('../arboles/assets/abeto-color.webp', import.meta.url).href, relieve: new URL('../arboles/assets/abeto-relieve.webp', import.meta.url).href, bin: { 'abeto-1': new URL('../arboles/assets/abeto-1.bin', import.meta.url).href, 'abeto-2': new URL('../arboles/assets/abeto-2.bin', import.meta.url).href } },
+  'hoja-ancha': { ...JANCHA, color: new URL('../arboles/assets/hoja-ancha-color.webp', import.meta.url).href, relieve: new URL('../arboles/assets/hoja-ancha-relieve.webp', import.meta.url).href, bin: { 'hoja-ancha-1': new URL('../arboles/assets/hoja-ancha-1.bin', import.meta.url).href, 'hoja-ancha-3': new URL('../arboles/assets/hoja-ancha-3.bin', import.meta.url).href } },
+  seco: { ...JSECO, color: new URL('../arboles/assets/seco-color.webp', import.meta.url).href, relieve: new URL('../arboles/assets/seco-relieve.webp', import.meta.url).href, bin: { 'seco-1': new URL('../arboles/assets/seco-1.bin', import.meta.url).href } },
   'abeto-joven': { ...JJOVEN, color: new URL('../arboles/assets/abeto-joven-color.webp', import.meta.url).href, relieve: new URL('../arboles/assets/abeto-joven-relieve.webp', import.meta.url).href, bin: { 'abeto-joven-1': new URL('../arboles/assets/abeto-joven-1.bin', import.meta.url).href, 'abeto-joven-2': new URL('../arboles/assets/abeto-joven-2.bin', import.meta.url).href } },
 };
 /** Baja las fotos de hoja de cada especie y las mallas de cada ejemplar: { nombre del ejemplar: [cerca, media] } */
@@ -76,14 +74,27 @@ export async function arbolesReales(k, comun) {
   return sale;
 }
 
-/** Modelos con su versión de cerca y su versión ligera. La lejana es una foto por ángulo que se saca al arrancar. */
+// La misma copa con una hoja de cada `parte`, más grandes, y solo los troncos gordos: para sombras y para verla pequeña
+function ralea(m, parte, crece) {
+  const vb = m.vb.slice(), P = new Float32Array(vb.buffer), I = m.ib, p = Uint32Array.from({ length: vb.length / 24 }, (_, i) => i), f = (x) => { while (p[x] !== x) x = p[x] = p[p[x]]; return x; }, trozos = new Map(), sale = [];
+  for (let i = 0; i < I.length; i += 3) { p[f(I[i])] = f(I[i + 1]); p[f(I[i + 1])] = f(I[i + 2]); }
+  for (let i = 0; i < I.length; i += 3) { const r = f(I[i]); if (!trozos.has(r)) trozos.set(r, []); trozos.get(r).push(I[i], I[i + 1], I[i + 2]); }
+  let n = 0; for (const t of trozos.values()) {
+    if (vb[t[0] * 24 + 20] === m.real.corteza) { if (t.length > 90) sale.push(...t); continue; } if (n++ % parte) continue;
+    const q = [...new Set(t)], c = [0, 1, 2].map((k) => q.reduce((a, i) => a + P[i * 6 + k], 0) / q.length); for (const i of q) for (let k = 0; k < 3; k++) P[i * 6 + k] = c[k] + (P[i * 6 + k] - c[k]) * crece; sale.push(...t);
+  }
+  return { ...m, vb, ib: new Uint32Array(sale), n: sale.length };
+}
+const conSombra = (l, parte = 4, crece = 1.8) => [...l, ralea(l[1], parte, crece)];
+
+/** Modelos con su versión de cerca y su versión ligera; la tercera, si la hay, es para la sombra. La lejana es una foto por ángulo que se saca al arrancar. */
 export const modelos = (reales) => ({
   abeto: reales['abeto-1'],
   esbelto: reales['abeto-2'],
-  frondoso: [bola(1, 180, 0.42, 0.36, 0.6, 0.27, true), bola(1, 45, 0.4, 0.35, 0.6, 0.44, true)],
-  mata: [bola(1, 26, 0.55, 0.5, 0.42, 0.62, false), bola(1, 9, 0.45, 0.4, 0.42, 0.95, false)],
+  frondoso: conSombra(reales['hoja-ancha-1']),
+  mata: conSombra([reales['hoja-ancha-3'][1], ralea(reales['hoja-ancha-3'][1], 3, 1.6)], 5, 2.1),
   piedra: [piedra(3, 41), piedra(1, 41)],
-  seco: [seco(), seco()],
+  seco: conSombra(reales['seco-1'], 3, 1.5),
   joven: reales['abeto-joven-1'],
   joven2: reales['abeto-joven-2'],
 });
