@@ -9,4 +9,9 @@ La zona Sierra (`assets/yosemite/`) es el valle de Yosemite, preparada por `tool
 - Altura de los árboles: High Resolution Canopy Height Maps, Meta y World Resources Institute. CC BY 4.0.
 - Color del suelo: contiene datos modificados de Copernicus Sentinel de 2023.
 
-En las demás zonas el relieve se genera con código. Los árboles, las rocas y los matorrales se generan con código de este repositorio.
+En las demás zonas el relieve se genera con código. Los árboles y los matorrales vienen de `motor/webgpu/arboles/`, y las montañas de fuera del valle, de `motor/webgpu/lejos/`: sus fuentes están allí. La hierba se genera con código de este repositorio.
+
+Lo que se ve a pocos metros, de [Poly Haven](https://polyhaven.com), licencia CC0:
+
+- Suelo y roca (`tools/cerca.py`): rocky_trail, forest_leaves_04, forrest_ground_01, rock_face_03.
+- Matas, helechos, brotes y rocas sueltas (`tools/matas.py`): shrub_02, shrub_03, fern_02, rock_moss_set_01.
