@@ -1,25 +1,12 @@
 /* El pulso contra Mati */
-.pu{position:absolute;inset:0;z-index:1;pointer-events:none;color:#fff;overflow:hidden}.chuleta.en-pulso{touch-action:none;cursor:pointer;outline:0}.chuleta.en-pulso .ch-rollo,.chuleta.en-pulso .ch-salta{display:none!important}
-.pu-marcador{position:absolute;top:max(16px,env(safe-area-inset-top));left:50%;width:min(620px,calc(100% - 150px));transform:translateX(-50%);text-align:center}
-.pu-marcador b{display:inline-block;padding:3px 12px 4px;background:var(--tinta);font-size:15px;font-weight:700}
-.pu-barra{position:relative;height:38px;margin-top:6px;border:4px solid var(--tinta);background:#6a26c0;box-shadow:4px 4px 0 var(--tinta);overflow:hidden}
-.pu-barra::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--tinta)}
-.pu-barra i{position:absolute;inset:0;background:#3cc8d8;transform-origin:100% 50%;transform:scaleX(.5)}
-.pu-barra span{position:absolute;z-index:1;top:50%;left:12px;transform:translateY(-50%);font:400 20px/1 Anton,Impact,sans-serif}.pu-barra span+span{left:auto;right:12px;color:var(--tinta)}
+.pu{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}.chuleta:focus{outline:0}.chuleta.en-pulso{touch-action:none;cursor:pointer}.chuleta.en-pulso .ch-rollo{display:none}
+.pu-barra{position:absolute;top:max(18px,env(safe-area-inset-top));left:50%;width:min(560px,calc(100% - 150px));height:34px;transform:translateX(-50%);border:4px solid var(--tinta);background:#fff;box-shadow:4px 4px 0 var(--tinta);overflow:hidden}
+.pu-barra i{position:absolute;inset:0;background:#3cc8d8;transform-origin:0 50%;transform:scaleX(.17)}
 .pu-dice{position:absolute;left:64%;top:19%;max-width:min(300px,40vw);margin:0;padding:12px 18px;background:#fff;color:var(--tinta);border:4px solid var(--tinta);border-radius:26px;font-size:clamp(16px,1.6vw,21px);font-weight:700;line-height:1.25;opacity:0;transform:scale(.7);transform-origin:0 50%;transition:.12s}.pu-dice.si{opacity:1;transform:none}
-.pu-grito{position:absolute;left:0;right:0;bottom:21%;text-align:center;font:400 clamp(44px,8vw,108px)/1.05 Anton,Impact,sans-serif;text-transform:uppercase;-webkit-text-stroke:.14em var(--tinta);paint-order:stroke fill;color:#ffd34d;opacity:0}
-.pu-grito.si{animation:puGrito 1.3s cubic-bezier(.2,1.6,.4,1) forwards}.pu-grito.rojo{color:#ff4a3c}.pu-grito.verde{color:#7dffb0}.pu-grito.fino{font-size:clamp(32px,5vw,64px)}
-@keyframes puGrito{0%{opacity:1;transform:scale(1.9) rotate(-5deg)}14%{transform:scale(1) rotate(-3deg)}80%{opacity:1;transform:scale(1) rotate(-3deg)}100%{opacity:0;transform:scale(.96) rotate(-3deg)}}
-.pu-diana{position:absolute;left:50%;top:50%;width:130px;height:130px;margin:-65px;border:9px solid #ffd34d;border-radius:50%;box-shadow:0 0 0 5px var(--tinta),inset 0 0 0 5px var(--tinta)}.pu-diana[hidden]{display:none}
-.pu-diana i{position:absolute;inset:-9px;border:7px solid #fff;border-radius:50%;box-shadow:0 0 0 3px var(--tinta)}.pu-diana.bien{border-color:#7dffb0}.pu-diana.mal{border-color:#ff4a3c}
-.pu-pie{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:center}
-.pu-mando{display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--tinta);font-size:16px;font-weight:600}.pu-mando[hidden],.pu-fin[hidden],.pu-fin [hidden]{display:none}.pu-mando{transition:opacity .3s}.pu-mando.no{opacity:.25}.pu-mando.ya{opacity:0}
-.pu-mando kbd{padding:5px 22px 7px;background:#fff;color:var(--tinta);border-radius:6px;font:700 15px/1.1 ui-monospace,Menlo,Consolas,monospace;animation:puTecla .16s infinite alternate}@keyframes puTecla{to{transform:translateY(4px)}}
-.pu-fin{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;pointer-events:auto}.pu-fin button,.ch-reto button{padding:12px 24px;border:4px solid var(--tinta);background:#ffd34d;color:var(--tinta);box-shadow:4px 4px 0 var(--tinta);font:400 24px/1.1 Anton,Impact,sans-serif;text-transform:uppercase;cursor:pointer}.pu-fin .pu-pena{background:var(--papel);font:700 16px/1.2 inherit;font-family:inherit;text-transform:none}
-.pu-fin button:active,.ch-reto button:active{transform:translate(3px,3px);box-shadow:none}
-@media (max-width:899px){.pu-marcador{left:14px;width:calc(100% - 92px);transform:none}.pu-dice{left:14px;top:98px;max-width:min(300px,50vw);padding:8px 13px;border-width:3px;border-radius:20px;font-size:15px}.pu-grito{bottom:24%}}
-/* carga y carta del siguiente asalto */
+.pu-grito{position:absolute;left:0;right:0;bottom:5%;margin:0;padding:0 16px;text-align:center;font:400 clamp(40px,6.4vw,92px)/1.05 Anton,Impact,sans-serif;text-transform:uppercase;-webkit-text-stroke:.14em var(--tinta);paint-order:stroke fill;color:#ffd34d;animation:puLate .28s infinite alternate ease-in}
+.pu-grito.gana{color:#7dffb0;animation:puGana .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes puLate{from{transform:rotate(-2deg)}to{transform:rotate(-2deg) scale(1.06)}}@keyframes puGana{from{transform:scale(1.9) rotate(-5deg)}}
+@media (max-width:899px){.pu-barra{left:14px;width:calc(100% - 92px);transform:none}.pu-dice{left:14px;top:74px;max-width:min(300px,50vw);padding:8px 13px;border-width:3px;border-radius:20px;font-size:15px}.pu-grito{bottom:84px}}
+/* mientras se descarga */
 .ch-espera{flex-direction:column}.ch-espera>div{display:flex;gap:3vw}.ch-carga{position:relative;width:min(340px,70vw);height:22px;border:4px solid #07050a;background:#fff2;overflow:hidden}.ch-carga i{position:absolute;inset:0;background:#ffd34d;transform-origin:0 50%;transform:scaleX(0);transition:transform .2s}
 .ch-espera p{margin:0;min-height:1.4em;font:600 17px/1.4 Geist,system-ui,sans-serif;color:#fff}
-.ch-reto{background:#3a1a78;color:#fff}.ch-reto div{padding:12px 16px 16px}.ch-reto p{margin:0 0 12px;font-size:15px;line-height:1.45}.ch-reto strong{color:#ffd34d}.ch-reto button{font-size:20px;padding:9px 18px}
-.ch-fondo li{padding:3px 14px;font-size:14px;font-weight:500}
