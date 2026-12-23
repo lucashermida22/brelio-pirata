@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Sonido de «Convocados», el tráiler de Lerelio: música original, efectos y voces, con los segundos de ../tiempos.json.
+
+  python convocados.py --salida /tmp/conv [--solo mati,juntan]     # mezcla para escuchar (mp3 y wav), pistas por grupos y tabla de niveles
+  python convocados.py --salida /tmp/conv --fuentes                 # además, ../assets/*.mp3 y ../assets/guion.json para el motor de sonido
+
+Si una escena cambia de tiempos, se tocan sus segundos en tiempos.json y se vuelve a lanzar: cada escena lleva su trozo de música y el resto sale de la caché.
+Necesita numpy, scipy, soundfile, mido, ffmpeg y, de apt: fluidsynth musescore-general-soundfont fluid-soundfont-gm.
+Tomas grabadas (ElevenLabs), fuera del repo: /mnt/project-files/lerelio-trailer/sonido-convocados/tomas y las de las otras escenas.
+"""
+import argparse, json, os, subprocess, sys
+sys.dont_write_bytecode = True
+AQUI = os.path.dirname(os.path.abspath(__file__)); CASA = os.path.dirname(AQUI); REPO = os.path.abspath(os.path.join(CASA, '../../..'))
+ap = argparse.ArgumentParser(); ap.add_argument('--salida', default='/tmp/conv'); ap.add_argument('--fuentes', action='store_true'); ap.add_argument('--solo'); ap.add_argument('--proyecto', default='/mnt/project-files'); A = ap.parse_args()
+sys.path[:0] = [AQUI, os.path.join(REPO, 'animations/selecciones/tools')]; sys.argv = [sys.argv[0], '--pistas', os.path.join(A.salida, 'cache'), '--tomas', os.path.join(A.proyecto, 'selecciones')]; os.makedirs(os.path.join(A.salida, 'cache'), exist_ok=True)
+import numpy as np, soundfile as sf
+from concurrent.futures import ThreadPoolExecutor
+import sagrada_sonido as B, sonido as S, ana_musica as O
+B.CARPETAS[:0] = [os.path.join(A.proyecto, 'lerelio-trailer/sonido-convocados/tomas')]; B.CARPETAS.append(os.path.join(A.proyecto, 'selecciones/ana/galletas/tomas'))
+import partitura as P, efectos as X
+from sonido import SR, n, est, mono, db, momento, pbanda
+T = json.load(open(os.path.join(CASA, 'tiempos.json'))); DUR = T['dur']; N = n(DUR); t = np.arange(N) / SR
+
+def mete(y, x, en, g=1.):
+    x = est(x); i = n(en)
+    if i < 0: x = x[-i:]; i = 0
+    k = min(len(x), len(y) - i)
+    if k > 0: y[i:i + k] += x[:k] * g
+def leer(f, sr=48000): x, h = sf.read(os.path.join(A.proyecto, 'lerelio-trailer/sonido/fuentes', f + '.wav'), always_2d=True); from scipy.signal import resample_poly; return est(resample_poly(x, SR // 300, h // 300, axis=0) if x.shape[1] == 2 else resample_poly(x[:, 0], SR // 300, h // 300))
+def camino(f, u):
+    """dónde está la fuente: posición y distancia en cada instante"""
+    c = np.array(X.FUENTES[f][2], float); p = np.stack([np.interp(u, c[:, 0], c[:, k]) for k in (1, 2, 3)], 1); return p, np.sqrt((p ** 2).sum(1))
+def pinta(ev, buses, ecos, zona):
+    x = X.TOMAS[ev['toma']] * db(ev['nivel'] + 20); g, ref, cam = X.FUENTES[ev['fuente']]
+    if ev['vel'] != 1: x = X.cinta(x, ev['vel']) if x.ndim == 2 else mono(X.cinta(x, ev['vel']))
+    t0 = ev['t'] - ev['golpe'] / ev['vel']; u = t0 + np.arange(len(x)) / SR
+    if ev['curva']: a, b = zip(*ev['curva']); k = np.interp(u, a, b); x = x * (k if x.ndim == 1 else k[:, None])
+    if cam: p, d = camino(ev['fuente'], u); v = (ref / np.maximum(ref, d)) ** .85; a = (np.clip(p[:, 0] / np.maximum(d, .1) * .85, -1, 1) + 1) * np.pi / 4; seco = x * v; y = np.stack([seco * np.cos(a), seco * np.sin(a)], 1) * 2 ** .5; e = x * np.sqrt(v)
+    else: y, e = est(x), mono(x)
+    mete(buses[g], y, t0); mete(ecos[zona], est(e), t0, ev['eco'])
+def techo(x, tope, ms=5):
+    """limitador que mira el pico de verdad, entre muestra y muestra"""
+    from scipy.ndimage import minimum_filter1d, uniform_filter1d
+    from scipy.signal import resample_poly
+    e = np.abs(resample_poly(x, 4, 1, axis=0)).max(1)[:len(x) * 4].reshape(-1, 4).max(1); w = n(ms / 1000) * 2 + 1; g = np.minimum(1, db(tope) / (np.maximum(e, np.roll(e, -1)) + 1e-9)); return x * uniform_filter1d(minimum_filter1d(g, w), w)[:, None]
+def zona_en(s): return [z for a, z in X.zonas(T) if a <= s + .06][-1]
+
+def main():
+    FD = dict(aletazo=leer('aletazo-1'), paso_golpe=leer('paso-golpe'), rugido=leer('rugido'), agua=leer('agua-2')); X.monta(T, FD); solo = A.solo.split(',') if A.solo else list(P.TROZOS)
+    with ThreadPoolExecutor(4) as ex: mus = {k: P.toca(k, T, ex) for k in solo}
+    G = {g: np.zeros((N, 2)) for g in ('ambiente', 'efectos', 'criatura', 'voz')}; ecos = {z: np.zeros((N, 2)) for z in X.ZONAS}
+    for ev in X.EVENTOS: pinta(ev, G, ecos, zona_en(ev['t']))
+    eco = np.zeros((N, 2))
+    for i, (z, (dura, pre, br)) in enumerate(X.ZONAS.items()):
+        if np.abs(ecos[z]).max() > 0: S.rng = np.random.default_rng(100 + i); eco += (S.reverb(ecos[z], dura, 1., 180, 1800 + 7000 * br, pre)[:N] - ecos[z]) * .5
+    calla = np.ones(N)                                              # silencios de verdad: antes del «pum», antes de la rave que se corta y al romperse la imagen
+    for a, b in X.silencios(T): calla *= np.interp(t, [a - .12, a, b - .003, b - .001], [1, 0, 0, 1])
+    m_ = np.zeros((N, 2)); [mete(m_, x, a) for a, x in mus.values()]
+    f = G['efectos'] + G['criatura']; m2, resto = B.aparta(m_, f, G['voz']); d = resto - f; amb = G['ambiente']; mz = (m2 + amb + resto + eco + G['voz']); mz *= calla[:, None]; mz = np.pad(mz, ((0, 0), (0, 0))); fin = np.interp(t, [0, .02, DUR - .012, DUR - .004], [0, 1, 1, 0])[:, None]; mz = mz * fin; mz = np.tanh(mz * .9) / .9
+    mz = techo(mz * db(min(3, -14 - S.lufs(mz))), -1.5); os.makedirs(os.path.join(A.salida, 'pistas'), exist_ok=True); w = os.path.join(A.salida, 'convocados.wav'); sf.write(w, mz, SR, subtype='PCM_16')
+    for k, x in dict(musica=m2, eco=eco, **G).items(): sf.write(os.path.join(A.salida, 'pistas', k + '.flac'), np.clip(x * calla[:, None] * fin * .5, -1, 1), SR, subtype='PCM_16')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', w, '-c:a', 'libmp3lame', '-b:a', '256k', '-metadata', 'title=Convocados', os.path.join(A.salida, 'convocados.mp3')], check=True); print('mezcla', round(len(mz) / SR, 3), 's ·', round(S.lufs(mz), 1), 'LUFS · pico', round(O.pico_real(mz), 2))
+    q = lambda x, a, b: 20 * np.log10(np.sqrt((x[n(a):n(b)] ** 2).mean()) + 1e-6); print('  seg   musica  ambien  efecto  criatu     voz     eco  mezcla')
+    for a in np.arange(0, DUR, 1.): print('%5.0f ' % a + ' '.join('%7.1f' % q(x, a, a + 1) for x in (m2, amb, G['efectos'], G['criatura'], G['voz'], eco, mz)))
+    if A.fuentes: exporta(mus)
+
+def exporta(mus):
+    """las tomas secas, en mono si tienen sitio, y el guion con lo que hay que tocar"""
+    D = os.path.join(CASA, 'assets'); os.makedirs(D, exist_ok=True); [os.remove(os.path.join(D, f)) for f in os.listdir(D) if f.endswith('.mp3')]
+    def graba(k, x, kb): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', str(1 if x.ndim == 1 else 2), '-ar', str(SR), '-i', '-', '-c:a', 'libmp3lame', '-b:a', kb, os.path.join(D, k + '.mp3')], input=x.astype(np.float32).tobytes(), check=True)
+    guarda, musica = {}, []
+    def una(k): x = X.TOMAS[k]; g = min(1, .89 / np.abs(x).max()); graba(k, x * g, '96k' if x.ndim == 1 else '128k'); return k, round(-20 + 20 * float(np.log10(g)), 2)
+    with ThreadPoolExecutor(4) as ex: niv = dict(ex.map(una, X.TOMAS))
+    for k, (a, x) in mus.items(): g = min(1, .89 / np.abs(x).max()); graba('musica-' + k, x * g, '192k'); musica.append(dict(t=round(a, 3), toma='musica-' + k, vol=round(-20 * float(np.log10(g)), 2)))
+    json.dump(dict(dur=DUR, tiempos=T, silencios=X.silencios(T), zonas=[[a, z] for a, z in X.zonas(T)], ecos={k: dict(dura=a, primero=b, brillo=c) for k, (a, b, c) in X.ZONAS.items()}, fuentes={k: dict(grupo=g, ref=r, camino=c) for k, (g, r, c) in X.FUENTES.items()},
+                   toques=[{k: v for k, v in dict(t=round(e['t'], 3), fuente=e['fuente'], toma=e['toma'], vol=round(e['nivel'] - niv[e['toma']], 2), golpe=round(e['golpe'], 3), vel=round(e['vel'], 4), curva=e['curva'], eco=e['eco']).items() if v not in (None,) and not (k == 'golpe' and v == 0) and not (k == 'vel' and v == 1)} for e in X.EVENTOS], segundos={k: round(len(x) / SR, 2) for k, x in X.TOMAS.items()}, musica=musica), open(os.path.join(D, 'guion.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
+    print('fuentes', len(niv), '· música', len(musica), '·', sum(os.path.getsize(os.path.join(D, f)) for f in os.listdir(D)) // 1024, 'KB')
+if __name__ == '__main__': main()

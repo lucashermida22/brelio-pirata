@@ -1,0 +1,15 @@
+{
+  "dur": 71.5,
+  "escenas": { "boton": 0, "alex": 5, "vuelo": 13, "nether": 22, "ciervo": 25, "alvaro": 31, "mati": 40, "juntan": 50, "todos": 57, "lucas": 64, "jordi": 69 },
+  "pulsa": 1.6, "cartas": [2.0, 2.24, 2.48, 2.72, 2.96, 3.2], "torcida": 3.9, "marco": 4.25,
+  "cafe": 7.5, "dragon": 9.0, "cinco": 10.5, "tapa": 12.6,
+  "tejados": [15, 17, 19, 21], "bloque": 18.0, "pared": 18.45, "cielo": 19.5, "cara": 19.75, "vuelve": 20.25, "sigue": 20.5,
+  "picos": [22.25, 22.75, 23.25, 23.75, 24.25, 24.75], "mordiscos": [23.0, 24.0],
+  "galletas": [26, 27, 28], "aterriza_carta": 29.0, "pum": 29.5, "puerta": 30.55,
+  "coge": 33.5, "dedos": 34.5, "rave": 35.0, "corte_rave": 39.6,
+  "anime": 41.0, "caza": 42.0, "careta": 44.0, "stand": 45.5, "tarde": 48.0, "rompe": 49.6,
+  "franjas": [50, 51.375, 52.75, 54.125], "funde": 55.5,
+  "aterriza": 57.0, "paraque": 59.4, "hombros": 60.85, "titulo": 61.5,
+  "cinta": 64.25, "visera": 65.8, "voytarde": 66.2, "negro": 68.5,
+  "corta": [69.12, 69.4, 71.05, 71.3], "zoom": 69.65, "aparta": 70.6
+}

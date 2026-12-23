@@ -62,7 +62,7 @@ export async function creaMotor({ ac, destino = ac.destination, grupos = ['ambie
   entraEco.channelCount = 1; entraEco.channelCountMode = 'explicit';
   await Promise.all(Object.entries(ECOS).map(async ([zona, eco]) => {
     const L = eco.urls ? (await Promise.all(eco.urls.map(abre))).flatMap((b) => Array.from({ length: b.numberOfChannels }, (_, i) => b.getChannelData(i))) : ecoInventado(ac.sampleRate, eco);
-    const frec = ac.sampleRate, puerta = nudo(gan(zona === primera ? 1 : 0)), nivelEco = nudo(gan(db(eco.vol ?? 0))); zonas[zona] = puerta; entraEco.connect(puerta).connect(nivelEco); MUNDO.forEach((dir, i) => { const b = ac.createBuffer(1, L[i].length, frec), c = nudo(ac.createConvolver()), a = altavoz(G.eco); b.copyToChannel(L[i], 0); c.normalize = false; c.buffer = b; nivelEco.connect(c); c.connect(a.p); nodos.push(a.p); paredes.push({ dir, a }); });
+    const frec = ac.sampleRate, puerta = nudo(gan(zona === primera ? 1 : 0)), nivelEco = nudo(gan(db(eco.vol ?? 0))); zonas[zona] = { puerta, puesta: zona === primera, ult: 0 }; if (zona === primera) entraEco.connect(puerta); puerta.connect(nivelEco); MUNDO.forEach((dir, i) => { const b = ac.createBuffer(1, L[i].length, frec), c = nudo(ac.createConvolver()), a = altavoz(G.eco); b.copyToChannel(L[i], 0); c.normalize = false; c.buffer = b; nivelEco.connect(c); c.connect(a.p); nodos.push(a.p); paredes.push({ dir, a }); });
   }));
 
   async function abre(u) { const r = await fetch(u); if (!r.ok) throw new Error(`${r.status} ${u}`); return ac.decodeAudioData(await r.arrayBuffer()); }
@@ -106,11 +106,14 @@ export async function creaMotor({ ac, destino = ac.destination, grupos = ['ambie
     if (!c.quedan.length) { c.quedan = c.L.map((_, i) => i).sort(() => Math.random() - .5); if (c.quedan[0] === c.ult) c.quedan.push(c.quedan.shift()); } c.ult = c.quedan.shift(); return c.L[c.ult];
   }
   const M = {
-    ac, grupos: G, fuente, saca, niveles: () => nivel, get cascos() { return cascos; },
+    ac, grupos: G, fin, fuente, saca, niveles: () => nivel, get cascos() { return cascos; },
     async carga(tomas) { await Promise.all(Object.entries(tomas).map(async ([k, u]) => { const L = (await Promise.all([u].flat().map((x) => abre(x).catch((e) => { console.warn('[sonido] falta', k, e.message || e); return null; })))).filter(Boolean); if (L.length) cajas.set(k, { L, quedan: [], ult: -1 }); })); },
     toma: (k) => cajas.get(k)?.L, oyente(cam, en, rampa = true) { oido = oidos(cam); const P = pone(en, rampa); for (const { dir, a } of paredes) a.mira([punto(dir, oido.der), punto(dir, oido.arr), -punto(dir, oido.fre)], P); },
     // en qué sitio estamos: { valle: .3, bosque: .7 }. Lo que no se nombra vale 0
-    zona(z, en = ac.currentTime, rampa = true) { const P = pone(en, rampa); for (const k in zonas) P(zonas[k].gain, Math.sqrt(z[k] ?? 0)); },
+    // un sitio en el que no estamos se desenchufa: su cola se apaga sola y luego no gasta nada
+    zona(z, en = ac.currentTime, rampa = true) {
+      const P = pone(en, rampa); for (const k in zonas) { const w = zonas[k], v = z[k] ?? 0; P(w.puerta.gain, Math.sqrt(v)); if (v) { w.ult = en; if (!w.puesta) { w.puesta = true; entraEco.connect(w.puerta); } } else if (w.puesta && ac.currentTime > w.ult + .2) { w.puesta = false; entraEco.disconnect(w.puerta); } }
+    },
     salida(cual) { cascos = cual === 'auriculares'; for (const f of fuentes) f.alta.forEach((a) => a.modo()); for (const w of paredes) w.a.modo(); },
     grupo(n, vol, en = ac.currentTime) { G[n].gain.cancelScheduledValues(en); G[n].gain.setTargetAtTime(vol, en, .02); },
     fuera() { for (const f of [...fuentes]) f.quita(); nodos.forEach((n) => n.disconnect()); cajas.clear(); },

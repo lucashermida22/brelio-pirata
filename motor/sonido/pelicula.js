@@ -1,6 +1,7 @@
 // Una escena con guion sobre el motor de sonido. Todo sale del segundo t, así que se puede saltar a cualquier instante, y se programa por delante: un tirón de la imagen no se oye.
 //   const son = await creaPelicula({ motor, guion, reloj, margen });
-//   guion = { dur, fuentes: { rugido: { grupo, ref, ... } }, donde(t) → { camara: { pos, target }, zona: { valle: 1 }, rugido: { pos, tapa, vol }, ... }, toques: [...], cortes: [segundos en que la cámara salta] }
+//   guion = { dur, fuentes: { rugido: { grupo, ref, ... } }, donde(t) → { camara: { pos, target }, zona: { valle: 1 }, rugido: { pos, tapa, vol }, ... }, toques: [...], cortes: [segundos en que la cámara salta], silencios: [[de, a]] }
+//   silencios: ahí no suena nada, ni las colas ni el eco. Baja en 0,12 s hasta «de» y vuelve de golpe en «a»
 //   toque = { t, fuente, toma, golpe, vel, vol, bucle, dura, azar, clavado, curva(t), ritmo(t) }
 //     golpe: segundo de la toma que cae en t · clavado: se adelanta lo que tarda en llegar, para que se oiga justo en t · curva: volumen que cambia (1 = normal) · ritmo: velocidad que cambia
 // Lo que devuelve se usa igual que crearPista: listo · entra · paso(u) en cada fotograma · oye · ve · sal · dispose. La imagen va detrás de lo que se oye.
@@ -11,9 +12,15 @@ export async function creaPelicula({ motor: M, guion, reloj = {}, margen = .6 })
   const ac = M.ac, lat = reloj.latencia ? reloj.latencia(ac) : () => Math.min(.6, ac.outputLatency || ac.baseLatency || 0), toques = [...guion.toques].sort((a, b) => a.t - b.t), cortes = guion.cortes || []; let F = null, vivos = [], t0 = 0, hecho = 0, ult = -9, dentro = false, mano = 0, inicio = 0, hechos = new Set(), quien = guion.donde, espera = margen;
   const suelta = (f) => { const n = ac.currentTime; for (const x of Object.values(f)) { x.entra.gain.cancelScheduledValues(n); x.entra.gain.setTargetAtTime(0, n, .012); } setTimeout(() => Object.values(f).forEach((x) => x.quita()), 90); };
 
+  // los silencios se programan enteros al arrancar, sobre la salida de la mesa (que va 5 ms por detrás)
+  function silencia(t) {
+    const g = M.fin?.gain; if (!g) return; const n = ac.currentTime, L = guion.silencios || [], M_ = .005, B = .12; g.cancelScheduledValues(n); g.setValueAtTime(L.some(([a, b]) => t >= a && t < b) ? 0 : 1, n);
+    for (const [a, b] of L) { if (b <= t) continue; if (a > t) { g.setValueAtTime(1, Math.max(n, t0 + a - B + M_)); g.linearRampToValueAtTime(0, t0 + a + M_); } g.setValueAtTime(0, Math.max(n, t0 + b - .003 + M_)); g.linearRampToValueAtTime(1, t0 + b - .001 + M_); }
+  }
+
   // cada arranque estrena fuentes: así no queda nada programado de antes
   function arranca(t) {
-    if (F) suelta(F); F = {}; vivos = []; hechos = new Set(); const n = ac.currentTime; ult = n; t0 = n + .02 - t; inicio = hecho = t; for (const [k, o] of Object.entries(guion.fuentes)) F[k] = M.fuente(o); coloca(t, false); prepara();
+    if (F) suelta(F); F = {}; vivos = []; hechos = new Set(); const n = ac.currentTime; ult = n; t0 = n + .02 - t; inicio = hecho = t; for (const [k, o] of Object.entries(guion.fuentes)) F[k] = M.fuente(o); silencia(t); coloca(t, false); prepara();
   }
   // zona: cuánto estamos en cada sitio. Una fuente con zona solo suena allí; en el eco manda el motor
   function coloca(t, rampa) {
@@ -43,7 +50,7 @@ export async function creaPelicula({ motor: M, guion, reloj = {}, margen = .6 })
     paso(u) { if (!anda() || reloj.freno?.puesto) return; if (!F) { if (u < guion.dur) arranca(u > .05 ? u + lat() : u); return; } if (Math.abs(ac.currentTime - lat() - t0 - u) > .5 && ac.currentTime - ult > .5 && u < guion.dur) ve(u); prepara(); },
     // mover los oídos (o cualquier cosa) a mano en vez de por el guion; null vuelve al guion. Con poco margen se nota al momento
     manda(f) { quien = f || guion.donde; espera = f ? .12 : margen; if (anda() && F) ve(oye() ?? 0); },
-    entero() { dentro = true; F = {}; inicio = hecho = t0 = 0; ult = 0; for (const [k, o] of Object.entries(guion.fuentes)) F[k] = M.fuente(o); coloca(0, false); prepara(guion.dur); },
+    entero() { dentro = true; F = {}; inicio = hecho = t0 = 0; ult = 0; for (const [k, o] of Object.entries(guion.fuentes)) F[k] = M.fuente(o); silencia(0); coloca(0, false); prepara(guion.dur); },
     sal() { dentro = false; clearInterval(mano); calla(); }, dispose() { dentro = false; clearInterval(mano); reloj.sonando?.delete(cama); calla(); setTimeout(() => M.fuera(), 120); },
   };
 }

@@ -31,6 +31,7 @@ const son = await creaPelicula({ motor, guion, reloj: { latencia, freno, sonando
 - `donde(t)` da la cámara y el sitio de cada fuente. Tiene que salir solo de `t`, porque se pregunta por delante.
 - Varias zonas: `donde` devuelve `zona: { valle: .3, bosque: .7 }`. Una fuente con `zona: 'bosque'` solo suena allí. Para que el sonido del sitio nuevo llegue antes que la imagen, se adelanta la zona unas décimas.
 - Cortes de cámara: `cortes: [4.2, 7.5]`. Todo salta de sitio sin crujido ni Doppler falso.
+- Silencios: `silencios: [[29.3, 29.5]]`. Calla todo, también las colas y el eco, y vuelve de golpe.
 
 ## Por qué no otra cosa
 
