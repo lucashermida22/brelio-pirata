@@ -31,7 +31,7 @@ function mapa(g, l, M) {      // l: lo que mide el mapa, en puntos del lienzo
   EQUIPO.forEach((a, i) => { const n = (M.entro(i * 2) >= 0) + (M.entro(i * 2 + 1) >= 0 || (M.entro(FALTA) >= 0 && i === 3)); if (!n) return; g.beginPath(); g.moveTo(c, c); g.arc(c, c, r(RADIO), -a - Math.PI / 8, -a + Math.PI / 8); g.closePath(); g.fillStyle = `rgba(63,143,216,${0.22 * n})`; g.fill(); });
   g.lineWidth = r(0.012); g.strokeStyle = '#2f6f9c'; for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; g.beginPath(); g.moveTo(...en(a, CENTRO)); g.lineTo(...en(a, RADIO)); g.stroke(); }
   g.fillStyle = '#c8402f'; g.fillRect(c - r(0.05), c - r(RADIO + 0.035), r(0.1), r(0.035));      // el portal
-  if (arde && M.cerco) { g.beginPath(); g.arc(c, c, r(RADIO + 0.035), 0, 7); g.arc(c, c, r(llega), 0, 7, true); g.fillStyle = '#3a1024c0'; g.fill(); }
+  if (arde && M.cerco) { g.beginPath(); g.arc(c, c, r(RADIO + 0.035), 0, 2 * Math.PI); g.closePath(); g.moveTo(c + r(llega), c); g.arc(c, c, r(llega), 0, 2 * Math.PI, true); g.closePath(); g.fillStyle = '#3a1024c0'; g.fill(); }
   disco(CENTRO); g.fillStyle = '#e9cc95'; g.fill(); g.lineWidth = r(0.012); g.strokeStyle = '#ffd98a'; g.stroke();
   if (arde) { g.beginPath(); g.arc(c, c, r(llega), -1.57, -1.57 + 6.2832 * sua(M.fuego / 0.8)); g.lineWidth = r(0.026); g.strokeStyle = '#ff6a1f'; g.stroke(); g.lineWidth = r(0.009); g.strokeStyle = '#ffe08a'; g.stroke(); }
   for (let i = 0; i < 8; i++) { if (M.entro(i) < 0) continue; const a = EQUIPO[i >> 1] + (i % 2 ? -0.2 : 0.2), q = 0.31 + (0.095 - 0.31) * (M.cerco || 0), [x, y] = i === FALTA ? [c, c] : en(a, q); disco(0.024, x, y); g.fillStyle = '#6ff08a'; g.fill(); g.lineWidth = r(0.008); g.strokeStyle = '#12351f'; g.stroke(); }
