@@ -53,7 +53,7 @@ const DICEN = [
 ];
 
 export function crearRotulos(E, capa) {
-  const R = h('.gl'), T = TEXTOS.map(([a, b, c, y, t, s]) => { const e = h('.gl-g' + (c ? '_' + c.replaceAll(' ', '_') : ''), h('b', t), ...(s ? [h('small', s)] : [])); e.style.top = y + 'cqh'; e.hidden = true; R.append(e); return [a, b, e]; });
+  const R = h('.gl-todo'), T = TEXTOS.map(([a, b, c, y, t, s]) => { const e = h('.gl-g' + (c ? '_' + c.replaceAll(' ', '_') : ''), h('b', t), ...(s ? [h('small', s)] : [])); e.style.top = y + 'cqh'; e.hidden = true; R.append(e); return [a, b, e]; });
   const num = h('b', '0'), cuenta = h('.gl-n', h('small', 'VECES QUE LO HA DICHO HOY'), num), n = h('b', '0 / 10'), celdas = Array.from({ length: 10 }, () => h('i')), barra = h('.gl-b', h('p', 'GALLETAS', n), h('div', ...celdas));
   const hora = h('.gl-u', h('small', 'ÚLTIMA HORA'), h('b', 'SE LLEVAN A UNA SCOUT EN JACA'), h('p', 'Móvil: unas galletas que no vende · Los sospechosos huyen al trote · Se busca a un ciervo de unos cien kilos'));
   const fichas = FICHAS.map(([a, b, n, q, t, q2]) => { const p = h('p', q), e = h('.gl-c', h('b', n), p); if (t) p.append(h('em', q2)); return [a, b, e, p, t]; });

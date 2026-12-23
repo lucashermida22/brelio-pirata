@@ -1,9 +1,10 @@
 /* Rótulos de «No vendemos galletas» (rotulos.js los mueve con el reloj de la escena). --u: 1 % de un 16:9 que quepa, algo mayor en móvil vertical */
-.gl{--u:max(min(1cqw,1.7778cqh),min(1.75cqw,.9cqh));--tinta:#160d08;--oro:#ffd84a;--pan:#c6102e;position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;contain:strict;container-type:size;color:#fff;font-family:"Anton",Impact,"Arial Narrow",sans-serif;line-height:1;-webkit-font-smoothing:antialiased}
-.gl [hidden],.gl[hidden]{display:none!important}
-.gl *{box-sizing:border-box;margin:0;padding:0}
-.gl svg{display:block;width:100%;height:100%;overflow:visible}
-.gl b,.gl em,.gl small,.gl i,.gl p{display:block;font-weight:400;font-style:normal}
+/* La página lleva la clase `gl` en la capa del versus: la raíz se llama gl-todo para que nada de aquí caiga sobre los demás marcadores */
+.gl-todo{--u:max(min(1cqw,1.7778cqh),min(1.75cqw,.9cqh));--tinta:#160d08;--oro:#ffd84a;--pan:#c6102e;position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;contain:strict;container-type:size;color:#fff;font-family:"Anton",Impact,"Arial Narrow",sans-serif;line-height:1;-webkit-font-smoothing:antialiased}
+.gl-todo [hidden],.gl-todo[hidden]{display:none!important}
+.gl-todo *{box-sizing:border-box;margin:0;padding:0}
+.gl-todo svg{display:block;width:100%;height:100%;overflow:visible}
+.gl-todo b,.gl-todo em,.gl-todo small,.gl-todo i,.gl-todo p{display:block;font-weight:400;font-style:normal}
 /* gritos */
 .gl-g{position:absolute;left:0;right:0;text-align:center;will-change:transform,opacity}
 .gl-g b{font-style:italic;paint-order:stroke fill;color:var(--oro);font-size:calc(var(--u)*12);-webkit-text-stroke:calc(var(--u)*1.1) var(--tinta);text-shadow:calc(var(--u)*.55) calc(var(--u)*.55) 0 var(--tinta);transform:skewX(-9deg)}

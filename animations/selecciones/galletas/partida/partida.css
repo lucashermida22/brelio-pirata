@@ -1,5 +1,7 @@
 /* La partida jugable de Ana. Parte de tablero.css (misma --u) y añade lo que se toca */
 .pj,.pj-jugar{z-index:5}.pj [data-k],.pj-jugar [data-k]{pointer-events:auto;cursor:pointer}.pj [data-t]{pointer-events:auto}.pj kbd{display:inline-block;min-width:1.1em;padding:.02em .3em;text-align:center;font:inherit;font-size:.82em;color:#f3ead2;background:#0a1012;border:1px solid #ffffff3a;border-bottom-width:2px;border-radius:.28em}
+/* la app pone border-box a todo; estas medidas están hechas sin él */
+:where(.pj,.pj *,.pj-jugar,.pj-jugar *){box-sizing:content-box}
 :where(.pj) :where(p,h2,h3,h4,ul,dl,dd){margin:0;padding:0;list-style:none}.pj b{font-weight:800}
 .pj>.pj-l{inset:0;width:100%;height:100%}
 .pj .pj-ic{width:1.6em;height:1.6em;background-size:600% 600%;border-radius:.2em;flex:none;vertical-align:middle}
