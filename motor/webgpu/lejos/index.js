@@ -6,6 +6,7 @@
 //     cero     qué altura sobre el mar es y = 0;  escala: 1, tamaño real
 //     error    cuántos puntos de pantalla puede equivocarse la silueta;  tope: trozos por fotograma (2.312 triángulos cada uno), y si no caben sube el error
 //     matas    false si la vegetación de cerca la pone otra pieza
+//     hueco    [x0, z0, x1, z1] en metros de la zona: cuadro que pinta otra pieza;  los trozos que lo pisan a medias se parten
 //     desde    no se pinta más cerca de estos metros, si ahí manda otra pieza
 //   f.alto(x, z)            altura del fondo en JS, para choques o cámara
 //   f.capa, f.grupo         grupo de WebGPU para leerlo desde otra pieza: RELIEVE(g) en su WGSL da fondoAlto(xz) y fondoColor(xz, dFdx, dFdy)
@@ -49,7 +50,7 @@ export async function creaCielo(k, c, sol, fuerza = 1) {
 }
 
 const MAX = 3000, MATAS_MAX = 120000;
-export async function creaFondo(k, D, { sol, centro = [0, 0], cero = 1560, escala = 1, desde = 0, error = 1.5, tope = 600, matas = D.matas } = {}) {
+export async function creaFondo(k, D, { sol, centro = [0, 0], cero = 1560, escala = 1, desde = 0, hueco, error = 1.5, tope = 420, matas = D.matas } = {}) {
   const { G } = k, B = GPUBufferUsage, X = GPUTextureUsage, VF = 3, L = v.norma(sol), nL = Math.min(N, k.ajustes.lejos || N), niv = D.niveles, topeAlto = Math.max(...niv.map((x) => x.max));
   // ---------- datos en la gráfica ----------
   const tAlt = k.tex(N, N, 'r16uint', X.TEXTURE_BINDING | X.COPY_DST, { capas: 3 }); D.alto.forEach((a, i) => G.queue.writeTexture({ texture: tAlt, origin: [0, 0, i] }, a, { bytesPerRow: N * 2 }, [N, N]));
@@ -86,9 +87,10 @@ export async function creaFondo(k, D, { sol, centro = [0, 0], cero = 1560, escal
       const lado = 128 * 2 ** l, me = tam[l] / 2, x0 = (ix - me) * lado, z0 = (iy - me) * lado, o = ini[l] + (iy * tam[l] + ix) * 3, er = D.arbol[o] / 10, y0 = D.arbol[o + 1] - 1000, y1 = D.arbol[o + 2] - 1000;
       const X0 = x0 + lado / 2 - cx, Z0 = z0 + lado / 2 - cz, dx = Math.max(Math.abs(X0) - lado / 2, 0), dz = Math.max(Math.abs(Z0) - lado / 2, 0), hor = X0 * X0 + Z0 * Z0, cae = hor * 6.8e-8 * escala, Y0 = (y0 + y1) / 2 - cae - cy, my = (y1 - y0) / 2 + 8, dy = Math.max(Math.abs(Y0) - my, 0), dis = Math.hypot(dx, dy, dz);
       if (desde && Math.hypot(Math.abs(X0) + lado / 2, Math.abs(Z0) + lado / 2) * escala < desde) return;
+      let parte = false; if (hueco) { const a = x0 * escala + centro[0], b = z0 * escala + centro[1], s = lado * escala; if (a >= hueco[0] && b >= hueco[1] && a + s <= hueco[2] && b + s <= hueco[3]) return; parte = a < hueco[2] && b < hueco[3] && a + s > hueco[0] && b + s > hueco[1]; }
       const ra = Math.hypot(lado * 0.7072, my), zf = X0 * f[0] + Y0 * f[1] + Z0 * f[2]; if (zf < -ra) return;
       if (Math.abs(X0 * r[0] + Y0 * r[1] + Z0 * r[2]) - zf * c.tx > ra * nx || Math.abs(X0 * u[0] + Y0 * u[1] + Z0 * u[2]) - zf * c.ty > ra * ny) return;
-      if (l > 0 && er * per > Math.max(dis, 1)) { const a = (ix - me) * 2 + tam[l - 1] / 2, b = (iy - me) * 2 + tam[l - 1] / 2; if (a >= 0 && b >= 0 && a < tam[l - 1] && b < tam[l - 1]) { for (let j = 0; j < 4; j++) mira(l - 1, a + (j & 1), b + (j >> 1)); return; } }
+      if (l > 0 && (parte || er * per > Math.max(dis, 1))) { const a = (ix - me) * 2 + tam[l - 1] / 2, b = (iy - me) * 2 + tam[l - 1] / 2; if (a >= 0 && b >= 0 && a < tam[l - 1] && b < tam[l - 1]) { for (let j = 0; j < 4; j++) mira(l - 1, a + (j & 1), b + (j >> 1)); return; } }
       if (cuantos < MAX) lista[cuantos++] = [x0, z0, lado / 32, er * 1.5 + lado / 64, dis];
     };
     const u0 = tam.length - 1; for (let y = 0; y < tam[u0]; y++) for (let x = 0; x < tam[u0]; x++) mira(u0, x, y);

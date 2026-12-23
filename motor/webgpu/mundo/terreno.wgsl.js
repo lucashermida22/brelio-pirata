@@ -3,13 +3,13 @@ import { CERCA } from './cerca.wgsl.js';
 // Terreno, agua y lo que comparten con lo sembrado: de dónde sale la altura, la normal y la sombra en cualquier punto del mundo.
 export const MUNDO = /* wgsl */`
 fn conAire(c: vec3f, uv: vec2f, z: f32) -> vec3f { let d = M.f.xyz + M.r.xyz * (uv.x * 2. - 1.) * M.r.w + M.u.xyz * (1. - uv.y * 2.) * M.u.w; return conBruma(lejania(c, d * z), uv, min(z, LEJOS)); }      // lejania(color, desde el ojo): la da la zona
-struct Mundo { a: vec4f, b: vec4f, agua: vec4f, mira: vec4f, cerca: mat4x4f, esp: array<vec4f, 32>, mapa: vec4f, nivel: array<vec4f, 33> };      // a, b: mapa fino y mapa lejano (origen x, z, lado, puntos). agua: nivel, hay. mira: centro del ojo sin temblor y paso de malla. mapa: es un sitio medido, hay detalle de cerca. nivel: altura del río de oeste a este
+struct Mundo { a: vec4f, b: vec4f, agua: vec4f, mira: vec4f, cerca: mat4x4f, esp: array<vec4f, 32>, mapa: vec4f, nivel: array<vec4f, 33> };      // a, b: mapa fino y mapa lejano (origen x, z, lado, puntos). agua: nivel, hay. mira: centro del ojo sin temblor y paso de malla. mapa: es un sitio medido, hay detalle de cerca, sigue el fondo medido. nivel: altura del río de oeste a este
 @group(1) @binding(0) var<uniform> E: Mundo;
 @group(1) @binding(1) var tAlt: texture_2d<f32>; @group(1) @binding(2) var tAltL: texture_2d<f32>;
 @group(1) @binding(3) var tNor: texture_2d<f32>; @group(1) @binding(4) var tNorL: texture_2d<f32>; @group(1) @binding(5) var tLuz: texture_2d<f32>; @group(1) @binding(6) var tLuzL: texture_2d<f32>;
 @group(1) @binding(7) var tCerca: texture_depth_2d; @group(1) @binding(8) var tMapa: texture_2d_array<f32>;      // color del suelo y altura de los árboles: capa 0 el mapa fino, capa 1 el lejano
 fn bili(t: texture_2d<f32>, q: vec2f, n: f32) -> f32 { let x = clamp(q * n - .5, vec2f(0.), vec2f(n - 1.001)); let i = vec2i(x); let f = fract(x); return mix(mix(textureLoad(t, i, 0).r, textureLoad(t, i + vec2i(1, 0), 0).r, f.x), mix(textureLoad(t, i + vec2i(0, 1), 0).r, textureLoad(t, i + vec2i(1, 1), 0).r, f.x), f.y); }
-fn dentro(q: vec2f) -> f32 { let d = min(min(q.x, q.y), min(1. - q.x, 1. - q.y)); return smoothstep(.002, .03, d); }       // 1 en el mapa fino, 0 fuera; en el borde se funden
+fn dentro(q: vec2f) -> f32 { let d = min(min(q.x, q.y), min(1. - q.x, 1. - q.y)); return select(smoothstep(.002, .03, d), step(0., d), E.mapa.z > .5); }       // 1 en el mapa fino, 0 fuera; en el borde se funden, salvo si fuera sigue el fondo medido
 fn uvA(p: vec2f) -> vec2f { return (p - E.a.xy) / E.a.z; } fn uvB(p: vec2f) -> vec2f { return (p - E.b.xy) / E.b.z; }
 fn alto(p: vec2f) -> f32 { let q = uvA(p); let k = dentro(q); var h = 0.; if (k > 0.) { h += k * bili(tAlt, q, E.a.w); } if (k < 1.) { h += (1. - k) * bili(tAltL, uvB(p), E.b.w); } return h; }
 fn norm(p: vec2f, niv: f32) -> vec4f { let q = uvA(p); let k = dentro(q); return mix(textureSampleLevel(tNorL, sFij, uvB(p), max(niv - 4., 0.)), textureSampleLevel(tNor, sFij, q, niv), k); }
@@ -17,7 +17,7 @@ fn luzEn(p: vec2f) -> vec4f { let q = uvA(p); return mix(textureSampleLevel(tLuz
 fn abreN(q: vec2f) -> vec3f { let a = q * 2. - 1.; return vec3f(a.x, sqrt(max(0., 1. - dot(a, a))), a.y); }
 fn nivel(x: f32) -> f32 { if (E.mapa.x < .5) { return E.agua.x; } let u = clamp((x - E.a.x) / E.a.z, 0., .9999) * 128.; let i = u32(u); return mix(E.nivel[i / 4u][i % 4u], E.nivel[(i + 1u) / 4u][(i + 1u) % 4u], fract(u)); }
 fn mapa(p: vec2f, niv: f32) -> vec4f { let q = uvA(p); let c = mix(textureSampleLevel(tMapa, sFij, uvB(p), 1, max(niv - 3., 0.)), textureSampleLevel(tMapa, sFij, q, 0, niv), dentro(q)); return vec4f(c.rgb * c.rgb * .42, c.a * 51.); }
-fn solNubes(p: vec3f) -> f32 { let q = p.xz + M.sol.xz / max(M.sol.y, .15) * (1500. - p.y); let v = textureSampleLevel(tRui, sRep, vec3f(q / 6100. + vec2f(.0011, .0004) * M.t.y, .37), 0.).b; return mix(.2, 1., smoothstep(.565, .475, v)); }      // sombra de las nubes, que pasa por encima
+fn solNubes(p: vec3f) -> f32 { return nubeSol(p); }      // la da el aire de la zona
 fn centroCerca() -> vec2f { return E.mira.xz + normalize(M.f.xz + vec2f(1e-5)) * E.mira.w * .7; }
 fn solArboles(p: vec3f, g: f32) -> f32 {      // sombra de árboles y rocas alrededor de la cámara
   let q = enSombra(E.cerca, p); let b = max(abs(q.x - .5), abs(q.y - .5)); if (b > .495) { return 1.; } var s = 0.;

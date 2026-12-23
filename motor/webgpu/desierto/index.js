@@ -56,7 +56,7 @@ export async function creaDesierto(k, { base, sol, viento = [0.95, -0.31], arena
   const [cAva, pAre] = await Promise.all([k.calcula(AVANCE(orilla), k.capa(Lbase, L1, Lav), 'avance', 'avance'), G.createRenderPipelineAsync({ label: 'arena', layout: k.capa(Lbase, L1, Lle, ...(fondo ? [fondo.capa] : [])), vertex: { module: mA }, fragment: { module: mA, targets: [{ format: k.HDR }, { format: k.MOV }] }, depthStencil: { format: k.PRO, depthWriteEnabled: true, depthCompare: 'greater' } })]);
   tPla.destroy(); tSom[1 - s].destroy(); tReb[1 - r].destroy();
   let tAv = null, gAv, gLe;
-  const filos = buscaFilos(H, LADO, PASO, viento), vuela = await creaVuela(k, { filos, viento, orilla });
+  const filos = buscaFilos(H, LADO, PASO, viento, sol), vuela = await creaVuela(k, { filos, viento, orilla });
   const m = LADO - 1, en = (i, j) => { const o = ((j & m) * LADO + (i & m)) * 2; return Math.min(H[o], H[o + 1]); };
   const suelo = (x, z) => { const u = x / PASO - 0.5, v = z / PASO - 0.5, i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j; return (en(i, j) * (1 - f) + en(i + 1, j) * f) * (1 - g) + (en(i, j + 1) * (1 - f) + en(i + 1, j + 1) * f) * g ; }, alto = (x, z) => suelo(x, z) + ondaJS(x, z, orilla);
   const matas = await creaMatas(k, { alto, hoya: suelo, viento });

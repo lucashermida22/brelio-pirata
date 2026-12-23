@@ -39,7 +39,7 @@ async function compartido(k, A) {
 
   // cuentas de lo que se pinta: por modelo cerca y media, todas las lejanas juntas, y por modelo su sombra
   const topes = []; let base = 0; const cubo = (n, m) => { topes.push({ n, base, ...m }); base += n; };
-  nombres.forEach((_, m) => { cubo(A.cerca, { m, l: 0 }); cubo(A.media, { m, l: 1 }); }); cubo(A.lejos, { lejos: true }); nombres.forEach((_, m) => cubo(9000, { m, l: 1, sombra: true }));
+  nombres.forEach((_, m) => { cubo(A.cerca, { m, l: 0 }); cubo(A.media, { m, l: 1 }); }); cubo(A.lejos, { lejos: true }); nombres.forEach((_, m) => cubo(9000, { m, l: MO[nombres[m]][2] ? 2 : 1, sombra: true }));
   const bSa = bufer(base * 32, B.STORAGE), bAr = bufer(topes.length * 20, B.STORAGE | B.INDIRECT | B.COPY_DST | B.COPY_SRC), bPa = bufer(16 * 8192, B.STORAGE | B.COPY_DST), dPa = new Float32Array(4 * 8192);
   const cero = new Uint32Array(topes.length * 5); topes.forEach((t, i) => { cero[i * 5] = t.lejos ? 4 : mallas[t.m][t.l].n; });
 
@@ -89,7 +89,7 @@ export async function creaMundo(k, { zona, ajustes = {} }) {
   const encola = async (l) => { for (const t of l) { const e = G.createCommandEncoder(); t(e); G.queue.submit([e.finish()]); await G.queue.onSubmittedWorkDone(); } };
   function ponE(pos, sol) {
     const z = viva.z, { fino, lejos } = viva; dE.set([fino.o, fino.o, FINO, fino.n, lejos.o, lejos.o, LEJOS, lejos.n, z.agua ?? -1e4, z.agua == null ? 0 : 1, A.vista, z.musgo ?? 0.6, ...pos, A.radio], 0); dE.set(sol, 16);
-    z.especies.forEach((s, i) => dE.set([s.alto[0], s.alto[1], codigo(familia(s.modelo)), s.copa ?? 0, ...s.tinte, Math.min(s.vista ?? A.vista, A.vista)], 32 + i * 8)); dE.set([z.mapa ? 1 : 0, A.pisado, 0, 0, ...(z.mapa?.nivel ?? [])], 160); menu?.clases.forEach((c, i) => dE.set(c, 32 + (menu.desde + i) * 8)); G.queue.writeBuffer(uE, 0, dE);
+    z.especies.forEach((s, i) => dE.set([s.alto[0], s.alto[1], codigo(familia(s.modelo)), s.copa ?? 0, ...s.tinte, Math.min(s.vista ?? A.vista, A.vista)], 32 + i * 8)); dE.set([z.mapa ? 1 : 0, A.pisado, z.fondo ? 1 : 0, 0, ...(z.mapa?.nivel ?? [])], 160); menu?.clases.forEach((c, i) => dE.set(c, 32 + (menu.desde + i) * 8)); G.queue.writeBuffer(uE, 0, dE);
   }
   async function fabrica(z) {
     const sol = z.sol.dir, sh = Math.hypot(sol[0], sol[2]), dir = [sol[0] / sh, sol[2] / sh], cae = sol[1] / sh, U = X.TEXTURE_BINDING | X.STORAGE_BINDING;
@@ -137,7 +137,7 @@ export async function creaMundo(k, { zona, ajustes = {} }) {
   let nNod = 0, nPar = 0; const lista = [];
   function elige(c) {
     lista.length = 0; const [px, py, pz] = c.pos;
-    const va = (x, y, s) => { const [a, b] = topesDe(x, y, s), dx = Math.max(x - px, 0, px - x - s), dz = Math.max(y - pz, 0, pz - y - s), dy = Math.max(a - py, 0, py - b), d = Math.hypot(dx, dy, dz); if (!seVe(c, x, a, y, x + s, b, y + s)) return; if (s > 32 && d < s * A.detalle) { const h = s / 2; va(x, y, h); va(x + h, y, h); va(x, y + h, h); va(x + h, y + h, h); } else if (d > 300 && s <= 512 && tapado(c, x, y, b) && tapado(c, x + s, y, b) && tapado(c, x, y + s, b) && tapado(c, x + s, y + s, b) && tapado(c, x + s / 2, y + s / 2, b)) return; else lista.push([x, y, s, s * A.detalle * 2, d]); };
+    const va = (x, y, s) => { const [a, b] = topesDe(x, y, s), dx = Math.max(x - px, 0, px - x - s), dz = Math.max(y - pz, 0, pz - y - s), dy = Math.max(a - py, 0, py - b), d = Math.hypot(dx, dy, dz); if (zona.fondo && (x >= FINO / 2 || y >= FINO / 2 || x + s <= -FINO / 2 || y + s <= -FINO / 2)) return; if (!seVe(c, x, a, y, x + s, b, y + s)) return; if ((zona.fondo && s > FINO / 2) || s > 32 && d < s * A.detalle) { const h = s / 2; va(x, y, h); va(x + h, y, h); va(x, y + h, h); va(x + h, y + h, h); } else if (d > 300 && s <= 512 && tapado(c, x, y, b) && tapado(c, x + s, y, b) && tapado(c, x, y + s, b) && tapado(c, x + s, y + s, b) && tapado(c, x + s / 2, y + s / 2, b)) return; else lista.push([x, y, s, s * A.detalle * 2, d]); };
     va(-LEJOS / 2, -LEJOS / 2, LEJOS); lista.sort((a, b) => a[4] - b[4]); nNod = Math.min(1024, lista.length); for (let i = 0; i < nNod; i++) { dNod[i * 4] = lista[i][0]; dNod[i * 4 + 1] = lista[i][1]; dNod[i * 4 + 2] = lista[i][2]; dNod[i * 4 + 3] = lista[i][3]; } G.queue.writeBuffer(bNod, 0, dNod, 0, nNod * 4);
     nPar = 0; const R = A.vista, S = A.radio, i0 = Math.floor((px - R) / LADO), i1 = Math.floor((px + R) / LADO), j0 = Math.floor((pz - R) / LADO), j1 = Math.floor((pz + R) / LADO), lim = LEJOS / 2 - LADO * 2;      // también fuera del cuadro fino: si se siembra solo dentro, el monte se queda pelado en su borde
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = i * LADO, y = j * LADO; if (Math.abs(x) > lim || Math.abs(y) > lim) continue; const d = Math.hypot(x + LADO / 2 - px, y + LADO / 2 - pz); if (d > R + LADO) continue; const [a, b] = topesDe(x, y, LADO); if (!(Math.hypot(x + 32 - cen[0], y + 32 - cen[2]) < S * 1.5) && !seVe(c, x - 8, a, y - 8, x + LADO + 8, b + 36, y + LADO + 8)) continue; if (d > 420 && tapado(c, x, y, b + 30) && tapado(c, x + LADO, y + LADO, b + 30)) continue; if (nPar < 8192) { dPa[nPar * 4] = x; dPa[nPar * 4 + 1] = y; nPar++; } }
