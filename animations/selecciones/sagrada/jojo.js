@@ -1,13 +1,13 @@
 // Mati en modo JoJo dentro de «sagrada»: primera vez (mati, posa, sepia), segunda (para, poses, stand, zawarudo, punos, listo) y el estilo, que también usa la visita a la rave.
 // Contrato: docs/SAGRADA-PIEZAS.md. Todo sale de u y v; lo único que recuerda es qué viñetas de `poses` están ya pintadas.
-//   mati3d.js: el muñeco · estilo-jojo.js: tinta, tramas y colores · jojo-cosas.js: poses, letras ゴ, corona, grúa, puños y palomas
+//   mati3d.js: el muñeco · estilo-jojo.js: tinta, tramas y colores · jojo-cosas.js: poses, letras ゴ, puños y palomas
 import './jojo.css';
 import { m4, lerp, lerp3, mulM, clamp, smooth, norm, sub, rng } from '../engine/math.js';
 import { coloca } from '../memes/cosas.js';
 import { apoyo } from '../memes/cuerpos.js';
 import { creaMati } from './mati3d.js';
 import { crearEstilo } from './estilo-jojo.js';
-import { crearFigura, crearCareta, crearLetras, crearCorona, crearGrua, crearPunos, crearPalomas } from './jojo-cosas.js';
+import { crearFigura, crearCareta, crearLetras, crearPunos, crearPalomas } from './jojo-cosas.js';
 
 // marcas dentro de cada plano, en segundos: las comparte la mezcla de sonido
 export const J1 = { posa: { ficha: .72 }, sepia: { bicho: .25, quieto: .85 } };
@@ -16,7 +16,7 @@ export const J2 = { para: { muleta: [.5, 1.3, 2.1], letra: [.9, 1.7, 2.5] }, pos
 export async function crearJojo(D) {
   const { E, K, T, X, A, AA, Ti, Pp, Pm, Fu, Lu, An, Al, SR, H, DY, Z, AGUA, NS, KN, az, low } = D, PI = Math.PI, DER = PI / 2, R = rng(11);
   const estilo = crearEstilo(E), pack = X.jug.pack, [Mt, St, Le] = await Promise.all([K.pieza('mati3d', () => creaMati(E, { pack })), K.pieza('stand3d', () => creaMati(E, { pack, stand: true })), K.pieza('letras go', () => crearLetras(E, 14))]);
-  const Ma = await K.pieza('careta', () => crearCareta(E, A, pack)), Mg = await K.pieza('careta gigante', () => crearCareta(E, A, pack)), fig = crearFigura(Mt, K, Ma), gig = crearFigura(St, K, Mg), Co = await K.pieza('corona', () => crearCorona(E)), Gr = await K.pieza('grúa muleta', () => crearGrua(E)), As = await K.trozos('astillas', { n: 46, origen: [0, .05, 0], radio: .35, vel: [1.5, 5], abre: 2.4, tam: [.02, .11], color: [.42, .27, .13], cesped: 0, dura: .02, suelo: 0, seed: 15 });
+  const Ma = await K.pieza('careta', () => crearCareta(E, A, pack)), Mg = await K.pieza('careta gigante', () => crearCareta(E, A, pack)), fig = crearFigura(Mt, K, Ma), gig = crearFigura(St, K, Mg), As = await K.trozos('astillas', { n: 46, origen: [0, .05, 0], radio: .35, vel: [1.5, 5], abre: 2.4, tam: [.02, .11], color: [.42, .27, .13], cesped: 0, dura: .02, suelo: 0, seed: 15 });
   for (const o of St.crew.objs) o.cull = false;
   // dianas de los puños: la fachada entera y, a este lado, las narices de los que tiran de la soga. Queda libre el sitio de Mati y su cámara
   const dianas = []; for (let i = 0, n = low ? 90 : 260; dianas.length < n && i < 6000; i++) { const pegado = i % 5 === 0, x = pegado ? -2.6 + 5.4 * R() : -9.5 + 20 * R(), y = pegado ? DY + .9 + 3 * R() : DY - 3 + 13 * R(), cerca = y < DY + 2.1 && x > 1.5; if (y < DY + .3 && !cerca || (x > -.55 && x < .95 && y < DY + 2.35) || (x < -1.9 && y < DY + 4.2) || (x < .3 && y < DY + 1.9)) continue; const junto = Math.abs(x) < 2.8 && y < DY + 4; const p = [x, y, cerca && !junto ? 52.55 + .3 * R() : 50.95], s = junto ? 1.3 + .8 * R() : cerca ? 2.6 + 1.6 * R() : 3.5 + 5 * R(); dianas.push({ p, d: [-.25 * x / 9 + (R() - .5) * .2, -.16 - .25 * R(), -1], s, f: R(), g: .012 + .05 * R(), g_: (R() - .5) * 1.2 }); }
@@ -31,9 +31,9 @@ export async function crearJojo(D) {
   const tiran = (ti) => { const w = ti - T.tira; D.cuerda(ti, .10 * Math.sin(w * 2.6) + .04 * Math.sin(w * 9), (i) => .30 + .14 * Math.sin(w * 5.2 + i * .5), ti); };
   // el gigante, detrás de la basílica; y: a qué altura tiene los pies
   const TAM = 128, ZG = -78, gigante = (y, k, cam, q = 1, w = 9) => {      // q: la mano va a la careta (0…1); w: segundos desde que se la arranca
-    gig.pose('stand', k).pon({ pos: [0, y, ZG], yaw: 0, s: TAM }); const c0 = gig.cara(), tira = smooth(0, .3, w), f = [c0[0] + lerp(-.10, -.62, tira) * TAM, c0[1] + lerp(-.02, .10, tira) * TAM, c0[2] + lerp(.20, .42, tira) * TAM]; if (w < 1.1) gig.toca('R', f, q * (1 - smooth(.7, 1.1, w)));
+    gig.pose('stand', k).pon({ pos: [0, y, ZG], yaw: 0, s: TAM }).muleta([0, -1, 0]); const c0 = gig.cara(), tira = smooth(0, .3, w), f = [c0[0] + lerp(-.10, -.62, tira) * TAM, c0[1] + lerp(-.02, .10, tira) * TAM, c0[2] + lerp(.20, .42, tira) * TAM]; if (w < 1.1) gig.toca('R', f, q * (1 - smooth(.7, 1.1, w)));
     if (w < 3) { const t = Math.max(0, w), m = mulM(m4(), gig.M.hueso('Head'), Mg.sitio); gig.careta(w <= 0 ? true : mulM(m4(), coloca(m4(), [(-.5 * t - .1 * t * t) * TAM, (.35 * t - .55 * t * t) * TAM, (.25 * Math.min(1, t * 4) + .5 * t) * TAM]), mulM(m4(), coloca(m4(), c0, -2.2 * t, 1.4 * t, 2.6 * t), mulM(m4(), coloca(m4(), c0.map((x) => -x)), m)))); }
-    gig.fin(cam); const h = gig.hueso('Head'), n = gig.hueso('Neck'), a = norm(sub(h, n)); K.ve(Co, true); Co.matrix = apoyo([0, 1, 2].map((i) => h[i] + a[i] * .185 * TAM), a, [0, 0, 1], TAM); Co.dirty = true; const em = gig.hueso('L Finger2'); K.ve(Gr, true); Gr.matrix = apoyo(em, [0, 1, 0], [0, 0, 1], TAM); Gr.dirty = true; const o = Mg.matrix, b = Mg.centro; return w < 3 ? [[0, 1, 2].map((i) => o[i] * b[0] + o[4 + i] * b[1] + o[8 + i] * b[2] + o[12 + i]).concat(.55 * TAM)] : []; };
+    gig.fin(cam); const o = Mg.matrix, b = Mg.centro; return [...['L Hand', 'R Hand'].map((n) => [...gig.hueso(n), .16 * TAM]), ...(w < 3 ? [[0, 1, 2].map((i) => o[i] * b[0] + o[4 + i] * b[1] + o[8 + i] * b[2] + o[12 + i]).concat(.55 * TAM)] : [])]; };
   const PECHO = (y) => [0, y + 1.5 * TAM, ZG];
   let hechas = new Set(), vAnt = -1;
 
@@ -95,7 +95,7 @@ export async function crearJojo(D) {
     stand(u, v) {
       const Q = J2.stand, s = 1 - Math.pow(1 - clamp(v / Q.arriba), 3), y = lerp(-215, 58, s), k = clamp((v - Q.arriba) / 3.1), tr = 1.5 * (1 - smooth(Q.arriba - .3, Q.arriba + .4, v)) + 1.2 * Math.exp(-Math.abs(v - Q.arriba) * 6) + 2.6 * (v > Q.arranca ? Math.exp(-(v - Q.arranca) * 3) : 0); D.sinJug(); D.nadie(); Fu.hueco(0); D.sombra(0, 80, 0, 140);
       D.cam = K.tiembla(D.c_([lerp(58, 44, k), lerp(50, 56, s), lerp(232, 218, k)], [lerp(24, 27, k), lerp(96, 146, s), 0], lerp(58, 55, k), { roll: lerp(-.05, .03, k) }), u, tr); if (v > Q.mano && v < Q.ficha - .05) { const z = smooth(Q.arranca, Q.ficha, v); D.cam = K.tiembla(D.c_([lerp(26, 20, z), lerp(150, 158, z), 190], [lerp(-6, -4, z), y + 1.80 * TAM, ZG + 10], v < Q.arranca ? 17 : lerp(20, 17, z), { roll: v < Q.arranca ? -.08 : .10 }), u, tr * .5); } const w = v - Q.arranca, poder = Math.exp(-Math.max(0, w) * 3) * (w > 0 ? 1 : 0), cs = gigante(y, .55 * smooth(0, .8, w), D.cam, smooth(Q.mano, Q.arranca - .12, v), w);
-      St.look({ ojos: smooth(.05, .25, w) }); K.ve(Pm, v > .05); Pm.set(v, [0, 4, -40], 1); D.post.flash[3] = .25 * Math.exp(-Math.abs(v - Q.arriba) * 12) + .75 * poder * Math.exp(-w * 6);
+      St.poder(smooth(.05, .25, w)); K.ve(Pm, v > .05); Pm.set(v, [0, 4, -40], 1); D.post.flash[3] = .25 * Math.exp(-Math.abs(v - Q.arriba) * 12) + .75 * poder * Math.exp(-w * 6);
       estilo.pon(D.post, { paleta: 5, dibujado: [[-900, 34, ZG - 160], [900, 900, -47]], caras: cs, centro: [.40, .62], giro: v * .3, rayos: 16, lineas: Math.max(.8 * (1 - smooth(Q.arriba, Q.arriba + .5, v)), w > 0 ? Math.exp(-w * .9) : 0) });
       D.di(u, T.stand + Q.ficha, () => D.rot('poderes', '«MULETAZO»', ...[['Fuerza', 'A'], ['Velocidad', 'E'], ['Precisión', '2 dedos'], ['Alcance', 'Gràcia'], ['Permiso', 'no']].map(([a, b], i) => { const p = document.createElement('p'); p.style.animationDelay = (i + 1) * Q.linea + 's'; for (const x of [a, b]) { const c = document.createElement('span'); c.textContent = x; p.append(c); } return p; }))); D.di(u, T.zawarudo - .04, D.fuera);
     },
@@ -103,8 +103,8 @@ export async function crearJojo(D) {
     zawarudo(u, v) {
       const Q = J2.zawarudo; D.sinJug(); D.nadie(); Fu.hueco(0);
       if (v < Q.calle) {
-        const a = v / Q.calle, r = 12 + 1500 * Math.pow(a, 2.3); D.sombra(0, 80, 0, 160); D.cam = K.tiembla(D.toma(a, { pos: [120, 205, 330], target: [0, 120, -40], fov: 58 }, { pos: [150, 235, 390], target: [0, 105, -40], fov: 62 }), u, 1.6 * Math.exp(-v * 3) + .3); gigante(58, smooth(0, .22, v), D.cam); D.post.flash[3] = .6 * Math.exp(-v * 10);
-        estilo.pon(D.post, { paleta: 5, dibujado: [[-900, 34, ZG - 160], [900, 900, -47]], centro: [.45, .6], giro: v * .3, rayos: 16, onda: [PECHO(58), r], frio: 1 });
+        const a = v / Q.calle, r = 12 + 1500 * Math.pow(a, 2.3); D.sombra(0, 80, 0, 160); D.cam = K.tiembla(D.toma(a, { pos: [120, 205, 330], target: [0, 150, -40], fov: 58 }, { pos: [150, 235, 390], target: [0, 135, -40], fov: 62 }), u, 1.6 * Math.exp(-v * 3) + .3); const cs = gigante(58, smooth(0, .22, v), D.cam); St.poder(1); D.post.flash[3] = .6 * Math.exp(-v * 10);
+        estilo.pon(D.post, { paleta: 5, dibujado: [[-900, 34, ZG - 160], [900, 900, -47]], caras: cs, centro: [.45, .6], giro: v * .3, rayos: 16, onda: [PECHO(58), r], frio: 1 });
       } else {
         const w = v - Q.calle, t = Math.min(v, Q.quieto), tt = t * .9; D.sombra(1.5, 1.5, 64.5, 6); D.cam = K.tiembla(D.toma(w / 1.2, { pos: [-1.9, 1.05, 70.6], target: [1.1, 2.5, 60], fov: 56 }, { pos: [-1.3, 1.15, 70.0], target: [1.1, 2.6, 60], fov: 54 }), u, 1.2 * Math.exp(-Math.abs(v - Q.quieto) * 6));
         D.pavo({ pos: [2.35, 0, 66.6], yaw: -.55, clip: 'multas', t: tt - .22 }); K.ve(Pa, true); Pa.set(t); K.ve(SR, true); SR.vacia(); const L = [[-.9, 1.15, 64.6, .9, -.42], [.9, 2.0, 62.6, 1.15, -.1], [3.6, 1.5, 61.6, 1.0, .35], [-3.2, 1.9, 60.6, .8, -.2], [5.6, 2.3, 59.6, 1.2, .1], [1.4, .5, 58.8, .7, -.35]]; for (let i = 0; i < Math.min(NS, L.length); i++) { const [x, y, z, yaw, c] = L[i], d = (t - Q.quieto) * 6; SR.pon(i, { pos: [x, y, z], matrix: coloca(m4(), [x + Math.sin(yaw) * d, y + d * .12, z + Math.cos(yaw) * d], yaw, -c), clip: 'galopa', t: (t + i * .17) % SR.dur.galopa, data: [az(i, 1) * 2 - 1, az(i, 2) * .7, az(i, 3), 0] }); }
@@ -135,21 +135,24 @@ export async function crearJojo(D) {
   };
 
   // Mati ante el hueco: g, segundos desde que estira el brazo; q, desde el plop
+  const yema = () => { const a = fig.hueso('R Finger21'), b = fig.hueso('R Finger01'); return [0, 1, 2].map((i) => (a[i] + b[i]) / 2 + (i === 1 ? .15 : 0)); };
   function mano(g, q, cam) {
-    const k = smooth(0, .7, g), s = smooth(0, .45, q), en = [H[0], H[1], H[2] + .10], b = lerp3(en, [.10, DY + 1.62, 51.05], s); fig.pose('frente', 0).pon({ pos: [.42, DY, 51.12], yaw: PI * .97 - .55 * s });
-    const p = q > 0 ? [b[0] + .05, b[1] + .02, b[2] + .20] : [b[0] + .05, b[1] + .02, b[2] + lerp(.45, .20, smooth(.3, .7, g))]; fig.toca('R', p, k); dosDedos(); fig.muleta([.06, -1, .05]).fin(cam); if (q > 0) D.bola(b, .4 + 2 * s, [0, 1, .2]);
+    const k = smooth(0, .7, g), s = smooth(0, .5, q), en = [H[0], H[1], H[2] + .10], b = lerp3(en, [-.42, DY + 1.62, 51.35], s); fig.pose('frente', 0).pon({ pos: [.42, DY, 51.12], yaw: PI * .97 - .75 * s });
+    fig.toca('R', q > 0 ? [b[0] + .03, b[1] - .16 * s, b[2] + lerp(.20, 0, s)] : [b[0] + .05, b[1] + .02, b[2] + lerp(.45, .20, smooth(.3, .7, g))], k); dosDedos(); fig.muleta([.06, -1, .05]).fin(cam); if (q > 0) D.bola(lerp3(en, yema(), s), .4 + 2 * s, [0, 1, .2]);
   }
   const dosDedos = () => { const { P } = fig; P.puño('R', 1, [0, .05, 1, 1], .3); };
   function listoMati(u, g, cam) {
-    const yaw = lerp(PI * .97 - .55, .12, g); fig.pose('frente', u).pon({ pos: [.42, DY, lerp(51.12, 51.35, g)], yaw }); const f = [Math.sin(yaw), 0, Math.cos(yaw)], l = [Math.cos(yaw), 0, -Math.sin(yaw)], b = [0, 1, 2].map((i) => [.42, DY + 1.68, lerp(51.12, 51.35, g)][i] + f[i] * .42 - l[i] * .42); fig.toca('R', [b[0] - f[0] * .06, b[1] - .20, b[2] - f[2] * .06], 1); dosDedos(); fig.muleta([.10, -1, .06]).fin(cam); D.bola(b, u * 7, [0, 1, 0]);
+    const yaw = lerp(PI * .97 - .75, .12, g); fig.pose('frente', u).pon({ pos: [.42, DY, lerp(51.12, 51.35, g)], yaw }); const f = [Math.sin(yaw), 0, Math.cos(yaw)], l = [Math.cos(yaw), 0, -Math.sin(yaw)], b = [0, 1, 2].map((i) => [.42, DY + 1.68, lerp(51.12, 51.35, g)][i] + f[i] * .42 - l[i] * .42); fig.toca('R', [b[0] - f[0] * .06, b[1] - .20, b[2] - f[2] * .06], 1); dosDedos(); fig.muleta([.10, -1, .06]).fin(cam); D.bola(yema(), u * 7, [0, 1, 0]);
   }
+  // aspas con los brazos y pataleo
+  const vuela = (w, i) => (B) => { for (const [S, s] of [['L', 1], ['R', -1]]) { B.alcanza(S + ' Hand', [s * .55, 1.75 + .25 * Math.sin(w * 17 + i + s), .2 * Math.cos(w * 17 + i + s)], [s, 0, -1]); B.alcanza(S + ' Foot', [s * .32, .28 + .12 * Math.sin(w * 13 + i * 2 + s * 1.5), .35 * Math.sin(w * 13 + i + s * 1.5)], [0, 0, 1]); } };
   // el equipo entero sale por los aires
   function vuelan(w) {
     const m = (i, x, z = 51.75) => { const a = az(i, 21), b = az(i, 22), c = az(i, 23); return coloca(m4(), [x + (a * 9 - 2.5) * w, DY + .1 + (7 + 5 * b) * w - 4.9 * w * w, z + (6 + 8 * c) * w], -DER + (a - .5) * 4 * w, (3 + 5 * b) * w * (c > .5 ? 1 : -1), (a - .5) * 6 * w, [0, .95, 0]); }, si = w < 2.6, x = (i) => 1.5 + i * .74;
-    A.P[AA].clip('jump', .4); A.set(AA, { matrix: m(0, x(0)), visible: si }); A.set(D.MM, { visible: false }); K.ve(A, si); A.flush(); K.ve(Lu, si); Lu.set({ matrix: m(1, x(1)), clip: 'jump', t: .4 }); K.ve(An, si); An.set({ matrix: m(2, x(2)), clip: 'jump', t: .4 }); D.jugadores((i) => ({ matrix: m(3 + i, x(3 + i)), clip: 'jump', t: .3 + .1 * (i % 3) }), si ? Math.min(KN, 5) : 0);
+    A.P[AA].clip('jump', .4); A.set(AA, { matrix: m(0, x(0)), visible: si }); A.set(D.MM, { visible: false }); K.ve(A, si); A.flush(); K.ve(Lu, si); Lu.set({ matrix: m(1, x(1)), clip: 'idle', t: 0, posa: vuela(w, 1) }); K.ve(An, si); An.set({ matrix: m(2, x(2)), clip: 'idle', t: 0, posa: vuela(w, 2) }); D.jugadores((i) => ({ matrix: m(3 + i, x(3 + i)), clip: 'jump', t: .3 + .1 * (i % 3) }), si ? Math.min(KN, 5) : 0);
     if (si) { D.gaudi({ matrix: m(11, -1.25), clip: 'salta', t: w }); D.pavo({ matrix: m(12, -3.6), clip: 'mira', t: w }); K.ve(Al, true); Al.set(m(13, -6.4, 52.4), { clip: 'grita2', t: w, agita: .3, yaw: .4 }); }
   }
-  return { planos, en: {}, relleno: { mati: .9, posa: 1.1, sepia: 1.1, para: .6, poses: .6, zawarudo: 0, punos: .5, listo: .5 }, piezas: [Le, Mt, Ma, Mg, Ti, St, Co, Gr, As, Pu, Pa], fig, estilo,
+  return { planos, en: {}, relleno: { mati: .9, posa: 1.1, sepia: 1.1, para: .6, poses: .6, zawarudo: 0, punos: .5, listo: .5 }, piezas: [Le, Mt, Ma, Mg, Ti, St, As, Pu, Pa], fig, estilo,
     // viste(u, k, paleta, opciones): pone el estilo JoJo encima del plano que sea. k 0…1 lo hace entrar; opciones, las de estilo-jojo.js
     viste(u, k = 1, paleta = 0, x = {}) { estilo.pon(D.post, { k, paleta, giro: u * .6, ...x }); },
     entra() { hechas = new Set(); vAnt = -1; }, antes() { E.cam.shift = null; }, sal() { E.cam.shift = null; },
