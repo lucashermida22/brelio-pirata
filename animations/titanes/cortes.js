@@ -21,7 +21,7 @@ export const FUERZAS = [
 ];
 
 // ---- el tajo: filo de acero nítido, canto caliente que se apaga y barrido translúcido con vetas ----
-export function makeStrokes(T, scene, n = 26) {
+export function makeStrokes(T, scene, n = 40) {
   const N = 110, P = [], I = []; for (let i = 0; i <= N; i++) for (let j = 0; j < 5; j++) { P.push(i / N, j / 2 - 1, 0); if (i < N && j < 4) { const a = i * 5 + j; I.push(a, a + 1, a + 5, a + 1, a + 6, a + 5); } }
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setIndex(I);
   const L = Array.from({ length: n }, () => { const u = { a: { value: new T.Vector3() }, b: { value: new T.Vector3() }, c: { value: new T.Vector3() }, uW: { value: .1 }, uAs: { value: 1 }, uR: { value: new T.Vector2(0, 1) }, uSd: { value: 0 }, uG: { value: 0 }, uA: { value: 1 }, uK: { value: 0 }, uMu: { value: 0 } };
