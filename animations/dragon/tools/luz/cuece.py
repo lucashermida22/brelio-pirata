@@ -71,11 +71,18 @@ if 'roca' in QUE:
     EsN=so[:,None]*np.clip(N@SOL,0,1)[:,None]*ESOL; PUN,NOR,NR=V,N,12
     for i in range(3):      # cada vuelta añade un rebote; el promedio de los rayos por arista basta para la siguiente
         E=alisa(np.concatenate(haz(recibe_t,[(j,min(j+5000,len(V))) for j in range(0,len(V),5000)])),I,N); G['B']=((E+EsN)*ALB).astype(np.float32); dice('rebote',i+1,'luz p5/50/95',np.percentile(E,[5,50,95],axis=0).round(2).tolist())
+    NR=48; E=alisa(np.concatenate(haz(recibe_t,[(j,min(j+2000,len(V))) for j in range(0,len(V),2000)])),I,N); L8=np.round(np.sqrt(np.clip(E/C['lmax'],0,1))*255).astype(np.uint8)
+    # el valle entero con su luz nueva: de aquí sale el recorte (recorta.py) y el glb de otros motores (color_1)
+    b=bytearray(gzip.open(DV+'/valle.pack').read()); n=struct.unpack('<I',b[4:8])[0]; X_=VB.copy(); X_[:,12:15]=L8; b[8+n:8+n+X_.size]=X_.tobytes()
+    with gzip.GzipFile(OUT+'/valle-entero.pack','wb',7,mtime=0) as f: f.write(bytes(b))
+    if os.path.exists(DV+'/valle.glb'):
+        g=bytearray(open(DV+'/valle.glb','rb').read()); n=struct.unpack('<I',g[12:16])[0]; j=json.loads(g[20:20+n]); q=j['bufferViews'][3]; assert q['byteLength']==len(V)*4; o=28+n+q['byteOffset']; g[o:o+q['byteLength']]=np.concatenate([L8,np.full((len(V),1),255,np.uint8)],1).tobytes(); open(OUT+'/valle.glb','wb').write(g)
+    if WEB is None: sys.exit(dice('sin --web: solo el valle entero'))
     b=gzip.open(WEB).read(); n=struct.unpack('<I',b[4:8])[0]; W=json.loads(b[8:8+n]); nv=W['nv']; o=8+n; co=np.frombuffer(b,np.uint8,nv*6,o).reshape(6,nv); pw=np.stack([np.cumsum(co[2*k].astype(np.int64)|co[2*k+1].astype(np.int64)<<8)&65535 for k in range(3)],1)
     cl=lambda p:p[:,0].astype(np.int64)<<32|p[:,1].astype(np.int64)<<16|p[:,2].astype(np.int64)
     pf=VB[:,:6].copy().view(np.uint16).reshape(-1,3); kf=cl(pf); od=np.argsort(kf); kw=cl(pw); at=np.minimum(np.searchsorted(kf[od],kw),len(od)-1); ix=od[at]; bien=(kf[ix]==kw).mean(); dice('vértices de la web hallados en la malla entera',round(float(bien),4)); assert bien>.999
     zz=np.frombuffer(b,np.uint8,W['ni']*4,o+nv*16).reshape(4,-1).T.copy().view(np.uint32).ravel().astype(np.int64); iw=np.cumsum((zz>>1)^-(zz&1)).reshape(-1,3); assert iw.min()==0 and iw.max()==nv-1
-    PUN,NOR,NR=V[ix],N[ix],48; Ew=alisa(np.concatenate(haz(recibe_t,[(j,min(j+2000,nv)) for j in range(0,nv,2000)])),iw,NOR); l8=np.round(np.sqrt(np.clip(Ew/W['lmax'],0,1))*255).astype(np.uint8); l0=np.cumsum(np.frombuffer(b,np.uint8,nv*3,o+nv*8).reshape(3,nv).astype(np.int64),1)&255; dice('antes',np.percentile((l0/255.)**2*W['lmax'],[5,50,95],axis=1).round(2).tolist(),'ahora',np.percentile(Ew,[5,50,95],axis=0).round(2).tolist())
+    Ew=E[ix]; l8=np.round(np.sqrt(np.clip(Ew/W['lmax'],0,1))*255).astype(np.uint8); l0=np.cumsum(np.frombuffer(b,np.uint8,nv*3,o+nv*8).reshape(3,nv).astype(np.int64),1)&255; dice('antes',np.percentile((l0/255.)**2*W['lmax'],[5,50,95],axis=1).round(2).tolist(),'ahora',np.percentile(Ew,[5,50,95],axis=0).round(2).tolist())
     b=bytearray(b); b[o+nv*8:o+nv*11]=np.diff(l8.T.astype(np.int16),axis=1,prepend=0).astype(np.uint8).tobytes()
     with gzip.GzipFile(OUT+'/valle.pack','wb',9,mtime=0) as f: f.write(bytes(b))
     dice('valle.pack',os.path.getsize(OUT+'/valle.pack')/1e6,'MB')
