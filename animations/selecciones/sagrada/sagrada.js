@@ -42,7 +42,7 @@ export async function crear(o) {
     () => K.pieza('dep', () => createDep(E, { teams: S.teams, stands: false })), () => K.pieza('otras', () => createOtras(E, o.url)), () => K.pieza('boton', () => boton(E)), () => K.pieza('balon', () => buildBall(E)), () => K.pieza('balon grande', () => buildBall(E, { r: 5 })),
     () => K.pieza('cosas', () => createCosas(E, { hueco: H, pie: DY, soga: [-6.2, 7.6, DY + 1.12, Z - .55] })), () => K.polvo('golpe', { n: 36, r: 2.4, alto: 1.2, seed: 9 }), () => K.polvo('caida', { n: 60, r: 34, alto: 12, seed: 21, tint: [.74, .68, .58] }), () => K.polvo('cemento', { n: 40, r: 5, alto: 2.4, seed: 5, tint: [.8, .8, .78] }),
     () => K.trozos('piedra', { n: 90, origen: [H[0], H[1], H[2] + .3], radio: .8, vel: [1, 6], abre: 5, tam: [.02, .16], color: [.46, .36, .24], cesped: 0, dura: .2, suelo: DY, seed: 6 }),
-    () => K.pieza('rezo', () => buildRezo(E, { q })),
+    () => K.pieza('rezo', async () => buildRezo(E, { q, vidrio: (await K.pieza('dentro')).vidrio })),
   ]);
   await Promise.race([Promise.all([son.listo, De.listo]), new Promise((r) => setTimeout(r, 4000))]);
   for (const n of Dp.root.children.slice(5)) n.remove(); const caja = Dp.root.children[3];
@@ -164,7 +164,7 @@ export async function crear(o) {
     silencio(u, v) { calma(u); reza(u); cam = De.camaras.silencio(clamp(v / (T.suelo - T.silencio))); },
     suelo(u, v) { calma(u); reza(u); cam = De.camaras.suelo(clamp(v / (T.piedra - T.suelo))); },
     piedra(u, v) { calma(u); reza(u); cam = De.camaras.piedra(clamp(v / (T.manos - T.piedra))); },
-    manos(u, v) { calma(u); const m = reza(u), k = smooth(0, 1, v / (T.reza - T.manos)); cam = c_([m[0] - lerp(.30, .22, k), m[1] + lerp(.20, .15, k), m[2] - lerp(.36, .33, k)], [m[0], m[1] + .015, m[2]], lerp(38, 34, k), { focus: .43, aperture: .012 }); },
+    manos(u, v) { calma(u); const m = reza(u), k = smooth(0, 1, v / (T.reza - T.manos)); cam = c_([m[0] + lerp(.36, .29, k), m[1] + lerp(.135, .10, k), m[2] - lerp(.24, .19, k)], [m[0] - .01, m[1] - .025, m[2]], lerp(35, 33, k), { focus: lerp(.45, .36, k), aperture: .012 }); },
     reza(u, v) { calma(u); reza(u); cam = De.camaras.reza(clamp(v / (T.puerta - T.reza))); },
     // 14 · Los coches de choque entran en fila y en silencio, por no molestar… hasta que a uno se le escapa el claxon
     puerta(u, v) {
