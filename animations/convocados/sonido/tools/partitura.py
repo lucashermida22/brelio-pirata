@@ -66,7 +66,7 @@ def pueblo(T):
 # ---------- se tuerce ----------
 def cubos(T):
     """el mismo tema enorme, que se va quedando sin muestras: el dragón se mira la garra y la orquesta también se pixela"""
-    a, g, x, d, z = T['escenas']['cubos'], T['garra'], T['pixel'], T['duda'], T['escenas']['vuelo']; p = Parte(a, z, -12, .1, 2.2, .3, 24); mel = [(a, .5, 74, 122), (a + .52, .2, 69, 116), (a + .75, .7, 74, 124), (a + 1.5, .42, 77, 122), (a + 1.95, .22, 76, 116), (x, d - x - .06, 81, 124)]; H = [(a, .72, 'Dm'), (a + .75, .72, 'Bb'), (a + 1.5, .66, 'F'), (x, d - x - .06, 'A')]
+    a, g, x, d, z = T['escenas']['cubos'], T['garra'], T['pixel'], T['duda'], T['escenas']['vuelo']; p = Parte(a, z, -12, .1, 2.2, .3, 24); mel = [(a, .5, 74, 122), (a + .52, .2, 69, 116), (a + .75, .7, 74, 124), (a + 1.5, .22, 77, 122), (a + 1.73, .14, 76, 116), (x, d - x - .06, 81, 124)]; H = [(a, .72, 'Dm'), (a + .75, .72, 'Bb'), (a + 1.5, x - a - 1.54, 'F'), (x, d - x - .06, 'A')]
     p.toca('trompas', mel, -13, -.2); p.toca('trompetas', mel, -15, .3); p.toca('coro', [y for t, l, h in H for y in ac(h, t, l, 50, 76, 120)], -15); p.toca('cuerda', [(t, l, k + 12, v) for t, l, k, v in mel], -18, -.3); p.toca('trombones', [(t, l, bajo(h, 38) + y, 116) for t, l, h in H for y in (0, 7, 12)], -17, .35); p.toca('taiko', [(t, .7, 33, 124) for t, l, h in H], -15); p.bate([(a, 49, 120)], -20)
     p.toca('fagot', [(d + .06, .13, 50, 112), (d + .22, .2, 56, 118)], -15, -.2); p.toca('pizz', [(z - .17, .15, k, 112) for k in (45, 57)], -17, .1)
     def junta(ex):
