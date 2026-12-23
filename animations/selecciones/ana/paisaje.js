@@ -16,7 +16,7 @@ const COMUN = `
 uniform sampler2D uPasto,uSolT,uCapas,uCielo,uRoca,uPared,uParedN,uHierba,uOrto,uRebote; uniform vec3 uSolD,uSolC,uSolP; uniform vec4 uMapa;
 vec3 cieloEn(vec3 d,float lod){ float az=atan(d.x,-d.z)-atan(uSolD.x,-uSolD.z); float g=mod(az-2.0594885+3.1415927,6.2831853)-3.1415927,b=abs(g); g=.5+sign(g)*(b<1.3962634?b*.26857:.375+(b-1.3962634)*.0716197); float el=asin(clamp(d.y,-1.,1.)),v=el<.6981317?1.-(el+.0698132)*.976684:(1.5707963-el)*.286479; vec3 t=textureLod(uCielo,vec2(g,clamp(v,.002,.99)),lod).rgb; return t*t*${TOPE.toFixed(2)}; }
 // a lo lejos el aire tiene el color del horizonte; hacia el sol, la calima brilla
-vec3 brumaC(vec3 rd){ vec3 c=cieloEn(normalize(vec3(rd.x,.055,rd.z)),4.5); float mu=max(dot(rd,uSolD),0.); c=mix(vec3(lum(c)),c,.65); return c*vec3(.36,.37,.40)+vec3(.42,.32,.20)*(pow(mu,5.)*.30+pow(mu,28.)*.8); }
+vec3 brumaC(vec3 rd){ vec3 c=cieloEn(normalize(vec3(rd.x,.055,rd.z)),4.5); float mu=max(dot(rd,uSolD),0.); c=mix(vec3(lum(c)),c,.8); return c*vec3(.36,.37,.40)+vec3(.42,.32,.20)*(pow(mu,5.)*.30+pow(mu,28.)*.8); }
 // cuánto sol hay en el aire entre la cámara y el punto: la sombra del relieve también cruza el valle (tools/ana_luz.py hornea su altura)
 float aireSol(vec3 ro,vec3 rd,float t){
 #ifdef FRAG
@@ -27,11 +27,11 @@ float aireSol(vec3 ro,vec3 rd,float t){
 }
 vec3 aire(vec3 c,vec3 ro,vec3 p,float k){ vec3 rd=p-ro; float t=length(rd); rd/=t;
   float b=1./900., q=rd.y*b, h=exp(-clamp((ro.y+700.)*b,-2.,20.)); float od=h*(abs(q*t)<1e-3?t:(1.-exp(-clamp(q*t,-30.,30.)))/q);      // bruma de valle
-  vec3 T=exp(-(vec3(6.5,11.2,19.5)*.6e-6*t+vec3(.93,.97,1.03)*.17e-4*od)); return c*T+brumaC(rd)*mix(vec3(.085,.085,.085),vec3(1.),aireSol(ro,rd,t))*(1.-T); }
+  vec3 T=exp(-(vec3(6.0,12.5,26.0)*.9e-6*t+vec3(.93,.97,1.03)*.9e-4*od)); return c*T+brumaC(rd)*mix(vec3(.26,.30,.35),vec3(1.),aireSol(ro,rd,t))*(1.-T); }
 // luz del cielo y rebote del suelo según la orientación, medidos en la foto HDR (nueve armónicos esféricos)
 vec3 ambiente(vec3 n){ return max(${V3(ARM[0])}*.282095+${V3(ARM[1])}*(.488603*n.y)+${V3(ARM[2])}*(.488603*n.z)+${V3(ARM[3])}*(.488603*n.x)+${V3(ARM[4])}*(1.092548*n.x*n.y)+${V3(ARM[5])}*(1.092548*n.y*n.z)+${V3(ARM[6])}*(.315392*(3.*n.z*n.z-1.))+${V3(ARM[7])}*(1.092548*n.x*n.z)+${V3(ARM[8])}*(.546274*(n.x*n.x-n.y*n.y)),vec3(.02)); }
 // lo mismo en un punto del monte lejano: cuenta el trozo de cielo que tapa el relieve y la luz que devuelven las paredes soleadas. n0, normal del relieve; n, con el grano
-vec3 indirecta(vec3 p,vec3 n0,vec3 n){ vec2 m=clamp((p.xz-uMapa.xy)/uMapa.z,.001,.998); vec3 e=textureLod(uRebote,vec2(m.x,m.y*.5),0.).rgb; return e*e*1.02*clamp(ambiente(n)/ambiente(n0),.4,2.2); }
+vec3 indirecta(vec3 p,vec3 n0,vec3 n){ vec2 m=clamp((p.xz-uMapa.xy)/uMapa.z,.001,.998); vec3 e=textureLod(uRebote,vec2(m.x,m.y*.5),0.).rgb; vec3 r=e*e*2.1*clamp(ambiente(n)/ambiente(n0),.4,2.2); return mix(vec3(lum(r)),r,.7); }
 float vn(vec2 p){ return noise(p); }
 vec3 tri(sampler2D t,vec3 p,vec3 n,float e){ vec3 w=pow(abs(n),vec3(4.)); w/=w.x+w.y+w.z; vec2 a=p.zy/e,b=p.xz/e,c=p.xy/e; return texture(t,a).rgb*w.x+texture(t,b).rgb*w.y+texture(t,c).rgb*w.z; }
 // color de la caliza: bandas horizontales claras y ocres, chorretones y grano
@@ -72,7 +72,7 @@ vec3 montana(vec3 p,vec3 n,vec3 ro){
   float re=vn(vec2((p.y+14.*vn(p.xz/70.))/8.5,(p.x+p.z)/160.)),re2=vn(vec2((p.y+6.*vn(p.xz/23.))/2.9,(p.x-p.z)/70.)); float rs=smoothstep(.07,.20,esc)*(1.-ce)*(1.-mt); a*=1.+rs*((re-.5)*.9+(re2-.5)*.6*n1); hm+=rs*re*2.;
   float vi=vn(p.xz/vec2(23.,9.))*.6+vn(p.xz/vec2(5.,2.3))*.4*n1; float kn=smoothstep(.42,.54,c1.b+(vi-.5)*.45-det*.35*ce)*smoothstep(.66,.42,esc); a=mix(a,vec3(.80,.83,.88)*(1.-.10*vi),kn);
   float roc=ce*(1.-kn); vec3 nb=normalize(n+gN*roc*1.1+vec3(gra,0.,t0.r+t1.b-t2.g*n1)*1.15*(1.-ce)*(1.-kn)+vec3(mt*.35*(g2-.5),0.,(re-.5)*rs*.5)+vec3(vi-.5,0.,g2-.5)*.22*kn); float n0=max(dot(n,uSolD),0.)+.12; sol*=clamp((max(dot(nb,uSolD),0.)+.12)/n0,.18,2.0); float mod_=clamp(1.+det*.9*roc,.35,1.6);
-  vec3 in_=indirecta(p,n,nb); in_=mix(vec3(lum(in_)),in_,.55)*.30; vec3 l=uSolC*sol*mod_+in_*mix(1.,ao,.4)*clamp(1.+det*.8*roc,.4,1.4); a=mix(vec3(lum(a)),a,.56)*vec3(.70,.70,.75); return a*l; }      // sin tanta bruma delante, el color del satélite pide menos fuerza
+  vec3 l=uSolC*sol*mod_+indirecta(p,n,nb)*mix(1.,ao,.4)*clamp(1.+det*.8*roc,.4,1.4); a=mix(vec3(lum(a)),a,.72)*vec3(.92,.92,.95); return a*l; }      // sin tanta bruma delante, el color del satélite pide menos fuerza
 #endif
 `;
 const LEJOS = `void surf(inout Surface s){ gL=log2(max(sqrt(length(dFdx(vWP))*length(dFdy(vWP))),1e-4)); vec3 n=normalize(vN); vec3 c=montana(vWP,n,uCam); s.emissive=aire(c,uCam,vWP,mix(.68,1.,gSol)); s.albedo=vec3(0.); }`;
@@ -134,7 +134,7 @@ const CARTA_V = (mece, tumba = 0, prado = false) => `out vec4 vL; out float vS; 
 const CARTA_N = `vec3 florC(vec3 a,float c){ float l=lum(a); if(c<12.5) return a*1.45; if(c<13.5) return a.r>a.g*1.25&&a.r>.12?vec3(a.r*1.3,a.r*1.02,a.b*.5):a*vec3(1.2,1.4,.9); if(c<14.5) return a*1.5; return a.b>a.g*.9?a*vec3(1.6,1.2,2.6):vec3(.75,1.05,.38)*l*1.5; }
 vec3 hojaN(vec3 t,vec3 v,float esp){ t=t*2.-1.; t.x*=esp>.5?-1.:1.; vec3 r=vec3(v.z,0.,-v.x); return r*t.x+vec3(0.,t.y,0.)+v*t.z; }`;
 // monte: de lejos, los árboles y las matas llevan el mismo revelado que la ladera (ver el final de montana); si no, salen más amarillos y claros que ella
-const MONTE_S = `vec3 monteC(vec3 a,float k){ return mix(a,mix(vec3(lum(a)),a,.60)*vec3(.62,.66,.70),k); }
+const MONTE_S = `vec3 monteC(vec3 a,float k){ return mix(a,mix(vec3(lum(a)),a,.74)*vec3(.82,.87,.89),k); }
 vec3 monteA(vec3 p,vec3 n,float k){ vec3 c=ambiente(n); if(k<=0.) return c; vec3 i=indirecta(p,n,n); return mix(c,mix(vec3(lum(i)),i,.55)*.5,k); }`;
 const ARBOL_S = `in vec4 vL; in float vS; in float vF; uniform sampler2D uArboles,uArbolesN; ${CARTA_N} ${MONTE_S} void surf(inout Surface s){ vec2 q=vec2((vL.w+clamp(vInst.y>.5?1.-vUV.x:vUV.x,.004,.996))*.125,vUV.y); vec4 t=texture(uArboles,q); float px=length(fwidth(vUV)*vec2(384.,768.)); s.alpha=t.a*(1.+min(px*.16,1.4)); if(s.alpha<.42) discard;
 #ifndef DEPTH
