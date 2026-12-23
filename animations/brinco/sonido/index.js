@@ -75,10 +75,11 @@ export function creaSonido(juego, { ac = null, destino = null } = {}) {
   function acaba(en = ahora(), baja = .3, otro = null) {
     const s = sec; if (!s) return; s.viva = false; sec = null; for (const c of Object.values(s.capas)) { const g = c.llave.gain; g.cancelScheduledValues(en); g.setValueAtTime(c.abierta, en); g.linearRampToValueAtTime(0, en + baja); c.v.stop(en + baja + .02); c.v.onended = () => c.f.quita(); } suelta(s.tramo, otro);
   }
-  const carrera = () => ve().caza !== undefined || ve().reloj !== undefined;      // sin esos campos es la partida de antes, sin prisa
-  const lejos = () => ve().caza?.lejos ?? 99, miedo = () => pinza((15 - lejos()) / 11);      // 0 a 15 m, .64 a 8 m, 1 a 4 m
+  const carrera = () => ve().giraEnAire !== undefined;      // sin ese campo se anda libre, sin prisa
+  const parado = () => carrera() && ve().estado === 'quieto', turbo = () => ve().turbo > 0 && !parado();      // en carrera solo se para al acabar el tramo, y ve se queda congelado
+  const lejos = () => ve().caza?.lejos ?? 99, miedo = () => (parado() ? 0 : pinza((15 - lejos()) / 11));      // 0 a 15 m, .64 a 8 m, 1 a 4 m
   const meta = (tramo, k) => {
-    const e = CAPAS[tramo][k], v = ve(), c = carrera(); if (e === 'caza') return c ? 1 : 0; if (e === 'turbo') return v.turbo > 0 ? 1 : 0; if (e === 'peligro') return miedo() ** 1.3;
+    const e = CAPAS[tramo][k], v = ve(), c = carrera(); if (e === 'caza') return c ? 1 : 0; if (e === 'turbo') return turbo() ? 1 : 0; if (e === 'peligro') return miedo() ** 1.3;
     return (e ? rampa((v.total / (v.de || 30)) * (c ? 2 : 1), e) : tramo === 'casa' ? 1.4 : tramo === 'torre' ? 1.5 : 1) * (1 - .5 * miedo()) * (v.estado === 'liado' ? .35 : 1);      // corriendo se cogen menos: con la mitad ya está todo dentro
   };
   const suena = (tramo, k) => tramo !== 'tunel' || k === dibujo || k === dibujo + '-extra' || typeof CAPAS.tunel[k] === 'string';
@@ -143,8 +144,9 @@ export function creaSonido(juego, { ac = null, destino = null } = {}) {
     portal: () => { if (!junto('portal', 1)) F.plano.toca('portal', { vol: 0 }); },
     peligro: () => { if (junto('peligro', 4)) return; F.gigante.toca('peligro-aviso', { vol: -2 }); unaDe(['viene', 'corre'], { en: .15 }); },
     meta: ({ medalla, record }) => {
-      const t = ahora(); if (t - tMeta > .6) OYE.puerta({ tramo: 'casa' }); const k = /oro|plata|bronce/.exec(String(medalla ?? ''))?.[0]; if (k) F.plano.toca('medalla-' + k, { en: tMeta + COMPAS / 2, vol: -1 }); if (record) F.plano.toca('truco', { en: tMeta + COMPAS, vol: -4 });      // la medalla cae medio compás después del primer golpe
-      if (k === 'oro') { espera = []; dice('oro', { en: 1.9, una: true, urgente: true }); }
+      const t = ahora(); if (t - tMeta > 4) OYE.puerta({ tramo: 'casa' }); const p = COMPAS / 2, cae = tMeta + Math.max(1, Math.ceil((t - tMeta) / p - .02)) * p, k = /oro|plata|bronce/.exec(String(medalla ?? ''))?.[0];      // la medalla cae en el medio compás siguiente de la frase final
+      if (k) F.plano.toca('medalla-' + k, { en: cae, vol: -1 }); if (record) F.plano.toca('truco', { en: cae + p, vol: -4 });
+      if (k === 'oro') { espera = []; dice('oro', { en: Math.max(cae - t + 1, calla - HUECO + .2 - t), una: true, urgente: true }); }
     },
     galleta: () => { const t = ahora(); for (let i = 0; i < 3; i++) F.cosas.toca('galleta', { en: t + .05 + i * .11, vol: -9 - i * 3, azar: .5, vel: 1 + i * .08 }); },
     vuelve: () => { sueltaMuelle(); F.plano.toca('vuelve', { vol: -5 }); F.cosas.toca('balido', { en: ahora() + .8, vol: -12, azar: .2 }); dice('miras', { en: .9 }); },
@@ -161,7 +163,7 @@ export function creaSonido(juego, { ac = null, destino = null } = {}) {
       if (tramo === 'prado') { calladita(t); F.campana.toca('tolon', { vol: 8 }); F.plano.toca('chupa', { en: t + COMPAS - efe.chupa.dura, vol: -7 }); acaba(t, .12); dibujo = 'lana'; empieza('tunel', t + COMPAS); }      // el túnel entra un compás después del tolón, donde acaba el tirón
       if (tramo === 'tunel') { F.plano.toca('cubo', { vol: -4 }); cambia('cubos'); }
       if (tramo === 'torre' || tramo === 'nether') OYE.portal();
-      if (tramo === 'casa') { if (llego) return; llego = true; tMeta = t; calladita(t); acaba(t, .15); F.plano.toca('toc-toc', { vol: 0 }); abre('final').then((b) => { if (b && vivo) M.fuente({ grupo: 'musica', plana: true }).toca(b, { en: Math.max(t, ahora()), desde: .1 + Math.max(0, ahora() - t), vol: 2 }); }); remate = t + 4.4; dice('llaves', { en: 2.4, una: true, urgente: true }); }      // los dos golpes caen en los tiempos de la frase final
+      if (tramo === 'casa') { if (llego) return; llego = true; tMeta = t; calladita(t); acaba(t, .15); F.plano.toca('toc-toc', { vol: 0 }); abre('final').then((b) => { if (b && vivo) M.fuente({ grupo: 'musica', plana: true }).toca(b, { en: Math.max(t, ahora()), desde: .1 + Math.max(0, ahora() - t), vol: 2 }); }); remate = t + 4.4; abre('casa'); dice('llaves', { en: 2.4, una: true, urgente: true }); }      // los dos golpes caen en los tiempos de la frase final
     },
     roza: ({ lado }) => {
       const t = ahora(), v = ve(), l = lado ?? (luna % 2 ? 1 : -1), f = F.lunas[luna++ % 3], m = { f, t0: t, l: Math.sign(l || 1) * 4, z: 9, vel: Math.max(8, v.rapidez) }; moviles = moviles.filter((x) => x.f !== f).concat(m);
@@ -192,18 +194,20 @@ export function creaSonido(juego, { ac = null, destino = null } = {}) {
     // música: cuánto se oye cada capa
     if (sec) for (const k in sec.capas) { const c = sec.capas[k]; const q = meta(sec.tramo, k), tau = CAPAS[sec.tramo][k] === 'turbo' ? (q > c.vol ? .04 : .25) : .35; c.vol += (q - c.vol) * (1 - Math.exp(-dt / tau)); c.f.pon({ vol: c.vol }, en); }
 
+    if (llego && !sec && carrera() && t > remate - .1) empieza('casa', remate, .4);      // mientras se espera a repetir, la música de la casa
+
     // muelle: el tono y el volumen siguen lo encogido que está
     if (tensa) { if (v.estado !== 'carga' && v.sEstado > .08) sueltaMuelle(); else { const q = v.muelle || 0; tensa.s.playbackRate.setTargetAtTime(.7 + 1.5 * q, t, .02); if (q > .98) cruje?.s.playbackRate.setTargetAtTime(1.25, t, .1); } }
 
     if (v.tramo === 'prado' && v.s > 8 && !adelantado) { adelantado = true; prepara('tunel'); }      // el túnel, abierto antes de llegar
 
     // la madeja gigante: siempre detrás del oído, más cerca y más grave cuanto menos falta, y un bote por cada cuarto de vuelta
-    const G = v.caza, hay = G && lejos() < 90; F.gigante.pon({ pos: de((v.lado || 0) * -.3, 2.5, -6 - Math.max(0, lejos()) * .9), vol: hay && v.estado !== 'liado' ? 1 : 0 }, en); if (hay && !cayo && v.tramo === 'prado' && v.s > .5) OYE.gigante();
+    const G = v.caza, hay = G && lejos() < 90; F.gigante.pon({ pos: de((v.lado || 0) * -.3, 2.5, -6 - Math.max(0, lejos()) * .9), vol: suave('gigante', hay && !parado() && v.estado !== 'liado' ? 1 : 0, dt, .08) }, en); if (hay && !cayo && v.tramo === 'prado' && v.s > .58) OYE.gigante();
     if (hay) { voces.gigante?.s.playbackRate.setTargetAtTime(.75 + .5 * pinza(r / 30), t, .15); const n = Math.floor((G.giro || 0) / (Math.PI / 2)); if (n !== cuarto) { if (Math.abs(n - cuarto) < 3 && !junto('bote', .12)) F.gigante.toca('gigante-bote', { vol: -1 + 3 * miedo(), azar: .3 }); cuarto = n; } }
 
     // trucos en el aire: cada vuelta entera silba más agudo que la anterior
     const nv = v.vueltas || 0; if (!v.suelo && nv > vueltas) { F.cosas.toca('vuelta', { vol: -5, vel: 1 + .16 * Math.min(nv - 1, 5) }); F.cosas.toca('nota', { vol: -4, vel: 2 ** (nota(Math.min(nv, 6)) / 12) }); } vueltas = v.suelo ? 0 : nv;
-    F.turbo.pon({ vol: suave('turbo', v.turbo > 0 ? 1 : 0, dt, v.turbo > 0 ? .05 : .2) }, en);
+    F.turbo.pon({ vol: suave('turbo', turbo() ? 1 : 0, dt, turbo() ? .05 : .2) }, en);
 
     // aire y ambientes
     F.viento.pon({ vol: suave('viento', .05 + .95 * pinza((r + (v.suelo ? 0 : Math.abs(v.vel?.[1] || 0) * .8)) / (carrera() ? 34 : 22)) ** 1.3, dt, .12) }, en); voces.viento?.s.playbackRate.setTargetAtTime(.75 + .5 * pinza(r / 22), t, .1);

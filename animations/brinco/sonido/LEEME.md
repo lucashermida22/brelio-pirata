@@ -27,10 +27,10 @@ son.para();                         // al salir: se apaga en 0,3 s y lo suelta t
 - **Túnel.** Un arreglo del mismo tema por dibujo: `foto` lana, `manga` tinta, `neon` y `grabado`. El cambio cae en la corchea siguiente, 145 ms como mucho.
 - **Torre, nether y casa.** Cada una tiene su arreglo y se enlazan en el tiempo siguiente, sin perder el paso. En el camino a la casa vuelve el tema del prado entero.
 - **Trucos.** Cada vuelta en el aire suena más aguda, y al caer bien suena un arpegio más largo cuantas más vueltas.
-- **Meta.** Los dos golpes en la puerta son los dos primeros tiempos de la frase final. Medio compás después suena la medalla: `meta.medalla` tiene que contener `oro`, `plata` o `bronce`.
+- **Meta.** Los dos golpes en la puerta son los dos primeros tiempos de la frase final. La medalla suena en el medio compás siguiente al aviso `meta`, y después queda la música de la casa hasta que se repite.
 - **Ana** calla al menos 5 segundos entre dos frases y no repite ninguna antes de 25. Es una voz de catálogo, no imita a nadie.
 
-Es carrera si `ve` trae `caza` o `reloj`. Sin ellos suena como un paseo: sin prisa, con cubos y caída en el tejado de la casa.
+Es carrera si `ve` trae `giraEnAire`. Sin él suena como un paseo: sin prisa, con cubos y caída en el tejado de la casa.
 
 ## Lo que lee además del contrato
 
