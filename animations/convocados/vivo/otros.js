@@ -27,8 +27,8 @@ async function lucas(lienzo, { ancho, alto, dpr }) {
 
 async function jordi(lienzo, { ancho, alto, dpr }) {
   const { crea } = await import('../jordi/escena.js'), e = await crea({ lienzo });
-  const tam = (w, h, d) => e.tam(w, h, justa(w, h, d)); tam(ancho, alto, dpr); for (const s of [0, 3, 8]) e.pinta(s);
-  return { tam, pinta: (s) => e.pinta(s), fuera() { e.R.dispose(); e.R.forceContextLoss(); } };
+  const tam = (w, h, d) => e.tam(w, h, justa(w, h, d)); tam(ancho, alto, dpr);
+  return { tam, pinta: (s) => e.pinta(s), fuera() { e.fuera(); e.R.forceContextLoss(); } };
 }
 
 export const ESCENAS = { alvaro, todos, lucas, jordi };

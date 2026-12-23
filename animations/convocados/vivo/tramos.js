@@ -9,11 +9,11 @@ const MIRAN = ACTOS.puesto;      // los siete, quietos mirando: así esperan en 
 export const CUBOS = [[0, 1.5], [1.5, 3], [3, 3.8], [3.8, 5], [5, 6.4], [6.4, 8.6], [8.6, 9], [9, 12], [12, 18]];
 const bloques = CUBOS.map(([a, b], i) => ({ zona: `cubos${i}`, a, b, menos: a, encima: 'cubos' }));
 // zona de cada escena. alto: para qué forma se encuadró, 'cine' (2,39 a 1) o 'tele' (16:9). Si la escena usa varias zonas, cada una con los segundos que le tocan.
-// desde: ya va con los segundos de la tabla, sin ritmo, contados a partir de ese (otros.js, FINAL); al llegar a tope se queda ahí. bandas: las negras las pinta la propia escena. La que no está aquí aún no tiene quien la pinte: se ve negro
+// desde: ya va con los segundos de la tabla, sin ritmo, contados a partir de ese (otros.js, FINAL); al llegar a tope se queda ahí. bandas: las negras las pinta la propia escena. cambio: el de la escena, si no vale el de la tabla. La que no está aquí aún no tiene quien la pinte: se ve negro
 const RODAJE = {
   grupo: { zona: 'grupo' }, cutre: { zona: 'cutre', bandas: true, desde: 0 }, desconectado: { zona: 'cutre', desde: 100 }, cascada: { zona: 'cascada' }, desierto: { zona: 'desierto' }, pueblo: { zona: 'pueblo', alto: 'cine' }, alex: { zona: 'poza' },
   cubos: bloques, pol: bloques, joan: bloques, ana: bloques, alvaro: { zona: 'alvaro' }, mati: { zona: 'mati', encima: 'mati', desde: 0 }, lucas: { zona: 'lucas' }, jordi: { zona: 'jordi' },
-  arena: { zona: 'partida', desde: ACTOS.arena }, contodo: { zona: 'partida', desde: MIRAN - 2.5, tope: MIRAN }, ocho: { zona: 'partida', desde: ACTOS.puesto }, anillo: { zona: 'partida', desde: ACTOS.anillo }, ojo: { zona: 'ojo' },
+  arena: { zona: 'partida', desde: ACTOS.arena, cambio: ['cuchillo', 0.9, 0] }, contodo: { zona: 'partida', desde: MIRAN - 2.5, tope: MIRAN }, ocho: { zona: 'partida', desde: ACTOS.puesto }, anillo: { zona: 'partida', desde: ACTOS.anillo }, ojo: { zona: 'ojo' },
 };
 
 function corta(E) {
@@ -27,7 +27,7 @@ function corta(E) {
   }
   const f = L[L.length - 1]; f.a = E.a; return L;
 }
-export const TRAMOS = ESCENAS.flatMap((E) => { const L = corta(E); L[0].entra = true; if (E.cambio) L[0].cambio = E.cambio; return L; });
+export const TRAMOS = ESCENAS.flatMap((E) => { const L = corta(E); L[0].entra = true; const c = RODAJE[E.id]?.cambio || E.cambio; if (c) L[0].cambio = c; return L; });
 export const cual = (t) => { let i = TRAMOS.length - 1; while (i && t < TRAMOS[i].de) i--; return i; };
 
 // Las bandas de cine. Al abrirse o cerrarse tardan ABRE segundos

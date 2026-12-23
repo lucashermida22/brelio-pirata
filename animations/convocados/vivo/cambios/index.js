@@ -1,6 +1,7 @@
 import * as gota from './gota.js';
 import * as bokeh from './bokeh.js';
 import * as bombo from './bombo.js';
+import * as cuchillo from './cuchillo.js';
 
 // Los cambios de escena con las dos vivas a la vez. En ../../guion.json, la escena que entra lleva cambio: ['nombre', antes, tras]: los segundos que se pintan juntas a cada lado del corte.
 // Si el nombre no está en CAMBIOS, es un corte.
@@ -12,7 +13,7 @@ import * as bombo from './bombo.js';
 //   datos(t, aC)   opcional: los números del fotograma, hasta 384, que el dibujo lee en vec4 D[96]
 //   niveles   opcional: con vAl(u, n) y vBl(u, n) se leen las escenas ya emborronadas (n, de 0 a 6)
 //   pinta(g, { A, B, x, t, ancho, alto })   opcional, en vez de glsl: varias pasadas en WebGL2, con las dos texturas ya subidas y del revés (el cero, abajo)
-export const CAMBIOS = { gota, bokeh, bombo };
+export const CAMBIOS = { gota, bokeh, bombo, cuchillo };
 
 /** El cambio que toca en el segundo t: { j, el tramo que entra; x, de 0 a 1; tras, si ya ha pasado el corte; suyo, lo que exporta su fichero } */
 export function cambioEn(TRAMOS, j, t) {
