@@ -11,8 +11,8 @@ const mod = async (k) => { try { return MODS[k] ? await MODS[k]() : null; } catc
 export const precarga = () => Promise.all([...Object.keys(MODS).map(mod), mod('./world/fx.js').then((m) => m?.precargaFx?.())]);
 
 const VACIO = [];
-export async function crearPelicula({ canvas, teams, all = teams, win = false, photoFor = () => null, emojiFor = () => '⚽', quality = 'high', preserve = false, larga = false, rnd = Math.random, tick = () => new Promise((r) => setTimeout(r)), size }) {
-  const T00 = performance.now(), E = createEngine(canvas, { quality, preserve }), hi = quality !== 'low', q = hi ? 1 : .45; if (size) E.resize(...size); else E.resize();
+export async function crearPelicula({ canvas, teams, all = teams, win = false, photoFor = () => null, emojiFor = () => '⚽', quality = 'high', preserve = false, larga = false, rnd = Math.random, turno = null, tick = () => new Promise((r) => setTimeout(r)).then(turno || (() => {})), size, alMotor }) {
+  const T00 = performance.now(), E = createEngine(canvas, { quality, preserve, turno }), hi = quality !== 'low', q = hi ? 1 : .45; alMotor?.(E); if (size) E.resize(...size); else E.resize();
   const paises = all.map((t, i) => countryByName(t.name) || COUNTRIES[i % COUNTRIES.length]), wi = win ? Math.max(0, all.indexOf(teams[0]) >= 0 ? all.indexOf(teams[0]) : all.findIndex((t) => t.name === teams[0].name)) : -1;
   const gente = buildPeople(all, paises, { photo: photoFor, emoji: emojiFor }); let F = formacion(all, { larga });
   await Promise.all(gente.map(async (p) => { p.photo = p.photoUrl ? await img(p.photoUrl) : null; }));
@@ -146,11 +146,14 @@ export async function crearPelicula({ canvas, teams, all = teams, win = false, p
   // Arranque por tandas: primero los shaders y reflejos de los dos primeros escenarios (aire y calle) y, con la película ya en marcha, el resto.
   // Los reflejos que faltan se toman en los cortes de plano. listo() dice si ya se puede entrar en el túnel.
   await tick(); let pend = win ? [] : ['tunel', 'campo'], todo = win; const prisa = win ? ['campo'] : ['aire', 'calle'], tc = performance.now(), L1 = new Set();
+  if (E.poco) { await E.compilaPoco(E.scene, 2, () => E.poco); todo = E.poco; }      // por adelantado no hay prisa: todos los programas, de dos en dos. Si la lanzan a medias (poco: false), sigue como siempre
   for (const k of prisa) { situa(k); for (const p of E.programas(E.scene, { vistos: true })) L1.add(p); } await E.compile([...L1]); const tr = performance.now(); for (const k of prisa) { reflejo(k); await tick(); }
   console.debug(`[selecciones] compilar ${Math.round(tr - tc)} ms (${L1.size}) · reflejos ${Math.round(performance.now() - tr)} ms · total ${Math.round(performance.now() - T00)} ms`);
   let resto = null; const sigue = () => resto ||= win ? Promise.resolve() : E.compilaPoco().then(() => { todo = true; }), listo = () => todo && !pend.length, unReflejo = () => { if (todo && pend.length) { reflejo(pend.shift()); E.cut(); } };
-  const completa = async () => { await sigue(); while (pend.length) unReflejo(); };
-  let ult = 'cielo'; const M = { listo, sigue, completa, E, S, X, gente, elenco, paises, wi, win, paso, congela, fondo, descongela, frame(t, dt, antes) { if (pend.length && todo) { const p = camAt(t, F).plano; if (p !== ult || t > 11.5) { ult = p; unReflejo(); } } const c = paso(t, dt); antes?.(); E.frame(t); return c; }, get F() { return F; },
+  const completa = async () => { await sigue(); while (pend.length) { await tick(); unReflejo(); } };
+  // Por adelantado (previa.js): lo que falta, y todo dibujado una vez en la tarjeta. Al salir queda como a mitad de partido, que es como esperan encontrarlo las escenas secretas
+  const ensaya = async (sigue = () => true) => { await completa(); if (!sigue()) return; await E.calienta(E.scene, { tope: 60000 }); for (const t of win ? [1, 4, 7] : [1, 5, 10, 14, 18, 22]) { await tick(); if (!sigue()) return; paso(t, 1 / 60); E.frame(t); } E.cut(); };
+  let ult = 'cielo'; const M = { listo, sigue, completa, ensaya, E, S, X, gente, elenco, paises, wi, win, paso, congela, fondo, descongela, frame(t, dt, antes) { if (pend.length && todo) { const p = camAt(t, F).plano; if (p !== ult || t > 11.5) { ult = p; unReflejo(); } } const c = paso(t, dt); antes?.(); E.frame(t); return c; }, get F() { return F; },
     alarga(v) { larga = v; F = formacion(all, { larga: v }); X.gags?.plan?.(F, v); M.tEnd = F.tDone; return F; }, still(t, k = 6) { const c = paso(Math.max(0, t - 1 / 60), 1 / 60); paso(t, 1 / 60); E.still(t, k); return c; }, tEnd: win ? 10 : F.tDone, dispose() { E.dispose(); K?.clearKitCache?.(); } }; return M;
 }
 const img = (src) => new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });

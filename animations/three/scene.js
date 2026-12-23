@@ -239,7 +239,7 @@ export async function playThree(X){
   const fxList = [];
   const ringGeo = new T.RingGeometry(.965, 1, 96);
   function shock(pos, color, maxR, dur, facing = true){
-    const m = new T.Mesh(ringGeo, new T.MeshBasicMaterial({ color: hdr(color, 2.6), ...AB, side: T.DoubleSide }));
+    const m = new T.Mesh(ringGeo, new T.MeshBasicMaterial({ color: hdr(color, 2.6), ...AB, side: T.DoubleSide, forceSinglePass: true }));
     m.position.copy(pos); if (!facing) m.rotation.x = 1.08; add(m);
     fxList.push({ obj: m, t: 0, dur, upd: (o, k) => { o.scale.setScalar(.1 + maxR * (1 - Math.pow(1 - k, 3))); o.material.opacity = 1 - k; } });
   }

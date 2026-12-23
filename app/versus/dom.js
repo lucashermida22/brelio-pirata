@@ -95,7 +95,7 @@ export function play(ctx, cfg = {}) {
     // montar el fondo (p. ej. la Tierra 3D) bloquea un momento; los temporizadores empiezan después,
     // así que la canción retrocede ese rato para seguir cuadrada con ellos
     const lag = (performance.now() - t0) / 1000;
-    if (lag > .05 && ctx.song && !ctx.song.paused) { try { ctx.song.currentTime = Math.max(0, ctx.song.currentTime - lag); } catch (e) { /* nada */ } }
+    if (lag > .05 && ctx.song && !ctx.song.paused) { try { ctx.song.currentTime = Math.max(0, ctx.song.currentTime - lag); if (vs.compas) vs.compas.t0 += lag * 1000; } catch (e) { /* nada */ } }
   }
   cfg.start && cfg.start(ctx);
 

@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>lerelio — Gestión de pachangas</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/app.webmanifest">
+<link rel="apple-touch-icon" href="/icono-180.png">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-title" content="Lerelio">
+<script>
+// Si el propio programa no llega (portada guardada de antes de publicar), una recarga y ya. El resto de casos, en app/pwa/actualiza.js
+addEventListener('error', function (e) {
+  var t = e.target; if (!t || t.tagName !== 'SCRIPT' || t.type !== 'module') return;
+  try { if (Date.now() - (+sessionStorage.getItem('lerelio-recarga') || 0) < 60000) return; sessionStorage.setItem('lerelio-recarga', Date.now()); location.reload(); } catch (x) {}
+}, true);
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Cinzel:wght@600;700;800&family=Orbitron:wght@700;900&family=Anton&family=Bungee&display=swap" rel="stylesheet">
@@ -34,7 +45,9 @@
       <a class="btn-text nav-rec" href="#recursos">Recursos</a>
       <a class="btn-text nav-rec" href="#estadisticas" title="Estadísticas" aria-label="Estadísticas">📊</a>
       <button class="btn-text nav-gear" id="ajustes" title="Ajustes de Lerelio" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
-      <div class="ajustes" id="ajustesPop" hidden><b>Ajustes de Lerelio</b><label>Volumen <span id="volVal">100%</span><input type="range" id="vol" min="0" max="100" step="1"></label></div>
+      <div class="ajustes" id="ajustesPop" hidden><b>Ajustes de Lerelio</b><label>Volumen <span id="volVal">100%</span><input type="range" id="vol" min="0" max="100" step="1"></label>
+        <button class="btn block" id="instalar" type="button" hidden>Instalar Lerelio</button>
+      </div>
       <button class="btn-text" id="login" data-pulse>Iniciar sesión</button>
       <button class="btn-dark" id="demo" data-pulse>Reservar demo</button>
     </div>
@@ -232,6 +245,7 @@
       <div class="pie-botones">
         <button class="chuleta-btn" id="chuletaBtn" type="button" aria-haspopup="dialog"><i aria-hidden="true"></i>Chuleta de atajos</button>
         <button class="chuleta-btn" id="precargaBtn" type="button" aria-haspopup="dialog"><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></i><span id="precargaTxt">Precargar todo</span></button>
+        <button class="chuleta-btn instalar-btn" id="instalarPie" type="button" hidden><img src="/favicon.svg" alt="" width="26" height="26">Instalar Lerelio</button>
       </div>
       <span>Desde 0 €/mes · sin permanencia · sin colegiado</span>
     </div>
@@ -265,6 +279,7 @@
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<dialog class="instala-dlg" id="instalaDlg" aria-labelledby="instalaT"><p class="sec-title" id="instalaT">Instalar Lerelio</p><p id="instalaPasos"></p><button class="btn block" type="button">Entendido</button></dialog>
 
 <script type="module" src="/app/main.js"></script>
 </body>
