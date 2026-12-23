@@ -198,6 +198,7 @@ in vec4 vMota;
   abre(0); calma(.5); feria(0);
   const suave = (u) => { const k = clamp(u); return k * k * k * (k * (k * 6 - 15) + 10); }, mezcla = (a, b, k) => a.map((v, i) => lerp(v, b[i], k)), cam = (a, b, c, d, f0, f1 = f0) => (u) => { const k = u * u * (3 - 2 * u); return { pos: mezcla(a, b, k), target: mezcla(c, d, k), fov: lerp(f0, f1, k), near: .2, far: 400 }; };
   return {
+    vidrio: { glsl: COM, uniforms: U },      // para quien venga de fuera: con este glsl y `gTinte=cristal(vWP,0.)` en su surf, el sol le llega a través de las vidrieras y no en blanco
     root, look, abre, calma, feria, captura: look.capture, bola: BOLA,
     // silencio: sube del suelo a las bóvedas · suelo: a ras · piedra: una columna de muy cerca · reza: general hacia el altar, con sitio para alguien en el banco (-2.4, 13) · puerta: contraplano de la Gloria
     camaras: {

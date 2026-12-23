@@ -17,6 +17,7 @@ import { createOtras } from '../supremo/otras.js';
 import { crearSonido } from '../supremo/sonido.js';
 import { buildFuera } from './fuera.js';
 import { buildDentro } from './dentro.js';
+import { buildRezo } from './rezo.js';
 import { buildGente } from './gente.js';
 import { createLucas, createAna, createAlex, createCosas } from './elenco.js';
 import { T, SITIO } from './tiempos.js';
@@ -35,12 +36,13 @@ export async function crear(o) {
   const { E, M, S, X, ctx } = o, son = crearSonido({ ctx, pista: 'sagrada' }), K = createKit({ ...o, au: MUDO }), root = K.root; K.win = false; K.base = [];
   await Promise.race([document.fonts?.load('400 104px Anton'), new Promise((r) => setTimeout(r, 1200))]).catch(() => {});
   const low = E.quality === 'low', q = low ? .45 : 1, NS = low ? 8 : 16;
-  const [Fu, De, Ge, A, Mu, Mo, Ti, Lu, An, Al, C, SR, Dp, Ot, Bo, Ba, Bg, Co, Pp, Pm, Hu, Tp] = await porTurnos([
+  const [Fu, De, Ge, A, Mu, Mo, Ti, Lu, An, Al, C, SR, Dp, Ot, Bo, Ba, Bg, Co, Pp, Pm, Hu, Tp, Re] = await porTurnos([
     () => K.pieza('fuera', () => buildFuera(E, { q, url: undefined })), () => K.pieza('dentro', () => buildDentro(E, { q, url: o.url })), () => K.pieza('gente', () => buildGente(E, { q })), () => K.amigos(), () => K.muleta(), () => K.moto(), () => K.tiburon(),
     () => K.pieza('lucas', () => createLucas(E, o.url)), () => K.pieza('ana', () => createAna(E, o.url)), () => K.pieza('alex', () => createAlex(E, o.url)), () => K.pieza('caballo', () => buildCaballo(E)), () => K.pieza('sarrios', () => buildSarrios(E, { cerca: low ? 2 : 4, total: NS })),
     () => K.pieza('dep', () => createDep(E, { teams: S.teams, stands: false })), () => K.pieza('otras', () => createOtras(E, o.url)), () => K.pieza('boton', () => boton(E)), () => K.pieza('balon', () => buildBall(E)), () => K.pieza('balon grande', () => buildBall(E, { r: 5 })),
     () => K.pieza('cosas', () => createCosas(E, { hueco: H, pie: DY, soga: [-6.2, 7.6, DY + 1.12, Z - .55] })), () => K.polvo('golpe', { n: 36, r: 2.4, alto: 1.2, seed: 9 }), () => K.polvo('caida', { n: 60, r: 34, alto: 12, seed: 21, tint: [.74, .68, .58] }), () => K.polvo('cemento', { n: 40, r: 5, alto: 2.4, seed: 5, tint: [.8, .8, .78] }),
     () => K.trozos('piedra', { n: 90, origen: [H[0], H[1], H[2] + .3], radio: .8, vel: [1, 6], abre: 5, tam: [.02, .16], color: [.46, .36, .24], cesped: 0, dura: .2, suelo: DY, seed: 6 }),
+    () => K.pieza('rezo', () => buildRezo(E, { q })),
   ]);
   await Promise.race([Promise.all([son.listo, De.listo]), new Promise((r) => setTimeout(r, 4000))]);
   for (const n of Dp.root.children.slice(5)) n.remove(); const caja = Dp.root.children[3];
@@ -159,11 +161,11 @@ export async function crear(o) {
       ['ALEX: APARCAR UN JACUZZI', 'ÁLVARO: MOTO POR LA FACHADA', 'ANA: 16 SARRIOS SIN CASCO'].forEach((x, i) => di(u, h[i], () => rot('stand', x))); di(u, T.silencio - .05, fuera);
     },
     // 13 · Silencio
-    silencio(u, v) { calma(u); cam = De.camaras.silencio(clamp(v / (T.suelo - T.silencio))); },
-    suelo(u, v) { calma(u); cam = De.camaras.suelo(clamp(v / (T.piedra - T.suelo))); },
-    piedra(u, v) { calma(u); cam = De.camaras.piedra(clamp(v / (T.manos - T.piedra))); },
-    manos(u, v) { calma(u); cam = De.camaras.silencio(clamp(v / (T.reza - T.manos))); },
-    reza(u, v) { calma(u); cam = De.camaras.reza(clamp(v / (T.puerta - T.reza))); },
+    silencio(u, v) { calma(u); reza(u); cam = De.camaras.silencio(clamp(v / (T.suelo - T.silencio))); },
+    suelo(u, v) { calma(u); reza(u); cam = De.camaras.suelo(clamp(v / (T.piedra - T.suelo))); },
+    piedra(u, v) { calma(u); reza(u); cam = De.camaras.piedra(clamp(v / (T.manos - T.piedra))); },
+    manos(u, v) { calma(u); const m = reza(u), k = smooth(0, 1, v / (T.reza - T.manos)); cam = c_([m[0] - lerp(.30, .22, k), m[1] + lerp(.20, .15, k), m[2] - lerp(.36, .33, k)], [m[0], m[1] + .015, m[2]], lerp(38, 34, k), { focus: .43, aperture: .012 }); },
+    reza(u, v) { calma(u); reza(u); cam = De.camaras.reza(clamp(v / (T.puerta - T.reza))); },
     // 14 · Los coches de choque entran en fila y en silencio, por no molestar… hasta que a uno se le escapa el claxon
     puerta(u, v) {
       const w = u - T.claxon, c1 = 2.6, x = fila(3, 9);
@@ -250,6 +252,8 @@ export async function crear(o) {
   function golpeA(u) { for (const m of CHOQUES) if (u >= m && u < m + .5) L.push({ pos: [Math.sin(m * 9) * 2.6, 1.2, 29 + Math.cos(m * 7) * 3], color: [60, 44, 16].map((c) => c * Math.exp(-(u - m) * 9)), radius: 12 }); }
   // la calma de dentro: la luz de las vidrieras camina despacio por la piedra
   function calma(u) { De.calma(clamp((u - T.silencio) / (T.puerta - T.silencio))); }
+  // quien reza: sola, en su banco, y ya no está cuando se abre la puerta. Ninguna broma va con ella
+  function reza(u) { K.ve(Re, true); Re.set({ pos: [-2.4, 0, 13], yaw: PI, t: u - T.silencio, visible: true }); Re.update(); return Re.manos; }
   // la fila de coches al entrar: de puntillas, uno detrás de otro, y todos clavados en cuanto suena el claxon; `s`: segundos desde que se abre la puerta
   function fila(i, s) { const q = clamp((s - 1.5) / (T.claxon - T.puerta - 1.5)), z = 50.5 + i * 2.25 - 13.2 * (q * .85 + .15 * q * q); return [.10 * Math.sin(z * .9 + i), 0, z]; }
   // seis coches: primero en fila (w < 0) y, cuando empieza la feria, vueltas y golpes por la nave; `lejos` los abre para dejar sitio en el centro
@@ -297,7 +301,7 @@ export async function crear(o) {
   { const g = { env: E.env, lights: E.lights, points: E.points, halos: E.halos, ambient: E.ambient, envSpec: E.envSpec, envDiff: E.envDiff, clear: E.clear, shadowFocus: E.shadowFocus, fog: copia(E.fog) }, vis = E.scene.children.map((n) => [n, n.visible]), hijos = root.children.map((n) => [n, n.visible]); await E.compilaPoco(root, 6);
     for (const [n] of vis) n.visible = n === root; for (const [k, W] of [['fuera', Fu], ['dentro', De]]) { for (const [n] of hijos) n.visible = n === W.root; W.update(0, 0); L = []; foco = []; luces(W); Object.assign(E.fog, copia(W.look.fog)); E.setEnv('studio'); E.captureEnv(W.look.capture || W.captura, 'sagrada ' + k); } for (const [n, v] of [...vis, ...hijos]) n.visible = v; Object.assign(E, g, { fog: E.fog }); Object.assign(E.fog, g.fog); E.setEnv(g.env); E.cut(); }
   // Se estrena por orden de aparición. Antes de cortar, solo lo de los primeros 20 s; el resto, con la escena ya en marcha y mucho antes de que salga (Álex llega en el 22 y la nave en el 40)
-  const raiz = (x) => x.root || x, ya = [Fu, Ge, Ba, Pp].map(raiz), luego = [Al, Hu, Ti, Mu, A, Mo, An, C, SR, Lu, Co, Ot, De, Dp, Pm, Tp, Bo, Bg].map(raiz), visto = new Map(), dice_ = (n, c) => c && console.debug(`[selecciones] sagrada: ${n}`, JSON.stringify(c));
+  const raiz = (x) => x.root || x, ya = [Fu, Ge, Ba, Pp].map(raiz), luego = [Al, Hu, Ti, Mu, A, Mo, An, C, SR, Lu, Co, Ot, De, Re, Dp, Pm, Tp, Bo, Bg].map(raiz), visto = new Map(), dice_ = (n, c) => c && console.debug(`[selecciones] sagrada: ${n}`, JSON.stringify(c));
   dice_('ensayo', await E.calienta(ya, { visto })); root.remove(); root.visible = true;
   E.calienta([...luego, ...root.children.filter((n) => !ya.includes(n) && !luego.includes(n))], { visto, tope: 30000 }).then((c) => dice_('resto', c)).catch((e) => console.warn('[selecciones] sagrada: resto', e));
 
