@@ -109,7 +109,7 @@ fn cortina(i: u32, w: f32) -> P {
 fn estallido(i: u32, w: f32) -> P {
   let h = h3(vec3u(i, 41u, 8u)); let s = f.est.x+(f32(i)+h.z)/f.est.y; let x = mix(f.x.x, f.x.y, h.x);
   let dens = clamp(.6+n3(vec3f(x*.09, s*2.7, h.y*.2)).x*2.2+n3(vec3f(x*.27, s*6.1, h.y*.3)).y*1.3, .03, 3.);
-  var q = trozo(x, (h.y-.5)*2.6, s, w, h3(vec3u(i, 43u, 6u)), f.est.z*dens); if (q.c == 0u) { q.o = 0.; } q.o *= limpia(q.p)*select(1., .55, q.c == 2u); return q;
+  var q = trozo(x, (h.y-.5)*2.6, s, w, h3(vec3u(i, 43u, 6u)), f.est.z*dens); if (q.c == 0u) { q.o = 0.; } q.o *= limpia(q.p)*select(1., .55, q.c == 2u)*mix(1., .15, smoothstep(.7, 2., q.b)); return q;
 }
 fn via(h: f32, m: f32) -> vec3f { let u = textureDimensions(hilos); let a = clamp(m, 0., f32(u.x)-1.001); let j = vec2i(i32(a), i32(h)); return mix(textureLoad(hilos, j, 0).xyz, textureLoad(hilos, j+vec2i(1, 0), 0).xyz, fract(a)); }
 fn hilo(i: u32, w: f32) -> P {
