@@ -119,7 +119,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
 
   // ---------- una zona ----------
   async function abre(z) {
-    const url = (f) => new URL(f, new URL(z.base, location.href)).href;
+    const url = (f) => new URL(z.ficheros?.[f] ?? f, new URL(z.base, location.href)).href;
     const D = { esol: [10, 7, 4.2], lejos: 1100, comun: '', densidad: 'fn densidad(p: vec3f) -> f32 { return 0.; }\n', diafragma: [[0, 1], [1, 1]], ...await z.carga({ url, baja, foto, ajustes: A }) };
     fase('descargar y abrir'); avisa('Preparando la gráfica');
     const { plano, solar: so } = D, nf = plano.camara.pos.length, ritmo = plano.ritmo || Array(nf).fill(1), rit = new Float32Array(nf); for (let i = 1; i < nf; i++) rit[i] = rit[i - 1] + (ritmo[i - 1] + ritmo[i]) / 2 / plano.fps;

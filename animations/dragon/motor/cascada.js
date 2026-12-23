@@ -6,6 +6,7 @@ import { ROCA, FONDO, PINTADO, LAGO } from './escena.wgsl.js';
 import { DENSIDAD, CORTINA } from './agua.wgsl.js';
 import { creaDragon } from './dragon.js';
 import { PIEZAS } from './piezas.js';
+import { FICHEROS } from '../ficheros.js';
 import { crea as creaAire } from '../../../motor/webgpu/ambiente/index.js';
 import { luz, LUZ, AMBIENTE_LUZ, enchufa } from './luz.js';
 import { guion } from './caida.js';
@@ -27,10 +28,10 @@ function agujero(plano) {
 // Sin más, el plano 1. Con carpeta, el mismo valle visto por otra cámara: de ahí salen plano, roca, plantas y movimiento, y lo demás se comparte.
 // Ahí el dragón no rompe el agua: no hay agujero en la cascada.
 export const cascada = (base, { id = 'cascada', carpeta = '', piezas = PIEZAS, diafragma = DIAFRAGMA } = {}) => ({
-  id, base,
+  id, base: base || import.meta.url.replace(/motor\/[^/]*$/, 'assets/'), ficheros: base ? null : FICHEROS,
   async carga({ url, baja, foto, ajustes }) {
     const plano = JSON.parse(new TextDecoder().decode(await baja(url(`${carpeta}plano.json`)))), cuenta = baja.cuenta, lado = ajustes.textura < 2048 ? { resizeWidth: ajustes.textura, resizeHeight: ajustes.textura } : {};
-    const [lu, va, ac, so, dr, rocas, cielo] = await Promise.all([luz(url('./'), cuenta), valle(url(`${carpeta}valle.pack`), cuenta), ajustes.escaneos === false || carpeta ? null : valle(url('acantilados.pack'), cuenta), sombra(url('sombra.pack'), cuenta), dragon(url(`${carpeta}dragon.glb`), plano, cuenta, carpeta && url('dragon.glb')), Promise.all(['c', 'n'].flatMap((q) => [0, 1, 2, 3].map((i) => foto(url(`roca${i}-${q}.webp`), lado)))), Promise.all(['cielo.webp', 'sierra.webp'].map((f) => foto(url(f))))]);
+    const [lu, va, ac, so, dr, rocas, cielo] = await Promise.all([luz(url, cuenta), valle(url(`${carpeta}valle.pack`), cuenta), ajustes.escaneos === false || carpeta ? null : valle(url('acantilados.pack'), cuenta), sombra(url('sombra.pack'), cuenta), dragon(url(`${carpeta}dragon.glb`), plano, cuenta, carpeta && url('dragon.glb')), Promise.all(['c', 'n'].flatMap((q) => [0, 1, 2, 3].map((i) => foto(url(`roca${i}-${q}.webp`), lado)))), Promise.all(['cielo.webp', 'sierra.webp'].map((f) => foto(url(f))))]);
     if (carpeta) guion(plano, dr);
     const ag = plano.agua ? agujero(plano) : { radio: () => 0, rompe: 1e4, centro: [0, 0, 0], datos: new Float32Array(4) };
     const ambiente = ajustes.ambiente ?? plano.ambiente; if (ambiente) plano.ambiente = ambiente;      // sin receta no hay pieza de aire ni gasta nada
