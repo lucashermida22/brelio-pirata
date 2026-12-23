@@ -3,4 +3,4 @@ import { crea as sistema, estelaBalon } from '../../../motor/webgpu/particulas/i
 
 // Motas al sol, hojas que levanta el dragón, una bandada que se aparta y la estela dorada del balón.
 const bandada = (t) => [-58 + 26 * Math.sin(t * 0.42), 92 + 5 * Math.sin(t * 0.7), -372 + 20 * Math.cos(t * 0.42)];
-export const crea = (k) => sistema(k, { suelo: k.va, lista: [{ tipo: 'polvo' }, { tipo: 'hojas', n: 3500 }, { tipo: 'pajaros', centro: [-52, 92, -372], fuente: bandada }, ...(k.ajustes.balon === false ? [] : estelaBalon(k.plano))] });
+export const crea = (k) => sistema(k, { suelo: k.va, lista: [{ tipo: 'polvo' }, { tipo: 'hojas', n: 1300, color: [0.19, 0.1, 0.03], color2: [0.13, 0.125, 0.035], luz: 0.4 }, { tipo: 'pajaros', centro: [-52, 92, -372], fuente: bandada }, ...(k.ajustes.balon === false ? [] : estelaBalon(k.plano))] });

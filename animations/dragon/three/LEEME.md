@@ -4,7 +4,7 @@ El dragón rompe la cascada (12 s, en bucle). Prueba para comparar motores; no e
 
 `npm ci && npm run dev` y abrir `/animations/dragon/three/hecho.html`.
 
-- `?t=7` se queda en ese segundo. `?escala=.5` baja la resolución interna (de fábrica, .6). `?abetos=3000`, `?reflejo=.2` y `?pasos=12` aligeran.
+- `?t=7` se queda en ese segundo. `?escala=.5` baja la resolución interna (de fábrica, .6). `?abetos=3000`, `?reflejo=.2` y `?pasos=12` aligeran. `?tope=120` sube el tope de fotogramas (de fábrica, unos 60 por segundo).
 - `hecho.js` es el módulo (`crea({ canvas, plano, dragon })`); `hecho/` lleva datos, materiales y agua.
 - `empaca-valle.mjs` encoge el valle; `encoge-glb.py` reduce texturas si hiciera falta (el dragón va a 4K, sin encoger).
 
