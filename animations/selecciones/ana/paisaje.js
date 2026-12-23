@@ -176,6 +176,7 @@ export async function buildPaisaje(E, { q = 1, libre = [] } = {}) {
   const solP = [D[0] * D0, D[1] * D0, D[2] * D0], U = { uSolT: tSol, uCapas: tCapas, uCielo: tCielo, uRebote: tRebote, uRoca: tRoca, uPared: tPared, uParedN: tParedN, uOrto: tOrto, uPasto: tPasto, uHierba: tHierba, uSolD: D, uSolC: SOL, uSolP: solP, uMapa: J.mapa, uRocaN: tRocaN, uRocoso: 1, uSombra: E.tex(null, { ...lin, wrap: 'clamp', mips: false }), uPrado: PRADO, uCast: [K[0], K[1], K[2], 27] };
   const mat = (o) => E.mat({ ...o, uniforms: { ...U, ...(o.uniforms || {}) }, glsl: COMUN + (o.glsl || '') });
 
+  await E.respira();
   // altura del suelo cercano
   const H = C.H, nx = C.nx, nz = C.nz;
   const height = (x, z) => { const u = clamp((x - C.x0) / C.paso, 0, nx - 1.001), v = clamp((z - C.z0) / C.paso, 0, nz - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * nx + i; return (H[k] * (1 - a) + H[k + 1] * a) * (1 - b) + (H[k + nx] * (1 - a) + H[k + nx + 1] * a) * b; };
@@ -187,14 +188,17 @@ export async function buildPaisaje(E, { q = 1, libre = [] } = {}) {
   // hay esquinas de la rejilla sin hornear (las que no ve nadie): si la altura no casa con la de alrededor, ahí no se planta
   const firme = (x, z) => { const y = lejos(x, z); return y > -3000 && y < 640 && [[24, 0], [-24, 0], [0, 24], [0, -24]].every(([a, b]) => Math.abs(lejos(x + a, z + b) - y) < 48) ? y : NaN; };
 
+  await E.respira();
   // ---- suelo cercano ----
   { const p = new Float32Array(nx * nz * 3), ix = new Uint32Array((nx - 1) * (nz - 1) * 6); let n = 0; for (let j = 0, i = 0; j < nz; j++) for (let x = 0; x < nx; x++, i++) { p[i * 3] = C.x0 + x * C.paso; p[i * 3 + 1] = H[i]; p[i * 3 + 2] = C.z0 + j * C.paso; }
     for (let j = 0; j < nz - 1 && C.z0 + j * C.paso < 108; j++) for (let x = 0; x < nx - 1; x++) { const a = j * nx + x, b = a + 1, c = a + nx, d = c + 1; if (Math.abs(H[a] - H[d]) < Math.abs(H[b] - H[c])) { ix[n++] = a; ix[n++] = c; ix[n++] = d; ix[n++] = a; ix[n++] = d; ix[n++] = b; } else { ix[n++] = a; ix[n++] = c; ix[n++] = b; ix[n++] = b; ix[n++] = c; ix[n++] = d; } }
     root.add(E.obj({ geo: E.geo({ position: p, index: ix.subarray(0, n) }), mat: mat({ name: 'ana-suelo', glsl: SUELO_G, surf: SUELO }), order: -2 })); }
+  await E.respira();
   // ---- montes: rejilla polar, solo las caras que alguna cámara ve ----
   { const na = F.na, nr = F.r.length, id = new Int32Array(na * nr).fill(-1), P = [], I = []; const v = (j, i) => { const k = j * na + i; if (id[k] < 0) { id[k] = P.length / 3; const a = (i < F.den ? -95 + i / F.den * 190 : 95 + (i - F.den) / F.resto * 170) * Math.PI / 180; P.push(Math.sin(a) * F.r[j], F.H[k], -Math.cos(a) * F.r[j]); } return id[k]; };
     for (let j = 0, b = 0; j < nr - 1; j++) for (let i = 0; i < na; i++, b++) if (F.ve[b >> 3] & (128 >> (b & 7))) { const i2 = (i + 1) % na, a = v(j, i), c = v(j, i2), d = v(j + 1, i), e = v(j + 1, i2); I.push(a, c, d, c, e, d); }
     root.add(E.obj({ geo: E.geo({ position: new Float32Array(P), index: new Uint32Array(I) }), mat: mat({ name: 'ana-montes', unlit: true, cast: false, side: 'double', surf: LEJOS }), order: -1, cull: false })); }
+  await E.respira();
   // ---- cielo ----
   root.add(E.obj({ geo: E.geo(sphere(1, 48, 32)), mat: mat({ name: 'ana-cielo', unlit: true, side: 'double', cast: false, vert: `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){
 #ifdef CAPTURE
@@ -204,9 +208,11 @@ export async function buildPaisaje(E, { q = 1, libre = [] } = {}) {
 #endif
     }`, surf: CIELO }), order: 60, cull: false, bounds: [0, 0, 0, 1e6] }));
 
+  await E.respira();
   // ---- hierba seca ----
   const alt = new Float32Array(nx * nz * 4); for (let j = 0, i = 0; j < nz; j++) for (let x = 0; x < nx; x++, i++) { const l = H[x ? i - 1 : i], r = H[x < nx - 1 ? i + 1 : i], t = H[j ? i - nx : i], b = H[j < nz - 1 ? i + nx : i], a = (l - r) / (2 * C.paso), c = (t - b) / (2 * C.paso), k = 1 / Math.hypot(a, 1, c); alt[i * 4] = H[i]; alt[i * 4 + 1] = a * k; alt[i * 4 + 2] = k; alt[i * 4 + 3] = c * k; if (libre.length && !despejado(C.x0 + x * C.paso, C.z0 + j * C.paso)) alt[i * 4 + 2] = -9; }
   const tAlt = E.tex({ width: nx, height: nz, data: alt, format: 'rgba32f' }, { mips: false, filter: 'nearest', wrap: 'clamp' }), foco = [0, 0, 40, 30]; let R = rng(31);
+  await E.respira();
   // una mata de n briznas de m tramos; uv = (azar, altura), uv2 = (lado, medio ancho)
   const mata = (nb, m, rad) => { const p = [], n = [], u = [], l = [], ix = []; for (let b = 0; b < nb; b++) { const a = R() * 6.283, r = Math.sqrt(R()) * rad, x = Math.cos(a) * r, z = Math.sin(a) * r, d = R() * 6.283, le = .15 + R() * .75, h = .45 + R() * .7, w = .0017 + R() * .0023, cx = Math.cos(d), cz = Math.sin(d), t = R(), o = p.length / 3;
     for (let j = 0; j < m; j++) { const k = j / m, f = Math.min(1, (1 - k) * 1.9) * (.7 + .3 * Math.min(1, k * 6)); for (const s of [-1, 1]) { p.push(x + cx * le * k * k * .5, h * k * (1 - .22 * le * k), z + cz * le * k * k * .5); n.push(cx, .3, cz); u.push(t, k); l.push(s, w * f); } if (j) ix.push(o + j * 2 - 2, o + j * 2 - 1, o + j * 2, o + j * 2, o + j * 2 - 1, o + j * 2 + 1); }
@@ -214,10 +220,12 @@ export async function buildPaisaje(E, { q = 1, libre = [] } = {}) {
   const azares = (n) => { const d = new Float32Array(n * 4), m = new Float32Array(n * 16); for (let i = 0; i < n; i++) { for (let k = 0; k < 4; k++) d[i * 4 + k] = R(); m[i * 16] = m[i * 16 + 5] = m[i * 16 + 10] = m[i * 16 + 15] = 1; } return { instances: m, inst: d, bounds: [0, 0, 0, 1e5], cull: false }; };
   const uH = (h, ce) => ({ uAlt: tAlt, uRej: [C.x0, C.z0, C.paso, 0], uFoco: foco, uAltoH: h, uCerca: ce }), briz = (n, nb, m, rad, ce) => { const M = mat({ name: 'ana-hierba' + (ce ? '-cerca' : ''), side: 'double', cast: false, uniforms: uH(.42, ce), glsl: SUELO_G + HIERBA_V, vert: HIERBA_VERT, surf: HIERBA_S }), o = E.obj({ geo: E.geo(mata(nb, m, rad)), mat: M, order: -4, ...azares(Math.round(n * (hi ? 1 : .2))) }); root.add(o); return [M, o]; };
   const [mHierba, oHierba] = briz(10000, 9, 3, .2, 0), [mCerca, oCerca] = briz(9000, 5, 6, .07, 7);
+  await E.respira();
   // ---- hierba y flores fotografiadas ----
   const [mPasto, oPasto] = (() => { const p = [], n = [], u = [], ix = []; for (let c = 0; c < 3; c++) { const a = c * 1.047 + .3, x = Math.cos(a) * .5, z = Math.sin(a) * .5, o = p.length / 3; p.push(-x, 0, -z, x, 0, z, x, 1, z, -x, 1, -z); for (let k = 0; k < 4; k++) n.push(-z * 2, .3, x * 2); u.push(0, 0, 1, 0, 1, 1, 0, 1); ix.push(o, o + 1, o + 2, o, o + 2, o + 3); }
     const M = mat({ name: 'ana-pasto', unlit: true, side: 'double', cast: false, alphaTest: .4, uniforms: { ...uH(.62, 0), uMatas: tMatas }, glsl: SUELO_G + HIERBA_V, vert: PASTO_VERT, surf: PASTO_S }); const o = E.obj({ geo: E.geo({ position: new Float32Array(p), normal: new Float32Array(n), uv: new Float32Array(u), index: new Uint16Array(ix) }), mat: M, order: -4, ...azares(Math.round(5600 * (hi ? 1 : .35))) }); root.add(o); return [M, o]; })();
 
+  await E.respira();
   // ---- peñas sueltas ---- (semilla propia: no cambian de sitio con la calidad)
   R = rng(77);
   { const g = piedra(), L = [], D_ = []; const pon = (x, z, s, a = .55) => { if (!despejado(x, z, s) || enPaso(x, z) < 1.6 + s) return; const k = clamp(((x - 1) * -6.2 + (z + 36) * 11.2) / 163.9, 0, 1.15); if (Math.hypot(x - 1 + 6.2 * k, z + 36 - 11.2 * k) < 2.2 + s * 1.6 || Math.hypot(x + 12.5, z + 7) < 4.5 + s || (z > 23 && z < 60 && x > -80 && x < 34 && s > .4)) return;   // ni ante la cresta, ni ante el primer plano, ni tapando el galope
@@ -227,6 +235,7 @@ export async function buildPaisaje(E, { q = 1, libre = [] } = {}) {
     for (let i = 0; i < 60; i++) { const x = -180 + R() * 230, z = 6 + R() * 90, s = .18 + R() ** 3 * .9; if (Math.abs(z - zGalope(x)) < 3.5) continue; pon(x, z, s); }
     const M = new Float32Array(L.length * 16); L.forEach((m, i) => M.set(m, i * 16)); root.add(E.obj({ geo: E.geo(g), mat: mat({ name: 'ana-piedras', glsl: SUELO_G, surf: PIEDRA }), instances: M, inst: new Float32Array(D_) })); }
 
+  await E.respira();
   // ---- árboles, matorral y césped ----
   R = rng(5);
   { const carta = (a, b) => E.geo({ position: new Float32Array([-a, 0, 0, a, 0, 0, a, b, 0, -a, b, 0]), normal: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), uv: new Float32Array([0, 1, 1, 1, 1, 0, 0, 0]), index: new Uint16Array([0, 1, 2, 0, 2, 3]) });
@@ -234,32 +243,43 @@ export async function buildPaisaje(E, { q = 1, libre = [] } = {}) {
     const planta = (L, geo, m, trozo = 0, alto = 16, order = 0) => { const B = new Map(); for (let o = 0; o < L.length; o += 7) { const k = trozo ? Math.floor(L[o] / trozo) * 1000 + Math.floor(L[o + 2] / trozo) : 0; let b = B.get(k); if (!b) B.set(k, b = []); b.push(o); }
       for (const b of B.values()) { const n = b.length, M = new Float32Array(n * 16), d = new Float32Array(n * 4), a = [1e9, 1e9, 1e9], z = [-1e9, -1e9, -1e9]; b.forEach((o, i) => { const e = i * 16; M[e] = M[e + 5] = M[e + 10] = M[e + 15] = 1; for (let k = 0; k < 3; k++) { M[e + 12 + k] = L[o + k]; a[k] = Math.min(a[k], L[o + k]); z[k] = Math.max(z[k], L[o + k]); } for (let k = 0; k < 4; k++) d[i * 4 + k] = L[o + 3 + k]; }); root.add(E.obj({ geo, mat: m, instances: M, inst: d, order, bounds: [...a.map((v, k) => (v + z[k]) / 2), Math.hypot(...a.map((v, k) => z[k] - v)) / 2 + alto] })); } };
     const ola = (x, z) => Math.sin(x / 210 + Math.sin(z / 130) * 1.7) * Math.sin(z / 170 + 1 + Math.sin(x / 95)), espejo = () => (R() < .5 ? 0 : 1), conifera = () => { const a = R(); return a < .30 ? 0 : a < .52 ? 1 : a < .60 ? 2 : a < .76 ? 3 : a < .90 ? 4 : 5; };
+    await E.respira();
     // el bosque de Ordesa: donde lo ve el satélite, cerrado; en repisas y laderas verdes, suelto, con matorral entre medias
     const L = [], T = [], B = BOSQUE, pasa = hi ? 1 : .34, tam = hi ? 1 : 1.35;
-    for (let j = 0, k = 0; j < B[4]; j++) for (let i = 0; i < B[3]; i++, k++) { const e = espesura[k] / 252, m = broza[k] / 252; if (!e && !m) continue; const cx = B[0] + i * B[2], cz = B[1] + j * B[2], di = Math.hypot(cx, cz), veces = hi && di < 2600 ? 2 : 1;
+    for (let j = 0, k = 0; j < B[4]; j++) { if (!(j & 15)) await E.respira(); for (let i = 0; i < B[3]; i++, k++) { const e = espesura[k] / 252, m = broza[k] / 252; if (!e && !m) continue; const cx = B[0] + i * B[2], cz = B[1] + j * B[2], di = Math.hypot(cx, cz), veces = hi && di < 2600 ? 2 : 1;
       for (let v = 0; v < veces; v++) { if (R() > e * pasa) continue; const x = cx + (R() * 1.3 - .15) * B[2], z = cz + (R() * 1.3 - .15) * B[2], y = firme(x, z); if (y !== y) continue; const haya = R() < .10 + .42 * Math.max(0, ola(x, z)); L.push(x, y - .8, z, haya ? 6 + (R() * 2 | 0) : conifera(), espejo(), R(), (haya ? .78 : 1) * tam * (.5 + R() ** 1.5 * .75)); }
-      if (m && hi) for (let v = di < 900 ? 4 : 2; v--;) { if (R() > m) continue; const x = cx + R() * B[2], z = cz + R() * B[2], y = firme(x, z); if (y === y) T.push(x, y - .5, z, [6, 7, 7, 11, 11, 9][R() * 6 | 0], espejo(), R(), 2.2 + R() * 3); } }
+      if (m && hi) for (let v = di < 900 ? 4 : 2; v--;) { if (R() > m) continue; const x = cx + R() * B[2], z = cz + R() * B[2], y = firme(x, z); if (y === y) T.push(x, y - .5, z, [6, 7, 7, 11, 11, 9][R() * 6 | 0], espejo(), R(), 2.2 + R() * 3); } } }
+    await E.respira();
     const cerca = [], pon = (x, z, k = 1) => { if (!despejado(x, z, 2) || alTramo(x, z, VISTA) < 26 || enPaso(x, z) < 5 || enFlecha(x, z) < 9 || Math.hypot(height(x + 2, z) - height(x, z), height(x, z + 2) - height(x, z)) > 1.6) return; const haya = R() < .22; cerca.push(x, height(x, z) - .4, z, haya ? 6 + (R() * 2 | 0) : conifera(), espejo(), R(), Math.max(.44, k * (haya ? .55 : .5 + R() * .6))); }; for (const [x, z, r, n, k] of ARBOLES) for (let i = 0; i < n * 1.6; i++) { const a = R() * 6.28, d = Math.sqrt(R()) * r * 1.15; pon(x + Math.cos(a) * d, z + Math.sin(a) * d * .7, k); }
     const uA = { uArboles: tArboles, uArbolesN: tArbolesN }, gA = carta(3.9, 15.6), mA = (cast) => mat({ name: 'ana-arboles' + (cast ? '-cerca' : ''), unlit: true, side: 'double', cast, alphaTest: .42, uniforms: uA, vert: CARTA_V('.0004'), surf: ARBOL_S });
+    await E.respira();
     planta(L, gA, mA(false), 700, 20); planta(cerca, gA, mA(false), 0, 20, -3);
+    await E.respira();
     // el prado: rodales mezclados de boj, enebro, erizón, helecho, pino joven y flores
     const libreP = (x, z, alta) => !(enPaso(x, z) < (alta ? 1.6 : .7) || Math.abs(z - zGalope(x)) < (alta ? 5.5 : 3.5) || Math.hypot(x - PX_, z - PZ_) < (alta ? 13 : 6) || enFlecha(x, z) < (alta ? 6 : 2) || Math.hypot((x - K[0]) / 1.22, z - K[2]) < 31 || (alta && z > 24 && z < 56 && x > -75 && x < 34) || !despejado(x, z, .8));
     const brota = (x, z, c, s) => { if (x < -226 || x > 246 || z < -112 || z > 106 || !libreP(x, z, c > 5.5 && c < 11.5 || s > .7)) return; const h = height(x, z); if (Math.hypot(height(x + 1, z) - h, height(x, z + 1) - h) > .9) return; T.push(x, h - .05 * s, z, c, espejo(), R(), s); }, dado = (v) => v[R() * v.length | 0], g2 = () => (R() + R() + R() - 1.5) * .9;
-    for (let i = 0; i < (hi ? 2300 : 700); i++) { const x = -228 + R() * 472, z = -110 + R() * 214, a = R(), r = 2.5 + R() ** 2 * 11, n = Math.round((5 + R() * 9) * (r / 5)); for (let k = 0; k < n; k++) { const u = g2(), v = g2(), bx = x + u * r, bz = z + v * r * .8, cen = 1 - Math.min(1, Math.hypot(u, v) * 1.1), q = R();
+    for (let i = 0; i < (hi ? 2300 : 700); i++) { if (!(i & 127)) await E.respira(); const x = -228 + R() * 472, z = -110 + R() * 214, a = R(), r = 2.5 + R() ** 2 * 11, n = Math.round((5 + R() * 9) * (r / 5)); for (let k = 0; k < n; k++) { const u = g2(), v = g2(), bx = x + u * r, bz = z + v * r * .8, cen = 1 - Math.min(1, Math.hypot(u, v) * 1.1), q = R();
       if (a < .42) brota(bx, bz, q < .62 ? dado([6, 7]) : q < .82 ? 11 : q < .93 ? 9 : 10, (.7 + R() * .9) * (.7 + cen * 1.1)); else if (a < .60) brota(bx, bz, q < .7 ? 11 : q < .85 ? 8 : 7, (.8 + R() * 1.1) * (.7 + cen)); else if (a < .74) brota(bx, bz, q < .8 ? dado([4, 5]) : 6, .5 + R() * .7); else if (a < .86) brota(bx, bz, q < .8 ? 10 : 6, .6 + R() * .6); else brota(bx, bz, q < .6 ? dado([8, 9]) : 7, 1.2 + R() ** 2 * 2.6); } }
     for (let i = 0; i < (hi ? 700 : 140); i++) { const x = -200 + R() * 400, z = -60 + R() * 160, c = dado([12, 12, 13, 14, 15]), r = 1.5 + R() * 5; for (let k = 6 + R() * 16 | 0; k--;) brota(x + g2() * r, z + g2() * r, c, .28 + R() * .22); }
+    await E.respira();
     planta(T, carta(.5, 1), mat({ name: 'ana-matorral', unlit: true, side: 'double', cast: false, alphaTest: .42, uniforms: { uMatas: tMatas, uMatasN: tMatasN }, vert: CARTA_V('.02', .3), surf: MATA_S }), 160, 6, -3);
+    await E.respira();
     // césped de media distancia por todo el prado
-    const G = [], nG = hi ? 75000 : 14000; for (let i = 0; i < nG; i++) { const x = -226 + R() * 470, z = -114 + R() * 222; if (Math.hypot((x - K[0]) / 1.22, z - K[2]) < 27 || !despejado(x, z)) continue; const y = height(x, z), p = Math.hypot(height(x + 1, z) - y, height(x, z + 1) - y); if (p > .7) continue; G.push(x, y - .03, z, R() * 3.999 | 0, espejo(), R(), (hi ? .7 : 1.2) + R() * .6 + (R() < .13 ? .5 + R() * .8 : 0)); }
+    const G = [], nG = hi ? 75000 : 14000; for (let i = 0; i < nG; i++) { if (!(i & 8191)) await E.respira(); const x = -226 + R() * 470, z = -114 + R() * 222; if (Math.hypot((x - K[0]) / 1.22, z - K[2]) < 27 || !despejado(x, z)) continue; const y = height(x, z), p = Math.hypot(height(x + 1, z) - y, height(x, z + 1) - y); if (p > .7) continue; G.push(x, y - .03, z, R() * 3.999 | 0, espejo(), R(), (hi ? .7 : 1.2) + R() * .6 + (R() < .13 ? .5 + R() * .8 : 0)); }
+    await E.respira();
     planta(G, carta(.62, .72), mat({ name: 'ana-cesped', unlit: true, side: 'double', cast: false, alphaTest: .4, uniforms: { uMatas: tMatas, uAlt: tAlt, uRej: [C.x0, C.z0, C.paso, 0] }, glsl: SUELO_G + HIERBA_V, vert: CARTA_V('.05', .45, true), surf: CESPED_S }), 60, 2, -3);       // lo de cerca se dibuja antes que el suelo y el monte: lo que tapa ya no se calcula
+    await E.respira();
     // las sombras del prado: cada silueta, tumbada según el sol
     const S_ = document.createElement('canvas'), w = S_.width = hi ? 2048 : 1024, h = S_.height = Math.round(w * PRADO[3] / PRADO[2]), g = S_.getContext('2d'), e = w / PRADO[2], hz = Math.hypot(D[0], D[2]), sx = -D[0] / hz, sz = -D[2] / hz, larga = hz / D[1]; g.setTransform(1, 0, 0, 1, 0, 0);
     const silueta = (im) => { const c = document.createElement('canvas'); c.width = im.width / 4; c.height = im.height / 4; const q = c.getContext('2d'); q.drawImage(im, 0, 0, c.width, c.height); q.globalCompositeOperation = 'source-in'; q.fillStyle = '#000'; q.fillRect(0, 0, c.width, c.height); return c; }, sA = silueta(arte[0]), sM = silueta(arte[1]);
     const tumba = (im, u, v, cu, cv, L, a, b, tope) => { for (let o = 0; o < L.length; o += 7) { const x = L[o], z = L[o + 2]; if (Math.abs(x - 10) > 260 || Math.abs(z) > 150) continue; const s = L[o + 6], H = Math.min(b * s * larga, tope), an = a * 2 * s, i = L[o + 3]; g.setTransform(-sz * e, sx * e, -sx * e, -sz * e, (x - PRADO[0]) * e, (z - PRADO[1]) * e); g.drawImage(im, i % u * cu, Math.floor(i / u) * cv, cu, cv, -an / 2, -H, an, H); } };
+    await E.respira();
     g.globalAlpha = .9; tumba(sM, 4, 4, sM.width / 4, sM.height / 4, T, .5, 1, 14); tumba(sA, 8, 1, sA.width / 8, sA.height, cerca, 3.9, 15.6, 60); arte.forEach((b) => b.close?.()); U.uSombra.update(S_); }
 
+  await E.respira();
   // ---- castillo y señera ----
   const cast = E.group({ pos: K }); root.add(cast); cast.add(E.obj({ geo: PC.geo.pena, mat: mat({ name: 'ana-pena', glsl: SUELO_G, surf: SUELO }) })); cast.add(E.obj({ geo: PC.geo.castillo, mat: mat({ name: 'ana-castillo', glsl: SUELO_G, uniforms: { uSillar: tSillar, uSillarN: tSillarN }, surf: SILLAR }) }));
+  await E.respira();
   root.add(E.obj({ geo: E.geo(arbol({ cartas: hi ? 170 : 80, tronco: false })), mat: mat({ name: 'ana-bojes', side: 'double', glsl: SUELO_G, vert: BOJ_V, surf: BOJ_S }), ...bojes(rng(41), K, height) }));
   { const [mx, my, mz] = PC.extras.mastil, p = [], u = [], ix = [], a = 30, b = 14; for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++) { p.push(i / a * 7.2, -j / b * 4.8, 0); u.push(i / a, j / b); } for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const k = j * (a + 1) + i; ix.push(k, k + a + 1, k + 1, k + 1, k + a + 1, k + a + 2); }
     cast.add(E.obj({ geo: E.geo({ position: new Float32Array(p), uv: new Float32Array(u), index: new Uint16Array(ix) }), mat: mat({ name: 'ana-senera', side: 'double', glsl: SUELO_G, vert: BANDERA_V, surf: BANDERA_S }), pos: [mx, my, mz], rot: [0, -.55, 0], bounds: [3.6, -2.5, 0, 7] })); }

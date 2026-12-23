@@ -70,7 +70,6 @@ async function datos() {
   for (const k in J) if (k !== 'o' && k !== 'gar') { const [o, c, w, d] = J[k], a = w === 1 ? new Uint8Array(c) : new Uint16Array(c); let v = 0; for (let i = 0; i < c; i++) { const x = w === 1 ? U[o + i] : U[o + i] | (U[o + c + i] << 8); a[i] = v = d ? v + x : x; } O[k] = a; }
   return O;
 }
-const pausa = () => new Promise((r) => setTimeout(r));      // la película sigue corriendo mientras se monta
 
 // La catedral, cuerpo a cuerpo. Plano en octavos de metro desde (125, 40) y cotas, leídos del LiDAR del IGN; las cubiertas llevan la foto aérea
 function seo({ pon, tri, sombra }) {
@@ -92,6 +91,7 @@ function seo({ pon, tri, sombra }) {
 }
 
 export async function buildJaca(E, { q = 1 } = {}) {
+  const pausa = () => (E.poco ? E.respira() : new Promise((r) => setTimeout(r)));      // la película sigue corriendo mientras se monta
   const hi = q >= .6, root = E.group(), [J, ...im] = await Promise.all([datos(), ...['centro', 'pueblo', 'valle', 'arbol', 'cielo'].map((k) => bitmap(URLS[k]))]);
   const lin = { srgb: false, wrap: 'clamp' }, [tCentro, tPueblo, tValle, tArbol] = im.slice(0, 4).map((b) => E.tex(b, { ...lin, aniso: 8 })), tCielo = E.tex(im[4], { srgb: false }); im.forEach((b) => b.close?.()); await pausa();
 
@@ -99,6 +99,7 @@ export async function buildJaca(E, { q = 1 } = {}) {
   const near = new Float32Array(301 * 301), far = new Float32Array(321 * 321); for (let i = 0; i < near.length; i++) near[i] = J.near[i] / 20 + 600 - 820; for (let i = 0; i < far.length; i++) far[i] = J.far[i] / 10 + 300 - 820;
   const height = (x, z) => { const u = clamp((x + 1490) / 10, 0, 299.99), v = clamp((z + 1550) / 10, 0, 299.99), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * 301 + i; return (near[k] * (1 - a) + near[k + 1] * a) * (1 - b) + (near[k + 301] * (1 - a) + near[k + 302] * a) * b; };
 
+  await pausa();
   // ---- pueblo y Ciudadela: tejados del fichero, paredes levantadas aquí ----
   const nb = J.nv.length, V = J.x.length, vx = new Float32Array(V + 9), vy = new Float32Array(V + 9), vz = new Float32Array(V + 9); for (let i = 0; i < V; i++) { vx[i] = J.x[i] / 20 - 1600; vz[i] = J.z[i] / 20 - 1600; vy[i] = J.y[i] / 50 - 200; }
   let paredes = 0; for (let b = 0, a = 0; b < nb; b++) for (let k = 0; k < J.na[b]; k++) paredes += J.a[a++]; const nch = hi ? J.cx.length : 0;
@@ -137,7 +138,7 @@ export async function buildJaca(E, { q = 1 } = {}) {
             for (let w = k; w < m; w++) { const i = s + w, j = s + (w + 1) % n, l = Math.hypot(vx[j] - vx[i], vz[j] - vz[i]); if (fuera(i) || fuera(j)) { u += l; continue; } const p = pon(vx[i], base - 3, vz[i], u, -3, L, vy[i] - base, r, g, bl, tipo); pon(vx[j], base - 3, vz[j], u + l, -3, L, vy[j] - base, r, g, bl, tipo); pon(vx[j], vy[j], vz[j], u + l, vy[j] - base, L, vy[j] - base, r, g, bl, tipo); pon(vx[i], vy[i], vz[i], u, vy[i] - base, L, vy[i] - base, r, g, bl, tipo); I[ni++] = p; I[ni++] = p + 1; I[ni++] = p + 2; I[ni++] = p; I[ni++] = p + 2; I[ni++] = p + 3; u += l; } k = m; } s += n; }
       }
     }
-    v0 += nv; t0 += nt * 3; a0 += na; if ((b & 511) === 511) await pausa();
+    v0 += nv; t0 += nt * 3; a0 += na; if ((b & (E.poco ? 127 : 511)) === (E.poco ? 127 : 511)) await pausa();
   }
   for (let c = 0; c < nch; c++) { const x = J.cx[c] / 20 - 1600, z = J.cz[c] / 20 - 1600, y = J.cy[c] / 50 - 200, w = J.cs[c * 2] / 52, d = J.cs[c * 2 + 1] / 52; if (y > H[clamp(Math.round((z - ZS) * ks - .5), 0, NS - 1) * NS + clamp(Math.round((x - XS) * ks - .5), 0, NS - 1)] + 5 && Math.abs(x) < 600 && Math.abs(z) < 500) continue; const o = np, e = [[-w, -d], [w, -d], [w, d], [-w, d]]; for (const [i, j] of [[0, 1], [1, 2], [2, 3], [3, 0]]) for (const [k, h] of [[i, y - 2.4], [j, y - 2.4], [j, y], [i, y]]) pon(x + e[k][0], h, z + e[k][1], 0, 0, 0, 0, 0, 0, 0, 1); for (const k of e) pon(x + k[0], y, z + k[1], 0, 0, 0, 0, 0, 0, 0, 1); for (let k = 0; k < 5; k++) { const p = o + k * 4; I[ni++] = p; I[ni++] = p + 1; I[ni++] = p + 2; I[ni++] = p; I[ni++] = p + 2; I[ni++] = p + 3; } }
   seo({ pon, tri(a, b, c) { I[ni++] = a; I[ni++] = b; I[ni++] = c; }, sombra(a, b, c) { [a, b, c].forEach((p, i) => { vx[V + i] = p[0]; vy[V + i] = p[1]; vz[V + i] = p[2]; }); pisa(V, V + 1, V + 2, false); } });

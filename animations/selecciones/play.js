@@ -8,6 +8,7 @@ import { SECRETOS } from './secretos/index.js';
 import { createCortina } from './hud/cortina.js';
 import { createCalidad } from './calidad.js';
 import { avanza, freno, vigilaPestana } from './reloj.js';
+import { cadencia } from '../../app/versus/cadencia.js';
 import { ls } from '../../app/util.js';
 import { smooth, len, sub, norm, dot, cross, wobble, clamp } from './engine/math.js';
 
@@ -87,11 +88,12 @@ export async function play(ctx, P = null) {
     m.oido = () => { const x = e?.oye?.(); if (x != null) return x; const y = h && u0 !== null ? h.oye() : null; return y === null ? null : u0 + y; };
     m.vuelve = () => { if (e?.oye?.() != null) e.ve?.(m.t); else if (h && u0 !== null) h.ve(m.t - u0); }; return m;
   }
+  const toca = cadencia();
   function cuadro(now) {
-    if (!vivo) return; if (!aMano) raf = requestAnimationFrame(cuadro); const real = last ? now - last : 16; last = now;
+    if (!vivo) return; if (!aMano) { raf = requestAnimationFrame(cuadro); if (!toca(now)) return; } const real = last ? now - last : 16; last = now;
     const cargando = !modo && t > 12.3 && t < 13 && !M.listo(), tarde = (performance.now() - now) / 1000, oido = aMano || cargando ? null : modo ? modo.oido() : au.oye(), R = aMano ? { dt: aMano } : avanza(real / 1000, modo ? modo.t : t, oido == null ? null : oido - tarde), quieto = frena(real); let dt = quieto ? 0 : R.dt;
     if (R.vuelve && dt) { if (modo) modo.vuelve(); else au.recoloca(); } if (dt > .2) E.cut();
-    calidad(real, S.cut + E.cortes, ocupado || nitidez > 0);
+    calidad(real - toca.sobra, S.cut + E.cortes, ocupado || nitidez > 0);
     telon.paso(Math.min(dt, .1)); if (!lentos) dt = 0;
     if (modo) { const m = modo; m.t = m.reloj ? m.reloj(m.t, dt) : m.t + dt; m.paso(m.t, dt); m.escucha(); if (!telon.ocupa) { if (m.t >= m.dur) finModo(); else if (m.sale && m.sale !== 'corte' && m.t >= m.dur - telon.tarda(m.sale)) { if (m.sale === 'tele') au.play('grafico1'); telon.corta(m.sale, finModo); } } return; }
     if (!cargando) t += dt; M.frame(t, dt, encima.length ? () => pasoEncima(dt) : null); if (telon.tapa) return; sonidosGag(t - dt, t); if (win) { rotulosWin(t); au.win(t); } else { rotulosIntro(t); if (!cargando) au.at(t); heliSonido(); }
