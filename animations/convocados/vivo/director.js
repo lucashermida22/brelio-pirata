@@ -53,8 +53,8 @@ export function director(m, Z, { memoria = 3.2, avisa = () => {}, comunes, lienz
     if (m.cuadro(s, 1 / 60, { ...c, corte: true }) && ++ensayo >= L.length) { ensayo = 0; estrenadas.add(n); }
   }
   const ajusta = (a) => { const k = medida.join(); if (a.tam !== k) { a.tam = k; a.e.tam(...medida); } };
-  // la de otro motor pinta en su hilo y llega un fotograma tarde: un poco antes del corte se le pide el primero, para que ya esté puesto
-  function espia(S) { const a = aparte.get(S.zona); if (!a?.e || a.visto === i) return; a.visto = i; try { ajusta(a); a.e.pinta(S.s(0), 1 / 60); } catch { /* se verá al entrar */ } }
+  // la de otro motor pinta en su hilo y llega un fotograma tarde: un poco antes del corte se le pide el primero, para que ya esté puesto. La que lleva dentro la cascada necesita unos cuantos
+  function espia(S) { const a = aparte.get(S.zona); if (!a?.e || (a.visto === i && (!Z[S.zona].con || ++a.van > 8)) || (Z[S.zona].con && asiento[1] && enPantalla.includes(asiento[1]))) return; if (a.visto !== i) { a.visto = i; a.van = 0; } try { ajusta(a); a.e.pinta(S.s(0), 1 / 60); } catch { /* se verá al entrar */ } }
   // un fotograma del tramo T en el segundo t de la película. Vale también un poco antes de que empiece y un poco después de que acabe
   function pinta(T, t, dt, forma, k, mueve, menos) {
     if (!lista(T.zona)) return null; const x = t - T.de, s = T.s(x), paso = Math.max(dt, 1e-3), brinca = Math.abs(s - (T.ult ?? s)) > 0.3; T.ult = s;      // un corte dentro de la misma escena
@@ -92,8 +92,8 @@ export function director(m, Z, { memoria = 3.2, avisa = () => {}, comunes, lienz
     cuadro(t, dt, salta, forma) {
       const j = cual(t); fresco = false; otra = null; if (salta) { cortes.fill(true); ensayo = 0; } if (j !== i) { i = j; ensayo = 0; planea(j); }
       const T = TRAMOS[j], S = TRAMOS[j + 1], C = cambioEn(TRAMOS, j, t), O = C && (C.tras ? TRAMOS[C.j - 1] : S), cam = (q) => { const f = C && (q === TRAMOS[C.j] ? C.suyo.camaraB : C.suyo.camaraA); return f && ((x, c) => f(C.x, c, C.t) ?? c); }, hora = (q) => { const f = C && (q === TRAMOS[C.j] ? C.suyo.relojB : C.suyo.relojA); return f ? TRAMOS[C.j].de + f(C.t) : t; };
-      if (S && S.zona !== T.zona && S.de - (S.cambio?.[1] || 0) - t < 0.8) espia(S);
       enPantalla = [T.zona, O?.zona].filter(Boolean);
+      if (S?.zona && S.zona !== T.zona && S.de - (S.cambio?.[1] || 0) - t < 0.8) espia(S);
       // el puesto que se ve no se toca: la otra va al libre. Y mientras corren dos, la que entra lleva menos puntos
       const mio = T.zona && !Z[T.zona].otro && lista(T.zona) ? asiento.indexOf(T.zona) : -1, libre = mio >= 0 ? 1 - mio : 1 - m.puesto;
       if (O?.zona && O.zona !== T.zona) { const r = pinta(O, hora(O), dt, forma, libre, cam(O), !C.tras); if (r) otra = { ...r, entra: !C.tras }; }
