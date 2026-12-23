@@ -16,8 +16,8 @@ export function sitio(forma, d, lado = 0, alto = 0) { const c = forma.curva(d), 
 export function creaCarrera(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, reloj = 0, avisa = () => {} } = {}) {
   const hay = forma.madejas || [], cogida = hay.map(() => false), cosas = forma.cosas || [], gastada = cosas.map(() => false), punta = forma.punta || 24, piso = forma.piso || (() => 0), rozadas = new Set();
   const e = { tramo: forma.id, s: 0, reloj, pos: [0, 0, 0], arriba: [0, 1, 0], adelante: [0, 0, 1], giro: 0, vel: [0, 0, 0], rapidez: punta * 0.8, zancada: 0, fase: 0, ladea: 0, estado: 'corre', sEstado: 0, muelle: 0, salto: 0, voltereta: 0, suelo: true, madejas: [...madejas], total: madejas.reduce((a, b) => a + b, 0), de: de + hay.length,
-    d: 0, lado: 0, alto: 0, cubos: /^(torre|nether|casa)$/.test(forma.id) ? 1 : 0, aPuerta: forma.largo, turbo: 0, vueltas: 0, giraEnAire: false, caza: forma.madeja ? { d: -R - 10, lejos: 14, giro: 0, radio: R, pos: [0, 0, 0] } : null };
-  let n = 0, vy = 0, vSuelo = 0, vLado = 0, antes = false, aire = 0, sube = 0, ang = 0, prisa = 0, libreDe = 0, torpe = 0, lio = 0, cae = 0, acabado = false, proximoE = 0, proximoC = 0, cuesta = 0, avisado = false, saltado = false;
+    d: 0, lado: 0, alto: 0, cubos: /^(torre|nether|casa)$/.test(forma.id) ? 1 : 0, aPuerta: forma.largo, turbo: 0, vueltas: 0, giraEnAire: false, susto: false, caza: forma.madeja ? { d: -R - 10, lejos: 14, giro: 0, radio: R, y: 0, pos: [0, 0, 0] } : null };
+  let n = 0, vy = 0, vSuelo = 0, vLado = 0, antes = false, aire = 0, sube = 0, ang = 0, prisa = 0, libreDe = 0, torpe = 0, lio = 0, cae = 0, acabado = false, proximoE = 0, proximoC = 0, cuesta = 0, avisado = false, saltado = false, vBola = 0;
   const di = (que, mas) => avisa({ que, t: e.s, pos: [...e.pos], ...mas }), pon = (q) => { if (e.estado !== q) { e.estado = q; e.sEstado = 0; } }, premia = (s) => { e.turbo = Math.min(TOPE, e.turbo + s); };
   const llano = () => { ang = 0; e.voltereta = 0; e.giraEnAire = false; };
 
@@ -49,13 +49,18 @@ export function creaCarrera(forma, { madejas = [0, 0, 0, 0, 0, 0], de = 0, reloj
   }
 
   function persigue() {
-    const c = e.caza; if (!c) return; const v0 = lio > 0 ? 9 : c.lejos > 30 ? e.rapidez + (c.lejos - 30) * 0.6 : c.lejos < 7 ? punta * 0.98 : punta * 1.05;
-    const v = e.s < 0.6 ? 0 : v0; c.d += v * PASO; c.giro += (v * PASO) / R; c.lejos = e.d - c.d - R; c.pos = sitio(forma, c.d, 0, R + (e.s < 0.6 ? 30 * (1 - (e.s / 0.6) ** 2) : 0));
-    if (!lio && c.lejos < 0.6 && !acabado && libreDe <= 0) { lio = 1.3; e.turbo = 0; e.vueltas = 0; llano(); e.suelo = false; let q = 5; while (q-- && e.total > 0) { const k = e.madejas.indexOf(Math.max(...e.madejas)); e.madejas[k]--; e.total--; } di('lia', { total: e.total }); }
+    const c = e.caza; if (!c) return; const encima = (forma.sustos || []).some(([a, b]) => e.d > a - 34 && e.d < b);      // en los sustos llega a tres metros, pero solo pilla a quien tropieza
+    const v0 = lio > 0 ? 9 : encima && torpe <= 0 ? Math.max(punta * 0.8, e.rapidez + (c.lejos - 3) * 1.5) : c.lejos > 13 ? e.rapidez + (c.lejos - 13) * 0.9 : punta * (c.lejos < 6 ? 0.97 : 1.05);
+    const v = e.s < 0.6 ? 0 : v0; if (n === 36) di('gigante', { fuerza: 1, lejos: c.lejos }); c.d += v * PASO; c.giro += (v * PASO) / R; c.lejos = e.d - c.d - R;
+    const h = Math.max(0, piso(c.d, 0, c.y + 0.5)), y0 = c.y;      // también salta por las rampas, y al caer tiembla todo
+    if (h >= c.y - 0.05) { if (vBola < -5) di('gigante', { fuerza: lim(-vBola / 16, 0, 1) * lim(1.2 - c.lejos / 24, 0, 1), lejos: c.lejos }); c.y = h; vBola = Math.min(13, Math.max(0, (h - y0) / PASO)); } else { vBola -= G * PASO; c.y = Math.max(h, c.y + vBola * PASO); }
+    c.pos = sitio(forma, c.d, 0, R + c.y + (e.s < 0.6 ? 30 * (1 - (e.s / 0.6) ** 2) : 0));
+    e.susto = !e.suelo && !lio && cae <= 0 && (forma.sustos || []).some(([a, b]) => e.d > a && e.d < b) && (e.susto ? vy > 0 || e.alto - Math.max(-3, piso(e.d, e.lado, e.alto)) > 1.8 : vy > 2);
+    if (!lio && c.y < 1.5 && c.lejos < 0.6 && !acabado && libreDe <= 0) { lio = 1.3; e.turbo = 0; e.vueltas = 0; llano(); e.suelo = false; let q = 5; while (q-- && e.total > 0) { const k = e.madejas.indexOf(Math.max(...e.madejas)); e.madejas[k]--; e.total--; } di('lia', { total: e.total }); }
     const cerca = c.lejos < 8; if (cerca && !avisado) di('peligro'); avisado = cerca;
   }
   function liado() {      // pegado a la gigante: baja por delante, pasa por debajo, sube por detrás y sale disparado desde arriba
-    lio -= PASO; const c = e.caza, k = 1 - Math.max(0, lio) / 1.3, a = Math.PI / 2 - k * DOS * 0.95; e.d = c.d + Math.sin(a) * (R + 0.2); e.alto = R + Math.cos(a) * (R + 0.2); e.rapidez = 9; pon('liado');
+    lio -= PASO; const c = e.caza, k = 1 - Math.max(0, lio) / 1.3, a = Math.PI / 2 - k * DOS * 0.95; e.d = c.d + Math.sin(a) * (R + 0.2); e.alto = c.y + R + Math.cos(a) * (R + 0.2); e.rapidez = 9; pon('liado');
     const q = forma.curva(e.d), n0 = q.n.map((x, i) => x * Math.cos(a) + q.t[i] * Math.sin(a)); coloca(n0, q.t.map((x, i) => x * Math.cos(a) - q.n[i] * Math.sin(a)));
     if (lio <= 0) { lio = 0; e.d = c.d + R + 5; e.alto = 6; e.rapidez = punta + 6; vy = 9; vLado = 0; saltado = true; sube = 0; aire = 0; libreDe = 2; pon('vuela'); coloca(); di('escupe'); }
   }
