@@ -1,5 +1,5 @@
 // Escena 4 de «Convocados»: todo lo que se mueve, como función de s, los segundos desde que empieza la escena (0 a 9). Sin dependencias ni azar: vale para cualquier motor.
-//   s = segundo del tráiler − INICIO
+//   s = segundo del tráiler − INICIO. Vale también algo antes de 0, para las transiciones
 export const INICIO = 54, DURA = 9, CARTA = 2.5, DEDOS = 3.5, ROMPE = 4, CAE = 5.2, CORTE = 8.6;
 export const PULSO = 60 / 144, golpe = (n) => CAE + (n - 3) * PULSO;          // el cuarto bombo es la caída de la moto
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), lerp = (a, b, k) => a + (b - a) * k, suave = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
@@ -9,7 +9,7 @@ const onda = (t, q) => Math.sin(t * 1.0 + q) * .5 + Math.sin(t * 2.37 + q * 2.1)
 // velocidad y espacio de la moto: 14 m/s, vuela, cae, frena y sigue a paso de desfile
 const v = (s) => (s < ROMPE ? 14 : s < CAE ? lerp(14, 11, (s - ROMPE) / (CAE - ROMPE)) : lerp(11, 2.6, suave(CAE, CAE + 1.5, s)));
 const PASO = 1 / 240, Z = [0]; for (let i = 1; i <= DURA * 240 + 2; i++) Z.push(Z[i - 1] + v((i - .5) * PASO) * PASO);
-const avance = (s) => { const x = clamp(s, 0, DURA) / PASO, i = Math.floor(x); return Z[i] + (Z[i + 1] - Z[i]) * (x - i); };
+const avance = (s) => { if (s < 0) return 14 * s; const x = clamp(s, 0, DURA) / PASO, i = Math.floor(x); return Z[i] + (Z[i + 1] - Z[i]) * (x - i); };
 export const CENTRO = [0, 0, avance(CAE)];                                     // donde cae la moto: hacia ahí se cierra la rave
 // → pos, rot [cabeceo, guiñada, inclinación] en ese orden de giro Y·X·Z, rueda (radianes), direccion, horquilla (m hundidos), aire (0–1)
 export function moto(s) {
@@ -42,3 +42,13 @@ export function carta(s, punto) {
   if (s < SALE) return null; const k = clamp((s - SALE) / (CARTA - SALE)), g = 1 - k, a = Math.sin(Math.PI * k), v = 1 - Math.pow(g, 1.25), tem = s > CARTA ? Math.exp(-(s - CARTA) * 9) * Math.sin((s - CARTA) * 46) : 0, desde = [-.35, 1.22, 6.2];
   return { pos: desde.map((d, i) => lerp(d, punto.pos[i] + punto.y[i] * .055, v) + [-.30, .02, 0][i] * a), rot: [-1.05 * g + .10 * tem, .5 * Math.sin(k * 7) * g, 15 * g * g], dobla: .10 + .35 * tem + .25 * Math.sin(k * 9) * g, tuerce: .18 * Math.sin(k * 11) * g };      // rot: giro propio X, Y, Z sobre los ejes de punto
 }
+// ---- primer plano de 1 s: la carta en la mano, que se lee entera, y su cara. Entre los dedos cruzados y el salto, a cámara lenta ----
+// lente: radio del objetivo en metros; foco: a cuántos metros está nítido. Primero la carta y al final él
+export const PRIMER = 3.42, PRIMER_DURA = 1;
+export function primer(t) {
+  const s = PRIMER + t * .25, m = moto(s), k = suave(-.4, 1.4, t), f = suave(.6, .9, t), j = (q) => .0014 * onda(t * 6, q), x = lerp(.335, .245, clamp(t)), z = lerp(1.18, 1.06, k);
+  return { s, pos: [m.pos[0] + x - .04 + .05 * k + j(1), m.pos[1] + 1.60 + j(2), m.pos[2] + z], mira: [m.pos[0] + x + j(3), m.pos[1] + 1.635 + j(4), m.pos[2] + .25], fov: 27.5, inclina: -.035, lente: .010, foco: z - lerp(.29, .12, f) };
+}
+// el guion entero, 10 s: calle, primer plano y vuelta a la calle donde se dejó. escena.pinta(g.s, g.cam)
+export const TOTAL = DURA + PRIMER_DURA;
+export function guion(t) { if (t < PRIMER) return { s: t }; if (t >= PRIMER + PRIMER_DURA) return { s: Math.min(DURA, t - PRIMER_DURA) }; const u = t - PRIMER, cam = primer(u); cam.antes = primer(Math.max(0, u - 1 / 60)); return { s: cam.s, cam }; }
