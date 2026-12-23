@@ -14,7 +14,7 @@ export function mundo(D, F, n, ruidoT) {
 // tejidos: { c, n } son texturas de capas (0 pared, 1 ladera, 2 hierba, 3 roca con musgo); n = normal xy + altura
 export function suelo(W, X, p, ng, c0) {
   const c = (l, q) => texture(X.c, q).depth(l).rgb, n = (l, q) => texture(X.n, q).depth(l).rgb, tn = (a) => a.xy.mul(2).sub(1), w0 = pow(abs(ng), vec3(5)), w = w0.div(w0.x.add(w0.y).add(w0.z).add(1e-4));
-  const f = W.campo(p.xz), gr = W.ruido(p.xz.mul(1 / 83)).r, gf = W.ruido(p.xz.mul(1 / 11)).g, cuesta = ng.y;
+  const f = W.campo(p.xz), gr = W.ruido(vec2(p.x.mul(.8).sub(p.z.mul(.6)), p.x.mul(.6).add(p.z.mul(.8))).div(367)).r.mul(.55).add(W.ruido(p.xz.mul(1 / 83)).r.mul(.45)), gf = W.ruido(p.xz.mul(1 / 11)).g, cuesta = ng.y;
   // pared: dos tamaños de la misma roca para que no se vea la repetición
   const qx = vec2(p.z, p.y.negate()), qz = vec2(p.x, p.y.negate()), e1 = 1 / 10.5, e2 = 1 / 41, wl = w.x.div(w.x.add(w.z).add(1e-4)), n1 = mix(n(0, qz.mul(e1)), n(0, qx.mul(e1)), wl), n2 = mix(n(0, qz.mul(e2).add(.37)), n(0, qx.mul(e2).add(.37)), wl);
   const pc1 = mix(c(0, qz.mul(e1)), c(0, qx.mul(e1)), wl), pc2 = mix(c(0, qz.mul(e2).add(.37)), c(0, qx.mul(e2).add(.37)), wl), pared = pc1.mul(pc2.div(.17).pow(vec3(.75))).mul(mix(.72, 1.18, W.ruido(vec2(p.x.add(p.z).mul(1 / 60), p.y.mul(1 / 140))).r)), tp = tn(n1).mul(1.1).add(tn(n2).mul(.9));
@@ -26,14 +26,14 @@ export function suelo(W, X, p, ng, c0) {
   // musgo en las repisas de la pared, y todo oscuro y liso donde moja el agua
   const mus = smoothstep(.12, .42, np.y.add(gr.sub(.5).mul(.5)).sub(hp.mul(.12))).mul(k.oneMinus()).mul(c0 ? c0.r.mul(.8).add(.35) : 1), hum = clamp((c0 ? max(c0.g, f.a.mul(.8)) : f.a).mul(1.15).add(smoothstep(W.D.lago + 1.6, W.D.lago + .1, p.y)), 0, 1);
   let col = mix(pared.mul(.72), suC, k); col = mix(col, ch.mul(.95), mus.mul(.62)); col = col.mul(mix(float(1), float(.42), hum)); const N = normalize(mix(np, ns, k)), oc = mix(n1.b.mul(.5).add(.55), nd.b.mul(.35).add(.7), k).min(1).mul(c0 ? c0.b : f.b.mul(.75).add(.25)).mul(W.cueva && !c0 ? smoothstep(3, 14, float(W.cueva.z).sub(p.z)).mul(smoothstep(22, 15, abs(p.x.sub(W.cueva.x)))).mul(smoothstep(40, 28, abs(p.y.sub(W.cueva.y)))).mul(.95).oneMinus() : 1);
-  return { col, N, rug: mix(float(.88), float(.40), hum), oc, gri: mix(n1.b.mul(n2.b.mul(.5).add(.75)).mul(.9).add(.35), nd.b.mul(.5).add(.7), k).min(1.15).mul(max(dot(N, ng), .3)) };
+  return { col, N, rug: mix(float(.9), float(.62), hum), oc, gri: mix(n1.b.mul(n2.b.mul(.5).add(.75)).mul(.9).add(.35), nd.b.mul(.5).add(.7), k).min(1.15).mul(max(dot(N, ng), .3)) };
 }
 const vista = (N) => S.transformDirection ? N.transformDirection(S.cameraViewMatrix) : N;
 export function matSuelo(W, X) {   // color = musgo, humedad, cielo abierto; color1 = luz indirecta cocida (la misma para los dos motores)
-  const m = new T.MeshStandardNodeMaterial(), g = normalize(normalWorld), c0 = attribute('color', 'vec4').toVarying(), c1 = attribute('color_1', 'vec4').toVarying(), s = suelo(W, X, positionWorld, g, c0), E = c1.rgb.mul(c1.rgb).mul(vec3(.84, 1, 1.2)).mul(6 * 1.5); s.oc = s.oc.mul(.34); m.emissiveNode = s.col.mul(E).mul(s.gri); m.colorNode = s.col; m.normalNode = vista(s.N); m.roughnessNode = s.rug; m.aoNode = s.oc; m.metalness = 0; const v = W.da(positionWorld); m.receivedShadowNode = Fn(([x]) => x.mul(v)); return m;
+  const m = new T.MeshStandardNodeMaterial(), g = normalize(normalWorld), c0 = attribute('color', 'vec4').toVarying(), c1 = attribute('color_1', 'vec4').toVarying(), s = suelo(W, X, positionWorld, g, c0), E = c1.rgb.mul(c1.rgb).mul(vec3(.84, 1, 1.2)).mul(6 * 3.2); s.oc = s.oc.mul(.34); m.emissiveNode = s.col.mul(E).mul(s.gri); m.colorNode = s.col; m.normalNode = vista(s.N); m.roughnessNode = s.rug; m.aoNode = s.oc; m.metalness = 0; const v = W.da(positionWorld); m.receivedShadowNode = Fn(([x]) => x.mul(v)); return m;
 }
 export function matLejos(W) {
-  const m = new T.MeshStandardNodeMaterial(), p = positionWorld, r = W.ruido(p.xz.mul(1 / 300)).r, q = W.ruido(p.xz.mul(1 / 70)).r, N = normalWorld; m.colorNode = mix(vec3(.10, .10, .105), vec3(.035, .052, .03), smoothstep(.55, .85, N.y.add(q.sub(.5).mul(.5)))).mul(r.mul(.6).add(.7)).add(vec3(.5).mul(smoothstep(430, 560, p.y.add(q.mul(120))).mul(smoothstep(.45, .75, N.y)))); m.roughness = 1; return m;
+  const m = new T.MeshStandardNodeMaterial(), p = positionWorld, gi = (e, a) => vec2(p.x.mul(Math.cos(a)).sub(p.z.mul(Math.sin(a))), p.x.mul(Math.sin(a)).add(p.z.mul(Math.cos(a))).add(p.y.mul(.6))).div(e), r = W.ruido(gi(3700, .5)).r.mul(.6).add(W.ruido(gi(1130, 1.9)).r.mul(.4)), q = W.ruido(gi(1470, 1.2)).g.mul(.55).add(W.ruido(gi(431, 2.6)).g.mul(.45)), N = normalWorld; m.colorNode = mix(vec3(.10, .10, .105), vec3(.035, .052, .03), smoothstep(.55, .85, N.y.add(q.sub(.5).mul(.5)))).mul(r.mul(.6).add(.7)).add(vec3(.5).mul(smoothstep(430, 560, p.y.add(q.mul(120))).mul(smoothstep(.45, .75, N.y)))); m.roughness = 1; return m;
 }
 // luz que atraviesa las hojas a contraluz
 const trasluz = (W, col, v, k) => { const V = normalize(positionWorld.sub(cameraPosition)), c = max(dot(V, W.uSol), 0); return col.mul(W.cSol).mul(v).mul(k).mul(pow(c, 5).mul(1.5).add(pow(c, 40).mul(1.4)).add(.10)); };
@@ -58,5 +58,5 @@ export function matRoca(W, X, XS, capa) {
   // relieve fino sin tangentes: se deducen de la posición y las UV
   const dx = S.dFdx(p), dy = S.dFdy(p), ux = S.dFdx(q), uy = S.dFdy(q), a = cross(dy, g), b = cross(g, dx), tg = a.mul(ux.x).add(b.mul(uy.x)), bt = a.mul(ux.y).add(b.mul(uy.y)), l = max(dot(tg, tg), dot(bt, bt)).max(1e-12).inverseSqrt(), N0 = normalize(g.mul(1).add(tg.mul(l).mul(t.x)).sub(bt.mul(l).mul(t.y)));
   const h = W.ruido(p.xz.mul(1 / 9)).r, k = smoothstep(.45, .8, N0.y.add(h.sub(.5).mul(.7))).mul(.8), hier = texture(XS.c, p.xz.mul(1 / 6)).depth(2).rgb, hum = clamp(f.a.add(smoothstep(W.D.lago + .9, W.D.lago + .15, p.y)), 0, 1), v = W.da(p);
-  m.colorNode = mix(c, hier, k).mul(mix(float(1), float(.4), hum)); m.normalNode = vista(N0); m.roughnessNode = mix(float(.85), float(.25), hum); m.aoNode = n.b.mul(f.b.mul(.6).add(.4)); m.receivedShadowNode = Fn(([x]) => x.mul(v)); return m;
+  m.colorNode = mix(c, hier, k).mul(mix(float(1), float(.4), hum)); m.normalNode = vista(N0); m.roughnessNode = mix(float(.9), float(.5), hum); m.aoNode = n.b.mul(f.b.mul(.6).add(.4)); m.receivedShadowNode = Fn(([x]) => x.mul(v)); return m;
 }
