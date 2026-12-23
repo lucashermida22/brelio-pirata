@@ -1,0 +1,10 @@
+/* Lo propio de la precarga dentro del panel de la chuleta (app/chuleta/chuleta.css) */
+.pc-cuerpo{padding:12px;font-size:14px;line-height:1.35}.pc-cuerpo p{margin:0}
+.pc-cuerpo .pc-estado{font:400 25px/1.15 Anton,Impact,sans-serif;letter-spacing:.01em}.pc-cuerpo .pc-detalle{min-height:1.35em;margin-top:3px;font-weight:500}
+.pc-barra{height:22px;margin:10px 0 6px;background:#fff;border:3px solid var(--tinta);overflow:hidden}.pc-barra i{display:block;height:100%;background:var(--c);transform:scaleX(0);transform-origin:0 50%;transition:transform .2s linear}
+.pc-cuenta{font-size:13px;font-variant-numeric:tabular-nums}
+.pc-botones{display:flex;gap:12px;margin-top:10px}
+.pc-boton{min-height:44px;padding:8px 18px;border:3px solid var(--tinta);background:#ffd34d;color:var(--tinta);font-weight:700;font-size:15px;box-shadow:3px 3px 0 var(--tinta)}.pc-boton[hidden]{display:none}.pc-otro{background:#fff}
+.pc-boton:active{transform:translate(3px,3px);box-shadow:none}
+.pc-voz{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.pc-lista span{flex:1;min-width:0}.pc-lista small{font-size:13px;font-variant-numeric:tabular-nums}.pc-lista b{width:44px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}.pc-ya{background:#3cc8d833}
