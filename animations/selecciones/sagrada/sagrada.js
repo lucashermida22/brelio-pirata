@@ -47,6 +47,7 @@ export async function crear(o) {
   const casa = E.group(); casa.visible = false; root.add(casa);      // la basílica cuando ya no está en su barrio
   const { gaudi: G, pavo: P } = Ge, KN = Math.min(K.n, 9), DG = G.dur, DP = P.dur;
 
+  De.abre ||= (k) => De.rompe?.(k); De.calma ||= () => {}; De.camaras.suelo ||= De.camaras.color; De.camaras.piedra ||= De.camaras.bovedas; De.camaras.reza ||= De.camaras.silencio;      // PROVISIONAL: hasta que llegue la nave con puerta que se abre
   // ---- estado de la función ----
   let plano = '', ant = -1, antes = null, tapados = [], cap = null, puntos = null, t0 = 0, zona = '', L = [], foco = [], cam = null, post = null;
   const di = (u, m, f) => { if (u >= m && ant < m) f(); }, fuera = () => { K.quita(cap); cap = null; }, rot = (...a) => { fuera(); cap = K.rotulo(...a); }, dice = (quien, tx) => rot('bocata', tx, quien);
@@ -159,18 +160,28 @@ export async function crear(o) {
       ['ALEX: APARCAR UN JACUZZI', 'ÁLVARO: MOTO POR LA FACHADA', 'ANA: 16 SARRIOS SIN CASCO'].forEach((x, i) => di(u, h[i], () => rot('stand', x))); di(u, T.silencio - .05, fuera);
     },
     // 13 · Silencio
-    silencio(u, v) { cam = De.camaras.silencio(clamp(v / 4)); },
-    // 14 · …hasta que entran los coches de choque
+    silencio(u, v) { calma(u); cam = De.camaras.silencio(clamp(v / (T.suelo - T.silencio))); },
+    suelo(u, v) { calma(u); cam = De.camaras.suelo(clamp(v / (T.piedra - T.suelo))); },
+    piedra(u, v) { calma(u); cam = De.camaras.piedra(clamp(v / (T.manos - T.piedra))); },
+    manos(u, v) { calma(u); cam = De.camaras.silencio(clamp(v / (T.reza - T.manos))); },
+    reza(u, v) { calma(u); cam = De.camaras.reza(clamp(v / (T.puerta - T.reza))); },
+    // 14 · Los coches de choque entran en fila y en silencio, por no molestar… hasta que a uno se le escapa el claxon
     puerta(u, v) {
-      const w = v - .42; De.rompe(clamp(w / 1.8)); De.feria(smooth(.8, 1.6, v)); coches(u, w); Hu.set(w, [0, .2, 46], .8); K.ve(Hu, w > 0); golpeA(u); cam = K.tiembla(toma(v / 2.6, { pos: [2.6, 1.0, 22.5], target: [0, 2.4, 44], fov: 54 }, { pos: [-1.4, 1.5, 17.5], target: [0, 1.6, 32], fov: 58 }), u, 2.2 * Math.exp(-Math.abs(w) * 3) + golpe(u));
-      di(u, T.puerta + .5, () => rot('grito rojo abajo tiembla', '¡CHOQUES!', 'otro viaje, otro viaje')); di(u, T.cemento - .08, fuera);
+      const w = u - T.claxon, c1 = 2.6, x = fila(3, 9);
+      calma(u); De.abre(smooth(.1, 2.6, v)); coches(u, -1);
+      cam = v < c1 ? toma(v / c1, { pos: [.9, 1.0, 33.5], target: [0, 2.3, 48], fov: 44 }, { pos: [.6, .9, 35], target: [0, 1.8, 48], fov: 44 }) : w < 0 ? toma((v - c1) / (T.claxon - T.puerta - c1), { pos: [-3.7, .75, 40.5], target: [0, .95, 45.6], fov: 46 }, { pos: [-3.5, .7, 38.2], target: [0, .9, 42.6], fov: 46 }) : c_([x[0] - 1.15, 1.35, x[2] - 2.1 + .1 * smooth(0, 1.2, w)], [x[0] + .02, 1.34, x[2] + .1], 44); post.exposure *= lerp(1, .52, smooth(c1 - 1.4, c1 + .6, v));
+      if (w > 0 && w < .3) cam = K.tiembla(cam, u, .5); di(u, T.claxon, () => rot('bocata', '¡MEEEC!')); di(u, T.claxon + .55, () => dice('El de los choques', 'perdón')); di(u, T.choques - .05, fuera);
+    },
+    choques(u, v) {
+      De.abre(1); De.feria(smooth(0, .5, v)); coches(u, v); golpeA(u); cam = K.tiembla(toma(v / 3.2, { pos: [2.6, 1.0, 21.5], target: [0, 1.6, 40], fov: 54 }, { pos: [-1.4, 1.5, 18.5], target: [0, 1.4, 30], fov: 56 }), u, 1.4 * Math.exp(-v * 3) + golpe(u));
+      di(u, T.choques + .1, () => rot('grito rojo abajo tiembla', '¡CHOQUES!', 'otro viaje, otro viaje')); di(u, T.cemento - .08, fuera);
     },
     // 15 · Marchando el cemento
-    cemento(u, v) { De.rompe(1); De.feria(1); coches(u, v + 2.2, 1); portadores([0, 0, lerp(24, 26.6, v / 2.6)], 0, 4.4 + v); Hu.set(1.1 + v * .2, [0, 1.2, 25.4], .25); K.ve(Hu, true); L.push({ pos: [0, 4.4, 31], color: [44, 34, 24], radius: 14 }); cam = toma(v / 2.6, { pos: [-3.6, 2.7, 29.6], target: [0, 1.5, 24.4], fov: 46 }, { pos: [3.4, 2.9, 31.0], target: [0, 1.5, 26.4], fov: 46 }); di(u, T.cemento + .2, () => rot('stand', 'CEMENTO A DOMICILIO')); di(u, T.flotador - .08, fuera); },
+    cemento(u, v) { De.abre(1); De.feria(1); coches(u, v + 3.2, 1); portadores([0, 0, lerp(24, 26.6, v / 2.6)], 0, 4.4 + v); L.push({ pos: [0, 4.4, 31], color: [44, 34, 24], radius: 14 }); cam = toma(v / 2.6, { pos: [-3.6, 2.7, 29.6], target: [0, 1.5, 24.4], fov: 46 }, { pos: [3.4, 2.9, 31.0], target: [0, 1.5, 26.4], fov: 46 }); di(u, T.cemento + .2, () => rot('stand', 'CEMENTO A DOMICILIO')); di(u, T.flotador - .08, fuera); },
     // 16 · El del flotador, en tirolina
     flotador(u, v) {
-      De.rompe(1); De.feria(1); const c1 = 1.5, c2 = 2.3, a = [-1.5, 21, -2], b = [2.4, 1.5, 27], d = [-5.5, 1.0, 31]; let p, cab = 0, giro = Math.atan2(b[0] - a[0], b[2] - a[2]); if (v < c1) { const k = Math.pow(v / c1, 1.35); p = lerp3(a, b, k); p[1] -= 1.6 * Math.sin(k * PI); cab = -.35 + .25 * Math.sin(v * 9); } else { const k = clamp((v - c1) / (c2 - c1)), z = Math.max(0, v - c2); p = lerp3(b, d, k); p[1] = lerp(b[1], .35, k) + 3.0 * 4 * k * (1 - k) * .6 + .5 * Math.abs(Math.sin(z * 9)) * Math.exp(-z * 5); cab = -1.4 * smooth(0, .3, k) - 5.1 * k; giro += 3 * k; }
-      X.gags?.libre?.((g) => flota(g, coloca(m4(), p, giro, cab, 0, [0, .9, 0], 1), v < c1 ? 'viva' : 'vuela', u)); coches(u, v + 4.8, 1); golpeA(u); L.push({ pos: [p[0], p[1] + 2.2, p[2] + 2.5], color: [26, 20, 18], radius: 12 });
+      De.abre(1); De.feria(1); const c1 = 1.5, c2 = 2.3, a = [-1.5, 21, -2], b = [2.4, 1.5, 27], d = [-5.5, 1.0, 31]; let p, cab = 0, giro = Math.atan2(b[0] - a[0], b[2] - a[2]); if (v < c1) { const k = Math.pow(v / c1, 1.35); p = lerp3(a, b, k); p[1] -= 1.6 * Math.sin(k * PI); cab = -.35 + .25 * Math.sin(v * 9); } else { const k = clamp((v - c1) / (c2 - c1)), z = Math.max(0, v - c2); p = lerp3(b, d, k); p[1] = lerp(b[1], .35, k) + 3.0 * 4 * k * (1 - k) * .6 + .5 * Math.abs(Math.sin(z * 9)) * Math.exp(-z * 5); cab = -1.4 * smooth(0, .3, k) - 5.1 * k; giro += 3 * k; }
+      X.gags?.libre?.((g) => flota(g, coloca(m4(), p, giro, cab, 0, [0, .9, 0], 1), v < c1 ? 'viva' : 'vuela', u)); coches(u, v + 5.8, 1); golpeA(u); L.push({ pos: [p[0], p[1] + 2.2, p[2] + 2.5], color: [26, 20, 18], radius: 12 });
       cam = K.tiembla(v < c1 ? c_([p[0] + lerp(2.6, 3.6, v / c1), Math.max(1.1, p[1] - lerp(.4, 1.2, v / c1)), p[2] + lerp(4.2, 7.4, v / c1)], [p[0], p[1] + .75, p[2]], 46) : c_([5.5, 1.3, 35.6], [lerp(b[0], -1.6, smooth(c1, c2, v)), 1.4, 29], 50), u, .3 + golpe(u)); di(u, T.flotador + .15, () => rot('bocata', '¡PAAAASO!')); di(u, T.flotador + 1.55, fuera);
     },
     // 17 · Tira y afloja
@@ -237,10 +248,17 @@ export async function crear(o) {
   // golpes de los coches: temblor, chispa y polvo
   function golpe(u) { return CHOQUES.reduce((a, m) => a + (u >= m ? 1.8 * Math.exp(-(u - m) * 6) : 0), 0); }
   function golpeA(u) { for (const m of CHOQUES) if (u >= m && u < m + .5) L.push({ pos: [Math.sin(m * 9) * 2.6, 1.2, 29 + Math.cos(m * 7) * 3], color: [60, 44, 16].map((c) => c * Math.exp(-(u - m) * 9)), radius: 12 }); }
-  // seis coches: entran en tromba por la puerta y luego dan vueltas por la nave; `lejos` los abre para dejar sitio en el centro
+  // la calma de dentro: la luz de las vidrieras camina despacio por la piedra
+  function calma(u) { De.calma(clamp((u - T.silencio) / (T.puerta - T.silencio))); }
+  // la fila de coches al entrar: de puntillas, uno detrás de otro, y todos clavados en cuanto suena el claxon; `s`: segundos desde que se abre la puerta
+  function fila(i, s) { const q = clamp((s - 1.5) / (T.claxon - T.puerta - 1.5)), z = 50.5 + i * 2.25 - 13.2 * (q * .85 + .15 * q * q); return [.10 * Math.sin(z * .9 + i), 0, z]; }
+  // seis coches: primero en fila (w < 0) y, cuando empieza la feria, vueltas y golpes por la nave; `lejos` los abre para dejar sitio en el centro
   function coches(u, w, lejos = 0) {
-    for (let i = 0; i < 6; i++) { const s = i % 2 ? 1 : -1, d = w - i * .16; if (d < -.2) continue; const e = smooth(.7, 2.2, d), a = d * (1.15 + .1 * i) * s + i * 1.05, R = 4.6 + lejos * 2.2 + (i % 3) * .9, x0 = s * (.9 + (i >> 1) * .8) * smooth(-.2, .6, d), z0 = 49 - 15 * clamp(d, 0, 1.25), x = lerp(x0, Math.sin(a) * R, e), z = lerp(z0, 28 + Math.cos(a) * R * .9, e), ch = CHOQUES.reduce((q, m) => q + (u >= m && (i + Math.round(m * 10)) % 3 === 0 ? Math.exp(-(u - m) * 5) * Math.cos((u - m) * 20) : 0), 0);
-      Ot.choque(i, [x, d < .45 ? .34 * Math.abs(Math.sin(d * 7)) : .22 * Math.abs(ch), z], lerp(PI + .25 * s, a + (s > 0 ? DER : -DER), e) + .5 * ch, 1, .16 * ch, .10 * ch); }
+    for (let i = 0; i < 6; i++) {
+      const s = i % 2 ? 1 : -1, d = Math.max(0, w), e = smooth(0, 1.3 + i * .12, d), a = d * (1.15 + .1 * i) * s + i * 1.05, R = 4.6 + lejos * 2.2 + (i % 3) * .9, f = fila(i, u - T.puerta), x = lerp(f[0], Math.sin(a) * R, e), z = lerp(f[2], 28 + Math.cos(a) * R * .9, e);
+      const pita = i === 3 && u >= T.claxon ? Math.exp(-(u - T.claxon) * 7) * Math.abs(Math.sin((u - T.claxon) * 24)) : 0, freno = u >= T.claxon ? .05 * Math.exp(-(u - T.claxon) * 6) * Math.sin((u - T.claxon) * 22) : 0, ch = CHOQUES.reduce((q, m) => q + (u >= m && (i + Math.round(m * 10)) % 3 === 0 ? Math.exp(-(u - m) * 5) * Math.cos((u - m) * 20) : 0), 0);
+      Ot.choque(i, [x, .07 * pita + .22 * Math.abs(ch), z], lerp(PI, a + (s > 0 ? DER : -DER), e) + .5 * ch, 1, .16 * ch + freno, .10 * ch);
+    }
   }
   // todos tirando de la soga por un lado; Gaudí, por el otro
   function cuerda(u, e, si, tt) {
@@ -254,7 +272,7 @@ export async function crear(o) {
   // el tiempo se para y Mati lo saca con dos dedos
   function parado(u, v) {
     const TP = .3, ti = T.para + Math.min(v, TP), k = smooth(0, .3, v), vv = ti - T.tira, e = .10 * Math.sin(vv * 2.6) + .04 * Math.sin(vv * 9); cuerda(ti, e, (i) => .30 + .14 * Math.sin(vv * 5.2 + i * .5), ti); K.ve(Al, true);
-    const plop = u - 86.71, lle = 60.1 - T.para, anda = v > .5 && v < lle, xM = lerp(8.4, .42, clamp((v - .5) / (lle - .5))), zM = Z + .85 - 1.15 * smooth(lle - .5, lle, v), g = smooth(60.3, 60.95, u), s = smooth(61.31, 61.75, u), mir = smooth(61.7, 62.1, u), yaw = anda ? -DER : lerp(-DER, PI * .97, smooth(60.05, 60.5, u)) - lerp(0, PI * .85, mir), B = A.P[MM];
+    const plop = u - 86.71, lle = 2.1, anda = v > .5 && v < lle, xM = lerp(8.4, .42, clamp((v - .5) / (lle - .5))), zM = Z + .85 - 1.15 * smooth(lle - .5, lle, v), g = smooth(85.7, 86.35, u), s = smooth(86.71, 87.15, u), mir = smooth(87.1, 87.5, u), yaw = anda ? -DER : lerp(-DER, PI * .97, smooth(85.45, 85.9, u)) - lerp(0, PI * .85, mir), B = A.P[MM];
     if (anda) { B.clip('walk2', v * 1.3); B.alcanza('L', [.36, .95, .20 + .16 * Math.sin(v * 5.4)], [.6, -.1, -.8]).puño('L'); } else { plantado(A, u); B.alcanza('R', [lerp(-.28, lerp(.30, -.26, s), g), lerp(.95, lerp(1.2, 1.42, s), g), lerp(.15, lerp(.72, .34, s), g)], [-1, -.4, -.2]); }
     A.set(MM, { pos: [xM, DY, anda ? Z + .85 : lerp(zM, 51.02, g * (1 - s * .6))], yaw }); K.ve(Mu, true); A.flush(); muletaEnMano(K, A, Mu, anda ? [-.22 * Math.sin(v * 5.4), 1, .05] : [.03, 1, .05]); Fu.hueco(plop > 0 ? 1 : 0); if (plop > 0) bola(lerp3([H[0], H[1], H[2] + .12], dedos(), smooth(0, .3, plop)), .4);
     const inv = Math.exp(-Math.abs(v - .12) * 9); post.sat = lerp(post.sat ?? 1, .22, k); post.tint = [lerp(1, .93, k), lerp(1, .97, k), lerp(1.02, 1.2, k)]; post.ca = .0012 + .012 * inv; post.flash[3] = .6 * inv; sombra(.8, DY + 1, 51.7, 6);
@@ -270,7 +288,7 @@ export async function crear(o) {
   function remate(g, p) { return g < 0 ? [p[0] + 3.4 * g * .6 * -1 * -1, p[1] - 5.2 * g - 4.9 * g * g, p[2] + 1.2 * g] : g < .47 ? [p[0] + 21.5 * g, p[1] - 1.7 * g, p[2] - 3 * g] : [53.5, Math.max(.11, 1.5 - 4.9 * (g - .47) ** 2), -1.5]; }
 
   const RELLENO = { obra: .8, alex: .7, mati: 1.3, alvaro: .8, ana: .9, lucas: .4, multa: .8, tira: .55, para: .6, saca: .8, sigue: .6, boton: .8 };
-  const EN = { chut: 'campo', vuelo: 'campo', saco: 'campo', cae: 'campo', aterriza: 'campo', chilena: 'campo', gol: 'campo', anulado: 'campo', cartel: 'campo', silencio: 'dentro', puerta: 'dentro', cemento: 'dentro', flotador: 'dentro' };
+  const EN = { chut: 'campo', vuelo: 'campo', saco: 'campo', cae: 'campo', aterriza: 'campo', chilena: 'campo', gol: 'campo', anulado: 'campo', cartel: 'campo', silencio: 'dentro', suelo: 'dentro', piedra: 'dentro', manos: 'dentro', reza: 'dentro', puerta: 'dentro', choques: 'dentro', cemento: 'dentro', flotador: 'dentro' };
   const CUAL = Object.entries(T).filter(([k]) => PLANOS[k]), cual = (u) => CUAL.findLast(([, a]) => u >= a) || CUAL[0];
   function luces(W) { const K_ = W.look; E.lights = foco.length ? [...K_.lights, ...foco].slice(0, 8) : K_.lights; E.points = [...K_.points, ...L].slice(-8); E.halos = K_.halos || VACIO; E.ambient = K_.ambient; E.envSpec = K_.envSpec; E.envDiff = K_.envDiff; E.clear = K_.clear; E.shadowFocus = K_.shadowFocus; }
 
@@ -287,13 +305,13 @@ export async function crear(o) {
     root, dur: T.dur, sinFondo: true, corte: ['ruido', 'corte'], T,
     entra(t) {
       if (import.meta.env.DEV) window.__meme = 'sagrada';
-      t0 = t; plano = zona = ''; ant = -1; cap = puntos = null; hechas = -1; antes = { env: E.env, apagon: S.apagon, cut: S.cut, near: E.cam.near, far: E.cam.far, envSpec: E.envSpec, envDiff: E.envDiff, clear: E.clear, sf: E.shadowFocus, post: copia(E.post), fog: copia(E.fog), gags: X.gags?.root?.visible }; K.apaga(); K.tele(false); o.hud?.clear?.(); Fu.crac(0); Fu.luz(.8); De.rompe(0); De.feria(0); son.entra();
+      t0 = t; plano = zona = ''; ant = -1; cap = puntos = null; hechas = -1; antes = { env: E.env, apagon: S.apagon, cut: S.cut, near: E.cam.near, far: E.cam.far, envSpec: E.envSpec, envDiff: E.envDiff, clear: E.clear, sf: E.shadowFocus, post: copia(E.post), fog: copia(E.fog), gags: X.gags?.root?.visible }; K.apaga(); K.tele(false); o.hud?.clear?.(); Fu.crac(0); Fu.luz(.8); De.abre(0); De.calma(0); De.feria(0); son.entra();
     },
     paso(u, dt) {
       const [p, a] = cual(u), v = u - a, z = EN[p] || 'fuera'; if (p !== plano) { const sig = plano; plano = p; if (p !== 'saca') fuera(); if (!(sig === 'para' && p === 'saca') && !(sig === 'chut' && p === 'gol')) E.cut(); mundo(z); }
       son.paso(u); L = []; foco = []; K.apaga(); Ca.visible = false; Ot.apaga(); G.set({ visible: false }); P.set({ visible: false }); nadie();
       Object.assign(E.post, copia(antes.post), NEUTRO, { flash: [1, 1, 1, 0] }); S.lights = 1; S.hype = 1;
-      if (z === 'campo') { E.shadowFocus = antes.sf; M.fondo(t0 + u, dt); E.shadowFocus = { c: [...E.shadowFocus.c], r: E.shadowFocus.r }; post = E.post; Fu.luz(1.6); } else { const W = z === 'fuera' ? Fu : De; for (const n of tapados) n.visible = false; K.ve(W, true); post = copia({ sat: 1, tint: [1, 1, 1], ...W.look.post }); post.flash = [1, 1, 1, 0]; if (z === 'fuera') { Fu.luz(.8); Fu.enciende(0); Fu.crac(0); Fu.entera.pos = [0, 0, 0]; Fu.entera.dirty = true; } else { sinJug(); De.rompe(0); De.feria(0); } }
+      if (z === 'campo') { E.shadowFocus = antes.sf; M.fondo(t0 + u, dt); E.shadowFocus = { c: [...E.shadowFocus.c], r: E.shadowFocus.r }; post = E.post; Fu.luz(1.6); } else { const W = z === 'fuera' ? Fu : De; for (const n of tapados) n.visible = false; K.ve(W, true); post = copia({ sat: 1, tint: [1, 1, 1], ...W.look.post }); post.flash = [1, 1, 1, 0]; if (z === 'fuera') { Fu.luz(.8); Fu.enciende(0); Fu.crac(0); Fu.entera.pos = [0, 0, 0]; Fu.entera.dirty = true; } else { sinJug(); De.abre(0); De.calma(0); De.feria(0); } }
       E.post.shutter = dt > 0 ? clamp(.0085 / dt, .04, .6) : .5; if (X.gags) { X.gags.root.visible = true; X.gags.libre?.(() => {}); } if (/mati|alvaro|ana|crac|pinball|boton|despega|ciudad|pam|obra|alex/.test(p)) sinJug();
       PLANOS[p](u, v); if (RELLENO[p]) relleno(RELLENO[p]); Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0 }, cam); if (Ge.root.visible) Ge.update(u, dt); if (z !== 'campo') { const W = z === 'fuera' ? Fu : De; W.update(u, dt); Object.assign(E.post, post); luces(W); } else { if (casa.visible) Fu.update(u, dt); if (L.length || casa.visible) E.points = [...(E.points || []), ...L, ...(casa.visible ? Fu.look.points : [])].slice(-8); if (foco.length) E.lights = [...E.lights, ...foco].slice(0, 8); }
       if (SR.root.visible) SR.manda(E.cam); Ot.mira(E.cam); ant = u;
