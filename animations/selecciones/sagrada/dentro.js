@@ -13,7 +13,7 @@
 import { m4, trs, mulM, clamp, lerp, smooth, rng, easeOut } from '../engine/math.js';
 import { card, sphere, torus, tube, merge, extrude, cylinder, transform } from '../engine/shapes.js';
 
-const URLS = { pack: new URL('../assets/sagrada-dentro.pack', import.meta.url).href, vidrio: new URL('../assets/sagrada-vidrio.webp', import.meta.url).href, luz: new URL('../assets/sagrada-luz.webp', import.meta.url).href, piedra: new URL('../assets/sagrada-piedra.webp', import.meta.url).href };
+const URLS = { pack: new URL('../assets/sagrada-dentro.pack', import.meta.url).href, vidrio: new URL('../assets/sagrada-vidrio.webp', import.meta.url).href, luz: new URL('../assets/sagrada-luz.webp', import.meta.url).href, piedra: new URL('../assets/sagrada-grano.webp', import.meta.url).href };
 const bitmap = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error('falta ' + u); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
 const f = (v) => { const s = String(+v.toFixed(5)); return /[.e]/.test(s) ? s : s + '.'; }, v3 = (a) => `vec3(${a.map(f).join(',')})`;
 const BOLA = [0, 13.2, 30], PUERTA = [5.2, 6.4, 48], D0 = 3000;
@@ -210,6 +210,7 @@ in vec4 vMota;
   abre(0); calma(.5); feria(0);
   const suave = (u) => { const k = clamp(u); return k * k * k * (k * (k * 6 - 15) + 10); }, mezcla = (a, b, k) => a.map((v, i) => lerp(v, b[i], k)), cam = (a, b, c, d, f0, f1 = f0) => (u) => { const k = u * u * (3 - 2 * u); return { pos: mezcla(a, b, k), target: mezcla(c, d, k), fov: lerp(f0, f1, k), near: .2, far: 400 }; };
   return {
+    vidrio: { glsl: COM, uniforms: U },      // para quien venga de fuera: con este glsl y `gTinte=cristal(vWP,0.)` en su surf, el sol le llega a través de las vidrieras y no en blanco
     root, look, abre, calma, feria, captura: look.capture, bola: BOLA,
     // silencio: sube del suelo a las bóvedas · suelo: a ras · piedra: una columna de muy cerca · reza: general hacia el altar, con sitio para alguien en el banco (-2.4, 13) · puerta: contraplano de la Gloria
     camaras: {
