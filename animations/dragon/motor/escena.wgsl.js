@@ -58,6 +58,10 @@ fn matriz(e: Ve, fr: f32) -> mat3x4f {
 fn aplica(m: mat3x4f, p: vec4f) -> vec3f { return p * m; }
 `;
 
+// Luz de alrededor sobre el dragón; cada zona puede dar la suya.
+export const AMBIENTE = /* wgsl */`fn ambiente(p: vec3f, N: vec3f) -> vec3f { return mix(vec3f(.30, .33, .33), vec3f(.62, .74, .98), N.y * .5 + .5); }
+`;
+
 export const DRAGON = /* wgsl */`
 @group(2) @binding(0) var dC: texture_2d<f32>; @group(2) @binding(1) var dN: texture_2d<f32>; @group(2) @binding(2) var dO: texture_2d<f32>; @group(2) @binding(3) var<uniform> D: array<vec4f, 2>;   // color; ala, con fotos
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec3f, @location(2) n: vec3f, @location(3) t: vec4f, @location(4) uv: vec2f, @location(5) o: vec3f };
@@ -74,15 +78,15 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
   else if (!ala) { let e = escama(v.uv * vec2f(60., 90.)); let ds = vec2f(dpdx(e.y), dpdy(e.y)); let r1 = cross(dpdy(v.p), N); let r2 = cross(N, dpdx(v.p)); let det = dot(dpdx(v.p), r1); N = normalize(N * abs(det) - sign(det) * (ds.x * r1 + ds.y * r2) * .035); let vi = sat(-v.n.y * .8 + .1); c = mix(vec3f(.035, .043, .038), vec3f(.13, .1, .062), vi) * (.7 + .6 * e.z) * (.35 + .65 * e.x); rug = .42 + .2 * e.z; oc = .5 + .5 * e.x; }
   else { let r = textureSampleLevel(tRui, sRep, v.o / 2.7, 0.); let ve = abs(fract(r.b * 6.) - .5) * 2.; esp = .35 + .45 * smoothstep(.12, .0, ve) + .3 * r.a; c = vec3f(.16, .06, .03) * (.6 + .6 * r.b); rug = .5; }
   // empapado hasta que escurre
-  let moj = smoothstep(3.3, 3.8, M.t.x) * (1. - .6 * smoothstep(5.8, 8.5, M.t.x)); c *= mix(1., .62, moj); rug = mix(rug, rug * .5 + .02, moj);
-  let so = solMontana(v.p, .0009, g) * solDragon(v.p + v.n * .06, .0035, g, .0025); let ndl = dot(N, L); let hem = N.y * .5 + .5;
-  let am = mix(vec3f(.30, .33, .33), vec3f(.62, .74, .98), hem) * mix(.7, 1., oc); var c1 = c * (am + ESOL * sat(ndl) * so); let F0 = vec3f(.045);
+  let moj = M.cria.x; c *= mix(1., .62, moj); rug = mix(rug, rug * .5 + .02, moj);
+  let so = solMontana(v.p, .0009, g) * solDragon(v.p + v.n * .06, .0035, g, .0025); let ndl = dot(N, L);
+  let am = ambiente(v.p, N) * mix(.7, 1., oc); var c1 = c * (am + ESOL * sat(ndl) * so); let F0 = vec3f(.045);
   let Rr = reflect(-V0, N); let F = fresnel(F0, sat(dot(N, V0))) * pow(1. - rug, 1.5) * 1.4; c1 += brillo(N, V0, L, max(rug, .16), F0) * ESOL * PI * so; c1 += mix(vec3f(.2, .24, .26), cielo(Rr, 1. + rug * 6.), smoothstep(-.25, .35, Rr.y)) * F * oc;
   // relleno: el agua blanca que estalla alrededor también alumbra
-  let est = smoothstep(3.4, 4.6, M.t.x) * (1. - smoothstep(6.6, 8., M.t.x)); c1 += c * vec3f(1., .86, .68) * est * 1.1 * oc * (sat(dot(N, V0)) * .7 + sat(-N.y) * .5 + .15);
+  let est = M.cria.y; c1 += c * vec3f(1., .86, .68) * est * 1.1 * oc * (sat(dot(N, V0)) * .7 + sat(-N.y) * .5 + .15);
   if (ala) {      // el sol atraviesa la membrana
     let tr = select(exp(-vec3f(.9, 3.1, 6.5) * (.18 + esp * .75)), pow(max(c / max(max(c.r, max(c.g, c.b)), .02), vec3f(.02)), vec3f(1.15)) * ft.a * .55, D[1].y > .5); let lz = solMontana(v.p, .0009, g); let co = solDragon(v.p + L * .5, .004, g, .004); c1 += tr * ESOL * sat(-ndl * 1.1 + .05) * lz * co * (.42 + .35 * pow(sat(dot(-V0, L)), 6.)); c1 += tr * vec3f(.5, .6, .8) * .25; }
-  let z = dot(v.p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conBruma(c1, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.q), 0., 1.));
+  let z = dot(v.p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conBruma(c1, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.q), 1., 1.));      // el 1: capa de la criatura
 }`;
 
 export const FONDO = /* wgsl */`
@@ -120,7 +124,7 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f };
   let ab = exp(-esp * (vec3f(.32, .075, .06) + turb * .25)); let den = vec3f(.028, .105, .105) * (vec3f(.55, .68, .85) + ESOL * so * .28) * (1. + 1.6 * agi); var agua = bajo * ab + den * (1. - ab);
   // reflejo: marcha en pantalla y, si no, el cielo o la pared
   let R = reflect(-V0, N); let Rr = normalize(vec3f(R.x, abs(R.y) + .02, R.z)); var re = cielo(Rr, 1.5); var ok = 0.; var s = 2. + 4. * g; let paso = 1.22;
-  for (var i = 0; i < 26; i++) { let q = v.p + Rr * s; let c4 = M.vpN * vec4f(q, 1.); if (c4.w < .1) { break; } let e = c4.xy / c4.w; if (any(abs(e) > vec2f(1.))) { break; } let u2 = e * vec2f(.5, -.5) + .5; let zz = lejos(textureLoad(tPro, vec2i(u2 * M.tam.xy), 0)); if (zz < c4.w && zz > c4.w - s * .35 - 2.) { re = textureSampleLevel(tCol, sFij, u2, 0.).rgb; ok = 1.; break; } s *= paso; }
+  for (var i = 0; i < select(26, 0, fr < .045); i++) { let q = v.p + Rr * s; let c4 = M.vpN * vec4f(q, 1.); if (c4.w < .1) { break; } let e = c4.xy / c4.w; if (any(abs(e) > vec2f(1.))) { break; } let u2 = e * vec2f(.5, -.5) + .5; let zz = lejos(textureLoad(tPro, vec2i(u2 * M.tam.xy), 0)); if (zz < c4.w && zz > c4.w - s * .35 - 2.) { re = textureSampleLevel(tCol, sFij, u2, 0.).rgb; ok = 1.; break; } s *= paso; }
   if (ok < .5) { let al = smoothstep(.05, .8, Rr.y); re = mix(vec3f(.16, .19, .2), re, al); }
   var L = mix(agua, re, fr) + brillo(N, V0, M.sol.xyz, .11 + .1 * agi, vec3f(.02)) * ESOL * PI * so;
   // espuma: hierve al pie y se va en tiras
