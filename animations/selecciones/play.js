@@ -28,7 +28,7 @@ export async function monta(ctx, previa = null) {
   if (!ctx.isOpen()) { M.dispose(); return null; } hito('película montada');
   const { E, S, gente } = M, F = M.F, equipos = S.teams; if (!previa) E.setScale(partida(E, Q));
   const seguro = (o, n) => new Proxy({}, { get: (_, k) => o && k in o && typeof o[k] !== 'function' ? o[k] : (...a) => { try { return typeof o?.[k] === 'function' ? o[k](...a) : undefined; } catch (e) { console.error(`[selecciones] ${n}.${String(k)}`, e); } } });
-  const hud = seguro(createHud?.(ctx, { teams: equipos, people: gente, win: win ? M.wi : null }), 'rótulos'), au = seguro(createAudio?.(ctx, { F, paises: M.paises.map((p) => p.id), larga, win, gana: M.wi, adelantado: !!previa }), 'sonido');
+  const hud = seguro(createHud?.(ctx, { teams: equipos, people: gente, win: win ? M.wi : null }), 'rótulos'), au = seguro(createAudio?.(ctx, { F, paises: M.paises.map((p) => p.id), larga, win, gana: M.wi, adelantado: !!previa, respira: previa && E.respira }), 'sonido');
   await Promise.race([au.load() || 0, new Promise((r) => setTimeout(r, 6000))]); if (!ctx.isOpen()) { au.close(); hud.dispose(); M.dispose(); return null; } hito('sonido listo');
   const P = { M, hud, au, canvas, PAN, Q, all, win, hechas: new Map(), haciendo: new Map(), mandos: {} };      // hechas: escenas secretas ya montadas · haciendo: las que están en ello · mandos: lo que pone play() y necesitan las escenas
   P.tira = () => { au.stopAll(0); for (const e of P.hechas.values()) e.dispose?.(); au.close(); hud.dispose(); M.dispose(); }; return P;
