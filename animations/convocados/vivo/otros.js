@@ -33,14 +33,14 @@ async function jordi(lienzo, { ancho, alto, dpr }) {
 
 export const ESCENAS = { alvaro, todos, lucas, jordi };
 
-export const aparte = (nombre) => (lienzo, medidas) => new Promise((bien, mal) => {
+export const aparte = (nombre) => (lienzo, { ancho, alto, dpr }) => new Promise((bien, mal) => {
   const o = new Worker(new URL('./otros.obrero.js', import.meta.url), { type: 'module' }); let fallo = null; const cae = (m) => { fallo = new Error(m); mal(fallo); };
   const e = {
     tam: (...tam) => o.postMessage({ tam }), pinta(s, dt, cam) { if (fallo) throw fallo; o.postMessage({ pinta: [s, dt, cam] }); },
     fuera() { o.postMessage({ fuera: true }); setTimeout(() => o.terminate(), 3000); },
   };
   o.onmessage = ({ data: d }) => { if (d.listo) bien(e); else if (d.error) cae(d.error); }; o.onerror = (x) => cae(x.message || 'no arranca su hilo');
-  const fuera = lienzo.transferControlToOffscreen(); fuera.width = medidas.ancho; fuera.height = medidas.alto; o.postMessage({ monta: nombre, lienzo: fuera, ...medidas }, [fuera]);
+  const fuera = lienzo.transferControlToOffscreen(); fuera.width = ancho; fuera.height = alto; o.postMessage({ monta: nombre, lienzo: fuera, ancho, alto, dpr }, [fuera]);
 });
 
 // Estas dos van en el hilo de la página: el grupo es un dibujo, y el juego cutre necesita al lado la cascada del motor común, que se la presta el director
