@@ -86,7 +86,7 @@ export async function crearRave(D) {
     // Alex se une: baja de la bóveda como un platillo, aterriza en el golpe y lo llena todo de espuma
     jacuzzi(u, v) {
       const b = pulso(u), g = golpe(b), y = alturaAlex(b); sala(u); publico(u, { pasillo: b < 10.4 ? [2.6, 31.8, .3, 25, 1.5, 1] : b < 13.4 ? [-2.4, 31.6, 0, 25, 1.5, 1.6] : [1.4, 28.6, 0, 25, 1.4, 1] }); alex(b, u); lucas(b, u, .5);
-      luz([.6, y + 3.4, 29.2], CALIDA, 11, 1.1); luz([0, Math.max(.6, y - .8), 25], [7, 11, 17], 10, 1.6 * smooth(0, 1, y)); luz([-4, 3.2, 20], ROSA, 13, .5 + .8 * g);
+      luz([.6, y + 3.4, 29.2], CALIDA, 11, .55); luz([0, Math.max(.6, y - .8), 25], [7, 11, 17], 10, 1.6 * smooth(0, 1, y)); luz([-4, 5.2, 18.5], ROSA, 13, .4 + .5 * g);
       if (b < 10.4) D.cam = toma((b - 8) / 2.4, { pos: [2.6, 1.55, 31.6], target: [.2, 11.5, 24.6], fov: 62 }, { pos: [2.2, 1.6, 31.2], target: [.1, 6.2, 24.8], fov: 60 });
       else if (b < 13.4) D.cam = K.tiembla(toma((b - 10.4) / 3, { pos: [-2.4, 2.35, 31.4], target: [0, lerp(1.5, y + 1.2, .75), 25], fov: 52 }, { pos: [-1.7, 2.1, 30.4], target: [0, 1.35, 25], fov: 50 }), u, b > POSA ? 1.6 * Math.exp(-(b - POSA) * 1.6) : .2);
       else D.cam = sacude(toma((b - 13.4) / 2.6, { pos: [1.35, 1.95, 28.3], target: [0, 1.62, 25], fov: 42 }, { pos: [.7, 1.9, 27.8], target: [0, 1.66, 25], fov: 40 }), b);
@@ -94,7 +94,7 @@ export async function crearRave(D) {
     },
     // Y el resto: cuatro cortes de tres pulsos
     fiesta(u, v) {
-      const b = pulso(u), g = golpe(b); sala(u); publico(u, { pasillo: b < CORTES[1] ? [9.7, 20.4, 8.2, 17, 1.4, 1.4] : b < CORTES[2] ? [-7.3, 17.6, -11.6, 21.6, 1.5, 1.2] : b < CORTES[3] ? [1.2, 22.6, 0, 17, 1.3, 1.7] : [2.6, 30.4, 1.6, 27, 1.2, .1] }); alex(b, u); lucas(b, u, 1); luz([b < CORTES[2] ? 0 : -4, 3.4, 20], ROSA, 14, .6 + .8 * g);
+      const b = pulso(u), g = golpe(b); sala(u); publico(u, { pasillo: b < CORTES[1] ? [9.7, 20.4, 8.2, 17, 1.4, 1.4] : b < CORTES[2] ? [-7.3, 17.6, -11.6, 21.6, 1.5, 1.2] : b < CORTES[3] ? [1.1, 22.4, 0, 17, 1.6, 1.8] : [2.6, 30.4, 1.6, 27, 1.2, .1] }); alex(b, u); lucas(b, u, 1); luz([b < CORTES[2] ? 0 : -4, 5.2, 18.5], ROSA, 14, .5 + .5 * g);
       if (b < CORTES[1]) { const k = (b - CORTES[0]) / 3; luz([9.9, 3.5, 19.4], CALIDA, 7, .8); D.cam = sacude(toma(k, { pos: [9.7, 2.3, 20.2], target: [8.2, 2.35, 16.5], fov: 44 }, { pos: [9.3, 2.15, 19.6], target: [8.2, 2.42, 16.5], fov: 42 }), b, .6); D.di(u, T.fiesta + .1, () => D.rot('bocata', 'ES INGENIERÍA AEROESPACIAL', 'LUCAS')); }
       else if (b < CORTES[2]) { const k = (b - CORTES[1]) / 3; ana(b, u); luz([-9.6, 3.4, 18.2], CALIDA, 10, 1.4); luz([-13.6, 3.4, 24], VERDE, 10, 1.2); D.cam = K.tiembla(toma(k, { pos: [-7.3, 1.35, 17.6], target: [-11.4, 2.0, 23.0], fov: 52 }, { pos: [-7.7, 1.25, 18.1], target: [-11.6, 2.35, 21.4], fov: 50 }), u, .35); }
       else if (b < CORTES[3]) { const k = (b - CORTES[2]) / 3; ataud(b); sarrios(b, u); flotador(b, u); luz([0, 4.6, 18.6], CALIDA, 11, 1.5); luz([-4.4, 2.6, 13.8], ROSA, 8, 1); D.cam = sacude(toma(k, { pos: [1.5, 2.15, 22.4], target: [0, 2.35, 14.8], fov: 50 }, { pos: [.5, 2.05, 21.7], target: [0, 2.35, 14.8], fov: 48 }), b); }
@@ -113,7 +113,7 @@ export async function crearRave(D) {
     // DJ Gaudí: la mesa gira, todos al suelo, y el estribillo que lleva 144 años esperando
     drop(u, v) {
       const b = pulso(u), g = golpe(b), ya = b - ESTRIBILLO; sala(u); publico(u, { pasillo: b < 37.6 ? [1, 20.4, 0, 17, 1.6, 1.6] : null }); alex(b, u); lucas(b, u, ya > 0 ? 1 : .4); gaudi(b, u); 
-      luz([-1.6, 3.6, 18.2], CALIDA, 8, 1.5); luz([1.9, 3.0, 14.2], ROSA, 6, .8 + g); K.ve(Ra, ya > 0); Ra.set([MESA[0], MESA[1] + 1.5, MESA[2] - 1.5], 15, ya > 0 ? .9 * Math.exp(-ya * .12) * (.55 + .6 * g) : 0, u);
+      luz([-1.6, 3.7, 18.4], CALIDA, 8, .85); luz([1.9, 3.0, 14.2], ROSA, 6, .8 + g); K.ve(Ra, ya > 0); Ra.set([MESA[0], MESA[1] + 1.5, MESA[2] - 1.5], 15, ya > 0 ? .9 * Math.exp(-ya * .12) * (.55 + .6 * g) : 0, u);
       if (ya > 0) { D.post.flash[3] = .55 * Math.exp(-ya * 5); luz([0, 4, 22], [18, 12, 5], 16, .5 + g); }
       if (b < 34.6) D.cam = sacude(toma((b - 32) / 2.6, { pos: [1.9, 2.75, 19.6], target: [0, 2.62, 15.3], fov: 40 }, { pos: [.8, 2.85, 18.8], target: [0, 2.70, 15.3], fov: 38 }), b);
       else if (b < 37.6) D.cam = K.tiembla(toma((b - 34.6) / 3, { pos: [-.55, 2.75, 18.5], target: [0, 2.88, 15.3], fov: 46 }, { pos: [-.35, 2.7, 18.1], target: [0, 2.95, 15.3], fov: 48 }), u, ya > 0 ? 1.8 * Math.exp(-ya * 1.2) : .5 * smooth(34.6, 36, b));
