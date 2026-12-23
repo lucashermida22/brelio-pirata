@@ -12,6 +12,20 @@ function toma(ve, forma, m, aspecto) {
   const atras = m('lejos') * pie, y = m('y'), a = forma.curva(d - atras), pos = sitio(forma, d - atras, l * 0.72, 3 + y * 0.8), s = forma.piso?.(Math.max(0, d - atras), l * 0.72, 1e3); if (Number.isFinite(s) && y + 2 < s) pos[1] += s - y - 1.6;
   return { ...o, toma: 'detras', pos, target: sitio(forma, d + 9, l * 0.62, 0.9 + y * 0.84), arriba: a.n, fov: Math.min(96, m('fov') * pie) };
 }
+// Vistas: trozos del tramo donde la cámara se abre y mira a algo grande, sin perder a Brinco ni lo que viene. En la forma:
+//   vistas: [{ de, a, mira: [x, y, z], atras: 7, sube: 4, peso: 0.6, fov: 10, funde: 14 }]      metros de carrera; mira, un punto del mundo; atras y sube, metros de más; peso, de 0 a 1; funde, metros de entrada y de salida
+const menos = (a, b) => a.map((x, i) => x - b[i]), punto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], uno = (a) => { const l = Math.hypot(...a) || 1; return a.map((x) => x / l); }, suave = (x) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+function abre(o, ve, forma, aspecto) {
+  if (o.toma !== 'detras' && o.toma !== 'suya') return o;
+  for (const q of forma.vistas || []) {
+    const f = q.funde ?? 14, k = suave((ve.d - q.de) / f) * suave((q.a - ve.d) / f); if (!k) continue;
+    const c = forma.curva(ve.d), pos = o.pos.map((x, i) => x + (o.arriba?.[i] ?? 0) * (q.sube ?? 4) * k - c.t[i] * (q.atras ?? 7) * k), fov = Math.min(100, o.fov + (q.fov ?? 10) * k);
+    // hacia dónde: entre la pista y lo que se enseña, pero nunca tan de lado que Brinco se salga del cuadro
+    const pista = uno(menos(sitio(forma, ve.d + 7, ve.lado * 0.5, 1), pos)), alli = uno(menos(q.mira, pos)), w = (q.peso ?? 0.6) * k, dir = uno(pista.map((x, i) => x * (1 - w) + alli[i] * w)), medio = Math.atan(Math.tan((fov * Math.PI) / 360) * Math.min(1, aspecto)), tope = medio * 0.62, an = Math.acos(Math.min(1, punto(pista, dir)));
+    const va = an > tope ? uno(pista.map((x, i) => x * Math.sin(an - tope) + dir[i] * Math.sin(tope))) : dir, base = uno(menos(o.target, pos)), fin = uno(base.map((x, i) => x * (1 - k) + va[i] * k)); return { ...o, pos, target: pos.map((x, i) => x + fin[i] * 20), fov };
+  }
+  return o;
+}
 export function creaCamara(p) {
   const { e, forma } = p, carrera = !!forma.curva; let desde = null; let rumbo = e.giro, y = forma.curva ? e.alto : e.pos[1], lejos = 6.4, fov = 52, ant = null, tiembla = 0;
   const foto = () => ({ rumbo, y, lejos, fov, tiembla }), yo = {
@@ -25,7 +39,7 @@ export function creaCamara(p) {
     vista(ve, k = 1, aspecto = 16 / 9) {
       const q = foto(), a = ant || q, m = (n) => mezcla(a[n], q[n], k), te = m('tiembla') * 0.16, t = ve.s;
       if (carrera) {
-        const o = toma(ve, forma, m, aspecto), b = Math.sin(t * 47) * te; if (o.toma !== desde) { o.corte = desde !== null; desde = o.toma; } return { ...o, pos: o.pos.map((x, i) => x + o.arriba[i] * b) };
+        const o = abre(toma(ve, forma, m, aspecto), ve, forma, aspecto), b = Math.sin(t * 47) * te; if (o.toma !== desde) { o.corte = desde !== null; desde = o.toma; } return { ...o, pos: o.pos.map((x, i) => x + (o.arriba?.[i] ?? 0) * b) };
       }
       const g = a.rumbo + corto(q.rumbo - a.rumbo) * k, l = m('lejos'), yy = m('y'), pos = [ve.pos[0] - Math.sin(g) * l, yy + 2.9 + Math.sin(t * 47) * te, ve.pos[2] - Math.cos(g) * l];
       const s = forma.suelo(pos[0], pos[2], pos[1] + 1); if (Number.isFinite(s)) pos[1] = Math.max(pos[1], s + 0.7);
