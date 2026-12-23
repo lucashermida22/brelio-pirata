@@ -145,5 +145,5 @@ if __name__ == '__main__':
     if not os.path.exists(ca): np.save(ca, construye(mhb, mht), allow_pickle=True)
     cara()
     if 'cara' in sys.argv[4:]: sys.exit()
-    c = np.load(ca, allow_pickle=True).item(); s = Mati(c); s.abulta(); s.cuerpo(); s.camiseta(); s.pantalon(); s.cinturones(); s.chanclas(); s.cuello(); s.adornos(); s.cabeza()
+    c = np.load(ca, allow_pickle=True).item(); s = Mati(c); s.abulta(); s.cuerpo(); s.adornos(); s.cabeza()
     B = s.B.copy(); B[:, 1, 3] += .026; m = {'mati': s.malla(s.L), 'lentes': s.malla(s.lentes, False)}; write_pack(f'{ASSETS}/mati3d.pack', m, dict(names=s.names, bind=B), {}, dict(ojos=(s.ojos['L'] + [0, .026, 0]).tolist(), boca=(s.boca + [0, .026, 0]).tolist()))
