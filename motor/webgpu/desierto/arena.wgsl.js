@@ -26,7 +26,7 @@ fn gira(v: vec2f, a: f32) -> vec2f { let c = cos(a); let s = sin(a); return vec2
 // y con las horquillas de las ondas de verdad. Devuelve pendiente (x, z), altura entre -1 y 1 y lo que se ha perdido por ser menor que un punto.
 fn ondas(p: vec2f, dir: vec2f, l: f32, pisa: vec2f, s: i32) -> vec4f {
   let k = 6.2831853 / l; let c = l * 3.2; let g = p / c; let i0 = vec2i(floor(g)); let f = fract(g); var z = vec2f(0.); var w = 0.;
-  for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let o = vec2i(x, y); let r = h22(i0 + o, s); let q = (f - vec2f(o) - r.xy) * c; let e = exp(-dot(q, q) / (c * c) * 2.6); let d = gira(dir, (r.z - .5) * .30); let fa = k * dot(d, q) + 6.2831853 * fract(dot(dir, (vec2f(i0 + o) + r.xy) * c) / l) + (r.w - .5) * 2.4; z += e * vec2f(cos(fa), sin(fa)); w += e; } }
+  for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let o = vec2i(x, y); let r = h22(i0 + o, s); let q = (f - vec2f(o) - r.xy) * c; let e = exp(-dot(q, q) / (c * c) * 2.6); let d = gira(dir, (r.z - .5) * .30); let fa = k * dot(d, q) + 6.2831853 * fract(dot(D.viento.xy, (vec2f(i0 + o) + r.xy) * c) / l) + (r.w - .5) * 1.6; z += e * vec2f(cos(fa), sin(fa)); w += e; } }
   let a = atan2(z.y, z.x); let fu = smoothstep(.05, .45, length(z) / w); let av = exp(-.5 * pow(k * .42 * abs(dot(pisa, vec2f(1.))), 2.)); let t = a + .55 * cos(a); let am = l / 40. * fu;
   return vec4f(dir * cos(t) * (1. - .55 * sin(a)) * k * am * av, sin(t) * fu * av, (1. - av * av) * pow(k * am, 2.) * .5);
 }
@@ -65,7 +65,7 @@ fn destellos(p: vec2f, a: f32, H: vec3f, nh: f32) -> f32 {
   let cara = smoothstep(.50, .585, pe);       // cara de avalancha: ahí no hay ondas
 
   // ---------- ondas: cada una se dibuja mientras quepa en un punto; cuando no, pasa a ser aspereza ----------
-  var dv = D.viento.xy; let tr = gr - dv * dot(gr, dv); dv = normalize(dv - tr * 1.1); dv = gira(dv, (zona.b - .5) * 1.5 + (zon2.b - .5) * .7);
+  var dv = D.viento.xy; let tr = gr - dv * dot(gr, dv); dv = normalize(dv - tr * .8); dv = gira(dv, (zona.b - .5) * .8 + (zon2.b - .5) * .5);
   let pisa = vec2f(a * abs(dot(dv, vec2f(-vh.y, vh.x))), a * abs(dot(dv, vh)) / nv0); var s = vec2f(0.); var hh = 0.; var va = 0.; let on = 1. - cara;
   if (on > .01) {
     let f1 = on * mix(.65, 1.15, zon3.b); let l1 = .17; if (a < l1 * 1.5) { let o = ondas(p.xz, dv, l1, pisa, 1); s += o.xy * f1; hh += o.z * f1; va += o.w * f1 * f1; } else { va += .0062 * f1 * f1; }

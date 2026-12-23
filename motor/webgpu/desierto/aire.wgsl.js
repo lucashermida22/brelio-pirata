@@ -3,10 +3,10 @@ const num = (l) => l.map((x) => Number(x).toExponential(6)).join();
 export const HR = 8000, AIRE = [5.8e-6, 13.5e-6, 33.1e-6];
 export const polvo = (z) => ({ s: [1.95e-5, 1.72e-5, 1.32e-5].map((x) => x * z.calima), e: [2.0e-5, 1.9e-5, 1.75e-5].map((x) => x * z.calima), H: z.alto });
 // Luz del sol a ras de suelo, dividida por pi, después de cruzar todo ese aire
-export const solSuelo = (z, y) => { const p = polvo(z); return AIRE.map((r, i) => z.fuera * Math.exp(-(r * HR + p.e[i] * p.H) / Math.max(y, 0.02))); };
+export const solSuelo = (z, y) => { const p = polvo(z); return AIRE.map((r, i) => z.fuera * Math.exp(-(r * HR + p.e[i] * p.H + [6.5e-7, 1.88e-6, 8.5e-8][i] * 15000) / Math.max(y, 0.02))); };
 
 const COMUN = (z) => { const p = polvo(z); return /* wgsl */`
-const BR = vec3f(${num(AIRE)}); const BS = vec3f(${num(p.s)}); const BE = vec3f(${num(p.e)}); const HP = ${p.H.toFixed(1)}; const HR = ${HR}.;
+const BR = vec3f(${num(AIRE)}); const BS = vec3f(${num(p.s)}); const BE = vec3f(${num(p.e)}); const BO = vec3f(6.5e-7, 1.88e-6, 8.5e-8); const HP = ${p.H.toFixed(1)}; const HR = ${HR}.;
 fn fR(m: f32) -> f32 { return .0596831 * (1. + m * m); }
 fn hg_(m: f32, g: f32) -> f32 { return (1. - g * g) / (12.5663706 * pow(max(1. + g * g - 2. * g * m, 1e-4), 1.5)); }
 fn fP(m: f32) -> f32 { return hg_(m, .76) * .72 + hg_(m, -.1) * .28; }
@@ -27,11 +27,11 @@ const RT = 6360e3; const PI = 3.14159265;
 fn sale_(o: vec3f, d: vec3f, r: f32) -> f32 { let b = dot(o, d); return -b + sqrt(max(b * b - dot(o, o) + r * r, 0.)); }
 struct Ve { l: vec3f, t: vec3f };
 fn mira(d: vec3f, tope: f32) -> Ve {
-  let o = vec3f(0., RT + 60., 0.); let l = min(sale_(o, d, RT + 60e3), tope); const n = 32; let L = U.sol.xyz; let m = dot(d, L); var pr = 0.; var pp = 0.; var c = vec3f(0.); let fr = fR(m); let fp = fP(m);
+  let o = vec3f(0., RT + 60., 0.); let l = min(sale_(o, d, RT + 60e3), tope); const n = 32; let L = U.sol.xyz; let m = dot(d, L); var pr = 0.; var pp = 0.; var po = 0.; var c = vec3f(0.); let fr = fR(m); let fp = fP(m);
   for (var i = 0; i < n; i++) { let a = f32(i) / f32(n); let b = f32(i + 1) / f32(n); let t0 = a * a * l; let t1 = b * b * l; let p = o + d * (t0 + t1) * .5; let y = max(length(p) - RT, 0.); let er = exp(-y / HR); let ep = exp(-y / HP); let dt = t1 - t0;
-    let q = sale_(p, L, RT + 60e3); var sr = 0.; var sp = 0.; for (var j = 0; j < 8; j++) { let u = (f32(j) + .5) / 8.; let h = max(length(p + L * q * u * u) - RT, 0.); sr += exp(-h / HR) * q * u * .25; sp += exp(-h / HP) * q * u * .25; }
-    let T = exp(-(BR * (pr + er * dt * .5) + BE * (pp + ep * dt * .5))); let S = exp(-(BR * sr + BE * sp)); c += T * dt * (S * (BR * er * fr + BS * ep * fp) + sqrt(S) * (BR * er + BS * ep) * .0796 * .30); pr += er * dt; pp += ep * dt; }
-  return Ve(c * U.fuera.rgb * PI, exp(-(BR * pr + BE * pp)));
+    let q = sale_(p, L, RT + 60e3); var sr = 0.; var sp = 0.; var so = 0.; for (var j = 0; j < 8; j++) { let u = (f32(j) + .5) / 8.; let h = max(length(p + L * q * u * u) - RT, 0.); sr += exp(-h / HR) * q * u * .25; sp += exp(-h / HP) * q * u * .25; so += max(0., 1. - abs(h - 25e3) / 15e3) * q * u * .25; }
+    let T = exp(-(BR * (pr + er * dt * .5) + BE * (pp + ep * dt * .5) + BO * po)); let S = exp(-(BR * sr + BE * sp + BO * so)); c += T * dt * (S * (BR * er * fr + BS * ep * fp) + sqrt(S) * (BR * er + BS * ep) * .0796 * .30); pr += er * dt; pp += ep * dt; po += max(0., 1. - abs(y - 25e3) / 15e3) * dt; }
+  return Ve(c * U.fuera.rgb * PI, exp(-(BR * pr + BE * pp + BO * po)));
 }
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) {
   let n = vec2f(textureDimensions(sale)); let i = g.xy + vec2u(U.tira.xy); let uv = (vec2f(i) + .5) / n; let a = (uv.x - .5) * 2. * PI; let b = uv.y * PI; var d = vec3f(cos(a) * sin(b), cos(b), sin(a) * sin(b)); let bajo = d.y < 0.; d = normalize(vec3f(d.x, max(d.y, .0015), d.z)); let v = mira(d, 1e9); var c = v.l;
