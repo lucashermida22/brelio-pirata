@@ -31,8 +31,10 @@ motor común de three.js, explicado en [`MOTOR-3D.md`](MOTOR-3D.md). Blender y P
 Los reflejos salen de la propia escena: al cargar se fotografía el entorno desde cuatro puntos (aire, calle, túnel y campo; en la
 repetición del ganador, solo campo) y se filtra según la rugosidad.
 
-**Calidad automática.** `play.js` mide lo que tarda cada fotograma. Si la media pasa de 19 ms baja la resolución interna, y si baja de
-13,5 ms la recupera. Lo hace en los cortes de plano, para que no se note, o al momento si pasa de 30 ms.
+**Calidad automática.** `calidad.js` mide lo que tarda cada fotograma. Si la media pasa de 19 ms baja la resolución interna, en un corte
+de plano para que no se note, o al momento si pasa de 30 ms. Los tirones de montar una escena no cuentan. Para recuperarla sube un escalón
+en un corte y mira unos fotogramas: si se atasca, vuelve atrás y no lo intenta de nuevo en un minuto (una pantalla de 60 Hz nunca baja de
+16,7 ms, así que el margen no se puede medir, solo probar).
 
 **Estreno sin parón.** Compilar no basta: la tarjeta remata cada material la primera vez que lo dibuja, y en una escena grande eso congela
 la imagen. `await E.calienta(root)` lo hace antes, con el partido en marcha: dibuja cada objeto en un píxel de los destinos internos, un par de
