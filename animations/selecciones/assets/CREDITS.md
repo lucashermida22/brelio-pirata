@@ -40,7 +40,7 @@
 - Atrezo (`world/gags-cosas.js`): propio, generado por código.
 
 ## Huevo «alex» (`alex-*.pack`, `alex-*.webp`)
-- Avatares genéricos y clips `m_*` y `f_*` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (© Microsoft Corporation, licencia MIT), retocados con `tools/alex_people.py`: ninguno retrata a nadie. La foto de Alex es la del selector de la app (`media/jugadores/p1.jpg`), plana y sin tocar, en una careta de cartón.
+- Avatares genéricos y clips `m_*` y `f_*` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (© Microsoft Corporation, licencia MIT), retocados con `tools/alex_people.py`: ninguno retrata a nadie. La foto de Alex es la del selector de la app (`media/jugadores/p1.jpg`), plana y sin tocar, en una careta de cartón. Las caretas de las dos bailarinas (`assets/alex-careta1.webp` y `alex-careta2.webp`) son la cabeza de dos amigos, recortada y sin retocar; la escena solo les da más luz.
 - Jacuzzi, villa, islotes, mar, cafetera, elefante, láseres y pantallas: propios, generados por código.
 - `media/selecciones/alex.mp3`: música, efectos y el grito del gol, con voz sintética (no imita a nadie), generados para este proyecto con ElevenLabs y mezclados con `tools/alex_sonido.py`.
 

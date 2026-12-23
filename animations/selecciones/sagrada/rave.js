@@ -108,10 +108,11 @@ export async function crearRave(D) {
       publico(T.visita + .02, { morado: k, pasillo: [3.0, 28.5, 10.4, 27, .7, 1.5] }); alex(pulso(T.visita + .02), T.visita, k); K.ve(Pt, true); Pt.set(coloca(m4(), p, -DER), abre, .35 + .65 * k);
       // el mismo muñeco y las mismas poses que en sus planos (jojo.js): si allí cambia, aquí también
       const F = D.jojo.fig, x = p[0] + lerp(lerp(.35, -1.25, smooth(.08, .30, v)), .45, va), posando = v > .30 && v < 1.12, sale = v > .06 && v < 1.44;
-      if (sale) { F.pose(posando ? 'heroe' : 'planta', v).pon({ pos: [x, .06 + .10 * Math.sin(PI * clamp((v - .22) / .16)), p[2]], yaw: v > 1.12 ? lerp(-DER, DER, smooth(1.12, 1.26, v)) : -DER - .12 }).muleta(posando ? [-.15, .95, .3] : [0, -1, 0]); }
+      if (sale) { F.pose(posando ? 'heroe' : 'planta', v).pon({ pos: [x, .06 + .10 * Math.sin(PI * clamp((v - .22) / .16)), p[2]], yaw: v > 1.12 ? lerp(-DER, DER, smooth(1.12, 1.26, v)) : -DER - .12 }).muleta(posando ? [-.15, .95, .3] : [0, -1, 0]).careta(true); }
       D.jojo.viste(u, k, 2, sale ? { caras: v > .20 ? [F.cara()] : [], ...(v > .24 && { caja: F.caja(.35) }), centro: [.52, .5], lineas: .8 * smooth(.26, .34, v) * (1 - va) } : {});
       K.ve(LM, v > .22 && v < 1.4); LM.set(v - .22, 1.1); luz([p[0] - 3.0, 2.6, p[2] + 1.2], [16, 12, 8], 8, .55 * k); luz([p[0] - .2, 3.3, p[2] - 1.4], [18, 12, 1], 9, .30 * abre);
       D.cam = K.tiembla(v < .42 ? toma(v / .42, { pos: [2.8, 1.95, 28.6], target: [11, 1.7, 27], fov: 46 }, { pos: [4.4, 1.6, 28.1], target: [10.6, 1.65, 27], fov: 44 }) : toma((v - .42) / 1.25, { pos: [6.7, .95, 27.7], target: [9.8, 1.22, 27.05], fov: 42, roll: -.06 }, { pos: [6.5, 1.0, 27.7], target: [9.8, 1.26, 27.05], fov: 40, roll: -.10 }), u, .8 * Math.exp(-Math.abs(v - .18) * 9));
+      if (sale) F.fin(D.cam);
     },
     // DJ Gaudí: la mesa gira, todos al suelo, y el estribillo que lleva 144 años esperando
     drop(u, v) {
@@ -125,5 +126,7 @@ export async function crearRave(D) {
       D.di(u, T.drop + PULSO * .8, () => D.rot('grito chico2 rave', '144 AÑOS PARA ESTE DROP')); D.di(u, T.dominio + 37.6 * PULSO, () => { D.fuera(); E.cut(); }); D.di(u, T.dominio + 34.6 * PULSO, () => E.cut());
     },
   };
-  return { planos, en: {}, relleno: { jacuzzi: 0, fiesta: 0, visita: 0, drop: 0 }, piezas: [Pu, Bn, To, Na, Es, Pm, Vo, Me, Ra, Gd, Br, Pt, LM], publico, mando };
+  // Gaudí DJ esconde al Gaudí de siempre: vuelve, y sin viento, antes de cada fotograma: en los planos siguientes sale
+  const antes = () => { D.G.crew.visible = true; D.G.viento.fill(0); };
+  return { planos, en: {}, relleno: { jacuzzi: 0, fiesta: 0, visita: 0, drop: 0 }, piezas: [Pu, Bn, To, Na, Es, Pm, Vo, Me, Ra, Gd, Br, Pt, LM], publico, mando, antes };
 }
