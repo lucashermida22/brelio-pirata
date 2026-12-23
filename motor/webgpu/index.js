@@ -168,7 +168,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   const [pMem, pBaj, pSub, pRev, pRap, pVec, pMid] = await acabado; await est.lista;
 
   // ---------- tamaños ----------
-  const PUNTOS = [6e5, 2.4e6];      // puntos internos: los menos y los más que se pintan
+  const PUNTOS = [1e6, 2.4e6];      // puntos internos: los menos y los más que se pintan
   let W = 0, H = 0, w = 0, h = 0, S = null, cuota = 1, esc = escala, puntos = PUNTOS[1], repaso = 0, espera = 120, quieto = 0;
   const ata = () => { if (!Z) return; S.gE = Z.g0(S.br[2], Z.vSol, tDra); S.gB = Z.g0(S.br[2], Z.vSol, tDra, corto); S.gC = Z.g0(vNada, Z.vSol, tDra); };
   function tam(cw, ch, dpr = 1) {
@@ -197,12 +197,12 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   function cuadro(t, dt, cam) {
     if (!vivo || !S || !Z || vuelo.n > 1) return false;
     // por encima de 15 ms no cabe en 60 por segundo: baja la resolución interna de una vez. Cuando sobra tiempo la sube poco a poco,
-    // solo si con los puntos de más seguiría por debajo de 12 ms; y si una subida acaba en bajada, tarda el doble en volver a probar: así no baila
+    // solo si con los puntos de más seguiría por debajo de 13,5 ms; y si una subida acaba en bajada, tarda el doble en volver a probar: así no baila
     if (cargando || frenada) { repaso = n; if (med && !cargando) med.ms = 0; frenada = false; }
     if (!esc && med?.ms && n - repaso > 60) {
       const antes = puntos, cabe = PUNTOS[1]; let nuevo = puntos;
-      if (med.ms > 15) { nuevo = Math.max(PUNTOS[0], puntos * Math.max(0.6, 12.5 / med.ms)); if (n - quieto < 600) espera = Math.min(3840, espera * 2); }
-      else if (n - repaso > espera && puntos < cabe && W * H > puntos && med.ms * 1.12 < 12) { nuevo = Math.min(cabe, puntos * Math.min(1.5, Math.max(1.12, 11 / med.ms))); quieto = n; }
+      if (med.ms > 15) { nuevo = Math.max(PUNTOS[0], puntos * Math.max(0.6, 13 / med.ms)); if (n - quieto < 600) espera = Math.min(3840, espera * 2); }
+      else if (n - repaso > espera && puntos < cabe && W * H > puntos && med.ms * 1.12 < 13.5) { nuevo = Math.min(cabe, puntos * Math.min(1.5, Math.max(1.12, 12.5 / med.ms))); quieto = n; }
       if (nuevo !== antes) { puntos = nuevo; repaso = n; med.ms *= puntos / antes; const a = W, b = H; W = 0; tam(a, b); }
     }
     const c0 = performance.now(), { plano, piezas, enT, rit, so, D } = Z;
@@ -246,7 +246,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     for (let i = -6; i < muestras; i++) { const x = Math.max(0, t + (Math.max(0, i) / muestras - 0.5) * abierto); cuadro(x, 1 / 60, { ...cam(x), corte: i === -6, suma: i < 0 ? 0 : 1 / (i + 1) }); alCada?.(Math.max(0, i + 1), muestras); await G.queue.onSubmittedWorkDone(); vuelo.n = 0; if (!vivo) return; }
     esc = antes;
   }
-  const entra = (z) => { const x = hechas.get(z); if (!x) throw new Error('Esa zona aún no está lista'); if (x === Z) return; Z = x; est.linea(Z.plano.estilos); ant = null; if (S) ata();
+  const entra = (z) => { const x = hechas.get(z); if (!x) throw new Error('Esa zona aún no está lista'); if (x === Z) return; Z = x; est.linea(Z.plano.estilos); ant = null; espera = 120; if (S) ata();      // lo que no cabía en la anterior puede caber en esta
     if (!esc && med && z.puntos && z.puntos !== puntos) { puntos = z.puntos; repaso = n; med.ms = 0; if (W) { const a = W, b = H; W = 0; tam(a, b); } } };      // puntos: los que ya se sabe que le caben. Ajustarlo al entrar evita el tirón de hacerlo con la escena en marcha
   // Dos escenas a la vez: cada puesto tiene su lienzo, su zona, sus tamaños y su memoria del suavizado. Todo lo de api va siempre con el puesto en que se está
   const puestos = []; let puesto = 0;

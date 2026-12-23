@@ -38,7 +38,7 @@ export function creaMovil({ fondo, entorno, desde, hasta }) {
   function pinta(R, s, ancho) {
     C.aspect = ancho; C.updateProjectionMatrix();
     const t = s - 12.4, vibra = t > 0 && s < 15.6 && t % 1.5 < .85 ? 1 : 0, tapa = suave((s - desde - .3) / (hasta - desde)); movil.position.set(MOVIL.pos[0] + vibra * .0007 * Math.sin(s * 290), MOVIL.pos[1] + vibra * .0004 * Math.sin(s * 410), MOVIL.pos[2]); movil.rotation.z = vibra * .006 * Math.sin(s * 250);
-    const on = t > 0 && s < hasta + .2; cristal.material.emissiveMap = luces[on ? 1 : 0]; cristal.material.emissiveIntensity = on ? 2.2 : 1; brillo.intensity = on ? .02 * (1 - .8 * tapa) : 0; movil.updateMatrixWorld();
+    const on = s >= 12 && s < hasta + .2; cristal.material.emissiveMap = luces[on ? 1 : 0]; cristal.material.emissiveIntensity = on ? 2.2 : 1; brillo.intensity = on ? .02 * (1 - .8 * tapa) : 0; movil.updateMatrixWorld();
     for (let i = 0; i < QUIETAS + CAEN; i++) {
       reposa(i); q.copy(p).applyMatrix4(movil.matrixWorld); e.set((azar(i + 40) - .5) * .8, azar(i + 80) * 6.28, (azar(i + 120) - .5) * .5, 'YXZ'); let n = 1;
       if (i >= QUIETAS) { const llega = desde + .25 + (hasta - desde - .35) * (.55 * (i - QUIETAS) / CAEN + .45 * azar(Math.floor((i - QUIETAS) / 40) + 9) * .6), d = llega - s; if (d > .32) n = 0; else if (d > 0) { q.y += 1.2 * d + 4.9 * d * d; q.x -= d * .12; e.x += d * 14 * (azar(i) - .5); e.z += d * 11; } else { const b = -d; q.y += .004 * Math.exp(-b * 14) * Math.abs(Math.sin(b * 40)); } }
