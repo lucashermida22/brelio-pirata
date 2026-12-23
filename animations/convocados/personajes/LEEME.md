@@ -33,3 +33,25 @@ Para verlos: `npm run dev` y abrir `/animations/convocados/personajes/ver.html`.
 - Cuerpo: malla base y formas de MakeHuman, CC0. Esqueleto, pesos, ropa, pelo, objetos y movimiento, propios.
 - Telas y madera: Poly Haven, CC0 (`stretch_poplin`, `denim_fabric_03`, `rough_linen`, `crepe_georgette`, `terlenka`, `fabric_leather_02`, `japanese_cedar_planks`).
 - Caretas: las fotos que ya usa la web (`media/jugadores/p1.jpg`, `p2.jpg` y `media/alvaro/alvaro.jpg`), planas y sin retocar. La de Jordi está en blanco: al tener su foto, se pone su ruta en `FOTOS` (`hacer/cosas.py`) y se rehace.
+
+## Los del mundo de cubos
+
+Pol, Joan, Ana y el ciervo. Los hace `python hacer/cubos.py <salida> [nombres]`, en unos segundos y solo con numpy y pillow: formas, píxeles y movimiento son propios, nada sale del juego. 1 bloque = 1 m y 16 píxeles por bloque; miden 1,8 m sin contar pelo ni sombrero.
+
+| Archivo | Clip | Dura | Qué hace, en segundos del clip |
+|---|---|---|---|
+| `pol-cubos` | `fila` | 7, en bucle | 1,2 a 2,3 saluda · 2,9 a 4,3 mira a los lados y se encoge de hombros |
+| | `pone` | 3 | 1,0 planta el bloque, que pasa a medir 1 m con el centro en (0; 0,5; 1) · 1,45 brazos en jarras · 2,1 y 2,45 asiente |
+| `joan-cubos` | `fila` | 7, en bucle | pico al hombro, se duerme de pie · 3,1 y 6,35 respingos |
+| | `pica` | 3, en bucle | un golpe cada 0,5 desde 0,25; la punta da en (−0,07; 0,3; 1,28) |
+| `ana-cubos` | `fila` | 7, en bucle | 1,2 y 5,2 come galleta · 3,1 codazo a quien tenga a su izquierda (+X, Joan) |
+| | `señala` | 3 | 0,5, 1,5 y 2,5 insiste con el dedo · 1 y 2 muerde la galleta |
+| | `galletas` | 6 | 1 y 2 galleta en la boca · 2,64 la lanza y llega en 3 · aplaude · 4 mira arriba y se queda tiesa |
+| `ciervo-cubos` | `engorda` | 6 | come en 1, 2 y 3 y se hincha 0,18 después · 4 se queda tieso (la carta) · 4,5 hasta el final tiembla, para el «pum» |
+
+- Ana y el ciervo van cara a cara: ciervo en el origen mirando a +Z, Ana en z = +1,75 girada 180°. Empiezan los dos en el mismo segundo. Al hincharse, el ciervo crece hacia atrás y ocupa x ±1,6, z de −2,6 a +1 y 4 m de alto con las astas.
+- En el pasillo: Joan en el origen, la pared con su cara en z = 1,4 y Ana detrás, en (0,3; 0; −1,7), los dos mirando a +Z.
+- El `.json` lleva los puntos por clip: `clips.<clip>.puntos.<nombre>.pos` y `.quat` (`careta`, `mano_L`, `mano_R`; `bloque`; `punta`; `galleta`; `boca` y `lomo`).
+- Hay huesos con escala animada: el bloque, las galletas, el sudor y el cuerpo del ciervo. Lo que no toca en un clip está encogido a 0,001.
+- Para usar un bloque de vuestro mundo, esconded el material `bloque`. También van aparte `pico`, `galleta`, `gotas` y `careta`.
+- La cara de Joan es un «?» hasta que haya foto: su ruta va en `FOTOS`, en `hacer/cubos.py`.
