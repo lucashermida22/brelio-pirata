@@ -1,11 +1,11 @@
 // Los del grupo que «sagrada» necesita sueltos: Lucas, Ana y Alex en su jacuzzi con paracaídas. Son los mismos cuerpos y las mismas caretas de sus escenas; aquí van sin decorado.
 // Las fotos se imprimen tal cual, sin retocar.
-import { m4, clamp, trs } from '../engine/math.js';
-import { lathe, cylinder, torus, tube, merge, grid, sphere } from '../engine/shapes.js';
+import { m4, clamp, trs, rng } from '../engine/math.js';
+import { lathe, cylinder, torus, tube, merge, grid, sphere, box } from '../engine/shapes.js';
 import { posador } from '../memes/cuerpos.js';
-import { buildGente, imprime } from '../alex/gente.js';
+import { buildGente } from '../alex/gente.js';
 import * as C from '../secretos/lucas-cosas.js';
-import { pieza, COSAS, MATE, GOMA, METAL } from '../secretos/lucas-cosas.js';
+import { pieza, MATE, GOMA, METAL, LUZ } from '../world/gags-cosas.js';
 
 const U = {
   lucas: { p: new URL('../assets/lucas.pack', import.meta.url).href, c: new URL('../assets/lucas-c.webp', import.meta.url).href, n: new URL('../assets/lucas-n.webp', import.meta.url).href },
@@ -15,6 +15,7 @@ const bmp = async (u) => createImageBitmap(await (await fetch(u)).blob(), { colo
 const imagen = (src) => new Promise((r) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
 const lienzo = (S) => { const c = document.createElement('canvas'); c.width = c.height = S; return c; };
 
+export const COSAS = `s.ao=1.; s.albedo=vCol.rgb; float m=vCol.a; if(m>.9){ s.rough=.8; s.sheen=.2; } else if(m>.7){ s.rough=.24; s.clear=.8; } else if(m>.5){ s.rough=.34; s.metal=.8; } else { s.emissive=s.albedo*4.; s.albedo=vec3(0.); }`;
 const PIEL = `void surf(inout Surface s){ vec3 d=texture(uC,vUV).rgb; float piel=smoothstep(.03,.09,d.r-d.b)*smoothstep(.05,.15,d.r); s.albedo=d; s.ao=1.; s.sss=.6*piel; s.rough=mix(.82,.5,piel); s.sheen=.35*(1.-piel); vec2 t=texture(uN,vUV).xy*2.-1.; t.y=-t.y; s.normal=perturb(s.normal,vWP,vUV,vec3(t,sqrt(max(.05,1.-dot(t,t))))); }`;
 const CARTON = `void surf(inout Surface s){ if(vCol.r>.5){ vec3 c=mix(texture(uF,vUV).rgb,vec3(.8),smoothstep(.925,.94,vCol.g)); s.albedo=c; s.emissive=c*.10; s.rough=.6; } else { s.albedo=vec3(.42,.27,.145)*(.8+.4*noise(vOP*240.)); s.rough=.92; } s.ao=1.; }`;
 
@@ -65,4 +66,24 @@ export async function createAlex(E, url) {
     // m: dónde está la cuba · vuela: 1 con el paracaídas abierto, 0 sin él · agita: chapuzón 0…1
     set(m, { clip = 'mira', t = 0, vuela = 0, agita = 0, yaw = 0 } = {}) { root.visible = true; root.matrix = m; root.dirty = true; vela.visible = vuela > .02; tela.u.uAire = clamp(vuela); agua.u.uK = agita; G.set('alex', { visible: true, pos: [0, .06 + .05 * agita, 0], yaw, clip, t, clip2: null, blend: 0 }); G.flush(); pato.matrix = trs(m4(), [.66, HC - .14 + .02 * Math.sin(t * 3), .52], [.1 * Math.sin(t * 2), t * .5, .1 * Math.sin(t * 2.7)], 1); pato.dirty = true; } };
 }
-export { imprime };
+
+// Atrezo suelto de la escena: soga, saco de balones vacío, saco de cemento, anillo del acelerador con todo lo que se traga y tirolina
+export function createCosas(E, { hueco, pie, soga: [x0, x1, y, z] }) {
+  const root = E.group(), mat = E.mat({ name: 'atrezo de la obra', side: 'double', surf: `void surf(inout Surface s){ ${COSAS} s.albedo*=.82+.36*noise(vOP*38.); }` }), pon = (g, o = {}) => { const n = E.obj({ geo: Array.isArray(g) ? merge(g) : g, mat, static: false, ...o }); root.add(n); return n; }, R = rng(12);
+  // la soga da dos vueltas al balón y se va por los dos lados
+  const hilo = (a, b, n = 40) => Array.from({ length: n + 1 }, (_, i) => { const k = i / n, x = a + (b - a) * k; return [x, y - .30 * Math.sin(k * Math.PI) * (Math.abs(b - a) / 8) - .06 * Math.sin(k * 9), z + .05 * Math.sin(k * 7)]; });
+  const soga = pon([pieza(tube(hilo(.1, x1), .021, 7), '#b98d4f', MATE), pieza(tube(hilo(-.1, x0), .021, 7), '#b98d4f', MATE), ...[-.045, .045].map((d) => pieza(torus(.125, .018, 30, 8), '#a97d42', MATE, [hueco[0] + d, hueco[1], hueco[2] + .02], [0, 0, Math.PI / 2])), pieza(tube([[0, y, z - .05], [.04, y, hueco[2] + .15], [.1, y, z]], .021, 7), '#b98d4f', MATE), pieza(tube([[0, y, z - .05], [-.04, y, hueco[2] + .15], [-.1, y, z]], .021, 7), '#b98d4f', MATE)]);
+  const red = []; for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; for (const s of [-1, 1]) red.push(pieza(tube(Array.from({ length: 14 }, (_, k) => { const v = k / 13, r = .03 + .17 * Math.sin(v * Math.PI * .92) * (1 - .35 * v), b = a + s * v * 2.1; return [Math.sin(b) * r, -.62 * v, Math.cos(b) * r]; }), .0055, 5), '#e9e4d6', MATE)); } red.push(pieza(torus(.034, .012, 18, 8), '#1c4fb0', MATE)); const saco = pon(red);
+  const cem = grid(40, 24, (u, v) => { const a = u * Math.PI * 2, b = (v - .5) * Math.PI, c = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .5, d = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** .5, e = Math.abs(Math.cos(b)) ** .35; return [c * .36 * e, .24 + .21 * Math.sin(b) * (1 + .2 * Math.sin(a * 5)) + .02 * Math.sin(a * 9 + b * 7), d * .92 * e]; }), letra = lienzo(512), g = letra.getContext('2d'); g.fillStyle = '#c9b48c'; g.fillRect(0, 0, 512, 512); g.fillStyle = '#a3231b'; g.fillRect(0, 150, 512, 210); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 104px Anton, Impact, sans-serif'; g.fillText('CEMENTO', 256, 232, 480); g.font = '400 44px Anton, Impact, sans-serif'; g.fillText('SECA EN 144 AÑOS', 256, 318, 460);
+  const cemento = E.obj({ geo: cem, static: false, mat: E.mat({ name: 'saco de cemento', side: 'double', uniforms: { uT: E.tex(letra, { wrap: 'clamp' }) }, surf: 'void surf(inout Surface s){ float l=abs(vOP.x); vec3 c=vec3(.52,.44,.30); if(l>.2&&vOP.y>.02&&vOP.y<.45) c=texture(uT,vec2(vOP.x>0.?.5-vOP.z*.62:.5+vOP.z*.62,1.-(vOP.y-.02)/.43)).rgb; if(vOP.y>.33) c=texture(uT,vec2(.5+vOP.z*.62,.5+vOP.x*1.3)).rgb; s.albedo=c*(.72+.5*noise(vOP*24.)); s.rough=.93; s.ao=1.; s.normal=normalize(s.normal+.35*(vec3(noise(vOP*16.),noise(vOP*16.+5.),noise(vOP*16.+9.))-.5)); }' }) }); root.add(cemento);
+  // acelerador de Lucas: dos aros alrededor del hueco y todo lo que no es el balón girando hacia él
+  const aro = E.obj({ geo: merge([pieza(torus(.78, .055, 72, 12), '#8f98a4', METAL, [0, 0, 0], [Math.PI / 2, 0, 0]), pieza(torus(.62, .022, 72, 8), '#2ad4ff', LUZ, [0, 0, .03], [Math.PI / 2, 0, 0]), ...Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return pieza(box(.17, .13, .15), i % 2 ? '#d8452b' : '#20262f', GOMA, [Math.sin(a) * .78, Math.cos(a) * .78, 0], [0, 0, -a]); })]), static: false, mat: E.mat({ name: 'acelerador', uniforms: { uK: 0 }, surf: `void surf(inout Surface s){ ${COSAS} if(m<.5){ float a=atan(vOP.x,vOP.y); s.emissive*=uK*(.6+2.2*pow(.5+.5*sin(a*3.-uTime*26.),6.)); } }` }) }); root.add(aro);
+  const N = 90, I = new Float32Array(N * 16), D = new Float32Array(N * 4); for (let i = 0; i < N; i++) { for (const j of [0, 5, 10, 15]) I[i * 16 + j] = 1; for (let j = 0; j < 4; j++) D[i * 4 + j] = R(); }
+  const mT = E.mat({ name: 'lo que se traga', side: 'double', uniforms: { uT: -1, uH: hueco }, vert: `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float k=fract(iData.x+uT*(.35+.3*iData.y)),r=mix(5.5,.05,k*k)*(.5+.5*iData.z),a=iData.w*6.283+k*k*9.; if(uT<0.||uT*.65<k*.2){ P=vec3(0.,-900.,0.); return; } vec3 e=normalize(vec3(iData.y,iData.w,iData.z)-.5); float w=uTime*(4.+8.*iData.y),c=cos(w),n=sin(w); P=P*vec3(.4+iData.z,.4+iData.w,.3+.6*iData.y)*mix(1.,.12,k*k*k); P=P*c+cross(e,P)*n+e*dot(e,P)*(1.-c); N=N*c+cross(e,N)*n+e*dot(e,N)*(1.-c); P+=uH+vec3(sin(a)*r*1.2,cos(a)*r*.6,.35+(1.-k)*2.6*iData.y); }`,
+    surf: 'void surf(inout Surface s){ int q=int(vInst.x*4.); s.albedo=q==0?vec3(.75,.42,.02):q==1?vec3(.34,.20,.09):q==2?vec3(.72,.70,.65):vec3(.65,.05,.02); s.rough=.6; s.ao=1.; }' });
+  const trasto = E.obj({ geo: box(.5, .42, .16), mat: mT, instances: I, inst: D, cull: false, static: false }); root.add(trasto);
+  return { root, soga, saco, cemento, aro, trasto,
+    apaga() { for (const n of root.children) n.visible = false; },
+    pon(o, m) { o.visible = true; if (m) { o.matrix = m; o.dirty = true; } },
+    traga(t) { trasto.visible = t >= 0; mT.u.uT = t; aro.visible = true; aro.mat.u.uK = clamp(t * 2); }, pie };
+}
