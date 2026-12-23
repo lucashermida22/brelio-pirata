@@ -14,7 +14,7 @@ const imagen = async (u, srgb, recorta) => { const b = await createImageBitmap(a
 
 export async function crea({ canvas, avisa = () => {}, fila = false }) {
   if (!navigator.gpu) throw new Error('este navegador no tiene WebGPU');
-  const R = new T.WebGPURenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); await R.init(); R.toneMapping = T.NoToneMapping;
+  const R = new T.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); await R.init(); R.toneMapping = T.NoToneMapping;
   avisa('Descargando a Mati…'); const [G, tCara, tFoto] = await Promise.all([new GLTFLoader().loadAsync(GLB), imagen(CARA), imagen(FOTO, true, [200, 8, 170, 170])]);
   const E = new T.Scene(), cam = new T.PerspectiveCamera(30, 16 / 9, .05, 900), U = { s: uniform(0), onda: uniform(new T.Vector4()), px: uniform(1 / 1080), asp: uniform(16 / 9), gr: uniform(.003), ojos: uniform(0), gafas: uniform(0), nace: uniform(0), poder: uniform(0), centro: uniform(new T.Vector2()), rayos: uniform(0), giro: uniform(0), lineas: uniform(0), ca: uniform(new T.Color()), cb: uniform(new T.Color()), sol: uniform(new T.Vector3(-.5, .75, .6).normalize()), destello: uniform(0) };
   E.add(G.scene); const mix_ = new T.AnimationMixer(G.scene), clip = T.AnimationClip.findByName(G.animations, fila ? 'fila' : 'escena5'), acc = mix_.clipAction(clip); acc.play();
@@ -60,7 +60,7 @@ export async function crea({ canvas, avisa = () => {}, fila = false }) {
 
   const AZ = creaAzotea({ T, S, U, anime, tono }); if (!fila) E.add(AZ.grupo);
   const lu = new T.DirectionalLight(0xb9a4ff, 2.2); lu.position.set(-5, 7, 6); const lu2 = new T.DirectionalLight(0xff4fb0, 2.4); lu2.position.set(6, 3, -5); E.add(lu, lu2, new T.HemisphereLight(0x5a5fa8, 0x140a20, 1.1)); const luC = new T.PointLight(0xffb040, 3, 6); nCarta.add(luC);
-  // al final la imagen se rompe con la carta: se pinta aparte y se enseña a trozos. Detrás irá la escena siguiente; aquí, negro
+  // la imagen se pinta siempre aparte: cambiar de destino a mitad obliga a preparar otra vez todos los materiales, y se nota. Al final se rompe con la carta y se enseña a trozos. Detrás irá la escena siguiente; aquí, negro
   const RT = new T.RenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 }), v2 = new T.Vector2(), mR = new T.NodeMaterial(); U.rotura = uniform(0);
   { const r = wgslFn(W.ROTURA.slice(W.ROTURA.indexOf('fn matiRotura')), [S.wgsl(W.ROTURA.slice(0, W.ROTURA.indexOf('fn matiRotura'))), comun])(S.screenUV, U.asp, vec2(.42, .36), U.rotura).toVar(); mR.fragmentNode = vec4(mix(texture(RT.texture, r.xy).level(0).rgb, vec3(1, .97, .86), r.z).mul(r.w), 1); }
   const romper = new T.QuadMesh(mR);
@@ -77,8 +77,7 @@ export async function crea({ canvas, avisa = () => {}, fila = false }) {
       const cerca = cam.position.distanceTo(v3.set(0, 1.2, 0)); U.gr.value = Math.min(.02, Math.max(.0008, cerca * Math.tan(cam.fov * Math.PI / 360) * .0030));
       MA.sigue(U.poder.value > .01); stand.visible = U.nace.value > 0; ST.sigue(stand.visible); AZ.pon(s, ci); AZ.grupo.visible = ci.tapa < 1;
       const roto = !fila && s >= A.MARCA.rompe; carta.visible = !roto && !fila; rotos.visible = roto; luC.visible = !fila; if (roto) rotos.children.forEach((m, i) => { const o = A.trozo(i, m.userData.c, s); m.position.set(...o.pos); m.rotation.set(...o.giro); });
-      const k = fila ? 0 : A.rotura(s); if (!k) { R.setRenderTarget(null); R.render(E, cam); return; }
-      R.getDrawingBufferSize(v2); RT.setSize(v2.x, v2.y); U.rotura.value = k; R.setRenderTarget(RT); R.render(E, cam); R.setRenderTarget(null); romper.render(R);
+      R.getDrawingBufferSize(v2); RT.setSize(v2.x, v2.y); U.rotura.value = fila ? 0 : A.rotura(s); R.setRenderTarget(RT); R.render(E, cam); R.setRenderTarget(null); romper.render(R);
     },
   };
 }

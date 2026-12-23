@@ -107,11 +107,11 @@ fn matiAura(uv: vec2f, t0: f32, poder: f32, brilla: f32) -> vec4f {
 export const ROTURA = /* wgsl */`
 fn mSemilla(i: i32, foco: vec2f, asp: f32) -> vec2f { let f = f32(i); let a = f * 2.39996 + mH21(vec2f(f, 1.)) * .7; let r = .07 + .235 * f / 5. * (.8 + .4 * mH21(vec2f(f, 2.))); return vec2f(foco.x * asp, foco.y) + vec2f(cos(a), sin(a)) * r; }
 fn matiRotura(uv: vec2f, asp: f32, foco: vec2f, k: f32) -> vec4f {
-  let p = vec2f(uv.x * asp, uv.y); let c0 = vec2f(foco.x * asp, foco.y); let abre = 1. - exp(-k * 5.); let w = .0022;
+  if (k <= 0.) { return vec4f(uv, 0., 1.); } let p = vec2f(uv.x * asp, uv.y); let c0 = vec2f(foco.x * asp, foco.y); let abre = 1. - exp(-k * 5.); let w = .0022;
   for (var i = 0; i < 26; i++) { let s = mSemilla(i, c0 / vec2f(asp, 1.), asp); let h = mH21(vec2f(f32(i), 5.)); let sale = (s - c0) * abre * (.10 + .55 * k * (.5 + h)) + vec2f(0., 1.5 * k * k * (.35 + h)); let g = (h - .5) * 2.6 * k * k + (h - .5) * .05 * abre; let e = 1. + .5 * k * k * h;
-    let d = p - s - sale; let q = vec2f(cos(g) * d.x + sin(g) * d.y, -sin(g) * d.x + cos(g) * d.y) / e + s; let mio = distance(q, s); var borde = 9.;
-    for (var j = 0; j < 26; j++) { if (j != i) { let o = mSemilla(j, c0 / vec2f(asp, 1.), asp); borde = min(borde, (dot(q - o, q - o) - mio * mio) / (2. * distance(o, s))); } }
-    if (borde > 0.) { let u = vec2f(q.x / asp, q.y); if (all(u >= vec2f(0.)) && all(u <= vec2f(1.))) { return vec4f(u, 1. - mSs(w, w * 2.2, borde), 1.); } } }
+    let d = p - s - sale; let q = vec2f(cos(g) * d.x + sin(g) * d.y, -sin(g) * d.x + cos(g) * d.y) / e + s; let mio = distance(q, s); var borde = 9.; if (q.x < 0. || q.y < 0. || q.x > asp || q.y > 1.) { continue; }
+    for (var j = 0; j < 26; j++) { if (j != i) { let o = mSemilla(j, c0 / vec2f(asp, 1.), asp); borde = min(borde, (dot(q - o, q - o) - mio * mio) / (2. * distance(o, s))); if (borde <= 0.) { break; } } }
+    if (borde > 0.) { return vec4f(q.x / asp, q.y, 1. - mSs(w, w * 2.2, borde), 1.); } }
   return vec4f(uv, 0., 0.); }
 `;
 // cielo dibujado. d: punto de la pantalla respecto al centro de los rayos (altos de pantalla); con rayos = 0, tres franjas planas. px: un píxel, en altos de pantalla

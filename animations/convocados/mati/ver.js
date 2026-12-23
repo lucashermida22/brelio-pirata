@@ -13,5 +13,5 @@ try {
   const marca = () => { $('para').textContent = corre ? 'Parar' : 'Seguir'; }; marca(); $('para').onclick = () => { corre = !corre; marca(); }; $('s').oninput = (e) => { corre = false; s = +e.target.value; marca(); pon(); };
   addEventListener('resize', () => { if (!corre) pon(); });
   // tope de 60 imágenes por segundo: hay monitores que piden 360 y no se nota
-  const bucle = (ms) => { requestAnimationFrame(bucle); if (!corre) { ant = ms; return; } sobra += ms - ant; const d = Math.min(.1, sobra / 1000); ant = ms; if (sobra < 1000 / fps - 1) return; sobra = 0; s = (s + d) % (A.DURA + .6); if (s > A.DURA && !Q.has('fila')) { return; } pon(); }; requestAnimationFrame((ms) => { ant = ms; bucle(ms); });
+  const bucle = (ms) => { requestAnimationFrame(bucle); if (!corre) { ant = ms; return; } sobra += ms - ant; const d = Math.min(.1, sobra / 1000); ant = ms; if (sobra < 1000 / fps - 1) return; sobra = Math.min(sobra % (1000 / fps), 8); s = (s + d) % (A.DURA + .6); if (s > A.DURA && !Q.has('fila')) { return; } pon(); }; requestAnimationFrame((ms) => { ant = ms; bucle(ms); });
 } catch (e) { console.error(e); $('aviso').hidden = false; $('aviso').textContent = 'No ha podido arrancar: ' + e.message; }
