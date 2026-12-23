@@ -19,7 +19,7 @@ fn nivel(x: f32) -> f32 { if (E.mapa.x < .5) { return E.agua.x; } let u = clamp(
 fn mapa(p: vec2f, niv: f32) -> vec4f { let q = uvA(p); let c = mix(textureSampleLevel(tMapa, sFij, uvB(p), 1, max(niv - 3., 0.)), textureSampleLevel(tMapa, sFij, q, 0, niv), dentro(q)); return vec4f(c.rgb * c.rgb * .42, c.a * 51.); }
 fn solNubes(p: vec3f) -> f32 { let q = p.xz + M.sol.xz / max(M.sol.y, .15) * (1500. - p.y); let v = textureSampleLevel(tRui, sRep, vec3f(q / 6100. + vec2f(.0011, .0004) * M.t.y, .37), 0.).b; return mix(.2, 1., smoothstep(.565, .475, v)); }      // sombra de las nubes, que pasa por encima
 fn centroCerca() -> vec2f { return E.mira.xz + normalize(M.f.xz + vec2f(1e-5)) * E.mira.w * .7; }
-fn solCerca(p: vec3f, g: f32) -> f32 {      // sombra de árboles y rocas alrededor de la cámara
+fn solArboles(p: vec3f, g: f32) -> f32 {      // sombra de árboles y rocas alrededor de la cámara
   let q = enSombra(E.cerca, p); let b = max(abs(q.x - .5), abs(q.y - .5)); if (b > .495) { return 1.; } var s = 0.;
   for (var i = 0; i < 6; i++) { let a = (f32(i) + g) * 2.39996; s += textureSampleCompareLevel(tCerca, sCmp, q.xy + sqrt((f32(i) + .5) / 6.) * .0011 * vec2f(cos(a), sin(a)), q.z + .0012); } return mix(s / 6., 1., max(smoothstep(.42, .495, b), smoothstep(.88, 1.08, distance(p.xz, centroCerca()) / E.mira.w)));
 }
@@ -27,8 +27,8 @@ fn solCerca(p: vec3f, g: f32) -> f32 {      // sombra de árboles y rocas alrede
 fn bulto(p: vec3f, N: vec3f, d: f32) -> vec3f { let fd = 1. - smoothstep(60., 600., d); if (fd <= 0.) { return vec3f(0.); } let pe = smoothstep(.93, .6, N.y); let r = textureSampleLevel(tRui, sRep, p / vec3f(37., 61., 37.), 0.); let r2 = textureSampleLevel(tRui, sRep, p / 11., 0.); return N * fd * ((r.b - .5) * mix(7., 3., E.mapa.x) * pe + (r2.a - .4) * 2.4 * pe + (r2.b - .5) * .5); }
 // Cerca, la sombra de cada árbol; lejos, la del bosque entero, que ya está en el mapa. Se pasa de una a otra poco a poco.
 fn solMundo(p: vec3f, l: vec4f, g: f32) -> f32 {
-  let y = p.y + (g - .5) * 2.; let lejos_ = smoothstep(-3., 5., y - l.x); if (E.mapa.x < .5) { return lejos_ * solCerca(p, g) * solNubes(p); }
-  let k = smoothstep(.45, .95, distance(p.xz, centroCerca()) / E.mira.w); var s = lejos_ * k; if (k < 1.) { s += (1. - k) * smoothstep(-3., 5., y - l.z) * solCerca(p, g); } return s * solNubes(p);
+  let y = p.y + (g - .5) * 2.; let lejos_ = smoothstep(-3., 5., y - l.x); if (E.mapa.x < .5) { return lejos_ * solArboles(p, g) * solNubes(p); }
+  let k = smoothstep(.45, .95, distance(p.xz, centroCerca()) / E.mira.w); var s = lejos_ * k; if (k < 1.) { s += (1. - k) * smoothstep(-3., 5., y - l.z) * solArboles(p, g); } return s * solNubes(p);
 }
 `;
 
