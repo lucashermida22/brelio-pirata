@@ -1,8 +1,8 @@
-// El cambio, suelto.  ver.html?datos  enseña los fotogramas por segundo ·  ?t=5.4  se queda en ese segundo
+// El cambio, suelto.  ver.html?datos  enseña los fotogramas por segundo ·  ?t=5.4  se queda en ese segundo ·  ?guion=corto  o  desconectado
 import { crea } from './cambio.js';
 import { compas } from '../../../motor/webgpu/compas.js';
 
-const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), toca = compas(), lienzo = $('#c');
+const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), toca = compas(), lienzo = $('#c'), guion = q.get('guion') || 'corto';
 let paso = '', desde = performance.now(), cargando = true, e = null, son = null;
 const di = (s) => { $('#d').textContent = s; }, falla = (x) => { cargando = false; document.body.classList.remove('solo'); $('#v').hidden = true; di(`No arranca: ${x?.message || x}`); console.error(x); };
 addEventListener('error', (x) => falla(x.error || x.message)); addEventListener('unhandledrejection', (x) => falla(x.reason));
@@ -13,7 +13,7 @@ const audio = new AudioContext(), pista = fetch(new URL('./sonido.mp3', import.m
 // Manda el sonido: la imagen lleva su propia cuenta, que va lisa, y se arrima a lo que se oye.
 let c = 0, t0 = 0, antes = 0, corre = false, vistos = 0, cuando = 0, peor = 0;
 async function ver() {
-  await audio.resume(); son?.stop(); son = audio.createBufferSource(); son.buffer = await pista; son.connect(audio.destination); t0 = audio.currentTime + .15; son.start(t0);
+  await audio.resume(); son?.stop(); son = audio.createBufferSource(); son.buffer = await pista; if (guion === 'corto') son.connect(audio.destination); t0 = audio.currentTime + .15; son.start(t0);
   c = -.15; antes = 0; peor = 0; corre = true; document.body.classList.add('solo');
 }
 function acaba() { corre = false; document.body.classList.remove('solo'); $('#v').textContent = 'Otra vez'; di(''); $('#v').focus(); }
@@ -26,7 +26,7 @@ function va(ahora) {
 }
 $('#v').addEventListener('click', () => ver().catch(falla));
 try {
-  const [ancho, alto, dpr] = caja(); e = await crea({ canvas: lienzo, ancho, alto, dpr, avisa: (s) => { paso = s; } }); cargando = false; window.escena = e;
+  const [ancho, alto, dpr] = caja(); e = await crea({ canvas: lienzo, ancho, alto, dpr, guion, avisa: (s) => { paso = s; } }); cargando = false; window.escena = e;
   addEventListener('resize', () => { e.tam(...caja()); if (!corre && q.has('t')) e.pinta(+q.get('t')); });
-  if (q.has('t')) { document.body.classList.add('solo'); e.pinta(+q.get('t')); } else { di('Con sonido'); $('#v').hidden = false; $('#v').focus(); requestAnimationFrame(va); }
+  if (q.has('t')) { document.body.classList.add('solo'); e.pinta(+q.get('t')); } else { di(guion === 'corto' ? 'Con sonido' : 'Todavía sin sonido'); $('#v').hidden = false; $('#v').focus(); requestAnimationFrame(va); }
 } catch (x) { falla(x); }

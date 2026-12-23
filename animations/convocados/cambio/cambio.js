@@ -4,29 +4,29 @@ import * as T from 'three';
 import { FICHEROS } from '../../dragon/ficheros.js';
 import { mundo, azar, malla } from './mundo.js';
 import { marcadores } from './marcador.js';
-import { plano as segundo, GOLPES, EPOCAS, CALLA, ENTRA, DURA, radio } from './guion.js';
+import { plano, radio, vistas, EPOCAS, GUIONES } from './guion.js';
 
 T.ColorManagement.enabled = false;
-const VERDAD = [960, 540], TALLAS = [[192, 108], [320, 180], [720, 405]], PUNTOS = 1920 * 1080;      // con más puntos no se nota y la gráfica se ahoga
+const VERDAD = [960, 540], TALLAS = [[192, 108], [320, 180], [720, 405]], PUNTOS = 1920 * 1080, PUNTOS_REAL = 1760 * 990, ULTIMA = 1280;      // con más puntos no se nota y la gráfica se ahoga
 
-/** La escena, preparada y calentada.  const e = await crea({ canvas, ancho, alto, dpr, real });  e.tam(w, h, dpr);  e.pinta(c, dt);  e.fuera();
- *  c: segundo del cambio, de 0 a DURA.  real: quien pinta lo de verdad (contrato en real.js); si no se dice, la catarata del motor. */
-export async function crea({ canvas: lienzo, ancho, alto, dpr = 1, real, avisa = () => {} }) {
-avisa('Montando las consolas'); const hayReal = real ? Promise.resolve(real) : import('./real.js').then((x) => x.catarata({ ancho, alto, dpr, avisa })); hayReal.catch(() => {});
+/** La escena, preparada y calentada.  const e = await crea({ canvas, ancho, alto, dpr, guion, real });  e.tam(w, h, dpr);  e.pinta(c, dt);  e.fuera();
+ *  c: segundo de la escena, de 0 a dur.  guion: 'arenita', 'desconectado' o 'corto' (guion.js); e.guion(otro) lo cambia sin volver a cargar nada.  real: quien pinta lo de verdad (contrato en real.js); si no se dice, la catarata del motor. */
+export async function crea({ canvas: lienzo, ancho, alto, dpr = 1, guion = 'arenita', real, avisa = () => {} }) {
+let gu = GUIONES[guion]; const segundo = (c) => plano(gu, c); avisa('Montando las consolas'); const hayReal = real ? Promise.resolve(real) : import('./real.js').then((x) => x.catarata({ ancho, alto, dpr, avisa })); hayReal.catch(() => {});
 const P = await (await fetch(FICHEROS['plano.json'])).json(), m = await mundo(P);
 const re = new T.WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: 'high-performance' }); re.outputColorSpace = T.LinearSRGBColorSpace; re.autoClear = false;
 const cam = new T.PerspectiveCamera(44, 16 / 9, .3, 3000), SOL = new T.Vector3(-0.8409, 0.3907, -0.3744), pecho = m.dr.hueso('pecho'), cabeza = m.dr.hueso('cabeza');
 
 // ---- el campo: por dónde va la onda. Crece desde el dragón y se retrasa con la distancia, así se pega al relieve. Lo usan la imagen y los vértices.
 const CAMPO = /* glsl */`
-uniform vec2 centro2; uniform float asp; uniform float rad[4]; uniform vec4 on[4]; uniform vec2 on2[4];      // on: grosor, cuánto dobla, ecos, fuerza que le queda
+uniform vec2 centro2; uniform float asp; uniform float rad[4]; uniform vec4 on[4]; uniform vec2 on2[4]; uniform int base,tras[4];      // on: grosor, cuánto dobla, ecos, fuerza que le queda
 float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float ru(vec2 x){ vec2 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
 float campo(vec2 u,float dist){ float n=length((u-centro2)*vec2(1.,1./asp)); return n*(1.+.17*clamp(log(max(dist,1.)/25.),-1.,1.7))+(ru(u*vec2(16.,9.)*1.6)-.5)*.022*min(n*6.,1.); }
 float q2(float d,float a){ return exp(-d*d/(a*a)); }
 float empuje(float F){ float e=0.; for(int i=0;i<4;i++){ if(rad[i]<0.) continue; float d=F-rad[i],a=on[i].x; float k=q2(d,a)-.55*q2(d+a*1.5,a*.8); for(int j=1;j<=3;j++){ if(float(j)>on[i].z) break; float x=d+a*2.9*float(j); k+=(q2(x,a*.75)-.5*q2(x+a,a*.6))*.5/float(j); } e+=k*on[i].y*on[i].w; } return e; }
 `;
-const U = { centro2: { value: new T.Vector2() }, asp: { value: 16 / 9 }, rad: { value: [0, 0, 0, 0] }, on: { value: GOLPES.map(() => new T.Vector4()) }, on2: { value: GOLPES.map(() => new T.Vector2()) }, ojo: { value: new T.Vector3() }, foco: { value: new T.Vector3() }, reloj: { value: 0 }, sol: { value: SOL } };
+const U = { centro2: { value: new T.Vector2() }, asp: { value: 16 / 9 }, rad: { value: [-1, -1, -1, -1] }, base: { value: 0 }, tras: { value: [0, 0, 0, 0] }, on: { value: [0, 0, 0, 0].map(() => new T.Vector4()) }, on2: { value: [0, 0, 0, 0].map(() => new T.Vector2()) }, paf: { value: new T.Vector4() }, ojo: { value: new T.Vector3() }, foco: { value: new T.Vector3() }, reloj: { value: 0 }, sol: { value: SOL } };
 const PIEL = /* glsl */`
 #ifdef PIEL
 uniform highp sampler2D huesos; attribute vec4 hj,hw;
@@ -59,10 +59,11 @@ const [f0, f1, f2, fE, fP, fC, fD, fA] = await Promise.all([foto(FICHEROS['roca0
 
 // ---- los mundos. Los vértices también se apartan al paso de la onda: los árboles se doblan y el agua se abomba.
 const VS = CAMPO + PIEL + /* glsl */`
-attribute vec3 tinte; uniform int clase,epoca; uniform vec3 ojo,foco; varying vec2 vuv; varying vec3 vn,vt,vp; varying vec3 vaf;
+attribute vec3 tinte; uniform int clase,epoca; uniform vec3 ojo,foco; uniform vec4 paf; varying vec2 vuv; varying vec3 vn,vt,vp; varying vec3 vaf;
 void main(){ vuv=uv; vn=normal; vt=tinte; vec3 p=position;
 #ifdef PIEL
   mat4x3 M=piel(); p=M*vec4(p,1.); vn=normalize(mat3(M)*normal);
+  if(epoca==0){ vec3 a=normalize(ojo-foco),q=p-foco; p=foco+q-a*dot(q,a)*paf.w*.85+paf.xyz; }      // el porrazo: se viene a la pantalla y se aplasta
 #endif
   vec4 c=projectionMatrix*viewMatrix*vec4(p,1.);
   if(clase!=0&&clase!=3&&c.w>0.){ float dist=distance(p,ojo),e=empuje(campo(c.xy/c.w*.5+.5,dist)); vec3 f=normalize(p-foco); float alto=clase==4?(epoca==2?tinte.x*1.6:clamp(fract(uv.y)*1.5,.2,1.)):.35; p+=(f*.8+normal*(clase==4?0.:.7)+vec3(0.,clase==4?-.35:.1,0.))*e*dist*alto*(clase==1?1.4:1.); c=projectionMatrix*viewMatrix*vec4(p,1.); }
@@ -119,7 +120,7 @@ uniform sampler2D tV,e0,e1,e2,e3,e4; uniform float traga,sombra;
 vec3 lin(vec3 c){ return pow(max(c,0.),vec3(2.2)); }
 vec3 epoca(int k,vec2 u){ u=clamp(u,vec2(.001),vec2(.999)); vec3 c=k==0?texture2D(e0,u).rgb:k==1?texture2D(e1,u).rgb:k==2?texture2D(e2,u).rgb:k==3?texture2D(e3,u).rgb:texture2D(e4,vec2(u.x,1.-u.y)).rgb; return lin(c); }
 void main(){ vec4 v=texture2D(tV,q); float dist=v.a>.5?v.r/v.a:900.,F=campo(q,dist); vec2 w=(q-centro2)*vec2(1.,1./asp); float n=length(w)+1e-4; vec2 dir=w/n*vec2(1.,asp);
-  int k=0; float borde=9.; for(int i=0;i<4;i++){ if(rad[i]>F) k=i+1; if(rad[i]>0.&&abs(F-rad[i])<abs(borde)) borde=F-rad[i]; }
+  int k=base; float borde=9.; for(int i=0;i<4;i++){ if(rad[i]>F) k=tras[i]; if(rad[i]>0.&&abs(F-rad[i])<abs(borde)) borde=F-rad[i]; }
   float emp=empuje(F); 
   float yo=v.g>.5?.22:1.;      // el dragón es quien manda la onda: a él casi no lo deforma
   // antes de cada golpe todo se encoge hacia el pecho
@@ -133,52 +134,57 @@ void main(){ vec4 v=texture2D(tV,q); float dist=v.a>.5?v.r/v.a:900.,F=campo(q,di
   c*=mix(1.,.32+.68*exp(-n*n/.06),sombra); L+=vec3(1.,.72,.38)*traga*(exp(-n*n/.0011)*3.+.5*exp(-pow((n-.13*(1.3-traga))/.012,2.))*traga);
   gl_FragColor=vec4(c+L,1.); }`, uM);
 const baja4 = pase('uniform sampler2D a; uniform vec2 d; uniform float um; void main(){ vec3 s=vec3(0.); for(int i=-6;i<=6;i++){ float w=exp(-float(i*i)/14.); vec3 c=texture2D(a,q+d*float(i)).rgb; s+=max(c-um,0.)*w; } gl_FragColor=vec4(s/6.45,1.); }', { a: { value: null }, d: { value: new T.Vector2() }, um: { value: 0 } });
-const uF = { a: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, sac: { value: new T.Vector3() }, fl: { value: 0 }, franja: { value: 0 }, cromo: { value: 0 } };
-const final = pase(/* glsl */`uniform sampler2D a,b1,b2,b3; uniform vec3 sac; uniform float fl,franja,cromo;
-void main(){ vec2 u=(q-.5)/(1.+sac.z)+.5+sac.xy; vec2 r=(u-.5)*cromo; vec3 c=vec3(texture2D(a,u+r).r,texture2D(a,u).g,texture2D(a,u-r).b); vec3 g=texture2D(b1,u).rgb*.35+texture2D(b2,u).rgb*.32+texture2D(b3,u).rgb*.4+vec3(1.,.85,.6)*fl; vec3 b=pow(clamp(c,0.,1.),vec3(1./2.2)); vec3 o=1.-(1.-b)*exp(-(max(c-1.,0.)*.5+g)*1.5); if(q.y<franja||q.y>1.-franja) o=vec3(0.); gl_FragColor=vec4(o,1.); }`, uF);
+const uF = { a: { value: null }, b1: { value: null }, b2: { value: null }, b3: { value: null }, sac: { value: new T.Vector3() }, fl: { value: 0 }, franja: { value: 0 }, tele: { value: -1 }, cromo: { value: 0 } };
+const final = pase(/* glsl */`uniform sampler2D a,b1,b2,b3; uniform vec3 sac; uniform float fl,franja,cromo,tele;
+// como una tele vieja: una raya, un punto y nada
+void main(){ vec2 cae=vec2(1.); if(tele>0.) cae=vec2(mix(1.,.004,smoothstep(.16,.38,tele)),mix(1.,.006,smoothstep(0.,.15,tele))); vec2 z=(q-.5)/cae+.5; vec2 u=(z-.5)/(1.+sac.z)+.5+sac.xy; vec2 r=(u-.5)*cromo; vec3 c=vec3(texture2D(a,u+r).r,texture2D(a,u).g,texture2D(a,u-r).b); vec3 g=texture2D(b1,u).rgb*.35+texture2D(b2,u).rgb*.32+texture2D(b3,u).rgb*.4+vec3(1.,.85,.6)*fl; vec3 b=pow(clamp(c,0.,1.),vec3(1./2.2)); vec3 o=1.-(1.-b)*exp(-(max(c-1.,0.)*.5+g)*1.5); if(q.y<franja||q.y>1.-franja) o=vec3(0.); if(tele>0.){ vec2 h=abs(q-.5)-.5*cae; float f=length(max(h,0.)*vec2(1.78,1.)),k=smoothstep(0.,.15,tele)*(1.-smoothstep(.45,.75,tele)); o=(max(h.x,h.y)<0.?mix(o,vec3(1.),smoothstep(.03,.15,tele))*(1.-smoothstep(.45,.75,tele)):vec3(0.))+vec3(.7,.85,1.)*k*exp(-f*90.)*.8; } gl_FragColor=vec4(o,1.); }`, uF);
 
 let W = 0, H = 0, L = null; const objetivo = (w, h, tipo = T.HalfFloatType, prof = false, filtro = T.LinearFilter) => new T.WebGLRenderTarget(w, h, { type: tipo, format: T.RGBAFormat, depthBuffer: prof, minFilter: filtro, magFilter: filtro, generateMipmaps: false });
 const tira = () => { if (L) for (const x of Object.values(L).flat()) x.dispose(); };
 function tam(w, h, d = 1) {
   const k = Math.min(d, Math.sqrt(PUNTOS / (w * h))), a = Math.round(w * k), b = Math.round(h * k); if (a === W && b === H) return; W = a; H = b; tira(); hechas.fill(-1);
   re.setPixelRatio(1); re.setSize(W, H, false); cam.aspect = W / H; U.asp.value = W / H;
-  L = { cruda: TALLAS.map(([x, y]) => objetivo(x, y, T.UnsignedByteType, true)), lista: [...TALLAS, [W, H]].map(([x, y], i) => objetivo(x, y, T.UnsignedByteType, false, i < 2 ? T.NearestFilter : T.LinearFilter)), verdad: objetivo(...VERDAD, T.HalfFloatType, true), junto: objetivo(W, H) }; for (const [q, x] of [['x', 4], ['y', 12], ['z', 36]]) L[q] = [0, 1].map(() => objetivo(Math.ceil(W / x), Math.ceil(H / x)));
+  L = { cruda: TALLAS.map(([x, y]) => objetivo(x, y, T.UnsignedByteType, true)), lista: [...TALLAS, [Math.min(W, ULTIMA), Math.round(H * Math.min(1, ULTIMA / W))]].map(([x, y], i) => objetivo(x, y, T.UnsignedByteType, false, i < 2 ? T.NearestFilter : T.LinearFilter)), verdad: objetivo(...VERDAD, T.HalfFloatType, true), junto: objetivo(W, H) }; for (const [q, x] of [['x', 4], ['y', 12], ['z', 36]]) L[q] = [0, 1].map(() => objetivo(Math.ceil(W / x), Math.ceil(H / x)));
 }
 const hechas = [-1, -1, -1, -1], huds = marcadores(); let cual = null, tB = null;
 const pinta = (e, o, fondo = 0, a = 0) => { re.setRenderTarget(o); re.setClearColor(fondo, a); re.clear(); re.render(e, cam); }, pasa = (mt, o) => { lona.material = mt; re.setRenderTarget(o); re.render(escL, camL); };
 const mez = (a, b, k) => a.map((x, i) => x + (b[i] - x) * k), enF = (q, f) => { const i = Math.min(359, Math.floor(f)), a = q[i], b = q[i + 1], k = f - i; return Array.isArray(a) ? mez(a, b, k) : a + (b - a) * k; };
 function camara(s) { const f = s * 30; cam.position.set(...enF(P.camara.pos, f)); cam.fov = enF(P.camara.fov, f); cam.lookAt(...enF(P.camara.target, f)); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); const p = pecho(s), q = cabeza(s), c = new T.Vector3(...p).multiplyScalar(.6).addScaledVector(new T.Vector3(...q), .4); U.ojo.value.copy(cam.position); U.foco.value.copy(c); c.project(cam); U.centro2.value.set(Math.min(.8, Math.max(.2, c.x * .5 + .5)), Math.min(.8, Math.max(.2, c.y * .5 + .5))); U.reloj.value = s; }
-function detalles(s) { const c = new T.Vector3(...cabeza(s)), F = c.clone().sub(new T.Vector3(...pecho(s))).normalize(), l = new T.Vector3().crossVectors(F, new T.Vector3(0, 1, 0)).normalize(); for (const o of ojos) { o.position.copy(c).addScaledVector(l, o.userData.s * .42).addScaledVector(F, .35); o.position.y += .42; o.lookAt(cam.position); } for (const b of bolas) { const { a, v, u, s: q, t } = b.userData, k = s - t; b.visible = k > 0 && k < 2; if (b.visible) { b.position.set(-17.7 + Math.cos(a) * v * k, 74 + Math.sin(a) * v * .6 * k + u * .4 * k - 4.9 * k * k, -418 + 9 * k + Math.sin(a * 3) * 4 * k); b.scale.setScalar(q); } } }
+function detalles(s) { const c = new T.Vector3(...cabeza(s)), F = c.clone().sub(new T.Vector3(...pecho(s))).normalize(), l = new T.Vector3().crossVectors(F, new T.Vector3(0, 1, 0)).normalize(); for (const o of ojos) { o.position.copy(c).addScaledVector(l, o.userData.s * .42).addScaledVector(F, .35); o.position.y += .42; o.position.add(U.paf.value); o.lookAt(cam.position); } for (const b of bolas) { const { a, v, u, s: q, t } = b.userData, k = s - t; b.visible = k > 0 && k < 2; if (b.visible) { b.position.set(-17.7 + Math.cos(a) * v * k, 74 + Math.sin(a) * v * .6 * k + u * .4 * k - 4.9 * k * k, -418 + 9 * k + Math.sin(a * 3) * 4 * k); b.scale.setScalar(q); } } }
 
 let vivo = false, sAnt = 0;
+// El porrazo: el dragón malo se viene encima, se estampa contra la pantalla y resbala. x: segundos desde el golpe
+const lado = new T.Vector3(); function choca(x) { const p = U.paf.value; if (x < -.5) return p.set(0, 0, 0, 0); const k = Math.min(1, (x + .5) / .5) ** 2, d = cam.position.distanceTo(U.foco.value); lado.copy(cam.position).sub(U.foco.value).multiplyScalar(k * Math.max(0, 1 - 4.5 / d)); const cae = Math.max(0, x - .35) ** 1.6 * 9; p.set(lado.x, lado.y - cae, lado.z, x < 0 ? 0 : Math.min(1, x / .06)); }
 // La imagen de verdad del segundo s, a la gráfica. Hay que leer su lienzo en el mismo turno en que se pinta: después el navegador lo vacía.
 function trae(s) { const corte = !vivo || Math.abs(s - sAnt) > .25; vivo = true; if (cual.pinta(s, corte ? 1 / 60 : Math.max(0, s - sAnt), corte)) { tB.needsUpdate = true; re.initTexture(tB); } sAnt = s; }
 
 /** Pinta el segundo c. Solo se calculan las consolas que se ven, y cada una a su ritmo: entre fotograma y fotograma se queda la imagen anterior. */
 function pintaTodo(c) {
-  const R = GOLPES.map((g) => radio(g, c)); R.forEach((x, i) => { const g = GOLPES[i], fin = Math.max(0, 1 - Math.max(0, x - 1.5) / 1.2); U.rad.value[i] = x; U.on.value[i].set(g.an, g.dobla, g.ecos, x < 0 ? 0 : fin); U.on2.value[i].set(g.luz, 0); });
-  let hasta = 0; R.forEach((x, i) => { if (x > 0) hasta = i + 1; }); let desde = 0; R.forEach((x, i) => { if (x > 1.25) desde = i + 1; });
-  if (c >= ENTRA) trae(segundo(c)); else vivo = false;
-  for (let e = desde; e <= Math.min(hasta, 3); e++) {
-    const f = Math.floor(c * EPOCAS[e] + 1e-6); if (f === hechas[e]) continue; hechas[e] = f; const s = segundo(f / EPOCAS[e]); if (e < 3) { huds[e].pinta(c); huds[e].t.needsUpdate = true; } uP.hud.value = huds[e].t; camara(s);
-    if (e < 3) { huesos[e].pon(s * 30); if (e < 2) { detalles(s); esc[e].add(extra); } pinta(esc[e], L.cruda[e], 0x9fdcff, 1); uP.a.value = L.cruda[e].texture; uP.d.value.set(1 / TALLAS[e][0], 1 / TALLAS[e][1]); }
+  const { golpes, cuelga, calla = 1e9, bandas = 1e9, porrazo = 1e9, cartel = 1e9, apaga = 1e9 } = gu; U.base.value = gu.base;
+  for (let i = 0; i < 4; i++) { const g = golpes[i], x = g ? radio(g, c) : -1; U.rad.value[i] = x; U.tras.value[i] = g?.a ?? 0; if (g) { U.on.value[i].set(g.an, g.dobla, g.ecos, x < 0 ? 0 : Math.max(0, 1 - Math.max(0, x - 1.5) / 1.2)); U.on2.value[i].set(g.luz, 0); } }
+  const ve = vistas(gu, c), quieto = cuelga && c > cuelga[0] && c < cuelga[1] ? cuelga[0] : c;
+  // el motor empieza a pintar un poco antes de que se le vea, tapado, para llegar con el agua ya en marcha
+  if (ve.some((e) => e > 2) || golpes.some((g) => g.a > 2 && c < g.t && c > g.t - 1.1)) trae(segundo(c)); else { vivo = false; if (cuelga && c > cuelga[0] + .5 && c < cuelga[0] + .7) trae(segundo(golpes[2].t)); }      // y unos fotogramas durante el cuelgue: el primero da un tirón, y con la imagen parada no se nota
+  for (const e of ve) { if (e > 3) continue;
+    const f = Math.floor(quieto * EPOCAS[e] + 1e-6); if (f === hechas[e]) continue; hechas[e] = f; const s = segundo(f / EPOCAS[e]); if (e < 3) { huds[e].pinta(quieto, c - porrazo, c >= cartel); huds[e].t.needsUpdate = true; } uP.hud.value = huds[e].t; camara(s);
+    if (e < 3) { huesos[e].pon(s * 30); if (e < 2) { choca(c - porrazo); detalles(s); esc[e].add(extra); } pinta(esc[e], L.cruda[e], 0x9fdcff, 1); uP.a.value = L.cruda[e].texture; uP.d.value.set(1 / TALLAS[e][0], 1 / TALLAS[e][1]); }
     else { const v = cam.position.clone().addScaledVector(SOL, 500).project(cam); POST[3].uniforms.so.value.set(v.x * .5 + .5, v.y * .5 + .5); uP.a.value = tB; uP.d.value.set(1.3 / 1920, 1.3 / 1080); }
     pasa(POST[e], L.lista[e]);
   }
-  const s = segundo(c); camara(s); huesos[3].pon(s * 30); pinta(escR, L.verdad);
-  let tr = 0; for (const g of GOLPES) { const k = 1 - (g.t - c) / (g === GOLPES[3] ? GOLPES[3].t - CALLA : .28); if (k > 0 && c < g.t) tr = Math.max(tr, k * k * g.traga); if (c >= g.t) tr = Math.max(tr, g.traga * Math.exp(-(c - g.t) / .03)); }
+  const s = segundo(c); camara(s); huesos[3].pon(s * 30); if (golpes.some((g) => c >= g.t && radio(g, c) < 2.75)) pinta(escR, L.verdad);      // solo hace falta mientras pasa una onda
+  let tr = 0; for (const g of golpes) { const k = 1 - (g.t - c) / (g === golpes[3] ? g.t - calla : .28); if (k > 0 && c < g.t) tr = Math.max(tr, k * k * g.traga); if (c >= g.t) tr = Math.max(tr, g.traga * Math.exp(-(c - g.t) / .03)); }
   uM.traga.value = tr; uM.sombra.value = Math.min(1, tr * 1.1); uM.tV.value = L.verdad.texture; L.lista.forEach((x, i) => { uM[`e${i}`].value = x.texture; }); uM.e4.value = tB; pasa(mezcla, L.junto);
   const B = baja4.uniforms; for (const k of ['x', 'y', 'z']) { const [a, b] = L[k], de = k === 'x' ? L.junto : k === 'y' ? L.x[1] : L.y[1]; B.a.value = de.texture; B.um.value = k === 'x' ? 1 : 0; B.d.value.set(1.2 / a.width, 0); pasa(baja4, a); B.a.value = a.texture; B.um.value = 0; B.d.value.set(0, 1.2 / a.height); pasa(baja4, b); }
-  let tie = 0, luz = 0; for (const g of GOLPES) if (c >= g.t) { tie += g.tiembla * Math.exp(-(c - g.t) / .2); luz += g.luz * Math.exp(-(c - g.t) / .07); } const w = c * 47, ult = GOLPES[3].t;
-  uF.a.value = L.junto.texture; uF.b1.value = L.x[1].texture; uF.b2.value = L.y[1].texture; uF.b3.value = L.z[1].texture; uF.sac.value.set(Math.sin(w) * .006 * tie, Math.cos(w * 1.31) * .008 * tie, .03 * tie + .05 * tr); uF.fl.value = luz * .2; uF.cromo.value = tie * .006; uF.franja.value = c < ult ? 0 : .128 * (1 - (1 - Math.min(1, (c - ult) / 1)) ** 3); pasa(final, null);
+  let tie = 0, luz = 0; if (c >= porrazo) tie += 1.6 * Math.exp(-(c - porrazo) / .16); for (const g of golpes) if (c >= g.t) { tie += g.tiembla * Math.exp(-(c - g.t) / .2); luz += g.luz * Math.exp(-(c - g.t) / .07); } const w = c * 47;
+  uF.a.value = L.junto.texture; uF.b1.value = L.x[1].texture; uF.b2.value = L.y[1].texture; uF.b3.value = L.z[1].texture; uF.sac.value.set(Math.sin(w) * .006 * tie, Math.cos(w * 1.31) * .008 * tie, .03 * tie + .05 * tr); uF.fl.value = luz * .2; uF.cromo.value = tie * .006; uF.franja.value = c < bandas ? 0 : .128 * (1 - (1 - Math.min(1, c - bandas)) ** 3); uF.tele.value = c - apaga; pasa(final, null);
 }
 avisa('Encendiendo la consola buena'); cual = await hayReal; tB = new T.Texture(cual.lienzo); fija(tB); tB.wrapS = tB.wrapT = T.ClampToEdgeWrapping; tB.flipY = false; tB.premultiplyAlpha = false;
-const mide = (w, h, d) => { tam(w, h, d); const k = Math.min(d, Math.sqrt(PUNTOS / (w * h))); cual.tam(w, h, k); tB.dispose(); vivo = false; };
+const mide = (w, h, d) => { tam(w, h, d); const k = Math.min(d, Math.sqrt(PUNTOS_REAL / (w * h))); cual.tam(w, h, k); tB.dispose(); vivo = false; };
 mide(ancho, alto, dpr); huds[3].pinta(0); huds[3].t.needsUpdate = true;
 // se pinta a escondidas un instante de cada consola, para que luego ninguna dé un tirón
-avisa('Calentando'); for (const c of [.5, 2, 3.5, 5.3, 8.1, 8.2]) { pintaTodo(c); await cual.espera?.(); await new Promise((r) => setTimeout(r)); } hechas.fill(-1); vivo = false;
+avisa('Calentando'); { const suyo = gu; gu = GUIONES.corto; for (const c of [.5, 2, 3.5, 5.3, 8.1, 8.2]) { pintaTodo(c); await cual.espera?.(); await new Promise((r) => setTimeout(r)); } gu = suyo; } hechas.fill(-1); vivo = false;
 return {
-  dur: DURA, tam: mide, pinta: (c) => { c = Math.min(DURA, Math.max(0, c)); if (EPOCAS.some((f, i) => hechas[i] > Math.floor(c * f + 1e-6))) hechas.fill(-1); pintaTodo(c); },
+  get dur() { return gu.dura; }, guion(otro) { gu = GUIONES[otro]; hechas.fill(-1); vivo = false; }, tam: mide, pinta: (c) => { c = Math.min(gu.dura, Math.max(0, c)); if (EPOCAS.some((f, i) => hechas[i] > Math.floor(c * f + 1e-6))) hechas.fill(-1); pintaTodo(c); },
   datos: () => cual.datos?.() ?? '', fuera() { tira(); re.dispose(); re.forceContextLoss(); cual.fuera?.(); },
 };
 }
