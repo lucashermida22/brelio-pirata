@@ -4,7 +4,7 @@ import { compas } from '../../../../motor/webgpu/compas.js';
 import { estudio } from './zona.js';
 import { guiones } from './guion.js';
 const q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), num = (k, d) => (q.has(k) ? +q.get(k) : d);
-const juego = { ve: guiones.quieto(0) }, NOMBRES = { quieto: 'Quieto', anda: 'Andar', corre: 'Correr', curva: 'Curva', salto: 'Saltito', muelle: 'Muelle a tope' };
+const juego = { ve: guiones.quieto(0) }, NOMBRES = { quieto: 'Quieto', anda: 'Andar', corre: 'Correr', curva: 'Curva', salto: 'Saltito', muelle: 'Muelle a tope', carrera: 'Carrera', turbo: 'Con turbo', bruces: 'De bruces', liado: 'Liado' };
 let cual = q.get('guion') || 'quieto', t = 0, m = null, antes = 0, fps = 0, corte = true, lado = num('lado', 0.7), alto = num('alto', 0.9), lejos = num('lejos', 6.2), foco = null; const mira = num('mira', 1.25), miraz = num('miraz', 0), fov = num('fov', 34);
 const li = document.createElement('canvas'); document.body.prepend(li);
 for (const [k, n] of Object.entries(NOMBRES)) { const b = document.createElement('button'); b.textContent = n; b.onclick = () => { cual = k; t = 0; corte = true; foco = null; marca(); }; b.dataset.k = k; $('#m').append(b); } const di = document.createElement('div'); di.id = 'd'; $('#m').append(di);
