@@ -1,0 +1,7 @@
+/* Fichas y flecha de Mati en modo JoJo. Van en la capa de los memes (.mm), con su letra. */
+.mm .ficha{right:5%;top:12%;transform:rotate(4deg)}.mm .ficha b{font-style:normal}
+.mm .ficha{padding:calc(var(--u)*1.6) calc(var(--u)*3) calc(var(--u)*1.8);background:#ff6fb5;border:calc(var(--u)*.55) solid #14081c;box-shadow:calc(var(--u)*.9) calc(var(--u)*.9) 0 #14081c;color:#14081c;text-align:center;animation:joFicha .28s cubic-bezier(.2,1.5,.4,1) both}
+.mm .ficha b{font-size:calc(var(--u)*9);line-height:.95;transform:skewX(-8deg)}.mm .ficha b+b{font-size:calc(var(--u)*3.3);margin-top:.35em;letter-spacing:.02em}
+.mm .flecha{left:2.5%;bottom:7%;animation:mmEntra .3s cubic-bezier(.2,1.2,.4,1) both;filter:drop-shadow(0 0 0 #f7dfa9)}
+.mm .flecha b{font-size:calc(var(--u)*6.4);line-height:1;color:#f7dfa9;background:#1d0f05;padding:.52em .8em .56em 1.5em;clip-path:polygon(0 50%,1.15em 0,1.15em 20%,100% 20%,100% 80%,1.15em 80%,1.15em 100%)}
+@keyframes joFicha{from{opacity:0;transform:rotate(-9deg) scale(1.9)}}
