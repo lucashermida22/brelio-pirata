@@ -8,7 +8,7 @@ Todos los tiempos salen de una sola tabla, `../guion.json` (la lee `../guion.js`
 |---|---|
 | `tramos.js` | con qué zona se rueda cada escena de la tabla; de ahí sale la película cortada en tramos |
 | `zonas.js` | cómo se crea cada zona |
-| `otros.js` | las escenas que no van en el motor común, cada una con su lienzo: el grupo, el juego cutre y, en su propio hilo (`otros.obrero.js`), Álvaro y Lucas |
+| `otros.js` | las escenas que no van en el motor común, cada una con su lienzo: el grupo, el juego cutre y, en su propio hilo (`otros.obrero.js`), Álvaro, Lucas y Jordi |
 | `director.js` | prepara las escenas antes de que hagan falta, las pinta a escondidas una vez para que ninguna dé un tirón y suelta las que ya han pasado. Durante una transición pinta dos a la vez |
 | `cambios/` | las transiciones. El contrato está al principio de `cambios/index.js`; la que no esté ahí es un corte |
 | `paso.js` | mezcla las dos imágenes con el sombreador de la transición |
@@ -20,7 +20,7 @@ Todos los tiempos salen de una sola tabla, `../guion.json` (la lee `../guion.js`
 
 ## Lo que no está en el repo
 
-`media/convocados/` está en `.gitignore`: `cubos/`, que es vuestro mundo de Minecraft con los dibujos del juego, y `figuras/`. Nada de eso se puede publicar. Sin `cubos/`, esa parte sale en negro.
+`media/convocados/` está en `.gitignore`: `cubos/`, que es vuestro mundo de Minecraft con los dibujos del juego, `figuras/` y `jordi/`. Nada de eso se puede publicar. Sin `cubos/`, esa parte sale en negro.
 
 ## Para probar
 
