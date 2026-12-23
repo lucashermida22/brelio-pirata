@@ -9,6 +9,7 @@ export const FICHEROS = {
   'hojas-n.webp': new URL('./assets/hojas-n.webp', import.meta.url).href,
   'plano.json': new URL('./assets/plano.json', import.meta.url).href,
   'plano-poza.json': new URL('./assets/plano-poza.json', import.meta.url).href,
+  'arena.glb': new URL('./assets/arena.glb', import.meta.url).href,
   '../../../assets/dragon.glb': new URL('../../assets/dragon.glb', import.meta.url).href,
   '../../../../convocados/personajes/glb/alex-poza.glb': new URL('../../../convocados/personajes/glb/alex-poza.glb', import.meta.url).href,
 };

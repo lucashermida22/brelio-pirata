@@ -109,6 +109,7 @@ export async function dragon(url, plano, cuenta, piel) {
   g.nodes.forEach((n, i) => (n.children || []).forEach((c) => { padre[c] = i; }));
   const orden = []; const hijos = (i) => { orden.push(i); (g.nodes[i].children || []).forEach(hijos); };
   g.nodes.forEach((_, i) => { if (padre[i] < 0) hijos(i); });
+  const nudo = Object.fromEntries(g.nodes.map((n, i) => [n.name, i]));
   const nf = plano.dragon.pos.length, H = new Float32Array(nf * nh * 12), donde = new Float32Array(nf * nh * 3), propio = clips[plano.clip];
   for (let f = 0; f < nf; f++) {
     const t = plano.hora ? plano.hora(f / plano.fps) : f / plano.fps, loc = g.nodes.map((n) => ({ translation: n.translation || [0, 0, 0], rotation: n.rotation || [0, 0, 0, 1], scale: n.scale || [1, 1, 1] }));
@@ -120,6 +121,7 @@ export async function dragon(url, plano, cuenta, piel) {
     }
     else if (propio) { pon(loc, propio, Math.min(t, propio.dur), 1); if (plano.sigue && t > propio.dur) { const x = Math.min(1, (t - propio.dur) * 2); pon(loc, propio, plano.sigue + t - propio.dur, Math.min(.999, x * x * (3 - 2 * x))); } }      // pasado el final, enlaza con otro aleteo (cola.js)
     else { const c = clips.vuela || Object.values(clips)[0]; if (c) pon(loc, c, (t * 0.8) % c.dur, 1); if (clips.ruge) pon(loc, clips.ruge, Math.min(4.9, Math.max(0, t - 4.6)), Math.min(1, Math.max(0, Math.min(t - 5, 8.4 - t))) * 0.999); }
+    plano.mueve?.((n) => loc[nudo[n]], f / plano.fps);      // retoques a mano: (hueso por su nombre, segundo)
     plano.gesto?.({ loc, padre, nodos: g.nodes }, f / plano.fps);
     const e = plano.dragon.talla || 1, raiz = trs(plano.dragon.pos[f], plano.dragon.quat[f], [e, e, e]), M = [];
     for (const i of orden) { const l = loc[i], m = trs(l.translation, l.rotation, l.scale); M[i] = mult(padre[i] < 0 ? raiz : M[padre[i]], m); }
