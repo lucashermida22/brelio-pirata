@@ -9,6 +9,7 @@ import { creaEnseres } from './enseres.js';
 import { creaBallena } from './ballena.js';
 import { creaChispas } from './chispas.js';
 import { creaLunas } from './lunas.js';
+import { creaGarganta } from './garganta.js';
 import { LANA } from '../lana.js';
 import { v } from '../../../motor/webgpu/mates.js';
 
@@ -25,7 +26,7 @@ export const zona = (juego, base = '') => ({
   },
   async monta(k) {
     const cielo = await creaCielo(k), tunel = await creaEstado(k, juego, LANA);
-    const piezas = await Promise.all([creaCarretera(k, tunel), creaHebras(k, tunel), creaEnseres(k, tunel), creaLunas(k, EXPO), creaBallena(k, tunel), creaChispas(k, tunel, juego), juego.brinco(k)]);
+    const piezas = await Promise.all([creaCarretera(k, tunel), creaGarganta(k, tunel), creaHebras(k, tunel), creaEnseres(k, tunel), creaLunas(k, EXPO), creaBallena(k, tunel), creaChispas(k, tunel, juego), juego.brinco(k)]);
     return [tunel, ...piezas, cielo];
   },
 });
