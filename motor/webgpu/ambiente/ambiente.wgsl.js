@@ -1,5 +1,5 @@
 // Aire del mundo: niebla con sitio, aire lejano, nubes con volumen, cielo calculado, lluvia, nieve y rayos.
-// AIRE va dentro de lo común (lo ven todos los sombreadores); lo demás es de la pieza motor/ambiente/index.js.
+// AIRE va dentro de lo común (lo ven todos los sombreadores); lo demás es de la pieza index.js de esta carpeta.
 export const AIRE = /* wgsl */`
 struct Aire {
   ind: vec4f,      // factor de la luz indirecta; mojado
@@ -15,8 +15,22 @@ struct Aire {
   llu: vec4f,      // lluvia, nieve, resplandor del rayo en todo, azar del rayo
   tie: vec4f,      // temblor de la nube pequeña, cuenta de fotogramas, 1 si hay pasado
   cor: vec4f,      // cuánto ha corrido el aire hasta ahora
+  hay: vec4f,      // 1 si la zona usa la pieza de aire (si no, todo esto vale cero y nada cambia); cuánto es calculado el cielo
 };
 @group(0) @binding(15) var<uniform> Am: Aire;
+// Para las superficies. Sin aire puesto devuelven lo neutro.
+fn factorInd() -> vec3f { return select(vec3f(1.), Am.ind.rgb, Am.hay.x > .5); }      // multiplica toda luz de alrededor escrita o cocida
+fn mojadoAire() -> f32 { return Am.ind.w; }
+fn nevadoAire() -> f32 { return Am.vie.w; }
+fn cuantaCascada() -> f32 { return select(1., Am.nie2.z, Am.hay.x > .5); }
+fn cieloDe(foto: vec3f, d: vec3f) -> vec3f { if (Am.hay.y <= 0.) { return foto; } return mix(foto, cielo(d, 0.), Am.hay.y); }      // para el fondo
+fn ambienteZona(a: vec3f, n: vec3f) -> vec3f { let k = cuantaCascada(); if (k >= 1.) { return a; } return mix(mix(cielo(normalize(vec3f(n.x, -.05, n.z)), 5.) * .8, boveda(), n.y * .5 + .5), a, k); }
+// Para el núcleo.
+fn sinMapa() -> bool { return Am.hay.x > .5 && Am.nub2.w < .5; }      // el sol ya no está donde se pintó la sombra fija
+fn hayLejano() -> bool { return Am.nie2.y > 0.; }
+fn polvo() -> vec3f { return select(vec3f(1.), Am.pol.rgb, Am.hay.x > .5); }
+fn fuerzaSol() -> f32 { return select(1., lum(M.esol.rgb) / 7.4354, Am.hay.x > .5); }
+fn ambienteBruma(a: vec3f, V: vec3f) -> vec3f { let k = cuantaCascada(); if (k >= 1.) { return a; } return a * k + (boveda() * .6 + cielo(normalize(vec3f(V.x, .2, V.z)), 5.) * .4) * (1. - k) + vec3f(.62, .74, 1.) * Am.llu.z * 1.5; }
 // Lo que añade la zona a la bruma: se queda abajo, a jirones, y se deshace hacia arriba.
 fn densidadAmbiente(p: vec3f) -> f32 {
   if (Am.nie.x <= 0.) { return 0.; }
@@ -139,7 +153,7 @@ fn hg(m: f32, g: f32) -> f32 { return (1. - g * g) / (12.566 * pow(1. + g * g - 
 fn fbm(p: vec2f) -> f32 { var a = 0.; var q = p; var w = .5; for (var i = 0; i < 5; i++) { a += w * textureSampleLevel(ruido, s, vec3f(q, .13 * f32(i)), 0.).b; q = mat2x2f(1.6, 1.2, -1.2, 1.6) * q; w *= .5; } return a; }
 fn h3(p: vec3f) -> f32 { return fract(sin(dot(p, vec3f(127.1, 311.7, 74.7))) * 43758.5453); }
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) {
-  let n = vec2f(textureDimensions(sale)); let uv = (vec2f(g.xy) + .5) / n; let a = (uv.x - .5) * 6.2831853; let b = uv.y * 3.14159265; let d0 = vec3f(cos(a) * sin(b), cos(b), sin(a) * sin(b)); let d = normalize(vec3f(d0.x, max(d0.y, .004), d0.z)); let foto = textureLoad(tFoto, g.xy, 0).rgb;
+  let n = vec2f(textureDimensions(sale)); let uv = (vec2f(g.xy) + .5) / n; let a = (uv.x - .5) * 6.2831853; let b = uv.y * 3.14159265; let d0 = vec3f(cos(a) * sin(b), cos(b), sin(a) * sin(b)); let d = normalize(vec3f(d0.x, max(d0.y, .004), d0.z)); let foto = textureSampleLevel(tFoto, s, uv, 0.).rgb;
   let O = vec3f(0., RT + .6, 0.); let l = largo(O, d, RA); let mu = dot(d, U.sol.xyz); let bm = .004 * U.cen.w; var c = vec3f(0.); var od = vec2f(0.); var ant = 0.; var mul = vec3f(0.);
   for (var i = 0; i < 20; i++) { let u = (f32(i) + 1.) / 20.; let x = u * u * l; let dx = x - ant; let p = O + d * (ant + dx * .5); ant = x; let h = max(length(p) - RT, 0.); let q = vec2f(exp(-h / HR), exp(-h / HM)) * dx; od += q; let so = columna(p, U.sol.xyz); let up = p / length(p); let tierra = smoothstep(-.11, .0, dot(up, U.sol.xyz)); let T = exp(-((BR + BO) * (od.x + so.x) + bm * 1.1 * (od.y + so.y))); let T2 = exp(-(BR * od.x + bm * od.y)); c += T * tierra * (BR * q.x * .0597 * (1. + mu * mu) + bm * q.y * (hg(mu, .78) * .85 + hg(mu, .2) * .15)); mul += T2 * (BR * q.x + bm * q.y) * exp(-(BR * .3 + BO) * so.x) * tierra; }
   c = (c * 20. + mul * .55) * U.sol.w * mix(U.hor.rgb, U.cen.rgb, smoothstep(0., .55, d.y)) * 2.2;
@@ -197,3 +211,9 @@ struct V { @builtin(position) s: vec4f, @location(0) @interpolate(flat) i: u32, 
   let m = sqrt(r2 - h2); let t0 = max(b - m, 0.); let t1 = min(b + m, ze); if (t1 <= t0) { discard; } let h = sqrt(h2 + .012);
   let k = (atan((t1 - b) / h) - atan((t0 - b) / h)) / h; let cae = 1. - h2 / r2; let bb = bruma(v.s.xy * M.tam.zw, min(b / ln, LEJOS)); return Sale(vec4f(f.c.rgb * k * cae * cae * v.d * .5 * bb.a, 0.), vec4f(0.));
 }`;
+
+// Fondo para zonas sin foto de cielo propia: lo que haya en la panorámica.
+export const FONDO = /* wgsl */`
+struct V { @builtin(position) s: vec4f, @location(0) q: vec2f };
+@vertex fn vs(@builtin(vertex_index) i: u32) -> V { let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1.; return V(vec4f(q, 0., 1.), q); }
+@fragment fn fs(v: V) -> Sale { let d = normalize(M.f.xyz + M.r.xyz * v.q.x * M.r.w + M.u.xyz * v.q.y * M.u.w); let p = M.cam.xyz + d * 3000.; let b = bruma(v.s.xy * M.tam.zw, LEJOS); return Sale(vec4f(cielo(d, 0.) * b.a + b.rgb, 1.), vec4f(vel(p, p), 0., 1.)); }`;

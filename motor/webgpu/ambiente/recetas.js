@@ -1,8 +1,8 @@
-// Recetas de aire. Cada zona pone en `bruma` el nombre de una de estas, o un objeto con lo que cambie: { de: 'mar-de-nubes', techo: 40 }.
+// Recetas de aire. Cada zona pone en `ambiente` el nombre de una de estas, o un objeto con lo que cambie: { de: 'mar-de-nubes', techo: 40 }.
 // Metros, segundos, metros por segundo. Lo que no se dice sale de BASE, que es el aire de la cascada: sin tocar nada.
 export const BASE = {
   // luz: null = la que traiga la zona
-  sol: null, esol: null, exposicion: 1, lejos: 1100,
+  sol: null, esol: null, exposicion: 1, lejos: null,
   indirecta: [1, 1, 1],         // factor sobre toda la luz indirecta cocida
   // niebla pegada al suelo: llena hasta `techo` y se deshace en `deshace` metros hacia arriba
   niebla: 0, techo: 0, deshace: 20, jirones: 0.5, tamJirones: 90,

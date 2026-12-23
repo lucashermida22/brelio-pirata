@@ -1,5 +1,5 @@
 // Vuelo de prueba sobre las nubes: el dragón va rasante, se hunde, sale y sube. Tiene la misma forma que plano.json.
-import { v } from '../mates.js';
+import { v } from '../../../../motor/webgpu/mates.js';
 const curva = (K, t) => { const n = K.length; let i = 0; while (i < n - 2 && t > K[i + 1][0]) i++; const u = Math.min(1, Math.max(0, (t - K[i][0]) / (K[i + 1][0] - K[i][0]))), g = (j) => K[Math.min(n - 1, Math.max(0, j))][1], a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2); return b.map((_, e) => 0.5 * (2 * b[e] + (c[e] - a[e]) * u + (2 * a[e] - 5 * b[e] + 4 * c[e] - d[e]) * u * u + (3 * b[e] - a[e] - 3 * c[e] + d[e]) * u * u * u)); };
 // lo que se aparta de la línea de vuelo: [segundo, [lado, altura]]
 const RUTA = [[0, [0, 30]], [2, [10, 12]], [4, [22, -4]], [6, [14, -10]], [8, [-8, -26]], [9.5, [-16, -8]], [11, [-14, 30]], [13, [0, 52]], [16, [22, 60]]];
