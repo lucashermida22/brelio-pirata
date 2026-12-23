@@ -21,6 +21,7 @@ struct F {
   hp: vec4f,       // hilos: inicio en segundos del plano, muestras por segundo, muestras, 1/400
   org: vec4f,
   slo: vec4f, shi: vec4f,   // caja del sol de la montaña
+  cab: vec4f, tor: vec4f,   // cabeza y torso del dragón; w = 1 si está
 };
 @group(0) @binding(0) var<uniform> f: F;
 @group(0) @binding(1) var ruido: texture_3d<f32>;
@@ -56,6 +57,8 @@ fn trozo(x: f32, zo: f32, s: f32, w: f32, h: vec3f, op: f32) -> P {
   let m = vec3f(x, s*30., zo);
   let abre = 1.-exp(-.35*a);
   let d = n3(m*vec3f(.031, .0055, .05)+vec3f(0., 0., .3))*vec3f(1.7, 1.5, 1.1) + n3(m*vec3f(.13, .017, .16))*vec3f(.75, .9, .6) + n3(m*vec3f(.47, .05, .4))*vec3f(.3, .3, .25) + n3(m*vec3f(1.6, .11, .9))*vec3f(.11, .2, .1);
+  // los grumos no caen todos igual de deprisa: unos se adelantan y otros se quedan
+  let ade = vec3f(0., (n3(vec3f(x*.05, s*.7, .63)).z*4.+n3(vec3f(x*.17, s*1.9, .29)).x*1.4)*abre*abre, 0.);
   let uv = vec2f((x-f.x.x)/(f.x.y-f.x.x), (s-f.s.x)/(f.s.y-f.s.x));
   var te = 1e9; var vs = vec3f(0.);
   if (all(uv > vec2f(0.)) && all(uv < vec2f(1.))) {
@@ -65,9 +68,9 @@ fn trozo(x: f32, zo: f32, s: f32, w: f32, h: vec3f, op: f32) -> P {
   // al volcarse aún es una lámina clara: solo blanquea cuando se rompe y se mezcla con aire
   q.o = op*mix(.05, 1., smoothstep(.15, 2.9+h.y, a+labio*.3));
   let sale = smoothstep(0., 1.4, a); let base = vec3f(x, f.labio.y+labio*.35*(1.-sale)+mix(.12+(zo/2.2+.5)*.45, 0., sale), f.labio.z+labio*(1.-sale)+zo*sale*(.35+.65*abre));
-  if (w < te) { q.p = base + cae(a) + d*abre; q.v = vcae(a); return q; }
+  if (w < te) { q.p = base + cae(a) + d*abre + ade; q.v = vcae(a); return q; }
   // ya la ha golpeado: sale con la velocidad horneada, más remolinos que la estiran en láminas e hilos
-  let ae = te-s; let pe = base + cae(ae) + d*(1.-exp(-.35*ae)); let vf = vcae(ae); let b = w-te;
+  let ae = te-s; let pe = base + cae(ae) + d*(1.-exp(-.35*ae)) + ade; let vf = vcae(ae); let b = w-te;
   q.b = b; let fu = clamp(length(vs-vf)/26., 0., 1.);
   let t = h.z; var k = mix(.32, 1.1, t*t*3.); q.c = 1u; var pol = .35;
   if (t > .55) { k = mix(1.3, 5., (t-.55)/.45); q.c = 2u; pol = 1.6; }
@@ -80,6 +83,12 @@ fn trozo(x: f32, zo: f32, s: f32, w: f32, h: vec3f, op: f32) -> P {
   q.o = q.o*mix(1., select(1.5, 2.1, q.c == 2u), fu)*exp(-b*select(.35, .55, q.c == 2u));
   q.r = select(0., mix(.021, .005, t/.5), t < .5); return q;
 }
+// aire limpio alrededor del dragón: lo que cruzaría por delante de la cabeza y el torso se aparta
+fn limpia(p: vec3f) -> f32 {
+  let a = f.cab.xyz-f.ojo.xyz; let D = length(a); let e = a/D; let v = p-f.ojo.xyz; let z = dot(v, e); if (f.cab.w < .5 || z < .5) { return 1.; }
+  let q = v*D/z-a; let b = f.tor.xyz-f.ojo.xyz; let t = b*D/max(dot(b, e), .5)-a; let u = clamp(dot(q, t)/max(dot(t, t), .01), 0., 1.);
+  return mix(1., mix(.07, 1., smoothstep(1.2, 6.5, length(q-t*u))), smoothstep(9., -1., z-D));
+}
 // el número de punto fija su etiqueta (corrida 20 s para que nunca sea negativa)
 fn etiq(i: u32, porS: f32) -> f32 { return f32(i >> 10u)*1024./porS-20.+f32(i & 1023u)/porS; }
 fn cortina(i: u32, w: f32) -> P {
@@ -87,19 +96,20 @@ fn cortina(i: u32, w: f32) -> P {
   var o = f.cur.z;
   if (h.x < .6) {     // cometas: cabeza densa y cola que se queda atrás
     let n = select(600u, 90u, h.x < .3); let j = i/n; let c = h3(vec3u(j, n, 3u)); let g = gau(h3(vec3u(i, 3u, 9u)));
-    let cola = -log(max(hb.x, 1e-4)); let gr = select(.8, .28, n == 90u);
+    // pocas grandes y muchas menudas: si todas miden lo mismo, la cortina parece pelo
+    let ta = h3(vec3u(j, n, 29u)); let cola = -log(max(hb.x, 1e-4)); let gr = select(.8, .3, n == 90u)*mix(.45, 2.6, ta.x*ta.x*ta.x); o *= mix(1.5, .35, ta.y)*mix(.75, 1.25, ta.x);
     s = etiq(j*n, f.cur.y) + c.z*.05 + cola*.085*gr*(.5+c.y);
     x = (c.x-.5)*W*.98 + g.x*(.16+.3*min(cola, 3.))*gr*(.5+1.3*c.y);
   } else { s = s0; x = (hb.x-.5)*W; o *= 1.1; }
   // caudal desigual a lo ancho: columnas espesas y claros
-  let ca = n3(vec3f(x*.045, s*.05, .77)).x*.8 + n3(vec3f(x*.19, s*.3, .21)).y*.9 + n3(vec3f(x*.61, s*.55, .43)).z*.9;
-  o *= clamp(.8+ca*.75, .22, 1.7)*smoothstep(W*.5+.6, W*.5-2.4, abs(x)+n3(vec3f(s*.3, .1, .4)).x*3.);
+  let xs = x + n3(vec3f(.4, s*.12, .9)).x*3.; let ca = n3(vec3f(xs*.035, s*.12, .77)).x*.75 + n3(vec3f(xs*.075, s*.3, .21)).y*.95 + n3(vec3f(x*.21, s*.8, .43)).z*.8 + n3(vec3f(x*.6, s*1.9, .13)).x*.6;
+  o *= clamp(.88+ca*.7, .24, 1.7)*smoothstep(W*.5+.6, W*.5-2.4, abs(x)+n3(vec3f(s*.3, .1, .4)).x*3.);
   return trozo(x+f.labio.x, (hb.y-.5+hb.z-.5)*2.2, s, w, h3(vec3u(i, 23u, 2u)), o);
 }
 fn estallido(i: u32, w: f32) -> P {
   let h = h3(vec3u(i, 41u, 8u)); let s = f.est.x+(f32(i)+h.z)/f.est.y; let x = mix(f.x.x, f.x.y, h.x);
-  let dens = clamp(.75+n3(vec3f(x*.11, s*3.3, h.y*.3)).x*1.6, .1, 2.);
-  var q = trozo(x, (h.y-.5)*2.6, s, w, h3(vec3u(i, 43u, 6u)), f.est.z*dens); if (q.c == 0u) { q.o = 0.; } return q;
+  let dens = clamp(.6+n3(vec3f(x*.09, s*2.7, h.y*.2)).x*2.2+n3(vec3f(x*.27, s*6.1, h.y*.3)).y*1.3, .03, 3.);
+  var q = trozo(x, (h.y-.5)*2.6, s, w, h3(vec3u(i, 43u, 6u)), f.est.z*dens); if (q.c == 0u) { q.o = 0.; } q.o *= limpia(q.p)*select(1., .55, q.c == 2u); return q;
 }
 fn via(h: f32, m: f32) -> vec3f { let u = textureDimensions(hilos); let a = clamp(m, 0., f32(u.x)-1.001); let j = vec2i(i32(a), i32(h)); return mix(textureLoad(hilos, j, 0).xyz, textureLoad(hilos, j+vec2i(1, 0), 0).xyz, fract(a)); }
 fn hilo(i: u32, w: f32) -> P {
@@ -139,7 +149,7 @@ struct T { i0: u32, tipo: u32, n: u32, paso: u32 };
   let l = textureSampleLevel(luz, fijo, aluz(q.p+(h-.5)*.9), 0.);
   let v = normalize(q.p-f.ojo.xyz); let mu = dot(v, f.sol.xyz); let ga = .55;
   let fase = min(.42+.30*(1.-ga*ga)/pow(1.+ga*ga-2.*ga*mu, 1.5), 1.5);
-  let ls = solAgua(q.p)*(exp(-l.x)*fase*.62+exp(-l.x*.22)*.16);
+  let ls = solAgua(q.p)*(exp(-l.x)*fase*.8+exp(-l.x*.22)*.16);
   let la = .22+.78*exp(-l.y*.42);
   let pxm = f.fis.w/c0.w; let ab = select(0., select(.05+.34*(1.-exp(-1.6*q.b)), .02+.05*q.b, t.tipo == 2u), q.c > 0u)*pxm; let tau = min(q.o*pxm*pxm, 14.)*smoothstep(1.5, 9., c0.w);           // de m² a opacidad en un píxel
   let lejos = u32(c0.w > f.cielo.w); let cer = smoothstep(3., 15., ab);
@@ -344,11 +354,15 @@ export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, esc
     F.set([...C.labio, C.ancho], 36); F.set([C.g, K, C.vz, pxm], 40); F.set([C.s[0], C.s[1], C.w[0], C.w[1]], 44); F.set([C.x[0], C.x[1], C.w[0] + .06, 36], 48); F.set([-17, 72, -418, C.hilos_ala], 52); F.set([...a, 0], 56); F.set([...b, 0], 60);
     F.set([s0, rC, 1.75 * area / Math.max(rC, 1), 0], 64); F.set([C.s[0], 2.2e6 * calidad / dE, 2600 / (2.2e6 * calidad), 0], 68); F.set([w - 2.6, 3.2e5 * calidad / 2.6, 420 / (3.2e5 * calidad), H.n], 72); F.set([C.hilos_t[0], C.hilos_t[1], H.m, wf], 76); F.set([...C.origen, 0], 80); F.set([...C.sol_lo, 0], 84); F.set([...C.sol_hi, 0], 88);
     const n = [nC | 0, nE ? (2.2e6 * calidad) | 0 : 0, nH | 0];
-    dev.queue.writeBuffer(uni, 0, F);
     const i0 = [Math.max(0, Math.floor((s0 + 20) * rC)), 0, Math.max(0, Math.floor((w - 2.6 + 20) * 3.2e5 * calidad / 2.6))];
     n.forEach((x, i) => dev.queue.writeBuffer(tandas[i], 0, new Uint32Array([i0[i], i, x, 8])));
     tg.forEach((x, i) => dev.queue.writeBuffer(x, 0, new Uint32Array([i0[i + 1], i + 1, n[i + 1], i ? 5 : 16])));
     const bx = Math.min(Math.max((t - C.bulto_t[0]) * C.bulto_t[1], 0), B.m - 1.001), bi = bx | 0, bf = bx - bi; for (let i = 0; i < B.n; i++) for (let k = 0; k < 3; k++) { const o = (i * B.m + bi) * 4 + k; BP[i * 4 + k] = B.r[o] * (1 - bf) + B.r[o + 4] * bf; } dev.queue.writeBuffer(bul, 0, BP);
+    // cabeza: lo que va más adelantado; torso: el centro de lo demás
+    let zm = -1e9; for (let i = 0; i < B.n; i++) zm = Math.max(zm, BP[i * 4 + 2]); const ce = [0, 0, 0, 0], to = [0, 0, 0, 0];
+    for (let i = 0; i < B.n; i++) { const e = BP[i * 4 + 2] > zm - 2.2 ? ce : BP[i * 4 + 2] > zm - 11 ? to : null; if (e) { for (let k = 0; k < 3; k++) e[k] += BP[i * 4 + k]; e[3]++; } }
+    if (t > C.bulto_t[0] && to[3]) { F.set([ce[0] / ce[3], ce[1] / ce[3], ce[2] / ce[3], 1], 92); F.set([to[0] / to[3], to[1] / to[3], to[2] / to[3], 0], 96); } else F.fill(0, 92, 100);
+    dev.queue.writeBuffer(uni, 0, F);
     en.clearBuffer(S.cap); en.clearBuffer(cel);
     const reparte = (c, k) => { const g = Math.ceil(k / 128), x = Math.min(g, 32768); if (g) c.dispatchWorkgroups(x, Math.ceil(g / x)); };
     let c = en.beginComputePass(mide); c.setBindGroup(0, grupo0); c.setPipeline(cSiembra); n.forEach((k, i) => { c.setBindGroup(1, gl[i]); reparte(c, k / 8); }); c.setPipeline(cCuerpo); if (t > C.bulto_t[0] && !grupos.length) c.dispatchWorkgroups(Math.ceil(B.n * 40 / 64)); c.setPipeline(cArriba); c.dispatchWorkgroups(NL / 8, NL / 8); c.setPipeline(cSuma); c.dispatchWorkgroups(NL / 8, NL / 8);

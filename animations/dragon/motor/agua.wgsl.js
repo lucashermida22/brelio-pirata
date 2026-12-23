@@ -39,17 +39,17 @@ struct V { @builtin(position) s: vec4f, @location(0) @interpolate(flat) i: u32 }
 }
 struct Pt { d: f32, dist: f32 };
 fn agua(p: vec3f, c: Caida, fino: bool) -> Pt {
-  let H = c.d.z; let d = H - p.y; let dir = vec3f(c.d.x, 0., c.d.y); let q = p - vec3f(c.p.x, 0., c.p.z); let la = q.x * dir.z - q.z * dir.x; let s = c.p.w / 26.; var o: Pt;
+  let H = c.d.z; let d = H - p.y; let dir = vec3f(c.d.x, 0., c.d.y); let q = p - vec3f(c.p.x, 0., c.p.z); let la = q.x * dir.z - q.z * dir.x; let s = c.p.w / 26.; let fina = step(c.p.w, 25.); var o: Pt;
   let tc = tCae(d); let T = M.t.y; let nace = T - tc; let rom = smoothstep(2., 46., d); let esc = mix(.55, 1., s);
-  let bal = textureSampleLevel(tRui, sRep, vec3f(la / 90., nace * .11, c.p.x), 0.).b - .5; let zc = c.d.w * tc + bal * 5. * rom * esc; let gr = (.45 + 2.9 * smoothstep(0., 120., d) + 1.4 * smoothstep(120., 182., d)) * esc; let w = (dot(q, dir) - zc) / gr;
+  let bal = textureSampleLevel(tRui, sRep, vec3f(la / 90., nace * mix(.11, .23, fina), c.p.x), 0.).b - .5; let zc = c.d.w * tc + bal * 5. * rom * esc; let gr = (.45 + 2.9 * smoothstep(0., 120., d) + 1.4 * smoothstep(120., 182., d)) * esc; let w = (dot(q, dir) - zc) / gr;
   o.dist = abs(dot(q, dir) - zc) - gr * 1.75; if (o.dist > 0.) { return o; }
-  let an = c.p.w * .5 * (1. + .12 * d / H); let ru = textureSampleLevel(tRui, sRep, vec3f(la / 34., nace * .19, .31), 0.); let bor = an - abs(la + bal * 6. * rom * esc) + (ru.a - .5) * 6. * rom * esc; if (bor < 0.) { return o; }
-  let e = vec3f(1. / 30., .27, 1. / 13.) / vec3f(esc, 1., esc); let u = vec3f(la + bal * 9. * rom, nace, w * gr) * e;
+  let an = c.p.w * .5 * (1. + .12 * d / H); let ru = textureSampleLevel(tRui, sRep, vec3f(la / 34., nace * .19, .31), 0.); let bor = an * (1. - .2 * fina * smoothstep(0., 25., d)) - abs(la + bal * (6. + 5. * fina) * rom * esc) + (ru.a - .5) * (6. + 5. * fina) * rom * esc; if (bor < 0.) { return o; }
+  let e = vec3f(1. / 30., .27, 1. / 13.) / vec3f(esc, 1., esc) * mix(vec3f(1.), vec3f(2., 1.3, 1.4), fina); let u = vec3f(la + bal * 9. * rom, nace, w * gr) * e;
   let g = textureSampleLevel(tRui, sRep, u, 0.); var x = g.r * .72 + g.g * .34; if (fino) { let f = textureSampleLevel(tRui, sRep, u * vec3f(3.7, 2.9, 2.3) + .17, 0.); x += (f.g - .32) * .42 + (f.r - .35) * .16; } else { x += .02; }
   let nu = textureSampleLevel(tRui, sRep, vec3f(la / 21., nace * .42, w * .12), 0.).a; x += (nu - .5) * .55 * rom;
   // al salir, lámina entera; luego se rompe en cometas y al final es casi bruma
-  let um = mix(-.25, .36, rom) + .06 * smoothstep(110., 182., d); let ab = mix(.35, .30, rom) + .3 * smoothstep(90., 182., d); var k = smoothstep(um, um + ab, x + (1. - w * w) * .16);
-  k *= exp(-w * w * 1.5) * smoothstep(0., 1.2 + 2.6 * rom, bor); var ro = k * mix(4.2, 1.25, smoothstep(0., 70., d)) / esc + .035 * rom * exp(-w * w) * nu;
+  let um = mix(-.25 + .25 * fina, .36 - .1 * fina, max(rom, fina * smoothstep(0., 14., d))) + .06 * smoothstep(110., 182., d); let ab = mix(.35, .30, rom) + .3 * smoothstep(90., 182., d); var k = smoothstep(um, um + ab, x + (1. - w * w) * .16);
+  k *= exp(-w * w * 1.5) * smoothstep(0., 1.2 + 2.6 * rom, bor); var ro = k * mix(4.2 - 2.4 * fina, 1.25 - .35 * fina, smoothstep(0., 70., d)) / esc + .035 * rom * exp(-w * w) * nu;
   // el agujero: donde está el dragón no hay agua, y por debajo sigue faltando la que no pasó
   if (c.p.w > 25.) { let dh = H - M.boca.y; let dx = la - (M.boca.x - c.p.x) + (ru.b - .5) * 5.; let r0 = M.boca.w * (1. + (g.b - .5) * .7); if (r0 > .05) { ro *= smoothstep(.72, 1.12, length(vec2f(dx * .82, d - dh)) / r0); }
     if (d > dh) { let r = huecoEn(nace + tCae(dh)) * (1. - .35 * sat((d - dh) / 90.)); ro *= mix(1., smoothstep(.45, 1.15, abs(dx) / max(r, .01)), sat(r)); } }
