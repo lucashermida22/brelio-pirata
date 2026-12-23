@@ -64,6 +64,8 @@ export async function dragon(url, plano, cuenta, piel) {
   const prims = g.nodes.flatMap((n) => (n.mesh !== undefined && n.skin !== undefined && (!plano.lleva || plano.lleva(n)) ? g.meshes[n.mesh].primitives : []));
   const nv = prims.reduce((s, p) => s + g.accessors[p.attributes.POSITION].count, 0), ni = prims.reduce((s, p) => s + g.accessors[p.indices].count, 0);
   const vb = new ArrayBuffer(nv * 64), F = new Float32Array(vb), U = new Uint32Array(vb), ib = new Uint32Array(ni), tono = new Float32Array(nv).fill(1), partes = [];
+  // sin foto ni tangentes, el color por vértice es su pintura y viaja donde irían las tangentes, con un 2 detrás; si es gris, es oscuridad de contacto
+  const pintado = (p) => p.attributes.COLOR_0 !== undefined && p.attributes.TANGENT === undefined && !g.materials[p.material]?.pbrMetallicRoughness?.baseColorTexture, tinta = prims.some((p) => { if (!pintado(p)) return false; const C = lee(p.attributes.COLOR_0), k = C.length / g.accessors[p.attributes.POSITION].count, u = C instanceof Float32Array ? 1 : C instanceof Uint8Array ? 255 : 65535; for (let i = 0; i < C.length; i += k * 7) if (Math.abs(C[i] - C[i + 2]) > u * 0.08) return true; return false; });
   let v0 = 0, i0 = 0;
   for (const p of prims) {
     const A = p.attributes, P = lee(A.POSITION), Q = lee(A.NORMAL), t = lee(A.TEXCOORD_0), G = A.TANGENT !== undefined ? lee(A.TANGENT) : null, J = lee(A.JOINTS_0), W = lee(A.WEIGHTS_0), n = P.length / 3, I = lee(p.indices);
@@ -76,7 +78,7 @@ export async function dragon(url, plano, cuenta, piel) {
       U[o + 12] = J[i * 4] | (J[i * 4 + 1] << 16); U[o + 13] = J[i * 4 + 2] | (J[i * 4 + 3] << 16);
       U[o + 14] = Math.round((w[0] / s) * 65535) | (Math.round((w[1] / s) * 65535) << 16); U[o + 15] = Math.round((w[2] / s) * 65535) | (Math.round((w[3] / s) * 65535) << 16);
     }
-    if (A.COLOR_0 !== undefined) { const C = lee(A.COLOR_0), pa = C.length / n, kc = C instanceof Float32Array ? 1 : C instanceof Uint8Array ? 1 / 255 : 1 / 65535; for (let i = 0; i < n; i++) tono[v0 + i] = C[i * pa] * kc; }      // oscuridad de contacto, si la trae
+    if (A.COLOR_0 !== undefined) { const C = lee(A.COLOR_0), pa = C.length / n, kc = C instanceof Float32Array ? 1 : C instanceof Uint8Array ? 1 / 255 : 1 / 65535; for (let i = 0; i < n; i++) if (tinta && pintado(p)) F.set([C[i * pa] * kc, C[i * pa + 1] * kc, C[i * pa + 2] * kc, 2], (v0 + i) * 16 + 8); else tono[v0 + i] = C[i * pa] * kc; }      // oscuridad de contacto, si la trae
     for (let i = 0; i < I.length; i++) ib[i0 + i] = I[i] + v0;
     const m = g.materials[p.material];
     partes.push({ i: i0, n: I.length, v: v0, nv: n, ala: /ala|wing/i.test(m.name || ''), nombre: m.name, mat: m });

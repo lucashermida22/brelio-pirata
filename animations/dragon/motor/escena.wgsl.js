@@ -70,6 +70,9 @@ fn reflejo(p: vec3f, d: vec3f, rug: f32, momento: f32) -> vec3f { return mix(vec
 // Lo que el sitio le deja en la piel: polvo, barro. Quien da `ambiente` puede traer también su fn piel.
 export const PIEL = 'fn piel(c: vec3f, o: vec3f, N: vec3f, ala: bool) -> vec3f { return c; }\n';
 
+// El ambiente de una pieza puede traer remata(), que pinta a su manera (animations/convocados/arena/partida.wgsl.js). Si no, no se llama
+export const remate = (ambiente) => (ambiente.includes('fn remata(') ? 'const REMATA = true; const MANO = 2.6;\n' : 'const REMATA = false; const MANO = 0.; fn pinceladas(o: vec3f, c: vec3f) -> vec3f { return c; }\nfn remata(p: vec3f, N: vec3f, Nl: vec3f, V0: vec3f, c: vec3f, so: f32, oc: f32, piel: f32) -> vec3f { return c; }\n');
+
 export const DRAGON = /* wgsl */`
 @group(2) @binding(0) var dC: texture_2d<f32>; @group(2) @binding(1) var dN: texture_2d<f32>; @group(2) @binding(2) var dO: texture_2d<f32>; @group(2) @binding(3) var<uniform> D: array<vec4f, 2>;   // color; ala, con fotos
 @group(1) @binding(2) var<storage, read> dQ: array<u32>; @group(1) @binding(3) var<uniform> dT: array<vec4f, 25>;      // luz propia: formas por vértice y tabla del momento; al final, momento del reflejo y relleno
@@ -83,7 +86,7 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
 @fragment fn fs(v: V, @builtin(front_facing) cara: bool) -> Sale {
   let ala = D[1].x > .5; var N = normalize(v.n); if (ala && !cara) { N = -N; } let V0 = normalize(M.cam.xyz - v.p); let g = grano(v.s.xy); let L = M.sol.xyz;
   let T = normalize(v.t.xyz - N * dot(N, v.t.xyz)); let B = cross(N, T) * v.t.w; var c = D[0].rgb; var rug = .5; var oc = 1.; var esp = .5;
-  let ft = textureSampleBias(dC, sRep, v.uv, M.jit.z); let fn0 = textureSampleBias(dN, sRep, v.uv, M.jit.z); let fo = textureSampleBias(dO, sRep, v.uv, M.jit.z);
+  let ft = textureSampleBias(dC, sRep, v.uv, M.jit.z + MANO); let fn0 = textureSampleBias(dN, sRep, v.uv, M.jit.z); let fo = textureSampleBias(dO, sRep, v.uv, M.jit.z);
   if (D[1].y > .5) { c *= ft.rgb; let nn = fn0.xyz * 2. - 1.; N = normalize(T * nn.x + B * nn.y + N * max(nn.z, .2)); rug = fo.g; oc = fo.r; esp = 1. - ft.a; }
   else if (!ala) { let e = escama(v.uv * vec2f(60., 90.)); let ds = vec2f(dpdx(e.y), dpdy(e.y)); let r1 = cross(dpdy(v.p), N); let r2 = cross(N, dpdx(v.p)); let det = dot(dpdx(v.p), r1); N = normalize(N * abs(det) - sign(det) * (ds.x * r1 + ds.y * r2) * .035); let vi = sat(-v.n.y * .8 + .1); c = mix(vec3f(.035, .043, .038), vec3f(.13, .1, .062), vi) * (.7 + .6 * e.z) * (.35 + .65 * e.x); rug = .42 + .2 * e.z; oc = .5 + .5 * e.x; }
   else { let r = textureSampleLevel(tRui, sRep, v.o / 2.7, 0.); let ve = abs(fract(r.b * 6.) - .5) * 2.; esp = .35 + .45 * smoothstep(.12, .0, ve) + .3 * r.a; c = vec3f(.16, .06, .03) * (.6 + .6 * r.b); rug = .5; }
@@ -110,6 +113,7 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
     var li = D[0].rgb; if (D[1].y > .5) { li *= textureSampleLevel(dC, sRep, v.uv, 3.).rgb; } let Nl = normalize(mix(normalize(v.n) * select(1., -1., ala && !cara), N, .35)); let nl = dot(Nl, L);
     var s1 = select(sat(nl) * so, max(sat(nl), sat(-nl) * .8) * (.4 + .6 * so), ala); let K = normalize(normalize(M.r.xyz) * .5 + normalize(M.u.xyz) * .85 - M.f.xyz * .45); s1 = max(s1, (dot(Nl, K) - .32) * .6 * max(1. - solMontana(v.p, .004, g), sat(dot(M.f.xyz, L) * 2.)));      // a la sombra de la montaña o a contraluz, la luz la pone el dibujante
     fin = mix(fin, cel(li, s1, 1. - sat(dot(Nl, V0)), oc, smoothstep(.93, .95, sat(dot(Nl, normalize(V0 + L)))) * so), .9); }
+  if (REMATA) { let Ng = normalize(v.n) * select(1., -1., ala && !cara); fin = remata(v.p, normalize(mix(Ng, N, .30)), Ng, V0, pinceladas(v.o, c * vec3f(1.25, 1.12, .80)), so, oc, 0.); }
   return Sale(vec4f(fin, 1.), vec4f(vel(v.p, v.q), CAPA, 1.));      // CAPA la pone creaDragon: 1, la criatura; 10 a 17, un personaje
 }`;
 

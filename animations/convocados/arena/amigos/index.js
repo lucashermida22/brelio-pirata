@@ -33,11 +33,11 @@ function planoDragon() {
   const gesto = ({ loc, nodos }, t) => { H ||= ['cuello1', 'cuello2', 'cuello3', 'cuello4', 'cabeza'].map((n) => nodos.findIndex((x) => x.name === n)); const a = clave(cuello, t, 1), b = clave(cuello, t, 2); H.forEach((h, i) => { loc[h].rotation = inclina(loc[h].rotation, i < 4 ? a * [.38, .3, .2, .12][i] : -b); }); };
   return { fps: FPS, tramos, funde: .5, cortes: CORTES, gesto, dragon: { talla, pos: en.map(([, [x, y, z]]) => [x, y + alto * talla, z]), quat: en.map((s) => [0, Math.sin(s[2] / 2), 0, Math.cos(s[2] / 2)]) } };
 }
-export function reparto({ figuras, solo, sinDragon } = {}) {
+export function reparto({ figuras, solo, sinDragon, remata = '' } = {}) {
   const plano = planoDragon(); let todo = null;
   const lee = (cuenta) => (todo ||= Promise.all([leeAmigos({ figuras, cuenta, solo }), sinDragon ? null : dragon(suDragon, plano, cuenta)]));
   return { lee, async mas(k) {
     const [gente, dr] = await lee(k.baja.cuenta); todo = null;
-    return Promise.all([...gente.map((p) => creaPersona(k, p, { ambiente: AMBIENTE_PERSONA, sol: 1 })), ...(dr ? [creaDragon({ ...k, plano: { ...k.plano, ...plano } }, dr, { ambiente: AMBIENTE })] : [])]);
+    return Promise.all([...gente.map((p) => creaPersona(k, p, { ambiente: AMBIENTE_PERSONA + remata, sol: 1 })), ...(dr ? [creaDragon({ ...k, plano: { ...k.plano, ...plano } }, dr, { ambiente: AMBIENTE + remata })] : [])]);
   } };
 }
