@@ -272,7 +272,7 @@ def construye():
     M = Malla(); xs = np.arange(-24, 24.1, .75); zs = np.arange(-33, 49.6, .75); XX, ZZ = np.meshgrid(xs, zs); P = np.stack([XX, XX * 0, ZZ], -1); q, I, N = rejilla(P[::-1]); 
     if N[:, 1].mean() < 0: I = I[:, ::-1]; N = -N
     M.add(q, I, N, q[:, [0, 2]], SUELO); PR['suelo'] = M; PO['suelo'] = [(TRS(), 0)]
-    M = Malla()
+    X['lamparas'] = []; M = Malla()
     for i, (r, y0, y1) in enumerate([(9.2, 0, .18), (8.8, .18, .36), (8.4, .36, .54), (8.0, .54, .72), (7.6, .72, .9)]):
         a = np.linspace(0, TAU, 49); T, K = np.meshgrid(a, [0, 1]); c = np.array([0, 0, -19.])
         P = np.stack([np.sin(T) * r, y0 + (y1 - y0) * K, np.cos(T) * r], -1) + c; q, I, N = rejilla(P, cierra=True); M.add(q, I, N, None, BLANCA); T, K = np.meshgrid(a, np.linspace(1, .0 if i == 4 else .9, 6 if i == 4 else 2)); P = np.stack([np.sin(T) * r * K, T * 0 + y1, np.cos(T) * r * K], -1) + c; q, I, N = rejilla(P)
@@ -289,7 +289,32 @@ def construye():
     for s in (-1, 1):          # tubos del órgano, a los lados
         for i in range(11): x = s * (4.1 + i * .34); hh = 4.2 + 2.6 * np.sin(i / 10 * np.pi); rama(M, (x, 1.4, -23.6 + abs(i - 5) * .06), (x, 1.4 + hh, -23.6 + abs(i - 5) * .06), .13, .13, ORO, 6, 10, 3, 0)
         caja((s * 5.8, 1.1, -23.6), (4.2, 1.2, .9), MADERA)
+    for i in range(7):          # el baldaquino cuelga de tirantes y lleva lamparitas por el borde
+        t = a[i]; rama(M, (np.sin(t) * 2.35, 9.3, -19 + np.cos(t) * 2.35), (np.sin(t) * .5, 24, -19 + np.cos(t) * .5), .018, .018, ORO, 4, 4, 1, 0)
+        for j in range(7): g = (j + .5) / 7; p0, p1 = a[i], a[(i + 1) % 7]; x, z = (np.sin(p0) * (1 - g) + np.sin(p1) * g) * 2.46, (np.cos(p0) * (1 - g) + np.cos(p1) * g) * 2.46; y = 9.2 - .45 * np.sin(g * np.pi); X['lamparas'].append([x, y - .42 - .1 * (j % 2), z - 19]); rama(M, (x, y, z - 19), (x, y - .38 - .1 * (j % 2), z - 19), .008, .008, ORO, 3, 3, 1, 0)
     PR['altar'] = M; PO['altar'] = [(TRS(), 0)]
+
+    # bancos: cada uno mira al altar (-z); asiento a .45 m, respaldo detrás, y por la espalda repisa y reclinatorio para la fila siguiente
+    def tabla(M, c, d, n, tipo=MADERA, giro=0.):
+        c, d = np.array(c, float), np.array(d, float) / 2; R = np.array([[1, 0, 0], [0, np.cos(giro), -np.sin(giro)], [0, np.sin(giro), np.cos(giro)]])
+        for ax in range(3):
+            u, v = [k for k in range(3) if k != ax]; U, V = np.meshgrid(np.linspace(-1, 1, n[u] + 1), np.linspace(-1, 1, n[v] + 1))
+            for s in (-1, 1):
+                P = np.zeros(U.shape + (3,)); P[..., ax] = s * d[ax]; P[..., u] = U * d[u]; P[..., v] = V * d[v]; q, I, N = rejilla(P); nn = np.zeros(3); nn[ax] = s; I = I[:, ::-1] if N[0] @ nn < 0 else I
+                M.add(q @ R.T + c, I, np.tile(R @ nn, (len(q), 1)), q[:, [0, 1 if ax == 2 else 2]] if ax else q[:, [1, 2]], tipo)
+    M = Malla(); A = 4.6
+    tabla(M, (0, .43, -.02), (A, .042, .43), (10, 1, 1), giro=.05); tabla(M, (0, .72, .235), (A, .46, .03), (10, 1, 1), giro=.14); tabla(M, (0, .985, .272), (A, .05, .085), (10, 1, 1)); tabla(M, (0, .70, .37), (A, .026, .17), (10, 1, 1), giro=-.12); tabla(M, (0, .17, .52), (A, .06, .17), (10, 1, 1)); tabla(M, (0, .30, .19), (A, .10, .03), (6, 1, 1))
+    for x in (-A / 2, -A / 6, A / 6, A / 2):
+        ext = abs(x) > A / 2 - .1; tabla(M, (x, .215, .0), (.05, .43, .40), (1, 2, 1)); tabla(M, (x, .10, .38), (.045, .13, .36), (1, 1, 1))
+        if ext: tabla(M, (x, .73, .22), (.055, .62, .13), (1, 2, 1), giro=.12); tabla(M, (x, .66, .0), (.06, .04, .40), (1, 1, 2))
+    PR['banco'] = M; PO['banco'] = [(TRS(s * 3.6, 0, float(z)), 0) for z in range(1, 17) for s in (1, -1)]
+
+    # lampadarios: tres gradas de velas en el lado del Nacimiento, entre dos columnas del crucero
+    M = Malla()
+    for j in range(3): tabla(M, (0, .78 + j * .17, -.2 + j * .2), (1.7, .02, .19), (6, 1, 1), ORO); tabla(M, (0, .80 + j * .17, -.297 + j * .2), (1.7, .05, .008), (6, 1, 1), ORO)
+    for x in (-.8, .8):
+        for z in (-.27, .27): rama(M, (x, 0, z), (x, .78 + (.34 if z > 0 else 0), z), .018, .018, ORO, 6, 8, 2, 0)
+    tabla(M, (0, .2, 0), (1.62, .02, .5), (6, 1, 2), ORO); PR['velas'] = M; X['velas'] = [[7.35, 0, 10.2], [7.35, 0, 12.3]]; PO['velas'] = [(TRS(*c, np.pi / 2), 0) for c in X['velas']]
     X['cielo'] = cielo; return PR, PO, X
 
 # ---------- vidrieras ----------
@@ -413,6 +438,6 @@ if __name__ == '__main__':
     base, dia, feria, nv = cuece(D, PO, X, vid, ar.rayos); W = 512; H = int(np.ceil(nv / W)); L = np.zeros((2 * H * W, 3), np.uint8)
     for i, E in enumerate((dia, feria)): L[i * H * W:i * H * W + nv] = np.round(np.sqrt(np.clip(E / LMAX, 0, 1)) * 127) * 2
     print('irradiancia: mediana', np.median(dia, 0), 'p99', np.percentile(dia, 99, axis=0), 'feria', np.median(feria, 0)); Image.fromarray(L.reshape(2 * H, W, 3)).save(os.path.join(A, 'sagrada-luz.webp'), lossless=True, quality=100, method=6)
-    ex = dict(W=W, H=H, lmax=LMAX, sol=SOL.tolist(), esol=E_SOL.tolist(), cielo=[[round(float(v), 3) for v in c] for c in X['cielo']], focos=FOCOS, feria=FERIA.tolist(), seno=SENO, reg=REG, med=MED,
+    ex = dict(W=W, H=H, lmax=LMAX, sol=SOL.tolist(), esol=E_SOL.tolist(), cielo=[[round(float(v), 3) for v in c] for c in X['cielo']], focos=FOCOS, feria=FERIA.tolist(), lamparas=[[round(float(v), 3) for v in c] for c in X['lamparas']], velas=X['velas'], seno=SENO, reg=REG, med=MED,
               copias={k: [[*[round(float(v), 5) for v in M.T.ravel()], b, d] for (M, d), b in zip(PO[k], base[k])] for k in PO})
     write_pack(os.path.join(A, 'sagrada-dentro.pack'), D, extras=ex); print(f'hecho en {time.time() - t0:.0f} s', *[f'{f} {os.path.getsize(os.path.join(A, f)) // 1024} KB' for f in ('sagrada-dentro.pack', 'sagrada-vidrio.webp', 'sagrada-luz.webp')])
