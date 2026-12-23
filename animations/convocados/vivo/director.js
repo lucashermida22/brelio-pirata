@@ -9,7 +9,7 @@ const luego = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 const FORMA = { cine: 1 / 2.388, tele: 9 / 16 };
 
-export function director(m, Z, { memoria = 5, avisa = () => {}, comun, lienzo } = {}) {
+export function director(m, Z, { memoria = 3.2, avisa = () => {}, comun, lienzo } = {}) {
   const rotas = new Set(), estrenadas = new Set(); let i = -1, enMarcha = false, quiero = [], fin = false, corte = true, vivo = false, fresco = false, ensayo = 0, vista = m.zona;
   const nombres = Object.keys(Z), aparte = new Map(), lista = (n) => (Z[n].otro ? !!aparte.get(n)?.e : m.lista(Z[n].zona)); let medida = [1280, 720, 1], enPantalla = null;
   // otro motor: su lienzo y su gráfica, aparte. Si la gráfica se pierde, esa escena sale en vídeo

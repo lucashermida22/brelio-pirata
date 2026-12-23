@@ -61,7 +61,7 @@ async function compartido(k, A) {
   // malla de una parcela: 64 x 64 cuadros
   const ind = new Uint16Array(64 * 64 * 6); { let o = 0; for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const a = y * 65 + x; ind.set((x + y) & 1 ? [a, a + 65, a + 1, a + 1, a + 65, a + 66] : [a, a + 65, a + 66, a, a + 66, a + 1], o); o += 6; } }
   const bInd = k.deTodas.bufer(ind, B.INDEX), bNod = bufer(16 * 1024, B.VERTEX | B.COPY_DST), dNod = new Float32Array(4 * 1024);
-  return { tC, tN, tHo, tFo, tFn, MO, nombres, reales, rocas, familia, mallas, VM, topes, cero, bSa, bAr, bPa, dPa, cMitad, tCerca, tNada, uE, ind, bInd, bNod, dNod };
+  return { tC, tN, tHo, tFo: k.deTodas.aprieta(tFo), tFn: k.deTodas.aprieta(tFn), MO, nombres, reales, rocas, familia, mallas, VM, topes, cero, bSa, bAr, bPa, dPa, cMitad, tCerca, tNada, uE, ind, bInd, bNod, dNod };
 }
 
 export async function creaMundo(k, { zona, ajustes = {} }) {
@@ -77,7 +77,7 @@ export async function creaMundo(k, { zona, ajustes = {} }) {
   const [pMalla, pReal, pLejana, pSol, pSolReal, pAgua, pMonte] = await Promise.all([
     k.pinta(MALLA, k.capa(Lbase, L1, L2m), { n: 'planta', buffers: VM, pro: 'si' }), k.pinta(REAL, k.capa(Lbase, L1, L2m), { n: 'árbol', buffers: VM, pro: 'si' }), k.pinta(LEJANA(reales, rocas), k.capa(Lbase, L1, L2m), { n: 'planta lejana', tira: 1, pro: 'si' }),
     ...mSol.map((m) => G.createRenderPipelineAsync({ label: 'planta sombra', layout: k.capa(Lbase, L1, L2m), vertex: { module: m, entryPoint: 'vsSol', buffers: VM }, fragment: { module: m, entryPoint: 'fsSol', targets: [] }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater', depthBias: -2, depthBiasSlopeScale: -1.5 } })),
-    k.pinta(AGUA, k.capa(Lbase, L1, L2a), { n: 'agua del mundo', tira: 1, mezcla: 1 }), G.createRenderPipelineAsync({ label: 'sombra del monte', layout: 'auto', vertex: { module: k.modulo(MONTE, 'monte'), buffers: NOD }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' } })]);
+    k.pinta(AGUA, k.capa(Lbase, L1, L2a), { n: 'agua del mundo', tira: 1, mezcla: 1 }), G.createRenderPipelineAsync({ label: 'sombra del monte', layout: 'auto', vertex: { module: k.modulo(MONTE, 'monte'), buffers: NOD }, depthStencil: { format: k.SOM, depthWriteEnabled: true, depthCompare: 'greater' } })]);
   const fotosDe = (a) => (a.real ? [a.real.color, a.real.relieve].map((x) => x.createView({ dimension: '2d-array' })) : [tHo.createView({ dimension: '2d-array' }), tC]), codigo = (f) => f[0] + 32 * (f.length - 1) + 256 * (f[1] ?? 0);
   const menu = zona.menudo && A.pisado ? await creaMenudo(k, zona, L1, { familia, mallas, pReal, pMalla, L2m, fotos: fotosDe }) : null;
   const hie = zona.hierba && A.pisado ? await creaHierba(k, zona, L1) : null;

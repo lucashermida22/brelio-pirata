@@ -3,10 +3,10 @@
 //    m.t = m.pasa(t, dt)  pinta el segundo t del viaje, sea del plano que sea.
 import { crea as motor, MAXIMA } from '../../../motor/webgpu/index.js';
 import { pelicula } from '../../../motor/webgpu/pelicula.js';
-import { planos } from '../planos.js';
+import { planos, sueltos } from '../planos.js';
 
 export async function crea({ canvas, base, avisa, escala, ajustes, senal, desde = 0, fina = false, solo }) {
-  const lista = planos(base).filter((x) => !solo || x.nombre === solo); let i = 0, t = 0; while (i < lista.length - 1 && desde >= t + lista[i].dur) t += lista[i++].dur;
+  const lista = solo ? [...planos(base), ...sueltos(base)].filter((x) => x.nombre === solo) : planos(base); let i = 0, t = 0; while (i < lista.length - 1 && desde >= t + lista[i].dur) t += lista[i++].dur;
   const m = await motor({ canvas, avisa, escala, ajustes: fina ? { ...MAXIMA, ...ajustes } : ajustes, senal, zona: lista[i].zona }), p = pelicula(m, lista);
   // foto de un segundo del viaje, sin prisa: si es de otro plano, lo prepara y luego vuelve al que se veía
   const retrato = async (T, o) => { let j = 0, d = 0; while (j < lista.length - 1 && T >= d + lista[j].dur) d += lista[j++].dur;

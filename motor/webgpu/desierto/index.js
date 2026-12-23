@@ -44,7 +44,7 @@ export async function creaDesierto(k, { base, sol, viento = [0.95, -0.31], arena
   for (let i = 0; i < (k.ajustes.rebotes || 3); i++) { await pon(cReb, [tDun.createView(), luz, tSom[s].createView(), tReb[r].createView(), tReb[1 - r].createView()], 128); r = 1 - r; }
 
   { // sombra de las dunas en el mapa fijo de la zona
-    const m = k.modulo(PROYECTA(orilla), 'dunas desde el sol'), p = await G.createRenderPipelineAsync({ layout: 'auto', vertex: { module: m }, depthStencil: { format: k.PRO, depthWriteEnabled: true, depthCompare: 'greater' } }), n = Math.round(1024 / 128), lado = 9000, e = G.createCommandEncoder(), q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: k.tSol.createView(), depthLoadOp: 'load', depthStoreOp: 'store' } });
+    const m = k.modulo(PROYECTA(orilla), 'dunas desde el sol'), p = await G.createRenderPipelineAsync({ layout: 'auto', vertex: { module: m }, depthStencil: { format: k.SOM, depthWriteEnabled: true, depthCompare: 'greater' } }), n = Math.round(1024 / 128), lado = 9000, e = G.createCommandEncoder(), q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: k.tSol.createView(), depthLoadOp: 'load', depthStoreOp: 'store' } });
     q.setPipeline(p); q.setBindGroup(0, G.createBindGroup({ layout: p.getBindGroupLayout(0), entries: [{ binding: 0, resource: tDun.createView() }, { binding: 1, resource: { buffer: dato(...k.solVP, -lado / 2, -lado / 2, n, lado / 1024) } }] })); q.draw(128 * 128 * 6, n * n); q.end(); G.queue.submit([e.finish()]);
   }
 

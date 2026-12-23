@@ -24,7 +24,8 @@
 //   prepara  antes de escribir los datos del fotograma: aquí se cambia f.luz, f.foco, f.pose, f.boca y f.cria
 //   medio    entre lo opaco y el agua, con f.prof y f.fondo ya hechos;  acaba: después del agua y antes del suavizado, con f.color y f.mov
 //   lo creado con k.bufer, k.tex y k.pila se libera con la zona; lo que compartan varias zonas, con k.deTodas.bufer, .tex y .pila
-//   k = { G, L0, Lbase, Lpin, plano, datos, rit, enT, url, baja, foto, ajustes, tSol, gSS, solVP, comun, HDR, MOV, PRO, pon } y los útiles
+//   k.comparte(llave, hace): lo que salga en varias zonas seguidas, una sola vez; se suelta con la última.  k.aprieta(textura): la encoge a la cuarta parte cuando ya no se va a tocar
+//   k = { G, L0, Lbase, Lpin, plano, datos, rit, enT, url, baja, foto, ajustes, tSol, gSS, solVP, comun, HDR, MOV, PRO (la profundidad), SOM (la de los mapas de sombra), pon } y los útiles
 //       bufer, tex, pila, niveles, forma, grupo, modulo, pinta, calcula, una, capa;  da('cielo') devuelve lo que se puso con pon;  tRui, sRep, sFij
 //   f.luz = { sol, esol, lejos, exposicion, indirecta }   indirecta: factor sobre la luz de alrededor. Si cambia el sol, la sombra de la criatura le sigue; la fija, no
 //   f = { t, dt, ta (segundo del agua), cam, corte, dibujo (0 foto, 1 dibujo), w, h, prof, fondo, color, mov, g0, gBase, mide, cuenta, luz, foco, pose, boca, cria }
@@ -36,6 +37,7 @@
 // Profundidad al revés (1 cerca, 0 lejos), matrices por columnas, luz lineal: color = albedo · (indirecta + ESOL · coseno · sol).
 import { camara, plana, v } from './mates.js';
 import { baja as descarga } from './baja.js';
+import { creaPrensa } from './aprieta.js';
 import { COMUN, RUIDO, OLAS, REDUCE } from './comun.wgsl.js';
 import { BRUMA } from './bruma.wgsl.js';
 import { CONTACTO, REPOSA } from './contacto.wgsl.js';
@@ -43,7 +45,7 @@ import { MEMORIA, BAJA, SUBE, REVELA, RAPIDO, VECINAS, MIDE, BALDOSA } from './a
 import { ESTILO } from './estilo/estilo.wgsl.js';
 import { creaEstilo } from './estilo/index.js';
 
-const HDR = 'rgba16float', MOV = 'rgba16float', PRO = 'depth32float';      // MOV: xy cuánto se ha movido, z capa (0 mundo, 1 criatura, 2 ya dibujado, -1 lago)
+const HDR = 'rgba16float', MOV = 'rgba16float', PRO = 'depth32float', SOM = 'depth16unorm';      // MOV: xy cuánto se ha movido, z capa (0 mundo, 1 criatura, 2 ya dibujado, -1 lago)
 export const MAXIMA = { sombra: 8192, sombraCriatura: 4096, bruma: [288, 160] };
 const ejes = (l) => { const x = v.norma(v.cruz([0, 1, 0], l)); return [x, v.cruz(l, x), l]; };      // para mirar desde un sol que ha cambiado
 const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i % b); i = Math.floor(i / b); } return r; };
@@ -62,7 +64,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   const ad = await tope(navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }), 15, SIN, senal);
   if (!ad) throw Object.assign(new Error('WebGPU no encuentra tarjeta gráfica'), { sinGrafica: true });
   const mide = ad.features.has('timestamp-query');
-  const pide = ad.requestDevice({ requiredFeatures: mide ? ['timestamp-query'] : [], requiredLimits: { maxBufferSize: Math.min(ad.limits.maxBufferSize, 512 << 20) } });
+  const pide = ad.requestDevice({ requiredFeatures: ['timestamp-query', 'texture-compression-bc'].filter((x) => ad.features.has(x)), requiredLimits: { maxBufferSize: Math.min(ad.limits.maxBufferSize, 512 << 20) } });
   const G = await tope(pide, 15, SIN, senal).catch((e) => { pide.then((x) => x.destroy(), () => {}); throw e; });      // si llega tarde, que no se quede encendido
   let vivo = true, fallos = 0;
   G.lost.then((i) => { if (vivo) avisa(`Se ha perdido la tarjeta gráfica: ${i.message}`); vivo = false; });
@@ -85,7 +87,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   const sFij = G.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
   const sCmp = G.createSampler({ compare: 'greater-equal', magFilter: 'linear', minFilter: 'linear' });
 
-  const reduce = {};
+  const reduce = {}, aprieta = creaPrensa(G);
   const niveles = (t, format, n, capas = 1) => {
     const p = (reduce[format] ??= G.createRenderPipeline({ layout: 'auto', vertex: { module: modulo(REDUCE) }, fragment: { module: modulo(REDUCE), targets: [{ format }] } })), e = G.createCommandEncoder();
     for (let c = 0; c < capas; c++) for (let i = 1; i < n; i++) {
@@ -94,12 +96,17 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     }
     G.queue.submit([e.finish()]);
   };
-  const repetidas = new Map();      // las fotos con `llave` salen en varias zonas: una sola copia en la gráfica, que se queda hasta apagar el motor
-  const pila = (ims, format) => {
-    const llave = ims.length === 1 && ims[0].llave && `${format} ${ims[0].llave}`; if (llave && repetidas.has(llave)) return repetidas.get(llave);
-    const w = ims[0].width, h = ims[0].height, n = Math.floor(Math.log2(Math.max(w, h))) + 1, t = tex(w, h, format, X.TEXTURE_BINDING | X.COPY_DST | X.RENDER_ATTACHMENT, { capas: ims.length, niveles: n });
-    ims.forEach((im, i) => { G.queue.copyExternalImageToTexture({ source: im }, { texture: t, origin: [0, 0, i] }, [w, h]); if (!im.llave) im.close(); });
-    niveles(t, format, n, ims.length); if (llave) { t.repetida = true; repetidas.set(llave, t); } return t;
+  // lo que sale en varias zonas (las fotos del dragón, las losas de cubos) está una sola vez en la gráfica: se suelta con la última zona que lo usa
+  const repetidas = new Map(), comparte = (llave, hace) => {
+    let r = repetidas.get(llave); if (!r) { r = { x: hace(), usos: 0 }; r.x.repetida = { destroy() { if (!--r.usos) { repetidas.delete(llave); r.x.destroy(); } } }; repetidas.set(llave, r); }
+    r.usos++; return r.x;
+  };
+  const pila = (ims, format, comun = ims.length === 1 && ims[0].llave) => {
+    const hace = () => {
+      const w = ims[0].width, h = ims[0].height, n = Math.floor(Math.log2(Math.max(w, h))) + 1, t = tex(w, h, format, X.TEXTURE_BINDING | X.COPY_DST | X.RENDER_ATTACHMENT, { capas: ims.length, niveles: n });
+      ims.forEach((im, i) => G.queue.copyExternalImageToTexture({ source: im }, { texture: t, origin: [0, 0, i] }, [w, h])); niveles(t, format, n, ims.length); return aprieta(t);
+    }, t = comun ? comparte(`${format} ${comun}`, hace) : hace();
+    for (const im of ims) if (!im.llave) im.close(); return t;
   };
   const una = (code, recursos, ...n) => { const p = G.createComputePipeline({ layout: 'auto', compute: { module: modulo(code) } }), e = G.createCommandEncoder(), q = e.beginComputePass(); q.setPipeline(p); q.setBindGroup(0, grupo(p.getBindGroupLayout(0), recursos)); q.dispatchWorkgroups(...n); q.end(); G.queue.submit([e.finish()]); };
   const PRE = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } }, PREV = { color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'zero' } };
@@ -113,7 +120,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   const tRui = tex(rN, rN, 'rgba8unorm', uvw, { capas: rN, dim: '3d' }); una(RUIDO, [tRui], rN / 4, rN / 4, rN / 4);
   const tOla = tex(512, 512, HDR, uvw | X.RENDER_ATTACHMENT, { niveles: 10 }); una(OLAS, [tOla.createView({ mipLevelCount: 1 })], 64, 64); niveles(tOla, HDR, 10);
   const uM = G.createBuffer({ size: 16 * 4 * 6 + 16 * 19, usage: B.UNIFORM | B.COPY_DST }), dM = new Float32Array(uM.size / 4);
-  const tDra = tex(A.sombraCriatura, A.sombraCriatura, PRO, RT), tNada = tex(1, 1, PRO, RT), vNadaS = tNada.createView({ dimension: '2d-array' }), vNada = tex(1, 1, HDR, X.TEXTURE_BINDING, { dim: '3d' }), cNada = tex(1, 1, HDR, X.TEXTURE_BINDING), bNada = G.createBuffer({ size: 4096, usage: B.UNIFORM });
+  const tDra = tex(A.sombraCriatura, A.sombraCriatura, SOM, RT), tNada = tex(1, 1, SOM, RT), vNadaS = tNada.createView({ dimension: '2d-array' }), vNada = tex(1, 1, HDR, X.TEXTURE_BINDING, { dim: '3d' }), cNada = tex(1, 1, HDR, X.TEXTURE_BINDING), bNada = G.createBuffer({ size: 4096, usage: B.UNIFORM });
   const huecos = 'b s s c pa p t v v t r v v v t b b'.split(' '), largo = huecos.map((_, i) => i), corto = largo.filter((i) => i < 11 || i > 14), conHuecos = (l) => G.createBindGroupLayout({ entries: l.map((binding) => ({ binding, visibility: VF | C, ...que[huecos[binding]] })) }), L0 = conHuecos(largo), Lbase = conHuecos(corto), Lpin = forma('t p', 2), Lbru = G.createBindGroupLayout({ entries: [{ binding: 0, visibility: C, ...que.w3, storageTexture: { ...que.w3.storageTexture, access: 'write-only' } }, { binding: 1, visibility: C, ...que.v }] });
   const nie = [A.bruma[0], 1, A.bruma[1]];
   const CUENTA = 'rg16float', post = (code, format, blend, otra) => { const m = modulo(code); return G.createRenderPipelineAsync({ layout: 'auto', vertex: { module: m }, fragment: { module: m, targets: [{ format, blend }, ...(otra ? [{ format: otra }] : [])] } }); };
@@ -129,10 +136,10 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     fase('descargar y abrir'); avisa('Preparando la gráfica');
     const { plano, solar: so } = D, nf = plano.camara.pos.length, ritmo = plano.ritmo || Array(nf).fill(1), rit = new Float32Array(nf); for (let i = 1; i < nf; i++) rit[i] = rit[i - 1] + (ritmo[i - 1] + ritmo[i]) / 2 / plano.fps;
     const enT = (l, t) => { const x = Math.min(nf - 1.001, Math.max(0, t * plano.fps)), i = Math.floor(x), k = x - i; return typeof l[i] === 'number' ? l[i] + (l[i + 1] - l[i]) * k : v.mezcla(l[i], l[i + 1], k); };
-    const suyo = [], mio = (f) => (...a) => { const x = f(...a); if (!x.repetida) suyo.push(x); return x; };      // lo que crea la zona con k se libera con ella
-    const cerca = A.cerca && D.cerca, lado = cerca ? A.sombra * 0.75 : A.sombra;      // con mapa fino, los dos a tres cuartos: casi la misma memoria que uno solo entero
-    const comun = COMUN + ESTILO + D.comun, solVP = plana(so.X, so.Y, so.L, so.x, so.y, so.z), mSol = tex(lado, lado, PRO, RT, { capas: cerca ? 2 : 1 }), capaSol = (i) => mSol.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1 }), tSol = { createView: () => capaSol(0) }, vSol = mSol.createView({ dimension: '2d-array' }), bDat = bufer(D.datos || new Float32Array(4), B.STORAGE);
-    const pinta = (code, layout, o = {}) => { const m = modulo(comun + code, o.n); return G.createRenderPipelineAsync({ label: o.n, layout, vertex: { module: m, entryPoint: o.vs || 'vs', buffers: o.buffers || [] }, fragment: o.sin ? undefined : { module: m, entryPoint: o.fs || 'fs', targets: [{ format: HDR, blend: o.mezcla && PRE }, { format: MOV, blend: o.mezcla && PREV }] }, primitive: { topology: o.tira ? 'triangle-strip' : 'triangle-list', cullMode: o.cara || 'none' }, depthStencil: o.pro ? { format: PRO, depthWriteEnabled: o.pro !== 'mira', depthCompare: o.pro === 'mira' ? 'greater-equal' : 'greater', ...(o.sin ? { depthBias: -2, depthBiasSlopeScale: -1.5 } : {}) } : undefined }); };
+    const suyo = [], mio = (f) => (...a) => { const x = f(...a); suyo.push(x.repetida || x); return x; };      // lo que crea la zona con k se libera con ella
+    const cerca = A.cerca && D.cerca, lado = D.sinSol ? 16 : cerca ? A.sombra * 0.75 : A.sombra;      // con mapa fino, los dos a tres cuartos: casi la misma memoria que uno solo entero
+    const comun = COMUN + ESTILO + D.comun, solVP = plana(so.X, so.Y, so.L, so.x, so.y, so.z), mSol = tex(lado, lado, SOM, RT, { capas: cerca ? 2 : 1 }), capaSol = (i) => mSol.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1 }), tSol = { createView: () => capaSol(0) }, vSol = mSol.createView({ dimension: '2d-array' }), bDat = bufer(D.datos || new Float32Array(4), B.STORAGE);
+    const pinta = (code, layout, o = {}) => { const m = modulo(comun + code, o.n); return G.createRenderPipelineAsync({ label: o.n, layout, vertex: { module: m, entryPoint: o.vs || 'vs', buffers: o.buffers || [] }, fragment: o.sin ? undefined : { module: m, entryPoint: o.fs || 'fs', targets: [{ format: HDR, blend: o.mezcla && PRE }, { format: MOV, blend: o.mezcla && PREV }] }, primitive: { topology: o.tira ? 'triangle-strip' : 'triangle-list', cullMode: o.cara || 'none' }, depthStencil: o.pro ? { format: o.sin ? SOM : PRO, depthWriteEnabled: o.pro !== 'mira', depthCompare: o.pro === 'mira' ? 'greater-equal' : 'greater', ...(o.sin ? { depthBias: -2, depthBiasSlopeScale: -1.5 } : {}) } : undefined }); };
     const calcula = (code, layout, entryPoint = 'main', n = '') => G.createComputePipelineAsync({ layout, compute: { module: modulo(comun + code, n), entryPoint } });
     const mas = { cielo: cNada, 11: vNada, 12: vNada, 13: vNada, 14: cNada, 15: bNada, 16: est.u };
     const g0 = (n, s, d, l = largo, u = uM) => { const r = [u, sRep, sFij, sCmp, s, d, mas.cielo, tRui, n, tOla, bDat, ...largo.slice(11).map((i) => mas[i])]; return G.createBindGroup({ layout: l === largo ? L0 : Lbase, entries: l.map((binding) => ({ binding, resource: r[binding] instanceof GPUBuffer ? { buffer: r[binding] } : r[binding].createView?.() ?? r[binding] })) }); };
@@ -146,7 +153,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     }
     const solC = dM.slice(156, 172); G.queue.writeBuffer(uM, 0, dM);
     { const e = G.createCommandEncoder(); for (const x of sombras) e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: x.vista, depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } }).end(); G.queue.submit([e.finish()]); }
-    const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, ladoSol: lado, sombras, gSS, solVP, comun, ruido: tRui, HDR, MOV, PRO, PRE, PREV, pon: (n, r) => { mas[n] = r; }, da: (n) => mas[n], tRui, sRep, sFij, bufer: mio(bufer), tex: mio(tex), pila: mio(pila), deTodas: { bufer, tex, pila }, niveles, forma, grupo, modulo, pinta, calcula, una, capa };
+    const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, ladoSol: lado, sombras, gSS, solVP, comun, ruido: tRui, HDR, MOV, PRO, SOM, PRE, PREV, aprieta: mio(aprieta), pon: (n, r) => { mas[n] = r; }, da: (n) => mas[n], tRui, sRep, sFij, bufer: mio(bufer), tex: mio(tex), pila: mio(pila), comparte: mio(comparte), deTodas: { bufer, tex, pila, aprieta, comparte }, niveles, forma, grupo, modulo, pinta, calcula, una, capa };
     const mCon = modulo(comun + CONTACTO, 'contacto'), mRep = modulo(comun + REPOSA, 'contacto en reposo');
     const [pCon, pRep, piezas, cIny, cInt] = await Promise.all([G.createRenderPipelineAsync({ layout: capa(L0, Lpin), vertex: { module: mCon }, fragment: { module: mCon, targets: [{ format: 'rgba8unorm' }] } }), G.createRenderPipelineAsync({ layout: capa(L0, Lpin), vertex: { module: mRep }, fragment: { module: mRep, constants: { VECINOS: A.reposo ? 2 : 0 }, targets: [{ format: HDR, blend: { color: { srcFactor: 'one', dstFactor: 'src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } } }] } }), z.monta(k), ...['inyecta', 'integra'].map((e) => calcula(D.densidad + BRUMA, capa(L0, Lbru), e, 'bruma'))]);
     await tope(G.queue.onSubmittedWorkDone(), 60, 'La gráfica tarda demasiado en preparar la escena', senal); fase('sombreadores y piezas');
