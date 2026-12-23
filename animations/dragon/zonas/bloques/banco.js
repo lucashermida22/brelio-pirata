@@ -1,7 +1,7 @@
 // Banco de pruebas de la zona, mientras el motor no cargue zonas: el mismo fotograma y los mismos sombreadores que motor/index.js, con el cielo, el sol y las piezas de la zona.
 import { camara, plana, v } from '../../motor/mates.js';
 import { dragon } from '../../motor/carga.js';
-import { COMUN, RUIDO, OLAS, REDUCE } from '../../motor/comun.wgsl.js';
+import { COMUN, RUIDO, OLAS, REDUCE } from '../../../../motor/webgpu/comun.wgsl.js';
 import { POSE, DRAGON, PINTADO } from '../../motor/escena.wgsl.js';
 import { MEMORIA, BAJA, SUBE, REVELA } from '../../motor/acabado.wgsl.js';
 import { CIELO, FONDO, AMBIENTE } from './bloques.wgsl.js';
