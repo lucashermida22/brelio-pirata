@@ -56,3 +56,13 @@
 ## Ana en su especial («ana», «jaca»)
 - `ana-persona.pack`, `ana-persona-*.webp`: cuerpo genérico, avatar `Female_Adult_08` y clips `f_*` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (© Microsoft Corporation, licencia MIT), con la camiseta repintada en `tools/ana_persona.py`. No retrata a nadie: la cara va en una careta con su foto.
 - `media/selecciones/ana-foto.jpg`: foto de Ana que ha dado Joan, solo encuadrada.
+
+## La Sagrada Familia por fuera (`sagrada-fuera.pack`, `sagrada-piedra.webp`)
+- Basílica, esculturas, andamio y grúas: modelo propio generado por código (`tools/sagrada_fuera.py`, `sagrada_fachadas.py`, `sagrada_piezas.py`). Las fotos solo se han mirado; ninguna es textura.
+- `sagrada-piedra.webp`: mezcla de los materiales [hacked_concrete](https://polyhaven.com/a/hacked_concrete) y [granular_concrete](https://polyhaven.com/a/granular_concrete) de Poly Haven (CC0).
+- El cielo es `ana-cielo.webp`, ya acreditado. El barrio se monta en `sagrada/fuera.js`.
+- `sagrada-dentro.pack`, `sagrada-vidrio.webp`, `sagrada-luz.webp`: propios, generados con `tools/sagrada_dentro.py` (geometría, dibujo de las vidrieras y luz cocida). Medidas y número de puntas de las columnas, del blog de la Sagrada Família; las fotos de la nave solo se miraron, no hay ninguna dentro.
+- `sagrada-grano.webp`: grano de piedra a partir de tres texturas CC0 de [Poly Haven](https://polyhaven.com) (`seaside_rock`, `worn_rock_natural_01`, `rock_2`), preparado con `tools/sagrada_grano.py`.
+
+## Mujer que reza (`sagrada-rezo*`)
+- Es una persona inventada. La malla base del cuerpo y sus formas son de [MakeHuman](https://github.com/makehumancommunity/makehuman) (malla y formas con licencia CC0). La postura, la ropa, el pelo, las texturas y el movimiento son propios: `tools/sagrada_rezo.py` y `tools/rezo_*.py`. El pelo usa el atlas propio `ana-jinete-pelo.webp`.

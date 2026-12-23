@@ -19,4 +19,5 @@ export const SECRETOS = [
   { id: 'galletas', pesada: true, teclas: ['ana', 'nana', 'jaca'], cargar: () => import('../galletas/galletas.js') },          // «No vendemos galletas», 131 s, para Ana, scout de Jaca. Con «jaca», solo hasta que se la llevan
   { id: 'ana', pesada: true, teclas: ['corona'], cargar: () => import('../ana/ana.js') },          // documental de 95 s: Ana en Jaca, Jaime I y la Corona de Aragón, para ella
   { id: 'supremo', teclas: ['supremo'], cargar: () => import('../supremo/supremo.js') },      // el de todos: cada easter egg y cada animación de la app en una sola jugada
+  { id: 'sagrada', pesada: true, teclas: ['sagrada', 'gaudi'], cargar: () => import('../sagrada/sagrada.js') },      // la última piedra de la Sagrada Familia es nuestro balón
 ];
