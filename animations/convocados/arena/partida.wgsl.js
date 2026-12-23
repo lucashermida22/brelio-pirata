@@ -46,7 +46,7 @@ export const PIEDRA_P = AMBIENTE + PARTIDA + cabeza(PIEDRA) + /* wgsl */`
   if (mat <= 1) {
     c = mix(hex(0x94809Au), hex(0xCFC0B8u), br * .55 + v.m.y * .45); c = mix(c, hex(0xE6D8C4u), smoothstep(.5, .95, N0.y) * .55);
     // sillares gordos, cada uno de su color, con la junta oscura y el canto de arriba claro
-    let q = v.uv + (ruP(v.p / 2.3).xy - .5) * .16; let fi = floor(q.y / .92); let m = vec2f(fract(q.x / 1.9 + fract(sin(fi * 91.7) * 437.5)) * 1.9, fract(q.y / .92) * .92); let id = fract(sin(dot(vec2f(floor(q.x / 1.9 + fract(sin(fi * 91.7) * 437.5)), fi), vec2f(12.9, 78.2))) * 43758.5);
+    let q = v.uv + (vec2f(lisoP(v.uv * 1.6), lisoP(v.uv * 1.6 + 19.)) - .5) * .16; let fi = floor(q.y / .92); let m = vec2f(fract(q.x / 1.9 + fract(sin(fi * 91.7) * 437.5)) * 1.9, fract(q.y / .92) * .92); let id = fract(sin(dot(vec2f(floor(q.x / 1.9 + fract(sin(fi * 91.7) * 437.5)), fi), vec2f(12.9, 78.2))) * 43758.5);
     let e = min(min(m.x, 1.9 - m.x), min(m.y, .92 - m.y)); let ju = (1. - smoothstep(.025, .06 + px, e)) * ver * step(v.m.x, .5); hueco = ju; c = mix(c, c * mix(vec3f(.80, .74, .84), vec3f(1.12, 1.08, 1.), id), ver * .8 * step(v.m.x, .5)); filo = ver * step(v.m.x, .5) * smoothstep(.17, .06, e) * (1. - ju) * step(m.y, .3) * .55;
     if (v.c.z > 0.) { let d = min(min(v.c.x, v.c.y), min(v.c.z - v.c.x, v.c.w - v.c.y)) + (br - .5) * .05; filo = max(filo, smoothstep(.13, .05, d) * .7); }
     c *= mix(1., mix(.62, 1.06, smoothstep(-.2, 3.6, v.p.y)), ver); c = mix(c, hex(0xE3BD80u), smoothstep(.55, .95, N0.y) * smoothstep(.55, .75, br) * .5);
@@ -192,4 +192,16 @@ fn deja(i: u32, e: vec4f, t: f32) -> vec3f { let s = i / 6u; let c = array<vec2u
 @fragment fn fs(v: V) -> Sale {
   let k = fract(v.a.x * 17.); let ro = array<u32, 6>(0xC9414Bu, 0x3E7CA8u, 0xE2A63Du, 0x6F9A58u, 0x8E5AA0u, 0xE8DCC8u)[u32(k * 5.99)]; let pi = array<u32, 3>(0xF0C29Au, 0xC98C62u, 0x8A5A40u)[u32(fract(v.a.x * 31.) * 2.99)]; let pe = array<u32, 3>(0x3A2430u, 0x7A4A2Cu, 0xE0B45Au)[u32(fract(v.a.x * 53.) * 2.99)];
   var c = select(hex(ro), select(hex(pi), hex(pe), v.a.y > 5.5 || (v.a.y > 4.5 && v.n.y > -.05 && dot(v.n.xz, v.p.xz) > 0.)), v.a.y > 3.5); let nl = dot(normalize(v.n), M.sol.xyz); let g = grano(v.s.xy); let lit = smoothstep(-.02, .22, nl) * solMontana(v.p + v.n * .1, .0012, g); let o = c * mix(SOMBRA, LUZ, lit) * mix(.74, 1.04, smoothstep(0., .8, v.h)) * .92 + c * (lumbreP(v.p) * .4 + brasas(v.p, v.n)); return Sale(vec4f(pantalla(o), 1.), vec4f(vel(v.p, v.q), 0., 1.));
+}`;
+
+// El cielo: atardecer a brochazos con nubes gordas de borde claro
+export const FONDO_P = PINTA + /* wgsl */`
+struct V { @builtin(position) s: vec4f, @location(0) q: vec2f };
+@vertex fn vs(@builtin(vertex_index) i: u32) -> V { let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1.; return V(vec4f(q, 0., 1.), q); }
+fn nube(p: vec2f) -> f32 { return lisoP(p) * .55 + lisoP(p * 2.1 + 7.) * .28 + lisoP(p * 4.3 + 3.) * .17; }
+@fragment fn fs(v: V) -> Sale {
+  let d = normalize(M.f.xyz + M.r.xyz * v.q.x * M.r.w + M.u.xyz * v.q.y * M.u.w); let p = M.cam.xyz + d * 3000.; let y = max(d.y, 0.); let sol = max(dot(normalize(vec3f(d.x, d.y * .6, d.z)), normalize(vec3f(M.sol.x, .1, M.sol.z))), 0.);
+  var c = mix(hex(0xFFC98Au), hex(0xE58A8Fu), smoothstep(.0, .14, y)); c = mix(c, hex(0x7D6FB8u), smoothstep(.10, .34, y)); c = mix(c, hex(0x3E5FA6u), smoothstep(.3, .8, y)); c += vec3f(.28, .17, .04) * pow(sol, 6.) * smoothstep(.5, .0, y);
+  let q = vec2f(atan2(d.x, d.z) * 3.2 + M.t.x * .006, y * 9.); let n = nube(q); let arriba = nube(q + vec2f(.10 * sign(M.sol.x), .22)); let m = smoothstep(.54, .57, n) * smoothstep(.75, .5, y); let luz = smoothstep(-.02, .10, n - arriba);
+  c = mix(c, mix(hex(0xA877A8u), hex(0xFFE2B8u), luz), m * .92); return Sale(vec4f(pantalla(c), 1.), vec4f(vel(p, p), 0., 1.));
 }`;

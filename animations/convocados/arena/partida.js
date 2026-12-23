@@ -11,7 +11,7 @@ import { retrato, barra, mapa, aviso, frase } from './interfaz/interfaz.js';
 const q = new URLSearchParams(location.search), canvas = document.createElement('canvas'), letrero = document.querySelector('#d'), ojo = { puesto: null }; document.body.prepend(canvas);
 // Prueba de la planta: cada uno en su sitio y quieto, Jordi en el centro y el dragón detrás. Lo bueno lo pone la actuación (amigos/)
 AMIGOS.forEach((a, i) => { const { pos: [x, , z], giro } = PUESTOS[i]; a.ruta = [[0, x, 0, z, giro], [DUR, x, 0, z, giro]]; });
-AMIGOS.push({ quien: 'jordi', glb: '../jordi/jordi.glb', clip: 'escena', talla: KEBAB.talla, cabezon: 1.25, alza: [[0, 0.5]], ruta: [0, DUR].map((t) => [t, ...KEBAB.pos, KEBAB.giro]), hora: [[0, 0], [DUR, 3]] });
+AMIGOS.push({ quien: 'jordi', glb: '../jordi/jordi.glb', clip: 'escena', talla: KEBAB.talla, cabezon: 1.7, mira: [[0, 0, 0, 0]], alza: [[0, 0.75]], ruta: [0, DUR].map((t) => [t, ...KEBAB.jordi, KEBAB.giro]), hora: [[0, 0], [DUR, 3]] });
 DRAGON.sitios = [[0, [0, 0, -9.4], 0]];
 const PICADO = 54 * Math.PI / 180, camara = () => ojo.puesto || (([x, z, d]) => ({ pos: [x, d * Math.sin(PICADO), z + d * Math.cos(PICADO)], target: [x, 0, z], fov: 30, near: 1, far: 400 }))([0, -4.9, 45]);
 // La interfaz de esta primera imagen. En la escena la pinta y la mueve «Meter Convocados en Lerelio en vivo», con las mismas piezas
@@ -22,6 +22,7 @@ function interfaz(m, altos) {
   const barras = F.slice(0, 7).map(([nombre], i) => { const b = barra({ nombre, nivel: [16, 17, 18, 18, 16, 18, 17][i] }); caja.append(b); return b; });
   const c = m.cam(0), resta = (a, b) => a.map((x, i) => x - b[i]), pto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], n = (a) => a.map((x) => x / Math.hypot(...a)), f = n(resta(c.target, c.pos)), r = n([-f[2], 0, f[0]]), up = [r[1] * f[2] - r[2] * f[1], r[2] * f[0] - r[0] * f[2], r[0] * f[1] - r[1] * f[0]], k = 1 / Math.tan(c.fov * Math.PI / 360);
   barras.forEach((b, i) => { const [x, y, z] = altos[i].p, d = resta([x, y + 0.5, z], c.pos), w = pto(d, f); b.style.left = `${50 + 50 * k * pto(d, r) / w / (caja.clientWidth / caja.clientHeight)}%`; b.style.top = `${50 - 50 * k * pto(d, up) / w}%`; });
+  for (let i = 0; i < 6; i += 2) { const [a, b] = [barras[i], barras[i + 1]].sort((p, q) => parseFloat(p.style.left) - parseFloat(q.style.left)), falta = 7.4 - parseFloat(b.style.left) + parseFloat(a.style.left); if (falta > 0) { a.style.left = `${parseFloat(a.style.left) - falta / 2}%`; b.style.left = `${parseFloat(b.style.left) + falta / 2}%`; } }      // que ninguna tape el nombre de su pareja
   const mp = mapa({ circulos: PUESTOS.map((p) => [p.pos[0], p.pos[2]]), dragon: [0, -9.4], vacio: 7 }); caja.append(mp, Object.assign(aviso('Falta Jordi', '7/8'), { style: 'top:calc(var(--u)*905)' }), frase('Mati', 'ARENITA TONTOS DE LOS COJONES')); mp.ping(PUESTOS[7].pos[0], PUESTOS[7].pos[2]);
 }
 // el anillo: prende en 33,2 por los dos lados, se echa encima en 42,8 y se apaga de golpe en 44,9
