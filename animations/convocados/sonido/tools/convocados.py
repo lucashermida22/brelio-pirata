@@ -45,6 +45,13 @@ def techo(x, tope, ms=5):
     from scipy.signal import resample_poly
     e = np.abs(resample_poly(x, 4, 1, axis=0)).max(1)[:len(x) * 4].reshape(-1, 4).max(1); w = n(ms / 1000) * 2 + 1; g = np.minimum(1, db(tope) / (np.maximum(e, np.roll(e, -1)) + 1e-9)); return x * uniform_filter1d(minimum_filter1d(g, w), w)[:, None]
 CAMINOS = {}; ZONAS = [[a, X.ESTA[k]] for k, a in T['escenas'].items()]; silencios = lambda: [[T['escenas'][k] + a, T['escenas'][q] + b, k, q] for k, a, q, b in X.silencios(T)]
+# canciones que ha puesto Joan: nunca van al repo. Suenan en lugar de la pieza que se dice; si el archivo no está en media/convocados/, suena la pieza. `golpe`: dónde empieza el archivo, en tiempos.json; `a`: cuándo calla, contando su cola
+FUERA = {'alvaro_rave': dict(toma='cancion-alvaro-corta', archivo='lerelio-trailer/convocados/alvaro-baile/cancion-alvaro-corta.wav', golpe='cancion', nivel=-10.5)}
+def cancion(k):
+    f = FUERA[k]; w = os.path.join(A.proyecto, f['archivo'])
+    if not os.path.exists(w): print('falta', w); return None
+    from scipy.signal import resample_poly
+    x, h = sf.read(w, always_2d=True); y = est(resample_poly(x, SR // 300, h // 300, axis=0)); return dict(f, x=y, vol=f['nivel'] - momento(y), dura=len(y) / SR)
 def zona_en(s): return [z for a, z in ZONAS if a <= s + .06][-1]
 
 def main():
@@ -61,6 +68,10 @@ def main():
     for a, b, *_ in silencios(): calla *= np.interp(t, [a - .12, a, b - .003, b - .001], [1, 0, 0, 1])
     m_ = np.zeros((N, 2))
     for q in mus.values(): L = q['a'] - q['de']; x = q['x'][:n(L)] * np.interp(np.arange(n(L)) / SR, [0, L - q['sale'], L], [1, 1, 0])[:len(q['x']), None]; mete(m_, x, T['escenas'][q['e']] + q['de'])
+    # la mezcla de escuchar lleva la canción, si está: por eso no sale de los archivos del proyecto
+    for k in FUERA:
+        c = cancion(k) if k in mus else None
+        if c: q = mus[k]; L = q['a'] - q['de']; x = q['x'][:n(L)] * np.interp(np.arange(n(L)) / SR, [0, L - q['sale'], L], [1, 1, 0])[:len(q['x']), None]; a = T['escenas'][q['e']]; mete(m_, -x, a + q['de']); mete(m_, c['x'] * db(c['vol']), a + T['golpes'][q['e']][c['golpe']]); print('canción', k, 'a', round(c['vol'], 2), 'dB')
     f = G['efectos'] + G['criatura']; m2, resto = B.aparta(m_, f, G['voz']); d = resto - f; amb = G['ambiente']; mz = (m2 + amb + resto + eco + G['voz']); mz = mz * calla[:, None] + G['tinta']; fin = np.interp(t, [0, .02, DUR - .012, DUR - .004], [0, 1, 1, 0])[:, None]; mz = mz * fin; mz = np.tanh(mz * .9) / .9
     mz = techo(mz * db(min(3, -14 - S.lufs(mz))), -1.5); os.makedirs(os.path.join(A.salida, 'pistas'), exist_ok=True); w = os.path.join(A.salida, 'convocados.wav'); sf.write(w, mz, SR, subtype='PCM_16')
     for k, x in dict(musica=m2, eco=eco, **G).items(): sf.write(os.path.join(A.salida, 'pistas', k + '.flac'), np.clip(x * (1 if k == 'tinta' else calla[:, None]) * fin * .5, -1, 1), SR, subtype='PCM_16')
@@ -101,7 +112,8 @@ def exporta(mus, de_quien):
     def graba(k, x, kb): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', str(1 if x.ndim == 1 else 2), '-ar', str(SR), '-i', '-', '-c:a', 'libmp3lame', '-b:a', kb, os.path.join(D, k + '.mp3')], input=x.astype(np.float32).tobytes(), check=True)
     def una(k): x = X.TOMAS[k]; g = min(1, .89 / np.abs(x).max()); graba(k, x * g, '96k' if x.ndim == 1 else '128k'); return k, round(-20 + 20 * float(np.log10(g)), 2)
     def pieza(k): q = mus[k]; g = min(1, .89 / np.abs(q['x']).max()); graba('musica-' + k, q['x'] * g, '192k'); return dict(e=q['e'], t=round(T['escenas'][q['e']] + q['de'], 3), toma='musica-' + k, vol=round(-20 * float(np.log10(g)), 2), dura=round(q['a'] - q['de'], 3), sale=q['sale'])
-    with ThreadPoolExecutor(4) as ex: niv = dict(ex.map(una, X.TOMAS)); musica = list(ex.map(pieza, mus))
+    with ThreadPoolExecutor(4) as ex: niv = dict(ex.map(una, X.TOMAS)); musica = [dict(q, **({'si_falta': FUERA[k]['toma']} if k in FUERA else {})) for k, q in zip(mus, ex.map(pieza, mus))]
+    for k in FUERA: c = cancion(k); e = mus[k]['e']; assert c, 'sin la canción no se sabe a qué volumen va'; musica.append(dict(e=e, t=round(T['escenas'][e] + T['golpes'][e][c['golpe']], 3), toma=c['toma'], vol=round(c['vol'], 2), dura=round(c['dura'], 3), sale=.05, fuera=True))
     limpia = lambda e: {k: v for k, v in dict(e=e['e'], t=round(e['t'], 3), fuente=e['fuente'], toma=e['toma'], vol=round(e['nivel'] - niv[e['toma']], 2), golpe=round(e['golpe'], 3), vel=round(e['vel'], 4), curva=e['curva'], eco=e['eco']).items() if v is not None and not (k == 'golpe' and v == 0) and not (k == 'vel' and v == 1)}
     json.dump(dict(dur=DUR, tiempos=T, silencios=silencios(), zonas=ZONAS, ecos={k: dict(dura=a, primero=b, brillo=c) for k, (a, b, c) in X.ZONAS.items()}, fuentes={k: dict(e=de_quien[k], grupo=g, ref=r, camino=CAMINOS.get(k)) for k, (g, r, _) in X.FUENTES.items() if k in de_quien},
                    toques=[limpia(e) for e in X.EVENTOS], segundos={k: round(len(x) / SR, 2) for k, x in X.TOMAS.items()}, musica=musica), open(os.path.join(D, 'guion.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
