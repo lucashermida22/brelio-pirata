@@ -8,7 +8,7 @@ const FIGURAS = '/media/convocados/figuras/';      // los amigos no van al repo:
 async function alvaro(lienzo, { ancho, alto, dpr }) {
   const { crea } = await import('../alvaro/three/escena.js'), e = await crea({ canvas: lienzo, webgpu: true });
   const tam = (w, h, d) => e.tam(w, h, justa(w, h, d)); tam(ancho, alto, dpr); await e.calienta();
-  return { tam, pinta: (s) => e.pinta(Math.min(s, 8.99)), fuera: () => e.fuera(), espera: () => e.Rr.backend.device?.queue.onSubmittedWorkDone() };
+  return { tam, pinta: (s, dt, cam) => e.pinta(Math.min(s, 8.99), cam), fuera: () => e.fuera(), espera: () => e.Rr.backend.device?.queue.onSubmittedWorkDone() };
 }
 
 async function todos(lienzo, { ancho, alto, dpr }) {
@@ -24,7 +24,7 @@ export const ESCENAS = { alvaro, todos };
 export const aparte = (nombre) => (lienzo, medidas) => new Promise((bien, mal) => {
   const o = new Worker(new URL('./otros.obrero.js', import.meta.url), { type: 'module' }); let fallo = null; const cae = (m) => { fallo = new Error(m); mal(fallo); };
   const e = {
-    tam: (...tam) => o.postMessage({ tam }), pinta(s, dt) { if (fallo) throw fallo; o.postMessage({ pinta: [s, dt] }); },
+    tam: (...tam) => o.postMessage({ tam }), pinta(s, dt, cam) { if (fallo) throw fallo; o.postMessage({ pinta: [s, dt, cam] }); },
     fuera() { o.postMessage({ fuera: true }); setTimeout(() => o.terminate(), 3000); },
   };
   o.onmessage = ({ data: d }) => { if (d.listo) bien(e); else if (d.error) cae(d.error); }; o.onerror = (x) => cae(x.message || 'no arranca su hilo');

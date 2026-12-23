@@ -22,7 +22,7 @@ export async function play(ctx) {
   let t = desde, corre = false, acabada = false, salta = true, antes = 0, rueda = 0, son = null, D = null, m = null, sonaba = false, ve = 0;
 
   // ---------- la sala ----------
-  const sala = crea('div', 'cv', ctx.stage), caja = crea('div', 'cv-caja', sala), video = crea('video', '', caja), lienzo = crea('canvas', 'cv-vivo', caja), pon = encima(caja, { foto: ctx.url('jugadores/p2.jpg') }), P = paso(crea('canvas', 'cv-paso', caja));
+  const sala = crea('div', 'cv', ctx.stage), caja = crea('div', 'cv-caja', sala), video = crea('video', '', caja), lienzo = crea('canvas', 'cv-vivo', caja), segundo = crea('canvas', 'cv-vivo', caja), pon = encima(caja, { foto: ctx.url('jugadores/p2.jpg') }), P = paso(crea('canvas', 'cv-paso', caja));
   const cartel = crea('div', 'cv-cartel', sala), mandos = crea('div', 'cv-mandos', sala), datos = q.has('datos') ? crea('pre', 'cv-datos', sala) : null;
   Object.assign(video, { muted: true, playsInline: true, preload: 'auto', src: BASE });
   mandos.innerHTML = `<button type="button" aria-label="Pausa"></button><input type="range" min="0" max="${DUR}" step="0.05" value="0" aria-label="Segundo de la película"><output>0:00</output>`;
@@ -48,7 +48,7 @@ export async function play(ctx) {
     const [{ crea: motor }, { zonas }] = await Promise.all([import('../../../motor/webgpu/index.js'), import('./zonas.js')]), Z = zonas();
     const x = await motor({ canvas: lienzo, zona: (Z[TRAMOS[cual(desde)].zona]?.zona || Z.cascada.zona), escala: +(q.get('escala') || 0), ajustes: q.has('ligera') ? { sombra: 1024, sombraCriatura: 512, cielo: 512, lejos: 512, textura: 512, bruma: [64, 36] } : {}, senal: corta.signal, avisa: (s) => { if (/^Se ha perdido/.test(s)) { D = m = null; ensena(null); } } });
     if (corta.signal.aborted) return x.fuera();
-    m = x; D = director(m, Z, { memoria: +(q.get('delante') || ((navigator.deviceMemory || 8) >= 8 ? 3.2 : 1.5)), comun: lienzo, lienzo: () => { const c = crea('canvas', 'cv-vivo'); lienzo.after(c); return c; }, avisa: (s) => { if (datos) console.info('[convocados]', s); } }); ancho = 0; mide(t < CINE); await D.prepara(t, (n, de) => { avance.style.transform = `scaleX(${pinza(n / (de || 1))})`; });
+    m = x; D = director(m, Z, { memoria: +(q.get('delante') || ((navigator.deviceMemory || 8) >= 8 ? 3.2 : 1.5)), comunes: [lienzo, segundo], lienzo: () => { const c = crea('canvas', 'cv-vivo'); lienzo.after(c); return c; }, avisa: (s) => { if (datos) console.info('[convocados]', s); } }); ancho = 0; mide(t < CINE); await D.prepara(t, (n, de) => { avance.style.transform = `scaleX(${pinza(n / (de || 1))})`; });
   })().catch((e) => { if (!corta.signal.aborted) console.warn(`[convocados] sale en vídeo: ${e.message}`); });
 
   // ---------- mandos ----------
@@ -80,7 +80,7 @@ export async function play(ctx) {
       const suena = son && son.ac.state === 'running', oido = suena ? son.oye() : null, a = avanza(real, t, oido); t += a.dt; if (suena && (a.vuelve || !sonaba)) son.ve(t); sonaba = suena; if (suena) son.paso(t);
       if (t >= hasta) { t = hasta - 0.02; acaba(); }
     } else if (!salta) return;
-    mide(t < CINE); if (D) { const x = D.cuadro(t, corre ? real : 1 / 60, salta, alto / ancho); ensena(x); pon(t, !!x); sala.dataset.vivo = x ? 'si' : ''; P?.cuadro(t, x || video, !x || D.fresco, salta); } else { pon(t, false); P?.cuadro(t, video, true, salta); }
+    mide(t < CINE); if (D) { const x = D.cuadro(t, corre ? real : 1 / 60, salta, alto / ancho); ensena(x); pon(t, !!x); sala.dataset.vivo = x ? 'si' : ''; P?.cuadro(t, x || video, !x || D.fresco, salta, D.otra); } else { pon(t, false); P?.cuadro(t, video, true, salta); }
     caja.style.clipPath = t >= CINE && t < CINE + ABRE && sala.dataset.vivo ? `inset(${12.78 * (1 - (t - CINE) / ABRE)}% 0)` : ''; acompana(); salta = !corre && salta && video.seeking;
     barra.value = t; hora.textContent = reloj(t); peorAhora = Math.max(peorAhora, real); cuenta++;
     if (ahora - cuando > 1000) { fps = cuenta * 1000 / (ahora - cuando); peor = peorAhora; cuenta = 0; peorAhora = 0; cuando = ahora; if (datos) datos.textContent = `${t.toFixed(1)} s · ${fps.toFixed(0)} fps · el peor, ${(peor * 1000).toFixed(0)} ms · ${sala.dataset.vivo ? 'en vivo' : 'vídeo'}\n${m?.datos() || 'sin gráfica'}\nlistas: ${D?.listas.join(', ') || '-'}${D?.rotas.size ? `\nen vídeo: ${[...D.rotas].join(', ')}` : ''}`; }

@@ -1,17 +1,21 @@
 // Lleva las escenas en vivo. Las del motor común se preparan antes de empezar, hasta donde dé la memoria; las de otro motor, en su hilo y con la película en marcha.
 // La que ya ha pasado se suelta, un rato después del corte y poco a poco, y en su sitio se prepara la siguiente.
 // Mientras una no está lista (o si falla) devuelve null y se ve el vídeo de base: la película no espera nunca.
-// Las del motor común comparten lienzo; las de otro motor (otros.js) traen el suyo, que se crea al prepararlas y se tira al soltarlas.
+// Alrededor de un corte con `cambio` (cambios/index.js) pinta las dos escenas a la vez: la que se ve la devuelve cuadro() y la otra queda en `otra`.
+// Las del motor común comparten dos lienzos, uno por puesto; las de otro motor (otros.js) traen el suyo, que se crea al prepararlas y se tira al soltarlas.
 import { TRAMOS, cual } from './tramos.js';
+import { cambioEn } from './cambios/index.js';
 import { pinza } from './util.js';
 
 const luego = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
 const FORMA = { cine: 1 / 2.388, tele: 9 / 16 };
 
-export function director(m, Z, { memoria = 3.2, avisa = () => {}, comun, lienzo } = {}) {
-  const rotas = new Set(), estrenadas = new Set(); let i = -1, enMarcha = false, quiero = [], fin = false, corte = true, vivo = false, fresco = false, ensayo = 0, vista = m.zona;
-  const nombres = Object.keys(Z), aparte = new Map(), lista = (n) => (Z[n].otro ? !!aparte.get(n)?.e : m.lista(Z[n].zona)); let medida = [1280, 720, 1], enPantalla = null;
+export function director(m, Z, { memoria = 3.2, avisa = () => {}, comunes, lienzo } = {}) {
+  const nombreDe = (z) => Object.keys(Z).find((n) => Z[n].zona === z), rotas = new Set(), estrenadas = new Set(); let i = -1, enMarcha = false, quiero = [], fin = false, fresco = false, ensayo = 0, otra = null;
+  const asiento = [nombreDe(m.zona), null], cortes = [true, true], vivos = [false, false]; // qué escena tiene cada puesto del motor común
+  const nombres = Object.keys(Z), aparte = new Map(), lista = (n) => (Z[n].otro ? !!aparte.get(n)?.e : m.lista(Z[n].zona)); let medida = [1280, 720, 1], enPantalla = [];
+  const ocupada = (n) => enPantalla.includes(n) || (!Z[n].otro && m.zona === Z[n].zona);
   // otro motor: su lienzo y su gráfica, aparte. Si la gráfica se pierde, esa escena sale en vídeo
   async function monta(n) {
     const c = lienzo(), a = { c, e: null }; aparte.set(n, a);
@@ -28,13 +32,14 @@ export function director(m, Z, { memoria = 3.2, avisa = () => {}, comun, lienzo 
   let faena = null; const trabajo = () => (faena ??= prepara().finally(() => { faena = null; }));
   async function prepara() {
     while (!fin) {
-      for (const n of nombres) if (!quiero.includes(n) && lista(n) && (Z[n].otro ? n !== enPantalla : Z[n].zona !== vista)) { if (enMarcha) { await luego(1.5); if (fin || quiero.includes(n) || n === enPantalla || Z[n].zona === vista) continue; } await suelta(n); }
+      for (const n of nombres) if (!quiero.includes(n) && lista(n) && !ocupada(n)) { if (enMarcha) { await luego(1.5); if (fin || quiero.includes(n) || ocupada(n)) continue; } const k = asiento.indexOf(n); if (k >= 0) asiento[k] = null; await suelta(n); }
       const n = quiero.find((q) => !lista(q) && !rotas.has(q)); if (!n || fin) break;
       const t0 = performance.now();
       try { await (Z[n].otro ? monta(n) : m.prepara(Z[n].zona)); avisa(`${n}: ${((performance.now() - t0) / 1000).toFixed(1)} s`); } catch (e) { if (!fin) { rotas.add(n); console.warn(`[convocados] «${n}» sale en vídeo: ${e.message}`); } }
     }
   }
-  const entra = (n) => { if (m.zona !== Z[n].zona) { m.entra(Z[n].zona); vista = Z[n].zona; corte = true; } };
+  // sienta la escena en un puesto (en el suyo, si ya lo tiene) y deja el motor en él
+  const entra = (n, k = m.puesto) => { const ya = asiento.indexOf(n); if (ya >= 0) k = ya; m.en(k, comunes[k]); if (m.zona !== Z[n].zona) { m.entra(Z[n].zona); asiento[k] = n; cortes[k] = true; vivos[k] = false; } return k; };
   // cuando el motor común no está en pantalla, pinta a escondidas la escena suya que viene después, para que su primer fotograma no se atasque
   function estrena(j) {
     const n = TRAMOS.slice(j).find((q) => q.zona && !Z[q.zona].otro)?.zona; if (!n || !lista(n) || estrenadas.has(n)) return;
@@ -44,6 +49,20 @@ export function director(m, Z, { memoria = 3.2, avisa = () => {}, comun, lienzo 
   const ajusta = (a) => { const k = medida.join(); if (a.tam !== k) { a.tam = k; a.e.tam(...medida); } };
   // la de otro motor pinta en su hilo y llega un fotograma tarde: un poco antes del corte se le pide el primero, para que ya esté puesto
   function espia(S) { const a = aparte.get(S.zona); if (!a?.e || a.visto === i) return; a.visto = i; try { ajusta(a); a.e.pinta(S.s ? S.s(0) : 0, 1 / 60); } catch { /* se verá al entrar */ } }
+  // un fotograma del tramo T en el segundo t de la película. Vale también un poco antes de que empiece y un poco después de que acabe
+  function pinta(T, t, dt, forma, k, mueve, menos) {
+    if (!lista(T.zona)) return null; const x = t - T.de, s = Math.max(0, T.s ? T.s(x) : x), paso = Math.max(dt, 1e-3);
+    if (Z[T.zona].otro) {
+      const a = aparte.get(T.zona);
+      try { ajusta(a); a.e.pinta(s, paso, mueve?.(x, {})); } catch (e) { rotas.add(T.zona); console.warn(`[convocados] «${T.zona}» se ha parado: ${e.message}`); desmonta(T.zona); return null; }
+      return { lienzo: a.c, fresco: true };
+    }
+    k = entra(T.zona, k); m.reparte(menos ? 0.5 : 1); estrenadas.add(T.zona); let c = Z[T.zona].zona.cam?.(s) ?? m.cam(s); if (T.cam) c = T.cam(x, c); if (mueve) c = mueve(x, c);
+    const fov = 2 * Math.atan(Math.tan((c.fov * Math.PI) / 360) * pinza(forma / FORMA[T.alto], 0.5, 2)) * 180 / Math.PI;
+    // si la gráfica aún va con lo anterior no pinta: se queda lo último que hubiera, y el corte se da en el siguiente
+    const ya = m.cuadro(s, paso, { ...c, fov, corte: cortes[k] || c.corte, velo: T.velo?.(x) }); if (ya) { cortes[k] = false; vivos[k] = true; }
+    return vivos[k] ? { lienzo: comunes[k], fresco: ya } : null;
+  }
   return {
     rotas, get listas() { return nombres.filter(lista); },
     /** Si el lienzo que ha dado cuadro() se acaba de pintar: el de WebGPU solo se puede copiar entonces. */
@@ -65,24 +84,20 @@ export function director(m, Z, { memoria = 3.2, avisa = () => {}, comun, lienzo 
     },
     /** Pinta el segundo t. forma: alto entre ancho del lienzo. Devuelve el lienzo que toca ver, o null si toca el vídeo. */
     cuadro(t, dt, salta, forma) {
-      const j = cual(t), T = TRAMOS[j]; fresco = false; if (j !== i || salta) { corte = true; ensayo = 0; if (j !== i) { i = j; vivo = false; planea(j); } }
-      const S = TRAMOS[j + 1]; if (S && S.zona !== T.zona && S.de - t < 0.8) espia(S);
-      if (!T.zona) {      // hay vídeo: es el momento de estrenar a escondidas la que viene, para que el primer fotograma no se atasque
-        enPantalla = null; estrena(j); return null;
-      }
-      enPantalla = T.zona; if (!lista(T.zona)) return null; const x = t - T.de, s = T.s ? T.s(x) : x;
-      if (Z[T.zona].otro) {
-        const a = aparte.get(T.zona);
-        try { ajusta(a); a.e.pinta(s, Math.max(dt, 1e-3)); } catch (e) { rotas.add(T.zona); console.warn(`[convocados] «${T.zona}» se ha parado: ${e.message}`); desmonta(T.zona); return null; }
-        estrena(j + 1); fresco = true; return a.c;
-      }
-      entra(T.zona); estrenadas.add(T.zona); const de = Z[T.zona].zona.cam?.(s) ?? m.cam(s), c = T.cam ? T.cam(x, de) : de;
-      const fov = 2 * Math.atan(Math.tan((c.fov * Math.PI) / 360) * pinza(forma / FORMA[T.alto], 0.5, 2)) * 180 / Math.PI;
-      // si la gráfica aún va con lo anterior no pinta: se queda lo último que hubiera, y el corte se da en el siguiente
-      if (m.cuadro(s, Math.max(dt, 1e-3), { ...c, fov, corte: corte || c.corte, velo: T.velo?.(x) })) { corte = false; vivo = fresco = true; }
-      return vivo ? comun : null;
+      const j = cual(t); fresco = false; otra = null; if (salta) { cortes.fill(true); ensayo = 0; } if (j !== i) { i = j; ensayo = 0; planea(j); }
+      const T = TRAMOS[j], S = TRAMOS[j + 1], C = cambioEn(TRAMOS, j, t), O = C && (C.tras ? TRAMOS[C.j - 1] : S), cam = (q) => { const f = C && (q === TRAMOS[C.j] ? C.suyo.camaraB : C.suyo.camaraA); return f && ((x, c) => f(C.x, c) ?? c); };
+      if (S && S.zona !== T.zona && S.de - (S.cambio?.[1] || 0) - t < 0.8) espia(S);
+      enPantalla = [T.zona, O?.zona].filter(Boolean);
+      // el puesto que se ve no se toca: la otra va al libre. Y mientras corren dos, la que entra lleva menos puntos
+      const mio = T.zona && !Z[T.zona].otro && lista(T.zona) ? asiento.indexOf(T.zona) : -1, libre = mio >= 0 ? 1 - mio : 1 - m.puesto;
+      if (O?.zona && O.zona !== T.zona) { const r = pinta(O, t, dt, forma, libre, cam(O), !C.tras); if (r) otra = { ...r, entra: !C.tras }; }
+      const r = T.zona ? pinta(T, t, dt, forma, mio >= 0 ? mio : asiento.indexOf(O?.zona) === m.puesto ? 1 - m.puesto : m.puesto, cam(T), !!C?.tras) : null;
+      if (!r || Z[T.zona].otro) { if (!C) estrena(T.zona ? j + 1 : j); }      // hay vídeo u otro motor: es el momento de estrenar a escondidas la que viene
+      fresco = !!r?.fresco; return r?.lienzo || null;
     },
-    tam(...a) { medida = a; m.tam(...a); },
+    /** Mientras dura un cambio, la escena que no manda: { lienzo, fresco, entra: si es la que viene }. */
+    get otra() { return otra; },
+    tam(...a) { medida = a; const k = m.puesto; for (const q of [1 - k, k]) { m.en(q, comunes[q]); m.tam(...a); } },
     fuera() { fin = true; for (const n of [...aparte.keys()]) desmonta(n); m.fuera(); },
   };
 }

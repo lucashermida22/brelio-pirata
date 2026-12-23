@@ -1,36 +1,37 @@
-// El guion de la película: qué se ve en cada segundo. Las zonas se nombran aquí y se montan en zonas.js.
-//   de, a   segundos de la película
-//   zona    quién lo pinta en vivo. Sin zona, o mientras no esté lista, se ve el vídeo de base
-//   s(x)    segundo de la zona cuando han pasado x segundos del tramo (si no se dice, x)
-//   cam(x, c)  retoca la cámara de la zona, c
-//   alto    para qué forma se encuadró la escena: 'cine' (2,39 a 1) o 'tele' (16:9). El campo de visión se ajusta solo
-//   paso    cómo se entra desde el anterior: [transición de pasos.glsl.js, segundos antes del corte, segundos después]
-//   velo(x) fundido a un color: [r, g, b, cuánto]
-
-export const DUR = 98.5, CINE = 36, ABRE = 0.5;      // hasta el segundo 36, bandas de cine; se abren en medio segundo
-const entre = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+// Qué zona pinta cada momento. Los tiempos no están aquí: salen de ../guion.json. Aquí solo se dice con qué se rueda cada escena.
+// De ahí sale TRAMOS, la película cortada en trozos de una sola zona:
+//   { de, a, zona, s(x), alto, E, entra }     s(x): segundo de la zona cuando han pasado x del tramo; E: la escena de la tabla; entra: si es el primero de su escena; cambio: con qué transición
+import { ESCENAS } from '../guion.js';
+export { DUR, escena } from '../guion.js';
 
 export const CUBOS = [[0, 1.5], [1.5, 3], [3, 3.8], [3.8, 5], [5, 6.4], [6.4, 8.6], [8.6, 9], [9, 12], [12, 18]];
-export const TRAMOS = [
-  { de: 0, a: 5, zona: 'valle', alto: 'cine' },
-  { de: 5, a: 9, paso: ['sombra', 0.7, 0.3] },                                                                     // el ojo
-  { de: 9, a: 21, zona: 'cascada', alto: 'cine', paso: ['pupila', 0.5, 0.35], velo: (x) => [1, 0.88, 0.6, entre(11.55, 11.95, x)] },
-  { de: 21, a: 24, paso: ['oro', 0.5, 0.45] },                                                                   // las nubes
-  { de: 24, a: 26, zona: 'desierto', alto: 'tele', paso: ['aletazo', 0.45, 0.4], s: (x) => x + 10 },
-  { de: 26, a: 28, zona: 'sierra', alto: 'tele', paso: ['arena', 0.4, 0.35], s: (x) => x + 4 },
-  { de: 28, a: 34, zona: 'pueblo', alto: 'cine', paso: ['latigazo', 0.35, 0.4], s: (x) => x + 1 },
-  { de: 34, a: 36, zona: 'poza', alto: 'tele', paso: ['agua', 0.5, 0.6], s: (x) => x + 1.5 },
-  ...CUBOS.map(([a, b], i) => ({ de: 36 + a, a: 36 + b, zona: `cubos${i}`, alto: 'tele', encima: 'cubos', desde: a, paso: i ? undefined : ['cubos', 0.55, 0.5] })),
-  { de: 54, a: 63, zona: 'alvaro', alto: 'tele', paso: ['carta', 0.9, 0.5] },
-  { de: 63, a: 73, zona: 'mati', alto: 'tele', paso: ['tinta', 0.5, 0.55], encima: 'mati' },
-  { de: 73, a: 80, paso: ['rota', 0.45, 0.6] },                                                                   // se juntan
-  { de: 80, a: 87, zona: 'todos', alto: 'tele', paso: ['polvo', 0.7, 0.6] },
-  { de: 87, a: 91, paso: ['rebobina', 0.6, 0.9] }, { de: 91, a: 96, paso: ['ventana', 0.6, 0.5] }, { de: 96, a: DUR, paso: ['caida', 0.9, 0.3] },      // el botón, Lucas y Jordi
-];
-// Letras de las escenas en vivo; las demás ya van en el vídeo de base. [texto, tamaño y altura en tanto por ciento del alto de la tele, de, a]
-export const LETRAS = [
-  ['Hace mil años que nadie lo ve', 5.3, 76.6, 1.9, 4.7],
-  ['¿Y esto para qué era?', 4.2, 88.9, 81.2, 84], ['Lerelio', 16.7, 8.3, 84.6, 87], ['Estáis todos convocados', 5, 26.4, 85.1, 87],
-];
+const bloques = CUBOS.map(([a, b], i) => ({ zona: `cubos${i}`, a, b, menos: a, encima: 'cubos' }));
+// zona de cada escena. alto: para qué forma se encuadró, 'cine' (2,39 a 1) o 'tele' (16:9). Si la escena usa varias zonas, cada una con los segundos que le tocan.
+// La que no está aquí aún no tiene quien la pinte: se ve negro
+const RODAJE = {
+  grupo: { zona: 'grupo' }, cascada: { zona: 'cascada', alto: 'cine' }, desierto: { zona: 'desierto' }, pueblo: { zona: 'pueblo', alto: 'cine' }, alex: { zona: 'poza' },
+  cubos: bloques, pol: bloques, joan: bloques, ana: bloques, alvaro: { zona: 'alvaro' }, mati: { zona: 'mati', encima: 'mati' },
+};
 
+function corta(E) {
+  const R = RODAJE[E.id], uno = (de, a, q) => ({ de, a, zona: q?.zona, alto: q?.alto || 'tele', encima: q?.encima, E, s: (x) => Math.max(0, E.suyo(x + de - E.de) - (q?.menos || 0)) });
+  if (!Array.isArray(R)) return [uno(E.de, E.a, R)];
+  const L = []; let va = null;
+  for (const T of E.trozos) for (let i = 1; i < T.P.length; i++) {
+    const [x0, s0] = T.P[i - 1], [x1, s1] = T.P[i], pon = (de, a, q) => { if (a - de < 1e-3) return; const u = L[L.length - 1]; if (u && u.zona === q.zona && Math.abs(u.a - de) < 1e-6) { u.a = a; return; } L.push(uno(de, a, q)); va = q; };
+    if (s1 === s0) { pon(E.de + x0, E.de + x1, va || R.find((q) => s0 < q.b) || R[R.length - 1]); continue; }      // parada: sigue la misma zona
+    let x = x0; for (const q of R) { if (q.b <= s0 || q.a >= s1) continue; let a = x, b = x1; if (q.b < s1) { for (let k = 0; k < 40; k++) { const m = (a + b) / 2; if (T.da(m) < q.b) a = m; else b = m; } } pon(E.de + x, E.de + b, q); x = b; }
+  }
+  const f = L[L.length - 1]; f.a = E.a; return L;
+}
+export const TRAMOS = ESCENAS.flatMap((E) => { const L = corta(E); L[0].entra = true; if (E.cambio) L[0].cambio = E.cambio; return L; });
 export const cual = (t) => { let i = TRAMOS.length - 1; while (i && t < TRAMOS[i].de) i--; return i; };
+
+// Las bandas de cine. Al abrirse o cerrarse tardan ABRE segundos
+export const ABRE = 0.5;
+const BANDAS = ESCENAS.flatMap((E) => (E.cine === true ? [[E.de, E.a]] : E.cine ? [[E.de + E.cine[0], E.de + E.cine[1]]] : [])).reduce((L, [a, b]) => { const u = L[L.length - 1]; if (u && a - u[1] < 0.01) u[1] = b; else L.push([a, b]); return L; }, []);
+/** { cine: si la sala va en 2,39 a 1; tapa: de 0 a 1, cuánto muerden las bandas sobre la imagen entera mientras se mueven } */
+export function bandas(t) {
+  for (const [a, b] of BANDAS) { if (t >= a && t < a + ABRE && a > 0) return { cine: false, tapa: (t - a) / ABRE }; if (t >= a && t < b) return { cine: true, tapa: 0 }; if (t >= b && t < b + ABRE) return { cine: false, tapa: 1 - (t - b) / ABRE }; }
+  return { cine: false, tapa: 0 };
+}
