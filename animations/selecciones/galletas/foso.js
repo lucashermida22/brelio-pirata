@@ -6,8 +6,9 @@ import { clamp, lerp, smooth, wobble, curve, rng } from '../engine/math.js';
 import { CIERVO, enSitio, jaca as subida, T as TA } from '../ana/camaras.js';
 import { luzFoso } from '../ana/luz-foso.js';
 import { buildGalleta, buildCoronita } from './poro.js';
-import { buildTienda, TIENDA } from './tienda.js';
+import { buildTienda } from './tienda.js';
 import { buildBase } from './base.js';
+import { buildHuida } from './huida.js';
 import { G, ES, rebota, muelle, golpe, entre, comidas } from './reloj.js';
 
 const PI = Math.PI, A = ES.decima[0], Z = ES.coronita[0], DIEZ = G.comidas[8], TIENDA_POS = [2.35, 0, -1.7], MESETA = .72;      // altura de la lona sobre los lomos
@@ -26,19 +27,13 @@ export function buildFoso(E, { Jc, N, C, T }) {
 
   // ---- la manada quieta: tres filas mirando a Ana, cada ciervo con su sitio y su manía ----
   const R = rng(12), FILA = Array.from({ length: 24 }, (_, i) => { const f = i < 6 ? 0 : i < 14 ? 1 : 2, n = [6, 8, 10][f], j = i - [0, 6, 14][f], x = (j - (n - 1) / 2) * [1.45, 1.35, 1.25][f] + (R() - .5) * .5; return { x: x + (f === 0 ? Math.sign(x) * .75 : 0), z: 6.2 + f * 2.7 + (R() - .5) * 1.0, m: i % 3 !== 1, e: .9 + R() * .2, f: R(), yaw: PI + (R() - .5) * .5, alza: R() * .55 }; });
-  const pos = [0, 0, 0], sinData = { tono: 0 }; let nm = 0, nh = 0; const empieza = () => { nm = nh = 0; }, uno = (m, s, d) => { if (m && nm < M.n) M.set(nm++, s, d); else if (nh < H.n) H.set(nh++, s, d); }, acaba = () => { for (; nm < M.n; nm++) M.set(nm, { visible: false }); for (; nh < H.n; nh++) H.set(nh, { visible: false }); M.sube(); H.sube(); };
-  void sinData;
+  const pos = [0, 0, 0]; let nm = 0, nh = 0; const empieza = () => { nm = nh = 0; }, uno = (m, s, d) => { if (m && nm < M.n) M.set(nm++, s, d); else if (nh < H.n) H.set(nh++, s, d); }, acaba = () => { for (; nm < M.n; nm++) M.set(nm, { visible: false }); for (; nh < H.n; nh++) H.set(nh, { visible: false }); M.sube(); H.sube(); };
   function mirones(u) {
     M.root.visible = H.root.visible = true; empieza(); FILA.forEach((q) => { const w = u - G.avisos + .75 - q.alza, k = smooth(0, .3, w); uno(q.m, { pos: W(q.x, suelo(q.x, q.z), q.z, pos), yaw: Y0 + lerp(q.yaw + .9 * (q.f - .5), PI + Math.atan2(q.x, q.z), k), scale: q.e, clip: 'pace', t: u * .8 + q.f * 9, clip2: 'mira', t2: u + q.f * 7, blend: k }, { tono: q.f * 2 - 1 }); }); acaba();
   }
   // ---- la manada en marcha hacia −z, con la tienda y Ana encima: z0 es dónde va el centro ----
-  const CORRE = Array.from({ length: 20 }, (_, i) => { const f = Math.floor(i / 4), j = i % 4; return { x: (j - 1.5) * .98 + (R() - .5) * .22, z: (f - 2) * 1.75 + (j % 2) * .7 + (R() - .5) * .3, f: R(), m: i % 4 !== 2, e: .92 + R() * .14 }; });
-  function estampida(u, z0, { talla = 1, carga = true, brazos = 'arriba', piso = 0 } = {}) {
-    M.root.visible = H.root.visible = true; empieza(); CORRE.forEach((q) => { const x = q.x * talla, z = z0 + q.z * talla; uno(q.m, { pos: W(x, piso + .02, z, pos), yaw: Y0 + PI + .05 * Math.sin(u * 3 + q.f * 9), scale: q.e * talla, clip: 'galopa', t: u * 1.05 + q.f * .55 }, { tono: q.f * 2 - 1 }); }); acaba();
-    if (!carga) return; const b = Math.abs(Math.sin(u * 7.3)) * .13, y = piso + (1.16 + b) * talla, r = [.06 * Math.sin(u * 7.3 + .6), Y0 + PI + .05 * Math.sin(u * 2.1), .07 * Math.sin(u * 5.1)]; W(0, y, z0, q3); tienda.root.visible = true; tienda.root.pos = [...q3]; tienda.root.rot = r; tienda.root.scale = talla; tienda.root.dirty = true; tienda.pon(u, { viento: 1, suelta: 1 });
-    N.pose('sentada', u, { alto: .42, brazos }); ana(0, y + (TIENDA.alto - .30 + .05 * Math.sin(u * 7.3 + 1.2)) * talla, z0 + .1 * talla, PI + .10 * Math.sin(u * 4), { escala: talla });
-  }
-  const llano = (x, y) => [x, y, 0], cabezaAna = [0, 1.62, .1]; void llano;
+  const estampida = buildHuida(E, { N, M, H, tienda, W, yaw: Y0, R });
+  const cabezaAna = [0, 1.62, .1];
 
   // ---- 1. ¿Eso son galletas? ----
   const ALZA = (u) => smooth(2.0, 2.36, u);
@@ -116,7 +111,7 @@ export function buildFoso(E, { Jc, N, C, T }) {
   // la Ciudadela desde el aire y, al lado, el ciervo
   function gigante(u, e, h, R) {
     const w = u - G.pum, tie = smooth(G.tiembla, G.pum, u), y = Jc.piso(PUM[0], PUM[1]), s = u < A + 5 ? e * 1.5 : 52, hin = u < A + 5 ? h : lerp(.82, 1.12, tie); N.root.visible = false;
-    if (w < 0) { const j = tie * .55; g1.pon({ pos: [PUM[0] + j * Math.sin(u * A + 7), y, PUM[1] + j * Math.sin(u * 71 + 1)], yaw: -2.3, escala: [s * (1 + .02 * tie * Math.sin(u * 40)), s, s], hincha: hin, t: u * .35, baja: .12, ladea: .35, mastica: u < A + 5.5 ? Math.abs(Math.sin(u * 8)) : 0 }); }
+    if (w < 0) { const j = tie * .55; g1.pon({ pos: [PUM[0] + j * Math.sin(u * 83), y, PUM[1] + j * Math.sin(u * 71 + 1)], yaw: -2.3, escala: [s * (1 + .02 * tie * Math.sin(u * 40)), s, s], hincha: hin, t: u * .35, baja: .12, ladea: .35, mastica: u < A + 5.5 ? Math.abs(Math.sin(u * 8)) : 0 }); }
     else L.pon(w, { boca: [PUM[0], y + 42, PUM[1]], suelo: Jc.alzada, radio: 150, escala: 9, alto: 46, dura: 1.7 });
     const p = Jc.look; void p; const k = smooth(A + 4, A + 8, u), g = golpe(w, 9, 5, 44) + tie * (w < 0 ? .5 * Math.sin(u * 67) : 0); c.pos[0] = lerp(-268, -285, k); c.pos[1] = 62 + 6 * k; c.pos[2] = lerp(-412, -428, k); c.target[0] = -128; c.target[1] = 46 + g; c.target[2] = -190; c.fov = 42; c.roll = .02 + g * .002; c.near = 1; c.far = 60000; c.focus = c.aperture = 0; luz.sigue([PUM[0], y + 40, PUM[1]], 70); return c;
   }

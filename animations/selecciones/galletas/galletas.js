@@ -8,24 +8,37 @@ import { cargaScout } from './scout.js';
 import { buildPoros } from './poro.js';
 import { buildAna } from './ana.js';
 import { buildFoso } from './foso.js';
+import { buildPaisaje } from '../ana/paisaje.js';
+import { buildCaballo } from '../ana/caballo.js';
+import { buildJinete } from '../ana/jinete.js';
+import { buildLocuras } from '../ana/locuras.js';
+import { buildTablero } from './tablero.js';
+import { buildPersecucion } from './persecucion.js';
 import { crearRotulos } from './rotulos.js';
 import { G, ES, FIN, FIN_JACA, comidas } from './reloj.js';
 
 export async function crear({ E, S, X, ctx, au, url, solo = null }) {
   const son = url && !solo ? Promise.all(['galletas', 'galletas-jaca'].map((n) => fetch(url(`selecciones/${n}.mp3`)).then((r) => r.blob()).catch(() => null))) : null; loadFont?.();
-  const [T, C, Jc] = await Promise.all([cargaScout(E), buildPoros(E), buildJaca(E, { q: 1 })]), N = await buildAna(E, { url, T });
-  const F = buildFoso(E, { Jc, N, C, T }), root = E.group(); Jc.root.add(F.root); root.add(Jc.root, N.root); const R = crearRotulos(E, ctx.fx || ctx.stage);
+  const [T, C, Jc, P, Ca, Ji] = await Promise.all([cargaScout(E), buildPoros(E), buildJaca(E, { q: 1 }), buildPaisaje(E, { q: 1 }), buildCaballo(E), buildJinete(E)]), N = await buildAna(E, { url, T });
+  // de las locuras de la historia solo hacen falta los modelos: el castillo, la cabeza, el gnomo y las sillas. La sala donde vivían algunas no se carga
+  const L = await buildLocuras(E, { P, A: { root: E.group(), look: { points: [] } }, C: Ca, J: Ji }); L.monte.visible = false;
+  const capa = ctx.fx || ctx.stage, Tb = await buildTablero(E, { P, C: Ca, J: Ji, L, capa }), F = buildFoso(E, { Jc, N, C, T }), Pe = buildPersecucion(E, { P, C: Ca, J: Ji, L, Tb, N, poros: C }), rey = E.group(), root = E.group(); rey.add(Ca.root, Ji.root); P.root.add(rey); Jc.root.add(F.root); root.add(Jc.root, P.root, N.root); const R = crearRotulos(E, capa);
 
   // ---- mundos: cada uno con su luz, su niebla, su revelado y sus reflejos ----
-  const MUNDO = { jaca: { root: Jc.root, look: Jc.look, env: 'galletas-foso', toma() { Jc.update(0); return [Jc.sitio.pos[0], Jc.sitio.pos[1] + 2, Jc.sitio.pos[2]]; } } }, PIEZA = { pregunta: ['jaca', F], ana: ['jaca', F], regala: ['jaca', F], seLaLlevan: ['jaca', F], decima: ['jaca', F], coronita: ['jaca', F] };
+  const MUNDO = { jaca: { root: Jc.root, look: Jc.look, env: 'galletas-foso', toma() { Jc.update(0); return [Jc.sitio.pos[0], Jc.sitio.pos[1] + 2, Jc.sitio.pos[2]]; } }, monte: { root: P.root, look: P.look, env: 'galletas-prado', toma() { P.cams.cresta(0, 0); return P.look.capture; } } }, PIEZA = { pregunta: ['jaca', F], ana: ['jaca', F], regala: ['jaca', F], seLaLlevan: ['jaca', F], persecucion: ['monte', Pe], tablero: ['monte', tablero()], decima: ['jaca', F], coronita: ['jaca', F] };
   let base = null, mundo = '', reflejos = false;
+  // el tablero ya trae sus cámaras y sus marcadores: aquí solo se colocan Ana y el ciervo en sus casillas
+  function tablero() {
+    const g = C.gloton(), pose = (a, u) => { if (u < G.sinergia) N.pose('juega', u, { x: Math.sin(u * 2.3), k: 1 }); else N.pose('saludo', u, { k: clamp((u - G.sinergia - .5) / .3) }); N.pon(a.pos, a.yaw, { escala: a.escala * .92, visible: a.escala > 0 }); }; P.root.add(g.root);
+    return { limpia() { Tb.sal(); g.root.visible = false; N.root.visible = false; Ca.root.visible = Ji.root.visible = false; }, escenas: { tablero(u) { const c = Tb.paso(u), d = Tb.ciervo; pose(Tb.ana, u); g.root.visible = d.escala > 0; g.pon({ pos: d.pos, yaw: d.yaw, escala: Math.max(d.escala, .01) * .86, hincha: .13, t: u, panuelo: u > G.sinergia ? 1 : 0, saca: .5 + .5 * Math.sin(u * 2) }); Tb.rotula(u); return c; } } };
+  }
   const copia = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Array.isArray(v) ? [...v] : v])), LUZ = ['lights', 'points', 'halos', 'ambient', 'envSpec', 'envDiff', 'clear', 'shadowFocus'];
   const NEUTRO = { exposure: 1, bloom: .05, streak: .1, vignette: .3, contrast: .16, sat: 1, tint: [1, 1, 1], lift: [0, 0, 0], grain: .015, black: 0, ao: 1, aoRadius: .5 };
   function guarda() { base = { ...Object.fromEntries([...LUZ, 'env'].map((k) => [k, E[k]])), fog: copia(E.fog), post: copia(E.post), near: E.cam.near, far: E.cam.far }; }
   function repon() { for (const k of [...LUZ, 'env']) E[k] = base[k]; Object.assign(E.fog, copia(base.fog)); Object.assign(E.post, copia(base.post)); E.cam.near = base.near; E.cam.far = base.far; }
   function ve(n) { if (n === mundo) return; mundo = n; for (const k in MUNDO) MUNDO[k].root.visible = k === n; const K = MUNDO[n].look; for (const k of LUZ) E[k] = K[k]; Object.assign(E.fog, copia(K.fog)); Object.assign(E.post, copia(base.post), NEUTRO, K.post); E.post.flash[3] = 0; E.setEnv(MUNDO[n].env); }
   const TOMAS = Object.keys(MUNDO).map((n) => () => { ve(n); E.setEnv('studio'); E.captureEnv(MUNDO[n].toma(), MUNDO[n].env); });
-  function toma(f) { const v = [N.root, F.root].map((o) => [o, o.visible]); for (const [o] of v) o.visible = false; f(); for (const [o, x] of v) o.visible = x; mundo = ''; }
+  function toma(f) { const v = [N.root, F.root, rey].map((o) => [o, o.visible]); for (const [o] of v) o.visible = false; f(); for (const [o, x] of v) o.visible = x; mundo = ''; }
   function refleja() { if (reflejos) return; reflejos = true; TOMAS.forEach(toma); }
   // ensayo con el partido aún en pantalla: se estrena todo en la tarjeta y se toman los reflejos, uno por fotograma, para que al levantar la cortina no haya parón
   async function ensaya() {
