@@ -1,16 +1,18 @@
-// El campamento junto al Ebro: portada de troncos atados que dice ANA, con El Pilar detrás, y la mochila sin fondo en la senda. De 45 a 58 s (y vale de decorado hasta el 76).
-//   const C = await buildCampamento(E, { Pi, scout })     Pi: buildPilar(E) · scout: cargaScout(E)
-//   C.root                       añadir a la escena junto a Pi.root
+// El campamento junto a la Ciudadela de Jaca: portada de troncos atados que dice ANA, con la muralla y el Pirineo detrás, y la mochila sin fondo en la senda. Escenas «campamento» y «mochila» de tiempos.json (y vale de decorado para los hilos y la ronda).
+//   const C = await buildCampamento(E, { Jc, scout })     Jc: buildJaca(E) · scout: cargaScout(E)
+//   C.root                       añadir a la escena junto a Jc.root
+//   C.look                       luz, revelado y niebla de aquí, con la forma de Jc.look. Con esta luz no se llama a Jc.revela
 //   C.pon(t)                     t en segundos del especial (tiempos.json): mueve la portada, las telas, el fuego y lo que sale de la mochila. Se puede rebobinar
-//   C.camara(t)                  la cámara de ese instante, ya en el mundo; de paso lleva la sombra y la hierba a donde mira
+//   C.camara(t)                  la cámara de ese instante, ya en el mundo; de paso lleva la sombra a donde mira
 //   C.luces                      luces puntuales para E.points (el fuego y la boca de la mochila)
-//   C.sitios                     dónde poner a la gente: { pos, yaw } en el mundo · C.mundo([a, y, b]) pasa de metros del campamento a mundo · C.suelo(a, b) altura de la hierba
+//   C.sitios                     dónde poner a la gente: { pos, yaw } en el mundo · C.sitios.ronda: ocho puestos alrededor del fuego · C.mundo([a, y, b]) pasa de metros del campamento a mundo · C.suelo(a, b) altura de la hierba
 // Metros del campamento: a hacia la derecha de quien lee ANA, b hacia quien lo lee; la portada está en b = 0.
 import { box, card, grid, lathe, merge, paint, sphere, torus, transform, tube } from '../engine/shapes.js';
 import { add, clamp, lerp, lerp3, m4, rng, smooth, sub, trs, wobble } from '../engine/math.js';
 import { matMadero, matSoga, obra, tocon, BULTO } from './amarres.js';
 import { buildTienda } from './tienda.js';
 import { buildTrastos, polvos } from './trastos.js';
+import { buildPradera } from './pradera.js';
 import { lienzo, PANOLETA } from './scout.js';
 import TIEMPOS from './tiempos.json';
 
@@ -18,10 +20,10 @@ const G = TIEMPOS.golpes, S = TIEMPOS.escenas, TAU = Math.PI * 2, GORDA = 'Anton
 export const MOCHILA = [.3, 18.5], FUEGO = [4.6, 8.2];
 
 // ── tablones pintados ── uv: metros sobre la tabla · uv2: sitio en la lámina de letras, o −1
-const LETREROS = ['NO VENDEMOS GALLETAS', 'SIEMPRE LISTA', 'COCINA', 'EBRO (NO BEBER)', 'JACA: TODO RECTO', 'GALLETAS: NO', 'LETRINAS', 'SILENCIO DESDE LAS 23 H'];
+const LETREROS = ['NO VENDEMOS GALLETAS', 'SIEMPRE LISTA', 'COCINA', 'CANFRANC (HAY TREN)', 'OROEL: DAR LA VUELTA', 'GALLETAS: NO', 'LETRINAS', 'JACA 1998 · 2002 · 2010 · 2014'];
 const letras = () => lienzo(1024, 1024, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 1024); g.fillStyle = '#fff'; LETREROS.forEach((t, i) => { const R = rng(i + 3); let px = 100; g.font = `400 ${px}px ${GORDA}`; const w = g.measureText(t).width * 1.06, k = Math.min(1, 930 / w); let x = 512 - w * k / 2; for (const c of t) { const a = g.measureText(c).width * 1.06 * k; g.save(); g.translate(x + a / 2, i * 128 + 66 + (R() - .5) * 7); g.rotate((R() - .5) * .07); g.scale(k, 1); g.fillText(c, 0, 0); g.restore(); x += a; } }); });
 function tabla(w, h, fila, sd = 0, punta = 0) { const g = box(w, h, .026), n = g.position.length / 3, a = new Float32Array(n * 2).fill(-1), u = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = g.position[i * 3], y = g.position[i * 3 + 1]; u[i * 2] = x + sd * 3.7; u[i * 2 + 1] = y + g.position[i * 3 + 2]; if (g.normal[i * 3 + 2] > .5 && fila >= 0) { a[i * 2] = x / w + .5; a[i * 2 + 1] = (fila + .5 - y / h) / 8; } if (punta && x * punta > 0) g.position[i * 3 + 1] *= .35; } return { ...paint(g, [sd % 1, 0, 0]), uv: u, uv2: a }; }
-const TABLA_S = `void surf(inout Surface s){ vec2 q=vUV; float v=noise(vec2(q.x*2.2,q.y*46.)+vCol.r*40.),f=noise(vec2(q.x*9.,q.y*230.)),m=fbm(q*4.+vCol.r*9.); vec3 c=mix(vec3(.235,.155,.085),vec3(.46,.335,.20),v*.7+m*.4)*(.8+.35*f); c*=1.-.6*smoothstep(.72,.80,noise(vec2(q.x*1.2,q.y*70.)+3.)); float h=v*.0012+f*.0006; if(vUV2.x>=0.){ float l=texture(uLetras,vUV2).r*smoothstep(.15,.42,noise(q*60.)*.55+f*.6); c=mix(c,vec3(.045,.012,.010)*(.85+.3*m),l*.95); h+=l*.0004; } s.albedo=c; s.rough=.82; s.ao=1.; s.normal=bulto(s.normal,vWP,h); }`;
+const TABLA_S = `void surf(inout Surface s){ vec2 q=vUV; float v=noise(vec2(q.x*2.2,q.y*46.)+vCol.r*40.),f=noise(vec2(q.x*9.,q.y*230.)),m=fbm(q*4.+vCol.r*9.); vec3 c=mix(vec3(.235,.155,.085),vec3(.46,.335,.20),v*.7+m*.4)*(.8+.35*f); c*=1.-.6*smoothstep(.72,.80,noise(vec2(q.x*1.2,q.y*70.)+3.)); float h=v*.0012+f*.0006; if(vUV2.x>=0.){ float l=smoothstep(.12,.45,texture(uLetras,vUV2).r)*smoothstep(.10,.34,noise(q*60.)*.55+f*.6); c=mix(c,vec3(.045,.012,.010)*(.85+.3*m),l*.95); h+=l*.0004; } s.albedo=c; s.rough=.82; s.ao=1.; s.normal=bulto(s.normal,vWP,h); }`;
 
 // ── cacharros ── vCol.r: 0 piedra · 1 hierro tiznado · 2 esmalte · 3 acero · 4 ceniza y brasas · 5 plástico azul del bidón
 const COSAS_S = `void surf(inout Surface s){ int k=int(vCol.r*8.+.5); vec3 q=vOP; float n=noise(q*23.),m=fbm(q*6.); s.ao=vCol.a; if(k==0){ s.albedo=mix(vec3(.17,.155,.135),vec3(.42,.385,.33),m)*(.72+.5*n)*(.75+.5*vCol.g); s.rough=.93; s.albedo*=mix(1.,.28,vCol.b); s.normal=bulto(s.normal,vWP,m*.03+n*.006); }
@@ -29,7 +31,7 @@ const COSAS_S = `void surf(inout Surface s){ int k=int(vCol.r*8.+.5); vec3 q=vOP
  else if(k==4){ float g=noise(q*31.+uTime*.12); s.albedo=mix(vec3(.028,.024,.022),vec3(.30,.285,.27),smoothstep(.35,.7,m)); s.rough=1.; s.emissive=vec3(3.6,.75,.09)*pow(g,5.)*smoothstep(.55,.0,vCol.g)*uFuego*(.7+.3*sin(uTime*3.+q.x*20.)); s.normal=bulto(s.normal,vWP,n*.02); } else { s.albedo=vec3(.022,.12,.33)*(.8+.3*n); s.rough=.42; s.clear=.2; s.sss=.3; } }`;
 const piedra = (R, r) => { const g = sphere(1, 14, 9), f = [R() * 9, R() * 9, R() * 9]; for (let i = 0; i < g.position.length; i += 3) { const [x, y, z] = [0, 1, 2].map((k) => g.position[i + k]), q = 1 + .16 * Math.sin(x * 2.6 + f[0]) * Math.sin(y * 3.1 + f[1]) + .12 * Math.sin(z * 4.2 + f[2] + x * 2); g.position[i] *= q * r * 1.2; g.position[i + 1] *= q * r * .72; g.position[i + 2] *= q * r; g.normal[i + 1] *= 1.3; } return g; };
 
-const SENDA_S = `void surf(inout Surface s){ vec2 q=vOP.xz,e=vUV-.5; float m=fbm(q*2.1),f=noise(q*85.),g=noise(q*210.),h=m*.02+f*.0016+g*.001; vec3 c=vec3(.40,.335,.25)*(.72+.36*m+.16*f+.14*g); for(int i=0;i<3;i++){ float z=i==0?17.:i==1?31.:58.; vec2 u=q*z,p=floor(u),r=vec2(hash21(p+3.1),hash21(p+7.7)); float w=.16+.20*r.y,d=length((u-p-.25-.5*r)*vec2(1.,.8+.5*r.x)); if(hash21(p+1.9)>.80){ float k=smoothstep(w,w*.72,d); vec3 a=mix(vec3(.24,.205,.165),vec3(.56,.50,.42),r.x); c=mix(c*(1.-.18*smoothstep(w*1.4,w,d)),a*(.8+.3*g),k); h+=k*sqrt(max(1.-d*d/(w*w),0.))*.045/z; } } s.albedo=c; s.rough=.95; s.ao=1.; s.normal=bulto(s.normal,vWP,h); s.alpha=smoothstep(.5,.30,length(e)+(m-.5)*.12); }`;
+const SENDA_S = `void surf(inout Surface s){ vec2 q=vOP.xz,e=vUV-.5; float m=fbm(q*2.1),f=noise(q*85.),g=noise(q*210.),h=m*.02+f*.0016+g*.001; vec3 c=vec3(.235,.195,.145)*(.72+.36*m+.16*f+.14*g); for(int i=0;i<3;i++){ float z=i==0?17.:i==1?31.:58.; vec2 u=q*z,p=floor(u),r=vec2(hash21(p+3.1),hash21(p+7.7)); float w=.16+.20*r.y,d=length((u-p-.25-.5*r)*vec2(1.,.8+.5*r.x)); if(hash21(p+1.9)>.80){ float k=smoothstep(w,w*.72,d); vec3 a=mix(vec3(.15,.13,.105),vec3(.36,.32,.27),r.x); c=mix(c*(1.-.18*smoothstep(w*1.4,w,d)),a*(.8+.3*g),k); h+=k*sqrt(max(1.-d*d/(w*w),0.))*.045/z; } } s.albedo=c; s.rough=.95; s.ao=1.; s.normal=bulto(s.normal,vWP,h); s.alpha=smoothstep(.5,.30,length(e)+(m-.5)*.12); }`;
 
 // ── telas al viento ── vCol: color · uv: (del mástil a la punta, a lo ancho) · uv2: (cuánto se mueve, fase)
 const TELA_V = `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float a=aUV2.x,f=aUV2.y,t=uTime; if(a>0.){ float x=aUV.x,w=a*x; P.z+=w*(.30*sin(x*7.-t*7.3+f)+.15*sin(x*13.-t*11.7+f*2.+aUV.y*2.)); P.y-=w*(.16*x+.05*sin(t*5.+x*6.+f)); N=normalize(vec3(-a*x*2.*cos(x*7.-t*7.3+f),.1,1.)); } else { float h=aUV.y; float e=sin(t*3.1+f)*.55+sin(t*7.7+f*2.3)*.3+uSacude*sin(t*31.+f*3.); P.z+=-a*h*(e+.35); P.x+=-a*h*.35*sin(t*4.3+f*1.7+aUV.x*2.); N=normalize(vec3(.3*sin(aUV.x*3.+f+t*2.),.2,1.)); } }`;
@@ -41,8 +43,8 @@ const LLAMA_S = `void surf(inout Surface s){ vec2 p=vUV; float t=uTime*1.9+vInst
 const HUMO_V = `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float k=fract(uTime*.085+iData.x),r=(.16+1.05*k)*(.7+.6*iData.y); vec3 b=vec3(.55*k*k*2.4+.18*sin(k*7.+iData.x*20.)*k,.55+3.9*k,-.5*k+.15*sin(k*5.+iData.y*30.)*k),c=normalize(transpose(mat3(uModel))*(uCam-(uModel*vec4(b,1.)).xyz)),X=normalize(cross(vec3(0.,1.,0.),c)); P=b+(X*aPos.x+cross(c,X)*aPos.y)*r*2.; N=c; uv=vec2(aPos.x*2.,aPos.y*2.); }`;
 const HUMO_S = `void surf(inout Surface s){ float k=fract(uTime*.085+vInst.x),n=fbm(vUV*1.5+vInst.y*20.+vec2(0.,-uTime*.12)); float a=smoothstep(1.,.1,length(vUV)+(n-.5)*.9)*smoothstep(0.,.15,k)*pow(1.-k,1.4); s.albedo=vec3(0.); s.emissive=mix(vec3(.42,.40,.42),vec3(.95,.80,.62),clamp(.5+.5*vUV.x+n-.5,0.,1.)); s.alpha=a*.20*uFuego*soft(.4); }`;
 
-export async function buildCampamento(E, { Pi, scout }) {
-  const oro = Pi.spots.oro, root = E.group(), W = [0, 0, 0], mundo = (p, o = [0, 0, 0]) => oro.mundo(p, o), suelo = (a, b) => { mundo([a, 0, b], W); return Pi.height(W[0], W[2]) - oro.pos[1]; }, s0 = (a, b, h = 0) => [a, suelo(a, b) + h, b]; root.pos = [...oro.pos]; root.rot = [0, oro.yaw, 0];
+export async function buildCampamento(E, { Jc, scout }) {
+  const oro = buildPradera(E, Jc, { calvas: [[...MOCHILA, 2.3], [...FUEGO, 1.5]] }), root = E.group(), W = [0, 0, 0], mundo = oro.mundo, suelo = oro.alto, s0 = (a, b, h = 0) => [a, suelo(a, b) + h, b]; root.pos = [...oro.pos]; root.rot = [0, oro.yaw, 0]; const todo = E.group(); todo.add(oro.root, root);
   const mM = matMadero(E), mS = matSoga(E), mT = E.mat({ name: 'tablones', uniforms: { uLetras: E.tex(letras(), { wrap: 'clamp', srgb: false }) }, glsl: BULTO, surf: TABLA_S }), mC = E.mat({ name: 'cacharros', uniforms: { uFuego: 1 }, glsl: BULTO, surf: COSAS_S }), mL = E.mat({ name: 'telas del campamento', side: 'double', uniforms: { uSacude: 0 }, vert: TELA_V, surf: TELA_S }), de = (gs, mat, o) => E.obj({ geo: E.geo(Array.isArray(gs) ? merge(gs) : gs), mat, ...o });
 
   // ── la portada: A, N y A. Gira por su pie: los tirantes de atrás van con ella
@@ -84,6 +86,8 @@ export async function buildCampamento(E, { Pi, scout }) {
     const a = 8.0, b = 12.2, y = suelo(a, b); for (let f = 0; f < 4; f++) for (let i = 0; i < 7 - f; i++) { const x = a + (i + f * .5 - 3) * .19 + R() * .02, z = b - .9 + R() * .08; O.palo([x, y + .08 + f * .165, z - .42], [x, y + .08 + f * .165, z + .42], .088 + R() * .012, .084 + R() * .01, { corteza: .9, lados: 13 }); } for (const s of [-1, 1]) O.palo([a + s * .78, y - .1, b - .9], [a + s * .82, y + .85, b - .9], .032, .028, { lados: 9 });
     tocon(O, a - 1.35, y, b + .2, .24, .42); O.palo([a - 1.39, y + .50, b + .22], [a - 1.92, y + .92, b + .38], .017, .015, { lados: 10, corteza: 0 }); K.push(cosa(en(merge([en(box(.045, .085, .10), [0, 0, 0]), en(box(.020, .13, .11), [0, -.01, .08])]), [a - 1.38, y + .475, b + .22], [1.25, -1.28, 0]), 3));
     const c = -3.9, d = 14.1, z = suelo(c, d), p = O.palo([c, z - .1, d], [c, z + 2.05, d], .050, .042, { corteza: .3 }); [[3, 1.82, .22, 1], [4, 1.52, -.16, -1], [5, 1.22, .10, 1], [6, .92, -.20, -1]].forEach(([f, h, g, s], i) => { T.push(en(tabla(.86, .19, f, i * .23), [c + s * .16, z + h, d + .062], [0, g, (R() - .5) * .08])); O.anuda(p, (h + .1) / 2.15, .005, 2); }); T.push(en(tabla(.62, .20, 2, .77), [-5.6, suelo(-5.6, 8) + .56, 8.06], [-.06, .03, .02])); }
+  { // el tablón de las candidaturas olímpicas de Jaca, las cuatro perdidas
+    const a = 7.5, b = 4.5, y = suelo(a, b), g = -.28, u = [Math.cos(g), 0, -Math.sin(g)], P = [-.78, .78].map((k) => { const q = [a + u[0] * k, 0, b + u[2] * k]; return O.palo([q[0], y - .1, q[2]], [q[0], y + 1.72, q[2]], .050, .044, { corteza: .5 }); }); [[7, 1.38, .30], [1, 1.02, .34]].forEach(([f, h, w], i) => { T.push(en(tabla(1.9, w, f, .41 + i * .3), [a + Math.sin(g) * .062, y + h, b + Math.cos(g) * .062], [0, g, i ? .012 : -.02])); P.forEach((q) => O.anuda(q, (h + .1) / 1.82, .005, 2)); }); }
   root.add(...O.objetos(E, mM, mS), de(T, mT), de(K, mC), de(Q, mL, { cull: false }));
 
   // tiendas: la misma, repetida
@@ -93,7 +97,7 @@ export async function buildCampamento(E, { Pi, scout }) {
   const lla = E.obj({ geo: E.geo(card(1, 1)), mat: E.mat({ name: 'llamas del campamento', blend: 'add', unlit: true, side: 'double', cast: false, uniforms: { uFuego: 1 }, vert: LLAMA_V, surf: LLAMA_S }), ...cartas(9, () => [(R() - .5) * .42, (R() - .5) * .42, .28 + R() * .20, R()]), cull: false, order: 6, bounds: [0, 0, 0, 1e4] }), hum = E.obj({ geo: E.geo(card(1, 1)), mat: E.mat({ name: 'humo del campamento', blend: 'alpha', unlit: true, side: 'double', cast: false, uniforms: { uFuego: 1 }, vert: HUMO_V, surf: HUMO_S }), ...cartas(14, (i) => [i / 14, R(), 0, 0]), cull: false, order: 4, bounds: [0, 0, 0, 1e4] }); fg.add(lla, hum);
 
   // ── la mochila sin fondo
-  const [ma, mb] = MOCHILA, pos = s0(ma, mb, -.01), X = await buildTrastos(E, { T: scout, pos, boca: [ma, pos[1] + .435, mb + .10], suelo }); root.add(X.root);
+  const [ma, mb] = MOCHILA, pos = s0(ma, mb, -.01), X = await buildTrastos(E, { T: scout, pos, boca: [ma, pos[1] + .435, mb + .10], suelo, mundo, yaw: oro.yaw }); root.add(X.root); todo.add(X.enMundo);
   // la senda, vista de cerca: arena, grava y pisadas alrededor de la mochila
   root.add(E.obj({ geo: E.geo(grid(24, 24, (u, v) => { const a = ma + (u - .5) * 5.6, b = mb + (v - .5) * 5.6; return [a, suelo(a, b) + .010, b]; }, { flip: true })), order: 1, mat: E.mat({ name: 'arena de la senda', blend: 'alpha', cast: false, glsl: BULTO, surf: SENDA_S }) }));
   const golpe = polvos(E, [-4, -2.7, -1.4, -.86, .86, 1.4, 2.7, 4].flatMap((x, i) => [0, 1, 2].map((j) => [x + (R() - .5) * .8, y0 + .05, .3 + j * .35, G.portada + R() * .06, R(), .5 + R() * .5, 1.0 + R() * .8])).concat([-2.9, 0, 2.9].flatMap((x) => [0, 1, 2].map(() => [x + (R() - .5) * .5, y0 + .05, -2.3, G.portada + R() * .04, R(), .5, 1.1])))); root.add(golpe);
@@ -101,26 +105,29 @@ export async function buildCampamento(E, { Pi, scout }) {
 
   // ── cámaras, en metros del campamento: [segundo, posición, mira, lente]
   const plano = (...k) => (t) => { let i = 0; while (i < k.length - 2 && t > k[i + 1][0]) i++; const a = k[i], b = k[i + 1], q = smooth(0, 1, clamp((t - a[0]) / (b[0] - a[0]))); return [lerp3(a[1], b[1], q), lerp3(a[2], b[2], q), lerp(a[3], b[3], q)]; };
-  const PL = [      // desde · cámara · centro y radio de la sombra · hierba · enfoque [punto, apertura]
-    { t: S.campamento[0], f: plano([45, [-2.4, .62, 11.2], [.1, 2.75, 0], 48], [45.5, [-2.3, .65, 11.4], [.1, 2.75, 0], 48], [51, [1.3, 2.3, 16.6], [.1, 2.65, 0], 48]), c: [0, 5], r: 13, h: [0, 5, 30] },
-    { t: S.mochila[0], f: plano([51, [-.42, .62, 20.1], [ma, .34, mb], 34], [52.05, [-.30, .56, 19.85], [ma, .38, mb], 34]), c: [ma, mb - 2], r: 6, h: [0, 12, 26], e: [ma, .35, mb, .012] },
-    { t: G.saca[0] - .12, f: plano([52.08, [-.12, .34, 20.45], [ma - .02, .98, mb - .5], 58], [53.7, [-.02, .36, 20.75], [ma, 1.10, mb - .6], 60], [55.3, [.10, .40, 21.1], [ma, 1.10, mb - .8], 61]), c: [ma, mb - 4], r: 9, h: [0, 10, 30] },
-    { t: G.saca[4] - .1, f: plano([55.3, [1.25, .42, 21.6], [ma - .5, 1.35, mb - .8], 62], [55.7, [1.45, .42, 21.9], [-1.5, 2.3, 15.5], 64], [56.15, [1.5, .42, 22.0], [-2.3, 2.9, 14.5], 64]), c: [-1, 12], r: 13, h: [0, 10, 32] },
-    { t: G.saca[5] - .08, f: plano([56.1, [.30, .50, 21.1], [ma - .50, .95, mb - 1.2], 50], [57.25, [.12, .56, 20.7], [ma - .50, .72, mb - 1.2], 47]), c: [ma, mb - 3], r: 8, h: [0, 10, 28] },
-    { t: 57.25, f: plano([57.25, [ma + .35, 1.38, mb + 1.05], [ma, .50, mb + .09], 38], [58, [ma + .03, 1.02, mb + .30], [ma, .40, mb + .095], 34], [58.2, [ma + .02, .98, mb + .27], [ma, .40, mb + .095], 34]), c: [ma, mb], r: 3, h: [0, 12, 26] },
+  const c0 = S.campamento[0], m0 = S.mochila[0], h0 = S.hilos[0], [q1, , q3, , q5, q6] = G.saca, cae = q6 + 1.65, PL = [      // desde · cámara · centro y radio de la sombra · enfoque [punto, apertura]
+    { t: c0, f: plano([c0, [-2.4, .62, 11.2], [.1, 2.75, 0], 48], [G.portada + .1, [-2.3, .65, 11.4], [.1, 2.75, 0], 48], [m0, [1.3, 2.3, 16.6], [.1, 2.65, 0], 48]), c: [0, 5], r: 13 },
+    { t: m0, f: plano([m0, [-.42, .62, 20.1], [ma, .34, mb], 34], [q1 - .1, [-.30, .56, 19.85], [ma, .38, mb], 34]), c: [ma, mb - 2], r: 6, e: [ma, .35, mb, .012] },
+    { t: q1 - .1, f: plano([q1 - .1, [-.12, .34, 20.45], [ma - .02, .98, mb - .5], 58], [q3 - .06, [.02, .38, 21.0], [ma, 1.10, mb - .7], 60]), c: [ma, mb - 4], r: 9 },
+    { t: q3 - .06, f: plano([q3 - .06, [.75, .40, 21.3], [ma + .15, 1.05, mb - .8], 54], [q5 - .04, [-.10, .44, 21.0], [ma - .05, .95, mb - 1.0], 52]), c: [ma, mb - 4], r: 9 },
+    { t: q5 - .04, f: plano([q5 - .04, [1.25, .42, 21.6], [ma - .5, 1.35, mb - .8], 62], [q5 + .42, [1.45, .42, 21.9], [-1.5, 2.3, 15.5], 64], [q6 - .06, [1.5, .42, 22.0], [-2.3, 2.9, 14.5], 64]), c: [-1, 12], r: 13 },
+    { t: q6 - .06, f: plano([q6 - .06, [.75, .50, 21.4], [ma - 1.05, 1.15, mb - 1.6], 54], [cae, [.60, .56, 21.1], [ma - 1.45, 1.15, mb - 2.0], 50]), c: [-.8, mb - 3.5], r: 9 },
+    { t: cae, f: plano([cae, [ma + .35, 1.38, mb + 1.05], [ma, .50, mb + .09], 38], [h0, [ma + .03, 1.02, mb + .30], [ma, .40, mb + .095], 34], [h0 + .2, [ma + .02, .98, mb + .27], [ma, .40, mb + .095], 34]), c: [ma, mb], r: 3 },
   ];
   const cam = { pos: [0, 0, 0], target: [0, 0, 0], fov: 40, roll: 0, focus: 0, aperture: 0, near: .05, far: 60000 }, suma = [y0, 0];
   function camara(t) {
     let p = PL[0]; for (const q of PL) if (t >= q.t) p = q; const [a, b, f] = p.f(t), y = suelo(p.c[0], p.c[1]); a[1] += y; b[1] += y; const g = t - G.portada, k = p === PL[0] && g > 0 ? Math.exp(-g * 6) * .07 : 0; a[1] += k * Math.sin(g * 55); b[1] += k * 1.5 * Math.sin(g * 47 + 1); a[0] += wobble(t * .9, 4) * .012; a[1] += wobble(t * .8, 9) * .010; mundo(a, cam.pos); mundo(b, cam.target); cam.fov = f; cam.roll = k * .1 * Math.sin(g * 40); cam.focus = cam.aperture = 0; if (p.e) { const e = mundo([p.e[0], y + p.e[1], p.e[2]]); cam.focus = Math.hypot(...sub(e, cam.pos)); cam.aperture = p.e[3]; }
-    mundo([p.c[0], y + 1, p.c[1]], W); Pi.apunta(W[0], W[1], W[2], p.r); mundo([p.h[0], 0, p.h[1]], W); Pi.siembra(W[0], W[2], p.h[2], p.h[2]); return cam;
+    mundo([p.c[0], y + 1, p.c[1]], W); oro.apunta(W[0], W[1], W[2], p.r); return cam;
   }
   const sitio = (a, b, yaw, h = 0) => ({ pos: mundo(s0(a, b, h)), yaw: oro.yaw + yaw });
   const sitios = {      // yaw 0: de cara a quien lee la portada
     portada: { ana: sitio(1.15, 2.3, -.05), ciervos: [sitio(-4.6, 2.6, .95), sitio(5.0, 2.8, -.95)], pequenos: [sitio(-.55, 2.7, .3), sitio(-1.15, 2.2, .7), sitio(-.05, 3.3, -.2)], rey: sitio(-3.0, 3.6, .35) },
-    mochila: { rey: sitio(ma - 1.15, mb - .15, .95), ana: sitio(ma + 1.05, mb - .25, -.75) }, fuego: sitio(...FUEGO, 0), tiendas: TI.map(([a, b, g]) => sitio(a, b, g)),
+    mochila: { rey: sitio(ma - 1.15, mb - .15, .95), ana: sitio(ma + 1.05, mb - .25, -.75) }, fuego: sitio(...FUEGO, 0),
+    ronda: Array.from({ length: 8 }, (_, i) => { const g = (118 + i * 43.5) * Math.PI / 180, a = Math.cos(g), b = Math.sin(g); return sitio(FUEGO[0] + a * 2.6, FUEGO[1] + b * 2.6, Math.atan2(-a, -b)); }),      // ocho alrededor del fuego, de cara a él y con hueco para la cámara
+    tiendas: TI.map(([a, b, g]) => sitio(a, b, g)),
   };
   return {
-    root, luces, sitios, mundo, suelo, trastos: X, puerta, PLANOS: PL.map((p) => p.t), camara, fuego: (v) => { for (const m of [mC, lla.mat, hum.mat]) m.u.uFuego = v; suma[1] = v - 1; },
+    root: todo, look: oro.look, luces, sitios, mundo, suelo, trastos: X, puerta, PLANOS: PL.map((p) => p.t), camara, /** sombra nítida alrededor de [a, b], con radio r, para cámaras de fuera */ apunta: (a, b, r) => oro.apunta(...mundo([a, suelo(a, b) + 1, b]), r), fuego: (v) => { for (const m of [mC, lla.mat, hum.mat]) m.u.uFuego = v; suma[1] = v - 1; },
     pon(t) {
       // la portada entra por delante, cae a plomo sobre sus tirantes y rebota una vez
       const g = t - G.portada, k = clamp((t - G.portada + .62) / .62), a = g < 0 ? .95 * (1 - k * k) : .055 * Math.exp(-g * 7) * Math.abs(Math.sin(g * 15)); puerta.rot[0] = a; puerta.dirty = true; mL.u.uSacude = g > 0 ? 2.2 * Math.exp(-g * 2.6) : .4; golpe.mat.u.uU = t; golpe.visible = g > -.1 && g < 2.2;

@@ -7,6 +7,7 @@ import { m4, mulM, fromQT, trs, clamp, lerp, smooth, norm, sub, cross } from '..
 import { montaAna } from '../ana/prologo.js';
 import { buildMochila } from './scout.js';
 
+const TAU = Math.PI * 2;
 export async function buildAna(E, { url = null, T }) {
   const { C, B, P, conFoto } = await montaAna(E, { url, scout: T }), root = E.group(), M = buildMochila(E, T), bulto = E.group(); bulto.add(M.root); root.add(C, bulto);
   const st = { pos: [0, 0, 0], yaw: 0, scale: 1, visible: true }, m = m4(), m1 = m4(), m2 = m4(), m3 = m4(), cab = [0, 0, 0], ma = { L: [0, 0, 0], R: [0, 0, 0] }, X = C.pose(0), iS = P.skel.index.Spine2 * 8;
@@ -39,17 +40,21 @@ export async function buildAna(E, { url = null, T }) {
     base(t, { k = 1, sube = 0 } = {}) { B.clip('idle', t); lleva('L', [-.10, 1.205, .23], [1, -.7, .2], k); lleva('R', [.10, 1.165, .26], [-1, -.7, .2], k); B.gira('Head', [1, 0, 0], -.08 * k); B.puño('L', .3).puño('R', .3); if (sube) B.mueve([0, sube, 0]); },
     // juega: la derecha arrastra una pieza por el tablero
     juega(t, { x = 0, k = 1 } = {}) { B.clip('idle', t); B.gira('Spine', [1, 0, 0], .16 * k).gira('Head', [1, 0, 0], .16 * k); jarras(k); lleva('R', [-.15 + .30 * x, 1.15, .52], [-1, -.5, -.2], k); dedos('R', [2, 3, 4], .9 * k); },
+    // toca la guitarra de buildGuitarra(): la izquierda en el mástil, la derecha rasguea. t en compases
+    guitarra(t, { k = 1 } = {}) { B.clip('idle', t); const r = Math.sin(t * TAU * 2), m = Math.sin(t * Math.PI); B.gira('Spine', [0, 0, 1], .05 * m).gira('Head', [0, 0, 1], .10 * m).gira('Head', [0, 1, 0], .10); lleva('L', [.345 + .03 * Math.floor(((t % 4) + 4) % 4 / 2), 1.235, .235], [.7, -1, -.4], k); lleva('R', [-.075, 1.055 + .055 * r, .275], [-1, -.5, -.5], k); B.puño('L', .75).puño('R', .45); },
     // tira algo a lo lejos: k 0–1
     tira(t, { k = 0 } = {}) { B.clip('idle', t); const a = smooth(0, .45, k), b = smooth(.45, .62, k); B.gira('Spine1', [0, 1, 0], -.45 * a + .75 * b).gira('Spine', [1, 0, 0], -.10 * a + .22 * b); lleva('R', mix3([-.42, 1.62, -.34], [-.10, 1.52, .55], b), [-1, .1, -.3], a); lleva('L', mix3([.30, 1.38, .42], [.38, 1.05, -.10], b), [1, -.5, -.2], a); },
   };
   const mundo = (p, o) => { const c = Math.cos(st.yaw) * st.scale, s = Math.sin(st.yaw) * st.scale; o[0] = st.pos[0] + p[0] * c + p[2] * s; o[1] = st.pos[1] + p[1] * st.scale; o[2] = st.pos[2] - p[0] * s + p[2] * c; return o; };
   const api = {
-    root, B, M, lata: M.L, conFoto,
+    root, B, M, lata: M.L, conFoto, /** dónde está ahora: { pos, yaw, scale, visible } */ sitio: st,
     pose(n, t, o) { POSES[n](t, o); return api; },
     pon(pos, yaw, { escala = 1, mochila = true, visible = true } = {}) {
       for (let i = 0; i < 3; i++) st.pos[i] = pos[i]; st.yaw = yaw; st.scale = escala; st.visible = visible; C.set(0, st); C.flush(); root.visible = visible; bulto.visible = mochila; if (mochila) { fromQT(m, X[iS], X[iS + 1], X[iS + 2], X[iS + 3], X[iS + 4], X[iS + 5], X[iS + 6]); mulM(m2, trs(m3, pos, [0, yaw, 0], escala), mulM(m1, m, espalda)); bulto.matrix = m2; } return api;
     },
     mano(s) { const a = B.pos(s + ' Finger11'), b = B.pos(s + ' Finger01'), c = B.pos(s + ' Finger21'); return mundo([0, 1, 2].map((i) => (a[i] + b[i] + c[i]) / 3), ma[s]); },
+    // cuelga un objeto del sitio donde esté ella (metros de su cuerpo)
+    cuelga(o, p, r = [0, 0, 0], s = 1) { o.matrix = mulM(o.matrix || m4(), trs(m3, st.pos, [0, st.yaw, 0], st.scale), trs(m1, p, r, s)); o.dirty = true; },
     cabeza() { const h = B.pos('Head'); return mundo([h[0], h[1] + .09, h[2] + .12], cab); },
     local(q) { const x = q[0] - st.pos[0], z = q[2] - st.pos[2], c = Math.cos(st.yaw) / st.scale, s = Math.sin(st.yaw) / st.scale; return [x * c - z * s, (q[1] - st.pos[1]) / st.scale, x * s + z * c]; },
   };

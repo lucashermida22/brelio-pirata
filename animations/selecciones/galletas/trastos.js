@@ -1,15 +1,15 @@
-// Lo que sale de la mochila sin fondo: cuerda, más cuerda, una canoa, la cuna de Petronila, el Canfranero, una silla y el gnomo.
+// Lo que sale de la mochila sin fondo, todo de Jaca y alrededores menos la cuerda, que es de scout: cuerda, un cachirulo que no se acaba, los esquís y el hockey, un capitel de la catedral con una gaita de boto encima, el Canfranero y un dolmen con su sarrio.
 // Las cosas largas siguen un camino: la boca de la mochila las estruja y se abren al salir (VIA). Las cortas vuelan enteras y botan.
-//   const X = await buildTrastos(E, { T, boca, suelo })     T: cargaScout(E) · boca [x,y,z] en el sistema del campamento · suelo(x, z)
+//   const X = await buildTrastos(E, { T, boca, suelo, mundo, yaw })     T: cargaScout(E) · boca [x,y,z] en el sistema del campamento · suelo(x, z) · mundo y yaw: del campamento al mundo, para el sarrio
+//   X.cae                                                    segundos en que cada cosa toca el suelo, contados desde que sale
 //   X.pon(t, golpes, fin)                                    todo depende de t: se puede rebobinar
-import { box, card, cylinder, grid, lathe, merge, paint, sphere, transform, tube } from '../engine/shapes.js';
-import { add, clamp, cross, dot, len, lerp, m4, mul, norm, rng, smooth, spline, sub, trs } from '../engine/math.js';
-import { abrePaquete } from '../ana/atrezo-paquete.js';
+import { box, card, cylinder, grid, lathe, merge, paint, transform, tube } from '../engine/shapes.js';
+import { add, clamp, cross, dot, len, lerp, lerp3, m4, mul, norm, rng, smooth, spline, sub, trs } from '../engine/math.js';
 import { buildMochila, lienzo } from './scout.js';
 import { BULTO, matSoga } from './amarres.js';
+import { CACHIRULO_S, CACHIRULO_V, GAITA_S, NIEVE_S, PIEDRA_S, capitel, dolmen, esqui, gaita, palo, pastilla, rotulosNieve, tira } from './altoaragon.js';
+import { buildSarrios } from '../sarrios/sarrio.js';
 
-const URLS = { atrezo: new URL('../assets/ana-atrezo.pack', import.meta.url).href, loc: new URL('../assets/ana-loc.pack', import.meta.url).href, madera: new URL('../assets/ana-atrezo-madera.webp', import.meta.url).href, silla: new URL('../assets/ana-loc-silla.webp', import.meta.url).href, sillaN: new URL('../assets/ana-loc-silla-n.webp', import.meta.url).href, sillaO: new URL('../assets/ana-loc-silla-o.webp', import.meta.url).href, enano: new URL('../assets/ana-loc-enano.webp', import.meta.url).href, enanoN: new URL('../assets/ana-loc-enano-n.webp', import.meta.url).href, enanoO: new URL('../assets/ana-loc-enano-o.webp', import.meta.url).href };
-const bitmap = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error('falta ' + u); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); };
 const NV = 28, TAU = Math.PI * 2, GORDA = 'Anton,Impact,"Arial Black",sans-serif';
 
 // ── camino: puntos a la misma distancia y su lado, transportado desde el final para que lleguen derechas ──
@@ -33,20 +33,6 @@ const CUERDA_V = `vec3 donde(float s){ vec3 p,T,S; via(clamp(s,0.,uLargoV),p,T,S
  float d=s-uLargoV,R=uAduja.x,g=d/R,v=g/6.2832; float r=R*(1.+.22*sin(v*2.4+uAduja.w)+.05*sin(g*3.)); vec3 C=p+S*R; return C+(-S*cos(g)+T*sin(g))*r+vec3(.07*sin(v*5.1),uAduja.y*(1.+1.55*v*(.45+.12*sin(g*2.+v))),.07*cos(v*4.3)); }
 void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float s=min(avance(),uAduja.z+uLargoV)-aUV2.x; bool den=s<0.; s=max(s,0.); vec3 a=donde(s),T=normalize(donde(s+.03)-donde(max(s-.03,0.))),B=normalize(cross(abs(T.y)>.9?vec3(1.,0.,0.):vec3(0.,1.,0.),T)),M=cross(T,B); N=B*aNrm.x+M*aNrm.y; P=a+N*uAduja.y*(den?0.:1.); uv=vec2(aUV.x,aUV2.x); }`;
 const mangueraDe = (L, paso = .05, l = 7) => { const n = Math.round(L / paso), p = new Float32Array((n + 1) * (l + 1) * 3), N = new Float32Array(p.length), u = new Float32Array((n + 1) * (l + 1) * 2), v = new Float32Array(u.length), C = new Uint8Array((n + 1) * (l + 1) * 4).fill(255), ix = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= l; j++) { const o = i * (l + 1) + j, a = j / l * TAU; N[o * 3] = Math.cos(a); N[o * 3 + 1] = Math.sin(a); u[o * 2] = j / l; v[o * 2] = i / n * L; if (i && j) ix.push(o - l - 2, o - 1, o - l - 1, o - l - 1, o - 1, o); } return { position: p, normal: N, uv: u, uv2: v, color: C, index: new Uint32Array(ix) }; };
-
-// ── canoa canadiense de 4,6 m ──
-function canoa() {
-  const L = 2.3, W = .44, G = [], n = 56, m = 22, semi = (z) => W * Math.pow(Math.max(0, 1 - Math.abs(z / L) ** 2.3), .62), borda = (z) => .36 + .20 * Math.pow(Math.abs(z / L), 3.2), quilla = (z) => .012 * (z / L) ** 2 + .16 * Math.pow(Math.max(0, Math.abs(z / L) - .86) / .14, 2);
-  const casco = (d, z0, inv) => { const g = grid(m, n, (u, v) => { const q = v * 2 - 1, z = L * Math.sign(q) * (1 - Math.pow(1 - Math.abs(q), 1.35)), a = (u - .5) * Math.PI, s = Math.sin(a), c = Math.cos(a), h = borda(z) - quilla(z), w = Math.max(.002, semi(z) - d); return [Math.sign(s) * Math.pow(Math.abs(s), .72) * w, quilla(z) + d + (h - d) * (1 - Math.pow(Math.abs(c), .62)), z * (1 - d * .15)]; }, { flip: inv }); return paint(g, [z0 / 5, 0, 0]); };
-  G.push(casco(0, 0, false), casco(.012, 1, true));
-  for (const s of [-1, 1]) G.push(paint(tube(Array.from({ length: 41 }, (_, i) => { const q = i / 20 - 1, z = L * Math.sign(q) * (1 - Math.pow(1 - Math.abs(q), 1.35)); return [s * Math.max(.004, semi(z) - .004), borda(z) + .004, z]; }), .017, 7), [2 / 5, 0, 0]));
-  for (const [z, w] of [[-.55, .055], [.62, .055]]) G.push(paint(transform(box(semi(z) * 2, .018, w), trs(m4(), [0, borda(z) - .02, z], [0, 0, 0], 1)), [2 / 5, 0, 0])); for (const z of [-1.32, 1.28]) G.push(paint(transform(box(semi(z) * 2 - .02, .022, .25), trs(m4(), [0, borda(z) - .11, z], [0, 0, 0], 1)), [3 / 5, 0, 0]));
-  for (let i = -11; i <= 11; i++) { const z = i * .17, w = semi(z) - .016, b = borda(z), q = quilla(z); G.push(paint(tube(Array.from({ length: 13 }, (_, k) => { const a = (k / 12 - .5) * Math.PI, s = Math.sin(a), c = Math.cos(a); return [Math.sign(s) * Math.pow(Math.abs(s), .72) * w, q + .017 + (b - q - .03) * (1 - Math.pow(Math.abs(c), .62)), z]; }), .010, 5), [2 / 5, 0, 0])); }
-  // dos palas dentro
-  for (const s of [-1, 1]) { const o = trs(m4(), [s * .13, .33, s * .1], [.02 * s, s * .05, 0], 1); G.push(transform(paint(tube([[0, 0, -.75], [0, 0, .55]], .015, 8), [2 / 5, 0, 0]), o), transform(paint(transform(sphere(1, 16, 10), trs(m4(), [0, 0, .78], [0, 0, 0], [.095, .012, .27])), [3 / 5, .9, 0]), o)); } return merge(G);
-}
-const CANOA_S = `void surf(inout Surface s){ int k=int(vCol.r*5.+.5); vec3 q=vOP; s.ao=1.; if(k==0){ float d=fbm(q*7.),ra=smoothstep(.66,.70,noise(vec3(q.x*3.,q.y*60.,q.z*2.5)))*smoothstep(.22,.05,q.y); vec3 c=vec3(.27,.018,.014)*(.8+.35*d); vec2 t=vec2((q.z*sign(q.x)*-1.+.0)/1.7+.5,(.335-q.y)/.17); if(t.x>0.&&t.x<1.&&t.y>0.&&t.y<1.&&abs(vN.x)>.1){ float l=texture(uRot,vec2(t.x,(t.y*.25+.5))).r; c=mix(c,vec3(.80,.74,.60),l*(.8+.2*d)); } float fr=smoothstep(.006,.003,abs(q.y-.375-.2*pow(abs(q.z)/2.3,3.2)+.055)); c=mix(c,vec3(.80,.74,.60),fr); s.albedo=mix(c,vec3(.55,.45,.38),ra*.6); s.rough=.45+.25*d; s.clear=.18*(1.-ra); }
- else { float v=k==1?floor(q.x*16.):0.,f=noise(vec3(q.x*(k==1?60.:80.),q.y*80.,q.z*5.+v*7.)); vec3 c=k==1?vec3(.42,.25,.115):k==3?vec3(.50,.34,.17):vec3(.36,.19,.075); if(k==3&&vCol.g<.5){ vec2 g=abs(fract(q.xz/.022)-.5); c*=.55+.7*smoothstep(.1,.35,max(g.x,g.y)); } s.albedo=c*(.72+.5*f)*(k==1?mix(.6,1.,smoothstep(0.,.3,q.y))*(1.-.4*smoothstep(.06,.0,abs(fract(q.x*16.)-.5)*0.+fract(q.x*16.))):1.); s.rough=.45; s.clear=.3; } }`;
 
 // ── el Canfranero: dos coches con sus jorobas en el techo ──
 const LC = 21.2, HUECO = 1.0, ANCHO = 1.44;
@@ -77,9 +63,6 @@ void surf(inout Surface s){ int k=int(vCol.r*5.+.5); vec2 u=vUV; vec3 az=vec3(.0
 
 const rotulos = () => lienzo(1024, 512, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 1024, 512); g.fillStyle = '#fff'; g.font = `400 104px ${GORDA}`; g.fillText('EL CANFRANERO', 512, 68, 980); g.font = `400 100px ${GORDA}`; g.fillText('CANFRANC', 512, 196, 940); g.fillText('SIEMPRE LISTA', 512, 324, 900); });
 
-const MADERA_S = `void surf(inout Surface s){ vec2 uv=vec2(vUV.y,vUV.x)*.62; vec3 t=texture(uMadera,uv).rgb; float v=noise(vec2(vUV.y*2.2,vUV.x*85.)),l=dot(t,vec3(.2,.7,.1))*3.2; s.albedo=mix(t*2.5,vec3(.34,.19,.085)*(l*.75+.35),.6)*(.62+.75*v)*vCol.rgb*vCol.rgb*mix(.42,1.,vCol.a)*1.25; s.rough=.5+.2*v; s.ao=vCol.a; s.clear=.12; s.normal=bulto(s.normal,vWP,l*.0011+v*.0007); }`;
-const MANTA_S = `void surf(inout Surface s){ float ao=vCol.a; vec3 q=vOP; float f=fbm(q*14.); if(vUV.x<-.5) s.albedo=vec3(.72,.66,.55)*(.8+.25*f); else { float b=floor(clamp(vUV.x,0.,.9999)*9.),h=(.5+.5*sin(vUV.x*2300.))*(.5+.5*sin(vUV.y*3600.)); s.albedo=(mod(b,2.)>.5?vec3(.36,.008,.013):vec3(.70,.37,.036))*(.7+.45*f)*(.8+.3*h); s.normal=bulto(s.normal,vWP,h*.0007+noise(q*50.)*.0016); } s.albedo*=mix(.45,1.,ao); s.rough=.93; s.sheen=.5; s.sss=.25; s.ao=ao; }`;
-
 // ── la mochila, abierta: sin esterilla, con la tapa echada atrás y la boca de par en par ──
 function abierta(E, T) {
   const M = buildMochila(E, T, { lata: false }), vieja = M.root.children[0], mat = vieja.mat, d = T.P.data.mochila, P = d.position, C = d.color, ix = [], z_ = (i) => Math.round(C[i * 4] / 25), YC = .415, CZ = .10, rad = new Float32Array(48).fill(.09), bajo = new Float32Array(48).fill(.09); vieja.remove();
@@ -101,40 +84,53 @@ const POLVO_V = `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float e=(uU
 const POLVO_S = `void surf(inout Surface s){ float e=clamp((uU-vInst.x)/vInst.w,0.,1.); vec2 p=vUV; float n=fbm(p*1.6+vInst.y*19.-vec2(0.,e*.8)),a=smoothstep(1.,.2,length(p)+(n-.5)*.9)*smoothstep(0.,.08,e)*pow(1.-e,1.5); s.albedo=vec3(0.); s.emissive=mix(vec3(.60,.45,.30),vec3(1.10,.86,.58),clamp(p.x*.35+p.y*.4+.5+(n-.5),0.,1.)); s.alpha=a*.55*soft(.4); }`;
 export function polvos(E, L) { const M = new Float32Array(L.length * 16), D = new Float32Array(L.length * 4); L.forEach((p, i) => { M[i * 16] = M[i * 16 + 5] = M[i * 16 + 10] = M[i * 16 + 15] = 1; M.set(p.slice(0, 3), i * 16 + 12); D.set(p.slice(3), i * 4); }); return E.obj({ geo: E.geo(card(1, 1)), mat: E.mat({ name: 'polvo del campamento', blend: 'alpha', unlit: true, side: 'double', cast: false, uniforms: { uU: -99 }, vert: POLVO_V, surf: POLVO_S }), instances: M, inst: D, cull: false, order: 5, bounds: [0, 0, 0, 1e4] }); }
 
-export async function buildTrastos(E, { T, boca: B, suelo, pos }) {
-  const [A, K, ...im] = await Promise.all([abrePaquete(E, URLS.atrezo), E.pack(URLS.loc), ...['madera', 'silla', 'sillaN', 'sillaO', 'enano', 'enanoN', 'enanoO'].map((k) => bitmap(URLS[k]))]), [tMad, tS, tSN, tSO, tE, tEN, tEO] = im.map((b, i) => { const t = E.tex(b, { srgb: i === 0 || i === 1 || i === 4 }); b.close?.(); return t; });
-  const root = E.group(), mo = abierta(E, T), uRot = E.tex(rotulos(), { wrap: 'clamp', srgb: false }), y = (x, z, h = 0) => [x, suelo(x, z) + h, z], b0 = [B[0], B[1] - .10, B[2]], sube = (h, dx = 0, dz = 0) => [B[0] + dx, B[1] + h, B[2] + dz], sin = { static: false, cull: false, bounds: [0, 0, 0, 1e4] }; mo.root.pos = [...pos]; root.add(mo.root);
-  const via = (nom, geo, C, surf, o = {}) => { const m = E.mat({ name: nom, uniforms: { ...uVia(C, o.via), uRot, ...o.u }, glsl: VIA + BULTO, vert: POR_VIA, surf, side: o.side || 'front' }), n = E.obj({ geo: E.geo(geo), mat: m, ...sin }); n.visible = false; root.add(n); return { n, m, C, u: m.u.uSale }; };
-  const cuerda = (P, L, r, R, fase, tinte) => { const C = camino(P), m = matSoga(E, { uniforms: { ...uVia(C), uPaso: .30 / r, uAduja: [R, r, L, fase], uTinte: tinte[0], uTinte2: tinte[1] }, glsl: VIA, vert: CUERDA_V }), n = E.obj({ geo: E.geo(mangueraDe(L)), mat: m, ...sin }); n.visible = false; root.add(n); return { n, C, L, u: m.u.uSale }; };
-  const [x, , z] = B, g1 = y(x - 1.75, z - .9), g2 = y(x + 1.95, z - 1.2);
-  const c1 = cuerda([b0, sube(.8, -.05), sube(2.3, -.35, .1), sube(2.6, -1.1, .1), [x - 1.75, g1[1] + 1.3, z - .15], [g1[0] - .02, g1[1] + .02, z - .55], g1], 30, .011, .34, 0, [[.62, .48, .28], [.62, .48, .28]]), c2 = cuerda([b0, sube(.9, .05), sube(2.9, .4, .1), sube(3.3, 1.2, .1), [x + 1.95, g2[1] + 1.6, z - .3], [g2[0] + .02, g2[1] + .02, z - .8], g2], 52, .013, .38, 2, [[.50, .02, .02], [.85, .80, .70]]);
-  // la canoa pasa por encima y aterriza de panza a la izquierda, mirando al objetivo
-  const cE = y(x - 3.9, z - 3.4), dC = norm([-1, 0, -.12]), cF = add(cE, mul(dC, -1.2)), ca = via('canoa', canoa(), camino([b0, sube(1.2, .1, -.1), sube(2.9, .45, -.6), sube(3.5, .35, -1.7), [x - .4, cF[1] + 2.3, z - 2.9], [x - 1.2, cF[1] + .75, cF[2] + .1], add(cF, [.72, .07, .09]), cF]), CANOA_S, { side: 'double', via: { uBocaR: .22, uSale: [-99, 0, 2.6, TAU] } });
-  // el tren sale hacia el cielo, da la vuelta por encima de la portada y se va volando hacia El Pilar
-  const tr = via('canfranero', tren(), camino([b0, sube(1.3, .02, -.05), sube(3.0, -.7, -.7), sube(4.3, -3.4, -2.6), sube(5.0, -8.5, -6.5), sube(6.0, -14, -14), sube(8, -17, -28), sube(11, -12, -52), sube(16, 2, -90), sube(24, 22, -130), sube(34, 40, -180)]), TREN_S, { side: 'double', u: { uFaro: 1 }, via: { uEsc: .36, uBocaR: .13, uSale: [-99, 0, 3.4, 0] } });
-  // cosas cortas: grupo con su vuelo
-  const suelta = (o) => { const g = E.group(); g.add(...o); g.visible = false; root.add(g); return g; }, mM = E.mat({ name: 'cuna', uniforms: { uMadera: tMad }, glsl: BULTO, surf: MADERA_S }), mC = E.mat({ name: 'mantas', side: 'double', glsl: BULTO, surf: MANTA_S });
-  const cuna = suelta([E.obj({ geo: A.geo.cuna, mat: mM }), E.obj({ geo: A.geo.manta, mat: mC }), E.obj({ geo: A.geo.almohada, mat: mC })]), silla = suelta([E.obj({ geo: K.geo.silla, mat: E.mat({ name: 'silla', side: 'double', map: tS, normalMap: tSN, orm: tSO, roughness: 1, metalness: 0, surf: 'void surf(inout Surface s){ float l=dot(s.albedo,vec3(.33)); s.albedo=mix(s.albedo,vec3(l)*1.12,.4)*1.08; s.rough=clamp(s.rough*.85,.25,.8); s.sss=.35; s.clear=.12; }' }) })]), gnomo = suelta([E.obj({ geo: K.geo.enano, mat: E.mat({ name: 'gnomo', map: tE, normalMap: tEN, orm: tEO, roughness: 1, metalness: 0, surf: 'void surf(inout Surface s){ s.clear=.35; s.rough=clamp(s.rough*.75,.2,1.); }' }) })]);
-  // vuelo con dos botes: de la boca a su sitio, dando vueltas enteras para caer de pie
-  const VUELO = { cuna: { g: cuna, a: y(x + 3.0, z - 2.5), yaw: -.55, alto: 1.9, dura: 1.15, giro: [-TAU, 0, TAU], s: 1.25 }, silla: { g: silla, a: y(x - .95, z - 2.1), yaw: .35, alto: 1.75, dura: .64, giro: [TAU, 0, 0], s: 1 }, gnomo: { g: gnomo, a: y(x - .95, z - 2.06, .435), yaw: .25, alto: 2.3, dura: .74, giro: [0, 0, -TAU * 2], s: .95 } };
-  function vuela(o, v) { const g = o.g; g.visible = v > 0; if (!g.visible) return; const k = clamp(v / o.dura), w = Math.max(0, v - o.dura), bo = w < .26 ? Math.sin(w / .26 * Math.PI) * .20 : w < .40 ? Math.sin((w - .26) / .14 * Math.PI) * .05 : 0, e = lerp(k, smooth(0, 1, k), .25), ap = w > 0 && w < .5 ? Math.exp(-w * 9) * .16 * Math.cos(w * 26) : 0, s = o.s * smooth(-.12, .26, v); for (let i = 0; i < 3; i++) g.pos[i] = lerp(b0[i], o.a[i], e); g.pos[1] += 4 * o.alto * k * (1 - k) + bo; const q = 1 - k; g.rot[0] = o.giro[0] * q + (w > 0 ? .10 * Math.exp(-w * 6) * Math.sin(w * 19) : 0); g.rot[1] = o.yaw + q * 1.5; g.rot[2] = o.giro[2] * q; g.scale = [s * (1 + ap * .5), s * (1 - ap), s * (1 + ap * .5)]; g.dirty = true; }
-  const reloj = { polvo: null };
-  function polvo(t0s) { const R = rng(4), L = [], anade = (c, t0, n, r, d = .5) => { for (let i = 0; i < n; i++) L.push([c[0] + (R() - .5) * d, c[1] + .05, c[2] + (R() - .5) * d, t0 + R() * .05, R(), r * (.6 + R() * .8), .7 + R() * .7]); }; for (const [c, t, n, r, d] of t0s) anade(c, t, n, r, d); return polvos(E, L); }
+export async function buildTrastos(E, { T, boca: B, suelo, pos, mundo, yaw }) {
+  const SA = await buildSarrios(E, { cerca: 1, total: 1 }), root = E.group(), mo = abierta(E, T), uRot = E.tex(rotulos(), { wrap: 'clamp', srgb: false }), y = (x, z, h = 0) => [x, suelo(x, z) + h, z], b0 = [B[0], B[1] - .10, B[2]], sube = (h, dx = 0, dz = 0) => [B[0] + dx, B[1] + h, B[2] + dz], sin = { static: false, cull: false, bounds: [0, 0, 0, 1e4] }; mo.root.pos = [...pos]; root.add(mo.root);
+  const larga = (geo, m, C, L = 0) => { const n = E.obj({ geo: E.geo(geo), mat: m, ...sin }); n.visible = false; root.add(n); return { n, C, L, u: m.u.uSale }; }, [x, , z] = B, g1 = y(x - 1.75, z - .9), g2 = y(x + 1.85, z - 1.5);
+  // 1. la cuerda, que se aduja sola
+  const R1 = .011, L1 = 30, C1 = camino([b0, sube(.8, -.05), sube(2.3, -.35, .1), sube(2.6, -1.1, .1), [x - 1.75, g1[1] + 1.3, z - .15], [g1[0] - .02, g1[1] + .02, z - .55], g1]), c1 = larga(mangueraDe(L1), matSoga(E, { uniforms: { ...uVia(C1), uPaso: .30 / R1, uAduja: [.34, R1, L1, 0], uTinte: [.62, .48, .28], uTinte2: [.62, .48, .28] }, glsl: VIA, vert: CUERDA_V }), C1, L1);
+  // 2. el cachirulo, que no se acaba: el montón crece mientras siga saliendo
+  const L2 = 46, C2 = camino([b0, sube(.9, .05), sube(2.5, .4, .05), sube(2.9, 1.15, -.1), [x + 1.8, g2[1] + 1.7, z - .7], [g2[0] + .02, g2[1] + .25, z - 1.2], add(g2, [0, .04, 0])]), c2 = larga(tira(L2), E.mat({ name: 'cachirulo', side: 'double', uniforms: { ...uVia(C2), uAncho: .50, uMonton: [1.15, .030, L2, 0] }, glsl: VIA + BULTO, vert: CACHIRULO_V, surf: CACHIRULO_S }), C2, L2);
+  // 5. el tren sale hacia el cielo, da la vuelta por encima de la portada y se va volando por encima de la Ciudadela, hacia Canfranc
+  const C5 = camino([b0, sube(1.3, .02, -.05), sube(3.0, -.7, -.7), sube(4.3, -3.4, -2.6), sube(5.0, -8.5, -6.5), sube(6.4, -14, -14), sube(9, -17, -28), sube(14, -12, -52), sube(20, 2, -90), sube(28, 22, -130), sube(38, 40, -180)]), tr = larga(tren(), E.mat({ name: 'canfranero', side: 'double', uniforms: { ...uVia(C5, { uEsc: .36, uBocaR: .13, uSale: [-99, 0, 3.4, 0] }), uRot, uFaro: 1 }, glsl: VIA + BULTO, vert: POR_VIA, surf: TREN_S }), C5);
+  // 3, 4 y 6. lo que vuela entero
+  const cosa = (geo, mat) => { const g = E.group(); g.add(E.obj({ geo: E.geo(geo), mat })); g.visible = false; root.add(g); return g; }, mN = E.mat({ name: 'esquís y hockey', side: 'double', uniforms: { uRotN: E.tex(rotulosNieve(), { wrap: 'clamp', srgb: false }) }, surf: NIEVE_S }), mP = E.mat({ name: 'piedra tallada', side: 'double', glsl: BULTO, surf: PIEDRA_S }), mG = E.mat({ name: 'gaita de boto', side: 'double', glsl: BULTO, surf: GAITA_S }), cap = capitel(), dol = dolmen();
+  // clava: se queda hincado y vibra · pesa: no bota, se asienta · crece: cuánto tarda en recuperar su tamaño al salir
+  const V = {
+    esqui1: { g: cosa(esqui(0), mN), n: 2, a: y(x + .98, z - 2.2, -.10), yaw: .12, alto: 2.0, dura: .56, giro: [-TAU, 0, TAU], s: 1.05, clava: [.10, .10] }, esqui2: { g: cosa(esqui(1), mN), n: 2, t: .15, a: y(x + 1.34, z - 2.25, -.12), yaw: -.10, alto: 2.4, dura: .60, giro: [-TAU, 0, -TAU], s: 1.05, clava: [.05, -.12] },
+    palo: { g: cosa(palo(), mN), n: 2, t: .30, a: y(x + .60, z - 2.7, -.12), yaw: .25, alto: 2.3, dura: .62, giro: [TAU, 0, TAU], s: 1.0, clava: [-.05, -.14] }, pastilla: { g: cosa(pastilla(), mN), n: 2, t: .44, a: y(x + .62, z - .95), yaw: 0, alto: 1.7, dura: .56, giro: [TAU * 2, 0, 0], s: 1.5 },
+    capitel: { g: cosa(cap.geo, mP), n: 3, a: y(x - .98, z - 2.15, -.03), yaw: .32, alto: 1.75, dura: .60, giro: [-TAU, 0, 0], s: 1.12, pesa: 1 }, gaita: { g: cosa(gaita(), mG), n: 3, t: .26, a: y(x - .98, z - 2.12, cap.alto * 1.12 - .05), yaw: 1.05, alto: 1.5, dura: .60, giro: [0, 0, TAU], s: 1.12, sopla: 1 },
+    dolmen: { g: cosa(dol.geo, mP), n: 5, a: y(x - 3.15, z - 4.3, -.12), yaw: .30, alto: 3.0, dura: .74, giro: [-TAU, 0, 0], s: 1.12, pesa: 1, crece: .62 },
+  }, LOMO = dol.alto * 1.12 - .16, SARRIO = { t: .30, dura: .86 };
+  function vuela(o, v) {
+    const g = o.g; g.visible = v > 0; if (!g.visible) return; const k = clamp(v / o.dura), w = Math.max(0, v - o.dura), q = 1 - k, e = lerp(k, smooth(0, 1, k), .25), bota = o.clava || o.pesa || o.sopla ? 0 : w < .26 ? Math.sin(w / .26 * Math.PI) * .20 : w < .40 ? Math.sin((w - .26) / .14 * Math.PI) * .05 : 0, ap = !o.clava && w > 0 && w < .6 ? Math.exp(-w * 9) * (o.pesa ? .05 : .16) * Math.cos(w * 26) : 0; let s = o.s * smooth(-.12, o.crece || .26, v);
+    for (let i = 0; i < 3; i++) g.pos[i] = lerp(b0[i], o.a[i], e); g.pos[1] += 4 * o.alto * k * q + bota; g.rot[0] = o.giro[0] * q; g.rot[1] = o.yaw + q * 1.5; g.rot[2] = o.giro[2] * q; let sx = 1 + ap * .5, sy = 1 - ap;
+    if (o.clava) { const m = w > 0 ? Math.exp(-w * 5) * Math.sin(w * 44) * .16 : 0; g.rot[0] += o.clava[0] * k + m * .4; g.rot[2] += o.clava[1] * k + m; } else if (o.pesa) { const m = w > 0 ? Math.exp(-w * 7) * Math.sin(w * 24) * .05 : 0; g.rot[2] += m; g.rot[0] += m * .5; } else if (w > 0) g.rot[0] += .10 * Math.exp(-w * 6) * Math.sin(w * 19);
+    if (o.sopla && w > 0) { const f = Math.exp(-w * 1.6), p = .16 * f * Math.abs(Math.sin(w * 9)); sy *= .80 + .20 * f + p; sx *= 1.04 + p * .5; }      // suelta el aire que le quedaba
+    g.scale = [s * sx, s * sy, s * sx]; g.dirty = true;
+  }
+  const cae = { cuerda: (C1.L) / 13, cachirulo: C2.L / 17 }; for (const k in V) cae[k] = (V[k].t || 0) + V[k].dura; cae.sarrio = SARRIO.t + SARRIO.dura;
+  let polvo = null; const levanta = (S) => { const R = rng(4), L = [], c0 = V.capitel.a, d0 = V.dolmen.a; for (const [c, t, n, r, d] of [[g1, S[0] + cae.cuerda, 5, .22, .4], [V.esqui1.a, S[2] + cae.esqui1, 5, .25, .3], [V.esqui2.a, S[2] + cae.esqui2, 5, .25, .3], [c0, S[3] + cae.capitel, 14, .45, 1.0], [d0, S[5] + cae.dolmen, 40, .95, 3.4]]) for (let i = 0; i < n; i++) L.push([c[0] + (R() - .5) * d, c[1] + .10, c[2] + (R() - .5) * d, t + R() * .05, R(), r * (.6 + R() * .8), .7 + R() * .7]); return polvos(E, L); };
   // luz de dentro
   const haz = E.obj({ geo: E.geo(lathe([[.085, 0], [.13, .25], [.21, .7], [.34, 1.35]], 40)), pos: [pos[0], pos[1] + mo.boca[1] - .02, pos[2] + mo.boca[2]], order: 6, ...sin, mat: E.mat({ name: 'luz de la mochila', blend: 'add', unlit: true, side: 'double', cast: false, uniforms: { uL: 0 }, surf: 'void surf(inout Surface s){ vec3 v=normalize(uCam-vWP),n=normalize(vN); float h=clamp(vOP.y/1.35,0.,1.),f=pow(abs(dot(n,v)),1.6),r=.6+.4*noise(vec2(atan(vOP.x,vOP.z)*5.+uTime*.5,h*1.5-uTime*.2)); s.albedo=vec3(0.); s.emissive=vec3(1.,.74,.30)*f*r*pow(1.-h,1.5)*smoothstep(0.,.14,h)*uL; s.alpha=1.; }' }) });
   const fondo = E.obj({ geo: E.geo(mo.fondo), pos: [...pos], ...sin, mat: E.mat({ name: 'fondo de la mochila', unlit: true, side: 'double', cast: false, uniforms: { uL: 0 }, surf: 'void surf(inout Surface s){ float r=vUV.y; s.albedo=vec3(0.); s.emissive=vec3(1.,.70,.26)*uL*(3.*exp(-r*r*3.)+.25)*(.75+.35*noise(vOP.xz*60.+uTime*.6)); }' }) }), luz = { pos: [B[0], B[1] + .10, B[2]], color: [0, 0, 0], radius: 3, on: 0, soft: .02 }; root.add(haz, fondo);
+  const mundos = E.group(); mundos.add(SA.root);
+  // el sarrio cae de pie en la cubierta del dolmen, con las cuatro patas juntas, y se queda mirando
+  function sarrio(v) {
+    SA.vacia(); mundos.visible = v > 0; if (v <= 0) return; const k = clamp(v / SARRIO.dura), w = v - SARRIO.dura, d = V.dolmen.a, q = lerp3(b0, [d[0] + .10, d[1] + LOMO, d[2] + .15], lerp(k, smooth(0, 1, k), .3)); q[1] += 4 * 2.3 * k * (1 - k); const p = mundo(q), D = SA.dur, c = yaw + .85 + (1 - k) * (TAU + .6);
+    SA.pon(0, { pos: p, yaw: c, scale: smooth(-.05, .34, v) * 1.12, cerca: true, data: [.1, 0, 0, 0], ...(w < 0 ? { clip: 'salto', t: clamp(k, 0, .999) * D.salto } : { clip: 'cima', t: w % D.cima, clip2: 'salto', t2: D.salto * .999, blend: 1 - smooth(0, .2, w) }) }); SA.manda({ pos: p });
+  }
   const mv = (o, v, s, vel) => { o.n.visible = v > 0; o.u[0] = s; o.u[1] = vel; };
   return {
-    root, luz, boca: B, sitios: { cuerda: g1, masCuerda: g2, canoa: cE, cuna: VUELO.cuna.a, silla: VUELO.silla.a }, mochila: mo.root,
+    root, enMundo: mundos, luz, boca: B, cae, sitios: { cuerda: g1, cachirulo: g2, esquis: V.esqui1.a, capitel: V.capitel.a, dolmen: V.dolmen.a }, mochila: mo.root,
     pon(t, G, fin) {
-      const [t1, t2, t3, t4, t5, t6] = G.saca; if (!reloj.polvo) root.add(reloj.polvo = polvo([[add(cF, [-.6, 0, 0]), t3 + .92, 16, .55, 2.4], [VUELO.cuna.a, t4 + 1.15, 9, .4, .8], [VUELO.silla.a, t6 + .64, 7, .3, .5], [g1, t1 + .55, 5, .22, .4], [g2, t2 + .55, 6, .25, .4]])); reloj.polvo.mat.u.uU = t; reloj.polvo.visible = t < fin;
-      const c = (o, v, vel) => { const s = Math.max(0, v) * vel, tope = o.C.L + o.L; mv(o, v, Math.min(s, tope), s < tope ? vel : 0); }; c(c1, t - t1, 13); c(c2, t - t2, 19);
-      { const v = t - t3, D = 1.75, k = clamp(v / D), f = (q) => 1 - Math.pow(1 - q, 2.4), S = ca.C.L + 1.6 + 2.3; mv(ca, v, f(k) * S - 2.3, k < 1 ? 2.4 * Math.pow(1 - k, 1.4) / D * S : 0); }
-      { const v = t - t5, k = Math.max(0, v), S = -7.9 + 11 * k + 22 * k * k; mv(tr, v, S, 11 + 44 * k); }
-      vuela(VUELO.cuna, t - t4); vuela(VUELO.silla, t - t6); vuela(VUELO.gnomo, t - t6 - .16);
-      // la mochila da un brinco con cada cosa, y no para quieta mientras pasa el tren
-      let e = 0, w = 0; for (const s of G.saca) if (t > s) { const v = t - s; e += Math.exp(-v * 7) * Math.cos(v * 24) * .20; w += Math.exp(-v * 5) * Math.sin(v * 31) * .06; } if (t > t5 && t < t5 + 1.6) { const q = 1 - smooth(1.2, 1.6, t - t5); e += .07 * Math.sin(t * 47) * q; w += .05 * Math.sin(t * 39) * q; } const g = mo.root; g.scale = [1 - e * .4, 1 + e, 1 - e * .4]; g.rot[2] = w; g.rot[0] = w * .6; g.dirty = true;
-      const l = .10 * smooth(G.lata, G.lata + .5, t) + smooth(t6 + .8, fin, t) * .42; haz.mat.u.uL = l * 1.5 * (t < fin + .3 ? 1 : 1); fondo.mat.u.uL = .3 + l * 2.2; haz.visible = l > .01; luz.on = l > .01 ? 1 : 0; luz.color = [2.2 * l, 1.5 * l, .62 * l];
+      const S = G.saca, t5 = S[4], t6 = S[5]; if (!polvo) root.add(polvo = levanta(S)); polvo.mat.u.uU = t; polvo.visible = t < fin;
+      const c = (o, v, vel) => { const s = Math.max(0, v) * vel, tope = o.C.L + o.L; mv(o, v, Math.min(s, tope), s < tope ? vel : 0); }; c(c1, t - S[0], 13); c(c2, t - S[1], 17);
+      { const v = t - t5, k = Math.max(0, v), s = -7.9 + 11 * k + 22 * k * k; mv(tr, v, s, 11 + 44 * k); }
+      for (const k in V) vuela(V[k], t - S[V[k].n] - (V[k].t || 0)); sarrio(t - t6 - SARRIO.t);
+      // la mochila da un brinco con cada cosa, y no para quieta mientras salen el cachirulo y el tren
+      let e = 0, w = 0; for (const s of S) if (t > s) { const v = t - s; e += Math.exp(-v * 7) * Math.cos(v * 24) * .20; w += Math.exp(-v * 5) * Math.sin(v * 31) * .06; } for (const [a, d, f] of [[S[1], (C2.L + L2) / 17, .5], [t5, 1.6, 1]]) if (t > a && t < a + d) { const q = f * (1 - smooth(d - .4, d, t - a)); e += .07 * Math.sin(t * 47) * q; w += .05 * Math.sin(t * 39) * q; } const g = mo.root; g.scale = [1 - e * .4, 1 + e, 1 - e * .4]; g.rot[2] = w; g.rot[0] = w * .6; g.dirty = true;
+      const l = .10 * smooth(G.lata, G.lata + .5, t) + smooth(t6 + 1.3, fin, t) * .42; haz.mat.u.uL = l * 1.5; fondo.mat.u.uL = .3 + l * 2.2; haz.visible = l > .01; luz.on = l > .01 ? 1 : 0; luz.color = [2.2 * l, 1.5 * l, .62 * l];
     },
   };
 }
