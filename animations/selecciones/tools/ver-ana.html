@@ -1,14 +1,14 @@
-<!doctype html><html lang="es"><head><link rel="icon" href="data:,"><meta charset="utf-8"><title>Ana: la apertura</title>
+<!doctype html><html lang="es"><head><link rel="icon" href="data:,"><meta charset="utf-8"><title>Ana: las escenas</title>
 <style>
 html,body{margin:0;height:100%;background:#0c0d10;color:#f2efe6;font:15px/1.4 system-ui,sans-serif;overflow:hidden}
-#caja{position:fixed;inset:0 0 64px;display:grid;place-items:center}
-#marco{position:relative;width:min(100vw,calc((100vh - 64px)*16/9));aspect-ratio:16/9;background:#000}
+#caja{position:fixed;inset:0 0 104px;display:grid;place-items:center}
+#marco{position:relative;width:min(100vw,calc((100vh - 104px)*16/9));aspect-ratio:16/9;background:#000}
 canvas{display:block;width:100%;height:100%}
 #rot{position:absolute;left:6%;bottom:12%;font:800 clamp(20px,5vw,64px)/1 system-ui,sans-serif;text-shadow:0 2px 14px #0009;opacity:0;transition:opacity .12s}#rot small{display:block;font-size:.45em;font-weight:600;margin-top:.2em}
 #aviso{position:absolute;inset:0;display:grid;place-items:center;text-align:center;background:#0c0d10}#aviso[hidden]{display:none}
-nav{position:fixed;inset:auto 0 0;height:64px;display:flex;gap:8px;align-items:center;padding:0 14px;box-sizing:border-box;overflow-x:auto}
-button{background:#23252c;color:inherit;border:1px solid #3a3d47;border-radius:8px;padding:9px 11px;font:inherit;cursor:pointer;white-space:nowrap}button:hover{background:#31343e}button.ya{background:#a3131f;border-color:#a3131f}button:disabled{opacity:.4}
-input{flex:1;min-width:140px;accent-color:#e0a63a}#fps{flex:0 0 120px;text-align:right;font-variant-numeric:tabular-nums;opacity:.75}
+nav{position:fixed;inset:auto 0 0;height:104px;display:flex;gap:6px;align-items:center;padding:0 14px;box-sizing:border-box;flex-wrap:wrap;align-content:center;overflow:auto}
+button{background:#23252c;color:inherit;border:1px solid #3a3d47;border-radius:8px;padding:9px;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}button:hover{background:#31343e}button.ya{background:#a3131f;border-color:#a3131f}button:disabled{opacity:.4}
+input{flex:1 0 60%;accent-color:#e0a63a}#fps{flex:0 0 120px;text-align:right;font-variant-numeric:tabular-nums;opacity:.75}
 </style></head><body>
 <div id="caja"><div id="marco"><canvas id="c"></canvas><div id="rot">ANA<small>De Jaca.</small></div><div id="aviso">Preparando la escena…</div></div></div>
 <nav id="nav"><input id="barra" type="range" min="0" max="1" step="0.001" value="0" aria-label="Momento de la escena"><span id="fps"></span></nav>

@@ -39,10 +39,10 @@ const lejosDe = (q) => Math.hypot(q[0] - c.pos[0], q[1] - c.pos[1], q[2] - c.pos
 const S0 = T.salto, SD = T.hierba - T.salto;
 export const CIERVO = [-.69, 0, 6.26];      // la cabeza del primer plano; el cuerpo le queda a la derecha y tapa a Ana
 // Muy de cerca con tele: el ciervo tapa a Ana. Levanta la cabeza, la cámara sube con él un pelo tarde y se corre a la izquierda, por delante de la cuerna: Ana sale de detrás y se lleva el foco
-const LADO = curve(0, -.05, 3.2, -.12, 4.35, -1.92, T.jaca, -2.0), CAB = curve(0, .42, 2.62, .45, 3.02, 1.46, 3.4, 1.5, T.jaca, 1.5), GIRO = curve(0, 0, 3.3, 0, 4.2, 1, T.jaca, 1.02), ZUM = curve(0, 17, 2.6, 16.4, 3.05, 21, 3.4, 20.5, 4.2, 16, T.jaca, 16);
+const LADO = curve(0, -.05, 3.2, -.12, 4.35, -1.92, T.jaca, -2.0), CAB = curve(0, .36, 2.62, .39, 3.02, 1.46, 3.4, 1.5, T.jaca, 1.5), GIRO = curve(0, 0, 3.3, 0, 4.2, 1, T.jaca, 1.02), ZUM = curve(0, 17, 2.6, 16.4, 3.05, 21, 3.4, 20.5, 4.2, 16, T.jaca, 16);
 export const alza = (v) => smooth(2.6, 2.98, v);      // cuánto levanta la cabeza el ciervo (0 a 1) al principio
 function detalle(v, { hocico, cabeza } = {}) {
-  const m = .012 * wobble(v * .7, 3), g = GIRO(v), h = hocico || [CIERVO[0], lerp(.25, 1.55, alza(v)), CIERVO[2] + .1], a = cabeza || [0, 1.6, 0]; pon(LADO(v) + m, .45 + .1 * g, 9 - .05 * v, lerp(CIERVO[0] + .02, .5, g), lerp(CAB(v), 1.18, g), lerp(CIERVO[2], 0, g), ZUM(v), 0, lerp(.035, .03, g), .004 * wobble(v * .5, 7), .1);
+  const m = .012 * wobble(v * .7, 3), g = GIRO(v), h = hocico || [CIERVO[0], lerp(.25, 1.55, alza(v)), CIERVO[2] + .1], a = cabeza || [0, 1.6, 0]; pon(LADO(v) + m, .45 + .1 * g, 9 - .05 * v, lerp(CIERVO[0] - .2 * (1 - smooth(2.6, 3, v)), .5, g), lerp(CAB(v), 1.18, g), lerp(CIERVO[2], 0, g), ZUM(v), 0, lerp(.035, .03, g), .004 * wobble(v * .5, 7), .1);
   const e = smooth(3.55, 4.05, v); c.focus = 1 / lerp(1 / lejosDe(h), 1 / lejosDe(a), e); return c;
 }
 export const ciervo = (u, sitio, k) => enSitio(detalle(u, k), sitio);
@@ -79,7 +79,8 @@ export function reyCresta(u, P, o) {
 }
 export function cresta(u, P, { rey, cabeza, casco, ojos }) {
   const p = P.spots.cresta;
-  if (u < CC[0]) { const v = u - T.cresta, z = -13.5, x = p.pos[0] + 1.5; pon(x, P.height(x, z) + .42, z, p.pos[0] + .1, 6.0 + .25 * smooth(.6, 1.9, v), -36, lerp(15.5, 13.5, v / 1.9), 26, .02, 0, .1); P.apunta(p.pos[0], 6, -40, 14, 1.4); P.siembra(x, -24, 22, 22, .36); return c; }
+  // de cerca y a ras de las puntas: más lejos, las matas de la ladera tapan la cima
+  if (u < CC[0]) { const v = u - T.cresta, z = -26.5, x = p.pos[0] + .9; pon(x, P.height(x, z) + .62, z, p.pos[0] + .05, lerp(5.6, 6.0, smooth(.6, 1.9, v)), -37, lerp(25, 22, v / 1.9), 11.5, .02, 0, .1); P.apunta(p.pos[0], 6, -40, 14, 1.4); P.siembra(x, -32, 22, 22, .30, false); return c; }
   if (u < CC[1]) { const g = golpe(u, CC[0] + .16, .02), k = (u - CC[0]) / .7, h = casco || rey; pon(rey[0] + 1.5, P.height(rey[0] + 1.5, p.pos[2] + 1.6) + .17, p.pos[2] + 1.75, rey[0] - .1, P.height(rey[0], p.pos[2] + .5) + .22, p.pos[2] + .35, lerp(30, 27, k), 0, .035, .03, .03); c.focus = lejosDe([rey[0], c.target[1], p.pos[2] + .4]); void h; P.apunta(p.pos[0], p.pos[1] + 1, p.pos[2], 5, 1.4); P.siembra(rey[0] + .6, p.pos[2] + 1, 9, 9, .30); return sacude(g); }
   if (u < CC[2]) { const k = (u - CC[1]) / .65, y = p.yaw + .42, d = lerp(2.5, 2.3, k), h = ojos || cabeza; pon(cabeza[0] + Math.sin(y) * d, h[1] + .02, cabeza[2] + Math.cos(y) * d, cabeza[0], h[1] + .035, cabeza[2], 8.6, d - .1, .035, .01, .1); P.apunta(p.pos[0], p.pos[1] + 2, p.pos[2], 4, 1.4); P.siembra(p.pos[0], p.pos[2] - 4, 26, 26, .36); return c; }
   const v = u - CC[2], k = v / (T.nino - CC[2]); copia(P.cams.cresta(v, .15 + k * .85)); c.fov = lerp(25.5, 22.5, suave(clamp(k))) - 1.6 * Math.exp(-Math.max(0, u - GRITO) * 5) * (u >= GRITO); return sacude(golpe(u, GRITO, .07));
@@ -99,9 +100,9 @@ export function flecha(u, P, { rey, cabeza, yaw }) {
 
 // ---- el clímax: ANA en oro a la orilla del Ebro, con El Pilar detrás. Las tres cámaras van en metros del oro (letras en z = 0, de cara a +z); enSitio las lleva a su sitio ----
 const AY = curve(T.ana, .16, T.ana + .6, .17, T.ana + 1.5, .55, T.corona, .95), AZ = curve(T.ana, 13.6, T.ana + .6, 13.3, T.corona, 11.6), AF = curve(T.ana, .55, T.ana + .65, .55, T.ana + 1.25, 12);
-export function letras(u) { const k = (u - T.ana) / (T.corona - T.ana); pon(lerp(-3.0, -2.0, k), AY(u), AZ(u), .15, lerp(1.9, 2.3, k), 0, 38, AF(u), lerp(.035, .010, smooth(T.ana + .9, T.ana + 1.5, u)), 0, .03); return c; }
-// la corona cae hacia el objetivo: baja con ella y el golpe sacude la cámara. x: la letra que se la pone
-export function corona(u, x = 0) { const k = clamp((u - T.corona) / (T.final - T.corona)), g = DE.corona.fuerte, e = suave(clamp((u - T.corona) / (g - T.corona))); pon(x - lerp(2.6, 2.1, k), lerp(1.5, 2.2, k), lerp(7.2, 6.4, k), x, lerp(4.6, 3.25, e), 0, lerp(34, 30, k), 7, .012, lerp(-.05, -.02, k), .1); c.focus = lejosDe([x, c.target[1], .2]); return sacude(golpe(u, g, .09)); }
-// y se abre, sin corte: de la corona a la orilla entera
-export function final(u) { const v = u - T.final, k = clamp(v / (T.foso - T.final)), e = suave(k) * .55 + (1 - (1 - k) ** 2) * .45; pon(lerp(-2.1, -9, e), lerp(2.2, 9.5, e), lerp(6.4, 34, e), lerp(0, 1.5, e), lerp(3.25, 9, e), lerp(0, -14, e), lerp(30, 44, e), lerp(6.8, 60, e), .012 * (1 - smooth(.1, .4, e)), lerp(-.02, 0, e), .1); return sacude(golpe(u, DE.final.fuerte + 1.6, .05)); }
+export function letras(u) { const k = (u - T.ana) / (T.corona - T.ana); return pon(lerp(-3.2, -1.6, k), AY(u), AZ(u), .5, lerp(2.5, 2.95, k), 0, 38, AF(u), lerp(.035, .006, smooth(T.ana + .9, T.ana + 1.5, u)), 0, .03); }
+// la corona cae en la última A, con las torres detrás: la cámara la acompaña y el golpe la sacude
+export function corona(u) { const k = clamp((u - T.corona) / (T.final - T.corona)), g = DE.corona.fuerte, e = suave(clamp((u - T.corona - .1) / (g - T.corona - .1))); pon(lerp(.6, 1.2, k), lerp(1.2, 1.5, k), lerp(8.2, 7.4, k), 1.9, lerp(5.4, 3.7, e), 0, lerp(39, 37, k), 8, .006, lerp(-.045, -.015, k), .1); c.focus = lejosDe([2.6, 3.4, 0]); return sacude(golpe(u, g, .08)); }
+// y se abre, sin corte: de la corona a la orilla entera. No más lejos de 22 m: ANA tiene que seguir mandando
+export function final(u) { const k = clamp((u - T.final) / (T.foso - T.final)), e = suave(k) * .45 + (1 - (1 - k) ** 2.2) * .55; pon(lerp(1.2, 1.8, e), lerp(1.5, 5, e), lerp(7.4, 22, e), lerp(1.9, 1.3, e), lerp(3.7, 6.2, e), 0, lerp(37, 44, e), lerp(7.6, 22, e), .006 * (1 - smooth(.1, .4, e)), lerp(-.015, 0, e), .1); return sacude(golpe(u, DE.final.fuerte + 1.6, .05)); }
 export function enSitio(q, { pos, yaw }) { const s = Math.sin(yaw), k = Math.cos(yaw); for (const v of [q.pos, q.target]) { const x = v[0], z = v[2]; v[0] = pos[0] + x * k + z * s; v[1] += pos[1]; v[2] = pos[2] - x * s + z * k; } return q; }
