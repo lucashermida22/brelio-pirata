@@ -17,7 +17,7 @@ export { DRAGON, GOLPES, CIRCULOS, CORTES, ACTOS, CARTAS, luces, anillo, cunas, 
 const N = Math.round(DUR * FPS) + 2;
 const leeAmigos = ({ figuras = '/media/convocados/figuras/', cuenta, solo } = {}) => Promise.all(AMIGOS.filter((a) => !solo || solo.includes(a.quien)).map(async (a) => {
   const c = cuerpo(a), en = Array.from({ length: N }, (_, i) => c.via.en(i / FPS));
-  return { ...await leePersona(figuras + a.glb, { pos: en.map((p) => p.slice(0, 3)), giro: en.map((p) => p[3]), dur: DUR, clip: a.clip, fps: FPS, plano: { hora: (t) => recta(a.hora, t, 1), gesto: c.gesto, lleva: a.lleva, talla: a.talla } }, cuenta), quien: a.quien, cortes: CORTES };
+  return { ...await leePersona(figuras + a.glb, { pos: en.map((p) => p.slice(0, 3)), giro: en.map((p) => p[3]), dur: DUR, clip: a.clip, fps: FPS, plano: { hora: a.hora && ((t) => recta(a.hora, t, 1)), tramos: a.tramos, funde: a.funde, gesto: c.gesto, lleva: a.lleva, talla: a.talla } }, cuenta), quien: a.quien, cortes: CORTES };
 }));
 
 const plano = (t) => PLANOS.findLast((p) => t >= p.de - 1e-6);
