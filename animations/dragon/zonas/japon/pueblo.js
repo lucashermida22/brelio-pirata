@@ -1,6 +1,5 @@
 // Pieza del pueblo japonés: lee japon.pack y pinta terreno, casas, árboles, farolillos y telas. Contrato de piezas en motor/webgpu/index.js.
-import { PINTADO } from '../../motor/escena.wgsl.js';
-import { BASE, CONSTRUIDO, TERRENO, MADERA, HOJAS, FAROL, HALO, TELA } from './pueblo.wgsl.js';
+import { BASE, CONSTRUIDO, TERRENO, MADERA, HOJAS, FAROL, TELA } from './pueblo.wgsl.js';
 
 /** Abre japon.pack, ya bajado. */
 export async function abre(b) {
@@ -28,7 +27,6 @@ export async function creaPueblo(k) {
   const V = { arrayStride: 20, attributes: [{ shaderLocation: 0, offset: 0, format: 'uint16x4' }, { shaderLocation: 1, offset: 8, format: 'snorm16x2' }, { shaderLocation: 2, offset: 12, format: 'unorm16x2' }, { shaderLocation: 3, offset: 16, format: 'unorm8x4' }] }, I = { arrayStride: 32, stepMode: 'instance', attributes: [{ shaderLocation: 4, offset: 0, format: 'float32x4' }, { shaderLocation: 5, offset: 16, format: 'float32x4' }] };
   const L = k.capa(k.L0, L1), P = (code, n2, o) => k.pinta(BASE + code, L, { n: n2, ...o });
   const [pCon, pTer, pMad, pHoj, pFar, pTel] = await Promise.all([P(CONSTRUIDO, 'pueblo', { buffers: [V], cara: 'back', pro: 'si' }), P(TERRENO, 'terreno', { buffers: [V], cara: 'back', pro: 'si' }), P(MADERA, 'troncos', { buffers: [V, I], cara: 'back', pro: 'si' }), P(HOJAS, 'hojas', { buffers: [V, I], pro: 'si' }), P(FAROL, 'farolillos', { buffers: [V, I], cara: 'back', pro: 'si' }), P(TELA, 'telas', { buffers: [I], pro: 'si' })]);
-  const pHal = await k.pinta(PINTADO + HALO, k.capa(k.L0, k.Lpin), { n: 'halos', buffers: [I], mezcla: 1, tira: 1 });
   const vb = (x) => k.bufer(lee(x), B.VERTEX), ib = (x) => k.bufer(lee(x), B.INDEX), b = { pv: vb('pv'), pi: ib('pi'), tv: vb('tv'), ti: ib('ti'), av: vb('av'), ai: ib('ai'), hv: vb('hv'), hi: ib('hi'), fv: vb('fv'), fi: ib('fi') };
   // plantas juntas por modelo; en cada fotograma se quedan las que se ven
   const mods = J.arbol.modelos, por = Object.keys(mods).map((m) => ({ ...mods[m], l: J.plantas.filter((p) => p[0] === m) })), nP = J.plantas.length, dP = new Float32Array(nP * 8), bP = G.createBuffer({ size: nP * 32, usage: B.VERTEX | B.COPY_DST });
@@ -47,6 +45,5 @@ export async function creaPueblo(k) {
       malla(pHoj, b.hv, b.hi); q.setVertexBuffer(1, bP); for (const m of por) if (m.k) { q.drawIndexed(m.hn, m.k, m.hi, 0, m.i0); tri += m.hn / 3 * m.k; }
       q.setPipeline(pTel); q.setVertexBuffer(0, bT); q.draw(672, J.telas.length); malla(pTer, b.tv, b.ti); trozos(J.terreno.trozos); f.cuenta(tri);
     },
-    agua(q) { q.setPipeline(pHal); q.setVertexBuffer(0, bF); q.draw(4, fa.length); },
   };
 }

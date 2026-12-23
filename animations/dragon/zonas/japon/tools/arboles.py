@@ -90,6 +90,10 @@ def bambu(sem, H=9.):
     return a
 def arce(sem, H=5.):
     a = cerezo(sem, H); a.pen = [(c, t * .9, n, 3, m) for c, t, n, _, m in a.pen[::1]]; return a
+def mata(sem, H=.8, tipo=2, n=46):      # mata baja, de helecho o de arbusto
+    a = Arbol(sem); r = a.r; a.rama([(0, -.2, 0), (0, H * .3, 0)], .03, .02, 'cerezo', 4)
+    for _ in range(n): w = r.uniform(0, 6.28); z = H * .85 * np.sqrt(r.random()); a.penacho((np.cos(w) * z, H * (.18 + .55 * r.random() * (1 - (z / H) ** 2)), np.sin(w) * z), H * r.uniform(.42, .75), tipo, np.array([np.cos(w) * .8, .8, np.sin(w) * .8]) if tipo == 2 else None, .5)
+    return a
 def saca(a):
     """Madera y hojas como vértices. Hojas: dos láminas cruzadas por penacho; la normal mezcla la de la copa con la de la lámina."""
     V, N, U, I, c, t, e = a.m.junta(); r = a.r; C = np.array([p[0] for p in a.pen]); cen = C.mean(0); rad = np.abs(C - cen).max(0) + .5; hv, hn, hu, hk = [], [], [], []
@@ -102,4 +106,4 @@ def saca(a):
             for u, v in ((0, 0), (1, 0), (0, 1), (1, 1)): hv.append(p + (x * (u - .5) + y * (v - .5)) * s * 1.15); hn.append(n); hu.append(((tipo % 2 + (1 - u if fl else u)) / 2, (tipo // 2 + v) / 2)); hk.append((min(1, .14 + .90 * den ** 2), min(1, mece), r.random(), 0))
     k = len(hv) // 4; b = np.arange(k)[:, None] * 4; HI = np.concatenate([b + [0, 1, 2], b + [1, 3, 2]], 1).reshape(-1, 3); return dict(V=V, N=N, U=U, I=I, c=c, t=t, hV=np.array(hv), hN=np.array(hn), hU=np.array(hu), hK=np.array(hk), hI=HI)
 if __name__ == '__main__':
-    A = dict(cerezo0=cerezo(1), cerezo1=cerezo(5, 7.4), cerezo2=cerezo(9, 5.6), pino0=pino(2), pino1=pino(4, 11.), pino2=pino(8, 7.), bambu0=bambu(3), arce0=arce(6), arce1=arce(12, 6.)); S = {k: saca(a) for k, a in A.items()}; pickle.dump(S, open(sys.argv[1], 'wb')); print({k: (len(s['I']), len(s['hI'])) for k, s in S.items()}); atlas(sys.argv[2]); im = Image.open(f'{sys.argv[2]}/hojas-c.webp'); b = Image.new('RGBA', im.size, (90, 110, 140, 255)); b.alpha_composite(im); b.convert('RGB').resize((1000, 1000)).save('/tmp/j/hojas.jpg')
+    A = dict(cerezo0=cerezo(1), cerezo1=cerezo(5, 7.4), cerezo2=cerezo(9, 5.6), pino0=pino(2), pino1=pino(4, 11.), pino2=pino(8, 7.), bambu0=bambu(3), arce0=arce(6), arce1=arce(12, 6.), mata0=mata(31), mata1=mata(32, .6, 2, 34), mata2=mata(33, .75, 0, 40)); S = {k: saca(a) for k, a in A.items()}; pickle.dump(S, open(sys.argv[1], 'wb')); print({k: (len(s['I']), len(s['hI'])) for k, s in S.items()}); atlas(sys.argv[2]); im = Image.open(f'{sys.argv[2]}/hojas-c.webp'); b = Image.new('RGBA', im.size, (90, 110, 140, 255)); b.alpha_composite(im); b.convert('RGB').resize((1000, 1000)).save('/tmp/j/hojas.jpg')
