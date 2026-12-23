@@ -3,6 +3,7 @@
 // cámaras la van recorriendo; las manos y las hojas se colocan por cálculo, así que los aceros se cruzan justo en la chispa.
 import { POSE, mixPose } from '../ring/boxer.js';
 import { corre } from './actor.js';
+import { makeMerienda } from './merienda.js';
 import { makeKit } from './batalla.js';
 const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), sm = (x) => { x = cl(x); return x * x * (3 - 2 * x); }, eo = (x, p = 3) => 1 - Math.pow(1 - cl(x), p), ei = (x, p = 3) => Math.pow(cl(x), p), lerp = (a, b, k) => a + (b - a) * k, seg = (x, a, d) => cl((x - a) / d);
 const rnd = (i) => { const s = Math.sin(i * 91.17 + 7.3) * 43758.5453; return s - Math.floor(s); };
@@ -38,8 +39,9 @@ const GUION = [
   [[17.98, 'estocada', 0, 0], [18.36, 'reves', 1, .35], [18.72, 'giro', 0, .6], [19.08, 'tajo', 1, .1], [19.5, 'barrido', 0, -.3], [19.96, 'mandoble', 1, -.1], [20.3, 'giro', 0, .25], [20.64, 'traba', 1, 0]],
 ];
 
-export function makeDuelo({ T, cam, F, B, q, set, portrait, fit, ST, BAR, n, win, wi, FLASH, HUSH, HIT, RAID, post, apunta, CU, calm }) {
+export function makeDuelo({ T, scene, W, capeG, cam, F, B, q, set, portrait, fit, ST, BAR, n, win, wi, FLASH, HUSH, HIT, RAID, post, apunta, CU, calm, toma }) {
   const S = { imp: 0, ip: null, is: 0, sh: 0, lines: 0, dark: 0, white: 0, foco: 0, look: '' }, KT = makeKit({ T, cam, set, portrait, ST, S }), { v3, look, face, golpe } = KT, UP = v3(0, 1, 0), HB = HUSH / BAR, vert = portrait();
+  KT.toma = toma;
   const N37 = POSE.sit.length, tmpB = new Float32Array(N37), w1 = v3(), w2 = v3(), w3 = v3(), w4 = v3(), CC = v3(), qa = new T.Quaternion();
 
   // ---- parejas: siempre de equipos distintos, los capitanes primero; quien sobra se suma a un duelo o vigila en las almenas ----
@@ -106,13 +108,14 @@ export function makeDuelo({ T, cam, F, B, q, set, portrait, fit, ST, BAR, n, win
     if (a.corre) { const w = sm(seg(u, 0, .12)) * (1 - sm(seg(u, .8, .2))), len = Math.abs(a.d - z.d), f = (a.d - d) / 2.3; if (a.alm && u < .75) y = 1 + Math.abs(Math.sin((c.x + (j ? 1 : -1) * d) / 2.6 * Math.PI + Math.PI / 2)) * .5; mixPose(a.buf, z.buf, sm(seg(u, .75, .25)), b.buf); if (len > .8) { corre(tmpB, f + b.id * .3, 1); mixPose(b.buf, tmpB, w, b.buf); } } else mixPose(a.buf, z.buf, k, b.buf);
     const sx = c.x - fv.x * d + rv.x * lat, sz = c.z - fv.z * d + rv.z * lat; b.root.visible = true; b.root.position.set(sx, y, cl(sz, -4.42, 4.2)); b.root.rotation.set(0, Math.atan2(fv.x, fv.z) + yaw, 0); b.pivot.rotation.set(0, 0, 0); b.inner.rotation.y = 0;
     fb.copy(fv).applyAxisAngle(UP, yaw); rb.crossVectors(fb, UP); [['L', 0], ['R', 1]].forEach(([n_, m]) => { l3(a[n_][0], z[n_][0], k, st[n_][0]); const p = st[n_][0]; Hw[m].copy(b.root.position).addScaledVector(fb, p[0]).addScaledVector(UP, p[1]).addScaledVector(rb, p[2]); });
+    if (ts >= 0) { const r = Math.sin(ts * 2.4 + b.id * 1.3) * (1 - Math.exp(-ts)); b.buf[8] += r * .035; b.buf[5] += r * .02; if (b.buf[1] > .5) b.root.position.y -= 0; }
     brazos(b, Hw);
     // hojas: siguen su arco y, al llegar, apuntan exactamente al punto de cruce
     const wc = h && !h.o.sin && (j < 2 || h.tres) ? (t >= h.t ? 1 : ei(seg(t, h.t - .05, .05), 2)) : 0; if (wc) cruce(h, CC, em);
     [['L', 0], ['R', 1]].forEach(([n_, m]) => { const p = l3(a[n_][1], z[n_][1], k, st[n_][1]); dw.set(0, 0, 0).addScaledVector(fb, p[0]).addScaledVector(UP, p[1]).addScaledVector(rb, p[2]).normalize(); if (wc && (m || (h.o.dos && j < 2))) { b.blades[m].getWorldPosition(og); w1.copy(CC); if (!m) w1.y -= .26; if (j === 2) w1.y += .1; w1.sub(og).normalize(); dw.lerp(w1, wc).normalize(); } apunta(b, m, dw, rb); });
     b.hoja = 1; b.cape.wind.value = ts >= 0 ? .55 : cl(.4 + Math.abs(z.d - a.d) * .12 + (z.y > .3 ? .3 : 0), 0, 1); b.lookW = .38; b.nod = 0; b.lz = null; return d;
   }
-  const forcejeo = (g, ts) => (1 - Math.exp(-ts * 2)) * (Math.sin(ts * .9 + g.i * 1.7) * .045 + (calm ? 0 : Math.sin(ts * 13 + g.i) * .003));
+  const forcejeo = (g, ts) => (1 - Math.exp(-ts * 2)) * (Math.sin(ts * .9 + g.i * 1.7) * .045 + (calm ? 0 : Math.sin(ts * 13 + g.i) * .003 + Math.sin(ts * 47 + g.i * 3) * .0035 * (.5 + .5 * Math.sin(ts * .7 + g.i))));
   function vigia(b, t, ts) { const p = b.vg, k = win ? 1 : sm(seg(t, 10.02, .35)); b.root.visible = true; b.root.position.set(p.x + (1 - k) * Math.sign(p.x || 1) * 5, p.y + (1 - k) * 5, p.z); b.root.rotation.set(0, -Math.sign(p.x) * .35, 0); mixPose(POSE.fly, POSE.perch, k, b.buf); mixPose(b.buf, POSE.ready2, .5 + .5 * Math.sin((ts >= 0 ? ts * .6 : t * 1.5) + b.id * 2), tmpB); b.buf.set(tmpB); b.pose(b.buf); b.root.updateMatrixWorld(true); apunta(b, 0, dw.set(.7, -.5, .3).normalize(), w1.set(1, 0, 0)); apunta(b, 1, dw.set(-.6, .6, .35).normalize(), w1.set(1, 0, 0)); b.hoja = 1; b.lookW = .4; b.nod = 0; b.lz = null; b.cape.wind.value = .55; }
 
   // ---- EL CHOQUE: una sola función para el fotograma sostenido y para el arranque de la victoria ----
@@ -120,6 +123,8 @@ export function makeDuelo({ T, cam, F, B, q, set, portrait, fit, ST, BAR, n, win
   function colocaChoque(ts) { todos.forEach((b) => lucha(b, 14, ts)); VIG.forEach((b) => vigia(b, 14, ts)); }
   const visto = G.slice(0, 7).reduce((m, g) => Math.max(m, Math.abs(g.fin[0]) + (vert ? .75 : 1.25)), 1.6), medio = vert ? Math.min(2.15, visto) : Math.min(5.2, visto * .82);
   function camaraChoque(ts, k = 1) { const a = Math.sin(ts * .16) * .13, d = fit(5.4, medio, 38); set(Math.sin(a) * d, lerp(2.4, vert ? 2.5 : .95, k), Math.cos(a) * d, 0, vert ? .95 : 1.35, 0, 38, Math.sin(ts * .21) * .012); }
+  // mientras aguantan, las hojas siguen soltando chispas: una pareja cada vez, al ritmo del forcejeo
+  function chisporroteo(ts) { if (ts < .5) return; [0, 1, 2].forEach((m) => { const x = ts / .9 + m / 3, i = Math.floor(x), a = (x - i) * .9, g = m ? G[Math.floor(rnd(i * 3 + m) * G.length)] : G[0]; if (!g) return; pega(chis[m], a, .75, cruce(g.hits[g.hits.length - 1], CC, forcejeo(g, ts))); }); }
   function choque(ts) { colocaChoque(ts); camaraChoque(ts); S.look = 'choque'; S.lines = 0; S.sh = calm ? 0 : .17 * Math.exp(-ts * 2.6); }
 
   // ---- chispas, polvo de las botas y destello en cada cruce ----
@@ -137,7 +142,7 @@ export function makeDuelo({ T, cam, F, B, q, set, portrait, fit, ST, BAR, n, win
   const soloG = (g) => B.forEach((b) => { if (b.g !== g) b.root.visible = false; });
 
   function reparto(beta, t) {
-    const r = RR(beta), ts = t - FLASH; S.imp = 0; S.sh = 0; S.lines = 0; S.foco = 0; S.look = 'llano'; if (ts >= 0) { efectos(beta); memoria.ts = ts; memoria.visto = ts > 1.8; return choque(ts); }
+    const r = RR(beta), ts = t - FLASH; S.imp = 0; S.sh = 0; S.lines = 0; S.foco = 0; S.look = 'llano'; if (ts >= 0) { efectos(beta); chisporroteo(ts); memoria.ts = ts; memoria.visto = ts > 1.8; return choque(ts); }
     todos.forEach((b) => lucha(b, beta)); VIG.forEach((b) => vigia(b, beta, -1)); separa(sm(seg(r, 21.02, .1)) * (1 - sm(seg(r, 21.65, .1)))); efectos(beta);
     // cables de llegada
     G.forEach((g) => [0, 1].forEach((j) => { const b = g.P[j], K = g.K[j]; if (beta < K[1].t + .02) { const c = centro(g, beta, {}), s = j ? 1 : -1; b.lz = [v3(c.x + s * 9.5, .95, -4.4), v3(c.x + s * 7.6, .95, -4.4)]; } }));
@@ -160,76 +165,13 @@ export function makeDuelo({ T, cam, F, B, q, set, portrait, fit, ST, BAR, n, win
     { const k = seg(r, 21.62, .38), a = lerp(-.42, 0, sm(k)), d = fit(5.4, medio, 38) * lerp(.94, 1, sm(k)); set(Math.sin(a) * d, lerp(vert ? 2.9 : 1.6, vert ? 2.5 : .95, sm(k)), Math.cos(a) * d, 0, vert ? .95 : 1.35, 0, 38, lerp(.05, 0, sm(k))); if (t >= HUSH) S.look = 'silencio'; else S.lines = .2; S.sh = t < HUSH ? .015 : 0; }
   }
 
-  // ==================== victoria ====================
-  const lento = [[0, 0], [.1, .006], [.45, .05], [.95, .2], [1.35, .46], [1.65, .78], [90, 89.13]], des = (x) => { if (x <= 0) return x; let i = 0; while (i < lento.length - 2 && x > lento[i + 1][0]) i++; const [a, b] = lento[i], [c, d] = lento[i + 1]; return b + (x - a) / (c - a) * (d - b); };
-  const GAN = B.filter((b) => b.ti === wi), PER = B.filter((b) => b.ti !== wi), Kw = C0.clone(), ORD = []; let gw = G[0];
-  // golpe decisivo: s del impacto, altura y distancia del vuelo, cuánto dura, mortales en el aire y vueltas por el suelo
-  const REM = { cruza: { s: .30, H: .75, D: 1.7, T: .62, m: 0, v: 1 }, patada: { s: .36, H: .7, D: 3.0, T: .6, m: 0, v: 1 }, gancho: { s: .30, H: 1.9, D: 1.7, T: .86, m: 1, v: 0 }, hombro: { s: .22, H: .45, D: 2.7, T: .5, m: 0, v: 2 }, onda: { s: .10, H: .9, D: 2.2, T: .66, m: 1, v: 0 } };
-  if (win) {
-    colocaChoque(0); gw = (GAN[0].g) || G[0]; cruce(gw.hits[gw.hits.length - 1], Kw); ORD.push(gw, ...G.filter((g) => g !== gw));
-    ORD.forEach((g, i) => { const W_ = g.P.filter((b) => b.ti === wi), L = g.P.filter((b) => b.ti !== wi); g.w = W_[0] || null; g.rem = !g.w ? 'onda' : ['cruza', 'patada', 'gancho', 'hombro'][i % 4]; g.tarde = i ? .10 + (i % 4) * .16 : 0; g.P.forEach((b) => { b.late = g.tarde; }); L.forEach((b, m) => { const o = REM[g.rem], p = b.root.position, d = v3(); if (g.w) d.subVectors(p, g.w.root.position); else d.subVectors(p, Kw); d.y = 0; if (d.lengthSq() < 1e-4) d.set(b.out.x || 1, 0, 0); d.normalize(); b.p0 = p.clone(); b.fin = p.clone().addScaledVector(d, o.D * (1 + .15 * m)); b.o = { ...o, s: o.s + g.tarde + m * .1 }; if (Math.abs(b.fin.z) > 3.4) b.fin.z = 3.4 * Math.sign(b.fin.z); }); W_.forEach((b, m) => { b.papel = m; b.target = L[0]; b.p0 = b.root.position.clone(); }); });
-    VIG.forEach((b) => { b.late = .2; b.p0 = b.vg.clone(); if (b.ti !== wi) { b.fin = v3(b.vg.x * 1.25 + Math.sign(b.vg.x || 1), 0, -1.2 + rnd(b.id)); b.o = { ...REM.onda, s: .3 }; } });
-    // los tumbados no se pisan entre sí ni estorban a los que se van a plantar ante los titanes
-    const hw = (GAN.length - 1) / 2 * Math.min(1.5, 7 / GAN.length); for (let it = 0; it < 160; it++) { PER.forEach((b, i) => { PER.forEach((c, j) => { if (j <= i) return; const dx = c.fin.x - b.fin.x, dz = c.fin.z - b.fin.z, l = Math.hypot(dx * .6, dz * 1.2) || .01; if (l < 1.15) { const e = (1.15 - l) * .4, ux = dx * .6 / l || .1, uz = dz * 1.2 / l || .1; b.fin.x -= ux * e; c.fin.x += ux * e; b.fin.z -= uz * e; c.fin.z += uz * e; } }); if (b.fin.z < -1.5 && Math.abs(b.fin.x) < hw + 1.3) b.fin.z += .15; if (Math.abs(b.fin.x) < 1.7 && b.fin.z > -.6) b.fin.x += (b.fin.x >= 0 ? 1 : -1) * .12; b.fin.z = cl(b.fin.z, -3.3, 3.3); }); }
-    PER.forEach((b) => { b.dir = b.fin.clone().sub(b.p0).setY(0); if (b.dir.lengthSq() < .01) b.dir.set(1, 0, 0); b.dir.normalize(); });
-  }
-  const buf2 = new Float32Array(N37), buf3 = new Float32Array(N37);
-  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-  function pierde(b, s, ts) {      // recibe, vuela, bota, rueda y queda tumbado encima del suelo
-    const o = b.o, a = s - o.s; if (b.g) lucha(b, 14, ts); else vigia(b, 14, ts); const y0 = b.root.position.y, x0 = b.root.position.x, z0 = b.root.position.z, r0 = b.root.rotation.y; b.hoja = 1; b.lookW = .4;
-    // la hoja cede: se le abren los brazos y se le va el cuerpo atrás
-    const ab = eo(seg(s - b.late, .0, .16), 2); mixPose(b.buf, POSE.hit, ab * .75, buf2); b.buf.set(buf2);
-    if (a <= 0) { if (y0 < .05) { b.buf[1] = 1; b.buf[0] = 0; } b.pose(b.buf); b.root.updateMatrixWorld(true); CU.apoya(b, 0); return; }
-    const k = seg(a, 0, o.T), g_ = Math.max(0, a - o.T), TR = .34 + o.v * .22, u = eo(seg(g_, 0, TR), 1.8), par = o.v ? .7 : .86, av = par * k + (1 - par) * u, yawF = Math.atan2(-b.dir.x, -b.dir.z);
-    b.root.position.set(lerp(x0, b.fin.x, av), 0, lerp(z0, b.fin.z, av)); b.root.rotation.y = r0 + wrap(yawF - r0) * sm(seg(a, 0, .16));
-    mixPose(b.buf, POSE.hit, sm(seg(a, 0, .08)), buf2); const roll = o.v ? Math.sin(Math.PI * cl(g_ / TR)) : 0, down = sm(seg(a, o.T * .55, o.T * .5)); mixPose(buf2, POSE.down, down, buf3); mixPose(buf3, POSE.rueda, Math.max(roll * .9, o.m ? Math.sin(Math.PI * k) * .75 : 0), b.buf); b.buf[1] = 0;
-    b.pivot.rotation.set(-(Math.PI / 2 + o.m * Math.PI * 2) * Math.pow(k, .85) - o.v * Math.PI * 2 * u, 0, 0); b.inner.rotation.y = 0; b.pose(b.buf); b.root.updateMatrixWorld(true);
-    const suelo = -CU.bajo(b); let y; if (k < 1) y = Math.max(suelo, lerp(y0, -.78, k * k) + o.H * 4 * k * (1 - k)); else y = suelo + (o.v ? .1 * Math.abs(Math.sin(cl(g_ / TR) * Math.PI * 2)) * (1 - g_ / TR > 0 ? 1 - g_ / TR : 0) : Math.sin(Math.PI * seg(g_, 0, .3)) * .24 + Math.sin(Math.PI * seg(g_, .3, .18)) * .06);
-    b.root.position.y = y; b.root.updateMatrixWorld(true); b.cape.wind.value = lerp(.8, .02, seg(a, o.T * .8, .4)); b.lookW = .3; [0, 1].forEach((m) => b.blades[m].quaternion.setFromAxisAngle(UP, (m ? -1 : 1) * .35));
-  }
-  const pD = v3();
-  function gana(b, s, t, ts) {
-    const g = b.g, P = post(b); if (g) lucha(b, 14, ts); else vigia(b, 14, ts); const p0 = pD.copy(b.root.position).clone(), r0 = b.root.rotation.y, a = s - b.late; let fin = p0.clone(), yaw = r0, pose = null;
-    b.hoja = 1; const L = g && g.P.find((x) => x.ti !== wi), rem = g && !b.papel ? g.rem : 'aux', si = g && REM[g.rem] ? REM[g.rem].s : .3; fv.set(Math.sin(r0), 0, Math.cos(r0)); rv.crossVectors(fv, UP); const f0 = fv.clone(), r_ = rv.clone();
-    if (a > 0) { let A = [0, 0, 0], y = 0, giro = 0, R = null, dR = null; const sep = L ? Math.hypot(L.p0.x - b.p0.x, L.p0.z - b.p0.z) : 2;
-      if (rem === 'cruza') { const k = ei(seg(a, .1, .3), 1.4), e = eo(seg(a, .4, .35), 2); A = [(sep + .5) * k + .15 * e, 0, .52 * Math.sin(Math.PI * cl(k * 1.1))]; mixPose(b.buf, POSE.cargaI, sm(seg(a, 0, .12)), buf2); mixPose(buf2, POSE.duelo5, sm(seg(a, .16, .2)), b.buf); R = [lerp(.1, .3, k), 1.15, lerp(-.42, .58, sm(seg(a, .16, .16)))]; const w = lerp(-2.3, 1.5, sm(seg(a, .14, .18))); dR = [Math.cos(w), .05, Math.sin(w)]; }
-      else if (rem === 'patada') { const k = sm(seg(a, .06, .28)), e = sm(seg(a, .52, .3)); A = [Math.max(0, sep - .98) * k, 0, 0]; giro = -6.283 * sm(seg(a, .06, .3)); mixPose(b.buf, POSE.cargaI, sm(seg(a, 0, .14)), buf2); mixPose(buf2, POSE.patada, sm(seg(a, .2, .14)) * (1 - e), b.buf); if (a > .2) y = .1 * Math.sin(Math.PI * seg(a, .18, .4)); }
-      else if (rem === 'gancho') { const k = ei(seg(a, .06, .24), 1.3), e = eo(seg(a, .3, .5), 2); A = [Math.max(0, sep - .66) * k, 0, .1]; mixPose(b.buf, POSE.crouch, sm(seg(a, 0, .16)), buf2); mixPose(buf2, POSE.win1, sm(seg(a, .22, .14)) * .9, b.buf); y = .5 * Math.sin(Math.PI * seg(a, .26, .5)); R = [.42, lerp(.8, 1.95, sm(seg(a, .2, .12))), .12]; dR = [-.2, .9, .3]; }
-      else if (rem === 'hombro') { const k = ei(seg(a, .0, .22), 1.5); A = [Math.max(0, sep - .5) * k + .7 * eo(seg(a, .22, .3), 2), 0, .0]; mixPose(b.buf, POSE.cargaI, sm(seg(a, 0, .12)), buf2); mixPose(buf2, POSE.fondo, sm(seg(a, .24, .2)), b.buf); }
-      else { mixPose(b.buf, POSE.sword, sm(seg(a, .1, .4)), buf2); b.buf.set(buf2); }
-      fin = p0.clone().addScaledVector(f0, A[0]).addScaledVector(r_, A[2]); const caida = Math.max(0, p0.y - 4.6 * a * a); fin.y = caida + y; if (fin.y < .02) { fin.y = 0; } b.buf[1] = Math.max(b.buf[1], sm(seg(a, .1, .3)) * (y > .02 ? .6 : 1)); yaw = r0 + giro; pose = [R, dR];
-      // aterriza, trota a su sitio y se planta ante los titanes
-      const T0 = HIT + 2.12 + b.late * .7, go = seg(t, T0, 1.25), P1 = v3(P.x, 0, P.z); if (go > 0) { const f = fin.clone().setY(0), D = f.distanceTo(P1), k = sm(go), y1 = Math.atan2(P1.x - f.x, P1.z - f.z); fin.lerpVectors(f, P1, k); const w = sm(seg(go, 0, .15)) * (1 - sm(seg(go, .8, .2))); if (D > .5) { corre(buf3, D * k / 1.9, .75); mixPose(b.buf, buf3, w, buf2); mixPose(buf2, POSE.sword, sm(seg(go, .72, .28)), b.buf); yaw += wrap(y1 - yaw) * sm(seg(go, 0, .2)); } else { mixPose(b.buf, POSE.sword, sm(go), buf2); b.buf.set(buf2); } yaw += wrap(Math.PI - yaw) * sm(seg(go, .7, .3)); pose = null; if (go >= 1) yaw = Math.PI; const du = sm(seg(t, RAID - .4, .36)); if (du) { mixPose(b.buf, POSE.crouch, du, buf2); b.buf.set(buf2); } b.nod = -.25 * sm(seg(go, .7, .3)); b.lookW = .4 * (1 - sm(seg(go, .7, .3))); } }
-    else return;
-    b.root.position.copy(fin); b.root.rotation.set(0, yaw, 0); fb.set(Math.sin(yaw), 0, Math.cos(yaw)); rb.crossVectors(fb, UP);
-    if (pose && pose[0]) { Hw[1].copy(fin).addScaledVector(fb, pose[0][0]).addScaledVector(UP, pose[0][1]).addScaledVector(rb, pose[0][2]); brazos(b, [null, Hw[1]]); } else { b.pose(b.buf); b.root.updateMatrixWorld(true); }
-    CU.apoya(b, 0); const solt = sm(seg(a, .02, .14)); [0, 1].forEach((m) => { const q0 = b.blades[m].quaternion.clone(); qa.setFromAxisAngle(UP, (m ? -1 : 1) * .35); if (m && pose && pose[1]) { dw.set(0, 0, 0).addScaledVector(fb, pose[1][0]).addScaledVector(UP, pose[1][1]).addScaledVector(rb, pose[1][2]).normalize(); apunta(b, 1, dw, rb); qa.copy(b.blades[1].quaternion); } b.blades[m].quaternion.slerpQuaternions(q0, qa, solt); });
-    b.cape.wind.value = lerp(.85, .42, seg(t, HIT + 2, 1));
-  }
   // de una pareja a otra, nadie ocupa el sitio de nadie (en pleno cruce no hace falta: cada duelo tiene el suyo)
-  const pc = B.map(() => v3()); function separa(w) { if (w <= 0) return; const mv = new Set(); B.forEach((b, i) => b.bones.hips.getWorldPosition(pc[i])); for (let it = 0; it < 4; it++) B.forEach((b, i) => B.forEach((c, j) => { if (j <= i || (b.g && b.g === c.g)) return; const p = pc[i], o = pc[j], l3_ = p.distanceTo(o); if (l3_ > .62) return; let dx = o.x - p.x, dz = o.z - p.z; if (Math.hypot(dx, dz) < .05) { dx = .02; dz = .05; } const e = (.62 - l3_) * .5 * w / Math.hypot(dx, dz); [[b, p, -e], [c, o, e]].forEach(([k, q_, f]) => { q_.x += dx * f; q_.z += dz * f; k.root.position.x += dx * f; k.root.position.z += dz * f; mv.add(k); }); })); mv.forEach((b) => b.root.updateMatrixWorld(true)); }
-  // de camino a su sitio nadie se cruza con nadie ni pisa a un caído
-  function aparta(t) { const w = 1 - sm(seg(t, HIT + 3.1, .5)), M_ = new Set(); if (w <= 0) return; for (let it = 0; it < 6; it++) { GAN.forEach((b, i) => { const p = b.root.position; GAN.forEach((c, j) => { if (j <= i) return; const o = c.root.position; let dx = o.x - p.x, dz = o.z - p.z; const l = Math.hypot(dx, dz) || .01; if (l < .9) { if (l < .05) { dx = .05; dz = .02 * (i + 1); } const e = (.9 - l) * .5 * w / Math.hypot(dx, dz); p.x -= dx * e; p.z -= dz * e; o.x += dx * e; o.z += dz * e; M_.add(b).add(c); } }); PER.forEach((c) => { c.bones.hips.getWorldPosition(w1); const dx = p.x - w1.x, dz = p.z - w1.z, l = Math.hypot(dx, dz) || .01; if (l < .6 && w1.y < .6) { const e = (.6 - l) * w / l; p.x += dx * e; p.z += dz * e; M_.add(b); } }); }); } M_.forEach((b) => b.root.updateMatrixWorld(true)); }
-  function victoria(c, t) {
-    const x = t - HIT, s = des(x), ts = memoria.ts + Math.min(t, HIT) + Math.max(0, s) * .3; S.imp = 0; S.sh = 0; S.lines = 0; S.foco = 0; S.look = 'choque';
-    if (x < 0) colocaChoque(ts); else { GAN.forEach((b) => gana(b, s, t, ts)); PER.forEach((b) => pierde(b, s, ts)); separa(sm(seg(s, .2, .2)) * (1 - sm(seg(t, HIT + 3, .5)))); if (t > HIT + 1.6) aparta(t); }
-    // polvo de cada caída
-    chis.forEach((e) => pega(e, -1, 1)); pol.forEach((e) => pega(e, -1, 1)); PER.forEach((b, i) => { const a = s - b.o.s - b.o.T; if (a >= 0 && a < 1 && i < 4) pega(pol[i], a, 1, w1.set(b.root.position.x, .06, b.root.position.z)); if (a >= 0) S.sh += (x < 1.9 ? .05 : .03) * Math.exp(-a * 8); });
-    const cap = GAN[0], L = cap.target, W = KT.wide(), sg = Math.sign((L ? L.p0.x - cap.p0.x : 1)) || 1;
-    if (x < -.36) return camaraChoque(ts);
-    if (x < .5) { const k = seg(x, -.36, .86), kick = x > 0 ? Math.exp(-x * 9) : 0; soloG(gw); look(v3(Kw.x + lerp(-.5, .45, k) * sg, Kw.y - .28 + .2 * k, Kw.z + lerp(1.75, 1.5, k) * W - kick * .15), v3(Kw.x + sg * .1 * k, Kw.y - .06, Kw.z), lerp(44, 38, k) - kick * 5, sg * (.14 + kick * .08)); S.foco = .028; S.sh += .012 + .1 * kick; return; }      // las hojas, y una que se parte
-    const cx = L ? (L.root.position.x + cap.root.position.x) / 2 : cap.root.position.x, cz = L ? (L.root.position.z + cap.root.position.z) / 2 : cap.root.position.z;
-    if (x < 1.62) { const k = seg(x, .5, 1.12), d = fit(3.0, 1.55, 46); look(v3(lerp(Kw.x, cx, .7) + lerp(-1.1, .9, k) * sg, lerp(.7, 1.15, k), Kw.z + d), v3(lerp(Kw.x, cx, .8), lerp(1.3, 1.05, k), lerp(Kw.z, cz, .6)), 46, sg * lerp(-.1, .04, k)); S.lines = .22 * (1 - k); S.sh += .2 * Math.exp(-Math.max(0, s - .3) * 14) * (s > .3 ? 1 : 0) * .5; B.forEach((b) => { if (b.g !== gw && b.root.position.z > Kw.z + .3) b.root.visible = false; });
-      if (gw.rem === 'cruza' && L) { const a = s - .26, p = w1.copy(L.p0).setY(1.2).clone(); ST.add(p.clone().add(v3(-1.3 * sg, .35, .3)), p.clone().add(v3(0, .05, .75)), p.clone().add(v3(1.6 * sg, -.25, .1)), .1, a * 1.6, .5, { seed: 3 }); } return; }
-    if (x < 2.52) { const k = seg(x, 1.62, .9), d = fit(6.6, Math.min(medio * 1.15, 4.8), 44); set(lerp(1.0, .1, k) * sg, lerp(vert ? 2.4 : 1.0, vert ? 2.2 : .8, k), d, lerp(.4, 0, k) * sg, vert ? .9 : 1.25, 0, 44, sg * lerp(.05, 0, k)); return; }      // todos los duelos se resuelven
-    if (c < 1.85) { const k = seg(x, 2.52, .55), b = L || cap, h = b.root.position; look(v3(h.x + lerp(.9, .6, k), .42, h.z + 2.3 * W), v3(h.x, .35, h.z), 42, .06); return; }      // el rival, tendido en la piedra
-    const hw0 = GAN.length * Math.min(1.5, 7 / GAN.length) / 2 + .5; S.sh *= .4;
-    if (c < 2.75) { const k = seg(c, 1.85, .9), d = fit(4.4, hw0, 50); return set(lerp(.9, -.3, k), lerp(.75, .5, k), -2.7 + d * lerp(1, .93, k), 0, lerp(2.2, 3.4, k), -14, 50, .02); }      // de espaldas, ante los titanes
-    { const k = seg(c, 2.75, .75), h = cap.root.position; S.foco = .03; set(h.x + lerp(.95, .5, k), h.y + lerp(1.0, 1.25, k), h.z - lerp(2.3, 1.75, k) * (vert ? 1.25 : 1), h.x, h.y + 1.5, h.z, 40, lerp(-.14, -.05, k)); }      // la mirada del capitán
-  }
+  const pc = B.map(() => v3()); function separa(w, todos_ = false) { if (w <= 0) return; const mv = new Set(); B.forEach((b, i) => b.bones.hips.getWorldPosition(pc[i])); for (let it = 0; it < 4; it++) B.forEach((b, i) => B.forEach((c, j) => { if (j <= i || (!todos_ && b.g && b.g === c.g)) return; const p = pc[i], o = pc[j], l3_ = p.distanceTo(o); if (l3_ > .62) return; let dx = o.x - p.x, dz = o.z - p.z; if (Math.hypot(dx, dz) < .05) { dx = .02; dz = .05; } const e = (.62 - l3_) * .5 * w / Math.hypot(dx, dz); [[b, p, -e], [c, o, e]].forEach(([k, q_, f]) => { q_.x += dx * f; q_.z += dz * f; k.root.position.x += dx * f; k.root.position.z += dz * f; mv.add(k); }); })); mv.forEach((b) => b.root.updateMatrixWorld(true)); }
+  // ==================== victoria: empujón y merienda (merienda.js) ====================
+  let ME = null; if (win) { colocaChoque(0); const gw = B.find((b) => b.ti === wi).g || G[0]; ME = makeMerienda({ T, scene, W, F, q, B, G, gw, wi, S, KT, set, fit, vert, medio, ST, BAR, HIT, RAID, post, apunta, CU, calm, lucha, vigia, colocaChoque, camaraChoque, chisporroteo, separa, VIG, capeG, golpe, chis, pol, pega, memoria }); }
   // sonidos, pegados a los golpes de verdad: [segundos de escena, efecto, opciones]. Suena fuerte la pareja que está en plano
   const SON = []; if (!win) { const plano = (r) => (r >= 19.2 && r < 19.72 ? g1 : r >= 20.12 && r < 20.5 ? g2 : G[0]); G.forEach((g) => g.hits.forEach((h, i) => { if (h.tipo === 'choque') return; const v = g === plano(h.r) ? 1 : g.i < 4 ? .22 : 0, t = h.t * BAR, pan = cl(g.cen[0] / 14, -.6, .6); if (!v) return; SON.push([t - .12, 'pasada', { gain: .4 * v, pan, rate: 1.15 + .1 * (i % 3) }]); if (h.o.sin) return; SON.push([t, 'acero', { gain: .8 * v, pan, rate: .92 + .07 * (i % 4) }]); if (h.o.wy) SON.push([t, 'impacto', { gain: .5 * v, pan }]); if (h.tipo === 'traba' && v === 1) SON.push([t + .1, 'roce', { gain: .9 }], [I(21.02) * BAR, 'pasada', { gain: .6 }], [I(21.05) * BAR, 'botas', { gain: .6 }]); }));
     SON.push([10.04 * BAR, 'gancho', { gain: .8, pan: -.4 }], [10.08 * BAR, 'cable', { gain: .7 }], [10.33 * BAR, 'botas', { gain: .9, pan: -.3 }], [10.43 * BAR, 'botas', { gain: .8, pan: .3 }], [I(16.98) * BAR, 'latido', { gain: 1 }], [I(17.22) * BAR, 'latido', { gain: 1.1 }], [I(20.8) * BAR, 'latido', { gain: 1 }], [I(21.42) * BAR, 'gas_largo', { gain: .7 }], [13.5 * BAR, 'desenfunda', { gain: .7 }]); }
-  else { const cuando = (s) => { let x = 0; while (x < 5 && des(x) < s) x += .01; return HIT + x; }; ORD.slice(0, 5).forEach((g, i) => { const L = PER.find((b) => b.g === g); if (!L) return; SON.push([cuando(L.o.s) - .02, g.rem === 'cruza' ? 'tajo' : 'impacto', { gain: i ? .45 : .9, pan: i ? (i % 2 ? -.4 : .4) : 0 }], [cuando(L.o.s + L.o.T), 'piedra', { gain: i ? .3 : .6, rate: 1.2 }], [cuando(L.o.s + L.o.T) + .03, 'botas', { gain: .5 }]); }); }
-  return { S, SON, C0, Kw, des, G, colocaChoque, choque, desde: DUELO.desde, on: (beta) => beta >= DUELO.desde, run: win ? victoria : reparto, off() { chis.forEach((e) => pega(e, -1, 1)); pol.forEach((e) => pega(e, -1, 1)); } };
+  else SON.push(...ME.SON);
+  return { S, SON, C0, G, seg: ME ? ME.seg : (x) => x, colocaChoque, choque, desde: DUELO.desde, on: (beta) => beta >= DUELO.desde, run: win ? ME.run : reparto, off() { if (ME) ME.off(); chis.forEach((e) => pega(e, -1, 1)); pol.forEach((e) => pega(e, -1, 1)); } };
 }
