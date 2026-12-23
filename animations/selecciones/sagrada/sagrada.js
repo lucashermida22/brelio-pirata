@@ -202,7 +202,7 @@ export async function crear(o) {
     pinball(u, v) {
       const [p, k] = pinball(u), w = k ? u - TT[k] : 9; Fu.hueco(1); Fu.crac(1); sinJug(); nadie(); K.ve(Bg, true); Bg.spin(p, [.4, .3, 1], v * 11); sombra(0, 70, 0, 130); const h = PT[k]; if (k) L.push({ pos: [h[0], h[1], h[2] + 7], color: [[2600, 1500, 200], [2600, 260, 420], [240, 1300, 2600]][k % 3].map((c) => c * 2.2 * Math.exp(-w * 5)), radius: 70 }); post.flash[3] = .12 * Math.exp(-w * 10); Fu.luz(1 + 2.2 * Math.exp(-w * 6));
       cam = K.tiembla(toma(v / 4, { pos: [40, 62, 178], target: [p[0] * .5, 60 + p[1] * .3, 0], fov: 50 }, { pos: [-38, 88, 150], target: [p[0] * .6, 50 + p[1] * .42, 0], fov: 50 }), u, .8 * Math.exp(-w * 7), 0);
-      REBOTES.forEach((m, i) => di(u, m, () => { if (!puntos) puntos = K.rotulo('puntos', 'BASÍLICA PINBALL', '0'); puntos.lastChild.textContent = ((i + 1) * (i + 2) * 720).toLocaleString('es-ES'); })); di(u, 94.1, () => rot('grito tiembla', '¡BOLA EXTRA!')); di(u, T.boton - .05, () => { fuera(); K.quita(puntos); puntos = null; });
+      REBOTES.forEach((m, i) => di(u, m, () => { if (!puntos) puntos = K.rotulo('puntos', 'BASÍLICA PINBALL', '0'); puntos.lastChild.textContent = ((i + 1) * (i + 2) * 720).toLocaleString('es-ES'); })); di(u, 94.1, () => rot('grito tiembla abajo', '¡BOLA EXTRA!')); di(u, T.boton - .05, () => { fuera(); K.quita(puntos); puntos = null; });
     },
     // 21 · Alguien tenía que tocar el botón
     boton(u, v) {
