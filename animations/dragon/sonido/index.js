@@ -65,12 +65,14 @@ const REGLAS = [{ manda: 'criatura', aparta: { musica: 3.5, ambiente: 5 }, desde
 // zonas: los mundos que vienen después de la cascada, en orden. Todo se carga al principio, y pasar de uno a otro es solo un corte.
 //   { nombre: 'pueblo', en: 12, dur: 7, tomas: { grillos: url }, eco: { dura: 1.2, brillo: .6, vol: -10 }, guion: { dur, fuentes, donde, toques, cortes }, adelanto }
 //   guion con el tiempo del plano, desde 0, y las coordenadas de su mundo; puede usar también las TOMAS de aquí (ala, rugido, paso...). zona: 'cascada' en vez de eco, para volver al valle.
+// También vale una función que las devuelva a partir de fuentes.json: así van los tres mundos del viaje, en mundos.js.
 // La duración total queda en son.guion.dur.
 // unica: dirección de una mezcla ya hecha, para poder compararla con las fuentes sueltas en el mismo segundo (son.compara) · solo: lista de fuentes, y sinEco, para medir
 export async function creaSonidoDragon({ ac, volumen, reloj, salida = 'altavoces', margen, unica, solo, sinEco, ganancia = 1, zonas = [] } = {}) {
   ac ??= new AudioContext({ latencyHint: 'playback' }); let destino = ac.destination; if (volumen) { destino = ac.createGain(); volumen(destino, .92); destino.connect(ac.destination); }
   const lee = async (u) => (await fetch(u)).json(), [R, D] = await Promise.all([lee(RUTAS), lee(DATOS)]), valle = { urls: ECO, vol: -8 }; let g = guion(R, D);
   if (solo) g.toques = g.toques.filter((q) => solo.includes(q.fuente));
+  if (typeof zonas === 'function') zonas = zonas(D);
   if (zonas.length) g = montaje([{ nombre: 'cascada', en: 0, guion: g }, ...zonas]);
   if (unica) { g.fuentes.unica = { grupo: 'unica', plana: true, vol: -ganancia }; g.toques.push({ t: 0, fuente: 'unica', toma: 'unica' }); }
   const motor = await creaMotor({ ac, destino, grupos: unica ? [...GRUPOS, 'unica'] : GRUPOS, reglas: REGLAS, eco: sinEco ? null : zonas.length ? { cascada: valle, ...Object.fromEntries(zonas.filter((z) => z.eco).map((z) => [z.nombre, z.eco])) } : valle, salida, ganancia }); await motor.carga({ ...TOMAS, ...Object.assign({}, ...zonas.map((z) => z.tomas)), ...(unica ? { unica } : {}) });
