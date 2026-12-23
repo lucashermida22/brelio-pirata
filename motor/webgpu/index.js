@@ -34,6 +34,7 @@ import { camara, plana, v } from './mates.js';
 import { baja as descarga } from './baja.js';
 import { COMUN, RUIDO, OLAS, REDUCE } from './comun.wgsl.js';
 import { BRUMA } from './bruma.wgsl.js';
+import { CONTACTO } from './contacto.wgsl.js';
 import { MEMORIA, BAJA, SUBE, REVELA } from './acabado.wgsl.js';
 
 const HDR = 'rgba16float', MOV = 'rgba16float', PRO = 'depth32float';      // MOV: xy cuánto se ha movido, z capa (0 mundo, 1 criatura)
@@ -50,7 +51,7 @@ const tope = (p, s, que, senal) => { let r, para; return Promise.race([p, new Pr
 })]).finally(() => { clearTimeout(r); senal?.removeEventListener('abort', para); }); };
 
 export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes = {}, senal }) {
-  const A = { sombra: 4096, sombraCriatura: 1536, ruido: 128, bruma: [176, 96], textura: 2048, exposicion: 1, ...ajustes };
+  const A = { sombra: 4096, sombraCriatura: 1536, ruido: 128, bruma: [176, 96], textura: 2048, exposicion: 1, contacto: true, ...ajustes };
   if (!navigator.gpu) throw Object.assign(new Error('Este navegador no tiene WebGPU'), { sinGrafica: true });
   const ad = await tope(navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }), 15, SIN, senal);
   if (!ad) throw Object.assign(new Error('WebGPU no encuentra tarjeta gráfica'), { sinGrafica: true });
@@ -129,9 +130,10 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     dM.set(solVP, 48); dM.set(v.norma(so.L), 112); dM.set([...D.esol, D.lejos], 148); G.queue.writeBuffer(uM, 0, dM);
     { const e = G.createCommandEncoder(); e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tSol.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } }).end(); G.queue.submit([e.finish()]); }
     const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, gSS, solVP, comun, ruido: tRui, HDR, MOV, PRO, PRE, PREV, pon: (n, r) => { mas[n] = r; }, da: (n) => mas[n], tRui, sRep, sFij, bufer: mio(bufer), tex: mio(tex), pila: mio(pila), deTodas: { bufer, tex, pila }, niveles, forma, grupo, modulo, pinta, calcula, una, capa };
-    const [piezas, cIny, cInt] = await Promise.all([z.monta(k), ...['inyecta', 'integra'].map((e) => calcula(D.densidad + BRUMA, capa(L0, Lbru), e, 'bruma'))]);
+    const mCon = modulo(comun + CONTACTO, 'contacto');
+    const [pCon, piezas, cIny, cInt] = await Promise.all([G.createRenderPipelineAsync({ layout: capa(L0, Lpin), vertex: { module: mCon }, fragment: { module: mCon, targets: [{ format: HDR, blend: { color: { srcFactor: 'one', dstFactor: 'src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } } }] } }), z.monta(k), ...['inyecta', 'integra'].map((e) => calcula(D.densidad + BRUMA, capa(L0, Lbru), e, 'bruma'))]);
     await tope(G.queue.onSubmittedWorkDone(), 60, 'La gráfica tarda demasiado en preparar la escena', senal); fase('sombreadores y piezas');
-    return { z, D, plano, so, nf, ritmo, rit, enT, solVP, tSol, g0, gSS, piezas: piezas.filter(Boolean), cIny, cInt, sol: v.norma(so.L), fuera() { for (const x of this.piezas) x.fuera?.(); for (const x of suyo) x.destroy(); tSol.destroy(); bDat.destroy(); } };
+    return { z, D, plano, so, nf, ritmo, rit, enT, solVP, tSol, g0, gSS, piezas: piezas.filter(Boolean), cIny, cInt, pCon, sol: v.norma(so.L), fuera() { for (const x of this.piezas) x.fuera?.(); for (const x of suyo) x.destroy(); tSol.destroy(); bDat.destroy(); } };
   }
   const listas = new Map(), hechas = new Map(), prepara = (z) => { if (!listas.has(z)) { const p = abre(z); p.catch(() => listas.delete(z)); listas.set(z, p); p.then((x) => { if (listas.get(z) === p) hechas.set(z, x); }, () => {}); } return listas.get(z); };
   let Z = await tope(prepara(zona), 600, SIN, senal);
@@ -157,7 +159,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   }
 
   // ---------- un fotograma ----------
-  const PASES = ['previo', 'sombra', 'bruma', 'escena', 'puntos', 'nubes', 'agua', 'estilo', 'suavizado', 'brillo', 'revelado'], nq = PASES.length * 2;
+  const PASES = ['previo', 'sombra', 'bruma', 'escena', 'contacto', 'puntos', 'nubes', 'agua', 'estilo', 'suavizado', 'brillo', 'revelado'], nq = PASES.length * 2;
   const med = mide ? { q: G.createQuerySet({ type: 'timestamp', count: nq }), r: G.createBuffer({ size: nq * 8, usage: B.QUERY_RESOLVE | B.COPY_SRC }), l: G.createBuffer({ size: nq * 8, usage: B.COPY_DST | B.MAP_READ }), libre: true, ms: 0, de: PASES.map(() => 0) } : null;
   let usados = new Set();
   const reloj = (si, nombre, trozo = 3) => { const k = PASES.indexOf(nombre); if (!si || k < 0) return {}; usados.add(k); return { timestampWrites: { querySet: med.q, ...(trozo & 1 ? { beginningOfPassWriteIndex: k * 2 } : {}), ...(trozo & 2 ? { endOfPassWriteIndex: k * 2 + 1 } : {}) } }; };
@@ -182,6 +184,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     { const q = e.beginComputePass(reloj(lapso, 'bruma')); q.setBindGroup(0, S.gC); q.setPipeline(Z.cIny); q.setBindGroup(1, S.gIny[i]); q.dispatchWorkgroups(...nie.map((x) => Math.ceil(x / 4))); q.setPipeline(Z.cInt); q.setBindGroup(1, S.gInt[i]); q.dispatchWorkgroups(Math.ceil(nie[0] / 8), Math.ceil(nie[1] / 8)); q.end(); }
     const mira = (loadOp) => [S.col, S.mov].map((x) => ({ view: x.createView(), loadOp, storeOp: 'store' }));
     { const q = e.beginRenderPass({ colorAttachments: mira('clear'), depthStencilAttachment: { view: S.pro.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' }, ...reloj(lapso, 'escena') }); for (const x of piezas) { q.setBindGroup(0, S.gE); x.opaco?.(q, F); } q.end(); }
+    if (A.contacto) { const q = e.beginRenderPass({ colorAttachments: [{ view: S.col.createView(), loadOp: 'load', storeOp: 'store' }], ...reloj(lapso, 'contacto') }); q.setPipeline(Z.pCon); q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); q.draw(3); q.end(); }
     e.copyTextureToTexture({ texture: S.col }, { texture: S.copia }, [w, h]);
     for (const x of piezas) x.medio?.(e, F);
     { const q = e.beginRenderPass({ colorAttachments: mira('load'), ...reloj(lapso, 'agua') }); for (const x of piezas) { q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); x.agua?.(q, F); } q.end(); }
