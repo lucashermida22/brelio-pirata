@@ -97,7 +97,7 @@ ${materia}
   let q = enDatos(v.p.xz); let le = NL * Lu.niv[1].x; let suelo = textureSampleLevel(tCol, sRep, clamp(q / le, vec2f(-.48), vec2f(.48)) + .5, 1, 6.5).rgb;
   let alto = cielo(vec3f(.35, .87, .35), 6.); let nh = length(Nd.xz) + 1e-4; let lado = mix(alto, cielo(normalize(vec3f(Nd.x / nh, .8, Nd.z / nh)), 6.), smoothstep(0., .7, nh));      // nunca cerca del cenit: ahí la panorámica cambia de columna de golpe
   let ci = mix(alto, lado, .6); let ve = l.cielo * mix(1., .5 + .5 * sat(Nd.y), pared) ;
-  let ind = ci * ve + suelo * (ESOL * L.y * mix(.55, .9, nube) + alto) * (1. - ve) * .85;
+  let ind = ci * ve + suelo * (ESOL * L.y * mix(.55, .9, nube) + alto) * (1. - ve) * .85 * mix(.35, 1., ve);      // en un valle cerrado lo de alrededor también está a la sombra
   // arena y roca a contraluz devuelven algo más de luz rasante (Oren y Nayar 1994)
   let c = m.alb * (sol + ind * (1. - m.hueco)); let uv = v.s.xy * M.tam.zw; let zc = dot(d, M.f.xyz);
   return Sale(vec4f(conBruma(lejania(c, d), uv, min(zc, LEJOS)), 1.), vec4f(vel(v.p, v.p), 0., 1.));
@@ -112,7 +112,8 @@ struct Orden { v: u32, n: atomic<u32>, a: u32, b: u32 };
   let i = g.z; let K = CLASE[i]; let l = u32(K.y) * 2u; if (g.x >= l || g.y >= l) { return; } let c = floor(M.cam.xz / K.x) + vec2f(g.xy) - K.y;
   let d = (c + .5) * K.x - M.cam.xz; let f = normalize(M.f.xz + 1e-5); let an = K.x + K.w * 3.; if (abs(M.f.y) < .6 && (dot(d, f) < -an || abs(dot(d, vec2f(-f.y, f.x))) > dot(d, f) * M.r.w * 1.6 + an * 2.)) { return; }      // rápido, por la planta
   let m = mata(c, i); if (m.ra <= 0.) { return; } let a = m.p; let y = fondoAlto(a); let D = a - M.cam.xz; let al = m.ra * CLASE2[i].x; let p = vec3f(a.x, y - dot(D, D) * 6.8e-8 + al * .96, a.y);
-  let e = p - M.cam.xyz; let z = dot(e, M.f.xyz); let R = max(m.ra, al) * 2.; if (z < -R || abs(dot(e, M.r.xyz)) > z * M.r.w + R * 1.5 || abs(dot(e, M.u.xyz)) > z * M.u.w + R * 1.5) { return; }
+  let e = p - M.cam.xyz; let z = dot(e, M.f.xyz); let R = max(m.ra, al) * 2.; let px = al * M.tam.y / max(z * M.u.w, 1.); if (px < 1.2 + 1.3 * m.r.x) { return; }      // menos de punto y medio de alto: ya lo lleva el suelo. No todas a la vez
+  if (z < -R || abs(dot(e, M.r.xyz)) > z * M.r.w + R * 1.5 || abs(dot(e, M.u.xyz)) > z * M.u.w + R * 1.5) { return; }
   let gx = fondoAlto(a + vec2f(4., 0.)) - y; let gz = fondoAlto(a + vec2f(0., 4.)) - y; if (length(vec2f(gx, gz)) > 1.9) { return; }      // en pared no crece nada
   let qd = enDatos(a); let j = select(select(2u, 1u, pesoNivel(qd, 1u) > .5), 0u, pesoNivel(qd, 0u) > .5); let lu = textureSampleLevel(tLuz, sRep, qd / (NL * Lu.niv[j].x) + .5, j, 0.); let so = sat(lu.x / max(M.sol.y, .1) * 1.3);      // si ahí da sombra una montaña
   let n = atomicAdd(&orden.n, 1u); if (n >= arrayLength(&sale)) { atomicSub(&orden.n, 1u); return; } sale[n] = Vista(p, al, m.r.xyz, floor(${mt.cual}) + .98 * so);

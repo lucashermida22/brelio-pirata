@@ -32,6 +32,10 @@ El grano de la roca, `tools/detalle.py`. `tools/baja.py` (por nivel, `alto` y `c
 
 El fondo de la cascada del dragón (`animations/dragon/assets/sierra.webp`) es una foto de este Yosemite desde el valle, con el Half Dome en el hueco, hecha con el sol y el cielo de la cascada: `pruebas/lejos/sierra.html` y `tools/sierra.py`. No gasta nada por fotograma.
 
+## Comparar con una foto real
+
+La vista «foto» de cada sitio pone la cámara donde se hizo una foto real. La de Yosemite es «Bridalveil Fall», del USGS, dominio público (https://www.usgs.gov/media/images/bridalveil-fall); su luz sale con `?lugar=yosemite&vista=foto&cielo=tarde&sol=174&altura=42&turbio=8&luzfoto=1.05`. La de Monument Valley es «Monument Valley 2.jpg» de Wikimedia, de Huebi, CC BY 2.0 DE. Las fotos no van en el repositorio.
+
 ## Medir
 
 `/pruebas/lejos/?mide` pasa por todas las vistas con y sin cada cosa y escribe una tabla. También la deja en `window.medidas`.
