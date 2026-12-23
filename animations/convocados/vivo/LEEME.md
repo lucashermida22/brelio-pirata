@@ -6,19 +6,20 @@ El tráiler entero (98,5 s) como una animación más de Lerelio: cada escena se 
 |---|---|
 | `tramos.js` | el guion: qué escena va en cada segundo |
 | `zonas.js` | con qué se pinta cada una |
-| `director.js` | prepara las escenas por detrás, una a una, y suelta las que ya han pasado |
+| `otros.js` | las escenas que van en three.js, cada una con su lienzo: Álvaro y «Todos» |
+| `director.js` | prepara todas las escenas antes de empezar y pinta a escondidas unos segundos de cada una, para que luego ninguna dé un tirón. Si no caben, sigue por detrás y suelta las que ya han pasado |
 | `encima.js` | letras, rótulos y lo que cae encima de la imagen |
 | `play.js` | la sala: reloj, sonido, vídeo de base, mandos y cierre |
 | `desierto.js`, `sierra.js` | esos dos planos de `pruebas/`, hechos escena |
 
-**El vídeo de base** corre siempre por debajo, mudo y a la vez. Se ve en los tramos que aún no se pintan en vivo (el ojo, las nubes, Álvaro y del 73 al final), y también si una escena no llega a tiempo, si falla o si no hay WebGPU. Por eso la película nunca se para a cargar.
+**El vídeo de base** corre siempre por debajo, mudo y a la vez. Se ve en los tramos que aún no se pintan en vivo (el ojo, las nubes, los cuatro mundos y del 87 al final), y también si una escena no llega a tiempo, si falla o si no hay WebGPU. Por eso, una vez en marcha, la película nunca se para a cargar. Al copiarlo, comprueba con `ffprobe` que dura 98,5 s: a medio codificar parece un archivo normal, pero no se abre.
 
 **Para pasar un tramo a vivo:** se añade la escena en `zonas.js` y su nombre en `tramos.js`. Si necesita letras encima, en `encima.js`: el vídeo de base ya lleva las suyas.
 
 ## Lo que no está en el repo
 
-`media/convocados/` está en `.gitignore`: `base.mp4` y `cubos/`, que es vuestro mundo de Minecraft con los dibujos del juego. Ni uno ni otro se pueden publicar. Sin `cubos/`, esa parte sale en vídeo; sin `base.mp4`, lo que no va en vivo sale en negro.
+`media/convocados/` está en `.gitignore`: `base.mp4`, `figuras/` (los amigos de «Todos») y `cubos/`, que es vuestro mundo de Minecraft con los dibujos del juego. Nada de eso se puede publicar. Sin `cubos/`, esa parte sale en vídeo; sin `base.mp4`, lo que no va en vivo sale en negro.
 
 ## Para probar
 
-`?datos` enseña fotogramas por segundo, el peor tirón y qué escenas están listas · `?t=24` empieza en ese segundo · `?pinta=0` todo en vídeo · `?delante=9` más escenas en memoria a la vez (de fábrica, 7) · `?ligera` sombras y texturas pequeñas.
+`?datos` enseña fotogramas por segundo, el peor tirón y qué escenas están listas · `?t=24` empieza en ese segundo · `?pinta=0` todo en vídeo · `?delante=3` gigas de escenas en memoria a la vez (de fábrica, todas: unos 8; con menos de 8 GB de memoria, 3) · `?ligera` sombras y texturas pequeñas.

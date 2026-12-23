@@ -23,11 +23,16 @@ export const TRAMOS = [
   { de: 28, a: 34, zona: 'pueblo', alto: 'cine', s: (x) => x + 1 },
   { de: 34, a: 36, zona: 'poza', alto: 'tele', s: (x) => x + 1.5 },
   ...CUBOS.map(([a, b], i) => ({ de: 36 + a, a: 36 + b, zona: `cubos${i}`, alto: 'tele', encima: 'cubos', desde: a })),
-  { de: 54, a: 63 },                                                                   // Álvaro
+  { de: 54, a: 63, zona: 'alvaro', alto: 'tele' },
   { de: 63, a: 73, zona: 'mati', alto: 'tele', encima: 'mati' },
-  { de: 73, a: 80 }, { de: 80, a: 87 }, { de: 87, a: 91 }, { de: 91, a: 96 }, { de: 96, a: DUR },      // se juntan, todos, el botón, Lucas y Jordi
+  { de: 73, a: 80 },                                                                   // se juntan
+  { de: 80, a: 87, zona: 'todos', alto: 'tele' },
+  { de: 87, a: 91 }, { de: 91, a: 96 }, { de: 96, a: DUR },      // el botón, Lucas y Jordi
 ];
 // Letras de las escenas en vivo; las demás ya van en el vídeo de base. [texto, tamaño y altura en tanto por ciento del alto de la tele, de, a]
-export const LETRAS = [['Hace mil años que nadie lo ve', 5.3, 76.6, 1.9, 4.7]];
+export const LETRAS = [
+  ['Hace mil años que nadie lo ve', 5.3, 76.6, 1.9, 4.7],
+  ['¿Y esto para qué era?', 4.2, 88.9, 81.2, 84], ['Lerelio', 16.7, 8.3, 84.6, 87], ['Estáis todos convocados', 5, 26.4, 85.1, 87],
+];
 
 export const cual = (t) => { let i = TRAMOS.length - 1; while (i && t < TRAMOS[i].de) i--; return i; };

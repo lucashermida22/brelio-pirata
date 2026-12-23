@@ -1,5 +1,5 @@
 // La película en vivo. Manda el sonido; la imagen le sigue. Debajo corre siempre el vídeo de base, que se ve en los tramos sin escena propia o cuando una no está lista.
-//   ?t=24  empieza en ese segundo;  ?pinta=0  todo en vídeo;  ?delante=9  más escenas preparadas a la vez;  ?ligera  para gráficas flojas;  ?datos  enseña cómo va
+//   ?t=24  empieza en ese segundo;  ?pinta=0  todo en vídeo;  ?delante=3  gigas de escenas preparadas a la vez, para equipos con poca memoria;  ?ligera  para gráficas flojas;  ?datos  enseña cómo va
 import './style.css';
 import { quality } from '@kit';
 import { vs } from '../../../app/versus/state.js';
@@ -12,7 +12,7 @@ import { director } from './director.js';
 import { encima } from './encima.js';
 import { crea, pinza } from './util.js';
 
-const BASE = '/media/convocados/base.mp4', ESPERA = 14;      // segundos que se espera, como mucho, a la primera escena
+const BASE = '/media/convocados/base.mp4', ESPERA = 120;      // segundos que se espera, como mucho, a que esté todo preparado
 const reloj = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const luego = (s) => new Promise((r) => setTimeout(r, s * 1000));
 
@@ -27,11 +27,13 @@ export async function play(ctx) {
   mandos.innerHTML = `<button type="button" aria-label="Pausa"></button><input type="range" min="0" max="${DUR}" step="0.05" value="0" aria-label="Segundo de la película"><output>0:00</output>`;
   const [boton, barra, hora] = mandos.children; cartel.hidden = true;
   if (ctx.win) mandos.hidden = true;
+  const carga = crea('div', 'cv-carga', sala); crea('p', '', carga).textContent = ctx.win ? 'Un momento' : 'Preparando la película'; const avance = crea('i', '', crea('span', '', carga));
 
+  let delante = null; const ensena = (c) => { if (c === delante) return; if (delante) delante.style.visibility = 'hidden'; if (c) c.style.visibility = 'visible'; delante = c; };
   let forma = 0, ancho = 0, alto = 0;
   function mide(cine) {      // cine hasta el segundo 36: a todo lo ancho en una pantalla panorámica
     const a = cine ? 2.388 : 16 / 9, w = Math.min(sala.clientWidth, sala.clientHeight * a), h = w / a; if (a === forma && w === ancho && h === alto) return;
-    forma = a; ancho = w; alto = h; caja.style.cssText = `width:${w}px;height:${h}px;--alto:${cine ? h * 1080 / 804 : h}px`; caja.classList.toggle('cine', cine); m?.tam(w, h, Math.min(devicePixelRatio || 1, 2));
+    forma = a; ancho = w; alto = h; caja.style.cssText = `width:${w}px;height:${h}px;--alto:${cine ? h * 1080 / 804 : h}px`; caja.classList.toggle('cine', cine); D?.tam(w, h, Math.min(devicePixelRatio || 1, 2));
   }
 
   // ---------- el sonido y la gráfica, a la vez ----------
@@ -43,9 +45,9 @@ export async function play(ctx) {
   const enVivo = (async () => {
     if (q.get('pinta') === '0' || !navigator.gpu || quality().mob) return;
     const [{ crea: motor }, { zonas }] = await Promise.all([import('../../../motor/webgpu/index.js'), import('./zonas.js')]), Z = zonas();
-    const x = await motor({ canvas: lienzo, zona: Z[TRAMOS[cual(desde)].zona || 'cascada'].zona, escala: +(q.get('escala') || 0), ajustes: q.has('ligera') ? { sombra: 1024, sombraCriatura: 512, cielo: 512, lejos: 512, textura: 512, bruma: [64, 36] } : {}, senal: corta.signal, avisa: (s) => { if (/^Se ha perdido/.test(s)) { D = m = null; lienzo.style.visibility = 'hidden'; } } });
+    const x = await motor({ canvas: lienzo, zona: (Z[TRAMOS[cual(desde)].zona]?.zona || Z.cascada.zona), escala: +(q.get('escala') || 0), ajustes: q.has('ligera') ? { sombra: 1024, sombraCriatura: 512, cielo: 512, lejos: 512, textura: 512, bruma: [64, 36] } : {}, senal: corta.signal, avisa: (s) => { if (/^Se ha perdido/.test(s)) { D = m = null; ensena(null); } } });
     if (corta.signal.aborted) return x.fuera();
-    m = x; D = director(m, Z, { memoria: +(q.get('delante') || 7), avisa: (s) => { if (datos) console.info('[convocados]', s); } }); ancho = 0; mide(t < CINE); D.prepara(t);
+    m = x; D = director(m, Z, { memoria: +(q.get('delante') || ((navigator.deviceMemory || 8) >= 8 ? 99 : 3)), comun: lienzo, lienzo: () => { const c = crea('canvas', 'cv-vivo'); lienzo.after(c); return c; }, avisa: (s) => { if (datos) console.info('[convocados]', s); } }); ancho = 0; mide(t < CINE); await D.prepara(t, (n, de) => { avance.style.transform = `scaleX(${pinza(n / (de || 1))})`; });
   })().catch((e) => { if (!corta.signal.aborted) console.warn(`[convocados] sale en vídeo: ${e.message}`); });
 
   // ---------- mandos ----------
@@ -77,13 +79,13 @@ export async function play(ctx) {
       const suena = son && son.ac.state === 'running', oido = suena ? son.oye() : null, a = avanza(real, t, oido); t += a.dt; if (suena && (a.vuelve || !sonaba)) son.ve(t); sonaba = suena; if (suena) son.paso(t);
       if (t >= hasta) { t = hasta - 0.02; acaba(); }
     } else if (!salta) return;
-    mide(t < CINE); if (D) { const x = D.cuadro(t, corre ? real : 1 / 60, salta, alto / ancho); lienzo.style.visibility = x ? 'visible' : 'hidden'; pon(t, x); sala.dataset.vivo = x ? 'si' : ''; } else pon(t, false);
+    mide(t < CINE); if (D) { const x = D.cuadro(t, corre ? real : 1 / 60, salta, alto / ancho); ensena(x); pon(t, !!x); sala.dataset.vivo = x ? 'si' : ''; } else pon(t, false);
     caja.style.clipPath = t >= CINE && t < CINE + ABRE && sala.dataset.vivo ? `inset(${12.78 * (1 - (t - CINE) / ABRE)}% 0)` : ''; acompana(); salta = !corre && salta && video.seeking;
     barra.value = t; hora.textContent = reloj(t); peorAhora = Math.max(peorAhora, real); cuenta++;
     if (ahora - cuando > 1000) { fps = cuenta * 1000 / (ahora - cuando); peor = peorAhora; cuenta = 0; peorAhora = 0; cuando = ahora; if (datos) datos.textContent = `${t.toFixed(1)} s · ${fps.toFixed(0)} fps · el peor, ${(peor * 1000).toFixed(0)} ms · ${sala.dataset.vivo ? 'en vivo' : 'vídeo'}\n${m?.datos() || 'sin gráfica'}\nlistas: ${D?.listas.join(', ') || '-'}${D?.rotas.size ? `\nen vídeo: ${[...D.rotas].join(', ')}` : ''}`; }
   }
 
-  mide(desde < CINE); await Promise.race([Promise.all([conSonido, enVivo]), luego(ESPERA)]); if (corta.signal.aborted) return;
-  vs.onReady?.(); marcha(true); asoma(); rueda = requestAnimationFrame(va);
+  mide(desde < CINE); vs.onReady?.(); await Promise.race([Promise.all([conSonido, enVivo]), luego(ESPERA)]); if (corta.signal.aborted) return;
+  carga.remove(); marcha(true); asoma(); rueda = requestAnimationFrame(va);
   if (q.has('datos')) window.CONVOCADOS = { irA, marcha, get t() { return t; }, get m() { return m; }, get D() { return D; }, get son() { return son; }, video };
 }

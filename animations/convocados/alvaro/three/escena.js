@@ -104,5 +104,8 @@ export async function crea({ canvas, webgpu = false, reflejo = .5, conMoto = tru
     suelo.visible = false; llu.visible = false; Rr.setRenderTarget(esp); Rr.render(E, camE); Rr.setRenderTarget(null); suelo.visible = llu.visible = true; llu.visible = s < 5.4; tubo.render();
   }
   const tam = (w, h, d = 1) => { if (w === W && h === H) return; W = w; H = h; Rr.setPixelRatio(d); Rr.setSize(w, h, false); esp.setSize(Math.round(w * d * reflejo), Math.round(h * d * reflejo)); altoE.value = h * d * reflejo; res.value.set(w * d, h * d); };
-  return { tam, pinta, R, E, moto, Rr, esp, camE, datos: () => ({ tri: Rr.info.render.triangles, dib: Rr.info.render.drawCalls }) };
+  // deja hechos los materiales sin parar la página: primero se compilan aparte y luego se pinta un segundo de cada parte (calle, cambio y rave)
+  const espera = () => Rr.backend.device?.queue.onSubmittedWorkDone(), calienta = async (en = [0, 2.8, 4.6, 6.5, 8.8]) => { E.traverse((o) => { o.visible = true; }); await Rr.compileAsync(E, cam); for (const s of en) { pinta(s); await espera(); } };
+  const fuera = () => { E.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) { if (!m) continue; for (const k in m) m[k]?.isTexture && m[k].dispose(); m.dispose(); } }); esp.dispose(); hdr.dispose(); tubo.dispose?.(); Rr.dispose(); };
+  return { tam, pinta, calienta, fuera, R, E, moto, Rr, esp, camE, datos: () => ({ tri: Rr.info.render.triangles, dib: Rr.info.render.drawCalls }) };
 }
