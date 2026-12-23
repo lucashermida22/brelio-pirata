@@ -192,8 +192,8 @@ export async function buildJaca(E, { q = 1 } = {}) {
 
   const look = { lights: [], points: [], halos: [], fog: { color: [.45, .5, .6], density: 0, falloff: .01, base: 0 }, ambient: [.02, .025, .035], envSpec: .8, envDiff: 1, clear: [.4, .45, .55], capture: [0, 60, 0], shadowFocus: { c: [0, 0, 0], r: 60 },
     post: { exposure: .92, bloom: .06, streak: 0, vignette: .34, contrast: .2, sat: 1.06, tint: [1.02, 1, .975], lift: [.004, .005, .010], grain: .02 } };
-  // el vuelo: arranca a ras del foso, con la manada delante, y sube de espaldas hasta que cabe la Ciudadela, Jaca entera y Oroel. Dura 3,2 s, pero aguanta el tiempo que se le pida
-  const cam = { pos: [0, 0, 0], target: [0, 0, 0], fov: 40, roll: 0, focus: 0, aperture: 0, near: .1, far: 60000 }, y0 = piso(-150, -221), cams = { vuelo(u, k) { const e = k * k * k * (k * (6 * k - 15) + 10) * .85 + k * .15, a = e * e; vive(u);
-    cam.pos[0] = lerp(-166, -275, e); cam.pos[2] = lerp(-228.5, -372, a); cam.pos[1] = lerp(y0 + 2.6, 112, a * .6 + e * .4) + wobble(u * .6, 1) * .15; cam.target[0] = lerp(-146, 60, e); cam.target[2] = lerp(-219, 60, e); cam.target[1] = lerp(y0 + 1.6, 0, e); cam.fov = lerp(36, 46, e); cam.roll = lerp(.02, -.015, e); return cam; } };
+  // la subida: arranca en el fondo del foso, junto al ciervo, sube por delante de los muros y se echa atrás hasta que cabe la Ciudadela, Jaca entera y Oroel. u: segundos (movimiento), k: 0 a 1 (recorrido)
+  const cam = { pos: [0, 0, 0], target: [0, 0, 0], fov: 40, roll: 0, focus: 0, aperture: 0, near: .1, far: 60000 }, cams = { vuelo(u, k) { const e = k * k * k * (k * (6 * k - 15) + 10) * .85 + k * k * .15, a = e * e;
+    cam.pos[0] = lerp(-155.8, -275, a); cam.pos[2] = lerp(-205, -372, a); cam.pos[1] = lerp(-1.85, 112, a * .5 + e * .5) + wobble(u * .6, 1) * .15 * e; cam.target[0] = lerp(-150, 60, a); cam.target[2] = lerp(-204.2, 60, a); cam.target[1] = lerp(-1.2, 0, e) + cam.pos[1] * .7 * (1 - e) ** 3 * Math.min(1, e * 12); cam.fov = lerp(36, 46, e); cam.roll = -.015 * e; E.cam.pos = cam.pos; vive(u); return cam; } };
   return { root, look, cams, sol: { dir: D, color: SOL }, height, update: vive, sitio: SITIO, ciervo: vida.ciervos.ciervo, ciervos: vida.ciervos };
 }

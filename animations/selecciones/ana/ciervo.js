@@ -9,16 +9,16 @@ uniform vec3 uCab,uEje,uArr,uOjo; uniform float uMacho;
 vec3 enCara(vec3 p){ vec3 q=p-uCab; return vec3(abs(p.x),dot(q,uEje),dot(q,uArr)); }
 float tira(float v,float a,float b,float s){ return smoothstep(a-s,a+s,v)*(1.-smoothstep(b-s,b+s,v)); }
 vec3 pelaje(vec3 p,float tono,float ao){ float n=noise(p*9.)-.5,n2=noise(p*vec3(44.,44.,20.))-.5; vec3 q=p+.03*n; float x=abs(p.x);
-  vec3 par=vec3(.165,.100,.056),gri=vec3(.150,.112,.076),osc=vec3(.050,.032,.021),cre=vec3(.46,.35,.22),bla=vec3(.58,.50,.38);
+  vec3 par=vec3(.165,.100,.056),gri=vec3(.150,.112,.076),osc=vec3(.050,.032,.021),cre=vec3(.46,.35,.22),bla=vec3(.36,.30,.22);
   float lomo=smoothstep(.86,1.08,q.y); vec3 c=mix(gri,par,smoothstep(.72,.95,q.y)); c=mix(c,par*.62,lomo*(1.-smoothstep(.03,.12,x))*.75); c*=1.+.22*tono;
   c=mix(c,vec3(.10,.072,.050),smoothstep(.80,.66,q.y)*tira(q.z,-.30,.36,.05)*(1.-smoothstep(.10,.16,x))*.8);
   float pata=1.-smoothstep(.52,.72,q.y); c=mix(c,mix(vec3(.120,.082,.052),vec3(.175,.130,.088),smoothstep(.11,.09,x)),pata);
   float cu=smoothstep(.40,.54,q.z)*smoothstep(.74,.86,q.y); c=mix(c,mix(par*.95,osc*1.25,uMacho*(.55+.45*smoothstep(1.32,.95,q.y))),cu*.85);
   float cul=smoothstep(-.600,-.655,q.z)*tira(q.y,.74,1.03,.03)*(1.-smoothstep(.085,.125,x)); float bor=smoothstep(-.52,-.60,q.z)*tira(q.y,.70,1.06,.04)*(1.-smoothstep(.12,.17,x)); c=mix(c,osc,bor*.65*(1.-cul)); c=mix(c,cre,cul); c=mix(c,par*1.2,smoothstep(-.675,-.70,q.z)*step(x,.04)*step(.86,q.y));
-  vec3 f=enCara(p+.006*n); float cara=smoothstep(-.06,.0,f.y)*step(1.22,p.y)*smoothstep(.72,.77,p.z);
+  vec3 f=enCara(p+.006*n); float cara=smoothstep(-.06,.0,f.y)*smoothstep(1.20,1.36,p.y+.05*n)*smoothstep(.72,.77,p.z);
   if(cara>0.){ vec3 k=mix(vec3(.175,.118,.072),vec3(.20,.155,.112),smoothstep(.05,.22,f.y)); k=mix(k,vec3(.115,.070,.040),smoothstep(.030,.055,f.z)*(1.-smoothstep(.20,.27,f.y))*.75);
-    float oj=length(vec3(x,p.yz)-uOjo); k=mix(k,vec3(.30,.225,.15),tira(oj,.026,.040,.006)*.55); k=mix(k,vec3(.33,.26,.18),smoothstep(-.020,-.055,f.z)*.75);
-    k=mix(k,osc*.9,tira(f.y,.262,.300,.012)*smoothstep(-.040,-.018,f.z)*.7); k=mix(k,bla,smoothstep(.255,.300,f.y)*smoothstep(-.022,-.040,f.z)*.95); k=mix(k,bla*.8,tira(f.y,.288,.306,.006)*smoothstep(.004,.018,x)*.5);
+    float oj=length(vec3(x,p.yz)-uOjo); k=mix(k,vec3(.26,.19,.125),tira(oj,.030,.044,.008)*.35); k=mix(k,vec3(.25,.19,.13),smoothstep(-.015,-.060,f.z)*.7);
+    k=mix(k,osc*.9,tira(f.y,.262,.300,.012)*smoothstep(-.040,-.018,f.z)*.7); k=mix(k,bla,smoothstep(.255,.300,f.y)*smoothstep(-.022,-.040,f.z)*.95); k=mix(k,bla*.7,tira(f.y,.288,.306,.006)*smoothstep(.004,.018,x)*.5);
     float la=length((f-vec3(.0555,.143,.000))*vec3(1.,1.,2.6)); k=mix(k,osc*.35,1.-smoothstep(.010,.020,la)); c=mix(c,k,cara); }
   float ore=smoothstep(.062,.085,x)*smoothstep(1.485,1.51,p.y)*step(p.z,.86); c=mix(c,mix(vec3(.135,.090,.056),cre*1.1,smoothstep(.80,.52,ao)),ore);
   c*=1.+.30*n+.34*n2; return max(c,vec3(.003)); }
@@ -29,16 +29,16 @@ const LUCES = `vec3 pelada(vec3 a,vec3 n,vec3 p,float ao,float k){ vec3 v=normal
 vec3 brillo(vec3 n,vec3 p,float g){ vec3 v=normalize(p-uCam),r=reflect(v,n); float f=.04+.96*pow(1.-max(dot(-v,n),0.),5.); return cieloEn(vec3(r.x,abs(r.y),r.z),g)*f*.8+uSolC*pow(max(dot(r,uSolD),0.),mix(900.,60.,g/5.))*mix(9.,.5,g/5.)*luz(p,vec3(0.,1.,0.)).x; }`;
 const PIEL = `${LUCES}
 void surf(inout Surface s){ vec3 p=vOP,n=normalize(vN); float cr=smoothstep(.4,.6,vCol.r),pe=smoothstep(.35,.65,vCol.g),w=1.-smoothstep(.0008,.004,length(fwidth(p))),ao=vCol.a; vec3 c=pelaje(p,vInst.x,ao); float he=noise(p*vec3(300.,300.,110.))*.6+noise(p*vec3(640.,640.,230.))*.4; c*=1.+w*.5*(he-.5); c*=mix(1.,uHondo,vCol.b); vec3 e=vec3(0.);
-  if(cr>0.){ float a=noise(p*vec3(70.,26.,70.)),b=noise(p*190.); vec3 h=mix(vec3(.105,.066,.038),vec3(.25,.175,.105),a*.7+b*.3); h=mix(h,vec3(.46,.38,.27),smoothstep(.55,.9,noise(p*13.))*.35); h*=.72+.5*b*w; c=mix(c,h,cr); }
+  if(cr>0.){ float a=noise(p*vec3(70.,26.,70.)),b=noise(p*190.); vec3 h=mix(vec3(.105,.066,.038),vec3(.25,.175,.105),a*.7+b*.3); h=mix(h,vec3(.46,.38,.27),smoothstep(.55,.9,noise(p*13.))*.35); h=mix(h,vec3(.50,.43,.32),(1.-ao)*1.6); h*=.66+.6*b*w; c=mix(c,h,cr); ao=mix(ao,1.,cr); }
   if(pe>0.){ float g=noise(p*420.); c=mix(c,vec3(.016,.013,.012)*(1.+.8*g*w),pe); if(p.y>.5) e+=brillo(normalize(n+(g-.5)*.35*w),vWP,3.5)*pe*.7; }
   float o=0.; vec3 d=vec3(abs(p.x),p.yz)-uOjo; float r=length(d); if(p.y>1.2){ c*=mix(.10,1.,smoothstep(.0172,.0215,r)); o=1.-smoothstep(.0170,.0178,r); }
-  if(o>0.){ vec3 q=enCara(p)-enCara(uOjo); float pu=(1.-smoothstep(.0036,.0046,abs(q.z)))*(1.-smoothstep(.0082,.0095,abs(q.y))); float iris=1.-smoothstep(.0112,.0128,length(q.yz)); vec3 k=mix(vec3(.020,.012,.009),mix(vec3(.105,.048,.016),vec3(.0015),pu),iris); c=mix(c,k,o); ao=mix(ao,1.,o); e+=(brillo(n,vWP,.5)+cieloEn(normalize(n+vec3(0.,.4,0.)),4.)*.035)*o; }
+  if(o>0.){ vec3 q=enCara(p)-enCara(uOjo); float pa=abs(q.z+.0012)/(.0108*max(1.-pow(abs(q.y)/.0195,2.),.02)); o*=1.-smoothstep(.94,1.04,pa); c=mix(c,vec3(.016,.011,.009),(1.-smoothstep(1.0,1.75,pa))*(1.-o)); c*=mix(1.,.45,step(0.,q.z)*(1.-smoothstep(.6,1.,pa))); float pu=(1.-smoothstep(.0036,.0046,abs(q.z)))*(1.-smoothstep(.0082,.0095,abs(q.y))); float iris=1.-smoothstep(.0112,.0128,length(q.yz)); vec3 k=mix(vec3(.010,.006,.005),mix(vec3(.026,.012,.006),vec3(.0012),pu),iris); c=mix(c,k,o); ao=mix(ao,1.,o); e+=(brillo(n,vWP,.5)*.45+vec3(1.,.93,.82)*((1.-smoothstep(.0016,.0030,length((q.yz-vec2(.0035,.0048))*vec2(.8,1.))))*1.5+(1.-smoothstep(.004,.010,length((q.yz-vec2(.001,.0065))*vec2(.6,1.6))))*.10))*o; }
   vec3 col=mix(pelada(c,n,vWP,ao,0.),pinta(c,n,vWP)*ao,max(o,max(cr,pe))); s.emissive=aire(col+e,vWP); s.albedo=vec3(0.); }`;
-const LARGO = '.058';
+const LARGO = '.050';
 const PELO_V = `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float k=aUV.x,l=aCol.b*${LARGO}; vec3 g=P.y>1.36&&P.z>.78?-uEje:vec3(0.,-.75,-.66); g-=N*dot(g,N); P+=(N*k*.72+g*k*k*.95)*l; N=normalize(N+g*k*.35); }`;
 const PELO_S = `${LUCES}
-void surf(inout Surface s){ vec3 p=vOP; float k=vUV.x,l=vCol.b*${LARGO}; if(l<.0022||vCol.r>.5) discard; vec3 q=p*(p.y>1.36&&p.z>.74?vec3(430.):vec3(250.,250.,210.)); q+=1.3*noise(p*62.); vec3 i=floor(q),f=fract(q); float m=9.,id=0.; for(int a=0;a<8;a++){ vec3 o=vec3(a&1,(a>>1)&1,a>>2)-step(f,vec3(.5)); vec3 r=hash33(i+o); float d=length(o+.2+.6*r-f); if(d<m){ m=d; id=r.x; } }
-  float alto=.35+.65*id; if(k>alto||m>mix(.80,.17,k/alto)) discard; vec3 c=pelaje(p,vInst.x,vCol.a)*mix(.45,1.30,k)*(.74+.52*id); s.emissive=aire(pelada(c,normalize(vN),vWP,vCol.a*mix(.5,1.,k),k),vWP); s.albedo=vec3(0.); }`;
+void surf(inout Surface s){ vec3 p=vOP; float k=vUV.x,l=vCol.b*${LARGO}; if(l<.0014||vCol.r>.5) discard; vec3 q=p*(p.y>1.36&&p.z>.74?vec3(430.):vec3(250.,250.,210.)); q+=1.3*noise(p*62.); vec3 i=floor(q),f=fract(q); float m=9.,id=0.; for(int a=0;a<8;a++){ vec3 o=vec3(a&1,(a>>1)&1,a>>2)-step(f,vec3(.5)); vec3 r=hash33(i+o); float d=length(o+.2+.6*r-f); if(d<m){ m=d; id=r.x; } }
+  float alto=.35+.65*id; if(k>alto||m>mix(.80,.17,k/alto)) discard; vec3 c=pelaje(p,vInst.x,vCol.a)*(p.y>1.3&&p.z>.8?mix(.62,1.10,k)*(.88+.24*id):mix(.45,1.30,k)*(.74+.52*id)); s.emissive=aire(pelada(c,normalize(vN),vWP,vCol.a*mix(.5,1.,k),k),vWP); s.albedo=vec3(0.); }`;
 const SOMBRA = `void surf(inout Surface s){ vec2 l=luz(vWP,vec3(0.,1.,0.)); if(l.x<.35||vCol.r>1.5) discard; vec3 a=cesped(vec3(.15),vWP.xz,1.,length(vWP-uCam)); s.emissive=aire(a*(ambiente(vec3(0.,1.,0.))*l.y*.9+uSolC*uSolD.y*.08),vWP); s.albedo=vec3(0.); }`;
 
 // por dónde corren: hacia el oeste, por delante de la cámara, y a la vuelta del baluarte
@@ -70,5 +70,5 @@ export async function ponCiervos(E, { root, mat, piso, D, lista, hi }) {
       L.forEach((e, i) => g.sombra.set(i, { ...e.q, matrix: mundo(e), visible: true })); for (const [c, k] of [[g.cerca, a], [g.lejos, b], [g.sombra, L.length]]) { c.visible = k > 0; for (const o of c.objs) o.count = Math.max(1, k); for (let i = k; i < c.count; i++) if (c.state[i].visible) c.set(i, { visible: false }); c.flush(); for (const o of c.objs) if (o.bounds) o.bounds = [o.bounds[0], o.bounds[1], o.bounds[2], o.bounds[3] + 6]; } }
   };
   pon(0);
-  return { pon, est, ciervo: { est: est[0], set(o) { if ('cabeza' in o) heroe.cabeza = o.cabeza; if ('t' in o) heroe.t = o.t; } }, huye(s) { susto = s > 0 ? s : null; } };
+  return { pon, est, ciervo: { est: est[0], set(o) { if ('cabeza' in o) heroe.cabeza = o.cabeza; if ('t' in o) heroe.t = o.t; if ('yaw' in o) est[0].yaw = o.yaw ?? lista[0].yaw; } }, huye(s) { susto = s > 0 ? s : null; } };
 }
