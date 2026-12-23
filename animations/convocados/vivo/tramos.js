@@ -11,7 +11,7 @@ const bloques = CUBOS.map(([a, b], i) => ({ zona: `cubos${i}`, a, b, menos: a, e
 // zona de cada escena. alto: para qué forma se encuadró, 'cine' (2,39 a 1) o 'tele' (16:9). Si la escena usa varias zonas, cada una con los segundos que le tocan.
 // desde: ya va con los segundos de la tabla, sin ritmo, contados a partir de ese (otros.js, FINAL); al llegar a tope se queda ahí. bandas: las negras las pinta la propia escena. cambio: el de la escena, si no vale el de la tabla. La que no está aquí aún no tiene quien la pinte: se ve negro
 const RODAJE = {
-  grupo: { zona: 'grupo' }, cutre: { zona: 'cutre', bandas: true, desde: 0 }, desconectado: { zona: 'cutre', desde: 100 }, cascada: { zona: 'cascada' }, desierto: { zona: 'desierto' }, pueblo: { zona: 'pueblo', alto: 'cine' }, alex: { zona: 'poza' },
+  grupo: { zona: 'grupo' }, cutre: { zona: 'cutre', bandas: true, desde: 0 }, desconectado: { zona: 'cutre', desde: 100 }, cascada: { zona: 'cascada' }, desierto: { zona: 'desierto', desde: 9 }, pueblo: { zona: 'pueblo', alto: 'cine' }, alex: { zona: 'poza' },
   cubos: bloques, pol: bloques, joan: bloques, ana: bloques, alvaro: { zona: 'alvaro' }, mati: { zona: 'mati', encima: 'mati', desde: 0 }, lucas: { zona: 'lucas' }, jordi: { zona: 'jordi' },
   arena: { zona: 'partida', desde: ACTOS.arena, cambio: ['cuchillo', 0.9, 0] }, contodo: { zona: 'partida', desde: MIRAN - 2.5, tope: MIRAN }, ocho: { zona: 'partida', desde: ACTOS.puesto }, anillo: { zona: 'partida', desde: ACTOS.anillo }, ojo: { zona: 'ojo' },
 };
