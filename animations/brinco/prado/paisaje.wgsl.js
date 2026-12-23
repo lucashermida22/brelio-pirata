@@ -28,7 +28,12 @@ fn deSenda(c: vec2f, l: f32) -> vec3f {
 }
 // Riscos: franjas de lana lila, azul y cruda
 fn franjas(y: f32, d: f32) -> vec3f { let q = y / 2.6 + d; let h = fract(floor(q) * .381 + .13); var c = vec3f(.37, .34, .50); if (h > .30) { c = vec3f(.27, .35, .50); } if (h > .58) { c = vec3f(.52, .47, .56); } if (h > .84) { c = vec3f(.72, .62, .48); } return c; }
-fn luzAlta(N: vec3f) -> vec3f { let c = cielo(normalize(vec3f(N.x, max(N.y, .05) + .15, N.z)), 6.); return mix(vec3f(.17, .19, .09) * lum(ESOL) * .30, c, .5 + .5 * N.y); }
+// La lana no brilla: el sol la rodea y se queda en la pelusa. nl: coseno con el sol
+fn mate(nl: f32) -> f32 { let k = sat((nl + .55) / 1.55); return .66 * k * (1.35 - .35 * k); }
+// halo de pelusa: más clara hacia el borde, del color del hilo y a los dos lados de la luz
+fn halo(c: vec3f, N: vec3f, V: vec3f, luz: vec3f) -> vec3f { let e = 1. - sat(dot(N, V)); return sqrt(max(c, vec3f(0.))) * c * luz * (.10 + .55 * e * e); }
+// luz del cielo. Se mira apartado del sol: su mancha en el mapa del cielo dejaba en la lana un brillo de barniz
+fn luzAlta(N: vec3f) -> vec3f { let S = M.sol.xyz; let d0 = normalize(vec3f(N.x, max(N.y, .05) + .15, N.z)); let d1 = d0 - S * max(dot(d0, S) - .25, 0.); let c = cielo(normalize(vec3f(d1.x, max(d1.y, .12), d1.z)), 6.) * 1.15; return mix(vec3f(.17, .19, .09) * lum(ESOL) * .30, c, .5 + .5 * N.y); }
 `;
 
 export const SUELO = COMUN_PRADO + /* wgsl */`
@@ -66,8 +71,8 @@ fn retales(q: vec2f) -> vec4f {
   c *= mix(.30, 1., max(smoothstep(P.bicho.w * .74, P.bicho.w * .98, lej), step(N0.y, .68)));      // debajo de las puntadas con volumen, el fondo
   let mic = n2 * mix(1.15, .85, lejos); if (pared) { if (porX) { N += vec3f(0., mic.y, -mic.x); } else { N += vec3f(-mic.x, mic.y, 0.); } } else { N += vec3f(-mic.x, 0., -mic.y); } N = normalize(N);
   c *= tono * mix(.30, 1.16, smoothstep(.02, .80, hu)); let hueco = clamp(1. + v.a.y * .10, .45, 1.15) * mix(.55, 1.05, hu);
-  let so = solBola(v.p) * mix(solPared(v.p, N0, .0004, grano(v.s.xy)), 1., step(1.5, v.a.z)) * min(v.a.z - 2. * step(1.5, v.a.z), 1.) * solDragon1(v.p + N0 * .05); let nl = dot(N, M.sol.xyz); let dif = sat((nl + .22) / 1.22);
-  var L = c * (luzAlta(N) * hueco + ESOL * dif * so); L += c * pow(1. - sat(dot(N0, V0)), 4.) * (luzAlta(N0) + ESOL * so * .3) * .6 * (1. - lejos);
+  let so = solBola(v.p) * mix(solPared(v.p, N0, .0004, grano(v.s.xy)), 1., step(1.5, v.a.z)) * min(v.a.z - 2. * step(1.5, v.a.z), 1.) * solDragon1(v.p + N0 * .05); let dif = mate(dot(N, M.sol.xyz));
+  var L = c * (luzAlta(N) * hueco + ESOL * dif * so); L += halo(c, N, V0, luzAlta(N0) + ESOL * so * .25) * (1. - lejos * .6);
   L += vec3f(.35, .5, .9) * fiel * ESOL * .035 * (1. - so);
   return Sale(vec4f(conBruma(L, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.p), 0., 1.));
 }`;
@@ -86,16 +91,18 @@ fn onda(p: vec2f, t: f32) -> vec2f { let a = textureSampleLevel(tRui, sRep, vec3
   let mt = azar((u32(i32(bl.x) + 20000) * 73856093u) ^ (u32(i32(bl.y) + 20000) * 19349663u) ^ ((k / 6u) * 26544357u + 91u)); let xz = bl.xy + mt.xy * bl.z + (h.xy - .5) * .10; let m = mapa(xz); let l = abs(m.y); let raiz = vec3f(xz.x, m.x, xz.y); let d = length(raiz - M.cam.xyz);      // de seis en seis: cada mata, un fleco
   let bo = P.cosas.x + (textureSampleLevel(tRui, sRep, vec3f(xz.y / 31., .3, .6), 0.).b - .5) * 2.4; let es = bl.z / f32(la); let mata = ru2(xz / 6.7).b;
   var alto = (.26 + .14 * h.z + .26 * mt.z) * step(mt.w, mix(.04, .60, smoothstep(.46, .62, mata))) * (1. + es * .8); alto *= smoothstep(bo + .25, bo + .6, l) * smoothstep(.62, .74, m.z + (h.w - .5) * .1) * smoothstep(P.ibon.x + 1.5, P.ibon.x + 3., m.x); let fin = P.cosas.y; alto *= smoothstep(fin, fin * .75, d + (h.w - .5) * 20.); if (alto < .03) { return v; }
-  let u = f32(vi / 2u) / 4.; let s = f32(vi & 1u) * 2. - 1.; let an = h.w * 6.283; let dir = vec2f(cos(an), sin(an)); let ro = normalize(M.r.xz + dir * .55); let ancho = (.034 + .012 * h.x) * (1. + es * 1.6) * max(1., d / 26.);
-  let pi = xz - P.bicho.xz; let pd = length(pi); let pisa = smoothstep(1.7, .5, pd) * step(abs(m.x - P.bicho.y), 1.2); let caida = dir * (.55 + .5 * h.y) + onda(xz, M.t.x) + pi / max(pd, .1) * pisa * 1.5; let caiP = dir * (.55 + .5 * h.y) + onda(xz, M.t.x - .0166) + pi / max(pd, .1) * pisa * 1.5;
-  let al = alto * (1. - .65 * pisa); let riz = sin(u * 5.5 + h.x * 6.) * .10 * u; let ex = vec3f(ro.x, 0., ro.y) * s * ancho * (1. - pow(u, 6.) * .5) + vec3f(dir.y, 0., -dir.x) * riz * al; let y = al * (u - .30 * u * u * u);
-  v.p = raiz + vec3f(caida.x, 0., caida.y) * al * u * u + vec3f(0., y - .03, 0.) + ex; let pp = raiz + vec3f(caiP.x, 0., caiP.y) * al * u * u + vec3f(0., y - .03, 0.) + ex; v.s = M.vp * vec4f(v.p, 1.); v.m = vel(v.p, pp);
-  v.n = normalize(vec3f(caida.x * u * .7, 1., caida.y * u * .7) + vec3f(ro.x, 0., ro.y) * s * .75); v.c = hierba(raiz) * (1.05 + .4 * mt.x); if (mt.y > .86) { v.c = vec3f(.80, .58, .08); } if (mt.y > .95) { v.c = vec3f(.80, .30, .06); } v.q = vec3f(u, s, d); return v;
+  // cada hebra es un bucle: sale de la tierra, da la vuelta y vuelve; en cada mata, unas cuantas sueltas que acaban en el aire
+  let u = f32(vi / 2u) / 8.; let s = f32(vi & 1u) * 2. - 1.; let an = h.w * 6.283; let dir = vec2f(cos(an), sin(an)); let ancho = (.026 + .008 * h.x) * (1. + es * 1.2) * max(1., d / 30.); let suelta = step(.72, h.y);
+  let pi = xz - P.bicho.xz; let pd = length(pi); let pisa = smoothstep(1.7, .5, pd) * step(abs(m.x - P.bicho.y), 1.2); let al = alto * (1. - .65 * pisa); let ab = alto * (.30 + .45 * h.x);
+  let a = bucle(u, dir, al, ab, suelta, h); let b = bucle(u + .04, dir, al, ab, suelta, h); let t = normalize(b - a); let mece = vec3f(onda(xz, M.t.x), 0.).xzy * al * .30 * sin(min(u, .5) * PI); let meca = vec3f(onda(xz, M.t.x - .0166), 0.).xzy * al * .30 * sin(min(u, .5) * PI);
+  let c0 = raiz + a + mece + vec3f(0., -.05, 0.); let V0 = normalize(M.cam.xyz - c0); let la2 = normalize(cross(t, V0)); let ex = la2 * s * ancho; v.p = c0 + ex; v.s = M.vp * vec4f(v.p, 1.); v.m = vel(v.p, v.p - mece + meca);
+  v.n = la2; v.c = hierba(raiz) * (1. + .35 * mt.x); if (mt.y > .86) { v.c = vec3f(.80, .58, .08); } if (mt.y > .95) { v.c = vec3f(.80, .30, .06); } v.q = vec3f(u * (al * 2. + ab) / ancho * .16, s, sat(a.y / max(al, .01))); return v;
 }
-@fragment fn fs(v: V) -> Sale {
-  let V0 = normalize(M.cam.xyz - v.p); let S = M.sol.xyz; let N = normalize(v.n); let z = dot(v.p - M.cam.xyz, M.f.xyz); let tor = abs(fract(v.q.x * 7. + v.q.y * .55) - .5) * 2.; let fib = mix(1., (.55 + .6 * smoothstep(.0, .45, tor)) * (.62 + .5 * sqrt(max(1. - v.q.y * v.q.y, 0.))), smoothstep(45., 12., v.q.z));      // hebra de dos cabos
-  let so = solBola(v.p) * solPared(v.p, vec3f(0., 1., 0.), .0004, grano(v.s.xy)) * solDragon1(v.p + vec3f(0., .06, 0.)); let oc = mix(.34, 1.12, smoothstep(0., .75, v.q.x)); let dif = sat((dot(N, S) + .35) / 1.35); let tras = pow(sat(dot(-V0, S)), 3.) * .25 * v.q.x;
-  let c = v.c * fib; var L = c * (luzAlta(N) * oc + ESOL * so * (dif * mix(.55, 1.08, v.q.x) + tras)); L += c * pow(1. - sat(dot(N, V0)), 3.) * ESOL * so * .18;
+fn bucle(u: f32, dir: vec2f, al: f32, ab: f32, suelta: f32, h: vec4f) -> vec3f { let g = u * PI * mix(1., .62, suelta); let l = ab * (1. - cos(g)) * .5 * mix(1., 1.5, suelta); let tu = sin(g + h.z * 2.) * ab * .22; return vec3f(dir.x * l - dir.y * tu, al * sin(g), dir.y * l + dir.x * tu); }
+@fragment fn fs(v: V) -> Sale {      // hebra redonda de dos cabos, mate
+  let V0 = normalize(M.cam.xyz - v.p); let z = dot(v.p - M.cam.xyz, M.f.xyz); let N = normalize(v.n * v.q.y + V0 * sqrt(max(1.02 - v.q.y * v.q.y, 0.))); let cerca = smoothstep(40., 12., z); let tor = abs(fract(v.q.x + v.q.y * .30) - .5) * 2.; let fib = rui(vec3f(v.q.y * .8 + v.q.x * 1.6, v.q.x * .4, v.c.r * 5.)).a - .5;
+  let c = v.c * mix(1., (.55 + .55 * smoothstep(.0, .5, tor)) * (1. + fib * .6), cerca); let so = solBola(v.p) * solPared(v.p, vec3f(0., 1., 0.), .0004, grano(v.s.xy)) * solDragon1(v.p + vec3f(0., .06, 0.)); let oc = mix(.40, 1.05, smoothstep(0., .8, v.q.z));
+  var L = c * oc * (luzAlta(N) + ESOL * so * mate(dot(N, M.sol.xyz))); L += halo(c, N, V0, luzAlta(N) + ESOL * so * .25) * oc;
   return Sale(vec4f(conBruma(L, v.s.xy * M.tam.zw, z), 1.), vec4f(v.m, 0., 1.));
 }`;
 
@@ -134,7 +141,7 @@ const CARAS = array<vec2f, 6>(vec2f(0., 0.), vec2f(1., 0.), vec2f(0., 1.), vec2f
 @fragment fn fs(v: V) -> Sale {
   let V0 = normalize(M.cam.xyz - v.p); let z = dot(v.p - M.cam.xyz, M.f.xyz); let k = smoothstep(60., 15., z); let vu = select(v.q.x * 3. + v.q.y * 21., v.q.x * 2. + v.q.y * 17., v.q.z > .5); let f = fract(vu / (2. * PI)) - .5; let cabo = sqrt(max(1. - 4. * f * f, 0.)); let fib = rui(v.p * vec3f(3.1, 3.1, 1.3)).a;
   let N = normalize(normalize(v.n) + (rui(v.p * 4.7).xyz - .3) * .35 * k + vec3f(0., f * .7, f) * k); var c = select(vec3f(.62, .47, .28), vec3f(.66, .16, .07), v.q.z > .5) * mix(.85, .40 + .60 * cabo + .25 * (fib - .5), k);
-  let so = solBola(v.p) * solPared(v.p, normalize(v.n), .0004, grano(v.s.xy)) * solDragon1(v.p + v.n * .05); let dif = sat((dot(N, M.sol.xyz) + .3) / 1.3); var L = c * (luzAlta(N) * (.6 + .4 * sat(v.n.y + .5)) + ESOL * dif * so); L += c * pow(1. - sat(dot(v.n, V0)), 3.) * (luzAlta(N) + ESOL * so * .3) * .8;
+  let so = solBola(v.p) * solPared(v.p, normalize(v.n), .0004, grano(v.s.xy)) * solDragon1(v.p + v.n * .05); let dif = mate(dot(N, M.sol.xyz)); var L = c * (luzAlta(N) * (.6 + .4 * sat(v.n.y + .5)) + ESOL * dif * so); L += halo(c, normalize(v.n), V0, luzAlta(N) + ESOL * so * .25);
   return Sale(vec4f(conBruma(L, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.p), 0., 1.));
 }`;
 

@@ -7,11 +7,11 @@ import { creaPaisaje } from '../paisaje.js';
 import { creaCosas, creaHilos } from '../../cosas/index.js';
 import { creaMadejas } from '../../cosas/ovillos.js';
 import { siembra } from '../../cosas/prado.js';
-import { alto, camino, LARGO, BARRANCO } from './forma.js';
+import { alto, camino, perfil, LARGO, BARRANCO } from './forma.js';
 
 const q = new URLSearchParams(location.search), di = (s) => { document.querySelector('#d').textContent = s; }, lienzo = document.createElement('canvas'); document.body.prepend(lienzo);
 const ve = { tramo: 'prado', s: 0, pos: [0, 0, 0], posAnt: [0, 0, 0], arriba: [0, 1, 0], adelante: [0, 0, 1], giro: 0, giroAnt: 0, vel: [0, 0, 18], rapidez: 9, zancada: 0, fase: 0, ladea: 0, estado: 'corre', sEstado: 1, muelle: 0, salto: 0, voltereta: 0, suelo: true, madejas: [1, 1, 1, 1, 1, 1], total: 6, de: 30, d: 0 };
-const pon = (d) => { const c = camino(d), g = Math.atan2(camino(d + 0.5) - camino(d - 0.5), 1); ve.posAnt = ve.pos; ve.giroAnt = ve.giro; ve.pos = [c, alto(c, d), d]; ve.giro = g; ve.d = ve.zancada = d; ve.fase = d / 3.1; };
+const pon = (d) => { const c = camino(d), g = Math.atan2(camino(d + 0.5) - camino(d - 0.5), 1); ve.posAnt = ve.pos; ve.giroAnt = ve.giro; const [b0, b1] = BARRANCO, u = (d - b0 + 5) / (b1 - b0 + 10), vuela = u > 0 && u < 1; ve.pos = [c, vuela ? perfil(d) + 14 * u * (1 - u) : alto(c, d), d]; ve.suelo = !vuela; ve.estado = vuela ? 'salta' : 'corre'; ve.giro = g; ve.d = ve.zancada = d; ve.fase = d / 3.1; };
 const mira = () => { const [x, y, z] = ve.pos, g = ve.giro, s = Math.sin(g), c = Math.cos(g); return { pos: [x - s * 7.8, y + 3.3, z - c * 7.8], target: [x + s * 5, y + 1.2, z + c * 5], fov: 60, near: 0.2, far: 6000 }; };
 const paisaje = creaPaisaje({ alto, camino, LARGO, BARRANCO }), juego = { ve };
 // unas cuantas cosas en el borde, para ver el conjunto; las del juego las pone prado/zona.js
