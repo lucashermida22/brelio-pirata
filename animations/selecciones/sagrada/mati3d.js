@@ -13,8 +13,11 @@
 import { m4, clamp, norm, sub, cross, dot, len, lerp } from '../engine/math.js';
 import { cylinder, sphere, merge, transform } from '../engine/shapes.js';
 import { trs } from '../engine/math.js';
+import { POSES } from './mati3d-poses.js';
+import { TELA, telas } from './mati3d-telas.js';
 import { posador, apoyo, qrot, qmul } from '../memes/cuerpos.js';
 
+export { POSES };
 const U = { pack: new URL('../assets/mati3d.pack', import.meta.url).href, cara: new URL('../assets/mati3d-cara.webp', import.meta.url).href, jug: new URL('../assets/players.pack', import.meta.url).href };
 const h = (s) => [1, 3, 5].map((i) => { const c = parseInt(s.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
 // por zona: [luz, sombra] · piel, negro, blanco, oro, goma, pelo, ojo, lente, rojo, forro · tinta al final
@@ -36,15 +39,15 @@ float azar2(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 const SURF = `void surf(inout Surface s){ gDir=1.; int z=int(vCol.r*255./16.+.5); vec3 N=normalize(vN),V=normalize(uCam-vWP); if(!gl_FrontFacing) N=-N;
  vec3 li=uClaro[z].rgb,os=uOscuro[z].rgb,tin=uClaro[10].rgb; float ao=vCol.g,px=max(length(fwidth(vOP)),1e-6),d=dot(N,uSol)*.5+.5,nv=max(dot(N,V),0.);
  float m=d*mix(.55,1.,smoothstep(.15,.85,ao))-.10*vCol.b; float e=max(fwidth(m),.004);
- bool tela=z==1||z==2; float corte=z==5?.60:z==1?.62:.50; float luz=smoothstep(corte-e,corte+e,m);
+ float corte=z==5?.60:z==1?.62:.50; float luz=smoothstep(corte-e,corte+e,m);
  vec3 c=mix(os,li,luz);
  // segundo escalón: brillo, y sombra propia aún más honda
- float alto=smoothstep(.90-e,.90+e,m); if(z==0) c=mix(c,mix(li,vec3(1.,.96,.86),.45),alto*.8); else if(z==2) c=mix(c,vec3(1.),alto*.7);
+ float alto=smoothstep(.90-e,.90+e,m); if(z==0) c=mix(c,mix(li,vec3(1.,.96,.86),.45),alto*.8);
  // trama: trazos de tinta que se afinan hacia la luz
  float g=dot(vOP,normalize(vec3(.62,1.,.35)))*uPaso,w=fwidth(g),ray=abs(fract(g+.06*sin(dot(vOP,vec3(31.,17.,23.))))-.5)*2.; float hondo=smoothstep(corte-.02,corte-.24,m),tr=1.-smoothstep(hondo*.62-w,hondo*.62+w,ray); tr*=uTrama*(1.-smoothstep(.5,1.3,w))*step(.01,hondo); if(z==0||z==2) c=mix(c,tin,tr*.72);
  // surcos dibujados: el relieve de la malla convertido en línea
  float su=z==0&&vUV.x<0.?smoothstep(.50,.68,vCol.b)*.85:0.; c=mix(c,tin,su);
- if(z==1){ float f=pow(1.-nv,2.5); c=mix(c,uClaro[1].rgb*2.2+vec3(.02,.02,.05),smoothstep(.42,.50,f*(.4+d))); }
+ if(z==1||z==2||z==9) tela(z,c,N,V,li,os,tin,m,corte,ao);
  if(z==5){ float q=vUV.y*7.+floor(vUV.y*7.)*.3,k=fract(q),br=smoothstep(.30,.36,m+.10*sin(vUV.x*9.+floor(q)*2.1)-.25); vec3 azul=uClaro[5].rgb; c=mix(uOscuro[5].rgb,azul,br); float hilo=smoothstep(.10,.0,abs(k-.5)-.10*(1.-vUV.x)); float bri=smoothstep(.12,.0,abs(dot(N,normalize(uSol+V))-.93+.05*sin(q*3.))-.02); c=mix(c,azul*3.+vec3(.05,.05,.09),bri*step(.02,vUV.x)*step(vUV.x,.9)); c=mix(c,tin,hilo*.8*step(.2,vUV.x)); }
  if(z==3){ float r=dot(reflect(-V,N),normalize(uSol+vec3(0.,.4,0.))); c=mix(c,vec3(1.,.98,.86),smoothstep(.72,.76,r)); c=mix(c,os*.5,smoothstep(.12,.06,abs(r+.05))); }
  if(z==4) c=mix(c,uClaro[4].rgb*2.4,smoothstep(.86,.90,d)*.7);
@@ -55,35 +58,11 @@ const LENTE = `void surf(inout Surface s){ gDir=1.; vec2 u=vUV; float f=smoothst
 const BORDE = `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ P+=N*uGrueso*aCol.a*1.275; }`;
 const BORDE_S = `void surf(inout Surface s){ gDir=1.; s.albedo=uClaro[10].rgb*uBrillo; }`;
 
-// ---- poses: se parte de un clip y se retuerce. [x, y, z] en metros del cuerpo ----
-const X_ = [1, 0, 0], Y_ = [0, 1, 0], Z_ = [0, 0, 1];
-export const POSES = {
-  // quieto y plantado, apoyado en la muleta
-  planta: { mul: [.04, 1, .05], suelo: true, f(P, t) { P.clip('idle', t); P.gira('Spine1', X_, -.10).gira('Head', X_, -.02).gira('Head', Y_, .10); P.alcanza('L', [.44, 1.13, .16], [.7, -.1, -.8]).agarra('L', [.04, 1, .05]).puño('R', .7); } },
-  // la muleta al sol y el otro brazo cruzado por el pecho
-  heroe: { mul: [-.35, -1, -.12], f(P, t) { P.clip('idle', 0); P.gira('Pelvis', Z_, -.12).gira('Spine', Z_, .16).gira('Spine1', Z_, .14).gira('Spine1', Y_, -.45).gira('Head', Y_, .75).gira('Head', Z_, -.12); P.alcanza('L', [.44, 2.18, .10], [1, .1, -.3]).agarra('L', [.35, 1, .12]); P.alcanza('R', [-.16, 1.66, .30], [-1, .25, -.1]); P.alcanza('R', [-.22, .13, -.16], [-.5, 0, 1], true).alcanza('L', [.40, .11, .12], [.8, 0, 1], true); } },
-  // cae del cielo panza abajo: la cabeza por delante, brazos y piernas al viento (el cuerpo gira sobre la pelvis, a 1 m del origen)
-  caida: { f(P, t) { const w = (a, b) => Math.sin(t * a + b); P.clip('idle', 0); P.gira('Spine', X_, -.22).gira('Spine1', X_, -.22).gira('Head', X_, -.45); P.alcanza('L', [.86, 1.80 + .05 * w(17, 0), -.16], [.3, -.6, -.8]).alcanza('R', [-.80, 1.92 + .05 * w(19, 1), -.10], [-.3, -.6, -.8]); P.alcanza('L', [.46, .42 + .04 * w(15, 2), -.52], [.6, 0, 1], true).alcanza('R', [-.34, .22 + .04 * w(16, 3), -.30], [-.6, 0, 1], true); P.gira('L Foot', X_, .7).gira('R Foot', X_, .7); P.gira('Pelvis', X_, 1.12).gira('Pelvis', Z_, .10 * w(3, 0)); } },
-  // la mano abierta ante la cara, la cadera quebrada y la muleta a la espalda
-  trio: { mul: [.72, .62, -.30], f(P, t) { P.clip('idle', 0); P.gira('Pelvis', Z_, .20).gira('Spine', Z_, -.20).gira('Spine1', Z_, -.22).gira('Spine1', Y_, .42).gira('Spine1', X_, -.12).gira('Head', Y_, -.30).gira('Head', Z_, .20).gira('Head', X_, .10); P.alcanza('R', [-.13, 1.60, .37], [-1, -.35, .1]); P.palma('R', [.10, 1, -.05], [.25, -.1, -1]); P.puño('R', 1, [.05, .12, .42, .60], .1); P.alcanza('L', [.62, 1.10, -.22], [.8, .3, -.6]).agarra('L', [.72, .62, -.30]); P.alcanza('L', [.30, .13, .22], [.7, 0, 1], true).alcanza('R', [-.32, .11, -.14], [-.8, 0, .8], true); } },
-  // el Stand se levanta: brazos abiertos, pecho fuera, barbilla arriba
-  stand: { f(P, t) { const r = .012 * Math.sin(t * 1.7); P.clip('idle', 0); P.gira('Spine', X_, -.10 - r).gira('Spine1', X_, -.16 - r).gira('Head', X_, .20); P.alcanza('L', [.80, 1.22 + r, .12], [.5, .1, -1]).alcanza('R', [-.80, 1.22 + r, .12], [-.5, .1, -1]); for (const S of ['L', 'R']) { const s = S === 'L' ? 1 : -1; P.palma(S, [s * .75, -.6, .25], [-s * .2, .1, 1]); P.puño(S, 1, [.12, .22, .34, .46], .2); } P.alcanza('L', [.27, .11, .04], [.5, 0, 1], true).alcanza('R', [-.27, .11, .04], [-.5, 0, 1], true); } },
-  // ráfaga de puñetazos: siete golpes por brazo y segundo, alternados
-  puños: { f(P, t) { const v = t * 7, g = (f) => { f -= Math.floor(f); return f < .28 ? 1 - (1 - f / .28) ** 3 : (1 - (f - .28) / .72) ** 1.6; }, a = g(v), b = g(v + .5), az = (n, i) => { const s = Math.sin(Math.floor(n) * 12.9898 + i * 78.233) * 43758.5453; return s - Math.floor(s) - .5; }, giro = (b - a) * .38; P.clip('idle', 0); P.gira('Pelvis', X_, .10).gira('Spine1', X_, .12).gira('Spine1', Y_, giro).gira('Head', Y_, -giro).gira('Head', X_, -.10);
-    for (const [S, s, k, n] of [['L', 1, a, v], ['R', -1, b, v + .5]]) { P.alcanza(S, [s * lerp(.36, .14 + .22 * az(n, 1), k), lerp(1.22, 1.50 + .36 * az(n, 2), k), lerp(.02, .88, k)], [s, -.35, -.2]).puño(S, 1); } P.alcanza('L', [.26, .13, .30], [.4, 0, 1], true).alcanza('R', [-.30, .14, -.30], [-.4, 0, 1], true); } },
-  // saca el balón con dos dedos, sin mirar demasiado. El balón cuelga de M.pinza('R')
-  dedos: { mul: [.06, 1, -.04], suelo: true, f(P, t) { P.clip('idle', 0); P.gira('Spine1', Y_, .30).gira('Head', Y_, -.52).gira('Head', X_, .06); P.alcanza('L', [.44, 1.13, .02], [.7, -.1, -.8]).agarra('L', [.06, 1, -.04]); P.alcanza('R', [-.42, 1.44, .52], [-.8, -.7, -.1]); P.palma('R', [-.25, .05, 1], [1, -.15, .2]); P.puño('R', 1, [.42, 1, 1.05, 1.1], .55); } },
-  // «Listo»: de espaldas, mira por encima del hombro, con el balón en la palma: M.palma('R')
-  listo: { mul: [.05, 1, .05], suelo: true, f(P, t) { P.clip('idle', t); P.gira('Spine', Y_, -.18).gira('Spine1', Y_, -.36).gira('Neck', Y_, -.35).gira('Head', Y_, -.62).gira('Head', X_, -.06); P.alcanza('L', [.42, 1.13, .14], [.7, -.1, -.8]).agarra('L', [.05, 1, .05]); P.alcanza('R', [-.50, 1.42, -.06], [-.4, -1, .1]); P.palma('R', [-.75, .25, -.45], [0, 1, 0]); P.puño('R', 1, [.22, .16, .18, .26], .1); } },
-  // clac, clac: anda despacio con la muleta, que se clava con cada paso de la derecha. Un ciclo dura 2 s; no avanza solo: 1,15 m por ciclo
-  camina: { mul: [0, 1, 0], suelo: true, f(P, t, M) { const c = t / 2, f = c - Math.floor(c); P.clip('walk2', c * 38 / 30); P.gira('Spine1', X_, -.12).gira('Head', X_, -.04); const z = .18 + .20 * Math.cos(f * 2 * Math.PI); P.alcanza('L', [.45, 1.13 + .02 * Math.max(0, -Math.sin(f * 2 * Math.PI)), z], [.7, -.1, -.8]); const d = [.02, 1, .30 * Math.cos(f * 2 * Math.PI) * -.55]; P.agarra('L', d).puño('R', .6); M.mul = d; } },
-};
-
 const at = (g, p, r = [0, 0, 0], s = 1) => transform(g, trs(m4(), p, r, s));
 export async function creaMati(E, { pack = null, stand = false } = {}) {
   const [PK, J, iC] = await Promise.all([E.pack(U.pack), pack || E.pack(U.jug), fetch(U.cara).then((r) => r.blob()).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))]), root = E.group(), [cl, os] = plana(stand ? 'oro' : 'normal'), sol = norm([-.5, .75, .6]);
   const com = { uClaro: cl, uOscuro: os, uBrillo: 1 };
-  const MP = E.mat({ name: 'mati3d', unlit: true, side: 'double', glsl: GL, surf: SURF, uniforms: { ...com, uSol: sol, uCara: E.tex(iC, { srgb: false, wrap: 'clamp' }), uTrama: 1, uPaso: 95, uLuzOro: stand ? 1 : 0 } });
+  const MP = E.mat({ name: 'mati3d', unlit: true, side: 'double', glsl: GL + TELA, surf: SURF, uniforms: { ...com, ...telas(E), uSol: sol, uCara: E.tex(iC, { srgb: false, wrap: 'clamp' }), uTrama: 1, uPaso: 95, uLuzOro: stand ? 1 : 0 } });
   const MB = E.mat({ name: 'mati3d-tinta', unlit: true, side: 'back', cast: false, vert: BORDE, surf: BORDE_S, uniforms: { ...com, uGrueso: .003 } });
   const ML = E.mat({ name: 'mati3d-lentes', unlit: true, blend: 'alpha', side: 'double', cast: false, surf: LENTE, uniforms: { ...com, uGafas: 0 } });
   const crew = E.crew(PK, { count: 1, live: true, meshes: [{ geo: 'mati', mat: MP }, { geo: 'mati', mat: MB }, { geo: 'lentes', mat: ML }] }); root.add(crew);
