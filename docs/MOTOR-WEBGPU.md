@@ -14,7 +14,7 @@ Se mira en `/animations/dragon/ver.html` (`?t=6.2` para en un segundo, `?escala=
 
 ## Tiempo de gráfica
 
-Medida: MacBook de pruebas, 3440×1440 de salida, unos 1,35 M de puntos internos. A 60 fps caben 16,6 ms; el tope es 14 para dejar aire. La cascada va hoy por 11,5.
+Medida: MacBook de pruebas, 3440×1440 de salida, hasta 2,4 M de puntos internos, que bajan si la gráfica no llega y vuelven a subir cuando sobra tiempo. A 60 fps caben 16,6 ms; el tope es 14 para dejar aire. La cascada va hoy por 11,5.
 
 | Parte | Tope |
 | --- | --- |

@@ -30,7 +30,7 @@ export const TIPOS = {
   esporas: { dibujo: 'halo', n: 7000, vida: [7, 12], cae: -0.5, frena: [0.4, 0.4, 1.2], talla: [0.018, 0.05], color: [0.25, 0.8, 1], color2: [0.8, 0.45, 1], brillo: 22, parpadeo: 0.8, alfa: 1, revoloteo: [0.8, 6], medio: [20, 11, 20] },
   chispas: { dibujo: 'punto', donde: 'fuente', n: 500, vida: [0.2, 0.7], cae: 3.2, frena: [0.2, 0.2, 0.9], talla: [0.004, 0.011], color: [1, 0.72, 0.26], color2: [1, 0.5, 0.1], brillo: 60, parpadeo: 4, alfa: 1, revoloteo: [0.8, 3], medio: [0.3, 0.3, 0.3], impulso: 2.2, hereda: 0.12 },
   // la estela del balón: hilo de oro que se queda en el aire, y chispas que saltan
-  oro: { dibujo: 'punto', donde: 'fuente', n: 60000, vida: [0.25, 1.5], cae: 0.1, frena: [0.03, 0.03, 0.4], talla: [0.002, 0.006], color: [1, 0.60, 0.16], color2: [1, 0.78, 0.36], brillo: 34, parpadeo: 2.5, alfa: 1, revoloteo: [0.9, 2.2], medio: [0.2, 0.2, 0.2], impulso: 0.3, hereda: 0.015 },
+  oro: { dibujo: 'punto', donde: 'fuente', n: 14000, vida: [0.2, 1.1], cae: 0.1, frena: [0.03, 0.03, 0.4], talla: [0.002, 0.006], color: [1, 0.60, 0.16], color2: [1, 0.78, 0.36], brillo: 34, parpadeo: 2.5, alfa: 1, revoloteo: [0.9, 2.2], medio: [0.2, 0.2, 0.2], impulso: 0.3, hereda: 0.015 },
   cubitos: { dibujo: 'cubo', donde: 'bola', n: 900, vida: [3, 5], cae: 9.8, frena: [0.02, 0.02, 0.05], aleteo: 0.4, talla: [0.03, 0.08], color: [0.3, 0.2, 0.12], color2: [0.16, 0.34, 0.08], rebote: 0.45, levanta: 9, medio: [0.5, 0.5, 0.5], impulso: 7 },
   // agua que cuaja en cubos en el aire: nace estirada y a los 0,5 s ya es un cubo que bota
   gotascubo: { dibujo: 'cubo', donde: 'bola', n: 1600, vida: [3, 6], cae: 9.8, frena: [0.01, 0.01, 0.03], aleteo: 0.3, talla: [0.04, 0.17], color: [0.05, 0.22, 0.62], color2: [0.16, 0.45, 0.85], luz: 0.5, parpadeo: 0.5, rebote: 0.42, levanta: 9, medio: [1.5, 0.3, 1.5], impulso: 8 },
@@ -39,9 +39,16 @@ export const TIPOS = {
 };
 
 /** La estela dorada de un balón con recorrido ({ pos, visible }, uno por fotograma). Si el plano no trae balón, no hay nada. */
+const porDonde = (l, fps) => (t) => { const x = Math.min(l.length - 1.001, Math.max(0, t * fps)), i = Math.floor(x); return l[i].map((a, j) => a + (l[i + 1][j] - a) * (x - i)); };
 export function estelaBalon({ balon, fps }) {
-  if (!balon?.pos) return []; const l = balon.pos, fuente = (t) => { const x = Math.min(l.length - 1.001, Math.max(0, t * fps)), i = Math.floor(x); return l[i].map((a, j) => a + (l[i + 1][j] - a) * (x - i)); };
+  if (!balon?.pos) return []; const fuente = porDonde(balon.pos, fps);
   return ['oro', 'chispas'].map((tipo) => ({ tipo, fuente, visible: balon.visible }));
+}
+/** Lo mismo sin balón: una brasa dorada que vuela sola por ese recorrido y va soltando alguna chispa. */
+export function brasaSuelta({ balon, fps }) {
+  if (!balon?.pos) return []; const fuente = porDonde(balon.pos, fps), visible = balon.visible;
+  return [{ tipo: 'esporas', donde: 'fuente', fuente, visible, n: 14, vida: [0.05, 0.1], cae: 0, frena: [0, 0, 0], revoloteo: [0, 1], medio: [0.03, 0.03, 0.03], hereda: 1, talla: [0.05, 0.09], color: [1, 0.55, 0.14], color2: [1, 0.7, 0.3], brillo: 60, parpadeo: 0 },
+    { tipo: 'chispas', fuente, visible, n: 420, vida: [0.15, 0.9], brillo: 40 }];
 }
 
 let pedido = null; const vivas = new Set();
