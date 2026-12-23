@@ -1,12 +1,34 @@
-// Chuleta de atajos: el botón del pie de página. Al abrirla, Mati (el 3D de «sagrada») cae del cielo, se quita la careta y te reta a un pulso: si le ganas, te la da.
-// Aquí solo está el botón. Lo demás (panel.js, escena.js, pulso.js) no se descarga hasta que se pulsa.
-import { $, toast } from '../util.js';
+// Chuleta de atajos: el botón del pie de página. Al abrirla, Mati (el 3D de «sagrada») cae del cielo, se quita la careta y te la da en cartas.
+// Aquí solo está el botón y la descarga de fondo; lo demás (panel.js, escena.js) llega después.
+import { $, webglOK, toast } from '../util.js';
+import { urlOf } from '../media.js';
 import { contextoComun } from '../volume.js';
+import { isOpen, saveData } from '../versus/runtime.js';
 import { vs } from '../versus/state.js';
 
 export const SONIDO = 'chuleta/entrada.mp3';
 export const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const panel = () => import('./panel.js');
+
+// Descarga de fondo: con la página en reposo, de una en una y con la prioridad más baja. Si arranca una animación, se corta lo que esté bajando
+// y se sigue cuando termine. Solo llena la caché del navegador: no compila ni monta nada, así que no puede dar tirones.
+function calienta() {
+  if (saveData() || quieto() || !webglOK()) return;
+  const reposo = window.requestIdleCallback || ((f) => setTimeout(f, 1500)), cola = [];
+  const paso = async () => {
+    if (isOpen()) return void setTimeout(paso, 2500);
+    const url = cola[0]; if (!url) return;
+    const corta = new AbortController(), ojo = setInterval(() => { if (isOpen()) corta.abort(); }, 120);
+    try { const r = await fetch(url, { priority: 'low', signal: corta.signal }); await r.arrayBuffer(); cola.shift(); }
+    catch (e) { if (!corta.signal.aborted) cola.shift(); }      // si falla de verdad, ya se bajará al abrirla
+    clearInterval(ojo); reposo(paso, { timeout: 8000 });
+  };
+  const empieza = async () => {
+    if (isOpen()) return void setTimeout(empieza, 2500);
+    try { const p = await panel(), e = await p.escena(); cola.push(...e.FICHEROS, urlOf(SONIDO)); paso(); } catch (e) { /* al abrirla se vuelve a intentar */ }
+  };
+  setTimeout(() => reposo(empieza, { timeout: 8000 }), 5000);      // después de lo que precarga la portada
+}
 
 export function initChuleta() {
   const b = $('#chuletaBtn'); let abriendo = false;
@@ -15,4 +37,5 @@ export function initChuleta() {
     if (!quieto()) contextoComun();      // el sonido hay que despertarlo dentro del toque
     try { (await panel()).abre(b); } catch (e) { console.error('[chuleta]', e); toast('Mati no encuentra la chuleta. Prueba otra vez'); } finally { abriendo = false; }
   });
+  if (document.readyState === 'complete') calienta(); else addEventListener('load', calienta, { once: true });
 }

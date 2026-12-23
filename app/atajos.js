@@ -5,8 +5,7 @@
 //   anim     carpeta de animations/ donde funciona
 //   palabra  lo que se teclea: minúsculas, sin acentos ni espacios
 //   que      la frase de la chuleta (sin ella sale solo la palabra, junto a otras sueltas)
-//   secreta  true → la chuleta solo la cuenta hasta que se le gana a Mati el asalto que la da
-//   asalto   2 o 3: en cuál se gana (solo las secretas)
+//   secreta  true → no sale en la chuleta: solo se cuenta
 //   igual    otra palabra ya registrada que hace lo mismo: salen en la misma línea
 //   prefijo  arranque de otra palabra, escuchado aparte para adelantarse a una más corta que lleva dentro. No sale ni se cuenta
 //   jugador  true → no es una palabra fija, sino el nombre de quien juegue; `palabra` es lo que se lee en la chuleta
@@ -42,14 +41,14 @@ export const ATAJOS = [
   { anim: S, palabra: 'var', carta: 'partido', que: 'Decide Knuckles', espera: 6 },
   { anim: S, palabra: 'ola', carta: 'partido', que: 'La grada, en pie', espera: 5 },
 
-  { anim: S, palabra: 'furious', escena: 'memes', secreta: true, asalto: 2, que: 'Álvaro cambia la moto por el estadio' },
-  { anim: S, palabra: 'jojo', escena: 'memes', secreta: true, asalto: 2, que: 'Mati para el tiempo. ¡Za warudo!' },
-  { anim: S, palabra: 'perreo', escena: 'memes', secreta: true, asalto: 2, que: 'El círculo central es una discoteca' },
-  { anim: S, palabra: 'titanes', escena: 'memes', secreta: true, asalto: 2, que: 'Un Mati de sesenta metros tras la grada' },
-  { anim: S, palabra: 'smash', escena: 'memes', secreta: true, asalto: 3, que: 'Mati los manda al espacio, uno a uno' },
-  { anim: S, palabra: 'tinder', escena: 'memes', secreta: true, asalto: 3, que: 'Mati y el tiburón se han gustado' },
-  { anim: S, palabra: 'bruh', escena: 'memes', secreta: true, asalto: 3, que: 'Se desploman todos a la vez' },
-  { anim: S, palabra: 'kawaii', escena: 'memes', secreta: true, asalto: 3, que: 'En miniatura y con corazones' },
+  { anim: S, palabra: 'furious', escena: 'memes', secreta: true },
+  { anim: S, palabra: 'jojo', escena: 'memes', secreta: true },
+  { anim: S, palabra: 'perreo', escena: 'memes', secreta: true },
+  { anim: S, palabra: 'titanes', escena: 'memes', secreta: true },
+  { anim: S, palabra: 'smash', escena: 'memes', secreta: true },
+  { anim: S, palabra: 'tinder', escena: 'memes', secreta: true },
+  { anim: S, palabra: 'bruh', escena: 'memes', secreta: true },
+  { anim: S, palabra: 'kawaii', escena: 'memes', secreta: true },
 
   { anim: 'mati', palabra: 'mati', que: 'O tres toques en su foto', espera: 2 },
 
@@ -67,12 +66,7 @@ export const ATAJOS = [
   { anim: T, palabra: 'campo', espera: 3 },
   { anim: T, palabra: 'su nombre', jugador: true, que: 'Y pasa a ser un titán' },
 ];
-// sorpresas de fondo de los himnos y la final (world/gags.js): no se teclean, salen solas. Se cuentan, y ganar el tercer asalto las enseña
-export const FONDO = [
-  { id: 'rayas', que: 'El de rayas, que está en todas' }, { id: 'flotador', que: 'El del flotador' }, { id: 'sofa', que: 'La mudanza del sofá' }, { id: 'pato', que: 'El pato gigante' }, { id: 'abbey', que: 'El paso de cebra' },
-  { id: 'oso', que: 'El oso del paso lunar' }, { id: 'cesped', que: 'El jardinero con tajo' }, { id: 'croqueta', que: 'La croqueta' }, { id: 'oca', que: 'La oca y la roja' },
-  { id: 'parapente', que: 'El del parapente' }, { id: 'selfi', que: 'El del selfi' },
-];
+export const FONDO = 11;      // sorpresas de fondo de los himnos y la final (world/gags.js): no se teclean, solo se cuentan
 
 /** Palabras de una escena de Noche de Selecciones, en el orden de la lista */
 export const teclasDe = (escena) => ATAJOS.filter((a) => a.escena === escena).map((a) => a.palabra);
