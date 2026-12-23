@@ -56,7 +56,7 @@ export async function crearRave(D) {
     D.Lu.set({ matrix: mulM(m4(), m, trs(m4(), [0, Vo.H, 0], [0, 0, 0], 1)), clip: 'idle', t: u, posa(B) { B.mueve([giro * .10, -.045 * g, 0]).gira('Spine1', [0, 0, 1], -giro * .16).gira('Head', [1, 0, 0], .14 * g - .05); for (const [S, s] of [['L', 1], ['R', -1]]) { B.alcanza(S, [s * .12, .10, s * .03], [s * .2, 0, 1], true); const a = giro - s * 1.15; B.alcanza(S, [-Math.sin(a) * Vo.r, Vo.centro[1] - Vo.H + Math.cos(a) * Vo.r * .94, Vo.centro[2] - .05 - Math.cos(a) * Vo.r * .34], [s, -.7, -.2]).puño(S, .9); } } });
   };
   // Ana entra al galope por la nave lateral y se encabrita con las barras de luz en alto
-  const ana = (b, u) => { const v = (b - 18.2) * PULSO, para = .98, z = v < para ? 21.6 + 11.2 * (para - v) : 21.6 - .25 * (1 - Math.exp(-(v - para) * 4)), m = coloca(m4(), [-11.7, 0, z], PI - .42 * smooth(para - .25, para + .15, v)); D.amazona(m, v < para ? 'galope' : 'encabritado', v < para ? v + 5 : (v - para) * 1.15 + .12, smooth(.35, .8, v));
+  const ana = (b, u) => { const v = (b - 18.2) * PULSO, para = .98, z = v < para ? 21.6 + 11.2 * (para - v) : 21.6 - .25 * (1 - Math.exp(-(v - para) * 4)), m = coloca(m4(), [-11.7, 0, z], PI - .10 * smooth(para - .25, para + .15, v)); D.amazona(m, v < para ? 'galope' : 'encabritado', v < para ? v + 5 : (v - para) * 1.15 + .12, smooth(.35, .8, v));
     K.ve(Br, true); for (const [i, S] of [[0, 'R'], [1, 'L']]) { const h = D.An.hueso(S + ' Finger1'); Br.pon(i, [h[12], h[13], h[14]], -.5 + .5 * Math.sin(b * PI + i), (i ? 1 : -1) * (.5 + .6 * Math.sin(b * PI))); } };
   const sarrios = (b, u) => {
     K.ve(D.SR, true); D.SR.vacia(); const n = low ? 6 : 8; for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1, j = i >> 1, p = b + (j % 2) * .5, f = ((p % 1) + 1) % 1, y = 4 * f * (1 - f) * (1.0 + .35 * D.az(i, 3)), x = s * (2.5 + j * 1.05), z = 15.9 - (j % 2) * 1.3 + D.az(i, 2) * .3; D.SR.pon(i, { pos: [x, 1.2 + y, z], matrix: coloca(m4(), [x, RAVE.tarima.y + y, z], -s * .5 + .25 * Math.sin(b + i), .30 * Math.cos(f * PI), 0, [0, .5, 0], 1.12), clip: 'bota', t: f, data: [D.az(i, 1) * 2 - 1, 0, 0, 0] }); }
@@ -80,11 +80,13 @@ export async function crearRave(D) {
   const ROSA = [15, 2.2, 8], CIAN = [2, 9, 15], VERDE = [4.5, 14, 2], CALIDA = [16, 11, 7];
   const sacude = (c, b, k = 1) => { const g = golpe(b) * .035 * k; c.pos = [c.pos[0], c.pos[1] - g, c.pos[2]]; c.target = [c.target[0], c.target[1] + g * 1.6, c.target[2]]; return c; };
 
+  const sala = (u, k = 1) => D.dominio.sala(u, k, { mando: mando(u) });      // el decorado gasta 5 de las 8 luces de punto: aquí, tres por plano como mucho
+
   const planos = {
     // Alex se une: baja de la bóveda como un platillo, aterriza en el golpe y lo llena todo de espuma
     jacuzzi(u, v) {
-      const b = pulso(u), g = golpe(b), y = alturaAlex(b); D.dominio.sala(u); publico(u, { pasillo: b < 10.4 ? [2.6, 31.8, .3, 25, 1.5, 1] : b < 13.4 ? [-2.4, 31.6, 0, 25, 1.5, 1.6] : [1.4, 28.6, 0, 25, 1.4, 1] }); alex(b, u); lucas(b, u, .5);
-      luz([.6, y + 3.4, 29.2], CALIDA, 11, 1.1); luz([0, Math.max(.6, y - .8), 25], [7, 11, 17], 10, 1.6 * smooth(0, 1, y)); luz([-4, 3.2, 20], ROSA, 13, .5 + .8 * g); luz([4.5, 3.2, 21], CIAN, 13, .5 + .8 * g);
+      const b = pulso(u), g = golpe(b), y = alturaAlex(b); sala(u); publico(u, { pasillo: b < 10.4 ? [2.6, 31.8, .3, 25, 1.5, 1] : b < 13.4 ? [-2.4, 31.6, 0, 25, 1.5, 1.6] : [1.4, 28.6, 0, 25, 1.4, 1] }); alex(b, u); lucas(b, u, .5);
+      luz([.6, y + 3.4, 29.2], CALIDA, 11, 1.1); luz([0, Math.max(.6, y - .8), 25], [7, 11, 17], 10, 1.6 * smooth(0, 1, y)); luz([-4, 3.2, 20], ROSA, 13, .5 + .8 * g);
       if (b < 10.4) D.cam = toma((b - 8) / 2.4, { pos: [2.6, 1.55, 31.6], target: [.2, 11.5, 24.6], fov: 62 }, { pos: [2.2, 1.6, 31.2], target: [.1, 6.2, 24.8], fov: 60 });
       else if (b < 13.4) D.cam = K.tiembla(toma((b - 10.4) / 3, { pos: [-2.4, 2.35, 31.4], target: [0, lerp(1.5, y + 1.2, .75), 25], fov: 52 }, { pos: [-1.7, 2.1, 30.4], target: [0, 1.35, 25], fov: 50 }), u, b > POSA ? 1.6 * Math.exp(-(b - POSA) * 1.6) : .2);
       else D.cam = sacude(toma((b - 13.4) / 2.6, { pos: [1.35, 1.95, 28.3], target: [0, 1.62, 25], fov: 42 }, { pos: [.7, 1.9, 27.8], target: [0, 1.66, 25], fov: 40 }), b);
@@ -92,29 +94,29 @@ export async function crearRave(D) {
     },
     // Y el resto: cuatro cortes de tres pulsos
     fiesta(u, v) {
-      const b = pulso(u), g = golpe(b); D.dominio.sala(u); publico(u, { pasillo: b < CORTES[1] ? [6.2, 20.8, 8.4, 17, 1.4, 1.4] : b < CORTES[2] ? null : b < CORTES[3] ? [1.2, 22.6, 0, 17, 1.3, 1.7] : [2.6, 30.4, 1.6, 27, 1.2, .1] }); alex(b, u); lucas(b, u, 1); luz([-4, 3.4, 20], ROSA, 14, .6 + .8 * g); luz([4.5, 3.4, 22], CIAN, 14, .6 + .8 * g);
-      if (b < CORTES[1]) { const k = (b - CORTES[0]) / 3; luz([6.6, 3.5, 19.6], CALIDA, 7, .75); D.cam = sacude(toma(k, { pos: [6.0, 2.35, 20.2], target: [8.3, 2.35, 16.6], fov: 42 }, { pos: [6.7, 2.15, 19.6], target: [8.25, 2.45, 16.6], fov: 40 }), b, .6); D.di(u, T.fiesta + .1, () => D.rot('bocata', 'ES INGENIERÍA AEROESPACIAL', 'LUCAS')); }
-      else if (b < CORTES[2]) { const k = (b - CORTES[1]) / 3; ana(b, u); luz([-9.6, 3.4, 18.2], CALIDA, 10, 1.4); luz([-13.6, 3.4, 24], VERDE, 10, 1.2); D.cam = K.tiembla(toma(k, { pos: [-10.2, 1.2, 15.4], target: [-11.5, 2.0, 23.5], fov: 50 }, { pos: [-10.5, 1.0, 16.2], target: [-11.7, 2.35, 21.6], fov: 52 }), u, .35); }
+      const b = pulso(u), g = golpe(b); sala(u); publico(u, { pasillo: b < CORTES[1] ? [9.7, 20.4, 8.2, 17, 1.4, 1.4] : b < CORTES[2] ? [-7.3, 17.6, -11.6, 21.6, 1.5, 1.2] : b < CORTES[3] ? [1.2, 22.6, 0, 17, 1.3, 1.7] : [2.6, 30.4, 1.6, 27, 1.2, .1] }); alex(b, u); lucas(b, u, 1); luz([b < CORTES[2] ? 0 : -4, 3.4, 20], ROSA, 14, .6 + .8 * g);
+      if (b < CORTES[1]) { const k = (b - CORTES[0]) / 3; luz([9.9, 3.5, 19.4], CALIDA, 7, .8); D.cam = sacude(toma(k, { pos: [9.7, 2.3, 20.2], target: [8.2, 2.35, 16.5], fov: 44 }, { pos: [9.3, 2.15, 19.6], target: [8.2, 2.42, 16.5], fov: 42 }), b, .6); D.di(u, T.fiesta + .1, () => D.rot('bocata', 'ES INGENIERÍA AEROESPACIAL', 'LUCAS')); }
+      else if (b < CORTES[2]) { const k = (b - CORTES[1]) / 3; ana(b, u); luz([-9.6, 3.4, 18.2], CALIDA, 10, 1.4); luz([-13.6, 3.4, 24], VERDE, 10, 1.2); D.cam = K.tiembla(toma(k, { pos: [-7.3, 1.35, 17.6], target: [-11.4, 2.0, 23.0], fov: 52 }, { pos: [-7.7, 1.25, 18.1], target: [-11.6, 2.35, 21.4], fov: 50 }), u, .35); }
       else if (b < CORTES[3]) { const k = (b - CORTES[2]) / 3; ataud(b); sarrios(b, u); flotador(b, u); luz([0, 4.6, 18.6], CALIDA, 11, 1.5); luz([-4.4, 2.6, 13.8], ROSA, 8, 1); D.cam = sacude(toma(k, { pos: [1.5, 2.15, 22.4], target: [0, 2.35, 14.8], fov: 50 }, { pos: [.5, 2.05, 21.7], target: [0, 2.35, 14.8], fov: 48 }), b); }
       else { const k = (b - CORTES[3]) / 3, s = surfea(b); ataud(b); sarrios(b, u); flotador(b, u); luz([s[0] + .8, 4.2, s[2] + 2.2], CALIDA, 8, 1.2); D.cam = sacude(toma(k, { pos: [3.6, 3.5, 30.6], target: [s[0], 2.1, s[2]], fov: 46 }, { pos: [.6, 3.3, 28.0], target: [s[0], 2.1, s[2]], fov: 46 }), b); }
       for (const c of [CORTES[1], CORTES[2], CORTES[3]]) D.di(u, T.dominio + c * PULSO, () => { D.fuera(); E.cut(); });
     },
     // Mati pasa por ahí: se abre una puerta en mitad de la pista, todo se queda morado y quieto, posa y se va
     visita(u, v) {
-      const b = pulso(u), k = smooth(.04, .16, v) * (1 - smooth(1.50, 1.62, v)), abre = smooth(0, .20, v) * (1 - smooth(1.36, 1.56, v)), posa = smooth(.18, .42, v), va = smooth(1.12, 1.42, v), p = RAVE.puerta; D.dominio.sala(u, 1 - .8 * k); D.jojo.viste(u, k, 2);
-      publico(T.visita + .02, { morado: k, pasillo: [5.6, 27.2, 11, 27, 1.25, 1.1] }); alex(pulso(T.visita + .02), T.visita, k); K.ve(Pt, true); Pt.set(coloca(m4(), p, -DER), abre, .35 + .65 * k);
+      const b = pulso(u), k = smooth(.04, .16, v) * (1 - smooth(1.50, 1.62, v)), abre = smooth(0, .20, v) * (1 - smooth(1.36, 1.56, v)), posa = smooth(.18, .42, v), va = smooth(1.12, 1.42, v), p = RAVE.puerta; sala(u, 1 - .45 * k); D.jojo.viste(u, k, 2);
+      publico(T.visita + .02, { morado: k, pasillo: [3.0, 28.5, 10.4, 27, .7, 1.5] }); alex(pulso(T.visita + .02), T.visita, k); K.ve(Pt, true); Pt.set(coloca(m4(), p, -DER), abre, .35 + .65 * k);
       const x = p[0] + lerp(lerp(.25, -1.05, smooth(.10, .34, v)), .35, va), gira = lerp(-DER - .28, DER, smooth(1.10, 1.30, v));
       if (v > .08 && v < 1.5) D.mati([x, .06, p[2] - .05], gira, (B) => { B.mueve([.07 * posa, -.05 * posa, 0]).gira('Spine', [0, 0, 1], .20 * posa).gira('Spine2', [0, 1, 0], -.45 * posa).gira('Head', [0, 0, 1], -.26 * posa).gira('Head', [0, 1, 0], .30 * posa); B.alcanza('L', [.17, .10, .20 * posa], [.5, 0, 1], true).alcanza('R', [-.26, .10, -.14 * posa], [-.7, 0, 1], true).alcanza('R', lerp3([-.24, .95, .1], [-.20, 1.98, -.10], posa), [-1, .1, .25]).puño('R', .5); }, [.16, 1, .10], v);
-      K.ve(LM, v > .22 && v < 1.4); LM.set(v - .22, 1.1); luz([p[0] - 3.0, 2.6, p[2] + 1.2], [16, 11, 5], 8, 1.2 * k); luz([p[0] - .3, 1.9, p[2]], [18, 12, 1], 9, 1.2 * abre);
-      D.cam = K.tiembla(v < .42 ? toma(v / .42, { pos: [4.6, 1.5, 27.9], target: [11, 1.75, 27], fov: 44 }, { pos: [6.5, 1.15, 27.5], target: [10.6, 1.62, 27], fov: 42 }) : toma((v - .42) / 1.25, { pos: [6.7, 1.05, 27.5], target: [10.4, 1.55, 27], fov: 40, roll: -.06 }, { pos: [6.45, 1.1, 27.4], target: [10.5, 1.6, 27], fov: 40, roll: -.10 }), u, .8 * Math.exp(-Math.abs(v - .18) * 9));
+      K.ve(LM, v > .22 && v < 1.4); LM.set(v - .22, 1.1); luz([p[0] - 3.0, 2.6, p[2] + 1.2], [16, 12, 8], 8, .55 * k); luz([p[0] - .2, 3.3, p[2] - 1.4], [18, 12, 1], 9, .30 * abre);
+      D.cam = K.tiembla(v < .42 ? toma(v / .42, { pos: [2.8, 1.95, 28.6], target: [11, 1.7, 27], fov: 46 }, { pos: [4.4, 1.6, 28.1], target: [10.6, 1.65, 27], fov: 44 }) : toma((v - .42) / 1.25, { pos: [5.6, 1.05, 27.9], target: [10.4, 1.62, 27], fov: 46, roll: -.06 }, { pos: [5.2, 1.15, 27.9], target: [10.5, 1.66, 27], fov: 46, roll: -.10 }), u, .8 * Math.exp(-Math.abs(v - .18) * 9));
     },
     // DJ Gaudí: la mesa gira, todos al suelo, y el estribillo que lleva 144 años esperando
     drop(u, v) {
-      const b = pulso(u), g = golpe(b), ya = b - ESTRIBILLO; D.dominio.sala(u); publico(u, { pasillo: b < 37.6 ? [1, 20.4, 0, 17, 1.6, 1.6] : null }); alex(b, u); lucas(b, u, ya > 0 ? 1 : .4); gaudi(b, u); 
-      luz([-1.6, 3.6, 18.2], CALIDA, 8, 1.5); luz([1.9, 3.0, 14.2], ROSA, 6, .8 + g); luz([-1.9, 3.0, 14.2], CIAN, 6, .8 + g); K.ve(Ra, ya > 0); Ra.set([MESA[0], MESA[1] + 1.5, MESA[2] - 1.5], 15, ya > 0 ? .9 * Math.exp(-ya * .12) * (.55 + .6 * g) : 0, u);
+      const b = pulso(u), g = golpe(b), ya = b - ESTRIBILLO; sala(u); publico(u, { pasillo: b < 37.6 ? [1, 20.4, 0, 17, 1.6, 1.6] : null }); alex(b, u); lucas(b, u, ya > 0 ? 1 : .4); gaudi(b, u); 
+      luz([-1.6, 3.6, 18.2], CALIDA, 8, 1.5); luz([1.9, 3.0, 14.2], ROSA, 6, .8 + g); K.ve(Ra, ya > 0); Ra.set([MESA[0], MESA[1] + 1.5, MESA[2] - 1.5], 15, ya > 0 ? .9 * Math.exp(-ya * .12) * (.55 + .6 * g) : 0, u);
       if (ya > 0) { D.post.flash[3] = .55 * Math.exp(-ya * 5); luz([0, 4, 22], [18, 12, 5], 16, .5 + g); }
-      if (b < 34.6) D.cam = sacude(toma((b - 32) / 2.6, { pos: [1.9, 2.0, 20.2], target: [0, 2.45, 15.4], fov: 42 }, { pos: [.8, 2.05, 19.4], target: [0, 2.5, 15.4], fov: 40 }), b);
-      else if (b < 37.6) D.cam = K.tiembla(toma((b - 34.6) / 3, { pos: [-.5, 1.95, 18.35], target: [0, 2.85, 15.4], fov: 46 }, { pos: [-.35, 1.9, 18.0], target: [0, 2.9, 15.4], fov: 48 }), u, ya > 0 ? 1.8 * Math.exp(-ya * 1.2) : .5 * smooth(34.6, 36, b));
+      if (b < 34.6) D.cam = sacude(toma((b - 32) / 2.6, { pos: [1.9, 2.75, 19.6], target: [0, 2.62, 15.3], fov: 40 }, { pos: [.8, 2.85, 18.8], target: [0, 2.70, 15.3], fov: 38 }), b);
+      else if (b < 37.6) D.cam = K.tiembla(toma((b - 34.6) / 3, { pos: [-.55, 2.75, 18.5], target: [0, 2.88, 15.3], fov: 46 }, { pos: [-.35, 2.7, 18.1], target: [0, 2.95, 15.3], fov: 48 }), u, ya > 0 ? 1.8 * Math.exp(-ya * 1.2) : .5 * smooth(34.6, 36, b));
       else D.cam = K.tiembla(toma((b - 37.6) / 3.2, { pos: [0, 3.6, 33.4], target: [0, 4.0, 14], fov: 56 }, { pos: [0, 5.4, 35.0], target: [0, 3.8, 14], fov: 58 }), u, .5 * g);
       D.di(u, T.drop + PULSO * .8, () => D.rot('grito chico2 rave', '144 AÑOS PARA ESTE DROP')); D.di(u, T.dominio + 37.6 * PULSO, () => { D.fuera(); E.cut(); }); D.di(u, T.dominio + 34.6 * PULSO, () => E.cut());
     },
