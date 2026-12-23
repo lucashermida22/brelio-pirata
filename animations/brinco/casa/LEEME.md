@@ -34,3 +34,7 @@ Las construcciones son las del servidor de los amigos. El terreno de alrededor e
 - `cuece.js` no guarda los costados lejanos que dan la espalda al camino (`desde`): con la cámara muy lejos de la pista se ven huecos en las montañas.
 - El arco y la casa están más juntos en su servidor que aquí, y la cruz, más lejos de la torre.
 - Si un bloque nuevo no sale, `cuece.js` avisa del dibujo que falta; la forma se añade en `modelos.js`.
+
+## El relieve de su servidor
+
+El terreno que va en el repositorio es una fórmula. Si existe la carpeta `animations/brinco/relieve/` con `torre.gz` y `casa.gz`, y se abre con `npm run dev`, el valle, los árboles y las montañas son los de verdad, hasta el horizonte (`relieve.js`, y `real` en el `sitio.js` de cada tramo). Esa carpeta está en `.gitignore` y no entra en lo que se publica. La carretera es la misma en los dos casos.
