@@ -54,6 +54,6 @@ export function alto(x, z) {
 export const cencerro = { pos: [0, senda(LARGO - 16), LARGO - 16], radio: 5, largo: 13 };
 export const partes = { muros: [], almiares: [], casetas: [] };      // lo que antes estorbaba en el sitio; ahora todo va en forma.cosas y forma.rampas
 export const forma = {
-  id: 'prado', largo: FIN, punta: 18, curva, piso, rampas, cosas, madejas, madeja: true, cajas: [],
+  id: 'prado', largo: FIN, punta: 18, curva, piso, rampas, cosas, madejas, madeja: true, sustos: [[72, 104], [281, 300], [338, 364], [553, 578]], cajas: [],
   ancho: (d) => (d > FIN - 26 ? ANCHO - 4 * suave(FIN - 26, FIN - 8, d) : ANCHO),
 };

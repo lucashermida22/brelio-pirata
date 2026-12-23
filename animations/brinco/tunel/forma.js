@@ -1,6 +1,7 @@
 // La forma del túnel: solo números, sin gráfica. La curva se integra una vez, a pasos de un metro, y luego se lee de la tabla.
 //   Contrato en animations/brinco/CONTRATO.md. Derecha de la pista = cruz(t, n). Metros.
 import { v } from '../../../motor/webgpu/mates.js';
+import { cosas, rampas, piso } from './cosas.js';
 
 const LARGO = 640, ANTES = 60, DESPUES = 260;      // la tabla sigue recta por los dos lados: por detrás está el cencerro y por delante se ven los hilos sueltos
 // [de, hasta, grados]: cuánto gira en total ese tramo, repartido con entrada y salida suaves
@@ -63,7 +64,7 @@ export const forma = {
   ancho: (d, total = 0) => 3.4 + 2.4 * Math.min(1, total / 30),
   // cual: la foto de media/jugadores; cerca: a cuánto de lado hay que pasar para que cuente como roce
   lunas: [{ d: 438, lado: 13, alto: 7, cual: 'p1', cerca: 11 }, { d: 560, lado: -13, alto: 7, cual: 'p4', cerca: 11 }, { d: 604, lado: 13, alto: 6, cual: 'p2', cerca: 11 }],
-  estilos: ESTILOS, madejas: MADEJAS, mira,
+  estilos: ESTILOS, madejas: MADEJAS, mira, cosas, rampas, piso,
 };
 
 // Cómo entra cada dibujo: una mancha de tinta dentro de un bastidor. Se ve de lejos por el aro, y al cruzarlo se abre y lo cubre todo.
