@@ -38,7 +38,7 @@ export const cascada = (base) => ({
     const Lroca = forma('a a b', 3), Lfon = forma('t t', 2), vertices = bufer(va.vb, B.VERTEX), indices = bufer(va.ib, B.INDEX);
     const gRoca = grupo(Lroca, [pila(rocas.slice(0, 4), 'rgba8unorm-srgb'), pila(rocas.slice(4), 'rgba8unorm'), bufer(new Float32Array([...va.lo, va.lmax, ...va.s, 0]), B.UNIFORM)]), gFon = grupo(Lfon, [tCi, tMo]);
     const [pRoca, pRocaS, pFon, pLago, pCor, criatura] = await Promise.all([
-      pinta(ROCA, capa(L0, Lroca), { n: 'roca', buffers: VERTICE, cara: 'back', pro: 'si' }), pinta(ROCA, capa(L0, Lroca), { n: 'roca sombra', buffers: VERTICE, vs: 'vsSol', sin: 1, pro: 'si' }),
+      pinta(ROCA, capa(L0, Lroca), { n: 'roca', buffers: VERTICE, pro: 'si' }), pinta(ROCA, capa(L0, Lroca), { n: 'roca sombra', buffers: VERTICE, vs: 'vsSol', sin: 1, pro: 'si' }),
       pinta(FONDO, capa(L0, Lfon), { n: 'fondo', pro: 'mira' }), pinta(PINTADO + LAGO, capa(L0, Lpin), { n: 'lago' }), pinta(PINTADO + CORTINA, capa(L0, Lpin), { n: 'cortina', mezcla: 1, cara: 'front' }),
       // empapado al romper el agua, hasta que escurre; y el agua blanca que estalla alrededor también lo alumbra
       creaDragon(k, dr, { estado: (t) => [sube(3.3, 3.8, t) * (1 - 0.6 * sube(5.8, 8.5, t)), sube(3.4, 4.6, t) * (1 - sube(6.6, 8, t)), 0, 0] })]);

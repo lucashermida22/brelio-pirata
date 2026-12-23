@@ -28,7 +28,7 @@ export const CIELO = /* wgsl */`
   let uv = (vec2f(g.xy) + .5) / vec2f(textureDimensions(sale)); let a = (uv.x - .5) * 6.2831853; let b = uv.y * 3.14159265;
   let d = vec3f(cos(a) * sin(b), cos(b), sin(a) * sin(b)); let mu = clamp(dot(d, sol.xyz), 0., 1.); let q = textureSampleLevel(foto, s, vec2f(uv.x, clamp(uv.y * 2., .001, .998)), 0.).rgb;
   var c = q * q * 6. + vec3f(5., 3.6, 2.2) * pow(mu, 60.) + vec3f(60., 44., 28.) * pow(mu, 1400.);
-  let m = vec2f((degrees(a) - 25.) / 160., (21. - (90. - degrees(b))) / 25.); if (all(m > vec2f(0.)) && all(m < vec2f(1.))) { let r = textureSampleLevel(monte, s, m, 0.); c = mix(c, r.rgb * r.rgb * 4., r.a); }
+  let m = vec2f(fract((degrees(a) - 105.) / 360.) * 2.25, (21. - (90. - degrees(b))) / 25.); if (all(m > vec2f(0.)) && all(m < vec2f(1.))) { let r = textureSampleLevel(monte, s, m, 0.); c = mix(c, r.rgb * r.rgb * 4., r.a); }
   if (d.y < 0.) { c = mix(c, vec3f(.16, .19, .2), clamp(-d.y * 12. - .4, 0., 1.)); }
   textureStore(sale, g.xy, vec4f(c, 1.));
 }`;
