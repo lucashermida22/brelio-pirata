@@ -143,7 +143,7 @@ void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ vec2 c=aNrm.xy; float h=aNrm
 flat in vec4 vTr;
 #endif
 `;
-const TROZO_S = `void surf(inout Surface s){ if(vTr.w>.5) discard; float e=vUV2.x,px=fwidth(e); vec3 c=texture(uFoto,vUV).rgb; float gi=smoothstep(0.,.1,vTr.x); vec3 V=normalize(uCam-vWP); float esp=pow(max(dot(reflect(-V,s.normal),normalize(uY+uX*.4+uZ*.5)),0.),18.); if(!gl_FrontFacing) c=c*.35+vec3(.02,.01,.05); float g=smoothstep(1.6,.2,e/max(px,1e-5)); c=mix(c*uK,vec3(2.2,1.9,3.0)*uK2,g*(.45+.55*gi)*smoothstep(0.,.02,uT)); s.albedo=vec3(0.); s.emissive=c+vec3(1.3,1.2,1.5)*esp*gi*uK2; }`;
+const TROZO_S = `void surf(inout Surface s){ if(vTr.w>.5) discard; float e=vUV2.x,px=fwidth(e); vec3 c=texture(uFoto,vUV).rgb; float gi=smoothstep(0.,.1,vTr.x); vec3 V=normalize(uCam-vWP); float esp=pow(max(dot(reflect(-V,s.normal),normalize(uY+uX*.4+uZ*.5)),0.),18.); if(!gl_FrontFacing) c=c*.35+vec3(.02,.01,.05); float g=smoothstep(1.6,.2,e/max(px,1e-5)); c=mix(c*uK,vec3(1.5,1.3,2.1)*uK2,g*(.35+.45*gi)*smoothstep(0.,.02,uT)); s.albedo=vec3(0.); s.emissive=c+vec3(1.3,1.2,1.5)*esp*gi*uK2; }`;
 // pantalla partida por un golpe en (ix, iy): anillos y radios torcidos que comparten vértices, así que al principio no se nota nada
 function trozos(ix, iy, nr, na) {
   const Q = rng(71), p = [], n = [], u = [], u2 = [], id = [], P = []; for (let r = 0; r <= nr; r++) { P.push([]); for (let a = 0; a < na; a++) { const k = r === 0 ? 0 : Math.pow(r / nr, 1.7) * 3.1, t = (a + (r && r < nr ? (Q() - .5) * .75 : 0) + (r % 2) * .5) / na * 2 * PI, q = k * (r && r < nr ? .82 + .36 * Q() : 1); P[r].push([ix + Math.cos(t) * q, iy + Math.sin(t) * q]); } }

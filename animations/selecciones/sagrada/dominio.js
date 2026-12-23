@@ -46,16 +46,16 @@ export async function crearDominio(D) {
     // 1 · La moto, dentro
     basta(u, v) {
       De.abre(1); De.feria(1); quietos(v); const k = clamp(v / 1.7), d = 1 - (1 - k) ** 1.9, z = lerp(53, C[2], d), der = smooth(1.0, 1.62, v), x = .5 * Math.sin(k * PI) + .0, cae = .34 * smooth(.95, 1.25, v) * (1 - smooth(1.5, 1.85, v)); solo();
-      montado(K, A, Mo, coloca(m4(), [x, .0, z], PI - DER * .92 * der, 0, cae), (53 - z) / .31, { brazo: smooth(1.66, R.basta, v), mira: .9 * der, pie: smooth(1.6, 1.85, v), t: u }); A.flush();
+      montado(K, A, Mo, coloca(m4(), [x, .0, z], PI + DER * .92 * der, 0, -cae), (53 - z) / .31, { brazo: smooth(1.66, R.basta, v), mira: -.9 * der, pie: smooth(1.6, 1.85, v), t: u }); A.flush();
       K.ve(Pp, v > 1.05); Pp.set(v - 1.05, [x - .4, .05, z + 1.2], .8); D.L.push({ pos: [x + 1.5, 2.6, z - 2.5], color: [16, 13, 11], radius: 9 });
-      D.cam = v < 1.0 ? K.tiembla(toma(v, { pos: [.5, .5, 32.0], target: [.2, 1.2, 46], fov: 50 }, { pos: [.6, .5, 31.0], target: [.2, 1.1, 40], fov: 54 }), u, .5) : K.tiembla(toma((v - 1) / 2, { pos: [-2.6, .55, 23.2], target: [0, 1.25, 29], fov: 54 }, { pos: [-1.9, .75, 24.0], target: [0, 1.45, 28.5], fov: 50 }), u, .9 * Math.exp(-Math.max(0, v - 1.5) * 4));
-      D.di(u, T.basta + R.basta, () => D.rot('grito', 'BASTA.')); D.di(u, T.mudra - .06, D.fuera);
+      D.cam = v < 1.0 ? K.tiembla(toma(v, { pos: [-1.5, .45, 41.5], target: [.1, 1.1, 50], fov: 52 }, { pos: [-1.5, .5, 41.0], target: [.4, .9, 36], fov: 60 }), u, .5) : K.tiembla(toma((v - 1) / 2, { pos: [-2.4, .5, 24.0], target: [0, 1.1, 29], fov: 54 }, { pos: [-1.3, .7, 25.0], target: [.05, 1.35, 28.4], fov: 46 }), u, .9 * Math.exp(-Math.max(0, v - 1.5) * 4));
+      D.di(u, T.basta + R.basta, () => D.rot('grito abajo', 'BASTA.')); D.di(u, T.mudra - .06, D.fuera);
     },
     // 2 · La señal
     mudra(u, v) {
       const f = smooth(R.llama - R.senal, R.llama - R.senal + .5, v), k = smooth(.25, .75, v); if (v < .1) retrata(); pon(De.root, false); partes(false, true, true); S.esfera.pon(12, 0, false); const P = A.P[AA].clip('idle', u * .5); solo(); cruza(P, [-.05, 1.20 + .012 * Math.sin(v * 1.6), .36], k); P.alcanza('L', [.30, .95, .12], [1, -.2, -.6]).puño('L', .7); K.ve(A, true); A.set(AA, { pos: [0, 0, C[2]], yaw: 0, matrix: null, visible: true }); A.flush();
-      const h = A.hueso(AA, 'R Finger2'), c = [h[12], h[13], h[14]]; S.llamas.coloca([c[0], c[1] - .02, c[2] - .08], f * (.85 + .15 * Math.sin(v * 21)), .42); pisa(negro, E.envs.get(ENV) ? ENV : 'studio'); llave.color = [.0075, .0072, .0085].map((x) => x * (1 - .4 * f)); canto.color = [.003 + .010 * f, .001 + .002 * f, .008 + .034 * f]; D.L.push({ pos: [c[0] + .1, c[1] + .12, c[2] - .22], color: [.5 * f, .12 * f, 1.6 * f], radius: 2.5 });
-      Object.assign(D.post, S.look.post, { flash: [1, 1, 1, 0], exposure: 1, vignette: .6 }); D.cam = toma(v / 3, { pos: [c[0] + .10, c[1] + .01, c[2] + .92], target: [c[0], c[1] + .03, c[2]], fov: 28 }, { pos: [c[0] + .05, c[1] + .0, c[2] + .74], target: [c[0], c[1] + .04, c[2]], fov: 27 });
+      const h = A.hueso(AA, 'R Finger2'), c = [h[12], h[13], h[14]]; S.llamas.coloca([c[0], c[1] - .10, c[2] - .03], f * (.40 + .07 * Math.sin(v * 21)), .30); pisa(negro, E.envs.get(ENV) ? ENV : 'studio'); llave.color = [.0052, .0050, .0060].map((x) => x * (1 - .4 * f)); canto.color = [.003 + .010 * f, .001 + .002 * f, .008 + .034 * f]; D.L.push({ pos: [c[0] + .1, c[1] + .12, c[2] - .22], color: [.5 * f, .12 * f, 1.6 * f], radius: 2.5 });
+      Object.assign(D.post, S.look.post, { flash: [1, 1, 1, 0], exposure: 1, vignette: .6 }); D.cam = toma(v / 3, { pos: [c[0] + .10, c[1] + .10, c[2] + .74], target: [c[0] + .015, c[1] - .025, c[2]], fov: 24 }, { pos: [c[0] + .04, c[1] + .08, c[2] + .60], target: [c[0] + .01, c[1] - .015, c[2]], fov: 23 });
       D.di(u, T.mudra + 1.15, () => D.rot('susurro', '«Expansión de dominio…»')); D.di(u, T.esfera - .05, D.fuera);
     },
     // 3 · La esfera
@@ -72,7 +72,7 @@ export async function crearDominio(D) {
     enchufe(u, v) {
       const r = u - T.basta, B = RAVE.pavo, cam = toma(v / 1.05, { pos: [.9, .75, 38.9], target: [1.45, 1.2, 34], fov: 56 }, { pos: [1.0, .72, 38.5], target: [1.5, 1.15, 34], fov: 54 }), roto = r >= R.rompe, tira = smooth(R.tiron - .22, R.tiron + .06, r); solo();
       if (r < R.tiron) foto = false; else if (!foto) { foto = true; S.cristales.guarda(); }                                                                // el último fotograma con luz es el que se rompe
-      if (roto) { De.abre(1); partes(false, false, false); pon(S.cristales, r < R.rompe + 2.4); S.cristales.pon(r - R.rompe, cam, D.post.exposure); D.post.flash[3] = .35 * Math.exp(-(r - R.rompe) * 9); } else { sala(u); arriba(u); }
+      if (roto) { De.abre(1); partes(false, false, false); pon(S.cristales, r < R.rompe + 2.4); S.cristales.pon(r - R.rompe, cam, D.post.exposure); D.post.flash[3] = .18 * Math.exp(-(r - R.rompe) * 12); } else { sala(u); arriba(u); }
       D.pavo({ pos: [B[0] + .25 * tira, 0, B[2]], yaw: lerp(.95, .15, tira), clip: r < R.tiron ? 'mira' : 'tarjeta', t: r < R.tiron ? u % D.DP.mira : Math.min(2.5, .35 + r - R.tiron), objeto: '' }); if (!roto) { let p = null; if (tira > .02) { const o = D.P.joint('manoD'); p = lerp3(S.toma, [o[12], o[13], o[14]], tira); } S.cable.lleva(p, [0, 0, 1.2 * tira]); }
       K.ve(Ct, true); Ct.root.pos = [B[0] - 2.75, 0, B[2] - .6]; Ct.root.rot = [0, .22, 0]; Ct.root.dirty = true; D.L.push({ pos: [1.2, 2.3, 38.6], color: roto ? [2.5, 2, 1.6] : [6, 5, 4], radius: 7 });
       if (roto) { const w = r - R.balon; if (w > -.1) D.jugadores((i) => ({ pos: [-3.5 + (i % 5) * 1.5 - (i % 2) * .4, 0, 22 + (i >> 1) * 1.6 + Math.max(0, w) * 6.4], yaw: 0, clip: w > 0 ? 'run' : 'idle', t: u + i * .37 }), Math.min(D.KN, 7)); }
