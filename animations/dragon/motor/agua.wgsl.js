@@ -67,7 +67,7 @@ fn agua(p: vec3f, c: Caida, fino: bool) -> Pt {
     if (m.d > .004) {
       let so = solMontana1(p) * solDragon1(p); var ta = 0.; if (so > .01) { ta += agua(p + n3 * .5, c, false).d * .9; ta += agua(p + n3 * 1.7, c, false).d * 1.6; ta += agua(p + n3 * 4.2, c, false).d * 3.; }
       let luz = f0 * exp(-ta) + f1 * .55 * exp(-ta * .35) + f2 * .5 * exp(-ta * .1); let am = agua(p + dir * 1.1 + vec3f(0., .6, 0.), c, false).d; let ab = (.45 + .55 * sat(p.y / 150.));
-      let S = ESOL * PI * luz * so * 1.25 + vec3f(.60, .74, .96) * ab * (.30 + .62 * exp(-am * 1.5)); let e = exp(-m.d * pa); L += tr * S * (1. - e); zm += tr * (1. - e) * t; pm += tr * (1. - e); tr *= e; }
+      let S = ESOL * PI * luz * so * 1.25 + vec3f(.60, .74, .96) * Am.ind.rgb * ab * (.30 + .62 * exp(-am * 1.5)); let e = exp(-m.d * pa); L += tr * S * (1. - e); zm += tr * (1. - e) * t; pm += tr * (1. - e); tr *= e; }
     t += pa * (1. + f32(i) * .02);
   }
   if (pm < .003) { discard; } zm /= pm; let al = 1. - tr; let z = zm / ln; let p = O + R * zm; let bb = bruma(v.s.xy * M.tam.zw, z); let va = vCae(H - p.y) * M.t.z;
@@ -97,7 +97,7 @@ fn vuela(p0: vec3f, v0: vec3f, e: f32, k: f32) -> vec3f { let a = (1. - exp(-k *
   else { let B = M.vp * vec4f(q, 1.); var d = (A.xy / A.w - B.xy / B.w) * as2 * .5; let l = length(d); let di2 = select(vec2f(0., 1.), d / max(l, 1e-4), l > .01); let pe = vec2f(-di2.y, di2.x); let an = max(px, .62); al = min(px * px / (an * an), 1.) * (an * 2. / (an * 2. + l)) * 1.6; al = min(al, 1.) * smoothstep(1.2, 11., z) * mix(1., .55, smoothstep(6.8, 8., M.t.x)); if (al < .004) { return o; }
     let des = pe * co.x * an + di2 * (co.y * (an + l * .5) - l * .5); o.s = vec4f(A.xy + des * 2. * M.tam.zw * A.w, A.zw); al *= sat((vida - e) * 2.); o.m = vec2f(0., r); }
   let V0 = normalize(p - M.cam.xyz); let mu = dot(V0, M.sol.xyz); let so = solMontana1(p) * solDragon1(p + M.sol.xyz * .2);
-  o.c = select(ESOL * PI * so * (fase(mu, .86) * 1.1 + .035) + vec3f(.55, .68, .88) * .6, ESOL * PI * so * (fase(mu, .7) * .7 + .05) + vec3f(.55, .68, .88) * .55, clase == 1); let bb = bruma(o.s.xy / o.s.w * vec2f(.5, -.5) + .5, z); o.c = o.c * bb.a + bb.rgb; o.uv = co; o.z = z; o.k = vec3f(al, h2.xy * 9.); return o;
+  o.c = select(ESOL * PI * so * (fase(mu, .86) * 1.1 + .035) + vec3f(.55, .68, .88) * Am.ind.rgb * .6, ESOL * PI * so * (fase(mu, .7) * .7 + .05) + vec3f(.55, .68, .88) * Am.ind.rgb * .55, clase == 1); let bb = bruma(o.s.xy / o.s.w * vec2f(.5, -.5) + .5, z); o.c = o.c * bb.a + bb.rgb; o.uv = co; o.z = z; o.k = vec3f(al, h2.xy * 9.); return o;
 }
 @fragment fn fs(v: V) -> Sale {
   let z = zEscena(v.s.xy); let r2 = dot(v.uv, v.uv); if (r2 > 1. || z < v.z) { discard; } var a = v.k.x;

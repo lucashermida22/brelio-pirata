@@ -4,8 +4,9 @@
 // Las recetas, en recetas.js. Lo que ven todos los sombreadores (Am y sus funciones), en AIRE de ambiente.wgsl.js.
 import { v } from '../mates.js';
 import { receta, mezcla } from './recetas.js';
-import { SURCO, NUBES, SUMA, PONE, FIRMAMENTO, CAE, RAYO } from './ambiente.wgsl.js';
+import { SURCO, NUBES, SUMA, PONE, FIRMAMENTO, CAE, RAYO, HALO } from './ambiente.wgsl.js';
 
+// Faroles con halo en la niebla: plano.faroles = [[x, y, z, alcance, r, g, b], ...]; a mano, pieza.faroles(lista).
 export { AIRE } from './ambiente.wgsl.js';
 export const LARGO_AIRE = 13 * 16;      // bytes del uniforme Am
 
@@ -46,20 +47,23 @@ export async function crea(k) {
   const gCi = G.createBindGroup({ layout: cCie.getBindGroupLayout(0), entries: [tCie.createView({ mipLevelCount: 1 }), foto.createView(), tRui.createView(), sRep, { buffer: uCi }].map((resource, binding) => ({ binding, resource })) });
   let cieloHecho = '0';
   const pintaCielo = (r, sol) => {
-    const d = new Float32Array([...sol, r.intensidad, ...r.cenit, r.turbio, ...r.horizonte, r.velo, ...v.norma(r.luna), r.noche, r.cielo, 0, 900, 0]), firma = r.cielo ? d.join() : '0'; if (firma === cieloHecho) return; cieloHecho = firma;
+    const d = new Float32Array([...sol, r.intensidad, ...r.cenit, r.turbio, ...r.horizonte, r.velo, ...v.norma(r.luna), r.noche, r.cielo, 0, 80, 0]), firma = r.cielo ? d.join() : '0'; if (firma === cieloHecho) return; cieloHecho = firma;
     G.queue.writeBuffer(uCi, 0, d); const e = G.createCommandEncoder(), q = e.beginComputePass(); q.setPipeline(cCie); q.setBindGroup(0, gCi); q.dispatchWorkgroups(128, 64); q.end(); G.queue.submit([e.finish()]); k.niveles(tCie, HDR, 8);
   };
 
   // a mano
   let mano = null, ultimo = receta(null); const pide = (nombre, seg = 2) => { mano = { de: ultimo, a: nombre === null ? null : receta(nombre), seg, k: 0 }; };
   let S = null; const tam = (w, h) => { if (S && S.w === w && S.h === h) return; S?.todo.forEach((x) => x.destroy()); pasado = false; const a = Math.ceil(w / PASO), b = Math.ceil(h / PASO), u = X.RENDER_ATTACHMENT | X.TEXTURE_BINDING, n = tex(a, b, HDR, u), z = tex(a, b, 'rg32float', u), an = [tex(a, b, HDR, u), tex(a, b, HDR, u)]; S = { w, h, n, z, an, todo: [n, z, ...an], sum: [0, 1].map((i) => grupo(Lsum, [n, z, an[1 - i]])), g: an.map((x) => grupo(Lpon, [x, z])) }; };
+  const Lhal = forma([{ visibility: 3, buffer: { type: 'read-only-storage' } }]); let pHal = null, gHal = null, nHal = 0;
+  const faroles = async (l) => { nHal = 0; if (!l?.length) return; const b = bufer(new Float32Array(l.flatMap(([x, y, z, a, R, V, A]) => [x, y, z, a, R, V, A, 0])), B.STORAGE); gHal = grupo(Lhal, [b]); pHal ??= await pinta(k.PINTADO + HALO, capa(L0, Lpin, Lhal), { n: 'halos', mezcla: 1, tira: 1 }); nHal = l.length; };
+  await faroles(plano.faroles);
   let r = ultimo, hay = false, nf = 0, pasado = false, turno = 0;
   // cuánto ha corrido el aire hasta t: se suma el viento de cada momento, para que las nubes no salten al cambiar de zona
   const nv = Math.ceil(plano.dur * 10) + 2, va = new Float32Array(nv * 3); for (let i = 1; i < nv; i++) { const w = enSegundo(plano.ambiente, (i - 0.5) / 10).viento; for (let a = 0; a < 3; a++) va[i * 3 + a] = va[(i - 1) * 3 + a] + w[a] / 10; }
   const corrido = (t) => { const x = Math.min(nv - 1.001, Math.max(0, t * 10)), i = Math.floor(x), f = x - i; return [0, 1, 2].map((a) => va[i * 3 + a] * (1 - f) + va[i * 3 + 3 + a] * f + extra[a]); }, extra = [0, 0, 0];
 
   return {
-    nombre: 'ambiente', pon: pide, receta: () => r,
+    nombre: 'ambiente', pon: pide, receta: () => r, faroles,
     /** Antes de escribir los datos del fotograma: fija sol, exposición y todo Am. */
     prepara(f) {
       r = enSegundo(plano.ambiente, f.t); const w0 = r.viento;
@@ -81,6 +85,7 @@ export async function crea(k) {
       turno = 1 - turno; const s = e.beginRenderPass({ colorAttachments: [{ view: S.an[turno].createView(), loadOp: 'clear', storeOp: 'store' }] }); s.setPipeline(pSum); s.setBindGroup(0, f.gE); s.setBindGroup(1, f.gPin); s.setBindGroup(2, S.sum[turno]); s.draw(3); s.end(); pasado = true;
     },
     agua(q) {
+      if (nHal) { q.setPipeline(pHal); q.setBindGroup(2, gHal); q.draw(4, nHal); }
       if (r.rayos > 0 && dA[35] > 0.001) { q.setPipeline(pRay); q.draw(194, 3); }
       if (hay && S) { q.setPipeline(pPon); q.setBindGroup(2, S.g[turno]); q.draw(3); }
       if (r.lluvia > 0.001) { q.setPipeline(pLlu); q.draw(4, 14000); } if (r.nieve > 0.001) { q.setPipeline(pNie); q.draw(4, 16000); }

@@ -28,7 +28,7 @@ export const RECETAS = {
   'mar-de-dia': { de: 'mar-de-nubes', sol: [-0.45, 0.6, -0.66], esol: [10.5, 9.7, 8.6], exposicion: 0.42, cenit: [0.8, 1, 1.25], horizonte: [1, 1, 1.05], turbio: 0.6, velo: 0.25, indirecta: [1.1, 1.2, 1.4] },
   'mar-de-noche': { de: 'mar-de-nubes', sol: [-0.5, 0.42, -0.757], luna: [-0.5, 0.42, -0.757], esol: [0.42, 0.52, 0.7], exposicion: 2.6, noche: 1, cenit: [0.5, 0.62, 1], horizonte: [0.55, 0.65, 1], intensidad: 0.018, turbio: 0.6, velo: 0.15, indirecta: [0.035, 0.05, 0.085] },
   'hora-azul': {
-    sol: [-0.55, 0.05, -0.832], esol: [0.35, 0.42, 0.75], exposicion: 2.4, aire: 0.0002, cascada: 0, viento: [1.2, 0, 0.6],
+    sol: [-0.55, 0.25, -0.8], esol: [0.1, 0.13, 0.26], exposicion: 2.4, aire: 0.0002, cascada: 0, viento: [1.2, 0, 0.6],
     niebla: 0.012, techo: 1.5, deshace: 5, jirones: 0.95, tamJirones: 34, cielo: 1, cenit: [0.45, 0.6, 1.2], horizonte: [0.75, 0.6, 0.85], intensidad: 0.11, turbio: 0.8, velo: 0.25, noche: 0.25, indirecta: [0.09, 0.13, 0.24],
   },
   'noche-de-luna': {

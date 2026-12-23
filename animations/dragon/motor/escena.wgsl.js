@@ -3,7 +3,7 @@ export const ROCA = /* wgsl */`
 @group(1) @binding(0) var tC: texture_2d_array<f32>; @group(1) @binding(1) var tN: texture_2d_array<f32>; @group(1) @binding(2) var<uniform> R: array<vec4f, 2>;
 struct E { @location(0) p: vec4f, @location(1) n: vec2f, @location(2) l: vec4f, @location(3) m: vec4f };
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) n: vec3f, @location(2) l: vec4f, @location(3) m: vec4f };
-@vertex fn vs(e: E) -> V { var v: V; v.p = R[0].xyz + e.p.xyz * R[1].xyz; v.s = M.vp * vec4f(v.p, 1.); let y = sqrt(max(0., 1. - dot(e.n, e.n))); v.n = vec3f(e.n.x, y, e.n.y); v.l = vec4f(e.l.rgb * e.l.rgb * R[0].w, e.l.a); v.m = e.m; return v; }
+@vertex fn vs(e: E) -> V { var v: V; v.p = R[0].xyz + e.p.xyz * R[1].xyz; v.s = M.vp * vec4f(v.p, 1.); let y = sqrt(max(0., 1. - dot(e.n, e.n))); v.n = vec3f(e.n.x, y, e.n.y); v.l = vec4f(e.l.rgb * e.l.rgb * R[0].w * Am.ind.rgb, e.l.a); v.m = e.m; return v; }
 @vertex fn vsSol(e: E) -> @builtin(position) vec4f { return M.solVP * vec4f(R[0].xyz + e.p.xyz * R[1].xyz, 1.); }
 
 struct Capa { c: vec3f, n: vec3f, h: f32 };
@@ -103,7 +103,7 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f };
   // refracción y color del fondo
   let hon = (ze - z); let duv = N.xz * vec2f(.05, -.05) * min(1., hon * .2) * 30. / max(dist, 30.); let zr = zEscena(clamp((uv + duv) / M.tam.zw, vec2f(0.), M.tam.xy - 1.)); let k = select(vec2f(0.), duv, zr > z); let esp = max(select(hon, zr - z, zr > z), 0.);
   let bajo = textureSampleLevel(tCol, sFij, uv + k, 0.).rgb; let turb = .12 + .5 * agi; let so = solMontana(v.p, .0012, g) * solDragon(v.p, .008, g, .001);
-  let ab = exp(-esp * (vec3f(.32, .075, .06) + turb * .25)); let den = vec3f(.028, .105, .105) * (vec3f(.55, .68, .85) + ESOL * so * .28) * (1. + 1.6 * agi); var agua = bajo * ab + den * (1. - ab);
+  let ab = exp(-esp * (vec3f(.32, .075, .06) + turb * .25)); let den = vec3f(.028, .105, .105) * (vec3f(.55, .68, .85) * Am.ind.rgb + ESOL * so * .28) * (1. + 1.6 * agi); var agua = bajo * ab + den * (1. - ab);
   // reflejo: marcha en pantalla y, si no, el cielo o la pared
   let R = reflect(-V0, N); let Rr = normalize(vec3f(R.x, abs(R.y) + .02, R.z)); var re = cielo(Rr, 1.5); var ok = 0.; var s = 2. + 4. * g; let paso = 1.22;
   for (var i = 0; i < 26; i++) { let q = v.p + Rr * s; let c4 = M.vpN * vec4f(q, 1.); if (c4.w < .1) { break; } let e = c4.xy / c4.w; if (any(abs(e) > vec2f(1.))) { break; } let u2 = e * vec2f(.5, -.5) + .5; let zz = lejos(textureLoad(tPro, vec2i(u2 * M.tam.xy), 0)); if (zz < c4.w && zz > c4.w - s * .35 - 2.) { re = textureSampleLevel(tCol, sFij, u2, 0.).rgb; ok = 1.; break; } s *= paso; }
@@ -112,6 +112,6 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f };
   // espuma: hierve al pie y se va en tiras
   let e1 = textureSampleLevel(tRui, sRep, vec3f(pie / 31. - normalize(pie + .01) * T * .055, T * .035), 0.); let e2 = textureSampleLevel(tRui, sRep, vec3f(pie / 9.7 - normalize(pie + .01) * T * .12, T * .06), 0.);
   let esq = sat((exp(-max(rp - 11., 0.) / 15.) * 1.75 + (e1.a - .52) * 1.7 + (e2.a - .5) * .95 - .55 + smoothstep(1.4, 0., esp) * .5) * 1.5) * (exp(-rp / 120.) * .9 + .1); let lad = sat(dot(M.sol.xyz, N));
-  L = mix(L, vec3f(.8) * (vec3f(.5, .6, .78) + ESOL * so * lad * .8), sat(esq) * .92);
+  L = mix(L, vec3f(.8) * (vec3f(.5, .6, .78) * Am.ind.rgb + ESOL * so * lad * .8), sat(esq) * .92);
   return Sale(vec4f(conBruma(L, uv, z), 1.), vec4f(vel(v.p, v.p), 0., 1.));
 }`;

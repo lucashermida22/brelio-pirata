@@ -181,3 +181,19 @@ fn quiebra(u: f32, s: f32) -> vec2f { var o = vec2f(0.); var a = 1.; var k = 5.;
   let p = Am.ray.xyz + vec3f(q.x * alto * .34, -w * alto, q.y * alto * .34); let A = M.vp * vec4f(p, 1.); if (A.w < 1.) { return o; } let an = max(M.tam.y * .5 / A.w / M.u.w * select(1.1, .45, n > 0u), .7) * 9.; let co = f32(iv & 1u) * 2. - 1.; o.s = vec4f(A.xy + vec2f(co * an * 2. * M.tam.z * A.w, 0.), A.zw); o.x = co * 9.; o.f = Am.ray.w * select(1., .45 * (1. - u), n > 0u); o.z = A.w; return o;
 }
 @fragment fn fs(v: V) -> Sale { if (zEscena(v.s.xy) < v.z) { discard; } let a = exp(-v.x * v.x * .9) * 60. + exp(-abs(v.x) * .8) * 2.2; let bb = bruma(v.s.xy * M.tam.zw, min(v.z, LEJOS)); return Sale(vec4f(vec3f(.72, .82, 1.) * a * v.f * mix(bb.a, 1., .35), 0.), vec4f(0.)); }`;
+
+// Halo de un farol en la niebla: la luz que dispersa el aire entre la cámara y lo que haya detrás, con su cuenta exacta (sin rejilla).
+export const HALO = /* wgsl */`
+struct Farol { p: vec4f, c: vec4f };      // sitio y alcance en metros; color
+@group(2) @binding(0) var<storage, read> Fa: array<Farol>;
+struct V { @builtin(position) s: vec4f, @location(0) @interpolate(flat) i: u32, @location(1) @interpolate(flat) d: f32 };
+@vertex fn vs(@builtin(vertex_index) iv: u32, @builtin(instance_index) i: u32) -> V {
+  var o: V; o.i = i; let f = Fa[i]; let q = f.p.xyz - M.cam.xyz; o.d = .0025 + densidadAmbiente(f.p.xyz); let co = vec2f(f32(iv & 1u), f32(iv >> 1u)) * 2. - 1.; let z = dot(q, M.f.xyz); if (z < -f.p.w) { o.s = vec4f(0., 0., -1., 1.); return o; }
+  if (z < f.p.w * 1.2) { o.s = vec4f(co, .5, 1.); return o; }      // la cámara está dentro o pegada: toda la pantalla
+  let p = f.p.xyz + (M.r.xyz * co.x + M.u.xyz * co.y) * f.p.w * 1.25; o.s = M.vp * vec4f(p, 1.); return o;
+}
+@fragment fn fs(v: V) -> Sale {
+  let f = Fa[v.i]; let D = rayo(v.s.xy); let ln = length(D); let R = D / ln; let ze = zEscena(v.s.xy) * ln; let q = f.p.xyz - M.cam.xyz; let b = dot(q, R); let h2 = max(dot(q, q) - b * b, 0.); let r2 = f.p.w * f.p.w; if (h2 > r2) { discard; }
+  let m = sqrt(r2 - h2); let t0 = max(b - m, 0.); let t1 = min(b + m, ze); if (t1 <= t0) { discard; } let h = sqrt(h2 + .012);
+  let k = (atan((t1 - b) / h) - atan((t0 - b) / h)) / h; let cae = 1. - h2 / r2; let bb = bruma(v.s.xy * M.tam.zw, min(b / ln, LEJOS)); return Sale(vec4f(f.c.rgb * k * cae * cae * v.d * .5 * bb.a, 0.), vec4f(0.));
+}`;
