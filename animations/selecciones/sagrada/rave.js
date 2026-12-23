@@ -94,7 +94,7 @@ export async function crearRave(D) {
     },
     // Y el resto: cuatro cortes de tres pulsos
     fiesta(u, v) {
-      const b = pulso(u), g = golpe(b); sala(u); publico(u, { pasillo: b < CORTES[1] ? [9.7, 20.4, 8.2, 17, 1.4, 1.4] : b < CORTES[2] ? [-7.3, 17.6, -11.6, 21.6, 1.5, 1.2] : b < CORTES[3] ? [1.1, 22.4, 0, 17, 1.6, 1.8] : [2.6, 30.4, 1.6, 27, 1.2, .1] }); alex(b, u); lucas(b, u, 1); luz([b < CORTES[2] ? 0 : -4, 5.2, 18.5], ROSA, 14, .5 + .5 * g);
+      const b = pulso(u), g = golpe(b); sala(u); publico(u, { pasillo: b < CORTES[1] ? [9.7, 20.4, 8.2, 17, 1.4, 1.4] : b < CORTES[2] ? [-7.3, 17.6, -11.6, 23, 2.6, 1.6] : b < CORTES[3] ? [1.1, 22.4, 0, 17, 1.6, 1.8] : [2.6, 30.4, 1.6, 27, 1.2, .1] }); alex(b, u); lucas(b, u, 1); luz([b < CORTES[2] ? 0 : -4, 5.2, 18.5], ROSA, 14, .5 + .5 * g);
       if (b < CORTES[1]) { const k = (b - CORTES[0]) / 3; luz([9.9, 3.5, 19.4], CALIDA, 7, .8); D.cam = sacude(toma(k, { pos: [9.7, 2.3, 20.2], target: [8.2, 2.35, 16.5], fov: 44 }, { pos: [9.3, 2.15, 19.6], target: [8.2, 2.42, 16.5], fov: 42 }), b, .6); D.di(u, T.fiesta + .1, () => D.rot('bocata', 'ES INGENIERÍA AEROESPACIAL', 'LUCAS')); }
       else if (b < CORTES[2]) { const k = (b - CORTES[1]) / 3; ana(b, u); luz([-9.6, 3.4, 18.2], CALIDA, 10, 1.4); luz([-13.6, 3.4, 24], VERDE, 10, 1.2); D.cam = K.tiembla(toma(k, { pos: [-7.3, 1.35, 17.6], target: [-11.4, 2.0, 23.0], fov: 52 }, { pos: [-7.7, 1.25, 18.1], target: [-11.6, 2.35, 21.4], fov: 50 }), u, .35); }
       else if (b < CORTES[3]) { const k = (b - CORTES[2]) / 3; ataud(b); sarrios(b, u); flotador(b, u); luz([0, 4.6, 18.6], CALIDA, 11, 1.5); luz([-4.4, 2.6, 13.8], ROSA, 8, 1); D.cam = sacude(toma(k, { pos: [1.5, 2.15, 22.4], target: [0, 2.35, 14.8], fov: 50 }, { pos: [.5, 2.05, 21.7], target: [0, 2.35, 14.8], fov: 48 }), b); }
@@ -103,16 +103,19 @@ export async function crearRave(D) {
     },
     // Mati pasa por ahí: se abre una puerta en mitad de la pista, todo se queda morado y quieto, posa y se va
     visita(u, v) {
-      const b = pulso(u), k = smooth(.04, .16, v) * (1 - smooth(1.50, 1.62, v)), abre = smooth(0, .20, v) * (1 - smooth(1.36, 1.56, v)), posa = smooth(.18, .42, v), va = smooth(1.12, 1.42, v), p = RAVE.puerta; sala(u, 1 - .45 * k); D.jojo.viste(u, k, 2);
+      const b = pulso(u), k = smooth(.04, .16, v) * (1 - smooth(1.50, 1.62, v)), abre = smooth(0, .20, v) * (1 - smooth(1.36, 1.56, v)), posa = smooth(.18, .42, v), va = smooth(1.12, 1.42, v), p = RAVE.puerta; sala(u, 1 - .45 * k);
       publico(T.visita + .02, { morado: k, pasillo: [3.0, 28.5, 10.4, 27, .7, 1.5] }); alex(pulso(T.visita + .02), T.visita, k); K.ve(Pt, true); Pt.set(coloca(m4(), p, -DER), abre, .35 + .65 * k);
-      const x = p[0] + lerp(lerp(.25, -1.05, smooth(.10, .34, v)), .35, va), gira = lerp(-DER - .28, DER, smooth(1.10, 1.30, v));
-      if (v > .08 && v < 1.5) D.mati([x, .06, p[2] - .05], gira, (B) => { B.mueve([.07 * posa, -.05 * posa, 0]).gira('Spine', [0, 0, 1], .20 * posa).gira('Spine2', [0, 1, 0], -.45 * posa).gira('Head', [0, 0, 1], -.26 * posa).gira('Head', [0, 1, 0], .30 * posa); B.alcanza('L', [.17, .10, .20 * posa], [.5, 0, 1], true).alcanza('R', [-.26, .10, -.14 * posa], [-.7, 0, 1], true).alcanza('R', lerp3([-.24, .95, .1], [-.20, 1.98, -.10], posa), [-1, .1, .25]).puño('R', .5); }, [.16, 1, .10], v);
+      // el mismo muñeco y las mismas poses que en sus planos (jojo.js): si allí cambia, aquí también
+      const F = D.jojo.fig, x = p[0] + lerp(lerp(.35, -1.25, smooth(.08, .30, v)), .45, va), posando = v > .30 && v < 1.12, sale = v > .06 && v < 1.44;
+      if (sale) { F.pose(posando ? 'heroe' : 'planta', v).pon({ pos: [x, .06 + .10 * Math.sin(PI * clamp((v - .22) / .16)), p[2]], yaw: v > 1.12 ? lerp(-DER, DER, smooth(1.12, 1.26, v)) : -DER - .12 }).muleta(posando ? [-.15, .95, .3] : [0, -1, 0]); }
+      D.jojo.viste(u, k, 2, sale ? { caras: v > .20 ? [F.cara()] : [], ...(v > .24 && { caja: F.caja(.35) }), centro: [.52, .5], lineas: .8 * smooth(.26, .34, v) * (1 - va) } : {});
       K.ve(LM, v > .22 && v < 1.4); LM.set(v - .22, 1.1); luz([p[0] - 3.0, 2.6, p[2] + 1.2], [16, 12, 8], 8, .55 * k); luz([p[0] - .2, 3.3, p[2] - 1.4], [18, 12, 1], 9, .30 * abre);
-      D.cam = K.tiembla(v < .42 ? toma(v / .42, { pos: [2.8, 1.95, 28.6], target: [11, 1.7, 27], fov: 46 }, { pos: [4.4, 1.6, 28.1], target: [10.6, 1.65, 27], fov: 44 }) : toma((v - .42) / 1.25, { pos: [5.6, 1.05, 27.9], target: [10.4, 1.62, 27], fov: 46, roll: -.06 }, { pos: [5.2, 1.15, 27.9], target: [10.5, 1.66, 27], fov: 46, roll: -.10 }), u, .8 * Math.exp(-Math.abs(v - .18) * 9));
+      D.cam = K.tiembla(v < .42 ? toma(v / .42, { pos: [2.8, 1.95, 28.6], target: [11, 1.7, 27], fov: 46 }, { pos: [4.4, 1.6, 28.1], target: [10.6, 1.65, 27], fov: 44 }) : toma((v - .42) / 1.25, { pos: [6.5, .95, 27.8], target: [9.9, 1.50, 27], fov: 46, roll: -.06 }, { pos: [6.1, 1.0, 27.8], target: [9.9, 1.55, 27], fov: 46, roll: -.10 }), u, .8 * Math.exp(-Math.abs(v - .18) * 9));
     },
     // DJ Gaudí: la mesa gira, todos al suelo, y el estribillo que lleva 144 años esperando
     drop(u, v) {
-      const b = pulso(u), g = golpe(b), ya = b - ESTRIBILLO; sala(u); publico(u, { pasillo: b < 37.6 ? [1, 20.4, 0, 17, 1.6, 1.6] : null }); alex(b, u); lucas(b, u, ya > 0 ? 1 : .4); gaudi(b, u); 
+      const b = pulso(u), g = golpe(b), ya = b - ESTRIBILLO; sala(u, ya < 0 ? 1 - .72 * smooth(-.50, -.42, ya) : 1);      // las dos décimas de silencio: se va también la luz
+       publico(u, { pasillo: b < 37.6 ? [1, 20.4, 0, 17, 1.6, 1.6] : null }); alex(b, u); lucas(b, u, ya > 0 ? 1 : .4); gaudi(b, u); 
       luz([-1.6, 3.7, 18.4], CALIDA, 8, .85); luz([1.9, 3.0, 14.2], ROSA, 6, .8 + g); K.ve(Ra, ya > 0); Ra.set([MESA[0], MESA[1] + 1.5, MESA[2] - 1.5], 15, ya > 0 ? .9 * Math.exp(-ya * .12) * (.55 + .6 * g) : 0, u);
       if (ya > 0) { D.post.flash[3] = .55 * Math.exp(-ya * 5); luz([0, 4, 22], [18, 12, 5], 16, .5 + g); }
       if (b < 34.6) D.cam = sacude(toma((b - 32) / 2.6, { pos: [1.9, 2.75, 19.6], target: [0, 2.62, 15.3], fov: 40 }, { pos: [.8, 2.85, 18.8], target: [0, 2.70, 15.3], fov: 38 }), b);

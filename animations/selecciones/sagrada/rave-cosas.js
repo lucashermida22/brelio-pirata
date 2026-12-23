@@ -7,12 +7,12 @@ import { COSAS } from './elenco.js';
 const TAU = Math.PI * 2, F_ = Math.PI / 2;
 // las tres franjas, de arriba abajo; y: 0 arriba, 1 abajo
 const FRANJAS = `vec3 alemana(float y){ return y<.3333?vec3(.012,.011,.012):y<.6667?vec3(.66,.004,.006):vec3(1.,.55,.0); }`;
-const TELA_S = (y) => `void surf(inout Surface s){ float y=${y}; s.albedo=alemana(y)*(.92+.08*sin(vUV.x*900.)*sin(vUV.y*700.)); s.rough=.72; s.sheen=.3; s.sss=.35; s.ao=1.; s.emissive=s.albedo*(.05+.05*uGolpe)*(1.-uMorado); if(uMorado>.001) s.albedo=mix(s.albedo,vec3(.17,.075,.36)*(.3+1.6*sqrt(lum(s.albedo))),uMorado); }`;
+const TELA_S = (y) => `void surf(inout Surface s){ float y=${y}; s.albedo=alemana(y)*(.92+.08*sin(vUV.x*900.)*sin(vUV.y*700.)); s.rough=.95; s.sheen=0.; s.sss=0.; s.ao=1.; s.albedo*=.55; s.emissive=s.albedo*(.16+.08*uGolpe)*(1.-uMorado); if(uMorado>.001) s.albedo=mix(s.albedo,vec3(.17,.075,.36)*(.3+1.6*sqrt(lum(s.albedo))),uMorado); }`;
 
-/** Banderas con su palo. pon(i, base, inclinación x, inclinación z, giro) */
+/** Banderas con su palo, sin luz de fuera: con los focos de colores encima, el negro dejaba de ser negro. pon(i, base, inclinación x, inclinación z, giro) */
 export function createBanderas(E, n = 4, [w, h, palo] = [1.75, 1.08, 2.7]) {
-  const root = E.group(), u = { uGolpe: 0, uMorado: 0 }, L = [], tela = E.mat({ name: 'bandera alemana', side: 'double', cast: false, glsl: FRANJAS + 'uniform float uGolpe,uMorado;', uniforms: { ...u, uFase: 0 },
-    vert: `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float k=uv.x,t=uTime*8.5+uModel[3].x*3.; float a=k*6.-t,b=k*11.-t*1.6+uv.y*2.5; float d=(sin(a)*.16+sin(b)*.06)*k; P.z+=d; P.y-=.16*k*k+.04*sin(t*.5)*k; P.x-=.10*k*k; N=normalize(vec3(-(cos(a)*.96+cos(b)*.66)*k*.6,0.,1.)); }`, surf: TELA_S('vUV.y') });
+  const root = E.group(), u = { uGolpe: 0, uMorado: 0 }, L = [], tela = E.mat({ name: 'bandera alemana', side: 'double', cast: false, unlit: true, glsl: FRANJAS + 'uniform float uGolpe,uMorado;', uniforms: { ...u, uFase: 0 },
+    vert: `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float k=uv.x,t=uTime*8.5+uModel[3].x*3.; float a=k*6.-t,b=k*11.-t*1.6+uv.y*2.5; float d=(sin(a)*.16+sin(b)*.06)*k; P.z+=d; P.y-=.16*k*k+.04*sin(t*.5)*k; P.x-=.10*k*k; N=normalize(vec3(-(cos(a)*.96+cos(b)*.66)*k*.6,0.,1.)); }`, surf: `void surf(inout Surface s){ vec3 c=alemana(vUV.y)*(.92+.08*sin(vUV.x*900.)*sin(vUV.y*700.)); float n=abs(normalize(vN).x); c*=(.50-.26*n)*(1.+.35*uGolpe); s.albedo=vec3(0.); s.emissive=uMorado>.001?mix(c,vec3(.17,.075,.36)*(.15+.8*sqrt(lum(c))),uMorado):c; }` });
   const gT = E.geo(grid(28, 12, (x, y) => [.02 + x * w, palo - .04 - y * h, 0])), gP = E.geo(merge([pieza(at(cylinder(.016, .016, palo, 10), 0, palo / 2, 0), '#c9ccd2', METAL), pieza(sphere(.03, 12, 8), '#f0b400', METAL, [0, palo + .02, 0])])), mP = E.mat({ name: 'palo', cast: false, surf: `void surf(inout Surface s){ ${COSAS} }` });
   for (let i = 0; i < n; i++) { const g = E.group(); g.matrix = m4(); g.add(E.obj({ geo: gT, mat: tela, static: false }), E.obj({ geo: gP, mat: mP, static: false })); root.add(g); L.push(g); }
   return { root, tela, L, pon(i, p, ix = 0, iz = 0, giro = 0, s = 1) { const g = L[i]; g.visible = true; trs(g.matrix, p, [ix, giro, iz], s); g.dirty = true; }, estado(golpe, morado = 0) { tela.u.uGolpe = golpe; tela.u.uMorado = morado; } };
