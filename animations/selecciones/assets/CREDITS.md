@@ -56,3 +56,5 @@
 ## Ana en su especial («ana», «jaca»)
 - `ana-persona.pack`, `ana-persona-*.webp`: cuerpo genérico, avatar `Female_Adult_08` y clips `f_*` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (© Microsoft Corporation, licencia MIT), con la camiseta repintada en `tools/ana_persona.py`. No retrata a nadie: la cara va en una careta con su foto.
 - `media/selecciones/ana-foto.jpg`: foto de Ana que ha dado Joan, solo encuadrada.
+
+- `sagrada-dentro.pack`, `sagrada-vidrio.webp`, `sagrada-luz.webp`: propios, generados con `tools/sagrada_dentro.py` (geometría, dibujo de las vidrieras y luz cocida). Medidas y número de puntas de las columnas, del blog de la Sagrada Família; las fotos de la nave solo se miraron, no hay ninguna dentro.
