@@ -24,7 +24,7 @@ const ESC = .94;      // escala del caballo: el rey tiene que imponer
 
 export async function crear({ E, M, S, X, ctx, au, url }) {
   const son = url ? fetch(url('selecciones/ana.mp3')).then((r) => r.blob()).catch(() => null) : null; loadFont?.();
-  const [P, Ma, A, O, J, C, B, Te, Jc, Pi] = await Promise.all([buildPaisaje(E, { q: 1 }), buildMapa(E, { q: 1 }), buildAtrezo(E, { q: 1 }), buildOro(E, { q: 1 }), buildJinete(E), buildCaballo(E), buildBurro(E), buildTeruel(E), buildJaca(E, { q: 1 }), buildPilar(E)]), L = await buildLocuras(E, { P, A, C, J, q: 1 });
+  const [P, Ma, A, O, J, C, B, Te, Jc, Pi] = await Promise.all([buildPaisaje(E, { q: 1 }), buildMapa(E, { q: 1 }), buildAtrezo(E, { q: 1 }), buildOro(E, { q: 1 }), buildJinete(E), buildCaballo(E), buildBurro(E), buildTeruel(E), buildJaca(E, { q: 1 }), buildPilar(E)]), L = await buildLocuras(E, { P, A, C, J, q: 1 }); await E.turno();
   const N = await buildPrologo(E, { sitio: Jc.sitio, T, url, capa: ctx.fx || ctx.stage });
   const foso = luzFoso(E, Jc), root = E.group(), gO = E.group(), rey = E.group(); gO.add(O.root); rey.add(C.root, J.root); root.add(P.root, Ma.root, A.root, Jc.root, Pi.root, L.campo, gO, rey); P.root.add(B.root); Jc.root.add(N.root, foso.root); Te.root.scale = 1.25; Te.asienta(Ma); Ma.root.add(Te.root);
   const R = crearRotulos(ctx.fx || ctx.stage);
@@ -53,7 +53,7 @@ export async function crear({ E, M, S, X, ctx, au, url }) {
   async function ensaya() {
     const sigue = () => !ctx.isOpen || ctx.isOpen(), foto = () => new Promise((r) => { const id = setTimeout(r, 50); requestAnimationFrame(() => { clearTimeout(id); r(); }); });
     root.visible = false; E.scene.add(root); const c = await E.calienta(root, { tope: 12000 }); if (c) console.debug('[selecciones] ana: ensayo', JSON.stringify(c));
-    for (const f of TOMAS) { await foto(); if (!sigue()) return; const v = [...new Set([...E.scene.children, ...Object.values(X), ...Object.values(X.fx || {})].map((o) => o?.root || o).filter((o) => o && 'visible' in o))].map((o) => [o, o.visible]); guarda(); for (const o of E.scene.children) o.visible = o === root; toma(f); repon(); for (const [o, x] of v) o.visible = x; }
+    for (const f of TOMAS) { await foto(); await E.turno(); if (!sigue()) return; const v = [...new Set([...E.scene.children, ...Object.values(X), ...Object.values(X.fx || {})].map((o) => o?.root || o).filter((o) => o && 'visible' in o))].map((o) => [o, o.visible]); guarda(); for (const o of E.scene.children) o.visible = o === root; toma(f); repon(); for (const [o, x] of v) o.visible = x; }
     reflejos = true;
   }
 

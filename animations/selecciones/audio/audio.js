@@ -13,6 +13,7 @@
 // (es, ar, br…): entrada-es.mp3 suena con sus fichas, himno-es.mp3 en la versión larga y salida-es.mp3 si gana. La que
 // falte se salta: sigue el himno de la noche o, si gana, suena victoria.mp3.
 import { trackGain } from '../../../app/volume.js';
+import { latencia, freno, sonando } from '../reloj.js';
 import { MAPA } from './mapa.js';
 import { SINTONIAS } from './mapa-sintonias.js';
 
@@ -120,7 +121,7 @@ function curva(k, t) {
   return k[k.length - 1][1];
 }
 
-export function createAudio(ctx, { ac: propio = null, F = null, paises = [], larga = !!F?.larga, win = !!ctx.win, gana: indice = ctx.opts?.winIdx ?? 0 } = {}) {
+export function createAudio(ctx, { ac: propio = null, F = null, paises = [], larga = !!F?.larga, adelantado = false, win = !!ctx.win, gana: indice = ctx.opts?.winIdx ?? 0 } = {}) {
   const offline = !!propio, cod = paises.map((p) => String(p?.code || p || '').toLowerCase()), SALIDA = win && cod[indice] && cod[indice] !== 'es' ? 'salida-' + cod[indice] : null;      // España sale con victoria.mp3
   let ac = propio;
   if (!ac) {
@@ -128,6 +129,8 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
     try { ac = new AC({ latencyHint: 'interactive', sampleRate: 44100 }); } catch (e) { try { ac = new AC(); } catch (e2) { ac = null; } }
   }
   if (!ac) return mudo();
+  if (adelantado) ac.suspend().catch(() => {});                           // montado por adelantado (previa.js): no se despierta hasta start()
+  const lat = offline ? () => 0 : latencia(ac);                         // lo que tarda en oírse lo que se manda ahora
 
   // ---------- buses ----------
   const nodo = (g = 1) => { const x = ac.createGain(); x.gain.value = g; return x; };
@@ -188,7 +191,7 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
     return p > .1 ? i0 / b.sampleRate : MAPA.marca;
   }
   const load = () => {
-    despierta();
+    if (!adelantado) despierta();
     const musica = !win ? trae('himno') : SALIDA ? trae(SALIDA).then((b) => b || trae('victoria')) : trae('victoria');
     return Promise.all([...['ambientes', 'efectos', 'narrador'].map(trae), musica]).then(() => {      // lo de cada selección no hace falta hasta la fila: llega detrás
       const p = traeTrozos(); if (offline) return p; p.then(() => trae('sintonias')).then(() => trae('dep'));
@@ -241,6 +244,7 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
   const play = (name, o = {}) => {
     if (name === 'petardo') name += 1 + (Math.random() * 4 | 0);
     if (name === 'grafico') name += 1 + (Math.random() * 3 | 0);
+    if (freno.puesto) { freno.luego(() => lanza(name, o, ac.currentTime + (o.delay || 0))); return null; }
     return lanza(name, o, ac.currentTime + (o.delay || 0));
   };
   function bajoVoz(w, d) {                                             // la música y la grada dejan sitio al narrador
@@ -280,30 +284,38 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
   }
 
   // ---------- música ----------
-  let pista = null, manual = false;
+  let pista = null, manual = false, vez = 0;
   function music(name, { at: desde = 0, gain = 1, fade = .04, delay = 0 } = {}, _auto = false) {
     if (!_auto) manual = true;
     const b = buf[name], w = ac.currentTime + delay;
     if (pista) { pista.stop(Math.max(.05, fade), w); pista = null; }
     if (!name) return null;
-    if (!b) { trae(name).then((x) => { if (!x || cerrado || pista) return; if (!_auto) music(name, { at: desde, gain, fade: Math.max(.2, fade) }); else if (acto && T0 !== null && !manual) acto.musica(ac.currentTime - T0, .2); }); return null; }
-    const h = suena(name, b, desde, gain, fade, w, cede); if (!h) return null;
-    h.s.onended = () => { h.g.disconnect(); if (pista === h) pista = null; };
+    if (!b) { const v = ++vez; trae(name).then((x) => { if (!x || cerrado || pista || v !== vez) return; if (!_auto) music(name, { at: desde + Math.max(0, ac.currentTime - w), gain, fade: Math.max(.2, fade) }); else if (acto && T0 !== null && !manual) acto.musica(ac.currentTime - T0, .2); }); return null; }
+    const h = suena(name, b, desde, gain, fade, w, cede, 0, !_auto && freno.puesto); if (!h) return null;
+    h.alAcabar = () => { if (pista === h) pista = null; };
     return (pista = h);
   }
   // datos de la canción que hay puesta: se reconoce por lo que dura
   const ficha = (name, b = buf[name]) => b && [CANCION[name], MAPA.musica[name] && { ...MAPA.musica[name], ...PROPIA[name] }, PAIS[name.split('-')[0]]].find((m) => m && Math.abs(b.duration - m.dur) < .15) || null;
-  function suena(name, b, desde, gain, fade, w, destino, ana = 0) {
-    const nuestra = ficha(name, b), m = nuestra || {};
-    const s = ac.createBufferSource(), g = nodo(0); s.buffer = b; s.connect(g).connect(destino);
-    if (nuestra) gain *= m.gain || 1;
-    if (nuestra && m.bucle) { s.loop = true; [s.loopStart, s.loopEnd] = m.bucle; }
-    else if (!nuestra) { gain *= igualar(b); s.loop = name !== 'dep'; }  // canción cambiada: se iguala el volumen y se repite entera
-    const fin = s.loopEnd || b.duration; let off = desde + (nuestra && m.desde || 0) + (nuestra && ana ? fin - s.loopStart - ana : 0); if (s.loop && off >= fin) off = s.loopStart + (off - s.loopStart) % (fin - s.loopStart);
-    if (off >= b.duration) return null;
-    g.gain.setValueAtTime(0, w); g.gain.linearRampToValueAtTime(gain, w + Math.max(.005, fade));
-    s.start(w, Math.max(0, off));
-    return { s, g, name, stop(f = .3, n = ac.currentTime) { g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, f / 4 + .001); try { s.stop(n + f + .05); } catch (e) { /* ya parada */ } } };
+  function suena(name, b, desde, gain, fade, w, destino, ana = 0, espera = false) {
+    const nuestra = ficha(name, b), m = nuestra || {}, [ini, fin] = nuestra && m.bucle || [0, b.duration], loop = nuestra ? !!m.bucle : name !== 'dep';
+    gain *= nuestra ? m.gain || 1 : igualar(b);                         // canción cambiada: se iguala el volumen y se repite entera
+    const sitio = (x) => { const off = x + (nuestra && m.desde || 0) + (nuestra && ana ? fin - ini - ana : 0); return loop && off >= fin ? ini + (off - ini) % (fin - ini) : off; };
+    if (sitio(desde) >= b.duration) return null;
+    const h = {
+      name, s: null, g: null, fin: false, w: Infinity,                 // w: instante en el que habría sonado el segundo `desde`
+      arranca(x, cuando, f) {
+        const s = ac.createBufferSource(), g = nodo(0), off = Math.max(0, sitio(x)); s.buffer = b; s.connect(g).connect(destino); if (loop) { s.loop = true; s.loopStart = ini; s.loopEnd = fin; }
+        h.s = s; h.g = g; h.w = cuando - (x - desde); s.onended = () => { g.disconnect(); if (h.s === s) { h.fin = true; h.alAcabar?.(); } }; if (off >= b.duration) { h.fin = true; h.alAcabar?.(); return; }
+        g.gain.setValueAtTime(0, cuando); g.gain.linearRampToValueAtTime(gain, cuando + Math.max(.005, f)); s.start(cuando, off);
+      },
+      // segundos de música que se han oído desde que entró, y llevarla a otro segundo (también contado desde que entró)
+      oye: () => (h.fin || h.w === Infinity || ac.state !== 'running' ? null : ac.currentTime - lat() - h.w),
+      ve(q) { if (h.fin || !h.s) return; calla(h, .05); h.arranca(desde + Math.max(0, q + lat()), ac.currentTime, .04); },
+      stop(f = .3, n = ac.currentTime) { h.fin = true; freno.olvida(ya); if (h.s) calla(h, f, n); else h.alAcabar?.(); },
+    }, ya = () => h.arranca(desde, Math.max(w, ac.currentTime), fade), calla = ({ s, g }, f, n = ac.currentTime) => { g.gain.cancelScheduledValues(n); g.gain.setTargetAtTime(0, n, f / 4 + .001); try { s.stop(n + f + .05); } catch (e) { /* ya parada */ } };
+    if (espera) freno.luego(ya); else ya();
+    return h;
   }
 
   // La música de cada selección entra clavada en su corte y calla al himno de la noche, que sigue corriendo por debajo y vuelve a compás.
@@ -313,7 +325,7 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
     const u = t + ADELANTO, q = manual ? null : TROZOS.find((x) => u >= x.a && u < x.b) || null; if (q === (trozo ? trozo.q : null)) return;
     const w = T0 + (trozo && !manual && t < trozo.q.b ? trozo.q.b : q ? Math.max(q.a, t) : t), b = q && buf[q.name];
     if (trozo) { trozo.h.stop(.6, Math.max(ac.currentTime, w)); trozo = null; }
-    if (b) { const x = Math.max(q.a, w - T0), h = suena(q.name, b, x - q.a, 1, x > q.a + .02 ? .15 : .012, w, busMusica, q.ana); if (h) trozo = { q, h }; h && (h.s.onended = () => h.g.disconnect()); }
+    if (b) { const x = Math.max(q.a, w - T0), h = suena(q.name, b, x - q.a, 1, x > q.a + .02 ? .15 : .012, w, busMusica, q.ana); if (h) trozo = { q, h }; }
     if (callado !== !!trozo) { callado = !!trozo; cede.gain.setTargetAtTime(callado ? 0 : 1, Math.max(ac.currentTime, w - (callado ? .03 : .06)), callado ? .07 : .05); }
   }
   function sinTrozo(f = .1) { if (trozo) trozo.h.stop(f); trozo = null; callado = false; cede.gain.cancelScheduledValues(ac.currentTime); cede.gain.setTargetAtTime(1, ac.currentTime, .03); }
@@ -335,10 +347,10 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
 
   // ---------- línea de tiempo ----------
   const INTRO = { guion: ENTRADA, camas: CAMA, sordo: TUNEL, musica: ponHimno }, VICTORIA = { guion: ganador(OTRA), camas: CAMA_G, sordo: LENTO_G, musica: ponVictoria };
-  let T0 = null, sig = 0, puestoEn = -9, tirones = 0, acto = null;
+  let T0 = null, sig = 0, puestoEn = -9, acto = null, dormido = false, mueve = false;
   const at = (t) => marcha(INTRO, t), gana = (t) => marcha(VICTORIA, t);
   function marcha(A, t) {
-    if (cerrado) return;
+    if (cerrado || dormido) return;
     if (acto !== A) {
       if (acto) stopAll(.12); acto = A;
       if (A === VICTORIA) A.guion = ganador(ficha('victoria') || OTRA);
@@ -347,12 +359,14 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
     const GUION = A.guion;
     const n = ac.currentTime;
     if (!offline && ac.state !== 'running') { T0 = null; despierta(); return; }
-    // arranque, salto o tirón: se recoloca todo. Si el ordenador no llega y va a tirones, se aguanta más desfase: mejor eso que la música a trocitos
-    if (T0 === null || (Math.abs(n - T0 - t) > (tirones > 2 ? 1.5 : .12) && n - puestoEn > .5)) {
-      const primera = T0 === null; tirones = !primera && n - puestoEn < 8 ? tirones + 1 : 0; T0 = n - t; puestoEn = n; sig = 0;
+    // arranque o salto: se recoloca todo. En marcha no hace falta: la imagen sigue a lo que se oye (reloj.js, con oye). Aquí dentro t es lo que se manda ahora, que va un poco por delante de lo que se ve
+    const manda = t + lat();
+    if (T0 === null || mueve || (Math.abs(n - T0 - manda) > .45 && n - puestoEn > .5)) {
+      const primera = T0 === null; T0 = n - manda; puestoEn = n; sig = 0; mueve = false; t = manda;
       while (sig < GUION.length && GUION[sig][0] < t - (primera ? .25 : 0)) sig++;
       sinTrozo(.08); if (!manual) A.musica(t, primera ? .03 : .12);
     }
+    t = n - T0;
     while (sig < GUION.length && GUION[sig][0] <= t + ADELANTO) {
       const [c, name, o] = GUION[sig++]; lanza(name, o.fin != null ? { ...o, fin: T0 + o.fin } : o, T0 + c);
     }
@@ -361,6 +375,9 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
     if (!sordoManual) pon(curva(A.sordo, t), .02);
     if (hel && n - hel.visto > .5) heli(null);
   }
+  // segundo de la película que se está oyendo (null si no suena), y que el sonido vuelva a donde está la imagen
+  const oye = () => (acto && T0 !== null && !dormido && ac.state === 'running' ? ac.currentTime - lat() - T0 : null), recoloca = () => { mueve = true; };
+  const cama_ = { duerme() { dormido = true; ac.suspend().catch(() => {}); }, despierta() { if (!cerrado) ac.resume().then(() => { dormido = false; }, () => { dormido = false; }); } }; if (!offline) sonando.add(cama_);
   let tramo = null;                                                    // segundo en el que empezó el trozo del himno que suena
   const montaje = () => ficha('himno')?.montaje?.(F?.tFinal ?? Infinity), toca = (M, t) => M.findLast((q) => q[0] <= t) || M[0];
   function ponHimno(t, fade) {
@@ -381,23 +398,23 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
   }
 
   function stopAll(fade = .25) {
-    vivos.forEach((h) => h.stop(fade)); for (const k in camas) delete camas[k];
+    vez++; vivos.forEach((h) => h.stop(fade)); for (const k in camas) delete camas[k];
     if (hel) hel = null; if (pista) { pista.stop(fade); pista = null; }
     sinTrozo(fade); T0 = null; acto = null; manual = false; sordoManual = false; pon(0, .02);
     for (const b of [busVozDuck, mundoVoz, busDuck]) { b.gain.cancelScheduledValues(ac.currentTime); b.gain.setTargetAtTime(1, ac.currentTime, .05); }
   }
   function close(fade = .35) {
-    if (cerrado) return; stopAll(fade); cerrado = true; quitaGesto();
+    if (cerrado) return; stopAll(fade); cerrado = true; sonando.delete(cama_); quitaGesto();
     if (!offline) setTimeout(() => { ac.close().catch(() => {}); }, fade * 1000 + 150);
   }
 
   const volume = (v = 1) => mezcla.gain.setTargetAtTime(clamp(v, 0, 1.5), ac.currentTime, .05);
 
-  return { start: despierta, dispose: close, volume, plan, load, at, win: gana, play, loop, heli, music, duck, muffle, stopAll, close, ac, CORO, PULSO, get t0() { return T0; }, nombres: Object.keys(MAPA.sonidos) };
+  return { start() { adelantado = false; despierta(); }, trae, dispose: close, volume, plan, load, at, win: gana, play, loop, heli, music, duck, muffle, stopAll, close, ac, CORO, PULSO, oye, recoloca, get pista() { return pista; }, get t0() { return T0; }, nombres: Object.keys(MAPA.sonidos) };
 }
 
 // sin Web Audio: misma interfaz, en silencio
 function mudo() {
   const nada = () => null;
-  return { start: nada, dispose: nada, volume: nada, plan: nada, load: async () => {}, at: nada, win: nada, play: nada, loop: nada, heli: nada, music: nada, duck: nada, muffle: nada, stopAll: nada, close: nada, ac: null, CORO, PULSO, t0: null, nombres: [] };
+  return { start: nada, trae: nada, dispose: nada, volume: nada, plan: nada, load: async () => {}, at: nada, win: nada, play: nada, loop: nada, heli: nada, music: nada, duck: nada, muffle: nada, stopAll: nada, close: nada, oye: nada, recoloca: nada, pista: null, ac: null, CORO, PULSO, t0: null, nombres: [] };
 }

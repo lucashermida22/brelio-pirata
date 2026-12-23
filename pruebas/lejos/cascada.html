@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><title>El fondo de la cascada</title><style>html,body{margin:0;background:#000}canvas{width:100vw;display:block}</style><canvas></canvas>
+<script type="module">
+// Un fotograma suelto de la cascada, para mirar su fondo:  casc(segundo)
+import { crea } from '../../animations/dragon/motor/index.js';
+const canvas = document.querySelector('canvas'), m = await crea({ canvas, base: '/animations/dragon/assets/', avisa: () => {}, escala: 1 }); m.tam(innerWidth, Math.round(innerWidth / 2.39), 1);
+window.casc = async (t, k = 2) => { for (let i = 0; i < k; i++) { m.cuadro(t + i / 60, 1 / 60, { ...m.cam(t + i / 60), corte: i === 0 }); await m.espera(); } return m.datos(); };
+</script>

@@ -9,6 +9,7 @@ motor común de three.js, explicado en [`MOTOR-3D.md`](MOTOR-3D.md). Blender y P
 |---|---|
 | `index.js` | ficha de la animación para el selector (título, nombres de país) |
 | `play.js` | lo que toca la página: reloj, rótulos, sonido, videomarcadores, teclas secretas, calidad |
+| `reloj.js` | que lo que se ve y lo que se oye vayan juntos: la imagen sigue al sonido (ver «Sonido e imagen a la vez») |
 | `pelicula.js` | monta todas las piezas y dibuja el instante `t`; aquí están los ajustes de luz por zona (`LOOK`) |
 | `camaras.js` | planos, recorrido del helicóptero y reparto de tiempos, en función de `t` |
 | `rig.js` | las cuatro torres de focos con sombra, la niebla base y los halos |
@@ -152,7 +153,7 @@ La larga añade los himnos antes de las fichas: 10 s por equipo hasta 4 equipos,
 
 ## Teclas secretas
 
-Todas están en el registro, `app/atajos.js`: de ahí salen estas teclas y la chuleta del pie de la portada. Las que llevan `secreta: true` solo se cuentan.
+Todas están en el registro, `app/atajos.js`: de ahí salen estas teclas y la chuleta del pie de la portada. Las que llevan `secreta: true` solo se cuentan, hasta que se gana la revancha contra Mati.
 `npm run atajos` comprueba que la lista y el código cuadran, y sin eso el build no pasa.
 
 Se teclean con la animación abierta:
@@ -178,6 +179,21 @@ El cambio entre el partido y una escena lo tapa una cortina (`hud/cortina.js`), 
 `corte: [entrada, salida]`: `tele` (barras con los colores de los equipos, la de siempre), `ruido`, `negro` o `corte`, para las que ya
 empalman solas con el partido.
 
+## Montada antes de pulsar
+
+Descargar no es lo que tarda: es montar (geometría, texturas, programas, reflejos y el primer dibujo de cada material). Por eso se hace con la portada en pantalla:
+
+- `app/versus/previa.js` sortea ya el siguiente reparto y, cuando nadie toca nada, monta la animación para esos equipos. Si al pulsar siguen siendo los mismos jugadores y opciones, salen esos equipos y esa
+  película; si no, se tira y se empieza otra. Con «Al azar» se prepara la que va a tocar y, si esa no se puede, la última que se vio de las que sí.
+- `animations/selecciones/previa.js` monta la película en un lienzo pequeño y escondido. Detrás, las escenas secretas con `previa: true` en `secretos/index.js` que se vieron las últimas.
+- Memoria de la tarjeta: unos 0,7 GB la película y entre 0,5 y 0,9 cada escena. Una escena por ordenador, dos si Chrome dice que hay 16 GB o más, ninguna en el móvil. A los tres minutos con la pestaña tapada
+  se suelta todo (20 segundos en el móvil), y no se hace nada con ahorro de datos ni con movimiento reducido.
+- Entre trozo y trozo, `await E.turno()`: espera un hueco si se está montando por adelantado, y no hace nada si no. **Si tu `crear()` hace mucho trabajo seguido, reparte unos cuantos**, y que ninguno pase de 100 ms.
+- Si se pulsa a medias, la película se acaba a toda prisa y la escena que estuviera a medias se queda quieta hasta que alguien teclee algo.
+- `crear()` puede correr ahora mucho antes de verse: nada de arrancar relojes ni sonido ahí. `ctx.alEntrar(f)` (solo existe por adelantado) avisa de que se ha lanzado.
+
+El botón de ganador y las animaciones de Three.js siguen montándose al pulsar. Para que otra animación se apunte, basta con que su `index.js` tenga `prepara(ctx, { espera, cuantas })`.
+
 ## Cambiar la música
 
 Las canciones están en `media/selecciones/` y se cambian dejando otro mp3 **con el mismo nombre**. En producción, súbelo desde
@@ -196,3 +212,13 @@ El volumen se iguala solo. `efectos.mp3` y `ambientes.mp3` no se cambian a mano:
 y los rehace `tools/sonido.py`. La lista de sonidos está en [`audio/README.md`](../animations/selecciones/audio/README.md).
 
 Las licencias de modelos, texturas y tipografías están en [`assets/CREDITS.md`](../animations/selecciones/assets/CREDITS.md).
+
+### Sonido e imagen a la vez
+
+Manda el sonido, que nunca se para, y la imagen va detrás de lo que se está oyendo (`reloj.js`). Un tirón se salta; si dura más de 1,2 s, es el sonido el que vuelve a donde está la imagen. Con la pestaña tapada se duermen los dos.
+
+- Una escena con música no tiene que hacer nada si la pone con `au.music(nombre, { at: u })` o, en los memes, con `K.banda` o `K.cancion`: el reloj la sigue solo.
+- Si trae su propia pista mezclada, `crearPista` de `audio/pista.js`, y en lo que devuelve la escena `oye: son.oye, ve: son.ve`.
+- En `paso(u, dt)`, saca todo de `u`. `dt` puede valer 0 (principio de la escena, mientras se calienta) o más de un segundo (tras un tirón): no lo uses para sumar sin ponerle un tope.
+- No abras un `AudioContext` ni un `new Audio` por tu cuenta: el reloj no lo vería y se iría separando.
+- Para medirlo con tirones provocados: `node animations/selecciones/tools/desfase.mjs --keys corona` (`--tirones 300 --cada 1500`, `--fijo 40`, `--tapa 1`).

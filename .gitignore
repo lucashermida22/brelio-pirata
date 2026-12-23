@@ -4,3 +4,6 @@ dist/
 .dev.vars
 .claude/
 __pycache__/
+
+# Convocados: el video base y los datos de Minecraft (dibujos del juego, mundo del servidor) no van al repo
+media/convocados/

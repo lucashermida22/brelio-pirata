@@ -144,5 +144,8 @@ export default defineConfig({
   resolve: { alias: { '@kit': path.join(root, 'app/versus/kit.js') } },
   server: { proxy: proxyCfg },
   preview: { proxy: proxyCfg },
+  // three por WebGPU solo se importa al abrir algunas escenas: si vite lo descubre a media animación, lo empaqueta otra vez, quedan dos copias de three y la escena sale rota
+  optimizeDeps: { include: ['three/webgpu', 'three/tsl', ...['BloomNode', 'GTAONode', 'SharpenNode', 'TAAUNode'].map((n) => `three/examples/jsm/tsl/display/${n}.js`)] },
+  worker: { format: 'es' },
   build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 800 },
 });
