@@ -3,7 +3,7 @@
 import { crea } from '../../motor/webgpu/index.js';
 import { compas } from '../../motor/webgpu/compas.js';
 import { zonaMundo } from '../../motor/webgpu/mundo/zona.js';
-import sierra from '../../motor/webgpu/mundo/zonas/sierra.js';
+import sierra from '../../motor/webgpu/mundo/zonas/yosemite.js';
 import dunas from '../../motor/webgpu/mundo/zonas/dunas.js';
 import { dragonLibre, DUR } from './dragon.js';
 
@@ -20,7 +20,9 @@ const dirDe = (r, c) => [Math.sin(r) * Math.cos(c), Math.sin(c), -Math.cos(r) * 
 const suave = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), vuelta = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const quat = (r, c, a) => { const [cy, sy, cp, sp, cr, sr] = [Math.cos(-r / 2 + Math.PI / 2), Math.sin(-r / 2 + Math.PI / 2), Math.cos(-c / 2), Math.sin(-c / 2), Math.cos(a / 2), Math.sin(a / 2)], mul = (p, s) => [p[3] * s[0] + p[0] * s[3] + p[1] * s[2] - p[2] * s[1], p[3] * s[1] - p[0] * s[2] + p[1] * s[3] + p[2] * s[0], p[3] * s[2] + p[0] * s[1] - p[1] * s[0] + p[2] * s[3], p[3] * s[3] - p[0] * s[0] - p[1] * s[1] - p[2] * s[2]]; return mul(mul([0, sy, 0, cy], [sp, 0, 0, cp]), [0, 0, sr, cr]); };      // el dragón mira hacia +Z
 
-function coloca(z) { const s = 1500, [x] = z.eje(s); vu.p = [x, Math.max(mundo.alto(x, s), z.agua ?? -1e4) + 60, s]; const [x2] = z.eje(s - 80); vu.r = Math.atan2(x2 - x, 80); vu.c = 0; vu.a = 0; vu.cam = null; corte = true; }
+// Camino que sigue cuando vuela solo: puntos cada 20 m
+const caminos = {}, camino = (z) => caminos[z.id] ??= (() => { const l = z.ruta || Array.from({ length: 105 }, (_, i) => z.eje(1500 - i * 50)), o = []; for (let i = 0; i < l.length - 1; i++) { const [a, b, c, d] = [l[Math.max(0, i - 1)], l[i], l[i + 1], l[Math.min(l.length - 1, i + 2)]], n = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / 20)); for (let j = 0; j < n; j++) { const t = j / n; o.push([0, 1].map((k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t))); } } return o; })();
+function coloca(z) { const [[x, s], , , , [x2, s2]] = camino(z); vu.i = 0; vu.p = [x, Math.max(mundo.alto(x, s), z.agua ?? -1e4) + 60, s]; vu.r = Math.atan2(x2 - x, s - s2); vu.c = 0; vu.a = 0; vu.cam = null; corte = true; }
 function pasa(n) { z = n; mundo = mundos[z.id]; coloca(z); document.querySelectorAll('[data-z]').forEach((b) => b.classList.toggle('si', b.dataset.z === z.id)); }
 async function cambia(n) { if (n === z) return; const b = $(`[data-z=${n.id}]`); b.disabled = true; try { await m.cambia(n.zona); pasa(n); } finally { b.disabled = false; } }
 
@@ -28,7 +30,7 @@ function vuela(dt) {
   const suelo = (x, y) => Math.max(mundo.alto(x, y), z.agua ?? -1e4); let gr, cb;
   if (yo) { const x = (teclas.has('ArrowRight') || teclas.has('d') ? 1 : 0) - (teclas.has('ArrowLeft') || teclas.has('a') ? 1 : 0), y = (teclas.has('ArrowUp') || teclas.has('w') ? 1 : 0) - (teclas.has('ArrowDown') || teclas.has('s') ? 1 : 0); gr = Math.max(-1, Math.min(1, x + raton[0])) * 0.75; cb = Math.max(-1, Math.min(1, y + raton[1])) * 0.62; }
   else {      // sigue el valle, subiendo y bajando como quien lo disfruta
-    const zz = vu.p[2] - 170, [ex] = z.eje(zz), off = 46 * Math.sin(t * 0.21), q = vuelta(Math.atan2(ex + off - vu.p[0], 170) - vu.r); gr = Math.max(-0.75, Math.min(0.75, q * 1.3)); const d = dirDe(vu.r, 0); let al = -1e4; for (const l of [20, 70, 130, 210]) al = Math.max(al, suelo(vu.p[0] + d[0] * l, vu.p[2] + d[2] * l) - Math.max(0, l - 60) * 0.12); cb = Math.max(-0.4, Math.min(0.62, (al + 38 + 26 * Math.sin(t * 0.17 + 1) - vu.p[1]) / 90)); if (vu.p[2] < -3700) coloca(z);
+    const l = camino(z), dd = (i) => Math.hypot(l[i][0] - vu.p[0], l[i][1] - vu.p[2]); while (vu.i < l.length - 1 && dd(vu.i + 1) < dd(vu.i)) vu.i++; const [ex, ez] = l[Math.min(l.length - 1, vu.i + 9)], off = 0.25 * Math.sin(t * 0.21), q = vuelta(Math.atan2(ex - vu.p[0], vu.p[2] - ez) + off - vu.r); gr = Math.max(-0.75, Math.min(0.75, q * 1.3)); const d = dirDe(vu.r, 0); let al = -1e4; for (const l of [20, 70, 130, 210]) al = Math.max(al, suelo(vu.p[0] + d[0] * l, vu.p[2] + d[2] * l) - Math.max(0, l - 60) * 0.12); cb = Math.max(-0.4, Math.min(0.62, (al + 38 + 26 * Math.sin(t * 0.17 + 1) - vu.p[1]) / 90)); if (vu.i > l.length - 6) coloca(z);
   }
   // nunca contra el suelo ni fuera del mapa
   const d0 = dirDe(vu.r, vu.c); let aviso = 0; for (const l of [15, 45, 90, 150]) { const p = V.mas(vu.p, d0, l); aviso = Math.max(aviso, (suelo(p[0], p[2]) + 16 - p[1]) / (18 + l * 0.35)); } if (aviso > 0) cb = Math.max(cb, Math.min(1.1, vu.c + aviso));

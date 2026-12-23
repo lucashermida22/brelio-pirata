@@ -53,9 +53,9 @@ function abeto(ancho, pisos, ramas, tr, gordo) {
   for (let k = 0; k < pisos; k++) { const t = k / (pisos - 1), y = 0.09 + 0.87 * Math.pow(t, 0.92), l = ancho * Math.pow(1 - t, 0.82) * (0.82 + 0.3 * r()) + 0.018, n = Math.max(3, Math.round(ramas * (1 - t * 0.35))); for (let i = 0; i < n; i++) { const a = ((i + (k % 2) * 0.5 + r() * 0.5) / n) * 6.283; m.rama(y + (r() - 0.5) * 0.05, a, l * (0.6 + r() * 0.6), l * gordo * (0.8 + 0.35 * r()), 0.32 + 0.25 * r(), 0.12 + 0.5 * t - 0.2 * (1 - t), tr, r()); } }
   return m.sale();
 }
-function bola(foto, n, radio, alto, y, lam, tronco) {      // copa redonda de láminas de hojas
-  const m = new Malla(), r = azar(31); if (tronco) m.tronco(y, 0.022, 6, 0); const nor = (p) => [p[0] / radio, (p[1] - y) / alto + 0.35, p[2] / radio];
-  for (let i = 0; i < n; i++) { const a = i * 2.39996, h = 1 - (2 * (i + 0.5)) / n, q = Math.sqrt(1 - h * h), k = 0.62 + 0.38 * Math.sqrt(r()), c = [Math.cos(a) * q * radio * k, y + h * alto * k, Math.sin(a) * q * radio * k], g = r() * 6.28, e = r() * 1.2 - 0.6, x = [Math.cos(g), 0, Math.sin(g)], z = [-Math.sin(g) * Math.sin(e), Math.cos(e), Math.cos(g) * Math.sin(e)]; if (!tronco && c[1] < 0.05) c[1] = 0.05 + r() * 0.1; m.lamina(c, x, z, lam, lam, foto, nor, r(), 0.4 + 0.6 * k * (0.6 + 0.4 * h), 0.7); }
+function bola(foto, n, radio, alto, y, lam, tronco) {      // copa hecha de varios grumos de hojas, cada uno a su altura
+  const m = new Malla(), r = azar(31), g = Array.from({ length: tronco ? 9 : 4 }, (_, i) => { const a = i * 2.4 + r(), q = i ? 0.62 * Math.sqrt(r() * 0.6 + 0.4) : 0; return [Math.cos(a) * radio * q, y + alto * (i ? r() * 1.3 - 0.75 : 0.55), Math.sin(a) * radio * q, 0.36 + 0.26 * r()]; }); if (tronco) m.tronco(y, 0.022, 6, 0);
+  for (let i = 0; i < n; i++) { const [gx, gy, gz, gr] = g[i % g.length], a = i * 2.39996, h = 1 - (2 * (i + 0.5)) / n, q = Math.sqrt(1 - h * h), k = 0.7 + 0.3 * r(), R = radio * gr * 1.15, c = [gx + Math.cos(a) * q * R * k, gy + h * R * k, gz + Math.sin(a) * q * R * k], t = r() * 6.28, e = r() * 1.2 - 0.6, x = [Math.cos(t), 0, Math.sin(t)], z = [-Math.sin(t) * Math.sin(e), Math.cos(e), Math.cos(t) * Math.sin(e)]; if (!tronco && c[1] < 0.05) c[1] = 0.05 + r() * 0.1; const nor = (p) => [(p[0] - gx) / R + p[0] / radio * 0.6, (p[1] - gy) / R + 0.3, (p[2] - gz) / R + p[2] / radio * 0.6], bajo = Math.max(0, Math.min(1, (c[1] - y + alto) / (2 * alto))); m.lamina(c, x, z, lam * 0.8, lam * 0.8, foto, nor, r(), (0.35 + 0.65 * bajo) * (0.7 + 0.3 * h), 0.7); }
   return m.sale();
 }
 function seco() { const m = new Malla(), r = azar(3); m.tronco(0.6, 0.02, 6); for (let i = 0; i < 9; i++) { const g = (i / 9) * 6.28 + r(), y = 0.25 + r() * 0.35; m.lamina([Math.cos(g) * 0.12, y + 0.25, Math.sin(g) * 0.12], [Math.cos(g), 0, Math.sin(g)], [0, 1, 0], 0.62, 0.62, 2, (p) => [p[0], 0.3, p[2]], r(), 0.9, 0.3); } return m.sale(); }
@@ -73,7 +73,7 @@ function piedra(cortes, sem) {      // esfera de puntos con golpes planos, como 
 export const modelos = () => ({
   abeto: [abeto(0.17, 28, 7, 2, 0.62), abeto(0.18, 15, 5, 1, 0.95)],
   esbelto: [abeto(0.105, 28, 6, 2, 0.8), abeto(0.11, 15, 5, 1, 1.15)],
-  frondoso: [bola(1, 95, 0.36, 0.34, 0.62, 0.3, true), bola(1, 34, 0.33, 0.31, 0.62, 0.46, true)],
+  frondoso: [bola(1, 180, 0.42, 0.36, 0.6, 0.27, true), bola(1, 45, 0.4, 0.35, 0.6, 0.44, true)],
   mata: [bola(1, 26, 0.55, 0.5, 0.42, 0.62, false), bola(1, 9, 0.45, 0.4, 0.42, 0.95, false)],
   piedra: [piedra(3, 41), piedra(1, 41)],
   seco: [seco(), seco()],
