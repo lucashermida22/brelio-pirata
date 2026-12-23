@@ -28,7 +28,7 @@ fn hueco_(e: E, uv: vec2f) -> vec2f { let c = Fo[10u + (e.k.w & 127u) * 2u]; let
 fn punta(i: u32) -> vec2f { let q = array<vec2u, 6>(vec2u(0, 0), vec2u(0, 1), vec2u(1, 0), vec2u(1, 0), vec2u(0, 1), vec2u(1, 1))[i % 6u]; return vec2f(f32(q.x), f32(q.y + i / 6u) / 4.); }
 @vertex fn vs(e: E, @builtin(vertex_index) i: u32) -> V {
   let uv = punta(i); let m = Fo[11u + (e.k.w & 127u) * 2u]; let a = coloca(e, uv, m, M.cam.xyz, M.t.y, 0u); let b = coloca(e, uv, m, M.camP.xyz, M.t.y - M.t.z, 1u); let es = (e.k.w & 128u) != 0u;
-  var v: V; v.p = a.p; v.q = b.p; v.s = M.vp * vec4f(a.p, 1.); v.uv = hueco_(e, uv); v.l = vec4f(e.l.rgb * e.l.rgb * Fo[1].w, e.l.a); v.r = select(a.r, -a.r, es); v.u = a.u; v.n = a.n; v.z = vec3f(e.g.y, m.z, pow(4., f32(e.k.z) / 255. * 2. - 1.)); return v;
+  var v: V; v.p = a.p; v.q = b.p; v.s = M.vp * vec4f(a.p, 1.); v.uv = hueco_(e, uv); v.l = vec4f(e.l.rgb * e.l.rgb * Fo[1].w * factorInd(), e.l.a); v.r = select(a.r, -a.r, es); v.u = a.u; v.n = a.n; v.z = vec3f(e.g.y, m.z, pow(4., f32(e.k.z) / 255. * 2. - 1.)); return v;
 }
 struct VS { @builtin(position) s: vec4f, @location(0) uv: vec2f };
 @vertex fn vsSol(e: E, @builtin(vertex_index) i: u32) -> VS { let uv = punta(i); let m = Fo[11u + (e.k.w & 127u) * 2u]; let a = coloca(e, uv, m, vec3f(e.p.xyz) * Fo[1].xyz + Fo[0].xyz + M.sol.xyz * 90., 0., 0u); return VS(M.solVP * vec4f(a.p, 1.), hueco_(e, uv)); }
