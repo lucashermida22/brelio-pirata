@@ -60,7 +60,6 @@
 .an-fi{display:flex;flex-wrap:wrap;justify-content:center;gap:.35em 0;font-size:calc(var(--u)*3.8);letter-spacing:.12em;color:var(--oro)}
 .an-fi b{display:inline-block;font-weight:400;text-shadow:0 .05em .12em rgba(0,0,0,.8),0 0 .5em rgba(0,0,0,.5)}.an-fi span:not(:last-child)::after{content:"·";color:#ff5a6a;padding:0 .3em 0 .18em}
 .plazas .an-l{margin:calc(var(--u)*.9) 0 calc(var(--u)*.7)}
-.an-an{position:absolute;left:0;right:0;bottom:calc(var(--b) + var(--u)*1.2);text-align:center;font-size:calc(var(--u)*6.4);letter-spacing:.04em;color:var(--oro);text-shadow:0 .015em 0 #8a5a12,0 .05em .15em rgba(0,0,0,.85),0 0 .7em rgba(0,0,0,.6)}.an-an b{position:relative;display:inline-block}.an-an::before{content:"";position:absolute;inset:-60% 0 calc(var(--u)*-1.2);background:radial-gradient(50% 75% at 50% 100%,rgba(14,7,4,.72),rgba(14,7,4,0))}
 /* resultado final */
 .an-ma,.an-al{--u:max(min(1cqw,1.7778cqh),min(1.55cqw,.9cqh))}
 .an-ma{position:absolute;left:2cqw;right:2cqw;top:max(calc(var(--u)*3),3.5cqh);display:flex;flex-direction:column;align-items:center;font-family:var(--tele);font-stretch:75%;text-align:center}
@@ -71,3 +70,6 @@
 .an-nu{display:flex;align-items:center;gap:.22em;padding:0 .38em;background:#c60b2a;font-size:calc(var(--u)*4);font-weight:900}.an-nu b{display:block}.an-nu i{opacity:.7}
 .an-go{display:flex;align-items:center;gap:.3em;white-space:pre;background:rgba(255,250,235,.95);color:#2a0b10;font-size:calc(var(--u)*1.9);font-weight:600;padding:.5em 1em .48em;z-index:-1}.an-go b{font-weight:900;color:#c60b2a}.an-go .an-se{width:.95em;height:.95em}
 .final{bottom:0;padding-bottom:calc(var(--u)*4.5)}.final h2{font-size:calc(var(--u)*8);letter-spacing:.05em;margin-right:0}.an-co{display:block;width:calc(var(--u)*2.3);fill:#e3203f;filter:drop-shadow(0 .1em .2em rgba(0,0,0,.6))}
+/* el rótulo de Ana y su contador, a su derecha: encima le taparían la cara */
+.mm.de-ana .grito{left:54%;right:0;top:16%;text-align:left}.mm.de-ana .grito b+b{margin-left:.4em}
+.mm.de-ana .poder{left:54.5%;top:50%}.mm.de-ana .poder b+b{font-size:calc(var(--u)*5.6)}

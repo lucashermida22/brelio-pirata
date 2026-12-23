@@ -84,5 +84,5 @@ export async function buildOro(E, { q = 1, confeti: nC = 2500 } = {}) {
     lejos(u, k = u / 5) { ps(a3.pos, lerp(2.2, -1.2, k), lerp(1.5, 2.1, k), lerp(16.5, 18.5, k)); ps(a3.target, 0, 3.1, 0); a3.fov = 36; a3.focus = 0; return a3; },
   };
   letras(1); corona(1); banderas(1); confeti(0, 0);
-  return { root, xCorona: X_LETRA[2], letras, corona, banderas, confeti, contraluz, relleno: (rgb, giro = 0) => { for (let i = 0; i < 3; i++) relleno[i] = rgb[i]; eje[0] = Math.sin(giro); eje[2] = Math.cos(giro); }, cams, capture: [0, 2.2, 5.5], opciones: { confeti: mC.u, viento: mT.u.uViento }, update(t) { t0 = t; } };
+  return { root, letras, corona, banderas, confeti, contraluz, relleno: (rgb, giro = 0) => { for (let i = 0; i < 3; i++) relleno[i] = rgb[i]; eje[0] = Math.sin(giro); eje[2] = Math.cos(giro); }, cams, capture: [0, 2.2, 5.5], opciones: { confeti: mC.u, viento: mT.u.uViento }, update(t) { t0 = t; } };
 }

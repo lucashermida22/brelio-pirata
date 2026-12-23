@@ -19,7 +19,7 @@ const imagen = (src) => new Promise((r) => { if (!src) return r(null); const i =
 
 const PIEL = `void surf(inout Surface s){ int k=int(vCol.r*2.55+.5); vec3 a=texture(uMap,vUV).rgb; s.albedo=a; s.ao=1.; float piel=smoothstep(1.12,1.32,a.r/max(a.g,.004))*smoothstep(1.02,1.18,a.g/max(a.b,.004))*smoothstep(.03,.10,a.r); if(k==2||vOP.y<.95) piel=0.;
  s.sss=.5*piel; s.rough=mix(.8,.47,piel); s.sheen=(1.-piel)*.3; if(k==2){ s.sheen=.35; s.rough=.46; } }`;
-const CARTON = `void surf(inout Surface s){ s.ao=1.; if(vCol.r>.5){ vec3 c=mix(texture(uF,vUV).rgb,vec3(.82),smoothstep(.925,.94,vCol.g)); s.albedo=c; s.emissive=c*.10; s.rough=.55; } else { s.albedo=vec3(.42,.27,.145)*(.8+.4*noise(vOP*240.)); s.rough=.92; } }`;
+const CARTON = `void surf(inout Surface s){ s.ao=1.; if(vCol.r>.5){ vec3 c=mix(texture(uF,vUV).rgb,vec3(.82),smoothstep(.925,.94,vCol.g)); s.albedo=c*.10; s.emissive=c*.62; s.rough=1.; } else { s.albedo=vec3(.42,.27,.145)*(.8+.4*noise(vOP*240.)); s.rough=.92; } }`;
 // telas: se calculan enteras en la tarjeta a partir de los hombros o de la mano
 const TELA = (f) => ({
   vert: `vec3 tela(vec2 q){ ${f} }
@@ -29,8 +29,8 @@ const CAPA = TELA(`float x=q.x,v=q.y,w=mix(.185,.60,smoothstep(0.,.5,v)),z=.085+
  z+=v*(.050*sin(x*8.5+1.3)+.022*sin(x*17.+v*3.))+v*uV.y*(.075*sin(v*5.2-uV.z*7.1+x*2.3)+.045*sin(v*9.-uV.z*10.7-x*4.1)); z-=.13*x*x*smoothstep(.16,0.,v);
  vec3 p=M+X*(x*w+v*uV.y*.05*sin(v*4.-uV.z*5.3))+uB*z+vec3(0.,.065-.03*x*x-1.24*v*(1.-.30*uV.x*v),0.); float suelo=uV.w+.03,bajo=max(0.,suelo-p.y); p.y=max(p.y,suelo+.012*sin(x*20.+v*13.)); return p+uB*bajo*.8;`);
 const PANO = TELA(`float s=q.x,w=q.y*s,a=uG.x-s*1.25; vec3 r=vec3(cos(a),0.,sin(a)),g=uM+r*(.04+.60*s)+vec3(0.,.07+.045*sin(s*7.-uG.x*2.)-.10*s*s+w*.16,0.)+vec3(-r.z,0.,r.x)*w*.20,c=uM+vec3(w*.24+.02*sin(s*6.+uG.z*3.),-.05-.55*s,.05*sin(w*9.+uG.z*2.)*s+.03); return mix(c,g,uG.y);`);
-const S_CAPA = `void surf(inout Surface s){ float f=(vUV.x*.5+.5)*9.,k=mod(floor(f),2.),b=fract(f); vec3 c=k>.5?vec3(.56,.012,.022):vec3(.93,.52,.018); float t=sin(vUV.x*900.)*sin(vUV.y*1300.); s.albedo=c*(.93+.07*t); s.rough=.72; s.sheen=.5; s.sss=.35; s.ao=1.; if(!gl_FrontFacing) s.albedo*=.8; }`;
-const S_PANO = `void surf(inout Surface s){ vec2 g=vec2(vUV.x,vUV.y*vUV.x*.8)*11.,c=step(.5,fract(g)); float n=(c.x+c.y)*.5; s.albedo=mix(vec3(.50,.010,.016),vec3(.010,.009,.010),n); s.rough=.85; s.sheen=.5; s.ao=1.; }`;
+const S_CAPA = `void surf(inout Surface s){ float f=(vUV.x*.5+.5)*9.,k=mod(floor(f),2.),b=fract(f); vec3 c=k>.5?vec3(.56,.012,.022):vec3(.93,.52,.018); float t=sin(vUV.x*900.)*sin(vUV.y*1300.); s.albedo=c*(.93+.07*t); s.rough=.8; s.sheen=.12; s.sss=.12; s.ao=1.; if(!gl_FrontFacing) s.albedo*=.8; }`;
+const S_PANO = `void surf(inout Surface s){ vec2 g=vec2(vUV.x,vUV.y*vUV.x*.8)*11.,c=step(.5,fract(g)); float n=(c.x+c.y)*.5; s.albedo=mix(vec3(.50,.010,.016),vec3(.010,.009,.010),n); s.rough=.9; s.sheen=.12; s.ao=1.; }`;
 
 function dibuja(cv, im) {        // la foto, tal cual; si no cargara, careta de peña
   const g = cv.getContext('2d'), S = cv.width; g.imageSmoothingQuality = 'high'; g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, S, S);
@@ -75,7 +75,7 @@ export async function buildPrologo(E, { sitio: { pos: SITIO, yaw: YAW } = { pos:
   const api = {
     root, sitio: SITIO, conFoto: !!im, cabeza: () => cab,
     paso(u, rey = null) {
-      root.visible = true; rotulos(u); let o;
+      root.visible = u > RT.asoma - .15; rotulos(u); let o;
       if (u < T.foco) {                // el meme: agachada detrás del ciervo, se levanta de golpe con la señera al vuelo y agita el cachirulo
         const a = smooth(RT.asoma, RT.asoma + .34, u), k = smooth(RT.grito - .30, RT.grito + .06, u), bote = Math.max(0, Math.sin(clamp((u - RT.asoma - .22) / .30) * Math.PI)) * .10; jefa(u, k);
         if (a < 1) { B.gira('Spine', [1, 0, 0], .75 * (1 - a)).gira('Head', [1, 0, 0], .25 * (1 - a)); piernas(.60 * (1 - a), .12 * (1 - a)); } B.mueve([0, bote, 0]);
@@ -89,7 +89,7 @@ export async function buildPrologo(E, { sitio: { pos: SITIO, yaw: YAW } = { pos:
       planta(u, SITIO, YAW + (u < T.foco ? -.2 * smooth(3.3, 4.2, u) : .18), o);
     },
     calma(v) {                         // y, al final, se encoge de hombros
-      root.visible = true; B.clip('idle', v + 3); const k = smooth(.9, 1.15, v) * (1 - smooth(1.75, 2.1, v)); B.gira('Head', [0, 0, 1], .12 * k);
+      root.visible = true; rotulos(99); B.clip('idle', v + 3); const k = smooth(.9, 1.15, v) * (1 - smooth(1.75, 2.1, v)); B.gira('Head', [0, 0, 1], .12 * k);
       for (const s of ['L', 'R']) { const z = s === 'L' ? 1 : -1, m = B.pos(s + ' Hand'), c = s + ' Clavicle'; B.gira(c, [0, 0, 1], z * .20 * k); if (k) B.alcanza(s, [lerp(m[0], z * .42, k), lerp(m[1], 1.12, k), lerp(m[2], .20, k)], [z * .3, -1, -.3]); B.puño(s, s === 'R' ? .8 : .35 * (1 - k)); }
       planta(v, SITIO, YAW - .2, { alza: .10, viento: .55, giro: 0 });
     },

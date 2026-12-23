@@ -15,5 +15,5 @@ export const SECRETOS = [
   { id: 'memes', teclas: TECLAS, vario: true, cargar: () => import('../memes/index.js') },
   { id: 'lucas', teclas: ['lucas'], cargar: () => import('./lucas.js') },            // el ingeniero aeroespacial del grupo monta un acelerador de balones
   { id: 'sarrio', teclas: ['sarrio'], cargar: () => import('../sarrios/escena.js') },            // una manada de sarrios toma el campo
-  { id: 'ana', teclas: ['ana', 'nana'], cargar: () => import('../ana/ana.js') },          // documental de 82 s: Jaime I y la Corona de Aragón, para Ana
+  { id: 'ana', teclas: ['ana', 'nana', 'jaca'], cargar: () => import('../ana/ana.js') },          // documental de 95 s: Ana en Jaca, Jaime I y la Corona de Aragón, para ella. Con «jaca», solo hasta que se ve Jaca
 ];
