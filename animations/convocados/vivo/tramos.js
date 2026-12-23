@@ -5,8 +5,6 @@ import { ESCENAS } from '../guion.js';
 import { ACTOS } from '../arena/amigos/actuacion.js';
 export { DUR, escena } from '../guion.js';
 
-// En la arena, los amigos empiezan a caer tres segundos más tarde que en su reloj: antes aterriza el dragón
-export const CAEN = 3;
 const MIRAN = ACTOS.puesto;      // los siete, quietos mirando: así esperan en contodo mientras no esté rodada
 export const CUBOS = [[0, 1.5], [1.5, 3], [3, 3.8], [3.8, 5], [5, 6.4], [6.4, 8.6], [8.6, 9], [9, 12], [12, 18]];
 const bloques = CUBOS.map(([a, b], i) => ({ zona: `cubos${i}`, a, b, menos: a, encima: 'cubos' }));
@@ -15,7 +13,7 @@ const bloques = CUBOS.map(([a, b], i) => ({ zona: `cubos${i}`, a, b, menos: a, e
 const RODAJE = {
   grupo: { zona: 'grupo' }, cutre: { zona: 'cutre', bandas: true, desde: 0 }, desconectado: { zona: 'cutre', desde: 100 }, cascada: { zona: 'cascada' }, desierto: { zona: 'desierto' }, pueblo: { zona: 'pueblo', alto: 'cine' }, alex: { zona: 'poza' },
   cubos: bloques, pol: bloques, joan: bloques, ana: bloques, alvaro: { zona: 'alvaro' }, mati: { zona: 'mati', encima: 'mati', desde: 0 }, lucas: { zona: 'lucas' },
-  arena: { zona: 'partida', desde: ACTOS.arena - CAEN }, contodo: { zona: 'partida', desde: MIRAN - 2.5, tope: MIRAN }, ocho: { zona: 'partida', desde: ACTOS.puesto }, anillo: { zona: 'partida', desde: ACTOS.anillo }, ojo: { zona: 'ojo' },
+  arena: { zona: 'partida', desde: ACTOS.arena }, contodo: { zona: 'partida', desde: MIRAN - 2.5, tope: MIRAN }, ocho: { zona: 'partida', desde: ACTOS.puesto }, anillo: { zona: 'partida', desde: ACTOS.anillo }, ojo: { zona: 'ojo' },
 };
 
 function corta(E) {
