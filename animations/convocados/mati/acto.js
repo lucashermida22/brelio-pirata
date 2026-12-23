@@ -7,6 +7,8 @@ export const PLANO = { carta: 0, careta: 3.4, stand: 5.3, frase: 7.6 };
 // lo que se oye o se ve en un instante exacto
 export const MARCA = { anime: .35, caza: 2, mira: 2.55, coge: 3.62, arranca: 4, stand: 5.5, entero: 6.5, frase: 8, ofrece: 8.95, rompe: 9.6 };
 export const ESTANTE = { pos: [0, -.35, -3.6], talla: 3.4 };
+// un segundo de cada plano y uno de la rotura: pintarlos una vez antes de empezar evita el parón de la primera vez que sale cada cosa
+export const CALIENTA = [.2, 2.8, 4.6, 6.9, 8.5, 9.8];
 export const FRASE = '«Llegáis tarde.»';
 
 export const pinza = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));

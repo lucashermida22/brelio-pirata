@@ -8,6 +8,7 @@ try {
   const M = await crea({ canvas: $('c'), avisa: (t) => { $('aviso').textContent = t; }, fila: Q.has('fila') });
   const pon = async () => { M.tam(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); await M.cuadro(s); $('s').value = s; $('n').textContent = s.toFixed(1).replace('.', ',') + ' s'; const k = Q.has('fila') ? 0 : A.suave(A.MARCA.stand, A.MARCA.stand + .2, s) * (s < A.PLANO.frase ? 1 : 0); [...$('go').children].forEach((e, i) => { e.style.opacity = k; e.style.transform = `translate(${Math.sin(s * 9 + i * 2) * .5}vh,${Math.cos(s * 11 + i) * .5}vh) rotate(${-8 + i * 5}deg)`; }); $('frase').textContent = A.FRASE; $('frase').hidden = Q.has('fila') || s < A.MARCA.frase || s > A.MARCA.ofrece + .1; };
   window.PON = async (x) => { corre = false; s = x; await pon(); };
+  M.tam(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, 2)); if (!Q.has('fila')) for (const x of A.CALIENTA) await M.cuadro(x);
   await pon(); $('aviso').hidden = true; window.LISTO = true;
   const marca = () => { $('para').textContent = corre ? 'Parar' : 'Seguir'; }; marca(); $('para').onclick = () => { corre = !corre; marca(); }; $('s').oninput = (e) => { corre = false; s = +e.target.value; marca(); pon(); };
   addEventListener('resize', () => { if (!corre) pon(); });

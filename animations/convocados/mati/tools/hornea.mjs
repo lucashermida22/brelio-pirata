@@ -84,7 +84,15 @@ function malla(nombre, L) {
 const cu = PK.data.mati, zona = (i) => Math.round(cu.color[i * 4] / 16), trisDe = (f) => cu.index.filter((_, i) => f(zona(cu.index[i - i % 3])));
 const mCuerpo = malla('cuerpo', [{ d: cu, mat: 'piel', tri: trisDe((z) => z !== 5 && z !== 3) }, { d: cu, mat: 'metal', tri: trisDe((z) => z === 3) }, { d: cu, mat: 'pelo', tri: trisDe((z) => z === 5) }]), mRopa = malla('ropa', [{ d: ROPA.data.ropa, mat: 'ropa' }]), mLentes = malla('lentes', [{ d: PK.data.lentes, mat: 'lentes' }]);
 const busca = (g, n) => { for (const o of g.children) { if (o.mat?.name === n) return o; const r = busca(o, n); if (r) return r; } return null; }, llena = (d) => { const n = d.position.length / 3; return { ...d, color: d.color ?? new Uint8Array(n * 4).fill(255), uv: d.uv ?? new Float32Array(n * 2) }; };
-const mCareta = malla('careta', [{ d: llena(busca(M.root, 'mati3d-careta').geo), mat: 'careta', color: '#ffffff' }]);
+// la foto va sin tocar; alrededor, un marco de cartulina (_ZONA.x = .65) que la mete en el dibujo como un recorte pegado. Sus normales miran hacia fuera, para que la tinta lo rodee
+const conMarco = (d) => {
+  const n = d.position.length / 3, foto = [...Array(n).keys()].filter((i) => d.color[i * 4] > 200), nuevo = new Map(foto.map((v, i) => [v, n + i])), m = foto.length, crece = (a, k) => { const o = new a.constructor((n + m) * k); o.set(a.subarray(0, n * k)); foto.forEach((v, i) => o.set(a.subarray(v * k, v * k + k), (n + i) * k)); return o; };
+  const o = { position: crece(Float32Array.from(d.position), 3), normal: crece(Float32Array.from(d.normal), 3), uv: crece(d.uv, 2), color: crece(d.color, 4) }, tri = [];
+  for (let i = n; i < n + m; i++) { const x = o.position[i * 3], y = o.position[i * 3 + 1] + .0035, r = Math.hypot(x, y) || 1, k = 1 + .0105 / Math.max(r, .05); o.position.set([x * k, y * k - .0035, o.position[i * 3 + 2] - .005], i * 3); o.normal.set([x / r, y / r, 0], i * 3); o.color[i * 4] = 166; }
+  for (let i = 0; i < d.index.length; i += 3) { const t = [0, 1, 2].map((k) => nuevo.get(d.index[i + k])); if (t.every((v) => v !== undefined)) tri.push(t[0], t[1], t[2], t[0], t[2], t[1]); }
+  o.index = Uint32Array.from([...d.index, ...tri]); return o;
+};
+const mCareta = malla('careta', [{ d: conMarco(llena(busca(M.root, 'mati3d-careta').geo)), mat: 'careta', color: '#ffffff' }]);
 const cor = G.root.children.at(-1).children[0].geo, co = llena(cor); for (let i = 0; i < co.color.length; i += 4) co.color.set([0, 255, 0, 255], i); const mCorona = malla('corona', [{ d: co, mat: 'corona', color: '#ffc94d' }]);
 
 const ibm = new Float32Array(nb * 16); for (let j = 0; j < nb; j++) ibm.set(invert(m4(), bind(j)), j * 16); const aIBM = mete(ibm, 'MAT4');

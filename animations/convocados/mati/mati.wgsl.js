@@ -86,9 +86,9 @@ fn matiRopa(z: i32, uv: vec2f, uv2: vec2f, col: vec4f, p: vec3f, wp: vec3f, n0: 
 export const LENTES = /* wgsl */`
 fn matiLentes(uv: vec2f, li: vec3f, os: vec3f, brillo: f32) -> vec4f { let k = fract(uv.x * .8 - uv.y * .55 + .18); let f = mSs(.02, .05, k - .30) * (1. - mSs(.59, .62, k)); return vec4f(mix(mix(os, li, mSs(-.1, 1.1, uv.y)), vec3f(1.), max(f * .8, brillo)), max(mix(.02, .16, f), brillo)); }
 `;
-// careta de cartón. foto: color ya lineal de la imagen, sin tocar
+// careta de cartón con su marco de cartulina. foto: color ya lineal de la imagen, sin tocar
 export const CARETA = /* wgsl */`
-fn matiCareta(que: f32, p: vec3f, foto: vec3f) -> vec3f { if (que > .75) { return foto; } if (que > .25) { return mix(vec3f(.42, .27, .145), vec3f(.30, .18, .09), step(.5, fract(p.y * 90.))); } return vec3f(.8); }
+fn matiCareta(que: f32, p: vec3f, foto: vec3f) -> vec3f { if (que > .75) { return foto; } if (que > .6) { return mix(vec3f(.93, .84, .68), vec3f(.60, .43, .36), step(.045, p.x * .55 - p.y * .5)); } if (que > .25) { return mix(vec3f(.42, .27, .145), vec3f(.30, .18, .09), step(.5, fract(p.y * 90.))); } return vec3f(.8); }
 `;
 // El Stand nace de los pies a la cabeza con el borde ardiendo y le corren venas de luz. q: posición en su espacio (m, pies en 0). a < .5: no se pinta
 export const NACE = /* wgsl */`
