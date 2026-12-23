@@ -9,6 +9,8 @@ export const PALETAS = {
   noche: [['#7f86c8', '#2f2a6a'], ['#1c1c3c', '#06060f'], ['#b9c2f0', '#4a4a98'], ['#ffd35a', '#7a4a4a'], ['#16162c', '#050509'], ['#201f48', '#040309'], ['#f2f4ff', '#8890d0'], ['#ffffff', '#c9b8ff'], ['#ff3355', '#5a1040'], ['#6a35c0', '#2a1260'], '#030208'],
   oro: [['#ffd75e', '#c4661a'], ['#f2a92e', '#8a3a12'], ['#f3bd45', '#b9651b'], ['#fffbe0', '#ffb84a'], ['#e08a24', '#74300e'], ['#ffc640', '#a04a12'], ['#ffffff', '#fff0b0'], ['#ffffff', '#ffe98a'], ['#ffffff', '#ffc060'], ['#ff9a34', '#a03c10'], '#4a1a06'],
 };
+// el dragón, [luz, sombra]: lomo, panza, cuernos y garras, boca, membrana del ala y canto de luz; al final, la tinta
+export const DRAGON = [['#5a36c9', '#170a3a'], ['#ff9fc4', '#a02a7e'], ['#fff1b8', '#d9762c'], ['#ff3a52', '#6d0c30'], ['#1fc9c2', '#0b4a78'], ['#ffd34d', '#ff5fae'], '#0b0218'];
 export const lineal = (h) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
 // 21 colores de 4 números, como los espera mati.wgsl.js: 0-9 luz, 10-19 sombra, 20 tinta. Se puede mezclar de una paleta a otra
 export function colores(de, a = de, k = 0, out = new Float32Array(84)) {

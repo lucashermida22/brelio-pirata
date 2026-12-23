@@ -51,6 +51,32 @@ struct U { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) w: 
 @vertex fn vsAura(@builtin(vertex_index) i: u32) -> U { let q = vec2f(f32(i & 1u), f32(i >> 1u)); let w = F.au[0].xyz + F.au[1].xyz * (q.x - .5) + F.au[2].xyz * q.y; return U(M.vp * vec4f(w, 1.), vec2f(q.x, 1. - q.y), w); }
 @fragment fn fsAura(v: U) -> Sale { let c = matiAura(v.uv, F.k.w, F.x.z, F.x.x); if (c.a < .5) { discard; } return da(c.rgb, c.rgb, true, vel(v.w, v.w)); }
 `;
+// El dragón de detrás del Stand, dibujado como Mati: dos tonos, rayado y tinta. h: matrices de todos los fotogramas del clip
+export const DRAGON = ACTO + /* wgsl */`
+struct Dr { sitio: vec4f, sitioP: vec4f, k: vec4f, kP: vec4f, col: array<vec4f, 13> };   // sitio: xyz y talla; sitioP: dónde estaba, y velo; k: fotograma, mezcla con el siguiente, coseno y seno de hacia dónde mira; kP: lo mismo antes, y huesos y grosor de la tinta
+@group(2) @binding(0) var<storage, read> H: array<vec4f>; @group(2) @binding(1) var<uniform> D: Dr; @group(2) @binding(2) var tIm: texture_2d<f32>;
+struct E { @location(0) p: vec3f, @location(1) n: vec4f, @location(2) uv: vec2f, @location(3) j: vec4u, @location(4) w: vec4f, @location(5) filo: f32 };
+struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) n: vec3f, @location(2) uv: vec2f, @location(3) w: vec3f, @location(4) wP: vec3f, @location(5) ala: f32, @location(6) filo: f32 };
+fn fila(e: E, f: f32, r: u32) -> vec4f { let b = (u32(f) * u32(D.kP.z)) * 3u + r; return H[b + e.j.x * 3u] * e.w.x + H[b + e.j.y * 3u] * e.w.y + H[b + e.j.z * 3u] * e.w.z + H[b + e.j.w * 3u] * e.w.w; }
+fn gira(p: vec3f) -> vec3f { return vec3f(D.k.z * p.x + D.k.w * p.z, p.y, D.k.z * p.z - D.k.w * p.x); }
+fn hueso(e: E, k: vec2f, q: vec4f) -> vec3f { var o: vec3f; for (var r = 0u; r < 3u; r++) { o[r] = dot(mix(fila(e, k.x, r), fila(e, k.x + 1., r), k.y), q); } return o; }
+fn planta(e: E, tinta: f32) -> V { let q = vec4f(e.p, 1.); let n = normalize(gira(hueso(e, D.k.xy, vec4f(e.n.xyz, 0.)))); let w = gira(hueso(e, D.k.xy, q)) * D.sitio.w + D.sitio.xyz + n * tinta; let a = gira(hueso(e, D.kP.xy, q)) * D.sitio.w + D.sitioP.xyz + n * tinta; return V(M.vp * vec4f(w, 1.), e.p, n, e.uv, w, a, e.n.w, e.filo); }
+@vertex fn vs(e: E) -> V { return planta(e, 0.); }
+@vertex fn vsTinta(e: E) -> V { return planta(e, D.kP.w * (1. - e.n.w)); }
+@fragment fn fs(v: V, @builtin(front_facing) fr: bool) -> Sale {
+  let ala = v.ala > .5; let n = normalize(select(-v.n, v.n, fr || !ala)); let vi = normalize(M.cam.xyz - v.w); let t = textureSample(tIm, sFij, v.uv).rgb; let lu = dot(t, vec3f(.3, .5, .2)); let e0 = fwidth(lu) + .01;
+  let rojo = smoothstep(1.9, 2.3, t.r / max(t.g, .01)) * step(t.r * .55, t.b * 1.4) * step(.12, t.r); let pa = smoothstep(.24 - e0, .24 + e0, lu); let cu = smoothstep(.50 - e0, .50 + e0, lu); let ojo = step(.55, t.r) * step(t.b, .22) * step(t.b * 2.6, t.r);
+  var li = mix(mix(D.col[0].rgb, D.col[1].rgb, pa), D.col[2].rgb, cu); var os = mix(mix(D.col[6].rgb, D.col[7].rgb, pa), D.col[8].rgb, cu); li = mix(li, D.col[3].rgb, rojo); os = mix(os, D.col[9].rgb, rojo);
+  if (ala) { let me = smoothstep(.17, .22, t.r); li = mix(D.col[0].rgb, D.col[4].rgb, me); os = mix(D.col[6].rgb, D.col[10].rgb, me); }
+  let d = dot(n, SOL) * .5 + .5; let det = clamp((lu - .16) * select(1.1, .8, ala), -.10, .12); let m = d + det; let e = max(fwidth(m), .006); var c = mix(os, li, smoothstep(.52 - e, .52 + e, m));
+  let g = dot(v.p, normalize(vec3f(.62, 1., .35))) * 5.2; let gw = fwidth(g); let ray = abs(fract(g + .10 * sin(dot(v.p, vec3f(2.1, 1.7, 2.6)))) - .5) * 2.; let hondo = 1. - smoothstep(.22, .50, m); let tr = (1. - smoothstep(hondo * .6 - gw, hondo * .6 + gw, ray)) * (1. - smoothstep(.5, 1.3, gw)) * step(.01, hondo); c = mix(c, D.col[12].rgb, tr * .65);
+  c = mix(c, li * 1.35 + .04, smoothstep(.86 - e, .86 + e, m) * .7);
+  let bo = pow(1. - max(dot(n, vi), 0.), 2.) * smoothstep(-.25, .5, dot(n, normalize(vec3f(0., .55, -1.)))); let ee = fwidth(bo) + .01; if (!ala) { c = mix(c, D.col[5].rgb * 1.15, smoothstep(.30 - ee, .30 + ee, bo)); }
+  c = mix(c, vec3f(3., 2.4, 1.), ojo * (1. - v.ala));
+  let px = max(fwidth(v.filo), .001); if (ala) { c = mix(c, D.col[12].rgb, 1. - smoothstep(D.kP.w * .9, D.kP.w * .9 + px * 1.5, v.filo)); }
+  c = mix(c, A.a.rgb, D.sitioP.w); return da(c, c, true, vel(v.w, v.wP)); }
+@fragment fn fsTinta(v: V) -> Sale { let c = mix(D.col[12].rgb, A.a.rgb, D.sitioP.w * .5); return da(c, c, true, vel(v.w, v.wP)); }
+`;
 export const DECORADO = ACTO + CIELO + /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) w: vec3f, @location(1) n: vec3f, @location(2) @interpolate(flat) m: f32 };
 @vertex fn vs(@location(0) p: vec3f, @location(1) n: vec3f, @location(2) k: vec2f) -> V { return V(M.vp * vec4f(p, 1.), p, n, k.x); }

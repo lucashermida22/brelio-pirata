@@ -6,12 +6,14 @@ const TIPO = { 5120: Int8Array, 5121: Uint8Array, 5123: Uint16Array, 5125: Uint3
 // orden de los atributos en la gráfica: el mismo de VERTICE, en zona.wgsl.js
 export const ATRIBUTOS = [['POSITION', 3, Float32Array, 'float32x3'], ['NORMAL', 3, Float32Array, 'float32x3'], ['TEXCOORD_0', 2, Float32Array, 'float32x2'], ['TEXCOORD_1', 2, Float32Array, 'float32x2'], ['COLOR_0', 4, Uint8Array, 'unorm8x4'], ['_ZONA', 4, Uint8Array, 'unorm8x4'], ['JOINTS_0', 4, Uint8Array, 'uint8x4'], ['WEIGHTS_0', 4, Float32Array, 'float32x4']];
 
-export function lee(ab) {
+// unica: para un GLB con una sola figura, { nombre }
+export function lee(ab, unica) {
   const v = new DataView(ab), largo = v.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 20, largo))), ini = 28 + largo;
   const dato = (i) => { const a = J.accessors[i], T = TIPO[a.componentType], b = J.bufferViews[a.bufferView]; return new T(ab, ini + b.byteOffset + (a.byteOffset || 0), a.count * N[a.type]); };
   const nodos = J.nodes, padre = nodos.map(() => -1); nodos.forEach((n, i) => n.children?.forEach((h) => { padre[h] = i; }));
   const orden = []; { const mete = (i) => { orden.push(i); nodos[i].children?.forEach(mete); }; J.scenes[0].nodes.forEach(mete); }
-  const figuras = {}; for (const r of J.scenes[0].nodes) { const n = nodos[r]; if (!n.children) continue; const s = J.skins[nodos[n.children.find((h) => nodos[h].skin !== undefined)].skin], suelto = nodos.findIndex((x, i) => x.mesh !== undefined && x.skin === undefined && x.name.startsWith(n.name) && i !== r); figuras[n.name] = { raiz: r, huesos: s.joints, ibm: dato(s.inverseBindMatrices), suelto }; }
+  const figuras = {}; if (unica) { const s = J.skins[0], q = nodos.findIndex((n) => n.skin !== undefined); let r = s.joints[0]; while (padre[r] >= 0) r = padre[r]; figuras[unica.nombre] = { raiz: r, huesos: s.joints, ibm: dato(s.inverseBindMatrices), suelto: q }; nodos[q].name = unica.nombre; }
+  else for (const r of J.scenes[0].nodes) { const n = nodos[r]; if (!n.children) continue; const s = J.skins[nodos[n.children.find((h) => nodos[h].skin !== undefined)].skin], suelto = nodos.findIndex((x, i) => x.mesh !== undefined && x.skin === undefined && x.name.startsWith(n.name) && i !== r); figuras[n.name] = { raiz: r, huesos: s.joints, ibm: dato(s.inverseBindMatrices), suelto }; }
   const mallas = []; for (const [figura, f] of Object.entries(figuras)) for (const i of orden) {
     const n = nodos[i]; if (n.mesh === undefined || !n.name.startsWith(figura)) continue;
     for (const p of J.meshes[n.mesh].primitives) {
@@ -31,7 +33,7 @@ export function lee(ab) {
     const M = []; for (const i of orden) { const m = trs(L[i].t, L[i].q, L[i].s); M[i] = padre[i] < 0 ? m : mult(M[padre[i]], m); } return { L, M, s, clip };
   }
   return {
-    mallas, figuras, dura: (c) => Math.max(...clips[c].map((x) => x.t[x.t.length - 1])), estado,
+    mallas, figuras, nombres: nodos.map((n) => n.name), imagen: (n) => { const b = J.bufferViews[J.images.find((i) => i.name === n).bufferView]; return new Uint8Array(ab, ini + (b.byteOffset || 0), b.byteLength); }, dura: (c) => Math.max(...clips[c].map((x) => x.t[x.t.length - 1])), estado,
     // matrices de la figura, sin su sitio en el mundo: huesos.length + 1
     huesos(e, figura, out, en = 0) { const f = figuras[figura], G = new Map([[f.raiz, null]]); for (const i of orden) { if (!G.has(padre[i])) continue; const m = trs(e.L[i].t, e.L[i].q, e.L[i].s), p = G.get(padre[i]); G.set(i, p ? mult(p, m) : m); } f.huesos.forEach((h, j) => out.set(mult(G.get(h), f.ibm.subarray(j * 16, j * 16 + 16)), en + j * 16)); out.set(G.get(f.suelto), en + f.huesos.length * 16); },
     raiz: (e, figura) => e.L[figuras[figura].raiz], nodo: (e, nombre) => e.M[nodos.findIndex((n) => n.name === nombre)],

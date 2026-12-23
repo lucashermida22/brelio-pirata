@@ -7,6 +7,8 @@ export const PLANO = { carta: 0, careta: 3.4, stand: 5.3, frase: 7.6 };
 // lo que se oye o se ve en un instante exacto
 export const MARCA = { anime: .35, caza: 2, mira: 2.55, coge: 3.62, arranca: 4, stand: 5.5, entero: 6.5, frase: 8, ofrece: 8.95, rompe: 9.6 };
 export const ESTANTE = { pos: [0, -.35, -3.6], talla: 3.4 };
+// El dragón, que asoma por detrás de la azotea con el Stand: dónde acaba, desde cuánto más abajo sube, mirada (radianes), talla y trozo del movimiento
+export const DRAGON = { pos: [2.9, 4.5, -27], sube: 33, mira: .2, talla: 3.15, sale: 5.62, llega: 6.75, clip: [.15, 2.75], desfase: -5.0 };
 // un segundo de cada plano y uno de la rotura: pintarlos una vez antes de empezar evita el parón de la primera vez que sale cada cosa
 export const CALIENTA = [.2, 2.02, 2.8, 4.02, 4.6, 5.36, 6.9, 8.5, 9.8];
 export const FRASE = '«Llegáis tarde.»';
@@ -54,6 +56,12 @@ export const poder = (s) => (s < PLANO.careta ? 0 : s < PLANO.stand ? suave(4.12
 export const ojos = (s) => (s < 4.1 || s >= PLANO.frase ? 0 : suave(4.1, 4.4, s));
 export const gafas = (s) => (s < PLANO.frase ? .0 : pinza(1 - Math.abs(s - 7.98) / .16) + golpe(s, MARCA.rompe, 4) * .0);
 export const nace = (s) => (s < PLANO.stand || s >= PLANO.frase ? 0 : suave(MARCA.stand - .1, MARCA.entero, s));
+// El dragón en un segundo: { pos, mira, clip, velo }, o nada si no se ve. velo: cuánto se tiñe del color del cielo, para que en la frase no le quite sitio a Mati
+export function dragon(s) {
+  if (s < DRAGON.sale) return null;
+  if (s >= PLANO.frase) { const k = suave(PLANO.frase, 9.4, s); return { pos: [.6 - .4 * k, -13.65 + .1 * k, -21.7 + .5 * k], mira: -.35, clip: .3 + .12 * k, velo: .35 }; }
+  const k = pinza((s - DRAGON.sale) / (DRAGON.llega - DRAGON.sale)), [x, y, z] = DRAGON.pos; return { pos: [x, y - DRAGON.sube * (1 - k) ** 3 + .25 * Math.sin((s - DRAGON.sale) * 2.2) * k, z], mira: DRAGON.mira, clip: pinza(s + DRAGON.desfase, ...DRAGON.clip), velo: 0 };
+}
 export const destello = (s) => Math.max(.55 * golpe(s, MARCA.caza, 16), .85 * golpe(s, MARCA.arranca, 13), .8 * golpe(s, MARCA.rompe, 9));
 
 // La lluvia está parada en el aire desde que empieza. Al salir el Stand, las gotas huyen de él: metros que se apartan

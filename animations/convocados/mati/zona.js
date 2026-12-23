@@ -6,6 +6,7 @@ import { colores, lineal } from './paletas.js';
 import { lee, ATRIBUTOS } from './esqueleto.js';
 import { malla, gotas } from './decorado.js';
 import { FIGURA, DECORADO, ROMPE } from './zona.wgsl.js';
+import { dragon, abre, BIN } from './dragon.js';
 import { mult, trs, v } from '../../../motor/webgpu/mates.js';
 const GLB = new URL('./assets/mati.glb', import.meta.url).href, CARA = new URL('../../selecciones/assets/mati3d-cara.webp', import.meta.url).href, FOTO = new URL('../../../media/mati/hero.jpg', import.meta.url).href;
 const FPS = 60;
@@ -17,10 +18,10 @@ export function mati({ carta = true } = {}) {
   return {
     id: 'convocados-mati', base: import.meta.url.replace(/[^/]*$/, ''), sitioCarta: (s) => g?.nodo(g.estado('escena5', Math.min(s, A.DURA - 1e-3)), 'Carta'),
     async carga({ baja, foto }) {
-      const [ab, cara, im] = await Promise.all([baja(GLB), foto(CARA), foto(FOTO)]); g ??= lee(ab.buffer ? ab.buffer.slice(ab.byteOffset, ab.byteOffset + ab.byteLength) : ab);
+      const [ab, cara, im, fiera] = await Promise.all([baja(GLB), foto(CARA), foto(FOTO), baja(BIN).then(abre)]); g ??= lee(ab.buffer ? ab.buffer.slice(ab.byteOffset, ab.byteOffset + ab.byteLength) : ab);
       const F = new OffscreenCanvas(512, 512), x = F.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 200, 8, 170, 170, 0, 0, 512, 512); im.close();
       const L = Array.from({ length: A.DURA * FPS + 1 }, (_, i) => A.camara(i / FPS));
-      return { cara, careta: await createImageBitmap(F), lejos: 400, camara: (t, aspecto) => { const c = A.camara(t); return { ...c, fov: A.abre(c.fov, aspecto), near: .1, far: 900, toma: A.plano(t) }; },
+      return { fiera, cara, careta: await createImageBitmap(F), lejos: 400, camara: (t, aspecto) => { const c = A.camara(t); return { ...c, fov: A.abre(c.fov, aspecto), near: .1, far: 900, toma: A.plano(t) }; },
         solar: { X: [1, 0, 0], Y: [0, 1, 0], L: [0, 0, 1], x: [-1, 1], y: [-1, 1], z: [-1, 1] },
         plano: { fps: FPS, camara: { pos: L.map((c) => c.pos), target: L.map((c) => c.target), fov: L.map((c) => c.fov) }, estilos: [{ t: A.MARCA.anime, todo: 'anime', frente: 'onda', centro: A.onda(0).centro, radio: 14, dura: .95 }] } };
     },
@@ -38,6 +39,7 @@ export function mati({ carta = true } = {}) {
         pF('cuerpo', { fs: 'fsCuerpo' }), pF('ropa', { vs: 'vsRopa', fs: 'fsRopa' }), pF('careta', { fs: 'fsCareta' }), pF('corona', { fs: 'fsCorona' }), pF('lentes', { fs: 'fsLentes', mezcla: true, pro: 'mira' }), pF('tinta', { vs: 'vsTinta', fs: 'fsTinta', cara: 'front' }), pF('tinta ropa', { vs: 'vsTintaRopa', fs: 'fsTinta', cara: 'front' }), pF('tinta suelta', { vs: 'vsTintaSuelta', fs: 'fsTinta', cara: 'front' }), pF('aura', { vs: 'vsAura', fs: 'fsAura', tira: true, buffers: [] }),
         pD('suelo', { buffers: bAz }), pD('tinta', { vs: 'vsTinta', fs: 'fsTinta', cara: 'front', buffers: bAz }), pD('lluvia', { vs: 'vsGota', fs: 'fsGota', buffers: [{ arrayStride: 16, stepMode: 'instance', attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x4' }] }] }), pD('cielo', { vs: 'vsCielo', fs: 'fsCielo', pro: 'mira' }), pD('frente', { vs: 'vsFrente', fs: 'fsFrente', pro: 'mira', mezcla: true }), pD('carta', { vs: 'vsCarta', fs: 'fsCarta', buffers: bCa }),
         k.pinta(ROMPE, k.capa(L0, Lacto, Lim), { n: 'rotura' })]);
+      const fiera = await dragon(k, k.datos.fiera, Lacto);
       // la carta: una caja y, desde MARCA.rompe, sus trozos. [vértices en la carta, uv, normal]
       const { ancho: w, alto: h, grueso: e } = A.CARTA, caja = [], anios = [];
       for (const [n, a, b, c] of [[[0, 0, 1], [w / 2, 0, 0], [0, h / 2, 0], e / 2], [[0, 0, -1], [0, h / 2, 0], [w / 2, 0, 0], e / 2], [[1, 0, 0], [0, h / 2, 0], [0, 0, e / 2], w / 2], [[-1, 0, 0], [0, 0, e / 2], [0, h / 2, 0], w / 2], [[0, 1, 0], [0, 0, e / 2], [w / 2, 0, 0], h / 2], [[0, -1, 0], [w / 2, 0, 0], [0, 0, e / 2], h / 2]]) for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { const p = [0, 1, 2].map((q) => n[q] * c + a[q] * i + b[q] * j); caja.push([p, [p[0] / w * 2, p[1] / h * 2], n]); }
@@ -58,7 +60,7 @@ export function mati({ carta = true } = {}) {
           const a = lineal(ci.a), b = lineal(ci.b), osc = v.por(b, .16), med = v.por(v.mezcla(b, a, .35), .55), cla = v.mezcla(a, [1, .9, .7], .35), des = A.destello(s), cerca = Math.hypot(c.pos[0], c.pos[1] - 1.2, c.pos[2]), gr = Math.min(.02, Math.max(.0008, cerca * c.ty * .0030)), mC = g.nodo(E, 'Carta'), mCP = g.nodo(EP, 'Carta');
           rotura = A.rotura(s); tapa = ci.tapa; delante = ci.lineas > .002 || des > .002;
           dA.set([...osc, 0, ...med, 0, ...cla, A.empuje(sP), ...a, 0, ...b, 0, ci.rayos, ci.giro, ci.lineas, des, v.punto(x, c.r) / (z * tx) * .5 * f.W / f.H, v.punto(x, c.u) / (z * c.ty) * .5, gr, rotura, A.ESTANTE.pos[0], 2.6, A.ESTANTE.pos[2], A.empuje(s), mC[12], mC[13], mC[14], .25]); G.queue.writeBuffer(uA, 0, dA);
-          f.foco.pos = [0, 1.2, 0]; f.foco.radio = 1; ponCarta(s, sP, mC, mCP);
+          f.foco.pos = [0, 1.2, 0]; f.foco.radio = 1; ponCarta(s, sP, mC, mCP); fiera.pon(s, sP, c);
           for (const F of Object.values(FI)) {
             const nace = F.oro ? A.nace(s) : 0; F.on = !F.oro || nace > 0; if (!F.on) continue; const m = M(E, F), mP = M(EP, F), po = F.oro ? nace * .95 : A.poder(s), t = F.oro ? A.ESTANTE.talla : 1; F.aura = po > .01;
             g.huesos(E, F.nombre, F.H); g.huesos(EP, F.nombre, F.H, F.n * 16); G.queue.writeBuffer(F.bH, 0, F.H);
@@ -69,6 +71,7 @@ export function mati({ carta = true } = {}) {
         opaco(q, f) {
           q.setBindGroup(1, gActo); q.setPipeline(cielo); q.draw(3);
           if (tapa < 1) { q.setPipeline(suelo); q.setVertexBuffer(0, vA); q.setIndexBuffer(iA, 'uint32'); q.drawIndexed(az.idx.length); if (f.dibujo) { q.setPipeline(borde); q.drawIndexed(az.idx.length); } q.setPipeline(lluvia); q.setVertexBuffer(0, vG); q.draw(24, go.length / 4); f.cuenta(az.idx.length / 3 * 2 + go.length * 2); }
+          fiera.pinta(q, f.cuenta);
           const una = (p, m) => { q.setPipeline(p); m.vb.forEach((b, i) => q.setVertexBuffer(i, b)); q.setIndexBuffer(m.ib, 'uint32'); q.drawIndexed(m.idx.length); f.cuenta(m.idx.length / 3); }, de = { piel: [cuerpo, tinta], pelo: [cuerpo, tinta], metal: [cuerpo, tinta], ropa: [ropa, tintaRopa], careta: [careta, tintaSuelta], corona: [corona, tintaSuelta] };
           for (const F of Object.values(FI)) { if (!F.on) continue; q.setBindGroup(2, F.g); for (const m of mallas) if (m.figura === F.nombre && de[m.material]) { una(de[m.material][0], m); if (f.dibujo) una(de[m.material][1], m); } if (F.aura) { q.setPipeline(aura); q.draw(4); } }
           if (carta) { q.setPipeline(hoja); q.setVertexBuffer(0, vC); q.draw(nC); }

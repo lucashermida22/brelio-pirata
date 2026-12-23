@@ -11,7 +11,9 @@ Nada de esto lo carga todavía la web.
 | `mati.wgsl.js` | El dibujo en WGSL, sin motor. `matiRotura` rompe la imagen entera y deja hueco para ver la escena siguiente |
 | `paletas.js` | Los colores por zona |
 | `azotea.js`, `escena-three.js` | La escena montada con three.js |
-| `zona.js`, `zona.wgsl.js`, `esqueleto.js`, `decorado.js`, `escena-motor.js` | La misma escena como zona del motor propio, con su cambio de estilo. En la página, `?motor=propio`. `mati({ carta: false })` deja sitio a la carta del tráiler, y `sitioCarta(s)` da su matriz |
+| `zona.js`, `zona.wgsl.js`, `esqueleto.js`, `decorado.js`, `escena-motor.js` | La misma escena como zona del motor propio, con su cambio de estilo. Es lo que enseña la página; con `?motor=three`, la de three.js, que no lleva dragón. `mati({ carta: false })` deja sitio a la carta del tráiler, y `sitioCarta(s)` da su matriz |
+| `dragon.js`, `assets/dragon-tinta.bin` | El dragón que asoma detrás del Stand y de Mati, dibujado con la misma tinta. Sitio, tamaño y segundos, en `DRAGON` y `dragon(s)` de `acto.js`; colores, en `paletas.js`. Solo motor propio |
+| `tools/hornea-dragon.mjs` | Lo saca del `dragon.glb` del tráiler. Hay que repetirlo si cambia `DRAGON.clip` o el modelo |
 | `tools/hornea.mjs` | Vuelve a sacar el GLB: `node animations/convocados/mati/tools/hornea.mjs`. Las poses, en `tools/poses.mjs` |
 
 El Stand va en `ESTANTE.pos` a escala `ESTANTE.talla`: el GLB lo trae a tamaño de persona y en el origen. Pinta una vez los segundos de `CALIENTA` antes de empezar, y no cambies de destino a mitad de escena: preparar materiales da saltos. Desde el segundo 5,3 la careta está escondida bajo el suelo.
