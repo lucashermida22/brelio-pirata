@@ -7,16 +7,12 @@ import url from '../../animations/dragon/assets/dragon.glb?url';
 
 export const DUR = 2.6, NF = 78;
 const quieto = { fps: 30, clip: 'vuela', dragon: { pos: Array(NF).fill([0, 0, 0]), quat: Array(NF).fill([0, 0, 0, 1]) } };
-let leido;      // se lee una vez y vale para todas las zonas
 const AMBIENTE = 'fn ambiente(p: vec3f, N: vec3f) -> vec3f { let ar = cielo(normalize(vec3f(N.x, max(N.y, 0.) + .5, N.z)), 6.); let suelo = vec3f(.10, .10, .07) * (cielo(vec3f(0., 1., 0.), 7.) + ESOL * .55); return mix(suelo, ar * 1.25, smoothstep(-.7, .6, N.y)); }\nfn reflejo(p: vec3f, d: vec3f, rug: f32, momento: f32) -> vec3f { return mix(ESOL * .06, cielo(d, 1. + rug * 6.), smoothstep(-.25, .35, d.y)); }\n';
 
-let leidoGestos;      // y aparte, con los dedos y los movimientos del suelo
 /** estado: { pos, quat, fase, escala, garra } del dragón ahora mismo, o null si no se ve. garra, de 0 a 1: cuánto estira la pata derecha de atrás; entonces pos es donde está la punta de esa garra, y el cuerpo va a donde le toque
  *  gestos: true  añade lo que hace en el suelo y los dedos: el estado puede traer gesto, lo que pide gestos.js, en vez de fase */
 export async function dragonLibre(k, estado, { ambiente = AMBIENTE, gestos = false } = {}) {
-  const d = await (gestos ? (leidoGestos ??= abre(url, PLANO, k.baja.cuenta).then((x) => Object.assign(x, { gestos: creaGestos(x) }))) : (leido ??= abre(url, quieto, k.baja.cuenta))), fotos = d.partes.map((p) => ({ ...p, fotos: Object.fromEntries(Object.entries(p.fotos).map(([n, im]) => [n, im && { im }])) }));
-  // el motor cierra cada foto al subirla: a cada zona le toca su copia
-  const partes = await Promise.all(fotos.map(async (p) => ({ ...p, fotos: Object.fromEntries(await Promise.all(Object.entries(p.fotos).map(async ([n, x]) => [n, x && await createImageBitmap(x.im, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })]))) })));
+  const d = await abre(url, gestos ? PLANO : quieto, k.baja.cuenta), partes = d.partes; if (gestos) d.gestos = creaGestos(d);
   const nh = d.nh, mas = gestos ? DEDOS : 0, nt = nh + mas, H = new Float32Array(nt * 36); let antes = null;
   // Estirar la pata: girar por la rodilla los huesos de ahí para abajo. La punta queda a esta distancia del último.
   const PATAS = [['pataT2D', 14, 16, 1], ['pataT2I', 10, 12, 0.6]].map(([n, a, b, w]) => ({ en: d.hueso(n), a, b, w })), pie = d.hueso('pataTpD'), PUNTA = [-0.09, -0.4, -0.68];
