@@ -3,8 +3,10 @@ import { v } from '../../../motor/webgpu/mates.js';
 import { CIELO } from '../../../motor/webgpu/mundo/cielo.wgsl.js';
 import { creaFormas, pone, QUIETA, LUZ } from '../formas.js';
 import { creaCencerro } from '../tunel/cencerro.js';
-import { creaCosas, creaHilos } from '../cosas/index.js';
+import { creaCosas, creaHilos, SOL_BOLA } from '../cosas/index.js';
 import { creaMadejas } from '../cosas/ovillos.js';
+import { creaGiganta } from '../cosas/giganta.js';
+import { creaCarrera } from '../cosas/carrera.js';
 import { siembra } from '../cosas/prado.js';
 import { alto, camino, BARRANCO, LARGO, partes, cencerro, forma } from './forma.js';
 
@@ -14,7 +16,7 @@ const gira = (q, m) => { const [a, b, c, d] = q; return [[1 - 2 * (b * b + c * c
 const tumba = (pos, q, tam) => { const m = gira(q, tam); m[12] = pos[0]; m[13] = pos[1]; m[14] = pos[2]; m[15] = 1; return m; };
 const eje = ([x, y, z], a) => { const s = Math.sin(a / 2); return [x * s, y * s, z * s, Math.cos(a / 2)]; };
 
-const SUELO = LUZ + /* wgsl */`
+const SUELO = SOL_BOLA + LUZ + /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) n: vec3f, @location(2) l: f32 };
 @vertex fn vs(@location(0) p: vec3f, @location(1) n: vec3f, @location(2) l: f32) -> V { return V(M.vp * vec4f(p, 1.), p, n, l); }
 @vertex fn vsSol(@location(0) p: vec3f) -> @builtin(position) vec4f { return M.solVP * vec4f(p, 1.); }
@@ -25,11 +27,11 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) n: v
   let q = select(v.p.xz * 3.4, vec2f(v.p.x + v.p.z, v.p.y * 1.3) * 2.6, N0.y < .55); let fw = max(length(fwidth(q)), .0001); let k = smoothstep(.7, .18, fw); let u = punto(q); let hebra = fract(sin(dot(floor(q), vec2f(12.99, 78.2))) * 43758.5);
   let verde = mix(vec3f(.075, .20, .025), vec3f(.20, .31, .04), smoothstep(.35, .65, r1.b)); let ocre = vec3f(.42, .29, .07);
   var c = mix(verde, ocre, smoothstep(.55, .72, r2.b) * .55); c = mix(c, vec3f(.05, .11, .035), smoothstep(.5, .7, r2.a) * .5);
-  let senda = smoothstep(2.7, 1.5, v.l + (r2.b - .5) * 2.6 + (r3.b - .5)) * step(-20., v.p.y) * step(v.p.z, 346.); c = mix(c, vec3f(.50, .35, .19), senda);
+  let senda = smoothstep(6.5, 4.6, v.l + (r2.b - .5) * 2.6 + (r3.b - .5)) * step(v.p.z, 596.); c = mix(c, vec3f(.50, .35, .19), senda);
   let roca = smoothstep(.72, .5, N0.y + (r3.b - .5) * .2); c = mix(c, mix(vec3f(.17, .15, .14), vec3f(.34, .29, .24), r3.a), roca);
   c *= mix(1., .72 + hebra * .56, k) * mix(1., .38 + .85 * u.z, k); var N = normalize(N0 + vec3f(u.x, 0., u.y) * -.55 * k + (vec3f(r3.b, r3.a, r2.a) - .5) * .35);
-  let so = solPared(v.p, N0, .0004, grano(v.s.xy)) * solDragon1(v.p + N0 * .05); let dif = sat((dot(N, M.sol.xyz) + .25) / 1.25);
-  var L = c * (deDonde(N) * mix(1., .55 + .5 * u.z, k) + ESOL * dif * so); L += c * pow(1. - sat(dot(N0, V0)), 4.) * (deDonde(N0) + ESOL * so * .25) * .8;
+  let so = solPared(v.p, N0, .0004, grano(v.s.xy)) * solDragon1(v.p + N0 * .05) * solBola(v.p); let dif = sat((dot(N, M.sol.xyz) + .25) / 1.25);
+  var L = c * (deDonde(N) * tapaBola(v.p, N0) * mix(1., .55 + .5 * u.z, k) + ESOL * dif * so); L += c * pow(1. - sat(dot(N0, V0)), 4.) * (deDonde(N0) + ESOL * so * .25) * .8;
   return Sale(vec4f(conBruma(L, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.p), 0., 1.));
 }`;
 // Cielo y sierra de fieltro: cuatro cordales por capas, con nieve arriba y calima entre uno y otro
@@ -70,8 +72,8 @@ const libre = (x, z, m) => forma.cajas.every((c) => x < c.min[0] - m || x > c.ma
 export const zona = (juego, base) => ({
   id: 'prado', base,
   async carga() {
-    const lados = [X, Y, L].map((e) => { const p = [-85, 85].flatMap((x) => [-50, LARGO + 45].flatMap((z) => [-34, 50].map((y) => v.punto(e, [x, y, z])))); return [Math.min(...p), Math.max(...p)]; });
-    return { plano: QUIETA, solar: { X, Y, L, x: lados[0], y: lados[1], z: lados[2] }, esol: SOL, lejos: 700, diafragma: [[0, EXPO], [1, EXPO]], densidad: 'fn densidad(p: vec3f) -> f32 { return .0009 + .006 * exp(-max(p.y + 12., 0.) / 7.); }' };
+    const lados = [X, Y, L].map((e) => { const p = [-85, 85].flatMap((x) => [-50, LARGO + 45].flatMap((z) => [-105, 50].map((y) => v.punto(e, [x, y, z])))); return [Math.min(...p), Math.max(...p)]; });
+    return { plano: QUIETA, solar: { X, Y, L, x: lados[0], y: lados[1], z: lados[2] }, esol: SOL, lejos: 700, diafragma: [[0, EXPO], [1, EXPO]], densidad: 'fn densidad(p: vec3f) -> f32 { return .0009 + .006 * exp(-max(p.y + 100., 0.) / 9.); }' };
   },
   async monta(k) {
     const { G, HDR } = k, T = GPUTextureUsage, U = GPUBufferUsage, cw = 1024, t = k.tex(cw, cw / 2, HDR, T.TEXTURE_BINDING | T.STORAGE_BINDING | T.RENDER_ATTACHMENT, { niveles: 9 }), s = G.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat', magFilter: 'linear', minFilter: 'linear' });
@@ -82,8 +84,8 @@ export const zona = (juego, base) => ({
     const dibuja = (q, p) => { q.setPipeline(p); q.setVertexBuffer(0, bV); q.setIndexBuffer(bI, 'uint32'); q.drawIndexed(I.length); };
     { const e = G.createCommandEncoder(); for (const x of k.sombras) { const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: x.vista, depthLoadOp: 'load', depthStoreOp: 'store' } }); q.setBindGroup(0, x.g0); dibuja(q, pSol); q.end(); } G.queue.submit([e.finish()]); }
     const { cosas, cuerdas } = siembra({ alto, camino, libre, LARGO, partes, hueco: BARRANCO });
-    const [ad, ma, co, cu, bicho, cen] = await Promise.all([creaFormas(k, { fijas: briznas() }), creaMadejas(k, juego, { sitios: forma.madejas }), creaCosas(k, { fijas: cosas }), creaHilos(k, { tope: cuerdas.length, nudos: 8, trozos: 14, lados: 5 }), juego.brinco(k), creaCencerro(k, { pos: [cencerro.pos[0], cencerro.pos[1] + 2.6, 332], radio: 5 })]);
+    const [ad, ma, gi, ca, co, cu, bicho, cen] = await Promise.all([creaFormas(k, { fijas: briznas() }), creaMadejas(k, juego, { sitios: forma.madejas }), creaGiganta(k, juego, { suelo: alto }), creaCarrera(k, juego, forma), creaCosas(k, { fijas: cosas }), creaHilos(k, { tope: cuerdas.length, nudos: 8, trozos: 14, lados: 5 }), juego.brinco(k), creaCencerro(k, { pos: [cencerro.pos[0], cencerro.pos[1] + 2.6, cencerro.pos[2] - 2], radio: 5 })]);
     cu.pon(cuerdas); const { sombra: _, ...vallas } = cu;
-    return [bicho, ma, co, vallas, ad, cen, { opaco(q, f) { dibuja(q, pSue); f.cuenta(I.length / 3); q.setPipeline(pFon); q.setBindGroup(0, f.gBase); q.draw(3); } }];
+    return [bicho, ma, gi, ca, co, vallas, ad, cen, { opaco(q, f) { dibuja(q, pSue); f.cuenta(I.length / 3); q.setPipeline(pFon); q.setBindGroup(0, f.gBase); q.draw(3); } }];
   },
 });
