@@ -118,20 +118,19 @@ fn h(n: f32) -> f32 { return fract(sin(n * 127.1) * 43758.5453); }
   textureStore(sale, g.xy, vec4f(d * .16, y * .3, 1.));
 }`;
 
+// cielo.webp y sierra.webp (tools/cielo.py) juntos en una panorámica: de aquí salen los reflejos y la luz del aire
 export const CIELO = /* wgsl */`
 @group(0) @binding(0) var sale: texture_storage_2d<rgba16float, write>;
-@group(0) @binding(1) var ruido: texture_3d<f32>;
-@group(0) @binding(2) var s: sampler;
-@group(0) @binding(3) var<uniform> sol: vec4f;
-fn fbm(p: vec2f) -> f32 { var a = 0.; var q = p; var w = .5; for (var i = 0; i < 5; i++) { a += w * textureSampleLevel(ruido, s, vec3f(q, .13 * f32(i)), 0.).b; q = mat2x2f(1.6, 1.2, -1.2, 1.6) * q; w *= .5; } return a; }
+@group(0) @binding(1) var foto: texture_2d<f32>;
+@group(0) @binding(2) var monte: texture_2d<f32>;
+@group(0) @binding(3) var s: sampler;
+@group(0) @binding(4) var<uniform> sol: vec4f;
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) {
-  let n = vec2f(textureDimensions(sale)); let uv = (vec2f(g.xy) + .5) / n; let a = (uv.x - .5) * 6.2831853; let b = uv.y * 3.14159265;
-  let d = vec3f(cos(a) * sin(b), cos(b), sin(a) * sin(b)); let y = max(d.y, 0.); let mu = clamp(dot(d, sol.xyz), 0., 1.);
-  var c = vec3f(.30, .52, 1.02) * (.55 + .45 * y) + vec3f(.62, .55, .46) * pow(1. - y, 3.5) + vec3f(1.5, 1.02, .58) * pow(mu, 7.) + vec3f(5., 3.6, 2.2) * pow(mu, 60.) + vec3f(60., 44., 28.) * pow(mu, 1400.);
-  // nubes altas, con el borde encendido hacia el sol
-  let q = d.xz / (y + .16) * .21; let f = fbm(q + fbm(q * 1.7) * .35); let m = smoothstep(.43, .68, f) * smoothstep(.02, .2, y); let f2 = fbm(q + sol.xz * .035 + fbm(q * 1.7) * .35);
-  let luz = exp(-max(0., (f2 - .4)) * 7.); let nube = vec3f(.62, .7, .86) * (.5 + .4 * y) + vec3f(2.3, 1.62, 1.) * luz * (.35 + 1.6 * pow(mu, 5.)); c = mix(c, nube, m * .85);
-  if (d.y < 0.) { c = mix(c, vec3f(.16, .19, .2), clamp(-d.y * 12., 0., 1.)); }
+  let uv = (vec2f(g.xy) + .5) / vec2f(textureDimensions(sale)); let a = (uv.x - .5) * 6.2831853; let b = uv.y * 3.14159265;
+  let d = vec3f(cos(a) * sin(b), cos(b), sin(a) * sin(b)); let mu = clamp(dot(d, sol.xyz), 0., 1.); let q = textureSampleLevel(foto, s, vec2f(uv.x, clamp(uv.y * 2., .001, .998)), 0.).rgb;
+  var c = q * q * 6. + vec3f(5., 3.6, 2.2) * pow(mu, 60.) + vec3f(60., 44., 28.) * pow(mu, 1400.);
+  let m = vec2f((degrees(a) - 25.) / 160., (21. - (90. - degrees(b))) / 25.); if (all(m > vec2f(0.)) && all(m < vec2f(1.))) { let r = textureSampleLevel(monte, s, m, 0.); c = mix(c, r.rgb * r.rgb * 4., r.a); }
+  if (d.y < 0.) { c = mix(c, vec3f(.16, .19, .2), clamp(-d.y * 12. - .4, 0., 1.)); }
   textureStore(sale, g.xy, vec4f(c, 1.));
 }`;
 

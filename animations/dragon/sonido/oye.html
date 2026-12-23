@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>El sonido del dragón</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#0b1013;color:#e9ecea;font:16px/1.4 system-ui;overflow:hidden}
+  body{display:grid;grid-template-rows:1fr auto}
+  #mapa{position:relative;min-height:0}
+  canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+  #di{position:absolute;left:20px;top:16px;max-width:min(30rem,calc(100% - 40px));pointer-events:none}
+  #di b{display:block;font-size:19px}
+  #di span{color:#a8b3b0}
+  #m{padding:14px 20px 18px;display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;background:#12191c}
+  button{font:600 16px system-ui;padding:12px 20px;border:0;border-radius:10px;background:#263237;color:#fff;cursor:pointer}
+  button:hover{background:#314047}
+  button:focus-visible,input:focus-visible{outline:2px solid #ffb35c;outline-offset:2px}
+  button.si{background:#e8842a;color:#140a02}
+  button:disabled{opacity:.5;cursor:default}
+  .par{display:flex}.par button{border-radius:0}.par button:first-child{border-radius:10px 0 0 10px}.par button:last-child{border-radius:0 10px 10px 0}
+  input[type=range]{flex:1 1 180px;accent-color:#e8842a;min-width:120px}
+  label{display:flex;gap:8px;align-items:center;cursor:pointer}
+  input[type=checkbox]{width:18px;height:18px;accent-color:#e8842a}
+</style>
+<body>
+<div id="mapa"><canvas id="c" aria-label="Mapa del valle visto desde arriba"></canvas><div id="di"><b id="tit">Cargando el sonido</b><span id="sub"></span></div></div>
+<div id="m">
+  <button id="p" disabled>Escuchar</button>
+  <div class="par" role="group" aria-label="Qué se oye"><button id="uno" aria-pressed="false">Una sola pista</button><button id="sep" class="si" aria-pressed="true">Fuentes separadas</button></div>
+  <input id="b" type="range" min="0" max="12" step="0.01" value="0" aria-label="Segundo">
+  <label><input type="checkbox" id="h"> Llevo auriculares</label>
+  <label><input type="checkbox" id="mu" checked> Música</label>
+  <button id="v" hidden>Volver a la cámara</button>
+</div>
+<script type="module" src="./oye.js"></script>
+</body>
+</html>

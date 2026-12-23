@@ -14,11 +14,11 @@ struct Estilo {
 struct Toca { e: i32, borde: f32 };    // estilo y distancia al frente (1 encima de él)
 fn estiloDe(capa: f32, p: vec3f, uv: vec2f) -> Toca {
   var par = Es.mundo.xy; if (capa > .5) { par = Es.mundo.zw; } else if (capa < -.5) { par = Es.agua.xy; }
-  var o: Toca; let k = Es.frente.y; var d = 1.;       // d < 0: ya ha pasado el frente
+  var o: Toca; let k = Es.frente.y; var d = 1.; let r = k * k * Es.centro.w / max(1. - pow(k, 6.), 1e-3);      // d < 0: ya ha pasado el frente; la onda acaba corriendo hasta el horizonte
   if (Es.frente.x < .5) { d = select(1., -1., k >= .5); }
   else if (Es.frente.x < 1.5) {
     let q = p - Es.centro.xyz; let l = length(q); let n = textureSampleLevel(tRui, sRep, q / max(l, 1.) * .9 + Es.frente.w * .013, 0.).b - .5;
-    d = (l * (1. + n * .5) - k * k * Es.centro.w) / (6. + k * k * Es.centro.w * .06); }
+    d = (l * (1. + n * .5) - r) / (.12 + r * .05); }
   else {
     let q = (uv - .5) * vec2f(Es.mas.w, 1.); let di = vec2f(cos(Es.frente.z), sin(Es.frente.z)); let a = dot(q, di); let b = dot(q, vec2f(-di.y, di.x));
     let n = textureSampleLevel(tRui, sRep, vec3f(b * 1.7, a * .22, Es.frente.w * .031), 0.).b - .5; let m = abs(di.x) * Es.mas.w * .5 + abs(di.y) * .5 + .12; d = (a + n * .16 - (k * 2. - 1.) * m) / .014; }
@@ -57,10 +57,10 @@ fn plano4(i: vec2i, paso: i32) -> vec3f {        // Kuwahara: de cuatro cuadros 
   let gordo = select(select(1., 2., to.e != 1), 1.5, to.e == 4) * max(M.tam.y / 560., .75); let g = max(1, i32(gordo + .5));
   var c = c0; if (capa < .5) { c = plano4(i, max(1, i32(f32(select(2, 1, to.e == 1)) * M.tam.y / 560. + .5))); }
   // la profundidad al revés es recta sobre un plano: si se dobla, hay canto; si salta, hay silueta
-  var sil = 0.; var can = 0.; let dr = array<vec2i, 4>(vec2i(1, 0), vec2i(0, 1), vec2i(1, 1), vec2i(1, -1)); let dd = max(d, 1e-6);
-  for (var k = 0; k < 4; k++) { let a = i + dr[k] * g; let b = i - dr[k] * g; let da = pr(a); let db = pr(b); let l = (d - (da + db) * .5) / dd; sil = max(sil, l); can = max(can, abs(l)); let sa = ca(a); let sb = ca(b); sil = max(sil, step(.6, max(capa - sa, capa - sb)) * step(.5, capa)); }
+  var sil = 0.; var can = 0.; var suelto = 1.; let dr = array<vec2i, 4>(vec2i(1, 0), vec2i(0, 1), vec2i(1, 1), vec2i(1, -1)); let dd = max(d, 1e-6);
+  for (var k = 0; k < 4; k++) { let a = i + dr[k] * g; let b = i - dr[k] * g; let da = pr(a); let db = pr(b); let l = (d - (da + db) * .5) / dd; sil = max(sil, l); can = max(can, abs(l)); suelto = min(suelto, l); let sa = ca(a); let sb = ca(b); sil = max(sil, step(.6, max(capa - sa, capa - sb)) * step(.5, capa)); }
   let dra = step(.5, capa); let z = lejos(d);
-  var t = smoothstep(mix(.05, .02, dra), mix(.12, .05, dra), sil); t = max(t, smoothstep(mix(.03, .006, dra), mix(.06, .016, dra), can) * mix(.6, .9, dra)); if (d <= 0.) { t = 0.; }
+  var t = smoothstep(mix(.05, .02, dra), mix(.12, .05, dra), sil); t = max(t, smoothstep(mix(.03, .006, dra), mix(.06, .016, dra), can) * mix(.6, .9, dra)); if (d <= 0.) { t = 0.; } t *= mix(1. - smoothstep(.02, .05, suelto), 1., dra);      // una mota suelta no se perfila
   t *= mix(clamp(1.3 - z / 700., .25, 1.), 1., dra);
   return vec4f(c, 1. - t);
 }`;
@@ -102,16 +102,16 @@ fn satura(c: vec3f, k: f32) -> vec3f { return clamp(mix(vec3f(lum(c)), c, k), ve
   let u = v.uv; let px = v.p.xy; let e = U.a.y / 1080.; let i = clamp(vec2i(u * M.tam.xy), vec2i(0), vec2i(M.tam.xy) - 1); let q = u * vec2f(2., -2.) + vec2f(-1., 1.); let ray = M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w;
   let d = textureLoad(tPro, i, 0); let capa = textureLoad(tV, i, 0).z; let p = M.cam.xyz + ray * lejos(d); var to = estiloDe(capa, p, u); let dra = capa > .5;
   // cubos: el punto de la imagen que manda es el centro de su celda
-  let ce = max(4., round(U.a.y / 72.)); let cq = (floor(px / ce) + .5) * ce * U.a.zw; let ic = clamp(vec2i(cq * M.tam.xy), vec2i(0), vec2i(M.tam.xy) - 1); let qc = cq * vec2f(2., -2.) + vec2f(-1., 1.); let tc = estiloDe(textureLoad(tV, ic, 0).z, M.cam.xyz + (M.f.xyz + M.r.xyz * qc.x * M.r.w + M.u.xyz * qc.y * M.u.w) * lejos(textureLoad(tPro, ic, 0)), cq);
+  let ce = max(4., round(U.a.y / 54.)); let cq = (floor(px / ce) + .5) * ce * U.a.zw; let ic = clamp(vec2i(cq * M.tam.xy), vec2i(0), vec2i(M.tam.xy) - 1); let qc = cq * vec2f(2., -2.) + vec2f(-1., 1.); let tc = estiloDe(textureLoad(tV, ic, 0).z, M.cam.xyz + (M.f.xyz + M.r.xyz * qc.x * M.r.w + M.u.xyz * qc.y * M.u.w) * lejos(textureLoad(tPro, ic, 0)), cq);
   // todo lo que mide pendientes va fuera de los "si"
-  let t4 = textureSampleLevel(tC, s, u, 0.); let o = revelada(t4.rgb); let V0 = lum(o); ancho = clamp(fwidth(V0), .004, .05); let tinta = 1. - t4.a; let cal = o.r > o.b * 1.12; let cielo0 = d <= 0.;
+  let t4 = textureSampleLevel(tC, s, u, 0.); let o = revelada(t4.rgb); let V0 = lum(o); ancho = clamp(fwidth(V0), .004, .05); let tinta = 1. - t4.a; let cal = o.r > o.b * select(1.12, 1.9, dra); let cielo0 = d <= 0.;
   let cj = rampa(V0, cal, dra, select(.17, .24, dra), select(.47, .52, dra)); let vel1 = velocidad(u, Es.agua.w) * step(capa, .5); let le = letras(u) * step(capa, .5);
   let n1 = esc(V0, .11); let n2 = esc(V0, .26); let n3 = esc(V0, .46); let n4 = esc(V0, .68);
   var c = vec3f(0.);
   if (tc.e == 5) {
     var a = vec3f(0.); for (var k = 0; k < 4; k++) { a += textureSampleLevel(tC, s, cq + (vec2f(f32(k & 1), f32(k >> 1u)) - .5) * ce * .5 * U.a.zw, 0.).rgb * .25; }
     a = satura(revelada(a), 1.35); a = floor(a * 9. + .5) / 9.; let f = fract(px / ce); let b = 1.6 / ce * e; let lu = step(f.x, b) + step(f.y, b); let so = step(1. - b, f.x) + step(1. - b, f.y);
-    let g = floor(f * 4.); c = a * (1. + .28 * min(lu, 1.) - .3 * min(so, 1.) + .09 * (h1(dot(g, vec2f(1., 7.)) + dot(floor(px / ce), vec2f(3., 11.))) - .5)); return vec4f(c, 1.);
+    let g = floor(f * 4.); c = a * (1. + .16 * min(lu, 1.) - .17 * min(so, 1.) + .09 * (h1(dot(g, vec2f(1., 7.)) + dot(floor(px / ce), vec2f(3., 11.))) - .5)); return vec4f(c, 1.);
   }
   switch to.e {
     case 1: {      // anime: fondo pintado, luz por escalones, línea fina del color de lo que rodea
