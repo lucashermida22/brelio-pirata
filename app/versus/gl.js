@@ -23,7 +23,7 @@ let nucleo = null;
 async function loadCore() {
   const [core, pp, room, rbox, bgu, sky, simplex] = await Promise.all([
     import('three'),
-    import('postprocessing'),
+    import('./post.js'),
     import('three/examples/jsm/environments/RoomEnvironment.js'),
     import('three/examples/jsm/geometries/RoundedBoxGeometry.js'),
     import('three/examples/jsm/utils/BufferGeometryUtils.js'),
