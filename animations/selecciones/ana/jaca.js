@@ -195,5 +195,7 @@ export async function buildJaca(E, { q = 1 } = {}) {
   // la subida: arranca en el fondo del foso, junto al ciervo, sube por delante de los muros y se echa atrás hasta que cabe la Ciudadela, Jaca entera y Oroel. u: segundos (movimiento), k: 0 a 1 (recorrido)
   const cam = { pos: [0, 0, 0], target: [0, 0, 0], fov: 40, roll: 0, focus: 0, aperture: 0, near: .1, far: 60000 }, cams = { vuelo(u, k) { const e = k * k * k * (k * (6 * k - 15) + 10) * .85 + k * k * .15, a = e * e;
     cam.pos[0] = lerp(-155.8, -275, a); cam.pos[2] = lerp(-205, -372, a); cam.pos[1] = lerp(-1.85, 112, a * .5 + e * .5) + wobble(u * .6, 1) * .15 * e; cam.target[0] = lerp(-150, 60, a); cam.target[2] = lerp(-204.2, 60, a); cam.target[1] = lerp(-1.2, 0, e) + cam.pos[1] * .7 * (1 - e) ** 3 * Math.min(1, e * 12); cam.fov = lerp(36, 46, e); cam.roll = -.015 * e; E.cam.pos = cam.pos; vive(u); return cam; } };
-  return { root, look, cams, sol: { dir: D, color: SOL }, height, update: vive, sitio: SITIO, ciervo: vida.ciervos.ciervo, ciervos: vida.ciervos };
+  // Dentro del foso se mira a contraluz y todo lo cercano queda en sombra: se abre el diafragma, y se cierra al asomar por encima de la muralla. Se llama con la cámara ya puesta
+  const abierto = look.post.exposure, duro = look.post.contrast, revela = (c) => { const k = clamp((c.pos[1] - SITIO.pos[1] - 2) / 16), e = k * k * (3 - 2 * k); E.post.exposure = look.post.exposure = lerp(.9, abierto, e); E.post.contrast = look.post.contrast = lerp(.55, duro, e); return c; };
+  return { root, look, revela, cams, sol: { dir: D, color: SOL }, height, update: vive, sitio: SITIO, ciervo: vida.ciervos.ciervo, ciervos: vida.ciervos };
 }

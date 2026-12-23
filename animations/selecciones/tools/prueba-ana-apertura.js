@@ -44,7 +44,7 @@ export async function apertura(E, { solo } = {}) {
   };
   const g = { pos: [0, 0, 0] }, medio = [0, 0, 0];
   const climax = (u) => {      // El Pilar: el rey llega y se para; letras, corona y final van en metros del oro
-    const v = u - T.pilar; Pi.spots.galope(v, g); for (let i = 0; i < 3; i++) o.pos[i] = g.pos[i]; o.yaw = g.yaw; o.t = g.s / 12; o.encabrita = u > T.final ? DE.final.fuerte - .3 : 0; rey.visible = true; cabalga(u, 1, null, g.frena); gO.visible = u >= T.ana; if (u < T.ana) return Pi.cams.llegada(u, v / (T.ana - T.pilar));
+    const v = u - T.pilar; Pi.spots.galope(v, g); for (let i = 0; i < 3; i++) o.pos[i] = g.pos[i]; o.yaw = g.yaw; o.t = g.s / 12; o.encabrita = u > T.corona ? DE.final.fuerte - 1.06 : 0; rey.visible = true; cabalga(u, 1, null, g.frena); gO.visible = u >= T.ana; if (u < T.ana) return Pi.cams.llegada(u, v / (T.ana - T.pilar));
     O.update(u); O.letras((u - T.ana - .8) / .9); O.corona((u - T.corona) / (DE.corona.fuerte - T.corona)); O.banderas((u - T.final) / 1.2); O.confeti(u - T.final, u > T.final ? 1 : 0); Pi.apunta(sO.pos[0], sO.pos[1] + 3, sO.pos[2], 17);
     const c = u < T.corona ? letras(u) : u < T.final ? corona(u) : final(u), l = u < T.final ? 22 : 45; sO.mundo([0, 0, u < T.final ? 7.5 : 11], medio); Pi.siembra(medio[0], medio[2], l, l); return enSitio(c, { pos: [sO.pos[0], sO.pos[1] + .12, sO.pos[2]], yaw: sO.yaw });
   };
@@ -54,7 +54,7 @@ export async function apertura(E, { solo } = {}) {
     if (m && u >= T.castillo) { Object.assign(E.cam, historia(u)); P.update(u, dt); return; }
     if (m) { J.nino(false); reyHierba(u, P, o); rey.visible = true; cabalga(u); P.cams.aerea(0, 0); Object.assign(E.cam, entrada(u, P)); if (u < T.hierba + 3) P.apunta(o.pos[0], o.pos[1] + 1, o.pos[2], 9); P.update(u, dt); return; }
     const fin = u >= T.foso, s = M.sitio; M.ciervo.set({ cabeza: fin ? .3 * smooth(92, 92.4, u) * (1 - smooth(93.4, 94, u)) : alza(u), t: u }); M.ciervos.huye(fin ? 0 : Math.max(0, u - T.foco - .1)); reyFoso(u, o, s); rey.visible = o.ve && !fin; cabalga(u); M.update(u);
-    Object.assign(E.cam, fin ? foso(u, s) : u < T.jaca ? ciervo(u, s) : u < T.foco ? jaca(u, s) : u < T.salto ? foco(u, s, { rey: o }) : salto(u, s, { rey: o }));
+    Object.assign(E.cam, fin ? foso(u, s) : u < T.jaca ? ciervo(u, s) : u < T.foco ? jaca(u, s) : u < T.salto ? foco(u, s, { rey: o }) : salto(u, s, { rey: o })); M.revela(E.cam);
   };
   const still = E.still, frame = E.frame; E.still = (t, n) => { pon(t); still(t, n); }; E.frame = (t) => { pon(t); frame(t); }; return { root };
 }
