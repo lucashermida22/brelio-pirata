@@ -1,6 +1,7 @@
 // El escenario: la muralla (su adarve es y = 0), la ciudad a sus pies y los titanes marchando al otro lado.
 import { wetStone } from './cine.js';
 import { buildEscenario, makeSky } from './escenario.js';
+import { makeCasas } from './casas.js';
 import { makeTitanKit } from './titan.js';
 import { beastJaw, boxerGeometry, makeBoxer, mixPose, POSE } from '../ring/boxer.js';
 const rnd = (i) => { const s = Math.sin(i * 127.1 + 31.7) * 43758.5453; return s - Math.floor(s); };
@@ -17,7 +18,7 @@ export function buildWorld(g, U, win = false, carne = null, cabeza = null) {
   const { T, scene, tex, q } = g, std = (o) => new T.MeshStandardMaterial(o);
   const rep = (c, x, y) => { const t = tex(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(x, y); return t; };
   const sky = makeSky(T, U, q.mob); scene.add(sky);
-  const { wet } = buildEscenario(g, U, { wetStone, tex, GROUND, STREET, PERCH });
+  const { wet, casas } = buildEscenario(g, U, { wetStone, tex, GROUND, STREET, PERCH });
 
   // ---- titanes en marcha, a contraluz ----
   // variantes: piel, hueso/dientes, pelo, tamaño, cabeza, brazos y encorvado
@@ -123,7 +124,7 @@ const KIND = [
           for (let i = 0; i <= S; i++) { const q0 = i / S; let q = q0, t_ = th * (1 + 1.6 * Math.pow(Math.abs(q0 - .5) * 2, 3)); if (sn > 0) { const h = q0 < .5 ? q0 / .5 : (1 - q0) / .5, l = .5 * Math.max(0, 1 - sn); q = q0 < .5 ? h * l : 1 - h * l; t_ *= (1 - h * .85) * Math.max(0, 1 - sn * .7); } c0.lerpVectors(A, B, q); c0.y -= Math.sin(q * 3.1416) * sc * .02 * Math.min(1, L * 6); c0.addScaledVector(u, Math.sin(q * 7 + k * 2 + a * 9) * sc * .004);
             for (let c = 0; c < C; c++) { const g_ = c / C * 6.283, o = ((k * (S + 1) + i) * C + c) * 3, cs = Math.cos(g_), si = Math.sin(g_); N[o] = u.x * cs + w.x * si; N[o + 1] = u.y * cs + w.y * si; N[o + 2] = u.z * cs + w.z * si; P[o] = c0.x + N[o] * t_; P[o + 1] = c0.y + N[o + 1] * t_; P[o + 2] = c0.z + N[o + 2] * t_; } } }
         m.visible = any; pa.needsUpdate = na.needsUpdate = true; } }; })();
-  const api = { giants, sky, kit, wet,
+  const api = { giants, sky, kit, wet, casas: makeCasas(T, casas, GROUND),
   // ---- la Bestia ----
   beast: boss[0] && { ...fur(boss[0]), sc: boss[0].sc, y0: GROUND - .5, z0: -100 },
   beastPose(p, { pos, jaw, eye, w, nod, sight, cut }) {
