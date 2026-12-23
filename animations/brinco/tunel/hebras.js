@@ -10,9 +10,9 @@ struct Hilo { p: vec3f, r: f32 };
 fn hilo(i: u32, u: f32, A: Ahora) -> Hilo {
   let f = f32(i); let az = azar(i + 91u); var h: Hilo;
   if (i < ${HILOS}u) {
-    let la = select(-1., 1., (i & 1u) == 1u); let d = mix(A.d - 1.2, A.frente + .8, u); let e = eje(d); let sale = smoothstep(0., .16, u); let llega = smoothstep(.80, 1., u); let k = floor(f / 2.);
-    let x = la * (T.a.x + .9 + k * .62 + .5 * sin(d * (.13 + az.x * .1) + A.t * 1.3 + az.y * 6.)); let y = .3 + k * .32 + (.5 + .5 * k) * sin(d * (.17 + .09 * az.z) - A.t * (1.8 + az.w) + az.x * 6.) + 1.1 * sin(u * PI);
-    let en = la * T.a.x * (.95 - k * .24); var p = e.p + e.r * mix(x, en, llega) + e.n * mix(y, 2.2 + .3 * sin(A.t * 9. + f), llega); h.p = mix(A.cola, p, sale); h.r = .062 * mix(.55, 1., sale); return h;
+    let la = select(-1., 1., (i & 1u) == 1u); let d = mix(A.d - 1.2, A.frente + .8, u); let e = eje(d); let sale = smoothstep(0., 3.2, d - A.d + 1.2); let llega = smoothstep(.80, 1., u); let k = floor(f / 2.);
+    let x = la * (T.a.x + .35 + k * .30 + .16 * sin(d * (.13 + az.x * .1) + A.t * 1.3 + az.y * 6.)); let y = .10 + k * .16 + .20 * sin(d * (.17 + .09 * az.z) - A.t * (1.8 + az.w) + az.x * 6.);
+    let en = la * T.a.x * (.95 - k * .24); var p = e.p + e.r * mix(x, en, llega) + e.n * mix(y, 2.2 + .3 * sin(A.t * 9. + f), llega); h.p = mix(A.cola, p, sale) - e.n * 1.0 * sin(sale * PI) * step(sale, .999); h.r = .050 * mix(.45, 1., sale); return h;
   }
   if (i < ${HILOS + GUIAS}u) {
     let d = A.frente + .5 + pow(u, 1.25) * 165.; let e = eje(d); let g = f * .8976 + d * (.045 + .02 * az.x) + A.t * .35; let ab = mix(1., 2.1 + az.y * 1.8, smoothstep(0., .25, u)); let nace = (f - ${HILOS}. - 3.) / 3. * T.a.x;

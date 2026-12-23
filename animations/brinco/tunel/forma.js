@@ -52,12 +52,18 @@ export function mira(ve, aspecto = 1.78) {
   return { pos: v.mas(v.mas(de.p, v.cruz(de.t, de.n), lado * 0.62), n, 3.1 + alto * 0.45), target: sitio(d + va, lado * (0.35 + 0.4 * cierra), 1.3 + alto * (0.3 + 0.3 * cierra)), arriba: n, fov: (pie ? 74 : 60) + 6 * Math.min(1, (ve.rapidez || 0) / 22), near: 0.2, far: 3000 };
 }
 
+// Madejas por el camino: [metro, cuántas, metros entre una y otra, a qué lado, a qué altura, color]. Las altas piden salto; ninguna pega con un cambio de dibujo.
+const FILAS = [[34, 5, 3, () => 0, () => 0, 3], [62, 6, 3, (k) => 2.2 * Math.sin(k * 6.3), () => 0, 5], [96, 5, 3, () => -1.6, () => 0, 1], [122, 5, 3.4, () => 0, (k) => 2.6 * Math.sin(k * Math.PI), 0], [150, 5, 3, (k) => 2 - 4 * k, () => 0, 2],
+  [200, 6, 3, (k) => -2.4 * Math.cos(k * 6.3), () => 0, 4], [234, 5, 3.4, () => 1, (k) => 2.8 * Math.sin(k * Math.PI), 3], [284, 6, 4, (k) => 2.6 * Math.sin(k * 9), () => 0, 5], [362, 6, 3.4, () => 0, (k) => 3.4 * Math.sin(k * Math.PI), 1], [396, 5, 3, (k) => 2.6 - 5.2 * k, () => 0, 0],
+  [452, 8, 5, (k) => 2.2 * Math.sin(k * 6.3), () => 0, 2], [502, 8, 5, (k) => -2.2 * Math.sin(k * 6.3), () => 0, 4], [572, 6, 3.4, () => 0, (k) => 3.4 * Math.sin(k * Math.PI), 5], [610, 6, 3, (k) => 2.4 - 4.8 * k, () => 0, 1]];
+const MADEJAS = FILAS.flatMap(([d, n, paso, lado, alto, color]) => Array.from({ length: n }, (_, i) => { const k = i / (n - 1), m = { d: d + i * paso, lado: lado(k), alto: alto(k), color }; return { ...m, pos: sitio(m.d, m.lado, m.alto + 1.05) }; }));
+
 export const forma = {
   id: 'tunel', largo: LARGO, curva,
   ancho: (d, total = 0) => 3.4 + 2.4 * Math.min(1, total / 30),
   // cual: la foto de media/jugadores; cerca: a cuánto de lado hay que pasar para que cuente como roce
   lunas: [{ d: 438, lado: 13, alto: 7, cual: 'p1', cerca: 11 }, { d: 560, lado: -13, alto: 7, cual: 'p4', cerca: 11 }, { d: 604, lado: 13, alto: 6, cual: 'p2', cerca: 11 }],
-  estilos: ESTILOS, mira,
+  estilos: ESTILOS, madejas: MADEJAS, mira,
 };
 
 // Cómo entra cada dibujo: una mancha de tinta dentro de un bastidor. Se ve de lejos por el aro, y al cruzarlo se abre y lo cubre todo.
