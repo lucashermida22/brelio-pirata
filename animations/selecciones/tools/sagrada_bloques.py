@@ -24,7 +24,7 @@ PULSO = 60 / 144
 MARCAS = dict(
     mati1=dict(cae=0, frena=1.78, ficha=2.5, sigue=4.5, bicho=4.75, flecha=5.35, fin=7.5),
     mati2=dict(corta=0, muleta=[.5, 1.3, 2.1], letras=[.9, 1.7, 2.5], poses=[3., 3.89, 4.78], stand=5.67, ficha=7.3, warudo=10.11, onda=12.2, golpes=12.5, frenan=14.4, plop=15.9, gira=17., listo=17.5, llegan=18.1, silencio=19.8, fin=21.),
-    rave=dict(moto=0, basta=2.4, senal=3., esfera=6., bombo=8.5, alex=8.5 + 8 * PULSO, espuma=8.5 + 12 * PULSO, resto=8.5 + 16 * PULSO, mati=8.5 + 28 * PULSO, drop=8.5 + 28 * PULSO + 2, cable=25.5, rompe=26.4, balon=27.1, fin=28.))
+    rave=dict(moto=0, basta=1.95, senal=3., llama=3.9, esfera=6., bombo=8.5, alex=8.5 + 8 * PULSO, espuma=8.5 + 12 * PULSO, resto=8.5 + 16 * PULSO, mati=8.5 + 28 * PULSO, dj=8.5 + 32 * PULSO, drop=8.5 + 36 * PULSO, pavo=25.5, tiron=26.3, rompe=26.55, balon=27.1, fin=28.))
 
 # ---------- la canción de Mati ----------
 GOLPE = .4444
@@ -103,18 +103,18 @@ def acido(notas, seg, c0, c1):
     return np.tanh(y * a * 1.4)
 def fuera_sub(x): return pb(x, 34)
 def rave(t0, K):
-    m = Mesa(t0, K['fin']); b = PULSO; r = np.random.default_rng(144); T = lambda k: t0 + K[k]; A0, al, es, re_, ma, dr, ca = (K[k] for k in ('bombo', 'alex', 'espuma', 'resto', 'mati', 'drop', 'cable'))
+    m = Mesa(t0, K['fin']); b = PULSO; r = np.random.default_rng(144); T = lambda k: t0 + K[k]; A0, al, es, re_, ma, dj, dr, ca = (K[k] for k in ('bombo', 'alex', 'espuma', 'resto', 'mati', 'dj', 'drop', 'tiron'))
     # la moto entra derrapando; BASTA; todo se para
-    F('derrape', T('moto'), -12, d=2.6, nave=.35, sal=.1); F('memes-moto', T('moto'), -20, d=1.5, sal=.4, nave=.2); suelta(golpe(0, .3, .8, 41, 1.), T('basta'), -14, nave=.5, sal=.3)
+    F('derrape', T('moto'), -12, en=.35, d=2.2, nave=.35, sal=.1); F('memes-moto', T('moto'), -20, d=1.5, sal=.4, nave=.2); suelta(golpe(0, .3, .8, 41, 1.), T('basta'), -14, nave=.5, sal=.3)
     # la señal: solo una voz muy baja y la llama
-    suelta(pb(est(B.mono(toma('voz_dominio')[n(.08):])), 90), T('senal') + .15, -19, nave=.35, bus=B.voz); F('llama', T('senal') + .5, -36, d=2.3, vel=.6, ent=.8, sal=.4)
+    suelta(pb(est(B.mono(toma('voz_dominio')[n(.08):])), 90), T('senal') + .15, -19, nave=.35, bus=B.voz); F('llama', T('llama'), -36, d=2.3, vel=.6, ent=.8, sal=.4)
     # la esfera se traga la basílica
     s = T('esfera'); suelta(golpe(0, .2, 1.6, 42, 2.4), s, -11, ent=.0005, sal=.8); x = tt(A0 - K['esfera']); suelta(pa(signal.sawtooth(2 * np.pi * np.cumsum(31 + 40 * (x / x[-1]) ** 2) / SR), 500) * (.3 + .7 * x / x[-1]), s, -20, ent=.2, sal=.003); suelta(inverso(A0 - K['esfera'] - .06, 600), s, -16, sal=.003)
     coro = Parte(0, x[-1], -20, .1, 4., .5, 41); coro.toca('coro', [(0, x[-1], k, 110) for k in (47, 54, 59, 62, 66)], -18, 0, [(0, 10), (x[-1], 127)]); coro.toca('organo', [(0, x[-1], k, 110) for k in (35, 47)], -22, 0, [(0, 20), (x[-1], 127)])
     # --- techno ---
     N = n(ca - A0); seco = np.zeros((N, 2)); kik = np.zeros(N); q = lambda t: t - A0
     def d(x, t, g=1., pan=0.): S.mete(seco, paneo(x, pan), q(t), g)
-    golpes = [A0 + i * b for i in range(8)] + [es + i * b for i in range(4)] + [re_ + i * b for i in range(10)] + [dr + i * b for i in range(8)]
+    golpes = [A0 + i * b for i in range(8)] + [es + i * b for i in range(4)] + [re_ + i * b for i in range(10)] + [dj + i * b for i in range(3)] + [dr + i * b for i in range(7)]
     for t in golpes: y = bombo(1.5 if t >= dr - .01 else 1.); i = n(q(t)); kik[i:i + len(y)] += y[:N - i]
     for t in golpes:
         d(plato(.16, r), t + b / 2, .34, .15)
@@ -122,7 +122,7 @@ def rave(t0, K):
     for t in golpes[1::2]: d(palma(r), t, .5)
     for t in (A0, es, re_, dr, dr + 4 * b): d(plato(1.6, r), t, .5, -.2); d(plato(1.6, r), t, .5, .3)
     # redobles: antes de la espuma y antes de que se abra la puerta
-    for a, z, k in ((al + 2 * b, es, 12), (ma - 2 * b, ma, 16)):
+    for a, z, k in ((al + 2 * b, es, 12), (ma - 2 * b, ma, 16), (dj, dr - b / 2, 14)):
         for i in range(k): u = tt(.09); d(pbanda(r.standard_normal(len(u)), 300, 5000) * np.exp(-u / .03) + S.barrido(260, 180, .09, .02) * np.exp(-u / .03) * .7, a + (z - a) * i / k, .12 + .4 * (i / k) ** 1.5)
     # el retumbar que deja el bombo, y el hueco que abre en lo demás
     S.rng = np.random.default_rng(6); eco = pa(S.reverb(est(np.roll(kik, n(b / 2))), .8, .8, 30, 200, .01)[:N], 120)
@@ -131,9 +131,9 @@ def rave(t0, K):
     hueco = (1 - .85 * e)[:, None]
     # ácido: entra con Alex y se va abriendo
     esc = (35, 35, 47, 35, 38, 35, 50, 47, 35, 42, 35, 47, 45, 35, 33, 34); ac = lambda a, z, c0, c1: (acido([((i * b / 4), b / 4 * (.95 if i % 5 == 2 else .6), esc[i % 16], (i % 3 == 0) * 1.) for i in range(int(round((z - a) / b * 4)))], z - a, c0, c1), a)
-    aci = np.zeros((N, 2)); [S.mete(aci, paneo(x, .1), q(a), g) for (x, a), g in ((ac(al, ma, 180, 1500), 1.), (ac(dr, ca, 900, 2200), 1.1))]
+    aci = np.zeros((N, 2)); [S.mete(aci, paneo(x, .1), q(a), g) for (x, a), g in ((ac(al, ma, 180, 1500), 1.), (ac(dj, dr - b / 2, 300, 2600), .9), (ac(dr, ca, 900, 2200), 1.1))]
     # órgano de iglesia a golpes: el dominio es una basílica
-    p = Parte(A0, ca, -14, .1, 1.6, .22, 42); X = [(A0, 'Bm'), (A0 + 4 * b, 'G'), (al, 'Bm'), (es, 'G'), (re_, 'Bm'), (re_ + 4 * b, 'G'), (re_ + 8 * b, 'A7')]; RIT = (0, .75, 1.5, 2.25, 2.75, 3.5)
+    p = Parte(A0, ca, -14, .1, 1.6, .22, 42); p.toca('organo', [(dj + i * b / 2, b * .4, k + i, 96 + 3 * i) for i in range(7) for k in (59, 66, 71)], -15); X = [(A0, 'Bm'), (A0 + 4 * b, 'G'), (al, 'Bm'), (es, 'G'), (re_, 'Bm'), (re_ + 4 * b, 'G'), (re_ + 8 * b, 'A7')]; RIT = (0, .75, 1.5, 2.25, 2.75, 3.5)
     st = [(t + k * b, b * .3, x, 118) for t, c in X for k in RIT for x in acorde(c, 59, 78)]; p.toca('organo', st, -15, -.1, [(A0, 70), (es, 100), (ma, 127), (dr, 127)]); p.toca('distor', [(t + k * b, b * .25, x, 100) for t, c in X[4:] for k in RIT for x in acorde(c, 59, 71)], -22, .4)
     p.toca('chip', tema([5, 6], re_, re_ + 8 * b, 0, 104, .6), -18, .3); p.toca('sierra', tema([5, 6], re_, re_ + 8 * b, 0, 108, .7), -18, -.3); p.toca('sierra', [(re_ + 8 * b + i * b / 4, b / 5, 71 + i // 2, 84 + 3 * i) for i in range(16)], -19)
     # el drop de Gaudí: órgano a pleno pulmón, coro y el tema al doble
@@ -144,18 +144,18 @@ def rave(t0, K):
     niv = lambda x, l: x * db(l - momento(x)); t_ = np.arange(N) / SR + A0
     mez = niv(est(kik), -12.5) + niv(eco, -21) * hueco + niv(seco, -17) * (1 - .3 * e)[:, None] + niv(aci, -19.5) * hueco + niv(tonos, -14.5) * (1 - .7 * e)[:, None]
     # Alex: ocho golpes bajo el agua hasta que aterriza el jacuzzi
-    sorda = pa(mez, 380) * 1.1; k = np.interp(t_, [al - .01, al, es - .3, es - .02, es], [0, 1, .55, .55, 0])[:, None]; mez = mez * (1 - k) + sorda * k
-    mez = np.tanh(mez * 1.5) / 1.5; mez = mez * np.interp(t_, [ma - .004, ma, dr - .002, dr], [1, 0, 0, 1])[:, None]
+    sorda = pa(mez, 380) * 1.1; k = np.interp(t_, [al - .01, al, es - .3, es - .02, es, dj - .01, dj, dr - b / 2, dr - .01], [0, 1, .55, .55, 0, 0, .95, .2, 0])[:, None]; mez = mez * (1 - k) + sorda * k
+    mez = np.tanh(mez * 1.5) / 1.5; mez = mez * np.interp(t_, [ma - .004, ma, dj - .002, dj, dr - b / 2 - .01, dr - b / 2, dr - .002, dr], [1, 0, 0, 1, 1, 0, 0, 1])[:, None]
     # el pavo tira del cable: el plato se muere solo
-    ult = mez[-n(8 * b):]; cola = frenazo(np.concatenate([mez[-n(b):], ult[:n(1.)]]), b, .7)[n(b):]; B.mete(m.y, np.concatenate([fuera_sub(mez), fuera_sub(cola)]) * db(-9.5 - momento(mez)), A0)
+    cola = frenazo(np.concatenate([mez[-n(b):], mez[n(q(dr)):n(q(dr) + 1)]]), b, .5)[n(b):]; B.mete(m.y, np.concatenate([fuera_sub(mez), fuera_sub(cola)]) * db(-9.5 - momento(mez)), A0)
     # gente, jacuzzi, caballo, sarrios
     F('publico_rave', T('bombo'), -21, en=.3, d=al - A0, ent=.1, sal=.4, nave=.3); suelta(soplo(es - al, 2600, 200, .8), T('alex'), -22, pan=-.2); F('splash', T('espuma'), -13.5, en=.1, d=1.6, nave=.2, sal=.4); F('publico_rave', T('espuma') + .1, -20, en=.4, d=2., nave=.3, sal=.5)
     F('relincho', T('resto') + .3, -18, en=.3, d=1.2, pan=-.6, nave=.3, sal=.2); F('balido', T('resto') + 4 * b, -19, en=.2, d=.4, pan=.3, nave=.3); F('balido', T('resto') + 6 * b, -19, en=.2, d=.4, vel=1.25, pan=.5, nave=.3); F('pato', T('resto') + 7 * b, -20, pan=.7, nave=.3); suelta(inverso(4 * b, 1500), T('mati') - 4 * b, -20, sal=.003)
-    # se abre una puerta: Mati. Se cierra: DJ Gaudí
-    m.pon(vento(0, dr - ma - .14), ma, -10.5, sal=.003); suelta(golpe(0, .7, .8, 43, .7), T('mati'), -15, ent=.0004); F('brillo', T('mati') + .9, -21, d=.8, sal=.3); F('portazo', T('drop') - .14, -13, en=.19, d=.13, ent=.001, sal=.01)
+    # se abre una puerta: Mati. Se cierra, y Gaudí se hace de rogar un compás antes del estribillo
+    m.pon(vento(0, dj - ma - .14), ma, -10.5, sal=.003); suelta(golpe(0, .7, .8, 43, .7), T('mati'), -15, ent=.0004); F('brillo', T('mati') + .9, -21, d=.8, sal=.3); F('portazo', T('dj') - .14, -13, en=.19, d=.13, ent=.001, sal=.01)
     suelta(golpe(0, .8, 1.5, 44, 2.), T('drop'), -11, ent=.0004, sal=.8); F('publico_rave', T('drop') + .05, -17, en=.3, d=ca - dr, vel=1.05, nave=.3, sal=.1); suelta(soplo(1.4, 6000, 300, .05), T('drop'), -20)
     # licencia
-    u = tt(.3); suelta(pb(r.standard_normal(len(u)), 1800) * np.exp(-u / .05) * (r.random(len(u)) < .2), T('cable'), -15, pan=.4, ent=.0003); suelta(baston(), T('cable') + .01, -16, pan=.4, ent=.0004); F('pavo', T('cable') + .12 * 4, -14.5, en=.3, d=.5, pan=.4, nave=.35, sal=.05)
+    u = tt(.3); suelta(pb(r.standard_normal(len(u)), 1800) * np.exp(-u / .05) * (r.random(len(u)) < .2), T('tiron'), -15, pan=.4, ent=.0003); suelta(baston(), T('tiron') + .01, -16, pan=.4, ent=.0004); F('pavo', T('pavo') + .05, -12.5, en=.3, d=.5, pan=.4, nave=.35, sal=.05)
     F('cristal', T('rompe'), -11.5, en=.19, d=1.5, ent=.0004, nave=.2, sal=.5); F('tacos', T('balon') + .15, -18, en=.5, d=K['fin'] - K['balon'] - .15, ent=.1, nave=.2, sal=.02)
     return m
 BLOQUES = dict(mati1=mati1, mati2=mati2, rave=rave)

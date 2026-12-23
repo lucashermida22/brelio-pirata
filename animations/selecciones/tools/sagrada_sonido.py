@@ -3,7 +3,7 @@
 
 Todo cuelga de las marcas T de sagrada/tiempos.js: si cambia una, se vuelve a lanzar y cada trozo se estira hasta la siguiente.
 Un solo tema, original y escrito aquí nota a nota (TEMA, ocho compases en re), que se va disfrazando: vuelo de película, órgano grande, sardana, rumba
-con un solista por amigo, piano y coro lejano en la calma de la nave, órgano de feria, tecno del cemento, caja de música con el tiempo parado, máquina de pinball, despegue y, al final, un flautín solo.
+con un solista por amigo (Mati no: trae su propia canción), piano y coro lejano en la calma de la nave, órgano de feria, tecno del cemento, máquina de pinball, despegue y, al final, un flautín solo.
 
   python sagrada_sonido.py [--pistas /tmp/sagrada] [--tomas …/selecciones] [--salida otra.mp3]
   python sagrada_sonido.py --marcas        # solo los golpes finos (rebotes, manotazos…), para que la imagen caiga con ellos
@@ -22,9 +22,9 @@ DUR = T['dur']
 # ---------- golpes finos: lo que tiempos.js no dice ----------
 def entre(a, b, k): return T[a] + (T[b] - T[a]) * k
 G = dict(silbato=T['chut'] + .15, calla_pam=T['pam'] - .34, carpeta=entre('obra', 'saco', .78), sacude=[entre('saco', 'alex', k) for k in (.12, .25)], corren=entre('saco', 'alex', .5),
-         paracaidas=T['alex'] + .15, jacuzzi=entre('alex', 'mati', .76), estanque=entre('mati', 'alvaro', .88), tiburon=entre('mati', 'alvaro', .88) + .32, relincho=T['ana'] + .1, sarrios=[entre('ana', 'lucas', k) for k in (.55, .78)],
+         paracaidas=T['alex'] + .15, jacuzzi=entre('alex', 'mati', .76), relincho=T['ana'] + .1, sarrios=[entre('ana', 'lucas', k) for k in (.55, .78)],
          papeles=[entre('multa', 'silencio', k) for k in (.42, .62, .76)], chimpun=T['silencio'] - .16, pasos=[T['silencio'] + k for k in (2.1, 2.95)] + [T['suelo'] + k for k in (2.6, 3.4)], lana=[T['manos'] + .9, T['reza'] + 1.2], chirrido=T['puerta'], coches=T['puerta'] + .9, chispa=entre('puerta', 'claxon', .62), bocina=T['claxon'], choques=[T['choques'] + k for k in (.8, 1.6, 2.4)] + [T['flotador'] + k for k in (1.5, 2.3)],
-         no_se_toca=T['tira'] + .5, plop=entre('saca', 'sigue', .35), listo=entre('saca', 'sigue', .68), rebotes=[T['pinball'] + (T['boton'] - T['pinball']) * k for k in (.05, .17, .28, .38, .47, .55, .62, .69, .75, .81, .86, .91)],
+         no_se_toca=T['tira'] + .5, rebotes=[T['pinball'] + (T['boton'] - T['pinball']) * k for k in (.05, .17, .28, .38, .47, .55, .62, .69, .75, .81, .86, .91)],
          dedo=entre('boton', 'despega', .2), uy=entre('boton', 'despega', .5), ladea=entre('aterriza', 'chilena', .66), patada=T['gol'] - .42, frenazo=T['anulado'], bocina_triste=T['anulado'] + .75, cincel=[entre('cartel', 'dur', k) for k in (.42, .50, .58, .72, .80)], pavo_final=entre('cartel', 'dur', .87))
 if A.marcas: print(json.dumps({k: [round(x, 2) for x in v] if isinstance(v, list) else round(v, 2) for k, v in G.items()}, ensure_ascii=False, indent=1)); sys.exit()
 
@@ -95,20 +95,19 @@ def saco():
     va(p, -18, (a, 1), *corte(z))
 # 5 · rumba de los fichajes: dos compases y un solista para cada amigo; el tema entero, de punta a punta
 def rumba():
-    H = [('alex', 'mati'), ('mati', 'alvaro'), ('alvaro', 'ana'), ('ana', 'lucas'), ('lucas', 'multa')]; a, z = T['alex'], G['chimpun']; p = Parte(a, z, -15, .5, 1.2, .16, 6); CC = [[1, 2], [3, 4], [5, 6], [1, 2], [7, 8]]; K = [x for (i, j), c in zip(H, CC) for x in compases(c, T[i], T[j])]; D = z - a + .2
+    H = [('alex', 'mati'), ('mati', 'alvaro'), ('alvaro', 'ana'), ('ana', 'lucas'), ('lucas', 'multa')]; a, z = T['alex'], G['chimpun']; p = Parte(a, z, -15, .5, 1.2, .16, 6); CC = [[1, 2], [3, 4], [5, 6], [1, 2], [7, 8]]; K = [x for (i, j), c in zip(H, CC) for x in compases(c, T[i], T[j]) if i != 'mati']; D = z - a + .2
     dib = ((0, 1., 1, .15), (.75, .5, -1, .05), (1, .7, 1, .06), (1.5, .95, -1, .14), (2, .45, 1, .05), (2.25, .45, -1, .05), (2.5, .6, 1, .05), (3, 1., 1, .16), (3.5, .7, -1, .1))                      # el ventilador
     for pan, sem in ((-.55, 1), (.55, 2)): p.pon(rasgueo([(t - a + z_ * b / 4, guit(c)[(0 if z_ in (0, 3) else 2):], v, d, l) for t, b, c in K for z_, v, d, l in dib], D, 'guitarra', pan, sem), a, -17.5, .5)
     p.pon(palmas([(t - a + k * b / 4, v) for t, b, c in K for k, v in ((1, 1), (1.5, .5), (2.5, .5), (3, 1), (3.5, .6))], D, gente=9, desorden=.007), a, -22, .7); p.toca('bajoel', [(t + k * b / 4, b / 4 * d, bajo(c, 28) + s, 108) for t, b, c in K for k, d, s in ((0, 1.3, 0), (1.5, .45, 7), (2, .9, 12), (3, .5, 7), (3.5, .4, 0))], -18, .05, eco=.3)
-    p.bate([(t + k * b / 4, x, v) for t, b, c in K for k, x, v in ((0, 36, 108), (1.5, 36, 84), (1, 63, 88), (1.75, 64, 60), (2, 62, 70), (2.5, 63, 84), (3, 64, 96), (3.5, 63, 74), (3.75, 62, 60))], -20.5, .2); p.bate([(T[i], 49, 92) for i, _ in H], -25)
+    p.bate([(t + k * b / 4, x, v) for t, b, c in K for k, x, v in ((0, 36, 108), (1.5, 36, 84), (1, 63, 88), (1.75, 64, 60), (2, 62, 70), (2.5, 63, 84), (3, 64, 96), (3.5, 63, 74), (3.75, 62, 60))], -20.5, .2); p.bate([(T[i], 49, 92) for i, _ in H if i != 'mati'], -25)
     M = lambda i, *x, **k: tema(CC[i], T[H[i][0]], T[H[i][1]], *x, **k)
     p.toca('marimba', M(0, 0, 112, .8), -16, -.1); p.toca('marimba', M(0, 0, 90, .8, dos=True), -20, .3); p.toca('campanas', [(a, 2, 62, 90)], -26, .4); p.toca('flauta', M(0, 12, 84, .8), -24, .3)                                # Alex, que viene de lejos
-    b = (T['alvaro'] - T['mati']) / 2; p.toca('trompetas', M(1, 0, 112, .7), -16.5, -.25); p.toca('trombones', M(1, -12, 108, .7, dos=True), -18, .3); p.toca('tuba', [(T['mati'] + b * (1 + i / 8), b / 8 * .8, 33 + i % 2, 70 + 7 * i) for i in range(7)], -18, .2)                 # Mati, y algo que nada debajo
-    p.toca('distor', M(2, -12, 116, .97), -17, .15); p.toca('distor', M(2, -19, 104, .97), -21, -.3); p.bate([(t + i * b_ / 8, 42 if i % 2 else 46, 80) for t, b_, c in K[4:6] for i in range(8)], -26, .4)                          # Álvaro, a todo gas
+    p.toca('distor', M(2, -12, 116, .97), -17, .15); p.toca('distor', M(2, -19, 104, .97), -21, -.3); p.bate([(t + i * b_ / 8, 42 if i % 2 else 46, 80) for t, b_, c in K[2:4] for i in range(8)], -26, .4)                          # Álvaro, a todo gas
     s0 = T['ana']; p.pon(punteo([(t - s0, d, k, v) for t, d, k, v in M(3, 0, 112)], T['lucas'] - s0, 'bandurria', -.3, 14.5, 4), s0, -15.5, .4); p.pon(punteo([(t - s0, d, k, v) for t, d, k, v in M(3, 0, 100, dos=True)], T['lucas'] - s0, 'laud', .3, 13.5, 5), s0, -19.5, .4)
-    p.pon(castanuelas([(t - s0 + k * b_ / 4, v) for t, b_, c in K[6:8] for k, v in ((0, 1), (.5, .5), (.75, .5), (1, .8), (2, 1), (2.5, .5), (2.75, .5), (3, .8), (3.5, .6))], T['lucas'] - s0), s0, -20.5, .4)                                          # Ana
-    p.toca('sierra', M(4, 0, 104, .8), -18, 0); p.toca('chip', [(t + i * b_ / 16, b_ / 16 * .7, (acorde(c, 62, 90) * 2)[i % 8], 88) for t, b_, c in K[8:10] for i in range(16)], -23, .4)                                         # Lucas, con cables
+    p.pon(castanuelas([(t - s0 + k * b_ / 4, v) for t, b_, c in K[4:6] for k, v in ((0, 1), (.5, .5), (.75, .5), (1, .8), (2, 1), (2.5, .5), (2.75, .5), (3, .8), (3.5, .6))], T['lucas'] - s0), s0, -20.5, .4)                                          # Ana
+    p.toca('sierra', M(4, 0, 104, .8), -18, 0); p.toca('chip', [(t + i * b_ / 16, b_ / 16 * .7, (acorde(c, 62, 90) * 2)[i % 8], 88) for t, b_, c in K[6:8] for i in range(16)], -23, .4)                                         # Lucas, con cables
     t = T['multa']; L = z - t; p.toca('fagot', [(t + k * L, .13, x, 104) for k, x in ((.0, 38), (.14, 45), (.28, 38), (.36, 45), (.5, 38), (.64, 45), (.78, 40), (.88, 42))], -19, .25); p.toca('pizz', [(t + k * L, .1, x, 90) for k, c in ((.07, 'D'), (.21, 'D'), (.43, 'A7'), (.57, 'A7'), (.71, 'A7')) for x in acorde(c, 57, 69)], -21, -.2)      # el pavo multa a pizzicato
-    va(p, -14.5, (a, 1), (T['multa'], 1), (T['multa'] + .05, .8), *[(x - .001, .8 * k) if k else (x, 0) for x, k in ((z - .06, 1), (z - .04, 0))])
+    va(p, -14.5, (a, 1), *corte(T['mati']), (T['alvaro'] - .004, 0), (T['alvaro'], 1), (T['multa'], 1), (T['multa'] + .05, .8), *[(x - .001, .8 * k) if k else (x, 0) for x, k in ((z - .06, 1), (z - .04, 0))])
     # chimpún: suena fuera y la puerta lo corta; dentro solo queda un hilo de eco
     c = Parte(z, T['silencio'] + 1.5, -15, .1, 5., .6, 7); D_ = [(z, .13, k, 116) for k in (38, 50, 57, 62, 66, 69, 74)]
     for i, l, pn in (('trombones', -17, .3), ('trompetas', -18, -.3), ('cuerda', -17, 0), ('organo', -20, 0), ('coro', -20, 0)): c.toca(i, D_ if i != 'trompetas' else D_[-4:], l, pn)
@@ -127,15 +126,15 @@ def calma():
     va(p, -20.5, (a, 1), *corte(z, .006))
 # 6 bis · la feria: organillo a toda pastilla, el tecno del saco de cemento y otra vez organillo
 def feria():
-    a, c, f, z = T['choques'], T['cemento'], T['flotador'], T['tira']; p = Parte(a, z, -14, .4, 2.2, .24, 8)
-    for cc, t0, t1, tr in (([1, 2], a, c, 0), ([5, 7], f, z, 0)):
+    a, c, f, z = T['choques'], T['cemento'], T['flotador'], T.get('basta', T['tira']); v = z + (1.95 if 'basta' in T else 0); p = Parte(a, v, -14, .4, 2.2, .24, 8)
+    for cc, t0, t1, tr in (([1, 2], a, c, 0), ([5, 7], f, z, 0)) + ((([1], z, v, 0),) if v > z else ()):
         t_ = tema(cc, t0, t1, tr + 0, 112, .7); p.toca('caliope', t_, -15, -.1); p.toca('caliope', tema(cc, t0, t1, tr, 92, .7, dos=True), -19, .3); p.toca('xilofono', [(t, d, k + 12, v) for t, d, k, v in t_], -21, .35); p.toca('flautin', [(t, d, k + 12, v - 14) for t, d, k, v in t_], -23, -.4)
         K = compases(cc, t0, t1); p.toca('tuba', [(t + i * b / 4, b / 9, bajo(x, 33) + (7 if i % 2 else 0), 112) for t, b, x in K for i in range(4)], -17, .1); p.toca('trombones', [(t + (i + .5) * b / 4, b / 12, k, 96) for t, b, x in K for i in range(4) for k in acorde(x, 52, 64)], -20, .3)
         p.bate([(t + i * b / 4, 36, 104) for t, b, x in K for i in range(4)] + [(t + (i + .5) * b / 4, 38, 84) for t, b, x in K for i in range(4)] + [(t0, 57, 104)], -21, -.1)
     L = c - a; mel = [(t, d, k - 12, v) for t, d, k, v in tema([5, 6], c, f, 0, 114, .6)]; K = [(c + i * (f - c) / 2, (f - c) / 2, x) for i, x in enumerate(('Bm', 'Em'))]
     p.toca('sierra', mel, -16, 0); p.toca('sierra', [(t, d, k + 12, v - 10) for t, d, k, v in mel], -19, .3); p.toca('bajosin', [(t + (i + .5) * b / 4, b / 9, bajo(x, 28), 116) for t, b, x in K for i in range(4)], -16.5, 0, eco=.2)
     p.bate([(t + i * b / 4, 36, 122) for t, b, x in K for i in range(4)] + [(t + i * b / 4, 39, 100) for t, b, x in K for i in (1, 3)] + [(t + (i + .5) * b / 4, 46, 84) for t, b, x in K for i in range(4)], -17, 0, eco=.4); p.toca('organo', [(t, b * .95, k, 84) for t, b, x in K for k in acorde(x, 50, 64)], -25)
-    va(p, -13.5, (a, 1), *corte(z - .02))
+    va(p, -13.5, (a, 1), *corte(v - .02))
 # 7 · tira y afloja: medio tono arriba a cada tirón, cada vez más juntos, y corte en seco
 def tirones():
     a, z = T['tira'], T['para']; p = Parte(a, z, -14, .1, 1.6, .2, 9); N = 9; w = np.array([1.12 ** -i for i in range(N)]); s = a + (z - a) * np.concatenate([[0], np.cumsum(w) / w.sum()]); e = [(a, 74), (z, 127)]
@@ -143,10 +142,6 @@ def tirones():
     p.toca('cuerda', [(t, d * .97, k + i, 96) for t, d, i in X for k in (62, 65, 69)], -18, -.35, e); p.toca('trombones', [(t, d * .5, 50 + i + k, 108) for t, d, i in X for k in (0, 7)], -18, .3, e); p.toca('trompas', [(t + d / 2, d * .45, 57 + i + k, 106) for t, d, i in X for k in (0, 5)], -18.5, -.15, e)
     p.toca('timbal', [(t, .3, 38 + i, 112) for t, d, i in X] + [(t + .75 * d, .15, 38 + i, 84) for t, d, i in X], -16); p.toca('taiko', [(t, .4, 36, 114) for t, d, i in X] + [(t + d / 2, .3, 38, 90) for t, d, i in X], -17); p.toca('violin', [(a + (z - a) * .5, (z - a) * .5, 86, 90), (a + (z - a) * .75, (z - a) * .25, 87, 96)], -23, -.5, e)
     va(p, -14, (a, 1), *corte(z, .006))
-# 8 · tiempo parado: el tema en una caja de música, casi sin querer
-def parado():
-    a, z = T['saca'] - .5, T['sigue'] - .35; p = Parte(a, z, -27, .3, 4.5, .6, 10); q = (z - a) / 11; N_ = [(0, 78), (2, 79), (3, 81), (5, 83), (6, 81), (7, 79), (8, 83)]
-    p.toca('celesta', [(a + t * q, 1.4, k, 76) for t, k in N_], -24, -.2, azar=.003); p.toca('caja_musica', [(a + t * q, 1.2, k, 66) for t, k in N_], -26, .25, azar=.003); p.toca('coro_u', [(a, z - a, k, 56) for k in (50, 57, 64)], -33); va(p, -26, (a, 1), *corte(z, .1))
 # 9 · pinball: el tema a cuatro veces su velocidad
 def pinball():
     a, z = T['pinball'], T['boton']; cc = [1, 2, 5, 7]; p = Parte(a, z, -16, .25, .9, .14, 11); K = compases(cc, a, z); M = tema(cc, a, z, 0, 108, .6)
@@ -173,7 +168,7 @@ def anulado():
     p.toca('flautin', M, -19, -.1); q = (z - a) / 4; p.toca('tuba', [(a + .05 + i * q, .14, k, 96) for i, k in enumerate((45, 40, 45, 40, 38))] + [(a + .05 + 5 * q, .2, 38, 104)], -21, .2); va(p, -19, (a, 1), (DUR - .3, 1), (DUR, 0))
 
 def musica():
-    for f in (penalti, vuelo, organo, sardana, saco, rumba, calma, feria, tirones, parado, pinball, despegue, gol, anulado): f()
+    for f in (penalti, vuelo, organo, sardana, saco, rumba, calma, feria, tirones, pinball, despegue, gol, anulado): f()
     y = np.zeros((n(DUR + 1), 2))
     with ThreadPoolExecutor(4) as ex:
         for p, auto, nivel in P:
@@ -239,8 +234,6 @@ def efectos():
     s = T['saco']; suelta(S.bajon(), s, -19); F('publico_murmullo', s, -33, en=3, d=G['corren'] - s, ent=.3, sal=.3); [F('bandera', t, -23, en=.3 + i * .9, d=.35, pan=-.2) for i, t in enumerate(G['sacude'])]; F('tropezon', s + .95, -27, en=.9, d=.4); F('silbato', G['corren'] - .12, -20, d=.4); F('tacos', G['corren'], -20, en=.5, d=T['alex'] - G['corren'], ent=.4); F('publico_ooh', s + .1, -25, en=.4, d=1.6, sal=.5)
     # Alex: paracaídas y jacuzzi
     a = T['alex']; F('bandera', G['paracaidas'], -17, en=.2, d=1.4, sal=.4); suelta(soplo(1.7, 2600, 500, .7), G['jacuzzi'] - 1.6, -22); F('splash', G['jacuzzi'], -13.5, en=.1, sal=.3, d=2.); F('teclas', G['jacuzzi'] - 1.5, -25, d=1.4)
-    # Mati: del cielo al estanque, donde le esperan
-    t = G['estanque']; F('memes-caida', T['mati'] + .05, -15.5, en=.15, d=t - T['mati'] - .1, sal=.05); F('splash', t, -13, en=.1, d=1.3, sal=.4); F('memes-rugido', G['tiburon'], -15, en=.1, d=.75, sal=.3); suelta(tin(420, .12, 1.5) + tin(610, .12, 1.5), G['tiburon'] + .42, -17, ent=.001)
     # Álvaro
     F('memes-moto', T['alvaro'] - .25, -14, d=3.5, sal=.5); F('muralla', T['alvaro'] + 1.6, -23, en=.4, d=1.5, pan=.5, sal=.5); suelta(chinas(1.6, 26), T['alvaro'] + 1.5, -25, pan=.5)
     # Ana y los sarrios
@@ -262,13 +255,7 @@ def efectos():
     F('choques', p + .4, -27, en=3.2, d=1.6, nave=.2); F('publico_ooh', T['cemento'] - .05, -24, en=.3, d=1.8, nave=.2, sal=.6); suelta(golpe(0, .1, .5, 9, .7), T['cemento'] + .02, -17); F('tirolina', T['flotador'], -13.5, en=.3, d=2.2, pan=-.2, nave=.15, sal=.4); F('pato', T['flotador'] + 1.25, -18, nave=.2, pan=.5)
     # tira y afloja
     a, z = T['tira'], T['para']; F('forcejeo', a + .1, -18, en=.4, d=4.3, sal=.3); F('forcejeo', a + 3., -19, en=1., d=z - a - 3., vel=1.12, pan=.4, sal=.004); suelta(goma(z - a - .4), a + .4, -22, pan=-.2, ent=.5, sal=.004)
-    # tiempo parado: ¡za! hacia dentro, tic, tac, y dos dedos
-    F('memes-tiempo', z - .02, -14.5, en=.28, d=2.6, sal=1.2); suelta(soplo(.9, 4000, 160, .1), z, -17); N = int((T['sigue'] - .5 - z - 1.2) / .62) + 1
-    for i in range(N): suelta(pbanda(tin((1250, 940)[i % 2], .2, 1.2), 500, 5000), z + 1.2 + i * .62, -33, pan=(-.3, .3)[i % 2], nave=.5, ent=.0005)
-    t = G['plop']; x = tt(t - T['saca']); roce = pbanda(R.standard_normal(len(x)), 300, 1500) * (.4 + .6 * np.abs(np.sin(2 * np.pi * 9 * x))) * np.linspace(.3, 1, len(x)); suelta(roce, T['saca'], -28, ent=.1, sal=.02); suelta(plop(), t, -15.5, nave=.25, ent=.001); F('brillo', G['listo'], -23, d=1., sal=.5)
-    # sigue: todos de culo, y silencio
-    s = T['sigue']; suelta(inverso(.45, 1200), s - .45, -20, sal=.004); F('forcejeo', s, -17, en=1.3, d=.3, vel=.8, sal=.08)
-    for i, (u, q) in enumerate(((.10, -.6), (.19, .1), (.25, .5), (.36, -.2), (.45, .7))): x = tt(.2); suelta(barrido(150, 62, .2, .02) * np.exp(-x / .05) + pa(R.standard_normal(len(x)), 900) * np.exp(-x / .02) * .5, s + u, -17 - i * .6, pan=q)
+    # el crac, después del silencio
     suelta(crac(), T['crac'], -11.5, nave=.12, ent=.0003, sal=.2); suelta(chinas(.5, 9), T['crac'] + .22, -31)
     # pinball por las torres
     p = T['pinball']; F('pinball', p + .1, -21, en=2.85, d=1.9); F('pinball', p + 2., -21, en=2.85, d=T['boton'] - p - 2., vel=1.15, sal=.03); N = len(G['rebotes'])
@@ -293,15 +280,20 @@ def efectos():
 
 def aparta(mus, f, v):
     """la música se aparta de los golpes, y todo se aparta de las voces"""
-    def suave(x, hz): return signal.sosfiltfilt(signal.butter(1, hz, 'low', fs=SR, output='sos'), x)
+    def suave(x, hz): return signal.sosfiltfilt(signal.butter(1, hz, 'low', fs=SR, output='sos'), x + 1e-9)      # el sumando evita los números diminutos, que atascan el filtro en los silencios
     e = 10 * np.log10(O.presencia(f, .06) + 1e-9); mus = mus * db(-3.5 * np.clip(suave(np.clip((e + 28) / 12, 0, 1), 6), 0, 1))[:, None]
     e = 10 * np.log10(O.presencia(v, .10) + 1e-9); hay = np.clip(suave(np.clip((e + 40) / 10, 0, 1), 5), 0, 1)[:, None]; mus = mus * db(-8 * hay); f = f * db(-6 * hay); return mus, f
 
 def main():
     import soundfile as sf
-    mus = musica(); f, v = efectos(); t = np.arange(len(mus)) / SR; mus, f = aparta(mus, f, v)
+    mus = musica(); f, v = efectos(); t = np.arange(len(mus)) / SR
+    # Mati y la rave son bloques aparte (sagrada_bloques.py); con RAVE en false, la rave ni se calcula
+    sys.modules['sagrada_sonido'] = sys.modules[__name__]; import sagrada_bloques as Q
+    for k, i in (('mati1', 'mati'), ('rave', 'basta'), ('mati2', 'para')):
+        if i in T: K = Q.MARCAS[k]; m_ = Q.BLOQUES[k](T[i], K); assert abs(T[i] + K['fin'] - T[dict(mati1='alvaro', rave='tira', mati2='crac')[k]]) < .03, f'{k}: no cabe'; mete(mus, m_.y[:len(mus) - n(T[i])], T[i])
+    mus, f = aparta(mus, f, v)
     # silencios de verdad: antes de encajar solo queda el silbido del balón; antes del crac, nada
-    a, b = T['sigue'] + .72, T['crac'] - .001; k = np.interp(t, [a - .15, a, b, b + .0008], [1, 0, 0, 1])[:, None]; mus, f = mus * k, f * k
+    a, b = T['crac'] - .9, T['crac'] - .001; k = np.interp(t, [a - .15, a, b, b + .0008], [1, 0, 0, 1])[:, None]; mus, f = mus * k, f * k
     a, b = T['pam'] - .05, T['pam'] - .0015; k = np.interp(t, [a - .01, a, b, b + .001], [1, 0, 0, 1])[:, None]; mus, f = mus * k, f * k
     mz = S.limita((mus + f + v) * db(.5), -2.6, 5); mz[-n(.03):] *= np.linspace(1, 0, n(.03))[:, None]; assert len(mz) == n(DUR)
     for q, x in (('musica', mus), ('efectos', f), ('voz', v), ('mezcla', mz)): sf.write(os.path.join(A.pistas, q + '.wav'), x.astype(np.float32), SR, subtype='FLOAT')
