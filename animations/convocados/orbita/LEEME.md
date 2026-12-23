@@ -9,7 +9,7 @@ Viñeta 12, 23,4 segundos, en directo. Se ve en `/animations/convocados/orbita/v
 | `lee` 3,5 | 7,5 | Corte. El dragón señala España con la garra y se escribe ARENITA; está entero en 8,7 |
 | `casco` 1,8 | 11 | Corte. Lucas mira la cinta, mira la Tierra y desde 12,05 mira a cámara: aquí se le reconoce |
 | `suelta` 2,8 | 12,8 | Suelta la cinta en 13,3 y el sello cae en 14,4. Detrás, el cohete se desarma |
-| `carta` 2,8 | 15,6 | Casi parado. La carta va a la derecha y puede tapar al dragón |
+| `carta` 2,8 | 15,6 | Casi parado. Desde el sello tiene la carta en la mano izquierda (`COGE`, en `movimiento.js`); crece hacia la derecha y puede tapar al dragón |
 | `cae` 3 | 18,4 | Corte. Al dragón se le escapa el aire en 19,4 y cae hacia la Tierra dando vueltas |
 | `salta` 2 | 21,4 | Lucas salta de cabeza en 22 y la cámara se queda con el depósito dorado, que gira en el centro |
 

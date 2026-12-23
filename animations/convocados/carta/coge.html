@@ -1,0 +1,22 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cada uno coge su carta</title>
+<link rel="stylesheet" href="../vivo/style.css"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden;font:600 17px system-ui,sans-serif;color:#fff4dc}#sala{position:fixed;inset:0;display:grid;place-items:center}.cv-caja>canvas{position:absolute;inset:0;width:100%;height:100%}nav{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 12px}button{min-height:44px;padding:0 18px;border:0;border-radius:8px;background:#2f2937;color:#fff4dc;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#ffc65c;color:#251604}button:focus-visible{outline:3px solid #fff4dc;outline-offset:2px}p{position:fixed;left:0;right:0;top:45%;text-align:center;pointer-events:none}</style></head>
+<body><div id="sala"><div class="cv-caja"><div class="cv-comun"></div></div></div><nav aria-label="Amigos"></nav><p role="status">Elige a alguien</p><script type="module">
+// El momento en que cada uno coge su carta, en su propia escena y con el mismo código que la película, en bucle. ?quien=pol empieza por él; ?para no lo mueve: se pide el segundo de la escena con pon(12.5)
+import { crea } from '../../../motor/webgpu/index.js';
+import { compas } from '../../../motor/webgpu/compas.js';
+import { zonas } from '../vivo/zonas.js'; import { TRAMOS, bandas } from '../vivo/tramos.js'; import { cartas } from '../vivo/encima.js';
+const q = new URLSearchParams(location.search), Z = zonas(), caja = document.querySelector('.cv-caja'), dice = document.querySelector('p'), nav = document.querySelector('nav'), carta = cartas(document.querySelector('.cv-comun'), (k) => `/media/${k}`), dpr = +q.get('dpr') || Math.min(2, devicePixelRatio || 1);
+const NOMBRE = { alex: 'Alex', pol: 'Pol', joan: 'Joan', ana: 'Ana', alvaro: 'Álvaro', mati: 'Mati', lucas: 'Lucas' }, EMPIEZA = { alvaro: 3.4, mati: 3 }; let m, e, lienzo, E, t0 = 0, w = 0, h = 0;
+const tam = () => { const c = E ? bandas(E.de + E.carta.de).cine : false, a = c ? 2.388 : 16 / 9; w = Math.round(Math.min(innerWidth, innerHeight * a)); h = Math.round(w / a); caja.style.cssText = `width:${w}px;height:${h}px;--alto:${c ? h * 1080 / 804 : h}px`; caja.classList.toggle('cine', c); (m || e)?.tam(w, h, dpr); };
+const pon = (x) => { const T = TRAMOS.findLast((k) => k.E === E && E.de + x >= k.de - 1e-6), s = T.s(E.de + x - T.de); const hecho = m ? m.cuadro(s, 1 / 60, m.cam(s)) : e.pinta(s, 1 / 60); carta(E.de + x); return hecho; };
+async function elige(id) {
+  const T = TRAMOS.find((k) => k.E.id === id), z = Z[T.zona]; t0 = 0; dice.textContent = `Preparando a ${NOMBRE[id]}…`; for (const b of nav.children) b.setAttribute('aria-pressed', b.dataset.id === id);
+  (m || e)?.fuera(); m = e = null; lienzo?.remove(); lienzo = document.createElement('canvas'); caja.prepend(lienzo); E = T.E; tam();
+  if (z.otro) e = await z.otro(lienzo, { ancho: w, alto: h, dpr }); else { m = await crea({ canvas: lienzo, zona: z.zona, escala: +q.get('escala') || 0, ajustes: q.has('ligera') ? { sombraCriatura: 1024, bruma: [32, 16], textura: 1024 } : {} }); m.tam(w, h, dpr); }
+  dice.textContent = ''; t0 = performance.now(); window.lista = id;
+}
+for (const [id, n] of Object.entries(NOMBRE)) { const b = nav.appendChild(document.createElement('button')); b.type = 'button'; b.textContent = n; b.dataset.id = id; b.setAttribute('aria-pressed', false); b.addEventListener('click', () => elige(id).catch((x) => { dice.textContent = `No arranca: ${x.message}`; })); }
+addEventListener('resize', tam); window.pon = pon; Object.defineProperty(window, 'm', { get: () => m });
+if (!q.has('para')) { const toca = compas(); requestAnimationFrame(function va(a) { requestAnimationFrame(va); if (!toca(a) || !t0) return; const de = EMPIEZA[E.id] ?? E.carta.de - 2.2; pon(de + ((a - t0) / 1000 % (E.carta.a + 0.4 - de))); }); }
+if (q.get('quien')) elige(q.get('quien')).catch((x) => { dice.textContent = `No arranca: ${x.message}`; window.lista = 'mal'; console.error(x); });
+</script></body></html>

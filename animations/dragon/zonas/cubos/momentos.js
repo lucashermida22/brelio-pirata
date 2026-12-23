@@ -6,7 +6,7 @@ import { v } from '../../../../motor/webgpu/mates.js';
 import { PINTADO } from '../../../../motor/webgpu/comun.wgsl.js';
 import { dragon as lee } from '../../motor/carga.js';
 import { creaDragon } from '../../motor/dragon.js';
-import { BRILLA, GALLETA, QUIENES, ap, gira, momento, por } from './momentos-guion.js';
+import { BRILLA, GALLETA, QUIENES, ap, apunta, gira, momento, por } from './momentos-guion.js';
 import { HORAS, COMUN, DENSIDAD, AMBIENTE, PANORAMA, FONDO } from './cubos.wgsl.js';
 import { alrededor, creaMundo, leeMundo, mapaDeNubes } from './mundo.js';
 import { creaCubos, creaFiguras, pielPequena, soloPiel } from './vivos.js';
@@ -25,7 +25,7 @@ function galleta() {
 // Huesos del dragón: [hueso, último de los que lleva detrás, dónde está en reposo]
 const CUELLO = [[19, 26, [0, 0.2, 2.0]], [20, 26, [0, 0.6, 3.0]], [22, 25, [0, 1.3, 4.8]]], TESTA = [23, 25, [0, 1.5, 5.7]], ZARPA = [27, 30, [0.6, -0.3, 1.4], [1.0, -2.7, 1.4]];
 
-/** Una figura, o el dragón, con lo que manda el guion en cada fotograma: { clip: [nombre, segundo], viene: [nombre, segundo, cuánto], p, g, inclina, ladea, cabeza: [gira, agacha], brazo, paso, cae, cuello, testa, zarpa }. */
+/** Una figura, o el dragón, con lo que manda el guion en cada fotograma: { clip: [nombre, segundo], viene: [nombre, segundo, cuánto], p, g, inclina, ladea, cabeza: [gira, agacha], brazo, coge: { brazo, d, k }, paso, cae, cuello, testa, zarpa }. */
 async function actor(url, { quien, fuera = [], solo, en }, dur, baja) {
   const n = Math.round(dur * FPS) + 2, Q = Array.from({ length: n }, (_, i) => en(Math.min(dur, i / FPS))), clips = [...new Set(Q.flatMap((q) => [q.clip[0], ...(q.viene?.[2] > 0 ? [q.viene[0]] : [])]))], LARGO = 8 * FPS, total = clips.length * LARGO;
   // los clips que usa, uno detrás de otro, en una sola lectura
@@ -45,6 +45,7 @@ async function actor(url, { quien, fuera = [], solo, en }, dur, baja) {
     if (pausa.toca) await pausa(); const o = f * m, k = q.viene?.[2] || 0; suma(o, q.clip, 1 - k); if (k > 0) suma(o, q.viene, k); const manda = k > 0.5 ? q.viene : q.clip;
     if (q.cabeza?.some(Boolean)) mueve(o, CABEZA, por(gira([0, 1, 0], q.cabeza[0]), gira([1, 0, 0], q.cabeza[1])), eje('Cabeza', manda));
     if (q.brazo) { const c = eje('Brazo_R', manda), R = gira([1, 0, 0], -q.brazo); mueve(o, BRAZO, R, c); mueve(o, ANTEBRAZO, R, c); }
+    if (q.coge?.k > 0) { const c = eje('Brazo_R', manda), R = apunta(q.coge.brazo, q.coge.d, q.coge.k); mueve(o, BRAZO, R, c); mueve(o, ANTEBRAZO, R, c); }      // el brazo derecho, que en el clip va hacia brazo, hacia d
     if (q.paso) for (const [a, b, nombre, lado] of MUSLOS) { const c = eje(nombre, manda), R = gira([1, 0, 0], 0.95 * lado * q.paso); mueve(o, a, R, c); mueve(o, b, R, c); }
     if (q.cae) mueve(o, PICO, gira([1, 0, 0], -q.cae.gira), q.cae.mano, q.cae.d);
     if (q.cuello) for (const h of CUELLO) dobla(o, h, q.cuello, 1 / 3);

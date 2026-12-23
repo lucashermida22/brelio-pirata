@@ -119,10 +119,10 @@ const pol = (R) => {
     /** Cajas con giro propio: [centro, ejes con su largo, color]. El brazo de Pol, que sale de los escombros con el pulgar en alto */
     cajas(t) {
       if (R.en('agujero', t)) return NADA;
-      const h = R.s('pulgar', t), k = suave(0.6, 0.9, h) + 0.10 * Math.sin(sujeta((h - 0.9) / 0.35) * Math.PI), v = h > 1 ? 0.05 * Math.sin((h - 1) * 2.2) : 0, M = por(gira([0, 1, 0], 1.02), gira([0, 0, 1], v - 0.06)), o = [MONTON[0] - 0.35, 108.75 + 1.45 * k, MONTON[2] + 0.1];
-      const c = (x, y, z, a, b, d, col) => [ap(M, [x, y, z]).map((q, i) => q + o[i]), [[a, 0, 0], [0, b, 0], [0, 0, d]].map((e) => ap(M, e)), col], ROSA = [240, 130, 180], PIEL = [226, 172, 138], SOMBRA = [168, 112, 84];
+      const { M, o, aprieta } = punoDePol(R, t);
+      const c = (x, y, z, a, b, d, col) => [ap(M, [x, y, z]).map((q, i) => q + o[i]), [[a, 0, 0], [0, b, 0], [0, 0, d]].map((e) => ap(M, e)), col], ROSA = [240, 130, 180], PIEL = [226, 172, 138], SOMBRA = [168, 112, 84], Mp = por(M, gira([0, 0, 1], -PULGAR.gira * aprieta)), base = ap(M, PULGAR.base).map((q, i) => q + o[i]), p = (x, y, z, a, b, d, col) => [ap(Mp, [x, y, z]).map((q, i) => q + base[i]), [[a, 0, 0], [0, b, 0], [0, 0, d]].map((e) => ap(Mp, e)), col];
       // la manga; el puño, ancho, con sus cuatro dedos doblados; y el pulgar a un lado, hacia arriba
-      return [c(0, -0.62, 0, 0.42, 1.3, 0.42, ROSA), c(0, -0.02, 0, 0.5, 0.14, 0.5, [255, 226, 238]), c(0.10, -0.25, 0.212, 0.09, 0.09, 0.01, [255, 236, 244]), c(-0.1, -0.5, 0.212, 0.09, 0.09, 0.01, [255, 236, 244]), c(0.02, 0.33, 0, 0.66, 0.56, 0.5, PIEL), ...[0, 1, 2, 3].map((i) => c(0.1, 0.123 + i * 0.138, 0.27, 0.5, 0.118, 0.1, PIEL)), c(0.1, 0.33, 0.253, 0.5, 0.54, 0.01, SOMBRA), c(-0.2, 0.78, 0.08, 0.24, 0.44, 0.25, PIEL), c(-0.2, 0.9, 0.206, 0.13, 0.13, 0.01, [250, 214, 196])];
+      return [c(0, -0.62, 0, 0.42, 1.3, 0.42, ROSA), c(0, -0.02, 0, 0.5, 0.14, 0.5, [255, 226, 238]), c(0.10, -0.25, 0.212, 0.09, 0.09, 0.01, [255, 236, 244]), c(-0.1, -0.5, 0.212, 0.09, 0.09, 0.01, [255, 236, 244]), c(0.02, 0.33, 0, 0.66, 0.56, 0.5, PIEL), ...[0, 1, 2, 3].map((i) => c(0.1, 0.123 + i * 0.138, 0.27, 0.5, 0.118, 0.1, PIEL)), c(0.1, 0.33, 0.253, 0.5, 0.54, 0.01, SOMBRA), p(0, 0.22, 0, 0.24, 0.44, 0.25, PIEL), p(0, 0.34, 0.126, 0.13, 0.13, 0.01, [250, 214, 196])];
     },
     /** Bloques sin mover: [centro, color, luz]. El fondo del pozo, de piedra del Nether, cada vez más encendido */
     paredes: { dibujo: 'infierno', desde: S.baja, lista: Array.from({ length: 15 }, (_, j) => Array.from({ length: 25 }, (_, i) => [i % 5 - 2, Math.floor(i / 5) - 2]).filter(([x, z]) => Math.max(Math.abs(x), Math.abs(z)) === 2).map(([x, z]) => [[MONTON[0] + x, 97.5 - j, MONTON[2] + z], [255, 255, 255], Math.min(15, 5 + j)])).flat() },
@@ -144,12 +144,13 @@ const J = { p: [13.57, 101, 36], ana: [14.75, 101, 34.7], mano: [-0.4, 0.8, 0.3]
 const NETHER = [[112, 42, 40], [92, 30, 32], [140, 58, 54]];
 const joan = (R) => {
   const { ini: I } = R, entra = I.encaja + GOLPES.joan.encaja[1], da = I.garra + GOLPES.joan.arena[1], cae = I.suelta + GOLPES.joan.cae[1], plop = I.tira + GOLPES.joan.plop[1], deja = da - 0.3, huye = [0.93, 0, -0.36];
+  const tiende = manoJoan(R);
   const cuerpo = (t) => {
     if (!R.en('manda', t)) return { clip: ['pica', R.en('garra', t) ? ritmo([[0, 0.42], [da - I.garra - 0.4, 1.42], [da - I.garra, 1.82]], R.s('garra', t)) : (Math.max(0, t - I.pasillo - 2.6) * 0.9) % 3], p: J.p, g: 0, cabeza: [0, t > da ? 0.12 * suave(0.3, 0.6, t - da) : 0] };
     const m = R.s('mira', t), s = t - cae, c = R.s('corre', t) - 0.25, u = t - plop, k = suave(0, 0.25, c), d = 3.6 * Math.max(0, c) ** 1.6, paso = c > 0 ? Math.sin(c * 17) * k : 0;
     // mira el pasillo; se vuelve y mira al dragón; y al frente
     const giro = -0.75 * suave(0.05, 0.3, m) * (1 - suave(0.75, 1.0, m)) + 1.15 * suave(0.8, 1.08, m) * (1 - suave(-0.55, -0.25, s)), sube = -0.35 * suave(0.85, 1.1, m) * (1 - suave(-0.55, -0.25, s)), atras = suave(0.0, 0.5, R.s('tira', t)) * 2.4 * (1 - k);
-    return { clip: ['fila', 0.2 + Math.max(0, m) * 0.05], p: [J.p[0] + huye[0] * d, 101 + 0.06 * Math.abs(paso) + (u > 0 ? 0.3 * Math.sin(sujeta(u / 0.4) * Math.PI) : 0), J.p[2] + huye[2] * d], g: Math.atan2(huye[0], huye[2]) * k + atras, cabeza: [giro, sube + 0.3 * suave(0.05, 0.25, s) * (1 - suave(0.5, 0.75, s))], brazo: 0.35 * suave(-0.15, 0.05, s) * (1 - suave(0.4, 0.8, s)), paso };
+    return { clip: ['fila', 0.2 + Math.max(0, m) * 0.05], p: [J.p[0] + huye[0] * d, 101 + 0.06 * Math.abs(paso) + (u > 0 ? 0.3 * Math.sin(sujeta(u / 0.4) * Math.PI) : 0), J.p[2] + huye[2] * d], g: Math.atan2(huye[0], huye[2]) * k + atras, cabeza: [giro, sube + 0.3 * suave(0.05, 0.25, s) * (1 - suave(0.5, 0.75, s))], brazo: 0.35 * suave(-0.15, 0.05, s) * (1 - suave(0.4, 0.8, s)), coge: tiende(t), paso };
   };
   const dragon = (t) => {
     const e = t - entra, u = t - plop, c = R.s('corre', t), z = R.s('garra', t), f = R.s('tira', t);
@@ -172,7 +173,7 @@ const joan = (R) => {
     },
     // el pico va aparte: con la mano hasta que lo suelta; luego cae, rebota y se queda tumbado
     actores: [{ quien: 'joan', fuera: ['pico', 'gotas'], en: cuerpo }, { quien: 'dragon', en: dragon }, { quien: 'joan', solo: ['pico'], en(t) {
-      const s = R.en('mira', t) ? t - cae : -1, q = { ...cuerpo(Math.min(t, R.en('mira', t) ? cae : t)), brazo: 0, cabeza: null, paso: 0 }; if (s <= 0) return q;
+      const s = R.en('mira', t) ? t - cae : -1, q = { ...cuerpo(Math.min(t, R.en('mira', t) ? cae : t)), brazo: 0, coge: null, cabeza: null, paso: 0 }; if (s <= 0) return q;
       const t1 = Math.sqrt(2 * 0.74 / J.g), s2 = s - t1, y = s2 < 0 ? 0.74 - J.g * s * s / 2 : Math.max(0, 1.6 * s2 - J.g * s2 * s2 / 2); return { ...q, cae: { mano: J.mano, d: [-0.10 * sujeta(s / 0.6), y - 0.74, 0.3 * sujeta(s / 0.6)], gira: -1.5 * suave(0, t1 + 0.12, s) } };
     } }, { quien: 'ana', fuera: ['galleta'], en(t) {
       const m = R.s('manda', t), k = suave(1.5, 1.75, m), v = R.en('mira', t) ? 9 : Math.max(0, m - 1.6), d = 3.7 * v, x = J.ana[0] + d; if (x > PORTAL) return { clip: ['fila', 0], p: [x, -900, 33], g: 0 };
@@ -190,9 +191,9 @@ const joan = (R) => {
 };
 
 // ---------- Ana ----------
-const C = { p: [146.6, 135, 1120.2], g: 0.38 }, GA = C.g + Math.PI, ANA = [C.p[0] + 1.75 * Math.sin(C.g), 135, C.p[2] + 1.75 * Math.cos(C.g)], BLANCO = [255, 255, 255], DORADA = [[246, 216, 140], [232, 198, 120], [250, 228, 164]];
+const C = { p: [146.6, 135, 1120.2], g: 0.38 }, GA = C.g + Math.PI, VE_ANA = 2.2, ANA = [C.p[0] + 1.75 * Math.sin(C.g), 135, C.p[2] + 1.75 * Math.cos(C.g)], BLANCO = [255, 255, 255], DORADA = [[246, 216, 140], [232, 198, 120], [250, 228, 164]];
 const ana = (R) => {
-  const { ini: I, fin: F } = R, pum = I.pum + GOLPES.ana.pum[1], come = I.si + 0.3, VE = 2.2, SITIO = [143.4, 134.0, 1112.4], TRIO = [[156.4, 138.7, 1113.6], [145.7, 136.3, 1117.6], 46], echa = I.ultima + GOLPES.ana.arena[1];
+  const { ini: I, fin: F } = R, pum = I.pum + GOLPES.ana.pum[1], come = I.si + 0.3, SITIO = [143.4, 134.0, 1112.4], TRIO = [[156.4, 138.7, 1113.6], [145.7, 136.3, 1117.6], 46], echa = I.ultima + GOLPES.ana.arena[1];
   const crece = (t) => ritmo([[0, 0], [I.una + 2.2, 0], [F.una, 1.6], [I.otra, 1.6], [F.otra, 3.0], [I.miran, 3.0], [come, 3.12], [I.carta + 0.4, 3.14], [I.carta + 1.6, 4.0], [pum, 4.3]], t);
   const mano = (t) => { const z = 0.59 + 0.24 * suave(come - 0.12, come, t); return [ANA[0] + Math.sin(GA) * z + Math.cos(GA) * 0.06, ANA[1] + 1.5, ANA[2] + Math.cos(GA) * z - Math.sin(GA) * 0.06]; };
   const PUERTA = 1107.5, marco = portal([142, 129.5, PUERTA], 2, 5, 6);
@@ -218,9 +219,9 @@ const ana = (R) => {
           zarpa: { hombro: [143.8, 139.6, 1113.6], punta: [147.0, 138.8, 1120.8], talla: 0.8, k: R.en('miran', t) ? 0 : suave(0, 0.75, z) * (1 - suave(1.35, 1.9, z)) }, lado: 0.18 };
       } },
       { quien: 'ana', en(t) {
-        const l = t - come, k = suave(0.25, 0.7, l), u = t - pum, salta = u > 0 ? Math.sin(sujeta(u / 0.38) * Math.PI) * 0.28 : 0, palmas = 3.62 + 0.22 * Math.sin(Math.min(Math.max(0, l - 0.45), 1.45) * 13);      // se sacude las manos
+        const l = t - come, k = suave(0.1, 0.5, l), u = t - pum, salta = u > 0 ? Math.sin(sujeta(u / 0.38) * Math.PI) * 0.28 : 0, palmas = 3.62 + 0.22 * Math.sin(sujeta((l - 0.1) / 0.35) * 2 * Math.PI);      // se sacude las manos, y a por la carta
         const da = R.en('ultima', t) ? 1.8 + 0.2 * suave(-0.12, 0, l) : ritmo([[0, 0], [I.una + 2.2, 0], [F.una, 1.6], [I.otra, 1.6], [F.otra - 0.2, 2.0]], t);
-        return { clip: l < 0 ? ['galletas', da] : ['galletas', palmas + 0.4 * suave(1.6, 2.1, l)], viene: ['galletas', 2.0, l < 0 ? 0 : 1 - suave(0.1, 0.45, l)], p: [ANA[0], ANA[1] + salta, ANA[2]], g: GA + (VE - GA) * k, cabeza: [(-0.35 - 0.3 * R.en('cola', t)) * (1 - k) + 0.65 * suave(0.2, 0.7, t - I.pum) * (1 - suave(0.1, 0.4, u)) + 0.05 * Math.sin(t * 1.3), -0.3 * suave(0.5, 1.1, u)] };
+        return { clip: l < 0 ? ['galletas', da] : ['galletas', palmas + 0.4 * suave(1.6, 2.1, l)], viene: ['galletas', 2.0, l < 0 ? 0 : 1 - suave(0.05, 0.3, l)], coge: manoAna(R)(t), p: [ANA[0], ANA[1] + salta, ANA[2]], g: GA + (VE_ANA - GA) * k, cabeza: [(-0.35 - 0.3 * R.en('cola', t)) * (1 - k) + 0.65 * suave(0.2, 0.7, t - I.pum) * (1 - suave(0.1, 0.4, u)) + 0.05 * Math.sin(t * 1.3), -0.3 * suave(0.5, 1.1, u)] };
       } }],
     trozos(t) {
       const m = mano(t), hay = R.en('ultima', t) && t < come, cubre = hay && t > echa + 0.1 ? suave(0.1, 0.5, t - echa) : 0;
@@ -238,6 +239,30 @@ export const gira = ([x, y, z], a) => { const c = Math.cos(a), s = Math.sin(a), 
 export const ap = (M, v) => [0, 3, 6].map((i) => M[i] * v[0] + M[i + 1] * v[1] + M[i + 2] * v[2]);
 export const por = (A, B) => [0, 3, 6].flatMap((i) => [0, 1, 2].map((j) => A[i] * B[j] + A[i + 1] * B[3 + j] + A[i + 2] * B[6 + j]));
 
+/** El giro que lleva a hacia d; con k, solo una parte */
+export const apunta = (a, d, k = 1) => { const x = [a[1] * d[2] - a[2] * d[1], a[2] * d[0] - a[0] * d[2], a[0] * d[1] - a[1] * d[0]], s = Math.hypot(...x); return s < 1e-9 ? [1, 0, 0, 0, 1, 0, 0, 0, 1] : gira(x.map((q) => q / s), Math.atan2(s, a[0] * d[0] + a[1] * d[1] + a[2] * d[2]) * k); };
+
+// ---------- la carta ----------
+// Cada uno la coge cuando su sí sube el marcador (GOLPES, sello) y la tiene en la mano hasta que acaba el plano «carta»
+const cogida = (R, quien) => R.ini[GOLPES[quien].sello[0]] + GOLPES[quien].sello[1];
+// del hombro derecho a la mano de cada figura, en metros, con el clip que llevan al cogerla (de sus GLB)
+const HOMBRO = { joan: [-0.377, 1.151, 0.033], ana: [-0.375, 1.169, 0] }, BRAZO = { joan: [-0.028, -0.379, 0.29], ana: [0.187, -0.157, 0.469] };
+const tiende = (quien, t, coge, suelta, antes, d) => { const e = t - coge; return { brazo: BRAZO[quien], k: suave(-antes, -0.02, e) * (1 - suave(0, 0.4, t - suelta)), d: d.map((x, i) => x + (i === 1 ? -0.28 : 0.05) * Math.exp(-Math.max(0, e) * 6) * Math.sin(Math.max(0, e) * 15)) }; };      // al cogerla, el brazo cede un poco y vuelve
+const manoJoan = (R) => (t) => (R.en('tira', t) ? null : tiende('joan', t, cogida(R, 'joan'), 1e9, 0.3, [-0.62, 0.42, 0.66])), manoAna = (R) => (t) => tiende('ana', t, cogida(R, 'ana'), R.fin.carta, 0.28, [-0.62, 0.62, 0.48]);
+// El puño de Pol: sale con el pulgar en alto; al caerle la carta, baja con ella y el pulgar la aprieta
+const PULGAR = { base: [-0.2, 0.56, 0.08], gira: 0.5 };
+const punoDePol = (R, t) => { const h = R.s('pulgar', t), e = Math.max(0, t - cogida(R, 'pol')), k = suave(0.6, 0.9, h) + 0.10 * Math.sin(sujeta((h - 0.9) / 0.35) * Math.PI), baja = 0.42 * suave(0, 0.22, e) - 0.16 * Math.exp(-e * 5) * Math.sin(e * 14), v = h > 1 ? 0.05 * Math.sin((h - 1) * 2.2) : 0; return { M: por(gira([0, 1, 0], 1.02), gira([0, 0, 1], v - 0.06)), o: [MONTON[0] - 0.35, 108.75 + 1.45 * k - baja, MONTON[2] + 0.1], aprieta: suave(0, 0.14, e) }; };
+const enMundo = ([x, y, z], p, g) => [p[0] + x * Math.cos(g) + z * Math.sin(g), p[1] + y, p[2] + z * Math.cos(g) - x * Math.sin(g)];
+const esquinas = (pon, c, a, b, d) => [-1, 1].flatMap((x) => [-1, 1].flatMap((y) => [-1, 1].map((z) => pon([c[0] + x * a, c[1] + y * b, c[2] + z * d]))));
+// la mano de una figura: dónde queda y las esquinas de su caja, que tapa el borde de la carta
+const manoDe = (quien, { d }, p, g) => { const R = apunta(BRAZO[quien], d), l = Math.hypot(...BRAZO[quien]), e = BRAZO[quien].map((x) => x / l), u = Math.hypot(e[1], e[2]), y = [0, -e[2] / u, e[1] / u], pon = ([a, b, c]) => enMundo(ap(R, [a, b * y[1] + c * e[1], b * y[2] + c * e[2]].map((q, i) => q + BRAZO[quien][i])).map((q, i) => q + HOMBRO[quien][i]), p, g); return { mano: pon([0, 0, 0]), tapa: [esquinas(pon, [0, 0, 0.03], 0.115, 0.115, 0.09)] }; };
+/** Para quien pinta la carta: { mano, dragon, tapa }, en el mundo y en el segundo t de la zona. mano: donde la tiene cogida; dragon: de donde le llega; tapa: esquinas de lo que va por delante de ella */
+export const COGE = {
+  pol(t, R) { const { M, o, aprieta } = punoDePol(R, t), Mp = por(M, gira([0, 0, 1], -PULGAR.gira * aprieta)), pon = (B, p, a) => ap(B, p).map((q, i) => q + a[i]), base = pon(M, PULGAR.base, o); return { mano: pon(M, [0.0, 0.62, 0.1], o), dragon: [18.6, 116, -9.5], tapa: [esquinas((q) => pon(Mp, q, base), [0, 0.22, 0], 0.12, 0.22, 0.125), esquinas((q) => pon(M, q, o), [0.02, 0.33, 0], 0.33, 0.28, 0.3)] }; },
+  joan: (t, R) => ({ ...manoDe('joan', manoJoan(R)(t) || { d: BRAZO.joan }, J.p, 0), dragon: [11.0, 106.6, 32.8] }),
+  ana: (t, R) => ({ ...manoDe('ana', manoAna(R)(t), ANA, VE_ANA), dragon: [146.2, 139.0, 1117.0] }),
+};
+
 export const QUIENES = { pol, joan, ana };
 /** El guion de uno. planos: [{ nombre, desde (segundo de la zona), dur, corta, t (segundo sin los huecos de los cortes) }]; golpes: { nombre: segundo de la zona } */
-export function momento(quien) { const R = reloj(TIEMPOS[quien]); return { ...QUIENES[quien](R), dur: R.dur + (COLA[quien] || 0), planos: R.planos, golpes: Object.fromEntries(Object.entries(GOLPES[quien]).map(([n, [p, s]]) => [n, R.ini[p] + s])) }; }
+export function momento(quien) { const R = reloj(TIEMPOS[quien]); return { ...QUIENES[quien](R), coge: (t) => COGE[quien](t, R), dur: R.dur + (COLA[quien] || 0), planos: R.planos, golpes: Object.fromEntries(Object.entries(GOLPES[quien]).map(([n, [p, s]]) => [n, R.ini[p] + s])) }; }

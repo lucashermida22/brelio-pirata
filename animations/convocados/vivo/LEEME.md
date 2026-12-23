@@ -13,6 +13,7 @@ Todos los tiempos salen de una sola tabla, `../guion.json` (la lee `../guion.js`
 | `cambios/` | las transiciones. El contrato está al principio de `cambios/index.js`; la que no esté ahí es un corte. Los segundos que dura cada una los pone su fichero (`antes`, `tras`); su sonido va con el de la película, en `../sonido/` |
 | `paso.js` | mezcla las dos imágenes con el sombreador de la transición |
 | `encima.js` | lo que va encima: el marcador, las cartas de aumento (de `../carta/`) y los rótulos |
+| `manos.js` | cómo coge cada uno su carta: de dónde le llega, en qué mano y cuánto crece. El gesto del brazo está en su escena |
 | `partida.js` | la interfaz de partida: retratos, barras de vida, mapa con pings y avisos |
 | `play.js` | la sala: reloj, sonido, mandos y cierre |
 
