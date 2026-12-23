@@ -121,7 +121,7 @@ function curva(k, t) {
   return k[k.length - 1][1];
 }
 
-export function createAudio(ctx, { ac: propio = null, F = null, paises = [], larga = !!F?.larga, adelantado = false, win = !!ctx.win, gana: indice = ctx.opts?.winIdx ?? 0 } = {}) {
+export function createAudio(ctx, { ac: propio = null, F = null, paises = [], larga = !!F?.larga, adelantado = false, respira = null, win = !!ctx.win, gana: indice = ctx.opts?.winIdx ?? 0 } = {}) {
   const offline = !!propio, cod = paises.map((p) => String(p?.code || p || '').toLowerCase()), SALIDA = win && cod[indice] && cod[indice] !== 'es' ? 'salida-' + cod[indice] : null;      // España sale con victoria.mp3
   let ac = propio;
   if (!ac) {
@@ -147,23 +147,28 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
   const mundoVoz = nodo(), busMundo = nodo(); busMundo.connect(mundoVoz).connect(lpMundo);
   const busDirecto = nodo(); busDirecto.connect(mezcla);               // golpes y grafismo: sin filtro de túnel
   const busVoz = nodo(1.05); busVoz.connect(mezcla);
-  const eco = ac.createConvolver(); eco.normalize = false; eco.buffer = estadio();
+  const eco = ac.createConvolver(); eco.normalize = false; const ecoListo = ponEco();
   const ecoVuelta = nodo(.55); eco.connect(ecoVuelta).connect(lpMundo);
 
-  function estadio() {   // reverb de estadio: rebotes sueltos de las gradas + cola larga y oscura
-    const sr = ac.sampleRate, L = Math.round(sr * 2.6), b = ac.createBuffer(2, L, sr);
+  // De una vez; o a trozos si se monta por adelantado: respira() (E.respira) suelta el hilo, y load() espera a que esté
+  function ponEco() {
+    const b = ac.createBuffer(2, Math.round(ac.sampleRate * 2.6), ac.sampleRate), pasos = estadio(b);
+    if (!respira) { while (!pasos.next().done); eco.buffer = b; return null; }
+    return (async () => { do await respira(); while (!pasos.next().done); await respira(); if (ac.state !== 'closed') eco.buffer = b; })();
+  }
+  function* estadio(b) {   // reverb de estadio: rebotes sueltos de las gradas + cola larga y oscura
+    const sr = ac.sampleRate, L = b.length;
     let s = 20261222; const az = () => (s = (s * 1664525 + 1013904223) >>> 0) / 2147483648 - 1;
     for (let c = 0; c < 2; c++) {
       const d = b.getChannelData(c); let y = 0, e = 0;
       for (let i = Math.round(sr * .03); i < L; i++) {
-        const t = i / sr, k = .16 + .8 * Math.exp(-t * 2.2);            // la cola se va apagando también en agudos
+        if (!(i & 8191)) yield; const t = i / sr, k = .16 + .8 * Math.exp(-t * 2.2);            // la cola se va apagando también en agudos
         y += (az() - y) * k; d[i] = y * Math.pow(10, -3 * t / 2.4) * Math.min(1, (t - .03) / .05);
       }
       [.062, .094, .131, .178, .243].forEach((t, j) => { d[Math.round((t + c * .007 * (j % 2 ? 1 : -1)) * sr)] += .5 / (j + 1.4); });
       for (let i = 0; i < L; i++) e += d[i] * d[i];
-      const g = 1 / Math.sqrt(e); for (let i = 0; i < L; i++) d[i] *= g;
+      const g = 1 / Math.sqrt(e); for (let i = 0; i < L; i++) d[i] *= g; yield;
     }
-    return b;
   }
 
   // ---------- carga ----------
@@ -193,7 +198,7 @@ export function createAudio(ctx, { ac: propio = null, F = null, paises = [], lar
   const load = () => {
     if (!adelantado) despierta();
     const musica = !win ? trae('himno') : SALIDA ? trae(SALIDA).then((b) => b || trae('victoria')) : trae('victoria');
-    return Promise.all([...['ambientes', 'efectos', 'narrador'].map(trae), musica]).then(() => {      // lo de cada selección no hace falta hasta la fila: llega detrás
+    return Promise.all([...['ambientes', 'efectos', 'narrador'].map(trae), musica, ecoListo]).then(() => {      // lo de cada selección no hace falta hasta la fila: llega detrás
       const p = traeTrozos(); if (offline) return p; p.then(() => trae('sintonias')).then(() => trae('dep'));
     });
   };

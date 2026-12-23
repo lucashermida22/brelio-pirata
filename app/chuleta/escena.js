@@ -1,4 +1,5 @@
 // La entrada de Mati con la chuleta, con el motor de «Noche de Selecciones» y su modelo 3D. Los tiempos los sigue el sonido (tools/chuleta_sonido.py).
+import { cadencia } from '../versus/cadencia.js';
 import { createEngine } from '../../animations/selecciones/engine/index.js';
 import { creaMati, POSES } from '../../animations/selecciones/sagrada/mati3d.js';
 import { createCalidad } from '../../animations/selecciones/calidad.js';
@@ -86,7 +87,7 @@ export async function crea(canvas, { mob, pulso, alMesa, alLanzar, alAcabar }) {
     E.post.flash = [1, .95, .8, Math.min(.85, .8 * golpe(Q.suelo, 12) + .6 * golpe(Q.careta + .77, 13) + .32 * golpe(Q.lanza + .06, 12))]; G.flush(E.cam);
     if (!lanzado && t >= Q.lanza + .08) { lanzado = true; rt = 1; } if (!acabado && t >= Q.fin) { acabado = true; alAcabar(); }
   }
-  let antes = 0; const cuadro = (ms) => { if (!vivo) return; raf = requestAnimationFrame(cuadro); if (document.hidden || pausa) { antes = 0; return; } const real = antes ? ms - antes : 16; antes = ms; calidad(real, E.cortes); pinta(Math.min(.05, real / 1000)); };
+  const toca = cadencia(); let antes = 0; const cuadro = (ms) => { if (!vivo) return; raf = requestAnimationFrame(cuadro); if (document.hidden || pausa) { antes = 0; return; } if (!toca(ms)) return; const real = antes ? ms - antes : 16; antes = ms; calidad(real - toca.sobra, E.cortes); pinta(Math.min(.05, real / 1000)); };
   const pinta = (dt) => { coloca(dt); E.frame(t); if (rt) { rt = 0; const [x, y] = enPantalla(G.pinza('R')); alLanzar(clamp(x, .1, .9) * innerWidth, clamp(y, .1, .9) * innerHeight); } };
   addEventListener('resize', mide); canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(raf); if (vivo) { vivo = false; canvas.hidden = true; if (!lanzado) alLanzar(innerWidth / 2, innerHeight / 2); if (!acabado) alAcabar(); } });
   // un fotograma de cada plano, para que lo que falte por preparar no dé el tirón a media entrada

@@ -5,6 +5,7 @@
 import { SLOTS, LIVE, RETIRE_MS, geometry, radiusAt, featherAt, envelope, lifeOf, smooth } from './wave.js';
 import { createGLRenderer } from './renderer-gl.js';
 import { create2DRenderer } from './renderer-2d.js';
+import { cadencia } from '../versus/cadencia.js';
 
 // Reloj de la onda (ms). Normalmente es performance.now(); para depurar se puede ralentizar
 // (scale < 1) o fijar a mano (manual + seek) y así capturar fotogramas exactos.
@@ -36,6 +37,7 @@ let seedN = 0, epoch = 0, offset = [0, 0];
 const waves = [];   // { slot, t0, docX, docY, g, palette, reduced, seed, retireAt }
 
 const rafFn = (f) => requestAnimationFrame(f);
+const toca = cadencia();   // 60 fotogramas por segundo como mucho
 
 function makeCanvas() {
   const c = document.createElement('canvas');
@@ -182,12 +184,13 @@ export function render() {
 
 function frame(ts) {
   raf = 0;
+  if (!toca(ts)) { raf = rafFn(frame); return; }
   if (!sized) resize();
   const alive = render();
   if (!alive) return;
   // resolución adaptativa: si los fotogramas tardan, el lienzo baja un escalón (el efecto es difuso)
   if (cfg.adaptive && lastFrame) {
-    frames.push(ts - lastFrame);
+    frames.push(ts - lastFrame - toca.sobra);
     if (frames.length >= 12) {
       const avg = frames.reduce((s, v) => s + v, 0) / frames.length;
       frames = [];

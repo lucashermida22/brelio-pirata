@@ -19,10 +19,10 @@ const hueco = () => new Promise((r) => (window.requestIdleCallback ? requestIdle
 // `obra`: lo que viene bloquea un rato, así que además se busca un hueco libre
 async function espera(obra) { for (;;) { while (!quieta()) await duerme(120); if (!obra) return; await hueco(); if (quieta()) return; } }
 
-// Escenas secretas por adelantado: en el móvil no hay teclado con el que pedirlas. Lo que pesa es la memoria de la tarjeta: unos 0,7 GB la película y entre 0,5 y 0,9 cada escena
+// Escenas secretas por adelantado: en el móvil no hay teclado con el que pedirlas. Lo que pesa es la memoria de la tarjeta: unos 0,7 GB la película y entre 0,5 y 0,9 cada escena: una como mucho
 const memoria = () => navigator.deviceMemory || 8;      // en GB; solo la dice Chrome
-const cuantas = () => (kit.quality().mob || memoria() < 8 ? 0 : memoria() >= 16 ? 2 : 1);
-const puede = () => webglOK() && !saveData() && !matchMedia('(prefers-reduced-motion: reduce)').matches && memoria() >= 4 && fallos < 2;
+const cuantas = () => (kit.quality().mob || memoria() < 8 ? 0 : 1);
+const puede = () => webglOK() && !saveData() && !matchMedia('(prefers-reduced-motion: reduce)').matches && (kit.quality().mob ? memoria() > 4 : memoria() >= 4) && fallos < 2;
 
 // La que va a salir; si esa no se puede adelantar, la última que se vio de las que sí (la chuleta la lanza sin pasar por el selector)
 function cual() { const id = H.anim(); return registry[id]?.prepara ? id : registry[ls.get(CLAVE, '')]?.prepara ? ls.get(CLAVE, '') : null; }
@@ -31,7 +31,7 @@ function tira() { const h = hecha; hecha = null; h?.mano.tira(); }
 
 function revisa() {
   if (vs.open) { desde = ahora(); if (hecha && (vs.anim !== hecha.id || kit.quality().mob)) tira(); return; }
-  tapada = document.hidden ? tapada || ahora() : 0; if (tapada) { if (hecha && ahora() - tapada > (kit.quality().mob ? 2e4 : 1.8e5)) tira(); return; }
+  tapada = document.hidden ? tapada || ahora() : 0; if (tapada) { if (hecha && (kit.quality().mob || ahora() - tapada > 6e4)) tira(); return; }
   const id = cual(), f = firmaDe(id); if (f !== firme) { firme = f; desde = ahora(); }
   if (hecha && hecha.firma !== f) tira(); if (hecha || !f || ahora() - desde < ASIENTA || !quieta() || !puede()) return;
   const A = registry[id], teams = H.reparte(); A.rename?.(teams); const mia = hecha = { id, firma: f, teams, mano: null };
@@ -47,5 +47,5 @@ export function toma(id) {
 /** H: { anim() → la que toca, reparte() → equipos, firma() → de qué depende el reparto (null: aún no hay) } */
 export function initPrevia(h) {
   H = h; for (const e of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchmove', 'input', 'scroll']) addEventListener(e, () => { toque = ahora(); }, { passive: true, capture: true });
-  setInterval(revisa, 500); if (import.meta.env.DEV) window.__previa = () => hecha;
+  document.addEventListener('visibilitychange', revisa); setInterval(revisa, 500); if (import.meta.env.DEV) window.__previa = () => hecha;
 }

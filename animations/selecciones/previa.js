@@ -20,11 +20,12 @@ export function prepara(antes, { espera, cuantas = 0 }) {
   };
   // Con la portada, cada trozo espera a que se pueda. Lanzada antes de tiempo, la película se acaba a toda prisa, y la escena a medias se queda quieta para no dar tirones hasta que se teclee algo.
   // `obra`: montar algo (bloquea un rato), frente a estrenarlo en la tarjeta, que va por migajas y no molesta. Si se tira, no se contesta nunca: quien esperaba se va con ella
-  const turno = async (obra = true) => {
-    if (!real && !tirada) await Promise.race([espera(obra), lanzada]);
+  // Van en fila: si varias piezas se montan a la vez, cada una sale en su propio hueco y no todas seguidas en el mismo
+  let fila = Promise.resolve(); const turno = async (obra = true) => {
+    if (!real && !tirada) await (fila = fila.then(() => (real || tirada ? 0 : Promise.race([espera(obra), lanzada]))));
     if (tirada) return new Promise(() => {}); if (real && obra && P?.haciendo.size && !prisa) return new Promise((r) => parados.add(r));
   }, lanzada = new Promise((r) => { alLanzar = r; });
-  const pelicula = (async () => { P = await monta(ctx, { turno, size: [640, 360, 1], alMotor: (E) => { motor = E; E.canvas.addEventListener('webglcontextlost', () => { if (!real && !tirada) mano.alFallar?.(); }); } }); if (!P || tirada) return; if (!real) { await Promise.race([P.M.ensaya(() => !real && !tirada), lanzada]); mano.lista = !tirada && !real; } })().catch((e) => { fallo = e; });
+  const pelicula = (async () => { P = await monta(ctx, { turno, size: [640, 360, 1], alMotor: (E) => { motor = E; E.canvas.addEventListener('webglcontextlost', () => { if (!real && !tirada) mano.alFallar?.(); }); } }); if (!P || tirada) return; if (!real) { await Promise.race([P.M.ensaya(() => !real && !tirada), lanzada]); mano.lista = !tirada && !real; } })().catch((e) => { fallo = e; if (!tirada) console.warn('[selecciones] por adelantado', e); });
   const fin = pelicula.then(async () => {
     if (!P || fallo) return; P.corre = () => { prisa = true; for (const r of parados) r(); parados.clear(); };      // han tecleado algo: ya no se queda nada quieto, que la escena que entra también puede montar cosas por el camino
     for (const d of ultimas().slice(0, cuantas)) { if (tirada || real) return; const t0 = performance.now(); try { await montaEscena(ctx, P, d); console.debug(`[selecciones] por adelantado, ${d.id}: ${Math.round(performance.now() - t0)} ms`); if (d.musica) await P.au.trae(d.musica); } catch (e) { if (!tirada) console.warn('[selecciones] por adelantado: ' + d.id, e); } }

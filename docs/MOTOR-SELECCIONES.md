@@ -186,13 +186,21 @@ Descargar no es lo que tarda: es montar (geometría, texturas, programas, reflej
 - `app/versus/previa.js` sortea ya el siguiente reparto y, cuando nadie toca nada, monta la animación para esos equipos. Si al pulsar siguen siendo los mismos jugadores y opciones, salen esos equipos y esa
   película; si no, se tira y se empieza otra. Con «Al azar» se prepara la que va a tocar y, si esa no se puede, la última que se vio de las que sí.
 - `animations/selecciones/previa.js` monta la película en un lienzo pequeño y escondido. Detrás, las escenas secretas con `previa: true` en `secretos/index.js` que se vieron las últimas.
-- Memoria de la tarjeta: unos 0,7 GB la película y entre 0,5 y 0,9 cada escena. Una escena por ordenador, dos si Chrome dice que hay 16 GB o más, ninguna en el móvil. A los tres minutos con la pestaña tapada
-  se suelta todo (20 segundos en el móvil), y no se hace nada con ahorro de datos ni con movimiento reducido.
-- Entre trozo y trozo, `await E.turno()`: espera un hueco si se está montando por adelantado, y no hace nada si no. **Si tu `crear()` hace mucho trabajo seguido, reparte unos cuantos**, y que ninguno pase de 100 ms.
+- Memoria de la tarjeta: unos 0,7 GB la película y entre 0,5 y 0,9 cada escena. Una escena por ordenador como mucho y ninguna en el móvil. Al minuto con la pestaña tapada se suelta todo (en el móvil, al momento),
+  y no se hace nada con ahorro de datos ni con movimiento reducido, ni en móviles que digan tener 4 GB o menos.
+- Entre trozo y trozo, `await E.turno()`: espera un hueco si se está montando por adelantado, y no hace nada si no. En un bucle o una función larga, `await E.respira()` cada poco: solo suelta el hilo si lleva 8 ms de faena,
+  así que se puede poner muchas veces. **Si tu `crear()` hace mucho trabajo seguido, repártelo**, y que ningún trozo pase de 50 ms.
+- Las fotos grandes (`ImageBitmap`) se suben a la tarjeta por franjas mientras se monta por adelantado; `E.tex()` se usa igual.
+- Para ver qué bloquea la portada, con nombre de función y milisegundos: `node animations/selecciones/tools/tirones.mjs` (`--gpu 1` en un ordenador con tarjeta).
 - Si se pulsa a medias, la película se acaba a toda prisa y la escena que estuviera a medias se queda quieta hasta que alguien teclee algo.
 - `crear()` puede correr ahora mucho antes de verse: nada de arrancar relojes ni sonido ahí. `ctx.alEntrar(f)` (solo existe por adelantado) avisa de que se ha lanzado.
 
 El botón de ganador y las animaciones de Three.js siguen montándose al pulsar. Para que otra animación se apunte, basta con que su `index.js` tenga `prepara(ctx, { espera, cuantas })`.
+
+## Fotogramas por segundo
+
+`app/versus/cadencia.js` pone el tope en 60, repartidos por igual: en una pantalla de 120, 240 o 360 Hz salen 60, en una de 144 salen 48 y en una de 165, 55. Hasta 75 Hz se pintan todos. Un bucle nuevo que dibuje debe usarlo
+(`if (!toca(now)) return;`). Solo se salta pasadas: el tiempo sigue saliendo del reloj, así que no cambian ni la velocidad ni el sonido. Se prueba sin el monitor: `tools/desfase.mjs --hz 360`.
 
 ## Cambiar la música
 

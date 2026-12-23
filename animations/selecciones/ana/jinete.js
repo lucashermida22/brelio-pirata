@@ -116,14 +116,15 @@ function normales(d) {
   return S;
 }
 // gestos: textura de 2048 de ancho con cuatro desplazamientos y cuatro diferencias de normal
-function morfos(E, P, n, base) {
+async function morfos(E, P, n, base) {
   const d = P[n], N = d.position.length / 3, f = Math.ceil(N / 2048), D = new Float32Array(2048 * f * 8 * 4), Q = { position: new Float32Array(N * 3), index: d.index };
-  for (let k = 0; k < 4; k++) { const m = P[`${n}_${k}`].position; for (let i = 0; i < N * 3; i++) Q.position[i] = d.position[i] + m[i]; const q = base ? normales(Q) : null, o = k * f * 2048 * 4, o2 = (k + 4) * f * 2048 * 4; for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) { D[o + i * 4 + j] = m[i * 3 + j]; if (q) D[o2 + i * 4 + j] = q[i * 3 + j] - base[i * 3 + j]; } }
+  for (let k = 0; k < 4; k++) { await E.respira(); const m = P[`${n}_${k}`].position; for (let i = 0; i < N * 3; i++) Q.position[i] = d.position[i] + m[i]; const q = base ? normales(Q) : null, o = k * f * 2048 * 4, o2 = (k + 4) * f * 2048 * 4; for (let i = 0; i < N; i++) for (let j = 0; j < 3; j++) { D[o + i * 4 + j] = m[i * 3 + j]; if (q) D[o2 + i * 4 + j] = q[i * 3 + j] - base[i * 3 + j]; } }
   return { tex: E.tex({ width: 2048, height: f * 8, data: D, format: 'rgba32f' }, { mips: false, filter: 'nearest', wrap: 'clamp', srgb: false }), f };
 }
 
 export async function buildJinete(E, { q = 1 } = {}) {
   const [P, iC, iN, iP] = await Promise.all([E.pack(URLS.pack), bmp(URLS.cara), bmp(URLS.caraN), bmp(URLS.pelo)]), X = P.extras, b_ = P.data.datos.index, B = new Uint8Array(b_.buffer, b_.byteOffset, b_.byteLength), DM = mallas(B, X), nb = X.huesos, nc = X.ctrl, root = E.group();
+  await E.respira();
   // ---- animación: bytes → números ----
   const lee = (o, F, n, paso) => { const L = F * n, A = new Float32Array(L); for (let i = 0; i < n; i++) { let v = 0; for (let f = 0; f < F; f++) { const k = f * n + i, u = B[o + k] | (B[o + L + k] << 8); v += (u >>> 1) ^ -(u & 1); A[k] = v * paso; } } return A; };
   const C = {}, nk = nb - 1; for (const k in X.clips) { const c = X.clips[k]; C[k] = { ...c, Q: lee(c.q, c.n, nk * 4, 1 / 16384), T: lee(c.t, c.n, nk * 3, 1 / 4096), dur: c.n / c.fps }; if (c.tela) C[k].tela = { ...c.tela, A: lee(c.tela.o, c.tela.n, nc * 3, 1 / 2048) }; }
@@ -131,8 +132,8 @@ export async function buildJinete(E, { q = 1 } = {}) {
   const sk = P.skel, names = [...sk.names], extra = Math.ceil(nc / 2), bind = new Float32Array((nb + extra) * 16); bind.set(sk.bind); for (let i = nb; i < nb + extra; i++) { names.push('_' + i); for (const k of [0, 5, 10, 15]) bind[i * 16 + k] = 1; } const IX = Object.fromEntries(names.map((n, i) => [n, i]));
 
   // ---- materiales ----
-  const g = {}; for (const k of ['cara', 'tela', 'malla', 'metal', 'dragon', 'virote']) { const d = DM[k]; g[k] = E.geo({ ...d, normal: d.normal || normales(d) }); } g.barba = E.geo(DM.barba); { const d = DM.pelo, N = new Float32Array(d.position.length); for (let i = 1; i < N.length; i += 3) N[i] = 1; g.pelo = E.geo({ ...d, normal: N }); }
-  const tCara = E.tex(iC, { wrap: 'clamp' }), tCaraN = E.tex(iN, { srgb: false, wrap: 'clamp' }), tPelo = E.tex(iP, { srgb: false, wrap: 'clamp' }), nor = normales(DM.cara), mc = morfos(E, DM, 'cara', nor), mb = morfos(E, DM, 'barba', null);
+  const g = {}; for (const k of ['cara', 'tela', 'malla', 'metal', 'dragon', 'virote']) { await E.respira(); const d = DM[k]; g[k] = E.geo({ ...d, normal: d.normal || normales(d) }); } g.barba = E.geo(DM.barba); { const d = DM.pelo, N = new Float32Array(d.position.length); for (let i = 1; i < N.length; i += 3) N[i] = 1; g.pelo = E.geo({ ...d, normal: N }); }
+  const tCara = E.tex(iC, { wrap: 'clamp' }), tCaraN = E.tex(iN, { srgb: false, wrap: 'clamp' }), tPelo = E.tex(iP, { srgb: false, wrap: 'clamp' }); await E.respira(); const nor = normales(DM.cara), mc = await morfos(E, DM, 'cara', nor), mb = await morfos(E, DM, 'barba', null); await E.respira();
   const o0 = nb * 2, par = X.parches.map((p) => [o0 + p.o, p.nu, p.nv, p.s ?? 1]), gesto = [0, 0, 0, 0], solD = [0, 1, 0], eje = [0, 0, 1], solC = [0, 0, 0], dV = [.86, .30, .42].map((v, i, a) => v / Math.hypot(...a));
   const M = {
     cara: E.mat({ name: 'jin-cara', side: 'double', glsl: RUIDO + MORFO, uniforms: { uCara: tCara, uCaraN: tCaraN, uMorf: mc.tex, uFilas: mc.f, uGesto: gesto, uNino: 0, uOjo: X.ojos[0], uBoca: [X.ojos[0][2] + .012, 0] }, vert: PIEL_V, surf: PIEL_S }),
