@@ -4,7 +4,7 @@ Metros, Y arriba, origen en el centro del crucero, +Z fachada de la Gloria, +X f
 import numpy as np, triangle as TRI
 from trimesh import Trimesh
 from trimesh.ray.ray_pyembree import RayMeshIntersector
-NUEVA, VIEJA, VIDRIO, TRENCADIS, BLANCO, BRONCE, HORMIGON, HIERRO, CIPRES, OSCURO, ESTRELLA, MADERA = range(12)
+NUEVA, VIEJA, VIDRIO, TRENCADIS, BLANCO, BRONCE, HORMIGON, HIERRO, CIPRES, OSCURO, ESTRELLA, MADERA, TALLA = range(13)
 R = np.random.default_rng(1882); UP = np.array([0, 1., 0]); MALLAS = {}; T = None
 
 def pieza(n):
