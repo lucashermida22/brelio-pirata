@@ -41,7 +41,7 @@
 .tb-ex{background:linear-gradient(120deg,#1b4a78,#12304f)}.tb-ac{background:linear-gradient(120deg,#7d5a1a,#4b330c)}
 .tb-hu{flex:1;height:calc(11.2*var(--u));border-radius:calc(.35*var(--u));background:radial-gradient(circle at 50% 50%,#1a2629,#0c1416);box-shadow:inset 0 0 0 max(1px,calc(.1*var(--u))) #2c3a3c}
 .tb-c{position:relative;height:100%;box-sizing:border-box;border:calc(.2*var(--u)) solid var(--c);border-radius:calc(.4*var(--u));overflow:hidden;background:var(--f);box-shadow:0 0 calc(.5*var(--u)) #000a;backface-visibility:hidden}
-.tb-c.tb-cer{filter:brightness(1.22)}.tb-fo{position:absolute;inset:0 0 calc(2.3*var(--u));background-size:500% 100%}
+.tb-c.tb-cer{filter:brightness(1.22)}.tb-fo{position:absolute;inset:0 0 calc(2.3*var(--u));background-size:cover;background-position:50% 30%}
 .tb-fo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0009,#0000 58%),linear-gradient(#0000 60%,#0007)}
 .tb-cr{position:absolute;left:calc(.45*var(--u));bottom:calc(2.6*var(--u));display:grid;gap:calc(.2*var(--u));font-size:.86em;text-shadow:0 .1em .2em #000}.tb-cr p{display:flex;align-items:center;gap:.35em}.tb-cr .tb-hex{font-size:.62em;background:#141b1e;color:#fff}
 .tb-n{position:absolute;inset:auto 0 0;height:calc(2.3*var(--u));display:flex;align-items:center;gap:.25em;padding:0 calc(.55*var(--u));background:linear-gradient(90deg,var(--f),color-mix(in srgb,var(--f) 60%,var(--c)))}.tb-n span{flex:1;font-size:1.08em}.tb-n .tb-mon{font-size:.85em}
@@ -66,6 +66,21 @@
 .tb-si h2 span{display:inline-block;background:linear-gradient(#fff6cf 12%,#ffd45e 46%,#d98a16 62%,#ffe28a 92%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .tb-si p{display:inline-block;font-size:calc(2.2*var(--u));padding:.35em 1.2em;margin-top:.1em;background:linear-gradient(90deg,#0000,#0a0f10d9 14% 86%,#0000)}
 .tb-li{left:50%;top:17%;font-size:calc(11*var(--u));color:#fff3cd;-webkit-text-stroke:.09em #8c1420;paint-order:stroke fill;text-shadow:0 .07em 0 #4d0810,0 .14em .22em #0009}
+
+/* lo que piensa Ana, habilidades, grito y victoria */
+.tb .tb-di{left:50%;top:80%;font:italic 400 calc(4.6*var(--u))/1.1 Anton,Impact,sans-serif;white-space:nowrap;color:#fff;-webkit-text-stroke:.16em #160d08;paint-order:stroke fill}
+.tb-pe{border-color:#c0452f!important}.tb-pe .tb-ti i{background:linear-gradient(90deg,#d8402a,#ff9a5c)}.tb-pe .tb-r{color:#ff9a72}
+.tb-ha{left:0;bottom:calc(2.4*var(--u));width:calc(34*var(--u));height:calc(13.5*var(--u));filter:drop-shadow(0 .3em .5em #000a)}
+.tb-hm{position:absolute;inset:0;overflow:hidden;background:#f2bd4b;clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}.tb-ha .tb-hm::after{content:"";position:absolute;inset:0;background:linear-gradient(#0000 45%,#0a0508d9)}
+.tb .tb-hf{position:absolute;inset:max(2px,calc(.28*var(--u))) 0;left:0;background-size:cover;background-position:50% 12%;clip-path:polygon(0 0,99.2% 0,87.2% 100%,0 100%)}
+.tb-ha p{position:absolute;left:calc(1.6*var(--u));bottom:calc(.9*var(--u));display:grid;white-space:nowrap}.tb-ha small,.tb-ug small{font-size:calc(1.5*var(--u));letter-spacing:.08em;text-transform:uppercase;color:#ffe3a0}
+.tb-ha b,.tb-ug b{font:400 calc(3.7*var(--u))/1.05 Anton,Impact,sans-serif;color:#fff;-webkit-text-stroke:.12em #160a10;paint-order:stroke fill}
+.tb-ug{left:0;right:0;top:50%;height:46cqh;filter:drop-shadow(0 0 1.2em #000)}.tb-ug .tb-hm{clip-path:polygon(0 9%,100% 0,100% 91%,0 100%)}.tb-ug .tb-hf{inset:0;background-position:50% 28%;clip-path:polygon(0 11%,100% 2%,100% 89%,0 98%)}
+.tb-ug p{position:absolute;right:7%;bottom:16%;display:grid;text-align:right}.tb-ug b{font-size:calc(8*var(--u))}.tb-ug small{font-size:calc(2.6*var(--u))}
+.tb-nv,.tb-vi h2{font:400 calc(9.6*var(--u))/1.02 Anton,Impact,"Arial Black",sans-serif}
+.tb .tb-nv{left:0;right:0;top:9%;display:flex;flex-wrap:wrap;justify-content:center;gap:0 .24em;color:#fff3cd;-webkit-text-stroke:.09em #8c1420;paint-order:stroke fill;text-shadow:0 .07em 0 #4d0810,0 .14em .22em #0009}.tb-nv span{display:inline-block}
+.tb-vi{left:50%;top:22%;text-align:center;white-space:nowrap;filter:drop-shadow(0 .06em .12em #000a)}.tb-vi h2{font-size:calc(13*var(--u));letter-spacing:.03em;background:linear-gradient(#fff6cf 12%,#ffd45e 46%,#d98a16 62%,#ffe28a 92%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tb-vi p{display:inline-block;font-size:calc(2.6*var(--u));padding:.35em 1.4em;background:linear-gradient(90deg,#0000,#0a0f10e6 14% 86%,#0000)}
 
 /* de pie: sin mesa ni probabilidades, y la tienda a lo ancho */
 @container (max-aspect-ratio:1/1){.tb>*{--u:1.28cqw}.tb-m,.tb .tb-pr,.tb-bo{display:none}.tb-t{bottom:3cqh}.tb-si h2{font-size:calc(13*var(--u))}}
