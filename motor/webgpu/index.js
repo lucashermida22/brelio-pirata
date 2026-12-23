@@ -124,7 +124,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   const huecos = 'b s s c pa p t v v t r v v v t b b'.split(' '), largo = huecos.map((_, i) => i), corto = largo.filter((i) => i < 11 || i > 14), conHuecos = (l) => G.createBindGroupLayout({ entries: l.map((binding) => ({ binding, visibility: VF | C, ...que[huecos[binding]] })) }), L0 = conHuecos(largo), Lbase = conHuecos(corto), Lpin = forma('t p', 2), Lbru = G.createBindGroupLayout({ entries: [{ binding: 0, visibility: C, ...que.w3, storageTexture: { ...que.w3.storageTexture, access: 'write-only' } }, { binding: 1, visibility: C, ...que.v }] });
   const nie = [A.bruma[0], 1, A.bruma[1]];
   const CUENTA = 'rg16float', post = (code, format, blend, otra) => { const m = modulo(code); return G.createRenderPipelineAsync({ layout: 'auto', vertex: { module: m }, fragment: { module: m, targets: [{ format, blend }, ...(otra ? [{ format: otra }] : [])] } }); };
-  const ctx = canvas.getContext('webgpu'), fin = navigator.gpu.getPreferredCanvasFormat(); ctx.configure({ device: G, format: fin, alphaMode: 'opaque' });
+  const fin = navigator.gpu.getPreferredCanvasFormat(), pantalla = (c) => { const x = c.getContext('webgpu'); x.configure({ device: G, format: fin, alphaMode: 'opaque' }); return x; }; let ctx = pantalla(canvas);
   const acabado = Promise.all([post(MEMORIA, HDR, undefined, CUENTA), post(BAJA, HDR), post(SUBE, HDR, { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'zero' } }), post(REVELA, fin), post(RAPIDO, HDR), post(VECINAS, HDR), post(MIDE, 'rgba16float')]);
   const est = creaEstilo({ G, L0, HDR, fin, modulo, forma, grupo, capa, tex });
   fase('arranque');
@@ -169,11 +169,11 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
 
   // ---------- tamaños ----------
   const PUNTOS = [6e5, 2.4e6];      // puntos internos: los menos y los más que se pintan
-  let W = 0, H = 0, w = 0, h = 0, S = null, esc = escala, puntos = PUNTOS[1], repaso = 0, espera = 120, quieto = 0;
-  const ata = () => { S.gE = Z.g0(S.br[2], Z.vSol, tDra); S.gB = Z.g0(S.br[2], Z.vSol, tDra, corto); S.gC = Z.g0(vNada, Z.vSol, tDra); };
+  let W = 0, H = 0, w = 0, h = 0, S = null, cuota = 1, esc = escala, puntos = PUNTOS[1], repaso = 0, espera = 120, quieto = 0;
+  const ata = () => { if (!Z) return; S.gE = Z.g0(S.br[2], Z.vSol, tDra); S.gB = Z.g0(S.br[2], Z.vSol, tDra, corto); S.gC = Z.g0(vNada, Z.vSol, tDra); };
   function tam(cw, ch, dpr = 1) {
     const a = Math.max(64, Math.round(cw * dpr)), b = Math.max(64, Math.round(ch * dpr)); if (a === W && b === H && S) return; const mismo = S && S.W === a && S.H === b;      // si solo cambia la resolución interna se guarda la memoria del suavizado: no hay salto
-    W = a; H = b; const k = esc || Math.min(1, Math.max(0.36, Math.sqrt(puntos / (W * H)))); w = Math.max(32, Math.round(W * k)); h = Math.max(32, Math.round(H * k)); /* sin escala fija, unos 2,4 M de puntos; menos si la gráfica no llega */ canvas.width = W; canvas.height = H;
+    W = a; H = b; const k = esc || Math.min(1, Math.max(0.36, Math.sqrt((puntos * cuota) / (W * H)))); w = Math.max(32, Math.round(W * k)); h = Math.max(32, Math.round(H * k)); /* sin escala fija, unos 2,4 M de puntos; menos si la gráfica no llega */ canvas.width = W; canvas.height = H;
     const V = mismo ? S : null; if (S) for (const t of S.todo) if (!V || !V.dura.includes(t)) t.destroy();
     const todo = [], T = (...a2) => { const t = tex(...a2); todo.push(t); return t; };
     nie[1] = Math.max(8, Math.round((nie[0] * H) / W));
@@ -185,7 +185,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     S = { todo, dura, W, H, col, copia, mov, con, med1, pro, his, mem, rap, br, bri, uP, uR, turno: V ? V.turno : 0, hay: !!V && V.hay,
       gPin: grupo(Lpin, [copia, pro]), gCon: grupo(Lpin, [con, pro]), gIny: [0, 1].map((i) => grupo(Lbru, [br[i], br[1 - i]])), gInt: [0, 1].map((i) => grupo(Lbru, [br[2], br[i]])),
       tin, pin, gMem: [col, tin, pin].map((de) => [0, 1].map((i) => PG(pMem, [uP, de, mov, his[1 - i], sFij, pro, mem[1 - i]]))), gBaj: [0, 1].map((i) => bri.map((_, k) => PG(pBaj, [k ? bri[k - 1] : his[i], sFij]))), gSub: bri.slice(1).map((b2) => PG(pSub, [b2, sFij])), gRev: [0, 1].map((i) => PG(pRev, [uR, his[i], mov, bri[0], sFij, pro, rap[1]])), gRap: PG(pRap, [mov]), gMid: PG(pMid, [bri[bri.length - 1]]), gVec: PG(pVec, [mov, rap[0], med1]) };
-    est.ata({ col, tin, mov, pro, his, bri: bri[0], uR, s: sFij, rap: rap[1] }); ata();
+    S.est = { col, tin, mov, pro, his, bri: bri[0], uR, s: sFij, rap: rap[1] }; est.ata(S.est); ata();
   }
 
   // ---------- un fotograma ----------
@@ -193,9 +193,9 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   const med = mide ? { q: G.createQuerySet({ type: 'timestamp', count: nq }), r: G.createBuffer({ size: nq * 8, usage: B.QUERY_RESOLVE | B.COPY_SRC }), l: G.createBuffer({ size: nq * 8, usage: B.COPY_DST | B.MAP_READ }), libre: true, ms: 0, de: PASES.map(() => 0) } : null;
   let usados = new Set();
   const reloj = (si, nombre, trozo = 3) => { const k = PASES.indexOf(nombre); if (!si || k < 0) return {}; usados.add(k); return { timestampWrites: { querySet: med.q, ...(trozo & 1 ? { beginningOfPassWriteIndex: k * 2 } : {}), ...(trozo & 2 ? { endOfPassWriteIndex: k * 2 + 1 } : {}) } }; };
-  let cpu = 0, enVuelo = 0, n = 0, ant = null, toma, tAnt = -9, tri = 0;
+  let cpu = 0, vuelo = { n: 0 }, n = 0, ant = null, toma, tAnt = -9, tri = 0;
   function cuadro(t, dt, cam) {
-    if (!vivo || !S || enVuelo > 1) return false;
+    if (!vivo || !S || !Z || vuelo.n > 1) return false;
     // por encima de 15 ms no cabe en 60 por segundo: baja la resolución interna de una vez. Cuando sobra tiempo la sube poco a poco,
     // solo si con los puntos de más seguiría por debajo de 12 ms; y si una subida acaba en bajada, tarda el doble en volver a probar: así no baila
     if (cargando || frenada) { repaso = n; if (med && !cargando) med.ms = 0; frenada = false; }
@@ -235,7 +235,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     S.bri.forEach((b, k) => pasa(b.createView(), pBaj, S.gBaj[i][k], 'clear', k ? {} : reloj(lapso, 'brillo', 1))); pasa(S.med1.createView(), pMid, S.gMid); pasa(S.rap[1].createView(), pVec, S.gVec); for (let k = S.bri.length - 2; k >= 0; k--) pasa(S.bri[k].createView(), pSub, S.gSub[k], 'load', k ? {} : reloj(lapso, 'brillo', 2));
     if (dib) est.revela(e, ctx.getCurrentTexture(), S.gE, i, reloj(lapso, 'revelado')); else pasa(ctx.getCurrentTexture().createView(), pRev, S.gRev[i], 'clear', reloj(lapso, 'revelado'));
     if (lapso) { e.resolveQuerySet(med.q, 0, nq, med.r, 0); e.copyBufferToBuffer(med.r, 0, med.l, 0, nq * 8); med.libre = false; }
-    G.queue.submit([e.finish()]); enVuelo++; const llega = () => { enVuelo--; }; G.queue.onSubmittedWorkDone().then(llega, llega);
+    G.queue.submit([e.finish()]); const mio = vuelo, llega = () => { mio.n--; }; mio.n++; G.queue.onSubmittedWorkDone().then(llega, llega);
     if (lapso) { const U = usados; med.l.mapAsync(1).then(() => { const b = new BigInt64Array(med.l.getMappedRange()), x = PASES.map((_, k) => (U.has(k) ? Math.max(0, Number(b[k * 2 + 1] - b[k * 2]) / 1e6) : 0)), ms = Math.max(0, Number(b[nq - 1] - b[Math.min(...U) * 2]) / 1e6), z = med.ms ? 0.9 : 0; med.l.unmap(); med.ms = med.ms * z + ms * (1 - z); med.de = med.de.map((a, k) => a * z + x[k] * (1 - z)); med.libre = true; }, () => {}); }
     S.hay = true; S.turno = 1 - i; ant = c; tAnt = t; n++; cpu += (performance.now() - c0 - cpu) * (n < 3 ? 1 : 0.1);
     return true;
@@ -243,14 +243,23 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   // la media de muchas muestras: cada una con su temblor, su ruido y su instante. La bruma y el agua necesitan unas cuantas antes para coger memoria
   async function retrato(t, { muestras = 64, alCada, abierto = 1 / 48 } = {}) {
     const antes = esc, a = W, b = H; esc = 1; W = 0; tam(a, b); const cam = api.cam;
-    for (let i = -6; i < muestras; i++) { const x = Math.max(0, t + (Math.max(0, i) / muestras - 0.5) * abierto); cuadro(x, 1 / 60, { ...cam(x), corte: i === -6, suma: i < 0 ? 0 : 1 / (i + 1) }); alCada?.(Math.max(0, i + 1), muestras); await G.queue.onSubmittedWorkDone(); enVuelo = 0; if (!vivo) return; }
+    for (let i = -6; i < muestras; i++) { const x = Math.max(0, t + (Math.max(0, i) / muestras - 0.5) * abierto); cuadro(x, 1 / 60, { ...cam(x), corte: i === -6, suma: i < 0 ? 0 : 1 / (i + 1) }); alCada?.(Math.max(0, i + 1), muestras); await G.queue.onSubmittedWorkDone(); vuelo.n = 0; if (!vivo) return; }
     esc = antes;
   }
   const entra = (z) => { const x = hechas.get(z); if (!x) throw new Error('Esa zona aún no está lista'); if (x === Z) return; Z = x; est.linea(Z.plano.estilos); ant = null; if (S) ata(); };
+  // Dos escenas a la vez: cada puesto tiene su lienzo, su zona, sus tamaños y su memoria del suavizado. Todo lo de api va siempre con el puesto en que se está
+  const puestos = []; let puesto = 0;
+  function en(i, lienzo) {
+    if (i === puesto) return; puestos[puesto] = { canvas, ctx, Z, S, W, H, w, h, cuota, ant, toma, tAnt, vuelo }; const antes = Z;
+    const p = (puestos[i] ??= { canvas: lienzo, ctx: pantalla(lienzo), Z: null, S: null, W: 0, H: 0, w: 0, h: 0, cuota: 1, ant: null, toma: undefined, tAnt: -9, vuelo: { n: 0 } });
+    ({ canvas, ctx, Z, S, W, H, w, h, cuota, ant, toma, tAnt, vuelo } = p); puesto = i; puestos[i] = null; if (S) est.ata(S.est); if (Z && Z !== antes) est.linea(Z.plano.estilos);
+  }
   const api = {
-    retrato, get plano() { return Z.plano; }, get zona() { return Z.z; }, get pintados() { return n; }, pieza: (nombre) => Z.piezas.find((x) => x.nombre === nombre), tam, cuadro, estilo: est.pon, frente: est.mueve, linea: est.linea, prepara: async (z) => { await prepara(z); },
+    /** en(1, otroLienzo): lo siguiente (tam, entra, cuadro, zona, cam) va al segundo puesto; en(0) vuelve. reparte(k): qué parte de los puntos de un lienzo entero le toca a este */
+    en, get puesto() { return puesto; }, reparte: (k) => { if (k === cuota) return; cuota = k; frenada = true; if (W) { const a = W, b = H; W = 0; tam(a, b); } },
+    retrato, get plano() { return Z?.plano; }, get zona() { return Z?.z; }, get pintados() { return n; }, pieza: (nombre) => Z.piezas.find((x) => x.nombre === nombre), tam, cuadro, estilo: est.pon, frente: est.mueve, linea: est.linea, prepara: async (z) => { await prepara(z); },
     lista: (z) => hechas.has(z), entra, cambia: async (z) => { await prepara(z); entra(z); },
-    suelta: async (z) => { const p = listas.get(z); if (!p) return; const x = await p; if (x === Z) throw new Error('Esa zona se está viendo'); if (listas.get(z) !== p) return; listas.delete(z); hechas.delete(z); await G.queue.onSubmittedWorkDone(); await x.poco(); },
+    suelta: async (z) => { const p = listas.get(z); if (!p) return; const x = await p; if (x === Z) throw new Error('Esa zona se está viendo'); for (const q of puestos) if (q?.Z === x) q.Z = q.ant = null; if (listas.get(z) !== p) return; listas.delete(z); hechas.delete(z); await G.queue.onSubmittedWorkDone(); await x.poco(); },
     cam: (t) => { if (typeof Z.D.camara === 'function') return Z.D.camara(t, W && H ? W / H : 16 / 9); const c = Z.plano.camara; return { pos: Z.enT(c.pos, t), target: Z.enT(c.target, t), fov: Z.enT(c.fov, t), near: c.near ?? 0.3, far: c.far ?? 3000 }; },
     datos: () => `${w}×${h} ampliado a ${W}×${H} · ${(tri / 1e6).toFixed(2)} M de triángulos${med?.ms ? ` · GPU ${med.ms.toFixed(1)} ms` : ''} · procesador ${cpu.toFixed(1)} ms`,
     detalle: () => ({ cpu, gpu: med ? Object.fromEntries(PASES.map((k, q) => [k, med.de[q]]).filter((x) => x[1])) : null, carga: fases }),

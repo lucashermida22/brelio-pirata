@@ -34,13 +34,12 @@ const rebote = (x) => { x = pinza(x); return 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x -
 const ACTO = {
   carta: [[0, 'espera'], [1.05, 'siente', .35, calma], [MARCA.caza - .36, 'carga', .24, calma], [MARCA.caza - .11, 'caza', .24, rebote], [MARCA.mira, 'mira', .42, calma]],
   careta: [[PLANO.careta, 'coge'], [MARCA.arranca - .30, 'tensa', .27, calma], [MARCA.arranca - .02, 'arranca', .11, tiron], [MARCA.arranca + .16, 'descubre', .60, rebote]],
-  stand: [[PLANO.stand, 'agacha'], [PLANO.stand + .04, 'poder', .36, rebote], [MARCA.entero - .32, 'apunta', .22, calma], [MARCA.entero - .08, 'senala', .24, rebote]],
-  frase: [[PLANO.frase, 'cabizbajo'], [PLANO.frase + .10, 'frase', .42, rebote], [MARCA.ofrece, 'ofrece', .38, rebote], [MARCA.rompe - .30, 'tensaCarta', .24, calma], [MARCA.rompe - .05, 'rompe', .09, tiron]],
+  stand: [[PLANO.stand, 'agacha'], [PLANO.stand + .04, 'poder', .36, rebote], [MARCA.entero - .32, 'apunta', .22, calma], [MARCA.entero - .08, 'senala', .24, rebote], [7.55, 'agacha', .33, calma], [MARCA.empuja - .10, 'poder', .16, tiron]],
 };
-const STAND = [[0, 'brota'], [MARCA.stand + .35, 'abraza', .85, calma], [MARCA.entero - .10, 'domina', .30, rebote]];
+const STAND = [[0, 'brota'], [MARCA.stand + .35, 'abraza', .85, calma], [MARCA.entero - .10, 'domina', .30, rebote], [7.5, 'recoge', .40, calma], [MARCA.empuja - .09, 'empuja', .12, tiron]];
 const corre = (L, s) => L.reduce((a, [t, n, d, f], i) => (i === 0 ? pose(n, s) : s <= t ? a : mezcla(a, pose(n, s), f((s - t) / d))), null);
-const queda = (s) => (s < PLANO.careta ? 'carta' : s < PLANO.stand ? 'careta' : s < PLANO.frase ? 'stand' : 'frase');
-const YAW = { carta: Math.PI - .18, careta: 0, stand: .10, frase: -.06 };
+const queda = (s) => (s < PLANO.careta ? 'carta' : s < PLANO.stand ? 'careta' : 'stand');
+const YAW = { carta: Math.PI - .18, careta: 0, stand: .10 };
 
 // ---------- la carta y la careta ----------
 const en = (Y, n) => { const m = hueso(Y, I[n]); return [m[12], m[13], m[14]]; }, res = (a, b) => a.map((v, i) => v - b[i]), nor = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); }, cru = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -103,7 +102,7 @@ function figura(nombre, mas) {
 }
 let nCareta; const FM = figura('Mati', () => [nCareta = nodo({ name: 'Mati careta', mesh: mCareta })]);
 const FS = figura('Stand', (h) => { const oj = PK.data.lentes.sphere, m = mulM(m4(), invert(m4(), bind(HEAD)), trs(m4(), [0, oj[1] + .108, oj[2] - .085], [-.10, 0, 0], 1)), p = parte(m); (J.nodes[h[HEAD]].children ||= []).push(nodo({ name: 'Stand corona', mesh: mCorona, translation: p.t, rotation: p.q })); return []; });
-const nCarta = nodo({ name: 'Carta' }); J.scenes[0].nodes.push(nCarta);      // sin malla: de aquí se cuelga la carta del tráiler
+const nCarta = nodo({ name: 'Carta' }); J.scenes[0].nodes.push(nCarta);      // sin malla: de aquí se cuelgan la carta y su arena
 
 function clip(name, tiempos, cuadros) {      // cuadros: [{ nodo, camino, valores[] }]
   const A = { name, samplers: [], channels: [] }, ti = Float32Array.from(tiempos), aT = mete(ti, 'SCALAR', 0, extremos(ti, 1)); let a1 = null;
@@ -115,9 +114,9 @@ function clip(name, tiempos, cuadros) {      // cuadros: [{ nodo, camino, valore
 }
 const huesos = (F, Ls) => N.flatMap((_, j) => [{ n: F.h[j], path: 'rotation', v: Ls.map((L) => L[j].q) }, { n: F.h[j], path: 'translation', v: Ls.map((L) => L[j].t) }]), suelto = (n, ms, esc = false) => { const p = ms.map(parte); return [{ n, path: 'translation', v: p.map((x) => x.t) }, { n, path: 'rotation', v: p.map((x) => x.q) }, ...(esc ? [{ n, path: 'scale', v: p.map((x) => x.s) }] : [])]; };
 { // en cada corte hay dos fotogramas pegados, para que nada se mezcle de un plano a otro
-  const T = Array.from({ length: DURA * FPS + 1 }, (_, i) => i / FPS), H = 1 / 4096, cortes = [PLANO.careta, PLANO.stand, PLANO.frase, MARCA.caza - .02]; const S = [...T.filter((t) => !cortes.some((c) => Math.abs(t - c) < 2e-3)), ...cortes.flatMap((c) => [c - H, c])].sort((a, b) => a - b);
+  const T = Array.from({ length: Math.round(DURA * FPS) + 1 }, (_, i) => i / FPS), H = 1 / 4096, cortes = [PLANO.careta, PLANO.stand, MARCA.caza - .02]; const S = [...T.filter((t) => !cortes.some((c) => Math.abs(t - c) < 2e-3)), ...cortes.flatMap((c) => [c - H, c])].sort((a, b) => a - b);
   const Y = S.map((s) => corre(ACTO[queda(s)], s)), Z = S.map((s) => corre(STAND, s)), giro = S.map((s) => raiz(s));
-  clip('escena5', S, [...huesos(FM, Y.map(locales)), { n: FM.r, path: 'rotation', v: giro.map(cuat) }, ...suelto(nCareta, S.map((s, i) => (s >= PLANO.stand ? FUERA : careta(s < PLANO.careta ? 0 : s, Y[i])))), ...suelto(nCarta, S.map((s, i) => carta(Math.min(s, MARCA.rompe - .05), s > MARCA.rompe - .05 ? corre(ACTO.frase, MARCA.rompe - .05) : Y[i]))), ...huesos(FS, Z.map(locales))]);
+  clip('escena5', S, [...huesos(FM, Y.map(locales)), { n: FM.r, path: 'rotation', v: giro.map(cuat) }, ...suelto(nCareta, S.map((s, i) => (s >= PLANO.stand ? FUERA : careta(s < PLANO.careta ? 0 : s, Y[i])))), ...suelto(nCarta, S.map((s, i) => carta(s, Y[i]))), ...huesos(FS, Z.map(locales))]);
 }
 { const D = 2 * Math.PI / .7, n = Math.round(D * 30), S = Array.from({ length: n + 1 }, (_, i) => i / n * D), Y = S.map((s) => { const a = pose('fila', s), b = pose('fila', s - D), k = suave(D - 1.5, D, s); return mezcla(a, b, k); }); clip('fila', S, [...huesos(FM, Y.map(locales)), { n: FM.r, path: 'rotation', v: S.map(() => [0, 0, 0, 1]) }, ...suelto(nCareta, Y.map(() => FUERA))]); }      // en la fila va sin careta
 
