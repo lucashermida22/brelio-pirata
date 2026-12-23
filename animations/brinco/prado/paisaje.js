@@ -2,14 +2,14 @@
 //   const p = creaPaisaje({ alto, camino, LARGO });   en carga(): return { plano, ...p.datos };   en monta(k): [..., ...await p.monta(k, juego)]
 // Hay que montarlo antes que lo demás que haga sombra fija: también pone el cielo.
 import { v } from '../../../motor/webgpu/mates.js';
-import { CIELO, FONDO } from '../../../motor/webgpu/mundo/cielo.wgsl.js';
-import { SUELO, HIERBA, CORDON, AGUA } from './paisaje.wgsl.js';
+import { CIELO } from '../../../motor/webgpu/mundo/cielo.wgsl.js';
+import { SUELO, HIERBA, CORDON, AGUA, TECHO } from './paisaje.wgsl.js';
 import { creaBultos } from './bultos.js';
 import { IBON, suave } from './monte.js';
 import { ficheros } from './ficheros.js';
 
 const L = v.norma([-0.60, 0.58, -0.52]), X = v.norma([L[2], 0, -L[0]]), Y = v.cruz(L, X), SOL = [8.2, 6.9, 5.2], EXPO = 0.62;
-const LADO = 10, SENDA = 5;                                      // vértice: sitio, normal, [lado de la senda, hueco, sol, metro]
+const LADO = 10, SENDA = 7.5;                                      // vértice: sitio, normal, [lado de la senda, hueco, sol, metro]
 const M_PUNTO = 28.07 / 4, SUBE = 0.36, FONDO_VALLE = 940;       // el Pirineo, a escala: 7 m del juego por cada 28 de verdad, y algo más alto
 
 /** El relieve de verdad, desde pirineo.webp: metros del juego en cualquier punto. */
@@ -73,11 +73,11 @@ export function creaPaisaje({ alto, camino, LARGO, BARRANCO }) {
       const paso = 0.6, x0 = -150, nx = 500, nz = Math.ceil((Z1 - Z0) / paso) + 2, A = new Float32Array(nx * nz * 4); for (let j = 0; j < nz; j++) { const z = Z0 + j * paso, c = camino(z); for (let i = 0; i < nx; i++) A[(j * nx + i) * 4] = Math.abs(x0 + i * paso - c) < 118 ? alto(x0 + i * paso, z) : -99; for (let i = 0; i < nx; i++) A[(j * nx + i) * 4 + 1] = x0 + i * paso - c; }
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const o = (j * nx + i) * 4, a = A[(j * nx + Math.min(nx - 1, i + 1)) * 4] - A[(j * nx + Math.max(0, i - 1)) * 4], b = A[(Math.min(nz - 1, j + 1) * nx + i) * 4] - A[(Math.max(0, j - 1) * nx + i) * 4]; A[o + 2] = 1 / Math.hypot(a / paso / 2, b / paso / 2, 1); }
       const tA = k.tex(nx, nz, 'rgba32float', T.TEXTURE_BINDING | T.COPY_DST); G.queue.writeTexture({ texture: tA }, A, { bytesPerRow: nx * 16 }, [nx, nz]);
-      const BAL = 8, TUPE = [[15, 64], [32, 36], [62, 20], [104, 12]], CUANTAS = 260, L2 = G.createBindGroupLayout({ entries: [e(0, { texture: { sampleType: 'unfilterable-float' } }), e(1, { buffer: { type: 'read-only-storage' } }), e(2, { buffer: {} })] });
+      const BAL = 8, TUPE = [[15, 42], [32, 30], [62, 20], [104, 12]], CUANTAS = 260, L2 = G.createBindGroupLayout({ entries: [e(0, { texture: { sampleType: 'unfilterable-float' } }), e(1, { buffer: { type: 'read-only-storage' } }), e(2, { buffer: {} })] });
       const matas = TUPE.map(([, n]) => { const D = new Float32Array(CUANTAS * 4), b = k.bufer(D, U.STORAGE); return { n: n * n, lado: n, D, b, cuantas: 0, g: k.grupo(L2, [tA, b, k.bufer(new Float32Array([x0, Z0, paso, n * n]), U.UNIFORM)]) }; });
       const buffers = [{ arrayStride: LADO * 4, attributes: [[0, 0, 'float32x3'], [1, 12, 'float32x3'], [2, 24, 'float32x4']].map(([shaderLocation, offset, format]) => ({ shaderLocation, offset, format })) }], c1 = k.capa(k.L0, L1), c2 = k.capa(k.L0, L1, L2);
-      const [cCie, pFon, pSue, pSol, pHie, pAgu] = await Promise.all([G.createComputePipelineAsync({ layout: 'auto', compute: { module: k.modulo(CIELO, 'cielo del prado') } }), k.pinta(FONDO, k.capa(k.Lbase), { n: 'cielo del prado', pro: 'mira' }), k.pinta(SUELO, c1, { n: 'prado', pro: 'si', buffers }), k.pinta(SUELO, c1, { n: 'prado sombra', vs: 'vsSol', sin: 1, pro: 'si', buffers }), k.pinta(HIERBA, c2, { n: 'hierba', pro: 'si', tira: 1 }), k.pinta(AGUA, c1, { n: 'ibón', pro: 'si', tira: 1 })]);
-      for (let y = 0; y < cw / 2; y += 256) for (let x = 0; x < cw; x += 256) { const c = G.createCommandEncoder(), q = c.beginComputePass(); q.setPipeline(cCie); q.setBindGroup(0, k.grupo(cCie.getBindGroupLayout(0), [t.createView({ mipLevelCount: 1 }), k.ruido, s, k.bufer(new Float32Array([...L, 0, ...SOL, 26, 0.36, 1.6, 0, 0, x, y, 0, 0]), U.UNIFORM)])); q.dispatchWorkgroups(32, 32); q.end(); G.queue.submit([c.finish()]); await G.queue.onSubmittedWorkDone(); }
+      const [cCie, pFon, pSue, pSol, pHie, pAgu] = await Promise.all([G.createComputePipelineAsync({ layout: 'auto', compute: { module: k.modulo(CIELO, 'cielo del prado') } }), k.pinta(TECHO, k.capa(k.Lbase), { n: 'cielo del prado', pro: 'mira' }), k.pinta(SUELO, c1, { n: 'prado', pro: 'si', buffers }), k.pinta(SUELO, c1, { n: 'prado sombra', vs: 'vsSol', sin: 1, pro: 'si', buffers }), k.pinta(HIERBA, c2, { n: 'hierba', pro: 'si', tira: 1 }), k.pinta(AGUA, c1, { n: 'ibón', pro: 'si', tira: 1 })]);
+      for (let y = 0; y < cw / 2; y += 256) for (let x = 0; x < cw; x += 256) { const c = G.createCommandEncoder(), q = c.beginComputePass(); q.setPipeline(cCie); q.setBindGroup(0, k.grupo(cCie.getBindGroupLayout(0), [t.createView({ mipLevelCount: 1 }), k.ruido, s, k.bufer(new Float32Array([...L, 0, ...SOL, 26, 0.12, 1.6, 0, 0, x, y, 0, 0]), U.UNIFORM)])); q.dispatchWorkgroups(32, 32); q.end(); G.queue.submit([c.finish()]); await G.queue.onSubmittedWorkDone(); }
       k.niveles(t, HDR, 10); k.pon('cielo', t);
       const dibuja = (q, m, cam) => { q.setVertexBuffer(0, m.bV); q.setIndexBuffer(m.bI, 'uint32'); let n = 0; for (const [de, c, p, r] of m.trozos) { if (cam && !seVe(cam, p, r)) continue; q.drawIndexed(c, 1, de); n += c / 3; } return n; };
       const alLado = (x, z) => { const d = Math.max(0, Math.hypot(Math.max(0, Math.abs(x - camino(Math.min(Z1, Math.max(Z0, z)))) - ANCHO), Math.max(0, Z0 - z, z - Z1))), q = suave(20, 420, d), a = q < 1 ? alto(x, z) : 0; return a + (Math.max(IBON - 4, monte(x, z)) - a) * q; };
@@ -91,6 +91,7 @@ export function creaPaisaje({ alto, camino, LARGO, BARRANCO }) {
           for (let j = Math.floor((c.pos[2] - R) / BAL); j * BAL < c.pos[2] + R; j++) { const z = j * BAL; if (z < Z0 || z > Z1 - BAL) continue; const s = camino(z + BAL / 2); for (let i = Math.floor((c.pos[0] - R) / BAL); i * BAL < c.pos[0] + R; i++) { const x = i * BAL; if (Math.abs(x + 4 - s) > 60) continue; const y = alto(x + 4, z + 4), d = Math.hypot(x + 4 - c.pos[0], y - c.pos[1], z + 4 - c.pos[2]); if (d > R || !seVe(c, [x + 4, y, z + 4], 8)) continue; l.push([d, x, z]); } }
           for (const [d, x, z] of l) { const i = TUPE.findIndex(([a]) => d < a), m = matas[i]; if (m && m.cuantas < CUANTAS) m.D.set([x, z, BAL, m.lado], m.cuantas++ * 4); } for (const m of matas) if (m.cuantas) G.queue.writeBuffer(m.b, 0, m.D, 0, m.cuantas * 4);
         },
+        agua(q) { bultos.nubes(q); },
         opaco(q, f) {
           q.setBindGroup(1, g1); q.setPipeline(pHie); for (const m of matas) if (m.cuantas) { q.setBindGroup(2, m.g); q.draw(10, m.cuantas * m.n); f.cuenta(m.cuantas * m.n * 8); }
           const zc = f.cam.pos[2], t0 = Math.max(0, Math.floor((zc - 4) / 16)), t1 = Math.min(Math.floor(LARGO / 16), t0 + 14), n0 = Math.max(0, Math.floor((zc - 4) / 1.3)), n1 = Math.min(Math.floor(LARGO / 1.3), n0 + 84); q.setBindGroup(2, g3); if (t1 > t0) { q.setPipeline(pCor); q.draw(64 * 8 * 6, (t1 - t0) * 2, 0, t0 * 2); q.setPipeline(pPun); q.draw(8 * 6 * 6, (n1 - n0) * 2, 0, n0 * 2); }
