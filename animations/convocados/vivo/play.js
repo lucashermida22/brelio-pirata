@@ -48,7 +48,7 @@ export async function play(ctx) {
     const [{ crea: motor }, { zonas }] = await Promise.all([import('../../../motor/webgpu/index.js'), import('./zonas.js')]); Z = zonas();
     const x = await motor({ canvas: lienzo, zona: (Z[TRAMOS[cual(desde)].zona]?.zona || Z.cascada.zona), escala: +(q.get('escala') || 0), ajustes: q.has('ligera') ? { balon: 'chispa', sombra: 1024, sombraCriatura: 512, cielo: 512, lejos: 512, textura: 512, bruma: [64, 36] } : { balon: 'chispa' }, senal: corta.signal, avisa: (s) => { if (/^Se ha perdido/.test(s)) { D = m = null; ensena(null); } } });
     if (corta.signal.aborted) return x.fuera();
-    m = x; D = director(m, Z, { memoria: +(q.get('delante') || ((navigator.deviceMemory || 8) >= 8 ? 3.2 : 1.5)), comunes: [lienzo, segundo], lienzo: () => { const c = crea('canvas', 'cv-vivo'); lienzo.after(c); return c; }, avisa: (s) => { if (datos) console.info('[convocados]', s); } }); ancho = 0; mide(bandas(t).cine); await D.prepara(t, (n, de) => { avance.style.transform = `scaleX(${pinza(n / (de || 1))})`; });
+    m = x; D = director(m, Z, { memoria: +(q.get('delante') || ((navigator.deviceMemory || 8) >= 8 ? 1.4 : 1)), comunes: [lienzo, segundo], lienzo: () => { const c = crea('canvas', 'cv-vivo'); lienzo.after(c); return c; }, avisa: (s) => { if (datos) console.info('[convocados]', s); } }); ancho = 0; mide(bandas(t).cine); await D.prepara(t, (n, de) => { avance.style.transform = `scaleX(${pinza(n / (de || 1))})`; });
   })().catch((e) => { if (!corta.signal.aborted) console.warn(`[convocados] sin imagen: ${e.message}`); });
 
   // ---------- mandos ----------

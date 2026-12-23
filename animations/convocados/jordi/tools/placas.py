@@ -1,22 +1,20 @@
 """De los PNG de puesto.py a los archivos que carga la escena: python placas.py <salida de puesto.py> <destino>
-La calle se desenfoca aquí, como con un objetivo muy abierto: así las bombillas hacen discos y no hace falta gastar muestras."""
+Lo de detrás no se calcula con Cycles: es noche desenfocada, y se dibuja aquí."""
 import sys
 import numpy as np
 from PIL import Image
-from scipy.signal import fftconvolve
 
 E, D = sys.argv[1:3]
-c = np.asarray(Image.open(f'{E}/calle.png').convert('RGB'), np.float32) / 255
-h, w = c.shape[:2]
+W, H = 1600, 900
 
 
-def disco(r):
-    y, x = np.mgrid[-r:r + 1, -r:r + 1]; k = np.clip(r + .5 - np.hypot(x, y), 0, 1); return k / k.sum()
-
-
-def abre(r):
-    """La media se hace con las luces realzadas: si no, un punto de luz se apaga en vez de abrirse."""
-    q = np.pad(c / (1.04 - c), ((r, r), (r, r), (0, 0)), 'edge'); q = np.stack([fftconvolve(q[..., i], disco(r), 'valid') for i in range(3)], -1); return 1.04 * q / (1 + q)
+def noche(g=np.random.default_rng(5)):
+    """Lo de detrás del puesto: noche cerrada con luces muy desenfocadas. No se reconoce dónde está, y es a propósito."""
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32); v = y / H; c = np.stack([.040 + .060 * np.exp(-((v - .62) / .16) ** 2), .042 + .034 * np.exp(-((v - .62) / .16) ** 2), .075 + .012 * v], -1)
+    for i in range(80):
+        a, b, r = g.uniform(0, W), H * np.clip(g.normal(.50, .10), .22, .72), g.uniform(16, 40); d = np.clip(r + 1 - np.hypot(x - a, y - b), 0, 1.5) / 1.5; borde = .75 + .25 * np.clip(np.hypot(x - a, y - b) / r, 0, 1) ** 4
+        c += (d * borde * g.uniform(.10, .55))[..., None] * np.array([(1, .60, .27), (1, .70, .40), (.40, .60, 1)][g.choice(3, p=[.5, .3, .2])])
+    return c + g.normal(0, .0025, c.shape)
 
 
 def cine(c):
@@ -29,13 +27,7 @@ def guarda(c, n, a=None):
     q = (np.clip(cine(np.clip(c, 0, 1)), 0, 1) * 255 + .5).astype(np.uint8); q = q if a is None else np.dstack([q, a]); Image.fromarray(q).save(f'{D}/{n}.webp', quality=93, method=4)
 
 
-z = np.asarray(Image.open(f'{E}/hondo.png').convert('RGB').resize((w, h)), np.float32)[..., 0] / 255          # 1,5 / metros
-Image.fromarray((z * 255 + .5).astype(np.uint8)).save(f'{D}/hondo.png')
-mezcla = lambda a, b, k: a * (1 - k) + b * k
-suave = lambda m: fftconvolve(np.pad(m, 6, 'edge'), disco(6), 'valid')[..., None]
-poco, medio = abre(max(1, round(w * .0014))), abre(round(w * .0050))
-s = mezcla(c, poco, suave(np.clip((.62 - z) / .1, 0, 1))); s = mezcla(s, medio, suave(np.clip((.42 - z) / .1, 0, 1))); s = mezcla(s, poco, suave((z < .022).astype(np.float32)))      # cerca, nítido; las mesas, abiertas; la catedral, que se reconozca
-guarda(s, 'calle')
+guarda(noche(), 'calle')
 for n in ('detras', 'delante'):
     q = np.asarray(Image.open(f'{E}/{n}.png').convert('RGBA')); guarda(q[..., :3].astype(np.float32) / 255, n, q[..., 3])
 b = np.asarray(Image.open(f'{E}/bandeja.png').convert('RGB'), np.float32) / 255; guarda(b, 'bandeja')

@@ -185,20 +185,70 @@ def jordi_kebab(c, t):
 
 
 # ---- Jordi de frente, en Mallorca: 2,5 s en bucle, sin parar de cortar. Hacia dónde mira lo pone la escena girando el hueso Head
-def jordi_mallorca(c, t):
+FILO = nrm(np.array([-.46, .22, .84]))                            # de frente a la cámara: la hoja pasa por delante de la carne
+HOJAS = {'jordi-mallorca': FILO}
+
+
+def _corta(t):
+    """Cortando, en t (se repite cada 2,5 s): mango, hoja, cabeza (giro, cabeceo, ladeo), mano izquierda y tronco (resp, giro, ladeo)."""
     p = t % 1.25
     alto = pista((0, 1.47), (.80, 1.17), (.90, 1.17), (1.25, 1.47))(p)
     corta = pista((0, 0), (.07, 1), (.80, 1), (.90, 0), (1.25, 0))(p)
     sierra = .030 * corta * s_(p * 2 * np.pi * 4.8)
-    toca = np.array([-.268, alto, .500]) + np.array([.055, 0, -.036]) * (1 - corta)
+    toca = np.array([-.262, alto, .695]) + np.array([.055, 0, .032]) * (1 - corta)
     baja = 1.35 - alto
     w = 2 * np.pi / 2.5                                           # todo lo que respira cierra en 2,5 s
-    ca = gy(3 + .8 * s_(w * t)) @ gx(3 + 3 * baja + .6 * s_(w * t + 1)) @ gz(-4 + .8 * s_(w * t + 2))
-    return Q.jordi_kebab(c, mango=toca - HOJA * (.225 - sierra), hoja=HOJA, cabeza=ca, resp=-6 + 4 * baja + .6 * s_(w * t), giro=-4 + 1.6 * sierra / .03, ladeo=-3 * baja,
-                         mi=np.array([.150, 1.085, .37]) + [.003 * s_(w * t), .004 * s_(p * 2 * np.pi * 4.8 + 1) * corta * .4, 0])
+    return (toca - FILO * (.225 - sierra), FILO, np.array([3 + .8 * s_(w * t), 3 + 3 * baja + .6 * s_(w * t + 1), -4 + .8 * s_(w * t + 2)]),
+            np.array([.150, 1.085, .37]) + [.003 * s_(w * t), .004 * s_(p * 2 * np.pi * 4.8 + 1) * corta * .4, 0], np.array([-6 + 4 * baja + .6 * s_(w * t), -4 + 1.6 * sierra / .03, -3 * baja]))
+
+
+def _jordi(c, mango, hoja, cabeza, mi, tronco, **k):
+    return Q.jordi_kebab(c, mango=mango, hoja=hoja, cabeza=gy(cabeza[0]) @ gx(cabeza[1]) @ gz(cabeza[2]), mi=mi, resp=tronco[0], giro=tronco[1], ladeo=tronco[2], **k)
+
+
+def jordi_mallorca(c, t):
+    return _jordi(c, *_corta(t))
+
+
+PITA_D, PITA_L = np.array([-.93, .02, .30]), np.array([0., 1, 0])       # la mano que lleva la pita: hacia dónde van los dedos y la palma
+
+
+def jordi_movil(c, t):
+    """2,5 s: mira el móvil, abajo, y vuelve la vista al frente. No hace nada más"""
+    m = pista((0, (3, 3, -4)), (.25, (3, 3, -4)), (.55, (32, 20, -2)), (1.35, (32, 20, -2)), (1.75, (4, 0, 0)), (2.5, (4, 0, 0)))(t)
+    return _jordi(c, np.array([-.17, 1.15, .34]) + [0, vivo(t, 1.2, .003), 0], nrm(np.array([.30, .75, .60])), m + [vivo(t, 1.1, .7), vivo(t, 1.4, .5, 1), 0], _corta(0)[3], np.array([-6 + .5 * s_(t * 1.7), -4, 0]))
+
+
+def jordi_no_puc(c, t):
+    """8,8 s: se para · ,4 mira la arena del mostrador · 1,1 mira al dragón · 2,2 «No puc, que estic fent feina!», señalando la carne · 6,8 vuelca la cebolla · 7,7 vuelve a cortar"""
+    a = _corta(0 if t < 4 else t - 8.8)
+    k = pista((0, 0), (.45, 1), (7.0, 1), (7.65, 0), (8.8, 0))(t)                      # 1: ha dejado de cortar
+    s = pista((0, 0), (1.9, 0), (2.4, 1), (5.7, 1), (6.3, 0), (8.8, 0))(t)            # 1: señala
+    dale = golpe(t, 2.55, 3.2, 5, .035) + golpe(t, 3.35, 3.2, 5, .035) + golpe(t, 4.3, 3.2, 4, .045)
+    d = nrm(nrm(np.array([.30, .75, .60])) * (1 - s) + nrm(np.array([-.50, .12, .86])) * s)
+    q = np.array([-.17, 1.15, .34]) * (1 - s) + (np.array([-.08, 1.27, .38]) + d * dale) * s + [vivo(t, 1.3, .004), vivo(t, 1.1, .004, 1), 0]
+    m = pista((0, (3, 3, -4)), (.35, (3, 3, -4)), (.62, (9, 25, 2)), (1.0, (9, 25, 2)), (1.32, (50, -7, 3)), (2.35, (50, -7, 3)), (2.7, (-24, 5, -3)), (3.1, (-24, 5, -3)), (3.45, (46, -5, -5)), (5.9, (46, -5, -5)),
+              (6.3, (12, 24, 0)), (7.3, (12, 24, 0)), (7.7, (3, 4, -4)), (8.8, (3, 3, -4)))(t)
+    m = m + np.array([vivo(t, 1.2, 1.1), vivo(t, 1.5, .8, 1) + 3 * s * abs(s_(t * 6.8)) * (2.2 < t < 4.9), vivo(t, 1., .9, 2)]) * k
+    v = pista((0, 0), (6.1, 0), (6.65, 1), (7.15, 1), (7.6, 0), (8.8, 0))(t); sacude = .012 * v * s_(t * 2 * np.pi * 5) * (6.65 < t < 7.2)
+    mi = a[3] * (1 - v) + (np.array([.250, 1.19, .50]) + [0, sacude, 0]) * v
+    return _jordi(c, a[0] * (1 - k) + q * k, nrm(a[1] * (1 - k) + d * k), a[2] * (1 - k) + m * k, mi, a[4] * (1 - k) + np.array([-5 + .5 * s_(t * 1.7) + 3 * v, -4 + 5 * s, 0]) * k, li=nrm(PITA_L * (1 - v) + np.array([.1, -.55, .85]) * v), di=PITA_D)
+
+
+def jordi_con_todo(c, t):
+    """7,3 s: corta con la vista en la carne · ,6 «¿Con todo?», levantando la vista · 3,1 levanta el cuchillo: vale · se queda así"""
+    a = _corta(min(t, .8))
+    k = pista((0, 0), (.25, 0), (.75, 1), (7.3, 1))(t); s = pista((0, 0), (2.65, 0), (2.95, 1.06), (3.1, 1), (7.3, 1))(t)
+    d = nrm(nrm(np.array([.30, .75, .60])) * (1 - s) + nrm(np.array([-.04, 1, .10])) * s)
+    q = np.array([-.17, 1.15, .34]) * (1 - s) + np.array([-.205, 1.40, .30]) * s + [vivo(t, 1.3, .003), vivo(t, 1.1, .004, 1), 0]
+    m = pista((0, (3, 3, -4)), (.22, (-20, 14, -2)), (.45, (-20, 14, -2)), (.80, (0, -5, 0)), (1.25, (0, -5, 6)), (1.7, (22, -3, 3)), (2.2, (-20, -3, -2)), (2.75, (0, -2, 0)), (3.1, (0, -8, 3)), (3.5, (0, -3, 3)), (7.3, (0, -3, 3)))(t)
+    return _jordi(c, a[0] * (1 - k) + q * k, nrm(a[1] * (1 - k) + d * k), m + np.array([vivo(t, 1.1, .8), vivo(t, 1.4, .6, 1), 0]), a[3], a[4] * (1 - k) + np.array([-7 + .5 * s_(t * 1.7) - 2 * s, -4 * (1 - s), 0]) * k)
 
 
 MEDIA_VUELTA = {'jordi-kebab'}          # se actúa mirando a +Z y se entrega de espaldas a la cámara
+
+
+OTROS = {'jordi-mallorca': [('movil', jordi_movil, 2.5), ('no-puc', jordi_no_puc, 8.8), ('con-todo', jordi_con_todo, 7.3)]}      # más clips en el mismo GLB
 
 
 ESCENAS = {     # nombre del archivo: (quién, función, duración, segundo con el que se simula la ropa)

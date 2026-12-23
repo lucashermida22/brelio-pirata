@@ -69,7 +69,8 @@ export async function crea({ canvas, avisa = () => {} }) {
       suelta(); postura(V.lucas(s)); if (s < A.MARCA.suelta) { palma.getWorldPosition(pp); palma.getWorldQuaternion(pq); nodo.Rollo.position.copy(pp); nodo.Rollo.quaternion.copy(pq); } else { const r = V.rollo(s, SUELTA); pp.set(...r.p); nodo.Rollo.position.copy(pp); nodo.Rollo.quaternion.set(...r.q); }
       cuello.pon(); const l = V.luces(s); foco.intensity = 22 * l.foco * (1 + 1.3 * l.queda); foco.target.position.set(.1, .05, .1).lerp(nodo.Deposito.position, l.queda); foco.position.set(-.72, 1.0, .92 + 1.1 * l.queda); L.vidrio.emissiveIntensity = 30 * l.foco; oro.intensity = 2.6 * l.oro; L.cara.emissiveIntensity = .55 + .5 * l.cara; L.cristal.opacity = .1 - .07 * l.cara; cinta.pon(V.cinta(s, pp.toArray())); const d = V.dragon(s); drag.pon(d); aire.pon(V.chorro(s), cam); frente.intensity = d ? 1.5 : 0; frente.position.set(cam.position.x + 1.5, cam.position.y + 2, cam.position.z + 2); frente.target.position.set(cam.position.x, cam.position.y, cam.position.z - 3); P.render(); },
     async cuadro(s) { M.pinta(s); await R.backend.device.queue.onSubmittedWorkDone(); },
-    async calienta() { const m = A.MARCA; for (const s of [0, m.asoma + 1, m.escrito, m.cara + .3, m.carta, m.escapa + .4, m.salta + .1, A.DURA - .05]) await M.cuadro(s); },
+    // Pasa la escena entera antes de empezar, a saltos: prepara la gráfica y deja hecho también el trabajo de la primera vez en cada postura
+    async calienta() { const m = A.MARCA, L = [m.asoma + 1, m.escrito - .05, m.escrito, m.cara + .3, m.carta, m.escapa - .02, m.escapa + .02, m.escapa + .4, m.salta + .1, A.DURA - .05]; for (let s = .2; s < A.DURA; s += .4) L.push(s); for (const s of [0, ...L.sort((a, b) => a - b), 0]) await M.cuadro(s); },
     fuera() { E.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [o.material].flat()) { for (const t of Object.values(m)) if (t?.isTexture) t.dispose(); m.dispose(); } }); for (const t of [tD, tL, tP]) t.dispose(); amb.dispose(); gen.dispose(); P.dispose(); R.dispose(); },
   };
   return M;
@@ -91,7 +92,7 @@ function creaFuelle(abajo, arriba) {
 function creaAire() {
   const m = new T.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending }), n = V.BOCANADAS, malla = new T.InstancedMesh(new T.PlaneGeometry(2, 2), m, n), r = S.uv().sub(.5).length().mul(2), O = new T.Object3D(), c = new T.Color();
   m.colorNode = S.vec4(vec3(.75, .86, 1).mul(S.smoothstep(1, 0, r).pow(1.6)), 1); malla.frustumCulled = false; for (let i = 0; i < n; i++) malla.setColorAt(i, c.setScalar(0));
-  return { malla, pon(b, cam) { malla.visible = b.some((x) => x[4] > .002); b.forEach(([x, y, z, k, l, f], i) => { O.position.set(x, y, z); O.quaternion.copy(cam.quaternion); O.scale.setScalar(k || 1e-4); O.updateMatrix(); malla.setMatrixAt(i, O.matrix); malla.setColorAt(i, c.setRGB(l * (1 + .5 * f), l * (1 - .25 * f), l * (1 - .7 * f))); }); malla.instanceMatrix.needsUpdate = malla.instanceColor.needsUpdate = true; } };
+  return { malla, pon(b, cam) { malla.visible = !!b; if (!b) return; b.forEach(([x, y, z, k, l, f], i) => { O.position.set(x, y, z); O.quaternion.copy(cam.quaternion); O.scale.setScalar(k || 1e-4); O.updateMatrix(); malla.setMatrixAt(i, O.matrix); malla.setColorAt(i, c.setRGB(l * (1 + .5 * f), l * (1 - .25 * f), l * (1 - .7 * f))); }); malla.instanceMatrix.needsUpdate = malla.instanceColor.needsUpdate = true; } };
 }
 
 // Tira de cinta suelta entre dos sitios: V.cinta(s) da el eje, los anchos y la opacidad

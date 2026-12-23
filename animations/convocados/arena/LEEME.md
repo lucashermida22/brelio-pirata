@@ -11,8 +11,10 @@ Fotos de Poly Haven, CC0: piedra [medieval_blocks_03](https://polyhaven.com/a/me
 
 ## Como una partida
 
-`zonaArena({ estilo: 'partida', ... })` pinta la misma arena a mano: colores vivos, sombras moradas, contorno de tinta, losas con dibujo, braseros y ruinas. Página de prueba, `partida.html`.
+`zonaArena({ estilo: 'partida', ... })` pinta a mano un recinto redondo por equipos: ocho cuñas con su dibujo, líneas de luz, muro, público, portal y el puesto de kebab en el centro. Página de prueba, `partida.html`.
 
+- **Planta:** los sitios, en `sitios.js` (`PUESTOS`, `KEBAB`, `PLANTA`, `altura(x, z)`); la geometría y los dibujos del suelo, en `planta.js`. `CIRCULOS` es solo de la arena realista. `cunas(t)` dice cuánto brilla cada cuña.
+- **Jordi y su puesto:** llevan su foto y el texto del cartel, así que se leen de `media/convocados/jordi/` (`jordi.glb` y `puesto.glb`), que git ignora. Los dos van en `KEBAB.pos`. `puesto.js` pinta el puesto; si falta el archivo, queda uno dibujado con fórmulas. `desdeKebab()` lleva a la arena una cámara medida junto al puesto realista, para que el corte case. La carne gira como en la escena realista: en el segundo 0 de la zona (el tajo) lleva 12,67 radianes y suma 0,65 por segundo; Jordi entra en el segundo 0,80 de su clip `escena`.
 - **Personas y dragón:** su ambiente lleva detrás `PARTIDA` (`partida.wgsl.js`), que trae `remata()`. Con los amigos: `reparto({ remata: PARTIDA })`. La foto de la cara (material `careta`) sale tal cual.
 - **Color:** en `partida.wgsl.js` se escribe el color que se ve en pantalla; `pantalla()` deshace el revelado. Por eso esa zona va con la exposición y la cámara neutras.
 - **Interfaz:** `interfaz/interfaz.js` da retratos, barras, mapa, aviso y frases sueltos, para que los mueva quien monta la escena. Todo es dibujo propio.

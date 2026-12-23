@@ -1,6 +1,6 @@
 # Lucas en órbita, en «La llamada de la Arenita»
 
-Viñeta 12, 23,4 segundos, en directo. Se ve en `/animations/convocados/orbita/ver.html` (`?s=6.2` se queda en ese segundo, `?casco=2.5&lee=4` estira esos planos). Hace falta WebGPU.
+Viñeta 12, 23,4 segundos, en directo. Se ve en `/animations/convocados/orbita/ver.html` (`?s=6.2` se queda en ese segundo y con `&foto` arranca antes, `?casco=2.5&lee=4` estira esos planos). Hace falta WebGPU.
 
 | Plano (`RITMO`) | Desde | Qué pasa |
 |---|---|---|

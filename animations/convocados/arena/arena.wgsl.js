@@ -41,7 +41,7 @@ struct E { @location(0) p: vec3f, @location(1) n: vec4f, @location(2) uv: vec2f,
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec3f, @location(2) n: vec3f, @location(3) uv: vec2f, @location(4) @interpolate(flat) m: vec3f, @location(5) ao: f32, @location(6) c: vec4f };
 fn tela(e: E, t: f32) -> vec3f { let k = e.uv.y; let f = e.m.z * 40.; let o = sin(t * 1.7 + f - k * 5.) * .6 + sin(t * 2.9 + f * 1.7 - k * 8. + e.uv.x * 2.) * .4; return e.p + e.n.xyz * o * .16 * k; }
 fn donde(e: E, t: f32) -> vec3f { if (i32(e.m.x * 255. + .5) == 3) { return tela(e, t); } return e.p; }
-@vertex fn vs(e: E) -> V { var v: V; v.p = donde(e, M.t.x); v.q = donde(e, M.t.z); v.n = e.n.xyz; v.uv = e.uv; v.m = vec3f(e.m.x * 255., e.m.z, 0.); v.ao = e.m.y; v.c = vec4f(e.c) / 1000.; v.s = M.vp * vec4f(v.p, 1.); return v; }
+@vertex fn vs(e: E) -> V { var v: V; v.p = donde(e, M.t.x); v.q = donde(e, M.t.x - M.t.z); v.n = e.n.xyz; v.uv = e.uv; v.m = vec3f(e.m.x * 255., e.m.z, 0.); v.ao = e.m.y; v.c = vec4f(e.c) / 1000.; v.s = M.vp * vec4f(v.p, 1.); return v; }
 @vertex fn vsSol(e: E) -> @builtin(position) vec4f { return M.solVP * vec4f(donde(e, 0.), 1.); }
 fn fwidthSeguro(d: f32) -> f32 { return d * .00022; }
 fn rui(p: vec3f) -> vec4f { return textureSampleLevel(tRui, sRep, p, 0.); }
@@ -88,7 +88,7 @@ const RC = ${RADIO};
 fn trazo(q: vec2f) -> f32 { let r = length(q); var d = abs(r - RC) - .045; d = min(d, abs(r - RC * .84) - .012); let a = atan2(q.y, q.x) / .785398; let k = (a - round(a)) * .785398 * r; d = min(d, max(abs(k) - .02, abs(r - RC * .92) - .055)); return d; }
 `;
 export const SUELO = CIRCULO + /* wgsl */`
-@group(1) @binding(0) var tC: texture_2d<f32>; @group(1) @binding(1) var tN: texture_2d<f32>; @group(1) @binding(2) var<uniform> Ci: array<vec4f, 23>;      // pisadas: x, z, radio, cuánto hunden, desde la 9.  ocho círculos: x, z, cuánto lucen, 1 si es el que falta;  y el cráter de un golpe gordo: x, z, cuánto, radio (otros dos, en 21 y 22)
+@group(1) @binding(0) var tC: texture_2d<f32>; @group(1) @binding(1) var tN: texture_2d<f32>; @group(1) @binding(2) var<uniform> Ci: array<vec4f, 25>;      // pisadas: x, z, radio, cuánto hunden, desde la 9.  ocho círculos: x, z, cuánto lucen, 1 si es el que falta;  y el cráter de un golpe gordo: x, z, cuánto, radio (otros dos, en 21 y 22)
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f };
 @vertex fn vs(@location(0) p: vec3f) -> V { return V(M.vp * vec4f(p, 1.), p); }
 const TILE = 6.4;
@@ -126,7 +126,7 @@ fn alto(p: vec2f, l: f32) -> f32 { return textureSampleLevel(tN, sRep, p / TILE,
 
 // La cortina de luz que sube de cada círculo: un cilindro abierto que se deshace a la altura de la rodilla
 export const CORTINA = /* wgsl */`
-@group(2) @binding(0) var<uniform> Ci: array<vec4f, 23>;
+@group(2) @binding(0) var<uniform> Ci: array<vec4f, 25>;
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) u: vec2f, @location(2) @interpolate(flat) k: vec2f };
 @vertex fn vs(@builtin(vertex_index) i: u32, @builtin(instance_index) n: u32) -> V {
   let c = Ci[n]; let e = array<vec2f, 6>(vec2f(0., 0.), vec2f(1., 0.), vec2f(1., 1.), vec2f(0., 0.), vec2f(1., 1.), vec2f(0., 1.))[i % 6u]; let a = (f32(i / 6u) + e.x) / 48. * 6.2831853; let al = mix(.55, 1.5, c.w); let p = vec3f(c.x + cos(a) * ${RADIO}, e.y * al, c.y + sin(a) * ${RADIO}); return V(M.vp * vec4f(p, 1.), p, vec2f(a, e.y), c.zw);

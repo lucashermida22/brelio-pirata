@@ -39,7 +39,7 @@ export function creaCarne({ relieve, mapas, rojo }) {
       .replace('#include <clearcoat_normal_fragment_begin>', 'vec3 clearcoatNormal = normalize( tbn * normalize( capa ) );').replace('#include <clearcoat_normal_fragment_maps>', '')
       .replace('#include <clearcoat_pars_fragment>', '#include <clearcoat_pars_fragment>')
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
-      material.clearcoat = clamp( .12 + 1.1 * gMojado + .55 * ( 1. - orm.g ), 0., 1. ) ; material.clearcoatRoughness = mix( .30, .07, gMojado );`)
+      material.clearcoat = clamp( .20 + 1.2 * gMojado + .55 * ( 1. - orm.g ), 0., 1. ) ; material.clearcoatRoughness = mix( .30, .07, gMojado );`)
       // la luz que atraviesa lo fino, y el rojo de la resistencia por el lado que le toca
       .replace('#include <emissivemap_fragment>', `vec3 aRojo = uRojo - vMundo; float dR = length( aRojo ); aRojo /= dR; float ca = dot( vSale, aRojo ); vec3 calor = vec3( 1., .23, .04 ) * .050 / ( dR * dR + .02 );
       totalEmissiveRadiance += diffuseColor.rgb * calor * ( smoothstep( - .15, 1., ca ) * orm.r + gDelgado * .8 * smoothstep( - .75, .5, ca ) ); totalEmissiveRadiance += diffuseColor.rgb * diffuseColor.rgb * vec3( 1., .42, .14 ) * gDelgado * .10;`);
@@ -48,18 +48,34 @@ export function creaCarne({ relieve, mapas, rojo }) {
 
   // gotas: siguen el relieve hacia abajo, se frenan en los filetes y las que llegan a un borde caen
   const gota = new THREE.SphereGeometry(1, 20, 14); { const P = gota.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y > 0) { const f = 1 - .32 * y * y; P.setXYZ(i, P.getX(i) * f, y * 1.15, P.getZ(i) * f); } } gota.computeVertexNormals(); }
-  // de una gota de grasa se ve el brillo y la luz que se le junta abajo: por eso suma y no tapa
-  const jugo = new THREE.MeshPhysicalMaterial({ color: '#000', roughness: .05, ior: 1.6, envMap: mapas.calor, envMapIntensity: .7, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false });
-  jugo.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'float abajo = clamp( .35 - normal.y, 0., 1. ); totalEmissiveRadiance += vec3( 1., .46, .10 ) * .05 * abajo * abajo;'); };
-  const GOTAS = 90, BURBUJAS = 70, gotas = new THREE.InstancedMesh(gota, jugo, GOTAS), burbujas = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), jugo, BURBUJAS); gotas.frustumCulled = burbujas.frustumCulled = false;
+  // de una gota de grasa se ve el brillo, el borde oscuro y la luz del asador, que la cruza y se le junta abajo: suma eso y solo tapa el borde
+  const jugo = new THREE.MeshPhysicalMaterial({ color: '#000', roughness: .05, ior: 1.6, envMap: mapas.calor, envMapIntensity: 1.1, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, transparent: true, depthWrite: false });
+  jugo.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', `float frente = clamp( dot( normal, normalize( vViewPosition ) ), 0., 1. ), abajo = clamp( .25 - normal.y, 0., 1. ); totalEmissiveRadiance += vec3( 1., .50, .13 ) * ( .30 * abajo * abajo * frente + .02 );`)
+      .replace('#include <opaque_fragment>', 'gl_FragColor = vec4( outgoingLight, .62 * pow( 1. - frente, 1.6 ) + .10 );'); };
+  const GOTAS = 60, BURBUJAS = 70, gotas = new THREE.InstancedMesh(gota, jugo, GOTAS), burbujas = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), jugo, BURBUJAS); gotas.frustumCulled = burbujas.frustumCulled = false;
   const g = new THREE.Group(); g.add(malla, gotas, burbujas);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), e = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), arriba = new THREE.Vector3(0, 1, 0);
   const normal = (u, v) => { sitio(u + .003, v, 0, a); sitio(u - .003, v, 0, b); a.sub(b); sitio(u, v + .008, 0, c); sitio(u, v - .008, 0, b); c.sub(b); return a.cross(c).negate().normalize(); };
 
+  // Gotas gordas: una cuelga, otra la alcanza por arriba, se juntan, la nueva pesa más, resbala y cae. [segundo en que se juntan, ángulo desde la cámara, altura]
+  const PARES = [[1.7, .10, .60], [2.0, -.16, .545], [2.9, .17, .575], [3.2, -.05, .615], [3.7, -.2, .585], [4.2, .06, .55]], CADA = 5.2, gordas = new THREE.InstancedMesh(gota, jugo, PARES.length * 6); gordas.frustumCulled = false; g.add(gordas);
+  function juntas(s, giro, haciaCamara) {
+    const cero = M.clone().makeScale(0, 0, 0); let k = 0;
+    PARES.forEach(([t0, da, v0], i) => { for (let vez = 0; vez < 3; vez++) {
+      const junta = t0 + vez * CADA, t = s - junta, u = (haciaCamara + da + vez * 1.9 - giro(junta)) / TAU, r = .0017 + .0010 * azar(i * 3 + vez), ve = t > -2.4 && t < 2.2;
+      const pon = (v, fuera, r, estira, baja) => { sitio(u, v, fuera, q); q.y -= baja; gordas.setMatrixAt(k++, M.compose(q, Q.identity(), e.set(r, r * estira, r))); };
+      if (!ve) { gordas.setMatrixAt(k++, cero); gordas.setMatrixAt(k++, cero); continue; }
+      const resbala = .055 * suave((t - .25) / 1.5) ** 1.5, tiembla = t > 0 ? .3 * Math.exp(-t * 5) * Math.cos(t * 26) : 0, suelta = Math.max(0, t - 1.6), pesa = suave(t / .16);
+      pon(v0 - resbala, r * .35, r * mezcla(suave((t + 2.4) / 1.2), 1.3, pesa), 1.15 + tiembla + .35 * suave(t / 1.2), 1.6 * suelta * suelta);
+      if (t < .1) pon(v0 + .004 + .05 * (1 - suave((t + 2) / 2)) , r * .3, r * .85 * suave((t + 2.3) * 3) * (1 - suave(t / .1)), 1.5, 0); else gordas.setMatrixAt(k++, cero);
+    } });
+    gordas.instanceMatrix.needsUpdate = true;
+  }
+
   // la gota que se ve caer: engorda colgada de un filete hasta CAE y se suelta
   const CAE = 2.4, cae = new THREE.Mesh(gota, jugo); g.add(cae);
   function gotaGorda(s, giro, haciaCamara) {
-    const u = (haciaCamara - giro(CAE)) / TAU + .012, v = .565, r = .0030 * suave((s - .9) / 1.4), t = s - CAE; cae.visible = s > .9 && t < .45; if (!cae.visible) return;
+    const u = (haciaCamara - giro(CAE)) / TAU + .012, v = .565, r = .0036 * suave((s - .9) / 1.4), t = s - CAE; cae.visible = s > .9 && t < .45; if (!cae.visible) return;
     sitio(u, v, r * .5, cae.position); cae.scale.set(r, r * (1 + .5 * suave((s - 1.9) / .5)), r); cae.position.y -= .006 * suave((s - 1.6) / .8);
     if (t > 0) { cae.position.y -= 1.6 * t * t; cae.position.applyAxisAngle(arriba, giro(CAE) - giro(s)); cae.scale.y *= 1 + t; }
   }
@@ -77,5 +93,5 @@ export function creaCarne({ relieve, mapas, rojo }) {
     }
     gotas.instanceMatrix.needsUpdate = burbujas.instanceMatrix.needsUpdate = true;
   }
-  return { grupo: g, malla, mueve, gotaGorda, sitio, jugo, gota };
+  return { grupo: g, malla, mueve, juntas, gotaGorda, sitio, jugo, gota };
 }

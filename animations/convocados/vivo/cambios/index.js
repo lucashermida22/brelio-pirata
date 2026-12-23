@@ -19,8 +19,9 @@ import * as latigazo from './latigazo.js';
 import * as bokeh from './bokeh.js';
 import * as bombo from './bombo.js';
 import * as orbita from './orbita.js';
+import * as cuchillo from './cuchillo.js';
 
-export const CAMBIOS = { campana, grano, gota, suelo, latigazo, bokeh, bombo, orbita };
+export const CAMBIOS = { campana, grano, gota, suelo, latigazo, bokeh, bombo, orbita, cuchillo };
 
 /** Los segundos de la transición con la que entra un tramo: { antes, tras }, o null si es un corte */
 export function dura(T) { const c = T?.cambio, suyo = c && CAMBIOS[c[0]]; return suyo ? { antes: suyo.antes ?? c[1], tras: suyo.tras ?? c[2] } : null; }

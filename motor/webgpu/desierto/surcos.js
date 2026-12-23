@@ -2,6 +2,7 @@
 //   const s = { texto: 'ARENITA', centro: [x, z], hacia: [x, z], alto: 50, letra: 33, desde, cuando }
 //     letra: metros de ancho por unidad; hacia: a dónde mira quien la lee
 //     cuando(letra, trazo, a) → segundos desde «desde» en que se abre ese trazo a la altura a, de 0 a 1; nada si ya estaba abierto
+//     hoyos: [{ u, v, r, hondo, cuando }]   agujeros sueltos, como una pisada o el hueco de un puñado: sitio en la palabra, radio, metros de hondo y segundo desde «desde»
 //   zonaDesierto({ surcos: s })                 la arena los lleva en su relieve: tapan, dan sombra y la reciben
 //   trazos(s), brotes(s)                        por dónde van, en metros del mundo; las bocanadas de arena que saltan al abrirse (para estela.js)
 // El relieve se guarda una vez en un mapa: altura y distancia al trazo más cercano. El mapa también dice cuándo se abre cada punto: abrirlos solo cuesta comparar segundos.
@@ -40,6 +41,10 @@ export function hornea(s) {
     const fuera = d - MEDIO - PARED * 0.82, monton = Math.exp(-((fuera - 1) ** 2) / (fuera < 1 ? 1.3 : 5.5)) * BORDE * (0.35 + 1.1 * g), suelto = Math.max(0, g2 - 0.5) * 0.75 * Math.exp(-((fuera - 1.6) ** 2) / 9) + (g3 - 0.5) * 0.12 * Math.exp(-((fuera - 0.8) ** 2) / 8);
     H[i] = -HONDO * (1 - pared) * (0.85 + 0.3 * ruido(u / 7, v / 7, 5)) + (1 - pared) * (0.09 * Math.cos((S[i] % 31) * 4.2) + (g2 - 0.5) * 0.3) + monton + suelto;
   }
+  for (const { u, v, r, hondo, cuando } of s.hoyos || []) {
+    const a = u / PUNTO + w / 2, b = v / PUNTO + h / 2, m = (r * 2.4) / PUNTO;
+    for (let y = Math.max(0, Math.floor(b - m)); y < Math.min(h, b + m); y++) for (let x = Math.max(0, Math.floor(a - m)); x < Math.min(w, a + m); x++) { const i = y * w + x, g = ruido(x * 0.31, y * 0.31, 7), q = (Math.hypot(x - a, y - b) * PUNTO) / r + (g - 0.5) * 0.35, d = q * 2.9; if (d >= D[i]) continue; const e = Math.min(1, q), e2 = e * e * (3 - 2 * e); H[i] = -hondo * (1 - e2) + hondo * 0.3 * Math.exp(-((q - 1.15) ** 2) / 0.09) * (0.4 + 1.2 * g) * Math.min(1, q); D[i] = d; T[i] = cuando; }
+  }
   const o = new Uint16Array(w * h * 4), f = new Float32Array(1), b = new Uint32Array(f.buffer), medio = (x) => { f[0] = x; const q = b[0], e = ((q >>> 23) & 255) - 112, sg = (q >>> 16) & 0x8000; return e <= 0 ? sg : sg | (e << 10) | ((q >>> 13) & 1023); };
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = (y * w + x) * 4; o[i] = medio(H[y * w + x]); o[i + 1] = medio(D[y * w + x]); o[i + 2] = medio(T[y * w + x]); }
   return { w, h, o, ancho };
@@ -68,13 +73,16 @@ fn surco(e: vec2f, l: f32) -> vec2f { let q = e / SU.f.zw + .5; if (any(q < vec2
 fn surcoG(e: vec2f, l: f32) -> vec2f { let q = SU.t.w * max(1., exp2(l)); return vec2f(surco(e + vec2f(q, 0.), l).x - surco(e - vec2f(q, 0.), l).x, surco(e + vec2f(0., q), l).x - surco(e - vec2f(0., q), l).x) / (2. * q); }
 // Desde donde el rayo toca la duna lisa, busca el relieve de los surcos. Devuelve cuánto hay que moverse por el rayo.
 fn entraSurco(p: vec3f, d: vec3f, gr: vec2f, l: f32) -> f32 {
-  let k = max(dot(gr, d.xz) - d.y, .045); let e = enSurco(p.xz); let de = vec2f(dot(d.xz, SU.c.zw), dot(d.xz, SU.f.xy)); let s0 = -2.4 / k; let s1 = 3.6 / k;
+  let baja = dot(gr, d.xz) - d.y; let k = max(baja, .003); let e = enSurco(p.xz); let de = vec2f(dot(d.xz, SU.c.zw), dot(d.xz, SU.f.xy)); let s0 = -2.4 / max(k, .045); let s1 = 3.6 / max(k, .045);
   if (any(abs(e) > SU.f.zw * .5 + length(de) * s1) || textureSampleLevel(tSur, sFij, e / SU.f.zw + .5, 0.).y > 10. + length(de) * s1) { return 0.; }
-  var a = s0; var b = s1; let n = clamp((s1 - s0) * length(de) / 1.1, 26., 90.); for (var i = 1.; i <= n; i += 1.) { let s = mix(s0, s1, i / n); if (-s * k <= surco(e + de * s, l).x) { b = s; break; } a = s; }
-  for (var i = 0; i < 5; i++) { let s = (a + b) * .5; if (-s * k <= surco(e + de * s, l).x) { b = s; } else { a = s; } } return (a + b) * .5;
+  // cada paso avanza lo que seguro que está libre: lejos de los trazos, hasta el siguiente; encima de uno, según la altura que falta
+  let L = max(length(de), .05); let mi = .1 + .14 * SU.t.w * exp2(l); var a = s0; var b = s1; var dio = false; for (var i = 0.; i < 72.; i += 1.) { let q = surco(e + de * a, l); let h = -a * k - q.x; b = a + max(max(h * .55, (min(q.y, 14.) - 7.) * .9), mi * (1. + i * .1)) / L; if (-b * k <= surco(e + de * b, l).x) { dio = true; break; } if (b >= s1) { break; } a = b; }
+  if (!dio) { return 0.; }
+  for (var i = 0; i < 5; i++) { let s = (a + b) * .5; if (-s * k <= surco(e + de * s, l).x) { b = s; } else { a = s; } }
+  let x = -a * k - surco(e + de * a, l).x; let y = b * k + surco(e + de * b, l).x; return a + (b - a) * sat(x / max(x + y, 1e-5));      // y el último trozo, en línea recta: si no, el paso deja rayas en lo llano
 }
 // El sol dentro del surco: del punto hacia la luz, por encima de los montones
 fn solSurco(e: vec2f, h: f32, gr: vec2f, a: f32, g: f32) -> f32 {
-  let L = M.sol.xyz; let k = L.y - dot(gr, L.xz); if (k < .01) { return 1.; } let de = vec2f(dot(L.xz, SU.c.zw), dot(L.xz, SU.f.xy)); let to = min((2.2 - h) / k, 26.); var c = 1.;
-  for (var i = 0; i < 18; i++) { let s = to * pow((f32(i) + .3 + g * .7) / 18., 1.35); let y = h + .03 + s * k - surco(e + de * s, 1.).x; c = min(c, y / (s * .0094 + .05 + a) + .5); if (c <= 0.) { return 0.; } } return smoothstep(0., 1., c);
+  let L = M.sol.xyz; let k = L.y - dot(gr, L.xz); if (k < .01) { return 1.; } let to = min((2.2 - h) / k, 26.); let le = surco(e, 1.).y; if (le > to + 8.) { return 1.; } let de = vec2f(dot(L.xz, SU.c.zw), dot(L.xz, SU.f.xy)); var c = 1.;
+  for (var i = 0; i < 18; i++) { let s = to * pow((f32(i) + .3 + g * .7) / 18., 1.35); let y = h + .03 + a * .5 + s * k - surco(e + de * s, 1.).x; c = min(c, y / (s * .0094 + .05 + a) + .5); if (c <= 0.) { return 0.; } } return mix(smoothstep(0., 1., c), 1., smoothstep(to + 3., to + 8., le));
 }`;

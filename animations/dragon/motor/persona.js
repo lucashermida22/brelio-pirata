@@ -24,7 +24,7 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: v
 @fragment fn fs(v: V, @builtin(front_facing) cara: bool) -> Sale {
   let tc = textureSampleBias(pC, sRep, v.uv, M.jit.z + select(MANO * .5, 0., Ma[1].w > 1.5)); let tn = textureSampleBias(pN, sRep, v.uv, M.jit.z).xyz * 2. - 1.; let to = textureSampleBias(pO, sRep, v.uv, M.jit.z); let g = grano(v.s.xy); if (tc.a < .35 + .3 * g) { discard; }
   var N0 = normalize(v.n); let T = normalize(v.t.xyz - N0 * dot(N0, v.t.xyz)); let B = cross(N0, T) * v.t.w; var N = normalize(T * tn.x + B * tn.y + N0 * max(tn.z, .2)); if (!cara) { N = -N; N0 = -N0; }
-  let V0 = normalize(M.cam.xyz - v.p); let c = tc.rgb * Ma[0].rgb * select(v.k, vec3f(1.), Ma[1].w > 1.5); let rug = clamp(to.g * Ma[1].x, .06, 1.); let met = Ma[1].y; let piel = Ma[1].w; let oc = v.o;
+  let V0 = normalize(M.cam.xyz - v.p); let c = tc.rgb * Ma[0].rgb * v.k; let rug = clamp(to.g * Ma[1].x, .06, 1.); let met = Ma[1].y; let piel = Ma[1].w; let oc = v.o;
   let F0 = mix(vec3f(.04), c, met); let dif = c * (1. - met);
   // la luz cálida llega de los faroles que tiene cerca: se reparte según hacia dónde mira cada punto
   var a = .06; var b = .06; var e = vec3f(0.); for (var i = 2; i < 6; i++) { let d = Pe[i].xyz - v.p; let r2 = dot(d, d); let l = d / sqrt(r2); let w = Pe[i].w / (r2 + .3); a += w * mix(sat(dot(N, l)), sat((dot(N, l) + .35) / 1.35), piel); b += w * .45; e += brillo(N, V0, l, max(rug, .14), F0) * w; }

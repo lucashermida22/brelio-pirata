@@ -36,11 +36,12 @@ export async function sombra(url, cuenta) {
 const N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }, T = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
 
 // Las fotos del dragón son las mismas en todas las zonas (seis de 4096): se abren una vez y llevan su `llave`, para que el motor suba una sola copia a la gráfica.
-// Medio minuto después de la última zona se olvidan aquí; las de la gráfica se quedan hasta apagar el motor.
+// Un rato después de la última zona se olvidan aquí y luego se cierran, que abiertas ocupan 400 MB y el navegador no se da prisa en soltarlas; las de la gráfica las suelta el motor.
 const abiertas = new Map(); let olvida = 0;
+function suelta() { const L = [...abiertas.values()]; abiertas.clear(); setTimeout(() => { for (const p of L) p.then((b) => b.close(), () => {}); }, 40000); }
 function comun(datos, tipo) {
   let h = 2166136261; const paso = Math.max(1, datos.length >> 12); for (let i = 0; i < datos.length; i += paso) h = Math.imul(h ^ datos[i], 16777619);
-  const llave = `${datos.length}-${h >>> 0}`; clearTimeout(olvida); olvida = setTimeout(() => abiertas.clear(), 30000);
+  const llave = `${datos.length}-${h >>> 0}`; clearTimeout(olvida); olvida = setTimeout(suelta, 20000);
   if (!abiertas.has(llave)) abiertas.set(llave, createImageBitmap(new Blob([datos], { type: tipo }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }).then((b) => Object.assign(b, { llave })));
   return abiertas.get(llave);
 }

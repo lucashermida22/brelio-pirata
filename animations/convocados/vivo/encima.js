@@ -44,12 +44,12 @@ function comunes(caja, url) {
     // el marcador (en la partida cuentan los retratos): entra, y con cada sí el número salta
     const M = E.estilo === 'partida' ? null : E.marca, i = M ? M.reduce((k, [s], n) => (x >= s ? n : k), -1) : -1; marca.style.visibility = i >= 0 ? 'visible' : 'hidden';
     if (i >= 0) { const [s, n] = M[i], k = x - s, golpe = i ? Math.exp(-k * 7) * Math.cos(k * 22) : 0; di(pide, '¿ARENITA?'); di(cuantos, `${n}/8`); marca.style.opacity = pinza((x - M[0][0]) / 0.18) * pinza((E.dura - x) / 0.25); marca.style.transform = `translateX(${(1 - sua((x - M[0][0]) / 0.3)) * -14}%) scale(${1 + 0.16 * golpe})`; cuantos.style.transform = `scale(${1 + 0.5 * Math.max(0, golpe)})`; cuantos.style.background = i && k < 0.35 ? '#fff4d8' : ''; cuantos.style.color = i && k < 0.35 ? '#251604' : ''; }
-    // la carta de aumento: se da la vuelta en 0,3 s, se queda quieta y se va
-    const A = E.carta, va = A && x >= A.de && x < A.a; carta.style.visibility = va ? 'visible' : 'hidden';
+    // la carta de aumento: se da la vuelta en 0,3 s, se queda quieta y se va. Un segundo antes ya está puesta, casi transparente: pintarla entera por primera vez costaba un tirón
+    const A = E.carta, va = A && x >= A.de - 1 && x < A.a; carta.style.visibility = va ? 'visible' : 'hidden';
     if (va) {
       if (puesta !== A.nombre) { puesta = A.nombre; const [c, l, o] = COLOR[A.color] || COLOR.oro; for (const [n, v] of [['--c', c], ['--l', l], ['--o', o]]) carta.style.setProperty(n, v); carta.classList.toggle('centro', E.estilo === 'partida'); carta.classList.toggle('prisma', A.color === 'prisma'); di(quien, A.nombre); di(que, A.titulo); }
-      const k = x - A.de, e = sua(k / 0.3), f = sua((A.a - x) / 0.22); carta.style.opacity = Math.min(1, e * 1.6) * f; carta.style.transform = `perspective(calc(var(--alto) * 1.6)) translateY(${(1 - e) * 10 + (1 - f) * -6}%) rotateY(${(1 - e) * 86}deg) scale(${0.9 + 0.1 * e + 0.05 * Math.exp(-k * 9)})`;
-      brillo.style.transform = `translateX(${-160 + 320 * sua((k - 0.3) / 0.75)}%) skewX(-18deg)`; carta.style.setProperty('--luz', 0.5 + 1.1 * Math.exp(-Math.max(0, k - 0.25) * 4));
+      const k = Math.max(0, x - A.de), e = x < A.de ? 1 : sua(k / 0.3), f = sua((A.a - x) / 0.22); carta.style.opacity = x < A.de ? 0.002 : Math.min(1, e * 1.6) * f; carta.style.transform = `perspective(calc(var(--alto) * 1.6)) translateY(${(1 - e) * 10 + (1 - f) * -6}%) rotateY(${(1 - e) * 86}deg) scale(${0.9 + 0.1 * e + 0.05 * Math.exp(-k * 9)})`;
+      brillo.style.transform = `translateX(${-160 + 320 * sua((k - 0.3) / 0.75)}%) skewX(-18deg)`;
     }
     // los rótulos
     const forma = R ? ROTULOS[R[0]] : ''; if (forma !== iba) { iba = forma; letra.className = forma ? `cv-${forma}` : ''; letra.style.visibility = forma ? 'visible' : 'hidden'; }

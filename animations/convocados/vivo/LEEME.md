@@ -8,7 +8,7 @@ Todos los tiempos salen de una sola tabla, `../guion.json` (la lee `../guion.js`
 |---|---|
 | `tramos.js` | con qué zona se rueda cada escena de la tabla; de ahí sale la película cortada en tramos |
 | `zonas.js` | cómo se crea cada zona |
-| `otros.js` | las escenas que no van en el motor común, cada una con su lienzo: el grupo, el juego cutre y, en su propio hilo (`otros.obrero.js`), Álvaro y Lucas |
+| `otros.js` | las escenas que no van en el motor común, cada una con su lienzo: el grupo, el juego cutre y, en su propio hilo (`otros.obrero.js`), Álvaro, Lucas y Jordi |
 | `director.js` | prepara las escenas antes de que hagan falta, las pinta a escondidas una vez para que ninguna dé un tirón y suelta las que ya han pasado. Durante una transición pinta dos a la vez |
 | `cambios/` | las transiciones. El contrato está al principio de `cambios/index.js`; la que no esté ahí es un corte. Los segundos que dura cada una los pone su fichero (`antes`, `tras`); su sonido va con el de la película, en `../sonido/` |
 | `paso.js` | mezcla las dos imágenes con el sombreador de la transición |
@@ -20,10 +20,14 @@ Todos los tiempos salen de una sola tabla, `../guion.json` (la lee `../guion.js`
 
 ## Lo que no está en el repo
 
-`media/convocados/` está en `.gitignore`: `cubos/`, que es vuestro mundo de Minecraft con los dibujos del juego, y `figuras/`. Nada de eso se puede publicar. Sin `cubos/`, esa parte sale en negro.
+`media/convocados/` está en `.gitignore`: `cubos/`, que es vuestro mundo de Minecraft con los dibujos del juego, `figuras/` y `jordi/`. Nada de eso se puede publicar. Sin `cubos/`, esa parte sale en negro.
 
 ## Para probar
 
+<<<<<<< HEAD
 `?datos` enseña fotogramas por segundo, el peor tirón y qué escenas están listas · `?t=24` empieza en ese segundo · `?pinta=0` sin imagen, solo lo de encima · `?delante=3` gigas de escenas en memoria a la vez (de fábrica, 3,2; con menos de 8 GB de memoria, 1,5) · `?pasos` en `ver.html`, un botón por transición (con el ratón arriba) que salta a tres segundos antes · `?ligera` sombras y texturas pequeñas.
+=======
+`?datos` enseña fotogramas por segundo, el peor tirón y qué escenas están listas · `?t=24` empieza en ese segundo · `?pinta=0` sin imagen, solo lo de encima · `?delante=3` gigas de escenas en memoria a la vez (de fábrica, 1,4; con menos de 8 GB de memoria, 1) · `?ligera` sombras y texturas pequeñas.
+>>>>>>> 00c5f42
 
 No guardes archivos mientras corre: la página se recarga y a medias se queda colgada.
