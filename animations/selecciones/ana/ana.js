@@ -125,7 +125,7 @@ foso: ['jaca', (u, v) => { N.calma(v); Jc.ciervo.set({ cabeza: .3 * smooth(1.8, 
   // las letras, la corona y la fiesta de la orilla. El rey espera a un lado y al final se encabrita
   function oro(u) {
     const f = T.final, c = DE.corona.fuerte; gO.visible = true; E.setEnv('ana-oro'); O.update(u); O.letras((u - T.ana - .8) / .9); O.corona((u - T.corona) / (c - T.corona)); O.banderas((u - f) / 1.2); O.confeti(u - f, u > f ? 1 : 0);
-    llega(9, encabrita(u, DE.final.fuerte - .3)); const q = Cam.enSitio(u < T.corona ? Cam.letras(u) : u < f ? Cam.corona(u) : Cam.final(u), ORO_C), k = u < f ? 0 : smooth(0, 1, (u - f) / (T.foso - f)); Pi.apunta(ORO.pos[0], ORO.pos[1] + 2.5, ORO.pos[2], lerp(14, 19, k)); ORO.mundo([0, 0, lerp(7, 16, k)], v3); Pi.siembra(v3[0], v3[2], u < f ? 22 : 48, u < f ? 22 : 48); return q;
+    llega(9, encabrita(u, DE.final.fuerte - 1.06)); const q = Cam.enSitio(u < T.corona ? Cam.letras(u) : u < f ? Cam.corona(u) : Cam.final(u), ORO_C), k = u < f ? 0 : smooth(0, 1, (u - f) / (T.foso - f)); Pi.apunta(ORO.pos[0], ORO.pos[1] + 2.5, ORO.pos[2], lerp(14, 19, k)); ORO.mundo([0, 0, lerp(7, 16, k)], v3); Pi.siembra(v3[0], v3[2], u < f ? 22 : 48, u < f ? 22 : 48); return q;
   }
   // el galope entra en Zaragoza y frena: v en segundos desde T.pilar
   function llega(v, c) { Pi.spots.galope(v, oR); oR.t = oR.s / 12; monta(oR, c || { clip2: 'quieto', t2: v, blend: oR.frena }); }

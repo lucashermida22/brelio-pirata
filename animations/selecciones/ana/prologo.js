@@ -19,11 +19,11 @@ const imagen = (src) => new Promise((r) => { if (!src) return r(null); const i =
 
 const PIEL = `void surf(inout Surface s){ int k=int(vCol.r*2.55+.5); vec3 a=texture(uMap,vUV).rgb; s.albedo=a; s.ao=1.; float piel=smoothstep(1.12,1.32,a.r/max(a.g,.004))*smoothstep(1.02,1.18,a.g/max(a.b,.004))*smoothstep(.03,.10,a.r); if(k==2||vOP.y<.95) piel=0.;
  s.sss=.5*piel; s.rough=mix(.8,.47,piel); s.sheen=(1.-piel)*.3; if(k==2){ s.sheen=.35; s.rough=.46; } }`;
-const CARTON = `void surf(inout Surface s){ s.ao=1.; if(vCol.r>.5){ vec3 c=mix(texture(uF,vUV).rgb,vec3(.82),smoothstep(.925,.94,vCol.g)); s.albedo=c*.10; s.emissive=c*.62; s.rough=1.; } else { s.albedo=vec3(.42,.27,.145)*(.8+.4*noise(vOP*240.)); s.rough=.92; } }`;
+const CARTON = `void surf(inout Surface s){ s.ao=1.; if(vCol.r>.5){ vec3 c=mix(texture(uF,vUV).rgb,vec3(.82),smoothstep(.925,.94,vCol.g)); s.albedo=c*.10; s.emissive=c*.80; s.rough=1.; } else { s.albedo=vec3(.42,.27,.145)*(.8+.4*noise(vOP*240.)); s.rough=.92; } }`;
 // telas: se calculan enteras en la tarjeta a partir de los hombros o de la mano
 const TELA = (f) => ({
   vert: `vec3 tela(vec2 q){ ${f} }
-void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ vec2 q=aPos.xy; vec3 a=tela(q),b=tela(q+vec2(.012,0.)),c=tela(q+vec2(0.,.012)); P=a; vec3 n=cross(c-a,b-a); float l=length(n); N=l>1e-9?n/l:vec3(0.,0.,1.); uv=q; }`,
+void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ vec2 q=aPos.xy; vec3 a=tela(q),b=tela(q+vec2(.012,0.)),c=tela(q+vec2(0.,.012)); P=a; vec3 n=cross(b-a,c-a); float l=length(n); N=l>1e-9?n/l:vec3(0.,0.,1.); uv=q; }`,
 });
 const CAPA = TELA(`float x=q.x,v=q.y,w=mix(.185,.60,smoothstep(0.,.5,v)),z=.085+.10*smoothstep(0.,.25,v)+uV.x*v*v*.85; vec3 X=uR-uL; float h=length(X); X/=max(h,1e-4); vec3 M=(uL+uR)*.5;
  z+=v*(.050*sin(x*8.5+1.3)+.022*sin(x*17.+v*3.))+v*uV.y*(.075*sin(v*5.2-uV.z*7.1+x*2.3)+.045*sin(v*9.-uV.z*10.7-x*4.1)); z-=.13*x*x*smoothstep(.16,0.,v);
@@ -41,7 +41,7 @@ function dibuja(cv, im) {        // la foto, tal cual; si no cargara, careta de 
 
 export async function buildPrologo(E, { sitio: { pos: SITIO, yaw: YAW } = { pos: [0, 0, 0], yaw: 0 }, T = { foco: 9.4, salto: 11.6 }, url = null, capa = null } = {}) {
   const [P, c, n, im] = await Promise.all([E.pack(U.p), bmp(U.c), bmp(U.n), imagen(url && url(FOTO))]), root = E.group(), cv = document.createElement('canvas'); cv.width = cv.height = 512; dibuja(cv, im);
-  const K = 1.12, molde = mueve(careta(), [0, 1.592 - K * 1.628, .108 - K * .178], [0, 0, 0], K);
+  const K = 1.42, molde = mueve(careta(), [0, 1.61 - K * 1.628, .108 - K * .178], [0, 0, 0], K);
   const piel = E.mat({ name: 'ana', side: 'double', alphaTest: .45, map: E.tex(c, { wrap: 'clamp' }), normalMap: E.tex(n, { srgb: false, wrap: 'clamp' }), surf: PIEL }), carton = E.mat({ name: 'careta de Ana', uniforms: { uF: E.tex(cv, { wrap: 'clamp' }) }, surf: CARTON });
   const C = E.crew(P, { count: 1, live: true, meshes: [{ geo: 'cuerpo', mat: piel }, { geo: alHueso(molde, P, 'Head'), mat: carton }] }); root.add(C); const B = posador(P, C.pose(0));
   const plano = (nx, ny, x0) => { const g = grid(nx, ny, (a, b) => [lerp(x0, 1, a), x0 ? b : b * 2 - 1, 0]); return g; };
