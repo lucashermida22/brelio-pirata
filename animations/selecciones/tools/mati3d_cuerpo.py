@@ -13,12 +13,12 @@ MACRO = {'macrodetails/caucasian-male-young': 1., 'macrodetails/universal-male-y
 RASGOS = {**LR('armslegs/*-upperarm-muscle-incr', .9), **LR('armslegs/*-upperarm-shoulder-muscle-incr', 1.), **LR('armslegs/*-lowerarm-muscle-incr', .9), **LR('armslegs/*-hand-scale-incr', .35), **LR('armslegs/*-lowerleg-muscle-incr', .5), **LR('armslegs/*-upperleg-muscle-incr', .5),
           'torso/torso-muscle-pectoral-incr': 1., 'torso/torso-muscle-dorsi-incr': 1., 'torso/torso-vshape-incr': .8, 'torso/torso-scale-horiz-incr': .55, 'neck/neck-scale-horiz-incr': .8, 'neck/neck-scale-depth-incr': .5,
           # la cara, como la de su dibujo: ancha y llena, mandíbula redondeada, frente alta, nariz ancha y corta, ojos entornados y comisuras caídas
-          'head/head-square': .45, 'head/head-round': .35, 'head/head-fat-incr': .30, 'head/head-scale-horiz-incr': .25, 'chin/chin-width-incr': .75, 'chin/chin-bones-incr': .35, 'chin/chin-prominent-incr': .35, 'chin/chin-height-incr': .10,
-          **LR('cheek/*-cheek-bones-incr', .25), **LR('cheek/*-cheek-volume-incr', .25), 'neck/neck-double-incr': .15,
+          'head/head-square': .45, 'head/head-round': .45, 'head/head-fat-incr': .45, 'head/head-scale-horiz-incr': .25, 'chin/chin-width-incr': .75, 'chin/chin-bones-incr': .35, 'chin/chin-prominent-incr': .35, 'chin/chin-height-incr': .10,
+          **LR('cheek/*-cheek-bones-incr', .25), **LR('cheek/*-cheek-volume-incr', .50), 'neck/neck-double-incr': .15,
           'forehead/forehead-nubian-decr': .15, 'forehead/forehead-scale-vert-incr': .35, 'eyebrows/eyebrows-trans-down': .75, 'eyebrows/eyebrows-trans-forward': .8, 'eyebrows/eyebrows-angle-down': .25,
           **LR('eyes/*-eye-height1-decr', .5), **LR('eyes/*-eye-height2-decr', .6), **LR('eyes/*-eye-height3-decr', .5), **LR('eyes/*-eye-scale-decr', .15),
-          'nose/nose-scale-vert-decr': .15, 'nose/nose-greek-incr': .45, 'nose/nose-scale-horiz-incr': .25, 'nose/nose-width2-incr': .35, 'nose/nose-width3-incr': .30, 'nose/nose-point-width-incr': .45, 'nose/nose-volume-incr': .25,
-          'mouth/mouth-scale-horiz-decr': .10, 'mouth/mouth-lowerlip-volume-incr': .55, 'mouth/mouth-upperlip-volume-incr': .10, 'mouth/mouth-angles-down': .85, 'mouth/mouth-trans-up': .15,
+          'nose/nose-scale-vert-decr': 1., 'nose/nose-base-up': .5, 'nose/nose-trans-up': .3, 'nose/nose-greek-incr': .45, 'nose/nose-scale-horiz-incr': .25, 'nose/nose-width2-incr': .35, 'nose/nose-width3-incr': .30, 'nose/nose-point-width-incr': .45, 'nose/nose-volume-incr': .25,
+          'mouth/mouth-scale-horiz-decr': .10, 'mouth/mouth-lowerlip-volume-incr': .55, 'mouth/mouth-upperlip-volume-incr': .10, 'mouth/mouth-angles-down': .85, 'mouth/mouth-trans-up': .95,
           **LR('ears/*-ear-lobe-incr', .4), **LR('ears/*-ear-wing-incr', .35), **LR('ears/*-ear-scale-incr', .2)}
 ALTO = 1.95
 

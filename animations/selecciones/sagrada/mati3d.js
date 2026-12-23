@@ -22,7 +22,7 @@ const U = { pack: new URL('../assets/mati3d.pack', import.meta.url).href, cara: 
 const h = (s) => [1, 3, 5].map((i) => { const c = parseInt(s.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
 // por zona: [luz, sombra] · piel, negro, blanco, oro, goma, pelo, ojo, lente, rojo, forro · tinta al final
 const PAL = {
-  normal: [['#e2a679', '#9c5743'], ['#2c2b3c', '#0b0a12'], ['#fbf3e2', '#a99bb5'], ['#ffd34d', '#b8641c'], ['#2c2b36', '#0b0a10'], ['#24232f', '#060509'], ['#ffffff', '#c9c4d6'], ['#cfeaff', '#9fb6d6'], ['#ff3340', '#8c0f25'], ['#8a3bc4', '#431a72'], '#07050a'],
+  normal: [['#e2a679', '#9c5743'], ['#2c2b3c', '#0b0a12'], ['#fbf3e2', '#a99bb5'], ['#ffd34d', '#b8641c'], ['#2c2b36', '#0b0a10'], ['#2b2628', '#080607'], ['#ffffff', '#c9c4d6'], ['#cfeaff', '#9fb6d6'], ['#ff3340', '#8c0f25'], ['#8a3bc4', '#431a72'], '#07050a'],
   magenta: [['#ffb0b8', '#c2307e'], ['#5b1a6e', '#1d0630'], ['#fff2c4', '#ee6aa0'], ['#8df5d4', '#1c9a9c'], ['#5b1a6e', '#1d0630'], ['#4a2fd0', '#16083f'], ['#ffffff', '#ffd0e0'], ['#fff7a8', '#ff9d5c'], ['#ffe14a', '#e0601c'], ['#18c3c0', '#0a5c80'], '#16031c'],
   cian: [['#d9c2ff', '#6a4fd0'], ['#123f86', '#050f33'], ['#eafff6', '#4fc3d9'], ['#ff9ad0', '#c42a86'], ['#123f86', '#050f33'], ['#0fa7a0', '#04283f'], ['#ffffff', '#c6f2ff'], ['#ffb3e2', '#d049b8'], ['#ff5fae', '#a0125f'], ['#ffd13d', '#d0701a'], '#030a24'],
   naranja: [['#ffd28a', '#e0602a'], ['#5a2a8a', '#1a0a38'], ['#fff6d8', '#b58ae0'], ['#b7f04a', '#3f9a2c'], ['#5a2a8a', '#1a0a38'], ['#c4246a', '#3c0630'], ['#ffffff', '#ffe2b8'], ['#a8fff0', '#3cb7c8'], ['#38e0d0', '#0e7a90'], ['#ff3d6e', '#8f0f48'], '#1c0626'],
