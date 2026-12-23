@@ -185,5 +185,5 @@ struct V { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) @in
 @fragment fn fs(v: V) -> Sale {
   let r2 = dot(v.uv, v.uv); if (r2 > 1.) { discard; } let z = zEscena(v.s.xy); if (z < v.z) { discard; } var a = 1. - r2;
   if (v.k.x == 1.) { a = exp(-r2 * 26.) + .10 * (1. - r2) * exp(-r2 * 4.); } else { a = a * a * (1. + a * .6); }
-  a *= v.c.a * sat((z - v.z) / v.k.y); return Sale(vec4f(v.c.rgb * a, a * select(1., .25, E.e.x > 0.)), vec4f(v.m, 0., a * .6));
+  a *= v.c.a * smoothstep(0., v.k.y, z - v.z); return Sale(vec4f(v.c.rgb * a, a * select(1., .25, E.e.x > 0.)), vec4f(v.m, 0., a * .6));
 }`;
