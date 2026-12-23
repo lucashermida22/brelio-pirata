@@ -237,8 +237,8 @@ def partida(ef, muerde, r):
     muerde(bo, -16, 1.05); ef(hincha(.4, 150, 330, 57), bo + .08, -19.5); ef(din(86), bo + .06, -23)                                                                      # galleta para el ciervo
     ef(muelle(.3, 260), pl - .12, -21, .3); ef(madera(310, 58), pl, -14, .3); ef(madera(240, 59), pl + .09, -16, .35); ef(X.metal(((880, .5, .06), (2210, .4, .05)), .25, .4), pl, -19, .3)                      # la silla se cierra encima de alguien
     ef(aire(.4, 160, 900, .85, .6, 60), mz - .38, -19, hasta=mz); m = S.recorta(toma('mazazo'), -9, .002); ef(m, mz, -12); ef(golpe(0, .5, 1.3, 60, 2.), mz, -12)
-    ef(inverso(.6, 3600), ul - .74, -19, hasta=ul - .13); g = mia('no_vendemos'); ef(tono(g, 1.05), ul - .02, -8, capa='voces'); ef(tono(g, .8), ul, -25, .4, 'voces', sal=.2, hasta=vi + .3); ef(np.tanh(golpe(0, 1., 1.5, 61, 1.) * 1.2), ul, -19, hasta=ul + .6)
-    [ef(miga(200 + i), t, -26 - 3 * (t - ul - 1.) / (vi - ul), r.uniform(-.9, .9)) for i, t in enumerate(np.sort(ul + 1.3 + r.beta(1, 1.3, 34) * (vi - ul - 1.)))]                       # y se hacen migas
+    ef(inverso(.6, 3600), ul - .74, -19, hasta=ul - .13); g = mia('no_vendemos'); ef(tono(g, 1.14), ul - .06, -7, capa='voces'); ef(np.tanh(golpe(0, 1., 1.5, 61, 1.) * 1.2), ul, -19, hasta=ul + .6)
+    [ef(miga(200 + i), t, -26 - 3 * (t - ul - 1.4) / (vi - ul), r.uniform(-.9, .9)) for i, t in enumerate(np.sort(ul + 1.45 + r.beta(1, 1.3, 34) * (vi - ul - .9)))]                       # y se hacen migas
     ef(golpe(0, .8, .8, 63, 1.8), vi, -14.5); [ef(moneda(k), vi + .45 + .1 * i, -20, -.4 + .2 * i) for i, k in enumerate((0, 4, 7, 12, 16))]; ef(tintin(), vi + .5, -20); ef(X.S.leer('confeti'), vi + .45, -23, sal=.4)
     ef(aire(1.1, 5200, 260, .25, .4, 62), vu - .05, -21); ef(X.S.leer('brillo'), vu, -24, sal=.6)
 
