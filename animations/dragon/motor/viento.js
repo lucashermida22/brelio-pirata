@@ -51,7 +51,7 @@ fn viento(p: vec3f, paso: i32, T: f32) -> vec3f {
 }`;
 
 const hechos = new WeakMap();
-export function vientoDe(k) { let v = hechos.get(k.G); if (!v) hechos.set(k.G, (v = crea(k))); return v; }
+export function vientoDe(k) { let v = hechos.get(k.plano); if (!v) hechos.set(k.plano, (v = crea(k))); return v; }
 
 async function crea({ G, plano, rit, enT, dr, bufer, modulo, ajustes }) {
   const B = GPUBufferUsage, X = GPUTextureUsage, M = 64;
