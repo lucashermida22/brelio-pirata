@@ -38,7 +38,7 @@ en un corte y mira unos fotogramas: si se atasca, vuelve atrás y no lo intenta 
 
 **Estreno sin parón.** Compilar no basta: la tarjeta remata cada material la primera vez que lo dibuja, y en una escena grande eso congela
 la imagen. `await E.calienta(root)` lo hace antes, con el partido en marcha: dibuja cada objeto en un píxel de los destinos internos, un par de
-materiales por fotograma, sin tocar el lienzo. De momento solo lo usa el especial de Ana, que además toma ahí sus reflejos.
+materiales por fotograma, sin tocar el lienzo. De momento solo lo usa el especial de Ana, que además toma ahí sus reflejos. Con una escena larga, `E.calienta([a, b], { visto })` antes de cortar solo con lo primero que sale, y otra llamada sin esperarla, con el mismo `visto`, para el resto (ejemplo: `sagrada/sagrada.js`).
 
 ## Cómo está hecho cada elemento
 
@@ -159,6 +159,7 @@ Se teclean con la animación abierta:
 | `mati`, `alvaro`, `nuclear` | las mismas palabras que en el resto de la app, llevadas al estadio |
 | `alex`, `lucas`, `sarrio`, `ana` (o `nana`) | la película se para y entra su escena |
 | `supremo` | la película se para y entra el de todos (101 s): los easter eggs del estadio y las animaciones del resto de la app en una sola jugada. Tiempos en `supremo/tiempos.js`; si cambian, se rehacen el sonido (`tools/supremo_sonido.py`) y los vídeos (`tools/supremo_video.py`). Los modelos de las otras animaciones salen de `tools/supremo_modelos.mjs` |
+| `sagrada`, `gaudi` | la última piedra de la Sagrada Familia es nuestro balón (113 s): fachada, calma en la nave, forcejeo con Gaudí, despegue y aterrizaje en el estadio. Tiempos en `sagrada/tiempos.js`; si cambian, se rehace el sonido (`tools/sagrada_sonido.py`). La basílica sale de `tools/sagrada_fuera.py` y la nave, de `tools/sagrada_dentro.py`. |
 
 Hay más, en `memes/teclas.js`, y ahí se quedan: la gracia es descubrirlas. Si se teclea antes de que salgan los equipos, la palabra
 espera y entra en cuanto estén en el campo.

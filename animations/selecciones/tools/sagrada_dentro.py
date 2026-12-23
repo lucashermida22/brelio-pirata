@@ -337,7 +337,7 @@ def vidrio(q=2):
         n = int(mw * mh * 9); S = rng.random((n, 2)) * [mw, mh]; esc = np.array([1.25, .8]); t = cKDTree(S * esc); yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); X = (xx + .5) / W * mw; Y = mh - (yy + .5) / H * mh; on = np.array(m) > 0; pts = np.stack([X[on] + .10 * np.sin(Y[on] * 2.3), Y[on] + .08 * np.sin(X[on] * 3.1)], 1) * esc
         D, I = t.query(pts, k=2, workers=-1); plomo = np.clip((D[:, 1] - D[:, 0]) / .028 - .25, 0, 1); s = S[I[:, 0]]; r = rng.random((n, 4))[I[:, 0]]; alt = s[:, 1] + yb
         franja = np.interp(alt, [2, 13, 17, 28.5, 32, 42, 52], [.02, .72, .12, .86, .72, 1, 1]); on_ = np.sin(s[:, 0] * .9 + s[:, 1] * .55) * .12 + np.sin(s[:, 0] * .35 - 1) * .13; kk = franja + on_ + (r[:, 0] - .5) * .34
-        if k in ('pasion', 'altopas'): c = rampa(CALIDA, kk); o = rampa(FRIA, .55 + .5 * r[:, 1]); c = np.where((r[:, 2] < .07 + .10 * (franja > .5))[:, None], o, c)
+        if k in ('pasion', 'altopas'): c = rampa(CALIDA, kk); o = rampa(FRIA, .55 + .5 * r[:, 1]); c = np.where((r[:, 2] < .15 + .22 * (franja > .5))[:, None], o, c)
         elif k in ('nacimiento', 'altonac'): c = rampa(FRIA, kk); o = rampa(CALIDA, .55 + .45 * r[:, 1]); c = np.where((r[:, 2] < .05 + .06 * (franja > .6))[:, None], o, c)
         elif k == 'gloria': c = np.where((np.sin(s[:, 0] * .5) + r[:, 1] * 1.4 > .75)[:, None], rampa(CALIDA, .45 + kk * .55), rampa(FRIA, .45 + kk * .55))
         else: c = rampa(CALIDA, .35 + kk * .6) * np.interp(s[:, 0], [0, 26, 52], [1, .9, .25])[:, None] + rampa(FRIA, .3 + kk * .6) * np.interp(s[:, 0], [0, 26, 52], [.05, .2, .8])[:, None]

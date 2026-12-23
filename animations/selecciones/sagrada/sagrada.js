@@ -51,7 +51,7 @@ export async function crear(o) {
 
   // ---- estado de la función ----
   let plano = '', ant = -1, antes = null, tapados = [], cap = null, puntos = null, t0 = 0, zona = '', L = [], foco = [], cam = null, post = null;
-  const di = (u, m, f) => { if (u >= m && ant < m) f(); }, fuera = () => { K.quita(cap); cap = null; }, rot = (...a) => { fuera(); cap = K.rotulo(...a); }, dice = (quien, tx) => rot('bocata', tx, quien);
+  const di = (u, m, f) => { if (u >= m && ant < m) f(); }, fuera = () => { K.quita(cap); cap = null; }, rot = (...a) => { cap?.remove(); cap = K.rotulo(...a); }, dice = (quien, tx) => rot('bocata', tx, quien);
   const c_ = (pos, target, fov, x) => ({ pos, target, fov, roll: 0, focus: 0, aperture: 0, near: .08, far: 9000, ...x }), toma = (k, a, b, x) => ({ ...K.toma(clamp(k), a, b), near: .08, far: 9000, ...x });
   const suelta = () => { for (const n of tapados) n.visible = true; tapados = []; };
   const mundo = (z) => {
@@ -171,7 +171,7 @@ export async function crear(o) {
       const w = u - T.claxon, c1 = 2.6, x = fila(3, 9);
       calma(u); De.abre(clamp((v - .1) / 3.4)); coches(u, -1); if (u > 65.85 && u < 66.2) { const q = fila(0, v); L.push({ pos: [q[0], 2.6, q[2]], color: [40, 52, 80].map((c) => c * Math.exp(-(u - 65.85) * 14)), radius: 7 }); }      // chispa tímida de la pértiga, con su chasquido
      
-      cam = v < c1 ? toma(v / c1, { pos: [.9, 1.0, 33.5], target: [0, 2.3, 48], fov: 44 }, { pos: [.6, .9, 35], target: [0, 1.8, 48], fov: 44 }) : w < 0 ? toma((v - c1) / (T.claxon - T.puerta - c1), { pos: [-3.7, .75, 40.5], target: [0, .95, 45.6], fov: 46 }, { pos: [-3.5, .7, 38.2], target: [0, .9, 42.6], fov: 46 }) : c_([x[0] - 1.15, 1.35, x[2] - 2.1 + .1 * smooth(0, 1.2, w)], [x[0] + .02, 1.34, x[2] + .1], 44); post.exposure *= lerp(1, .34, smooth(c1 - 1.4, c1 + .4, v));
+      cam = v < c1 ? toma(v / c1, { pos: [.9, 1.0, 33.5], target: [0, 2.3, 48], fov: 44 }, { pos: [.6, .9, 35], target: [0, 1.8, 48], fov: 44 }) : w < 0 ? toma((v - c1) / (T.claxon - T.puerta - c1), { pos: [-3.7, .75, 40.5], target: [0, .95, 45.6], fov: 46 }, { pos: [-3.5, .7, 38.2], target: [0, .9, 42.6], fov: 46 }) : c_([x[0] - 1.15, 1.35, x[2] - 2.1 + .1 * smooth(0, 1.2, w)], [x[0] + .02, 1.34, x[2] + .1], 44); post.exposure *= lerp(1, .42, smooth(c1 - 1.4, c1 + .4, v));
       if (w > 0 && w < .3) cam = K.tiembla(cam, u, .5); di(u, T.claxon, () => rot('bocata', '¡MEEEC!')); di(u, T.claxon + .55, () => dice('El de los choques', 'perdón')); di(u, T.choques - .05, fuera);
     },
     choques(u, v) {
@@ -190,7 +190,7 @@ export async function crear(o) {
     tira(u, v) {
       const tt = u, e = .10 * Math.sin(v * 2.6) + .04 * Math.sin(v * 9), si = (i) => .30 + .14 * Math.sin(v * 5.2 + i * .5); cuerda(u, e, si, tt); if (v < 2.7) sombra(2.4, DY + 1, 51.6, 7); else sombra(-.4, DY + 1, 51.5, 5); const f = v > .5 ? .12 + .35 * smooth(3, 5.8, v) : 0; Fu.crac(0);
       cam = K.tiembla(v < 2.6 ? toma(v / 2.6, { pos: [7.8, DY + 2.5, 59.5], target: [2.6, DY + .9, 51.6], fov: 46 }, { pos: [-1.6, DY + 1.9, 58.4], target: [1.6, DY + .95, 51.6], fov: 48 }) : v < 4.3 ? toma((v - 2.6) / 1.7, { pos: [.9, DY + 1.35, 53.5], target: [-.2, DY + 1.2, 50.5], fov: 40 }, { pos: [.6, DY + 1.3, 52.7], target: [0, DY + 1.2, 50.3], fov: 36 }) : toma((v - 4.3) / 1.7, { pos: [-3.4, DY + 1.5, 55.8], target: [1.2, DY + 1.0, 51.4], fov: 50 }, { pos: [-2.4, DY + 1.4, 55.4], target: [1.2, DY + 1.0, 51.4], fov: 46 }), u, f);
-      di(u, 77.9, () => dice('Gaudí', '¡NO SE TOCA!')); di(u, 80.1, () => rot('grito abajo chico2', '¡TIRAD!')); di(u, 81.8, () => dice('El pavo', 'Esto se va a mover y yo no he firmado nada')); di(u, T.para - .1, fuera);
+      di(u, 77.9, () => dice('Gaudí', '¡NO SE TOCA!')); di(u, 80.1, () => rot('grito abajo chico2', '¡TIRAD!')); di(u, 81.45, fuera); di(u, 81.8, () => dice('El pavo', 'Esto se va a mover y yo no he firmado nada')); di(u, T.para - .1, fuera);
     },
     para(u, v) { parado(u, v); }, saca(u, v) { parado(u, v + T.saca - T.para); },
     // 19 · Vuelve el tiempo. Y se oye un crac
