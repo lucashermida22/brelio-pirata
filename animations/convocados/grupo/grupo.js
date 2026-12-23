@@ -44,7 +44,8 @@ function mono() {
 
 export async function grupo(lienzo, { ancho, alto, dpr, marcas }) {
   const M = { ...MARCAS, ...marcas }, g = lienzo.getContext('2d', { alpha: false }), D = dedo(), MONO = mono(); let fondo = null, papel = null, S = 0;
-  const [foto, ...caras] = await Promise.all([imagen(de('./assets/foto.webp')), ...Object.values(GENTE).map((p) => imagen(p[2]))]), CARA = Object.fromEntries(Object.entries(GENTE).map(([q, p], i) => [q, cara(p, caras[i], p.slice(3))]));
+  const [original, ...caras] = await Promise.all([imagen(de('./assets/foto.webp')), ...Object.values(GENTE).map((p) => imagen(p[2]))]), CARA = Object.fromEntries(Object.entries(GENTE).map(([q, p], i) => [q, cara(p, caras[i], p.slice(3))]));
+  let foto = null; if (original) { const [c, q] = lienzoDe(original.width, original.height); q.drawImage(original, 0, 0); foto = c; }      // ya descomprimida: abrirla no da tirones
   // los mensajes, por orden: desde es cuándo se le ve escribir; quita, si deja de escribir sin mandar nada
   const LARGO = 'ya he salido, arenita?', CHARLA = [{ que: 'arenita', t: M.arenita }, ...M.va.map(([quien, t]) => ({ que: 'dice', quien, t, desde: escribe(t, M), dice: 'va' })), { que: 'foto', quien: 'alvaro', t: M.foto, desde: M.duda }, { que: 'dice', quien: 'alvaro', t: M.voy, desde: M.cierra - 0.4, dice: 'voy' }, { que: 'amaga', quien: 'jordi', desde: M.jordi[0], quita: M.jordi[1] }];
   const DESPUES = [{ que: 'foto', quien: 'alvaro', t: -9 }, { que: 'dice', quien: 'alvaro', t: -9, dice: 'voy' }, { que: 'dice', quien: 'jordi', t: F.sale, dice: LARGO }]; let final = false;
@@ -82,19 +83,19 @@ export async function grupo(lienzo, { ancho, alto, dpr, marcas }) {
   // dónde cae cada mensaje: al entrar empuja a los de arriba
   function sitios(s) {
     let y = 0; const L = (final ? DESPUES : CHARLA).map((m) => { const nace = m.desde ?? m.t, h = (ALTO.escribe + HUECO) * sua(nace - 0.02, nace + 0.22, s) + (m.t === undefined ? -(ALTO.escribe + HUECO) * sua(m.quita, m.quita + 0.25, s) : (ALTO[m.que] - ALTO.escribe) * sua(m.t - 0.02, m.t + 0.22, s)), a = y; y += h; return [m, a]; });
-    const cabe = SUELO - (ARRIBA + CABE + 96), hoja = final ? 0 : 330 * sua(M.boton, M.boton + 0.35, s), sube = Math.max(0, y - (cabe - hoja)) * (final ? 0 : 1); S = ARRIBA + CABE + 96 - sube; return L.map(([m, a]) => [m, a + S]);
+    const cabe = SUELO - (ARRIBA + CABE + 96), hoja = final ? 0 : 366 * sua(M.boton, M.boton + 0.35, s), sube = Math.max(0, y - (cabe - hoja)) * (final ? 0 : 1); S = ARRIBA + CABE + 96 - sube; return L.map(([m, a]) => [m, a + S]);
   }
   const botonY = 372;
 
   function pantalla(s) {
-    g.drawImage(papel, X, ARRIBA, AN, 1100); const L = sitios(s);
+    if (foto && !final) g.drawImage(foto, X, ARRIBA, 4, 4); g.drawImage(papel, X, ARRIBA, AN, 1100); const L = sitios(s);
     if (!final) { const t = 'Mati ha cambiado el nombre a «Macacos»', y = S - 74; g.font = `500 25px ${LETRA}`; const w = g.measureText(t).width + 48; g.fillStyle = 'rgba(40,48,64,.85)'; caja(-w / 2, y, w, 46, 23); g.fill(); texto(t, 0, y + 32, 500, 25, '#aab5c8', 'center'); }
     for (const [m, y] of L) if (y > ARRIBA - 200) mensaje(m, y, s);
     if (final && s > F.visto) { g.globalAlpha = pinza((s - F.visto) / 0.25); texto('Visto por 7', IZQ + 8, S + ALTO.foto + 2 * ALTO.dice + 3 * HUECO + 34, 600, 34, '#9aa6ba'); g.globalAlpha = 1; }
     // la cabecera
     g.fillStyle = '#1b212d'; g.fillRect(X, ARRIBA, AN, CABE); g.fillStyle = 'rgba(255,255,255,.06)'; g.fillRect(X, ARRIBA + CABE - 2, AN, 2);
     const b0 = final ? 0 : sua(M.salto - 0.12, M.salto + 0.1, s) * (1 - sua(M.salto + 0.75, M.salto + 1.1, s));      // el reloj crece para que se vea el salto
-    g.save(); g.translate(X + 54, ARRIBA + 45); g.scale(1 + 1.5 * b0, 1 + 1.5 * b0); texto(final ? '02:14' : s < M.salto ? '21:07' : '21:52', 0, 11 * b0, 700, 27, b0 > 0.5 ? '#ffc557' : '#ffffffd0'); g.restore(); caja(-58, ARRIBA + 16, 116, 32, 16); g.fillStyle = '#000'; g.fill(); caja(X + AN - 104, ARRIBA + 24, 50, 24, 7); g.strokeStyle = '#ffffffb0'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#ffffffd0'; g.fillRect(X + AN - 99, ARRIBA + 29, 15, 14);
+    g.save(); g.translate(X + 54, ARRIBA + 45); g.scale(1 + 0.8 * b0, 1 + 0.8 * b0); texto(final ? '02:14' : s < M.salto ? '21:07' : '21:52', 0, 11 * b0, 700, 27, b0 > 0.5 ? '#ffc557' : '#ffffffd0'); g.restore(); caja(-58, ARRIBA + 16, 116, 32, 16); g.fillStyle = '#000'; g.fill(); caja(X + AN - 104, ARRIBA + 24, 50, 24, 7); g.strokeStyle = '#ffffffb0'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#ffffffd0'; g.fillRect(X + AN - 99, ARRIBA + 29, 15, 14);
     g.strokeStyle = '#dfe6f3'; g.lineWidth = 6; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(X + 42, ARRIBA + 92); g.lineTo(X + 26, ARRIBA + 110); g.lineTo(X + 42, ARRIBA + 128); g.stroke(); g.drawImage(MONO, X + 66, ARRIBA + 68, 84, 84);
     texto('Macacos', X + 170, ARRIBA + 106, 800, 42, '#fff'); const quien = L.filter(([m]) => m.desde && s >= m.desde && s < (m.t ?? m.quita)).map(([m]) => GENTE[m.quien][0]);
     texto(quien.length > 1 ? `${quien.length} están escribiendo…` : quien.length ? `${quien[0]} está escribiendo…` : 'Alex, Álvaro, Ana, Jordi, Lucas, Mati, Pol, tú', X + 170, ARRIBA + 143, 500, 24, quien.length ? '#ffc557' : '#9aa6ba'); telefono(X + AN - 62, ARRIBA + 110, 0.62, '#dfe6f3');
@@ -102,7 +103,7 @@ export async function grupo(lienzo, { ancho, alto, dpr, marcas }) {
     if (final) { const n = sua(F.bloquea, F.bloquea + 0.12, s); if (n > 0) { g.fillStyle = `rgba(1,1,2,${n})`; g.fillRect(X, ARRIBA, AN, AL); } return; }
     const b = sua(M.boton, M.boton + 0.35, s);
     if (b > 0) {
-      const l = s - M.pulsa, p = sua(M.pulsa - 0.05, M.pulsa, s) * (1 - sua(M.pulsa + 0.1, M.pulsa + 0.22, s)), y0 = 222 + (1 - b) * 360; g.fillStyle = `rgba(4,6,10,${0.3 * b + 0.45 * sua(0, 0.6, l)})`; g.fillRect(X, ARRIBA, AN, AL); g.fillStyle = '#1e2532'; caja(X, y0, AN, 1000, [48, 48, 0, 0]); g.fill();
+      const l = s - M.pulsa, p = sua(M.pulsa - 0.05, M.pulsa, s) * (1 - sua(M.pulsa + 0.1, M.pulsa + 0.22, s)), y0 = 186 + (1 - b) * 400; g.fillStyle = `rgba(4,6,10,${0.3 * b + 0.45 * sua(0, 0.6, l)})`; g.fillRect(X, ARRIBA, AN, AL); g.fillStyle = '#1e2532'; caja(X, y0, AN, 1000, [48, 48, 0, 0]); g.fill();
       Object.keys(GENTE).forEach((q, i) => redonda(q, -268 + i * 67, y0 + 22, 66));
       for (let i = 0; i < 4 && l > 0; i++) { const k = l / 0.9 - i * 0.28; if (k <= 0 || k >= 1) continue; g.strokeStyle = `rgba(92,230,150,${0.9 * (1 - k)})`; g.lineWidth = 16 * (1 - k) + 2; const r = 60 + k * 620; caja(-270 - r, botonY - r, 540 + 2 * r, 2 * r, r); g.stroke(); }
       g.save(); g.translate(0, botonY + (1 - b) * 360); g.scale(1 - 0.05 * p, 1 - 0.05 * p); g.fillStyle = 'rgba(0,0,0,.3)'; caja(-300, -56, 600, 128, 66); g.fill(); g.fillStyle = p > 0.4 ? '#27a862' : '#33c777'; caja(-300, -66, 600, 132, 66); g.fill(); telefono(-226, 0, 0.95, '#fff'); texto('LLAMAR A TODOS', 50, 18, 800, 50, '#fff', 'center'); g.restore();

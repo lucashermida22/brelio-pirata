@@ -1,8 +1,8 @@
-"""La foto de ver una sola vez: un muñeco inventado, con la capucha puesta y el móvil tapándole la cara, sentado en el baño. No sale nadie de verdad.
-python foto.py <salida.png> [tamaño 0-1] [muestras]   (pide el módulo bpy)"""
+"""La foto de ver una sola vez: el muñeco de Álvaro sentado en el baño, con el móvil tapándole la cara. Sin su careta: no sale ninguna foto suya.
+python foto.py <alvaro-moto.glb> <salida.png> [tamaño 0-1] [muestras]   (pide el módulo bpy)"""
 import bpy, sys, math, random
 from mathutils import Vector as V
-SALE, ESC, MUES = sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 1, int(sys.argv[3]) if len(sys.argv) > 3 else 160
+MUNECO, SALE, ESC, MUES = sys.argv[1], sys.argv[2], float(sys.argv[3]) if len(sys.argv) > 3 else 1, int(sys.argv[4]) if len(sys.argv) > 4 else 160
 random.seed(4); bpy.ops.wm.read_factory_settings(use_empty=True); E = bpy.context.scene; rad = math.radians
 
 def tinte(nombre, color, asp=.5, metal=0, piel=0, brilla=0, barniz=0, tela=0):
@@ -52,7 +52,7 @@ def plano(c, w, h, giro, m):
     for l in o.data.uv_layers[0].data: l.uv = (l.uv[0] * w, l.uv[1] * h)
     o.data.materials.append(m); return o
 
-PIEL = relieve(tinte('piel', (.62, .34, .22), .48, piel=.25), 260, .12, dist=.001); SUDA = relieve(tinte('sudadera', (.93, .52, .06), .92, tela=.4), 420, .35, dist=.0015); VAQ = relieve(tinte('vaquero', (.055, .11, .24), .88, tela=.3), 500, .4, dist=.0015)
+PIEL = relieve(tinte('piel', (.62, .34, .22), .48, piel=.25), 260, .12, dist=.001); VAQ = relieve(tinte('vaquero', (.022, .023, .027), .88, tela=.3), 500, .4, dist=.0015)
 LOZA = tinte('loza', (.86, .87, .86), .1, barniz=.6); BLANCO = tinte('papel', (.9, .89, .87), .95); GOMA = tinte('goma', (.88, .88, .86), .6); NEGRO = tinte('negro', (.012, .012, .016), .22, barniz=.6); CROMO = tinte('cromo', (.8, .8, .82), .12, 1); ROJO = tinte('rojo', (.6, .04, .03), .5); LONA = relieve(tinte('lona', (.7, .06, .05), .85), 500, .3, dist=.001)
 
 # el baño
@@ -77,19 +77,32 @@ torno([(0, 0), (.036, 0), (.036, .17), (.03, .19), (.018, .2), (.018, .225), (0,
 
 # el muñeco
 for s in (-1, 1): funde(tira([(s * .1, .02, .5), (s * .17, -.22, .53), (s * .215, -.42, .535)], [.092, .08, .062]) + tira([(s * .215, -.43, .525), (s * .205, -.4, .36), (s * .19, -.36, .1)], [.06, .062, .04]) + [bola((s * .217, -.455, .54), (.05, .045, .05)), bola((s * .205, -.345, .37), (.05, .045, .09))], PIEL, .006, 10)
-suda = tira([(0, .08, .68), (0, .1, .78), (0, .04, 1.0)], [.175, .175, .165]) + [bola((0, .01, .615), (.225, .2, .075)), bola((0, .06, 1.0), (.23, .12, .11)), bola((0, .03, 1.08), (.15, .12, .08))]
-MD, MI = V((.055, -.36, 1.19)), V((.4, -.33, 1.0))
-suda += tira([(.2, .05, 1.04), (.3, -.1, .84), (.125, -.3, 1.05)], [.085, .075, .058]) + tira([(-.2, .05, 1.04), (-.36, -.05, .82), (-.4, -.27, .93)], [.085, .075, .058])
-funde(suda, SUDA, .007, 9, [(.11, .035), (.045, .012)])
-capu = funde([bola((0, .02, 1.255), (.142, .15, .165)), bola((0, .0, 1.12), (.16, .14, .06))], SUDA, .006, 6, [(.09, .014)]); b = capu.modifiers.new('h', 'BOOLEAN'); hue = bola((0, -.13, 1.25), (.098, .13, .122)); hue.hide_render = True; b.object = hue; b.solver = 'EXACT'; pon(bola((0, .0, 1.245), (.095, .075, .12)), PIEL)
-for s in (-1, 1): o = funde(tira([(s * .05, -.115, 1.105), (s * .06, -.165, 1.02), (s * .055, -.165, .9)], [.006, .006, .006]) + [bola((s * .055, -.166, .885), (.009, .009, .016))], GOMA, .002, 2)
-bolsi = cubo((0, -.1, .72), (.25, .04, .13), (rad(-6), 0, 0), .02); pon(bolsi, SUDA)
-# la mano del móvil: los dedos por delante del canto; la otra, con el pulgar arriba
-M = (0, -.35, 1.235); pon(cubo(M, (.082, .011, .168), (0, rad(-5), 0), .009), tinte('movil', (.03, .05, .09), .18, .5, barniz=.8)); pon(cubo((M[0] + .022, M[1] - .008, M[2] + .055), (.034, .006, .044), (0, rad(-5), 0), .006), NEGRO)
-for z in (.066, .046): torno([(0, 0), (.0085, 0), (.0095, -.002)], (0, 0, 0), CROMO).matrix_world = __import__('mathutils').Matrix.Translation((M[0] + .027, M[1] - .0118, M[2] + z)) @ __import__('mathutils').Matrix.Rotation(rad(90), 4, 'X')
-bola((M[0] + .009, M[1] - .012, M[2] + .066), (.005, .002, .005)).data.materials.append(tinte('flash', (1, .97, .9), brilla=900))
-funde([bola((.075, -.325, 1.15), (.032, .03, .048))] + tira([(.12, -.3, 1.06), (.085, -.32, 1.12)], [.034, .032]) + [o for i in range(4) for o in tira([(.07, -.33, 1.195 - i * .022), (.055, -.362, 1.193 - i * .022), (.018 + .004 * i, -.366, 1.19 - i * .022)], [.012, .0115, .0095])] + tira([(.07, -.32, 1.18), (.055, -.325, 1.225)], [.014, .011]), PIEL, .003, 4)
-o = V((-.405, -.31, .985)); funde([bola(o, (.036, .042, .04))] + tira([(-.4, -.25, .93), o], [.034, .034]) + [q for i in range(4) for q in tira([o + V((-.03, -.012, .026 - i * .019)), o + V((-.018, -.05, .026 - i * .019)), o + V((.022, -.048, .026 - i * .019))], [.0125, .012, .011])] + tira([o + V((.008, -.01, .02)), o + V((.012, -.022, .062)), o + V((.006, -.016, .096))], [.016, .0135, .011]), PIEL, .003, 4)
+# de cintura para arriba, el muñeco de Álvaro (convocados/personajes, alvaro-moto.glb), sin su careta y con los brazos cambiados de sitio
+SITIO = V((0, -.18, -.375)); bpy.ops.import_scene.gltf(filepath=MUNECO); E.render.fps = 30; E.frame_set(15); A = bpy.data.objects['alvaro-moto']; A.location = SITIO; bpy.context.view_layer.update()
+for x in list(bpy.data.objects):
+    if x.name.startswith('Icosphere'): bpy.data.objects.remove(x)
+from mathutils import Matrix
+H = {b.name: b.matrix_basis.copy() for b in A.pose.bones}; A.animation_data_clear()
+for b in A.pose.bones: b.matrix_basis = H[b.name]
+bpy.context.view_layer.update()
+def brazo(lado, donde, giro, codo):      # la muñeca va a donde, con el codo hacia ese lado; la mano gira desde como agarraba el manillar
+    P = A.pose.bones; mundo = lambda n: A.matrix_world @ P[n + lado].matrix; S, C, W = (mundo(n).translation for n in ('UpperArm_', 'Forearm_', 'Hand_')); mano = mundo('Hand_').to_3x3(); a, b, d = (C - S).length, (W - C).length, donde - S; l = min(d.length, a + b - .002); u = d.normalized()
+    x = (a * a - b * b + l * l) / (2 * l); v = (codo - u * codo.dot(u)).normalized(); C2 = S + u * x + v * math.sqrt(max(0, a * a - x * x)); W2 = S + u * l
+    def gira(n, de, a_, pos): m = (de.rotation_difference(a_).to_matrix() @ mundo(n).to_3x3()).to_4x4(); m.translation = pos; P[n + lado].matrix = A.matrix_world.inverted() @ m; bpy.context.view_layer.update()
+    gira('UpperArm_', C - S, C2 - S, S); de = mundo('Hand_').translation - mundo('Forearm_').translation; gira('Forearm_', de, W2 - C2, C2); m = (giro @ mano).to_4x4(); m.translation = W2; P['Hand_' + lado].matrix = A.matrix_world.inverted() @ m; bpy.context.view_layer.update()
+brazo('L', V((.092, -.375, 1.17)), Matrix.Rotation(rad(-12), 3, 'X') @ Matrix.Rotation(rad(90), 3, 'Y'), V((1, .1, -1))); brazo('R', V((-.36, -.34, .99)), Matrix.Rotation(rad(20), 3, 'Z') @ Matrix.Rotation(rad(-90), 3, 'Y'), V((-1, .3, -1))); bpy.context.view_layer.update()
+# la mano libre, con el pulgar arriba: esa va aparte, en lugar de la suya
+P = A.pose.bones; w = (A.matrix_world @ P['Hand_R'].matrix).translation; P['Hand_R'].scale = (.001,) * 3; bpy.context.view_layer.update(); o = w + V((.004, -.035, .05))
+funde([bola(o, (.034, .04, .038))] + tira([w + V((-.006, .02, -.03)), o], [.03, .031]) + [q for i in range(4) for q in tira([o + V((-.028, -.012, .026 - i * .018)), o + V((-.016, -.048, .026 - i * .018)), o + V((.022, -.046, .026 - i * .018))], [.012, .0115, .0105])] + tira([o + V((.008, -.01, .02)), o + V((.014, -.022, .062)), o + V((.006, -.016, .094))], [.0155, .013, .0105]), PIEL, .003, 4)
+mu = bpy.data.objects['malla']; fuera = {i for i, m in enumerate(mu.data.materials) if m.name.split('.')[0] in ('pantalon', 'cuero', 'metal', 'suela', 'careta', 'carton', 'goma')}; CAMISA = next(m for m in mu.data.materials if m.name.startswith('camisa'))
+import bmesh
+g = bmesh.new(); g.from_mesh(mu.data); bmesh.ops.delete(g, geom=[f for f in g.faces if f.material_index in fuera], context='FACES'); g.to_mesh(mu.data); g.free()
+# los faldones de la camisa, por fuera y bien largos: tapan todo el regazo
+GRANA = relieve(tinte('faldon', (.125, .015, .034), .8, tela=.3), 700, .25, dist=.001)
+funde(tira([(0, .07, .8), (0, .07, .66)], [.15, .165]) + [bola((0, .02, .625), (.19, .19, .06)), bola((-.105, -.13, .605), (.095, .13, .032)), bola((.105, -.13, .605), (.095, .13, .032)), bola((0, -.13, .585), (.1, .125, .04))], GRANA, .005, 8, [(.06, .03), (.025, .01)])
+M = (.012, -.47, 1.205); pon(cubo(M, (.1, .011, .205), (0, rad(-5), 0), .009), tinte('movil', (.03, .05, .09), .18, .5, barniz=.8)); pon(cubo((M[0] + .022, M[1] - .008, M[2] + .068), (.04, .006, .05), (0, rad(-5), 0), .006), NEGRO)
+for z in (.08, .057): torno([(0, 0), (.0085, 0), (.0095, -.002)], (0, 0, 0), CROMO).matrix_world = Matrix.Translation((M[0] + .028, M[1] - .0118, M[2] + z)) @ Matrix.Rotation(rad(90), 4, 'X')
+bola((M[0] + .008, M[1] - .012, M[2] + .08), (.005, .002, .005)).data.materials.append(tinte('flash', (1, .97, .9), brilla=900))
 # los pantalones por los tobillos, con el cinturón
 pie = []
 for s in (-1, 1):
@@ -109,7 +122,7 @@ E.render.engine = 'CYCLES'; E.cycles.samples = MUES; E.cycles.use_denoising = Tr
 # el fogonazo del flash en el espejo, encima
 import numpy as np
 from bpy_extras.object_utils import world_to_camera_view
-u = world_to_camera_view(E, o, V((M[0] + .009, M[1] - .012, M[2] + .066))); im = bpy.data.images.load(SALE); w, h = im.size; a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(h, w, 4)
+u = world_to_camera_view(E, o, V((M[0] + .009, M[1] - .012, M[2] + .08))); im = bpy.data.images.load(SALE); w, h = im.size; a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(h, w, 4)
 y, x = np.mgrid[0:h, 0:w].astype(np.float32); x = (x - u.x * w) / w; y = (y - u.y * h) / w; d = np.hypot(x, y); g = .9 * np.exp(-(d / .022) ** 2) + .5 * np.exp(-d / .035) + .1 * np.exp(-d / .22)
 for t in (.35, 1.4, 2.45): p, q = x * np.cos(t) + y * np.sin(t), -x * np.sin(t) + y * np.cos(t); g += .55 * np.exp(-np.abs(p) / .06 - (q / .0028) ** 2)
 luz = g[..., None] * np.array([1, .97, .9], np.float32); a[..., :3] = 1 - (1 - np.clip(a[..., :3], 0, 1)) * (1 - np.clip(luz, 0, 1)); im.pixels.foreach_set(a.ravel()); im.filepath_raw = SALE; im.file_format = 'PNG'; im.save()
