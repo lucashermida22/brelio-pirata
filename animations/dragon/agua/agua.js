@@ -188,7 +188,7 @@ struct T { i0: u32, tipo: u32, n: u32, paso: u32 };
     let z = textureLoad(prof, vec2i(uv*dp), 0); if (tapado(zz, z)) { continue; }
     let px = vec2u(uv*f.tam.xy); let o = (px.y*W+px.x+lejos*nc)*3u; let a = min(tau*(1.-cer)/f32(ns), tope)*512.;
     if (cer < .98) { atomicAdd(&cap[o], u32(a+h.x)); let so = u32(a*ls+h.y); if (so > 0u) { atomicAdd(&cap[o+1u], so); } atomicAdd(&cap[o+2u], u32(a*la+h.x)); }
-    let nie = select(select(0., 1., cer > .25)+select(0., 4., cer <= .25 && (i & 3u) == 0u), 0., f.est.y > .5);     // con trozos no hace falta la bruma borrosa, que de cerca parecía humo
+    let nie = select(select(0., 1., cer > .25)+select(0., 4., cer <= .25 && (i & 3u) == 0u), select(0., .5, cer > .25), f.est.y > .5);     // con trozos basta un velo: la bruma borrosa, de cerca, parecía humo
     if (q.c > 0u && k == 0u && nie > 0.) {     // bruma: lo más fino, a baja resolución y desenfocado
       let j2 = vec2f(gau(h.yzx)*clamp(ab*.2, 2.2, 9.))+uv*f.tam.zw; if (all(j2 >= vec2f(0.)) && all(j2 < f.tam.zw)) { let pb = vec2u(j2); let ob = nc*6u+(pb.y*u32(f.tam.z)+pb.x)*3u; let ab = min(q.o*pxm*pxm, 30.)*nie*smoothstep(2., 10., c0.w)*max(cer, select(0., .5, q.c == 2u))*(f.tam.z*f.tam.w)/(f.tam.x*f.tam.y)*512.*16.;
         atomicAdd(&cap[ob], u32(ab+h.x)); atomicAdd(&cap[ob+1u], u32(ab*ls+h.y)); atomicAdd(&cap[ob+2u], u32(ab*la+h.z)); }
