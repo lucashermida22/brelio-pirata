@@ -1,5 +1,5 @@
 // Lo que usa Mati en modo JoJo: su figura con las poses, las letras ゴ de metal, la corona y la grúa del Stand, los mil puños y las palomas.
-import { m4, trs, norm, sub, cross, lerp3, invert, xform, rng } from '../engine/math.js';
+import { m4, trs, norm, sub, cross, lerp3, mulM, invert, xform, rng } from '../engine/math.js';
 import { extrude, merge, box, lathe, cylinder, sphere, transform } from '../engine/shapes.js';
 import { apoyo, qrot } from '../memes/cuerpos.js';
 import { coloca } from '../memes/cosas.js';
@@ -33,12 +33,13 @@ export function poses(P) {
   return api;
 }
 // M: lo que devuelve creaMati (mati3d.js). Se encadena pose → pon → muleta o toca, y se acaba con fin(cámara)
-export function crearFigura(M, K) {
-  const { P } = M, po = poses(P), inv = m4(); let m = m4();
+// Ca: la careta de cartón (crearCareta). fig.careta(true) se la pone; con una matriz, está suelta por el aire; con false, no está
+export function crearFigura(M, K, Ca = null) {
+  const { P } = M, po = poses(P), inv = m4(); let m = m4(), llevaCareta = false;
   const cuerpo = (d) => norm([0, 1, 2].map((k) => m[k * 4] * d[0] + m[k * 4 + 1] * d[1] + m[k * 4 + 2] * d[2]));      // dirección del mundo vista desde el cuerpo
   const fig = {
     root: M.root, M, P, poses: po,
-    pose(n, t = 0) { M.muleta(null); po[n] ? po[n](t) : M.pose(n, 1, t); return fig; },
+    pose(n, t = 0) { M.muleta(null); llevaCareta = false; po[n] ? po[n](t) : M.pose(n, 1, t); return fig; },
     pon({ pos, yaw = 0, cab = 0, ala = 0, piv = [0, 1, 0], s = 1, visible = true }) { m = coloca(m4(), pos, yaw, cab, ala, piv, s); M.set({ matrix: m, visible }); K.ve(M, visible); return fig; },
     hueso: (b) => { const h = M.hueso(b); return [h[12], h[13], h[14]]; },
     cara() { const h = fig.hueso('Head'), n = fig.hueso('Neck'), d = norm(sub(h, n)); return [h[0] + d[0] * .10, h[1] + d[1] * .10, h[2] + d[2] * .10, .235]; },
@@ -46,11 +47,18 @@ export function crearFigura(M, K) {
     muleta(punta = [0, -1, 0], mano = 'L') { const d = norm(punta).map((v) => -v); P.agarra(mano, cuerpo(d)); M.muleta({ mano, dir: d }); return fig; },
     // lleva la mano a un punto del mundo; k 0…1, de donde estuviera a él
     toca(S, p, k = 1, polo = [S === 'L' ? 1 : -1, -.4, -.2]) { invert(inv, m); const q = xform(inv, p), a = P.pos(S + ' Hand'); P.alcanza(S, lerp3(a, q, k), polo); return fig; },
-    fin(cam) { M.flush(cam); return fig; },
+    careta(v) { llevaCareta = v; return fig; },
+    fin(cam) { M.flush(cam); if (Ca) { const v = llevaCareta; K.ve(Ca, !!v && M.root.visible); if (v) { Ca.matrix = v === true ? mulM(m4(), M.hueso('Head'), Ca.sitio) : v; Ca.dirty = true; } } return fig; },
     // cubo que lo contiene entero: es lo que el estilo deja tal cual
     caja(aire = .3) { const p = ['Head', 'L Hand', 'R Hand', 'L Foot', 'R Foot', 'Pelvis', 'L Forearm', 'R Forearm', 'L Calf', 'R Calf'].map(fig.hueso); return [[0, 1, 2].map((k) => Math.min(...p.map((q) => q[k])) - aire), [0, 1, 2].map((k) => Math.max(...p.map((q) => q[k])) + aire)]; },
   };
   return fig;
+}
+
+// La careta de cartón de siempre, con su imagen tal cual, a la medida del Mati 3D. A: los amigos de los memes; de ellos salen el molde y la foto
+export function crearCareta(E, A, pack, oro = false) {
+  const o = A.crews[0].objs[1], b = pack.skel.bind, j = pack.skel.index.Head * 16, mat = E.mat({ name: 'careta de Mati', unlit: true, side: 'double', uniforms: { uFoto: o.mat.u.uFoto, uOro: oro ? 1 : 0 }, surf: `void surf(inout Surface s){ vec3 c=vCol.r>.75?texture(uFoto,vec3(vUV,0.)).rgb:vCol.r>.25?vec3(.42,.27,.145):vec3(.8); s.albedo=c; }` });
+  const r = E.obj({ geo: o.geo, mat, static: false, cull: false }); r.sitio = coloca(m4(), [0, -.005, .035], 0, 0, 0, [0, 0, 0], 1.16); const q = m4(); q[12] = -b[j + 12]; q[13] = -b[j + 13]; q[14] = -b[j + 14]; mulM(r.sitio, r.sitio, q); return r;
 }
 
 // ---- ゴ ----
