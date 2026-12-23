@@ -5,6 +5,7 @@ const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), sm = (x) => { x = c
 const rnd = (i) => { const s = Math.sin(i * 91.17 + 7.3) * 43758.5453; return s - Math.floor(s); };
 
 // ---- pinceladas: cintas curvas en pantalla, núcleo blanco, borde azul y trazo seco ----
+import { makeCaza, CAZA } from './caza.js';
 export function makeStrokes(T, scene, n = 26) {
   const N = 110, P = [], I = []; for (let i = 0; i <= N; i++) for (let j = 0; j < 5; j++) { P.push(i / N, j / 2 - 1, 0); if (i < N && j < 4) { const a = i * 5 + j; I.push(a, a + 1, a + 5, a + 1, a + 6, a + 5); } }
   const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setIndex(I);
@@ -37,8 +38,8 @@ function makeCoil(T, scene, N = 90) {
   return { m, set(fn, cam, w) { m.visible = true; for (let i = 0; i < N; i++) { const q = i / (N - 1); fn(q, a); fn(q + .006, b); d.subVectors(b, a); c.copy(cam.position).sub(a); const far = c.length(); d.cross(c).normalize().multiplyScalar(w * (.35 + .65 * Math.min(1, q * 4)) * (.5 + far * .02)); P.set([a.x + d.x, a.y + d.y, a.z + d.z, a.x - d.x, a.y - d.y, a.z - d.z], i * 6); } at.needsUpdate = true; } };
 }
 
-export function makeFinale({ T, scene, cam, g, W, F, q, wTeam, set, portrait, at_, BAR, ST, BL }) {
-  const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Bz = W.beast, SC = Bz.sc, HOME = v3(0, Bz.y0, Bz.z0), S = { dark: 0, red: 0, white: 0, lens: 0, sh: 0, lines: 0, ink: 0, dim: 1, glow: 0 };
+export function makeFinale({ T, scene, cam, g, W, F, q, wTeam, set, portrait, at_, BAR, ST, BL, boxer, kills }) {
+  const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Bz = W.beast, SC = Bz.sc, HOME = v3(0, Bz.y0, Bz.z0), S = { dark: 0, red: 0, white: 0, lens: 0, sh: 0, lines: 0, ink: 0, dim: 1, glow: 0, hoja: 1, imp: 0, ip: null, is: 0, foco: 0, vin: 0, halo: 0, brillo: 0 };
   const coil = makeCoil(T, scene), M = q.mob ? .4 : 1;
   const jets = Array.from({ length: 7 }, () => BL.burst(Math.round(560 * M), { speed: 25, up: 6, grav: 13, drag: .7, size: 1.1, cone: .7, life: 2.4, emit: .7 }));
   const sprays = Array.from({ length: 7 }, () => BL.burst(Math.round(420 * M), { speed: 24, up: 4, grav: 11, drag: 1.4, size: .95, flat: .5, cone: .3, life: 1.7 }));
@@ -55,7 +56,7 @@ export function makeFinale({ T, scene, cam, g, W, F, q, wTeam, set, portrait, at
   const face = (b, d, side, up, f, r) => { b.root.updateMatrixWorld(true); const h = b.headPos(v3()), X = v3(1, 0, 0).applyQuaternion(b.root.quaternion), Z = v3(0, 0, 1).applyQuaternion(b.root.quaternion); look(h.clone().addScaledVector(Z, d * (portrait() ? 1.2 : 1)).addScaledVector(X, side).add(v3(0, up, 0)), h, f, r); };
   const gore = (i, t, t0, p, dir, size = 1, o = {}) => { const a = t - t0, on = a >= 0 && a < (o.hold || 2.3); const slow = o.slow ? .012 + Math.max(0, a - o.slow) + (1 - Math.exp(-a * 11)) * .3 + a * .05 : a; [jets[i], sprays[i]].forEach((b) => { b.k(Math.max(.22, size < 1 ? .3 + .7 * size : .45 + .55 * size) * (size < .2 ? .75 : 1)); b.m.visible = on; b.t.value = on ? slow : -1; b.o.value.copy(p); b.d.value.copy(dir); }); };
   const free = () => { if (wTeam[0].root.scale.x !== 1) wTeam.forEach((b) => b.root.scale.setScalar(1)); };
-  const reset = () => { free(); Object.keys(S).forEach((k) => { S[k] = k === 'dim' ? 1 : 0; }); coil.m.visible = false; [...jets, ...sprays, fount, mist, dust, rock].forEach((b) => { b.m.visible = false; b.t.value = -1; }); };
+  const reset = () => { free(); Object.keys(S).forEach((k) => { S[k] = k === 'dim' || k === 'hoja' ? 1 : 0; }); coil.m.visible = false; [...jets, ...sprays, fount, mist, dust, rock].forEach((b) => { b.m.visible = false; b.t.value = -1; }); };
   const puff = (b, a, p, max = 4) => { b.m.visible = a >= 0 && a < max; b.t.value = b.m.visible ? a : -1; b.o.value.copy(p); }, flash = (a, d = .05) => { if (a >= 0 && a < d) S.white = 1; else if (a >= d && a < d + .16) S.white = Math.max(S.white, .4 * (1 - (a - d) / .16)); };
   // punto del brazo derecho: 0 muñeca, .5 codo, 1 hombro
   const arm = (s) => { const A = bp('haR'), B_ = bp('faR'), C = bp('uaR'); return s < .5 ? A.lerp(B_, s * 2) : B_.lerp(C, s * 2 - 1); };
@@ -148,6 +149,7 @@ export function makeFinale({ T, scene, cam, g, W, F, q, wTeam, set, portrait, at
     [17.97, 18.6, (k, t) => { const J_ = sway(t), a = lerp(1.45, -1.45, sm(k * .95)), c = rest(0, 1.42, 0), z = t > LAST ? eo((t - LAST) / .17) : 0, D_ = (37 + z * 10) * wideK(), C = c.clone().add(v3(Math.sin(a) * D_, 8 + 22 * Math.pow(Math.cos(a), 2) + z * 3, -Math.cos(a) * D_ * .6 - 7)); dance(t, 17.97, C, J_); look(C, c.clone().add(v3(0, 1, 0)), 54, lerp(-.14, .08, k));
       // el anillo de luz que van cerrando entre todos
       const q_ = cl((t - PASS[6].t + .08) / (LAST - PASS[6].t + .02)), f0 = PASS[6].f[0], span = -6.4 * q_; if (q_ > .02) coil.set((x, o) => o.copy(rest(f0 + span * (1 - x), 1.45, .262 + z * .05)), cam, .5 + z * 1.1); if (t > LAST) { flash(t - LAST, .035); S.sh = .5 * Math.exp(-(t - LAST) * 7); } }]);
+  const presa = kills.find((k) => k.presa), CZ = presa && makeCaza({ T, scene, cam, W, wTeam, hero: presa.o, otros: W.giants, K: { put, face, look, hide, gore, flash, boxer }, S, ST, BAR, at_, portrait }); if (CZ) SHOTS.push(...CZ.SHOTS);
   SHOTS.sort((a, b) => a[0] - b[0]);
   function nape() { return bp('neck', 0, .06, -.12); }
   function back() { const c0 = bp('chest', 0, 0, 0), n = bp('chest', 0, 0, -1).sub(c0).normalize(), f = bp('chest', 0, 1, 0).sub(c0).normalize(), p = W.beastSkin(.0, 1.36, -.26, v3()).addScaledVector(n, .3); return [p, n, f]; }
@@ -155,6 +157,6 @@ export function makeFinale({ T, scene, cam, g, W, F, q, wTeam, set, portrait, at
     look(an.clone().add(v3(e * lerp(-3, -5.5, k), lerp(-1.3, -.8, k), lerp(19, 21, k) * wideK())), an.clone().add(v3(e * lerp(2.5, -2, k), 3.6, 0)), 56, e * lerp(-.16, .08, k)); ST.add(p.clone().add(v3(e * 14, 1, 1)), an.clone().add(v3(0, 6, 9)), an.clone().add(v3(-e * 15, .5, 4)), .2, s + .03, .22, { seed: 6 + e }); ST.add([e * 1.3, .1], [0, -.5], [-e * 1.35, .25], .11, s - .03, .24, { seed: 14 + e }); ST.add(p.clone().add(v3(e * 9, .5, 0)), p.clone().add(v3(e * 5, -1, 0)), p.clone().add(v3(e * .8, 0, 0)), .06, .06 + a * .2, .3, { gas: 1, stay: 1, back: 1, seed: Math.floor(t * 12) + 1 });
     if (s > 0) { gore(e > 0 ? 4 : 5, t, t - s, an.clone().add(v3(0, 1, 3)), v3(-e * .8, .6, .5), .75); flash(s, .04); S.dark = s > .04 && s < .12 ? .8 : 0; } S.sh = s > 0 ? .5 * Math.exp(-s * 8) : .04; S.lines = .3; }
 
-  return { S, on: (c) => c >= SHOTS[0][0] && c < 20.9, reset, cuts: SHOTS.map((s) => s[0]), passes: PASS, close: LAST,
+  const NK = () => bp('neck', 0, .06, -.12); return { S, CZ, golpes: [{ t: at_(10.5) + .3 * .25 * BAR, L: [2, 1], p: () => null }, { t: at_(13.5) + .06, L: [2, 1, 3], p: () => hp(0, .05, .13) }, { t: PASS[3].t, L: [1, 2], p: () => null }, { t: LAST, L: [1, 3], p: () => null }, { t: at_(N_) + .34, L: [1, 2, 3, 2, 1], p: NK }], on: (c) => (CZ && c >= 100) || (c >= SHOTS[0][0] && c < 20.9), reset, cuts: SHOTS.map((s) => s[0]), passes: PASS, close: LAST,
     run(c, t) { reset(); PASS.forEach((o, i) => { const k = sm((t - o.t + .07) / .13); W.beastCut(i, o.f[0], lerp(o.f[0], o.f[1], k), o.y[0], lerp(o.y[0], o.y[1], k)); }); const s = SHOTS.find((x) => c >= x[0] && c < x[1]) || SHOTS[SHOTS.length - 1]; s[2](cl((c - s[0]) / (s[1] - s[0])), t, (c - s[0]) * BAR); W.beastDim(S.dim); W.beastGlow(S.glow); } };
 }

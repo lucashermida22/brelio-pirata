@@ -88,7 +88,7 @@ def build(name,cfg):
         dsp+=cfg['ribs']*.0045*np.exp(-((H[:,1]-(1.405+.12*(ax-.02)))/.008)**2)*(fz>.0)*np.clip((.19-ax)/.03,0,1)*tor
         dsp+=cfg['ribs']*.004*np.exp(-(H[:,0]/.008)**2)*(np.sin(H[:,1]*2*math.pi/.032)*.6+.4)*(fz<-.3)*np.clip((1.5-H[:,1])/.05,0,1)*tor
     if cfg.get('abs'):
-        m=np.clip((1.2-H[:,1])/.03,0,1)*np.clip((H[:,1]-.95)/.03,0,1)*(fz>.35)*np.clip((.085-ax)/.02,0,1); dsp+=cfg['abs']*m*(.006*np.abs(np.sin((H[:,1]-.95)*math.pi/.062))**.6*np.abs(np.sin(np.clip(ax/.07,0,1)*math.pi))**.6-.002); dsp-=.004*np.exp(-(H[:,0]/.006)**2)*(fz>.35)*np.clip((H[:,1]-.98)/.05,0,1)*np.clip((1.37-H[:,1])/.03,0,1)*tor
+        m=np.clip((1.2-H[:,1])/.03,0,1)*np.clip((H[:,1]-.95)/.03,0,1)*(fz>.35); gr=np.exp(-((((H[:,1]-.965)/.062+.5)%1-.5)/.09)**2)*np.clip((.075-ax)/.03,0,1)+.8*np.exp(-((ax-.078-.02*(H[:,1]-1.05))/.009)**2); dsp-=cfg['abs']*.0042*m**.5*gr*np.clip((.11-ax)/.02,0,1); dsp-=.004*np.exp(-(H[:,0]/.006)**2)*(fz>.35)*np.clip((H[:,1]-.98)/.05,0,1)*np.clip((1.37-H[:,1])/.03,0,1)*tor
     H=H+N*dsp[:,None]; hm.vertices.foreach_set('co',bl(H).astype(np.float32).ravel()); hm.update()
     # ---- marcas de color, medidas sobre la malla fina ----
     eyes=[P[np.unique(F[G==g])].mean(0) for g in('helper-l-eye','helper-r-eye')]; er=np.ptp(P[np.unique(F[G=='helper-l-eye'])][:,0])/2; mouth=P[T].mean(0); headw=hw[4]; zf=H[:,2]
@@ -185,7 +185,7 @@ def build(name,cfg):
     loN=np.empty(len(me.vertices)*3,np.float32); me.vertices.foreach_get('normal',loN); loN=ub(loN.reshape(-1,3))
     comp={}      # parte: 1 = cabeza (por encima del corte)
     for fa in bm.faces:
-        cz=fa.calc_center_median(); up_=1 if cz.z>1.545 and abs(cz.x)<.3 and True else 0
+        cz=fa.calc_center_median(); up_=1 if abs(cz.x)<.3 and (cz.z>1.545 or (cz.z>1.36 and sum(v[wl[4]] for v in fa.verts)/len(fa.verts)>.62)) else 0
         for lp in fa.loops:
             u=lp[uvl].uv; k=(lp.vert.index,round(u.x,5),round(u.y,5),up_)
             if k not in nv:

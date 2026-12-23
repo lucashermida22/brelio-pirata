@@ -39,6 +39,19 @@ def soldier(name,cfg):
                 b=f'finger{fi}-{k}.{S}'; B=SK['bones'][b]; dr=norm(J[B['tail']]-J[B['head']]); side=norm(np.cross(dr,[0,1,0])*1.); R[b]=rotm(side,-s([0,78,96,62][k])) if fi>1 else rotm(norm(np.array([-.25*q,.35,1.])),-q*s([0,18,34,40][k]))@rotm(side,-s([0,8,14,14][k]))
         R['upperarm01.'+S]=rotm([0,0,1],q*s(46))
     P=retarget(pose(V,R),cfg['rad']); jw=np.zeros(len(V0))
+    # pelvis lisa: se recoge hacia arriba y se alisa
+    b_=G=='body'; q0=np.unique(F[b_]); nb={}
+    for f_ in F[b_]:
+        for a_ in range(4): nb.setdefault(int(f_[a_]),set()).update((int(f_[(a_+1)%4]),int(f_[a_-1])))
+    ax_=np.abs(P[:,0]); sel=[i for i in q0 if ax_[i]<.105 and .66<P[i,1]<.99 and WO[i,11]+WO[i,14]+WO[i,0]>.8]; mid=[i for i in sel if ax_[i]<.022]; low_=P[mid][:,1].min(); y0=.93; k_=(y0-.852)/(y0-low_)
+    for i in sel:
+        w_=np.exp(-(ax_[i]/.05)**4)
+        if P[i,1]<y0: P[i,1]=P[i,1]*(1-w_)+(y0-(y0-P[i,1])*k_)*w_
+    Q=P.copy()
+    for it in range(46):
+        for i in sel:
+            w_=.62*np.exp(-(ax_[i]/.062)**4)*np.clip((.97-P[i,1])/.05,0,1); Q[i]=P[i]*(1-w_)+P[list(nb[i])].mean(0)*w_
+        P[sel]=Q[sel]
     # ---- malla de piel con corte limpio en el cuello ----
     b=(G=='body'); b&=(P[F][:,:,1].mean(1)<1.515)|(np.abs(P[F][:,:,0]).mean(1)>.16); f=F[b]; ft=FT[b]; use=np.unique(f); re=-np.ones(len(P),int); re[use]=np.arange(len(use))
     bpy.ops.wm.read_factory_settings(use_empty=True); sc=bpy.context.scene
@@ -76,7 +89,7 @@ def soldier(name,cfg):
     armf=1-np.abs(nz(np.array([44,17,17]),3)*2-1); wr_=(.25+.9*near(.47,.09,ax)+.5*near(.24,.06,ax)+.6*near(.68,.04,ax))*(arm>.4)*armf**2+(arm<=.4)*(.35*fold**2+.6*near(1.16,.05,y)*fold2**2+.9*near(.50,.05,y)*fold2**2*(leg>.2)+.7*near(.86,.06,y)*fold2**2)
     legx=np.where(y>.48,.1+.012*st(.9,.48,y),.112); la=np.arctan2(z,(ax-legx)); band=lambda c,w_,v:np.clip(1.6-np.abs(v-c)/w_,0,1)
     strap=np.zeros(n)
-    for yy in(.735,.63,.54): strap=np.maximum(strap,band(yy+.012*np.sin(la),.009,y)*(leg>.6))
+    for yy in(.72,.55): strap=np.maximum(strap,band(yy+.012*np.sin(la),.0075,y)*(leg>.6))
     strap=np.maximum(strap,band(0,.10,la)*(leg>.5)*(y>.5)*(y<.95)); strap=np.maximum(strap,band(.985,.017,y)*(arm<.4)); strap=np.maximum(strap,band(1.255,.010,y+.02*ax)*(arm<.35)); vs_=band(.082,.010,ax-.05*st(1.2,1.42,y)*0)*(arm<.45)*(y>.985); strap=np.maximum(strap,vs_)
     strap=np.maximum(strap,band(0,.011,(ax*.9-(1.36-y)*.42))*(N[:,2]<-.2)*(y>1.0)*(arm<.4)); bstr=np.maximum(band(.405,.010,y),band(.30,.009,y))*boot; bstr=np.maximum(bstr,band(.105,.010,y+.25*z)*boot)
     buck=np.clip(1.5-np.maximum(np.abs(ax-.082)/.014,np.abs(y-1.253)/.014),0,1)*(N[:,2]>.2)*(arm<.3); buck=np.maximum(buck,np.clip(1.5-np.maximum(ax/.026,np.abs(y-.985)/.02),0,1)*(N[:,2]>.2))

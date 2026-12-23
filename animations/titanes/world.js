@@ -1,25 +1,12 @@
 // El escenario: la muralla (su adarve es y = 0), la ciudad a sus pies y los titanes marchando al otro lado.
 import { wetStone } from './cine.js';
+import { buildEscenario, makeSky } from './escenario.js';
 import { makeTitanKit } from './titan.js';
 import { beastJaw, boxerGeometry, makeBoxer, mixPose, POSE } from '../ring/boxer.js';
 const rnd = (i) => { const s = Math.sin(i * 127.1 + 31.7) * 43758.5453; return s - Math.floor(s); };
 export const GROUND = -30, STREET = 26, PERCH = { x: 66, y: -11.5 };
 
 const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
-const stone = (base, w = 1024, h = 1024, rows = 16) => cv(w, h, (g) => {
-  g.fillStyle = '#2b2422'; g.fillRect(0, 0, w, h); const H = h / rows;
-  for (let r = 0; r < rows; r++) for (let c = -1; c < 9; c++) { const W = w / 8, x = c * W + (r % 2) * W / 2, k = rnd(((c + 8) % 8) * 13 + r * 7.7); g.fillStyle = `hsl(${base},${10 + k * 8}%,${27 + k * 13}%)`; g.fillRect(x + 2, r * H + 2, W - 4, H - 4); g.fillStyle = 'rgba(255,230,200,.07)'; g.fillRect(x + 2, r * H + 2, W - 4, 5); }
-  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(15,10,8,${rnd(i) * .16})`; g.beginPath(); g.ellipse(rnd(i + 5) * w, rnd(i + 9) * h, 4 + rnd(i + 2) * 42, 8 + rnd(i + 3) * 70, 0, 0, 7); g.fill(); }
-});
-const facade = () => cv(512, 768, (g, w, h) => {      // entramado de madera con ventanas encendidas
-  g.fillStyle = '#b3a184'; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(60,40,25,${rnd(i) * .13})`; g.fillRect(rnd(i + 3) * w, rnd(i + 8) * h, 10 + rnd(i) * 90, 4 + rnd(i + 1) * 40); }
-  g.strokeStyle = '#3a2517'; g.lineWidth = 20;
-  for (let f = 0; f < 4; f++) { const y = f * h / 4; g.strokeRect(0, y, w, h / 4); [1, 2, 3].forEach((c) => { g.beginPath(); g.moveTo(c * w / 4, y); g.lineTo(c * w / 4, y + h / 4); g.stroke(); });
-    g.lineWidth = 12; g.beginPath(); g.moveTo(0, y + h / 4); g.lineTo(w / 4, y); g.moveTo(w, y + h / 4); g.lineTo(w * .75, y); g.stroke(); g.lineWidth = 20;
-    [1, 2].forEach((c) => { const lit = rnd(f * 5 + c) > .45, x = c * w / 4 + 30, yy = y + 48; g.fillStyle = lit ? '#ffc46b' : '#2a2320'; g.fillRect(x, yy, w / 4 - 60, h / 4 - 86); g.strokeStyle = '#2b1a10'; g.lineWidth = 7; g.strokeRect(x, yy, w / 4 - 60, h / 4 - 86); g.beginPath(); g.moveTo(x + (w / 4 - 60) / 2, yy); g.lineTo(x + (w / 4 - 60) / 2, yy + h / 4 - 86); g.stroke(); g.strokeStyle = '#3a2517'; g.lineWidth = 20; }); }
-});
-const tiles = () => cv(512, 512, (g) => { g.fillStyle = '#4b1c13'; g.fillRect(0, 0, 512, 512); for (let r = 0; r < 16; r++) for (let c = -1; c < 16; c++) { const k = rnd(((c + 16) % 16) * 3 + r * 17); g.fillStyle = `hsl(${10 + k * 9},${42 + k * 12}%,${21 + k * 13}%)`; g.beginPath(); g.roundRect(c * 32 + (r % 2) * 16 + 1, r * 32 + 2, 30, 34, [0, 0, 13, 13]); g.fill(); } });
 
 export const CARNE = (mob) => (mob ? ['a', 'b', 'c', 'e', 'soldado'] : ['a', 'b', 'c', 'd', 'e', 'f', 'soldado']);
 // quién va en cada fila: [cuerpo, tamaño, tono de piel, pelo]
@@ -29,45 +16,8 @@ export function buildWorld(g, U, win = false, carne = null) {
   const SC = g.T.ShaderChunk; if (SC && !SC.opaque_fragment.includes('/*sano*/')) SC.opaque_fragment += '\n/*sano*/ if(!(gl_FragColor.r<=200.&&gl_FragColor.g<=200.&&gl_FragColor.b<=200.&&gl_FragColor.r>=0.&&gl_FragColor.g>=0.&&gl_FragColor.b>=0.)) gl_FragColor=vec4(.1,.04,.02,1.);';
   const { T, scene, tex, q } = g, std = (o) => new T.MeshStandardMaterial(o);
   const rep = (c, x, y) => { const t = tex(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(x, y); return t; };
-  scene.fog = new T.FogExp2(0x7a3420, .0085);
-
-  // ---- cielo: ocaso en llamas con humo ----
-  const sky = new T.Mesh(new T.SphereGeometry(420, 48, 24), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, fog: false, uniforms: { uT: U.time },
-    vertexShader: 'varying vec3 d; void main(){ d=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
-    fragmentShader: `varying vec3 d; uniform float uT; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5); }
-      float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-      float fb(vec2 p){ float a=0.,w=.5; for(int i=0;i<5;i++){ a+=n(p)*w; p=p*2.07+3.1; w*=.5; } return a; }
-      void main(){ vec3 v=normalize(d); float y=v.y; float s=max(1e-4,dot(v,normalize(vec3(.05,.07,-1.))));
-        vec3 c=mix(vec3(.95,.36,.09),vec3(.33,.055,.035),smoothstep(-.02,.3,y)); c=mix(c,vec3(.045,.018,.035),smoothstep(.22,.85,y));
-        c+=vec3(1.,.55,.2)*(pow(s,9.)*.5+pow(s,90.)*1.1);
-        vec2 p=v.xz/(abs(y)*1.15+.2)*1.25+7.; float k=fb(p*vec2(1.,1.35)+vec2(uT*.02,-uT*.012)+fb(p*2.)*.8);
-        float sm=smoothstep(.42,.82,k)*smoothstep(-.05,.12,y); c=mix(c,vec3(.09,.028,.022)+vec3(.8,.28,.08)*pow(s,5.)*.35,sm*.82);
-        gl_FragColor=vec4(c,1.); }` })); sky.frustumCulled = false; scene.add(sky);
-
-  // ---- muralla ----
-  const sideM = std({ map: rep(stone(22), 26, 3), roughness: .95 }), topM = std({ map: rep(stone(26, 1024, 1024, 8), 44, 1), roughness: .9 }); sideM.bumpMap = sideM.map; sideM.bumpScale = 5; topM.bumpMap = topM.map; topM.bumpScale = 3.5;
-  const wet = wetStone(T, g, scene, topM, { q, time: U.time });
-  const wall = new T.Mesh(new T.BoxGeometry(420, -GROUND, 9.4), [sideM, sideM, topM, topM, sideM, sideM]); wall.position.y = GROUND / 2; wall.receiveShadow = true; wall.userData.sinReflejo = true; scene.add(wall);
-  const crenM = std({ map: rep(stone(24, 512, 512, 4), .25, 1), roughness: .92 }), M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), S = new T.Vector3(1, 1, 1), Y = new T.Vector3(0, 1, 0);
-  const cren = new T.InstancedMesh(new T.BoxGeometry(1.5, 1.0, .6), crenM, 80); for (let i = 0; i < 80; i++) cren.setMatrixAt(i, M.makeTranslation((i - 39.5) * 2.6, .5, -4.4)); cren.castShadow = cren.receiveShadow = true; scene.add(cren);
-  const lip = new T.Mesh(new T.BoxGeometry(420, .34, .6), crenM); lip.position.set(0, -.1, 4.75); scene.add(lip);
-  const but = new T.InstancedMesh(new T.BoxGeometry(3.2, -GROUND - 2.5, 2.2), std({ map: rep(stone(22, 512, 1024, 16), .5, 3), roughness: .95 }), 22); for (let i = 0; i < 22; i++) but.setMatrixAt(i, M.makeTranslation((i - 10.5) * 17, GROUND / 2 - 1.2, 5.4)); scene.add(but);
-
-  // ---- ciudad ----
-  const gnd = std({ color: 0x3a2a21, roughness: 1 }), ground = new T.Mesh(new T.PlaneGeometry(700, 500), gnd); ground.rotation.x = -Math.PI / 2; ground.position.y = GROUND; scene.add(ground);
-  const fac = tex(facade()), bodyM = std({ map: fac, roughness: .9, emissive: 0xffffff, emissiveMap: tex(cv(512, 768, (g2, w, h) => { g2.fillStyle = '#000'; g2.fillRect(0, 0, w, h); for (let f = 0; f < 4; f++) [1, 2].forEach((c) => { if (rnd(f * 5 + c) > .45) { g2.fillStyle = '#d9822e'; g2.fillRect(c * w / 4 + 34, f * h / 4 + 52, w / 4 - 68, h / 4 - 94); } }); })), emissiveIntensity: .8 }), roofM = std({ map: rep(tiles(), 2, 2), roughness: .85, side: T.DoubleSide });
-  const box = new T.BoxGeometry(1, 1, 1); box.translate(0, .5, 0);
-  const roof = new T.BufferGeometry(); { const a = .56, v = [-a, 0, a, a, 0, a, a, 1, 0, -a, 1, 0, a, 0, -a, -a, 0, -a, -a, 1, 0, a, 1, 0], u = [0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 1, 1, 0, 1]; roof.setAttribute('position', new T.Float32BufferAttribute([...v, -a, 0, a, -a, 1, 0, -a, 0, -a, a, 0, a, a, 0, -a, a, 1, 0], 3)); roof.setAttribute('uv', new T.Float32BufferAttribute([...u, 0, 0, .5, 1, 1, 0, 0, 0, 1, 0, .5, 1], 2)); roof.setIndex([0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 11, 12, 13]); roof.computeVertexNormals(); }
-  const H = [];
-  [13.2, 36.6, 48, 60, 72, 85, 99, 114].forEach((z, r) => { const near = r < 2; for (let x = -112; x <= 112; x += 8.4) { const id = r * 100 + x; if (!r && Math.abs(x) < 15) continue; if (!near && rnd(id) > .86) continue; H.push([x + (near ? 0 : (rnd(id + 1) - .5) * 3), z, 7.6 + rnd(id + 2) * .7, near ? 8.2 : 8 + rnd(id + 3) * 3, (near ? 15.5 : 9) + rnd(id + 4) * 6.5, rnd(id + 5)]); } });
-  const hb = new T.InstancedMesh(box, bodyM, H.length), hr = new T.InstancedMesh(roof, roofM, H.length), C = new T.Color();
-  H.forEach(([x, z, w, d, h, k], i) => { const turn = k > .5 && i > 60; Q.setFromAxisAngle(Y, turn ? Math.PI / 2 : 0); hb.setMatrixAt(i, M.compose(P.set(x, GROUND, z), Q, S.set(w, h, d))); hr.setMatrixAt(i, M.compose(P.set(x, GROUND + h, z), Q, S.set(w, 3.4 + k * 2, d))); C.setHSL(.07 + k * .03, .1 + k * .2, .62 + k * .25); hb.setColorAt(i, C); });
-  [hb, hr].forEach((m) => { m.frustumCulled = false; m.receiveShadow = true; scene.add(m); });
-  // torres: las dos azoteas de salida y unas agujas de iglesia
-  const tw = new T.MeshStandardMaterial({ map: rep(stone(20), 1, 2), roughness: .95 });
-  const tower = (x, z, w, y, spire) => { const m = new T.Mesh(new T.BoxGeometry(w, y - GROUND, w), tw); m.position.set(x, (y + GROUND) / 2, z); m.receiveShadow = m.castShadow = true; scene.add(m); const c = new T.Mesh(new T.BoxGeometry(w + .7, .5, w + .7), tw); c.position.set(x, y - .25, z); c.receiveShadow = true; scene.add(c); if (spire) { const s = new T.Mesh(new T.ConeGeometry(w * .78, spire, 4), roofM); s.rotation.y = Math.PI / 4; s.position.set(x, y + spire / 2, z); scene.add(s); } };
-  [-1, 1].forEach((s) => tower(s * PERCH.x, STREET, 8.5, PERCH.y));
-  [[-34, 54, 6, -6, 11], [28, 66, 6.5, -3, 13], [74, 54, 5.5, -7, 10], [-80, 78, 6, -4, 12], [4, 92, 7, -1, 15]].forEach((a) => tower(...a));
+  const sky = makeSky(T, U, q.mob); scene.add(sky);
+  const { wet } = buildEscenario(g, U, { wetStone, tex, GROUND, STREET, PERCH });
 
   // ---- titanes en marcha, a contraluz ----
   // variantes: piel, hueso/dientes, pelo, tamaño, cabeza, brazos y encorvado
@@ -192,7 +142,7 @@ const KIND = [
   // se queda sin tono, dobla las rodillas y se desploma
   slain(b, a) {
     const H = b.bones.head, N = b.bones.neck; H.position.set(0, b.hy, 0); b.pivot.rotation.set(0, 0, 0); b.root.quaternion.identity(); b.bl.value = 0; if (a < 0) { b.carne ? (b.st.uEv.value = 0, b.st.uNape.value = 0, b.nape && b.nape.off(), b.mesh.geometry = b.G_.base) : b.mats.forEach((m) => { m.opacity = 1; }); b.root.visible = true; if (!b.big && b.v < 1 || b.v > 3) b.eyes.visible = true; if (b.caps) b.caps.forEach((m) => { m.visible = false; }); return; }
-    b.root.visible = a < 3.7; if (!b.root.visible) return; b.eyes.visible = false; b.bl.value = Math.min(1, a * .75); const dec = !b.carne || b.dec; if (b.carne && dec) b.mesh.geometry = b.G_.cut; if (b.carne) b.st.uJaw.value = .12 + .4 * Math.exp(-a * 1.6); if (!dec && !b.nape) b.nape = b.kit.nape(b); if (!dec) b.caps = b.caps || []; if (!b.caps) b.caps = b.carne ? [stump(b, 0, 0, 0), stump(b, 0, 0, 1)] : [stump(b, .07, .083, 0), stump(b, .062, -.026, 1)];
+    b.root.visible = a < 3.7; if (!b.root.visible) { b.nape && b.nape.off(); return; } b.eyes.visible = false; b.bl.value = Math.min(1, a * .75); const dec = !b.carne || b.dec; if (b.carne && dec) b.mesh.geometry = b.G_.cut; if (b.carne) b.st.uJaw.value = .12 + .4 * Math.exp(-a * 1.6); if (!dec && !b.nape) b.nape = b.kit.nape(b); if (!dec) b.caps = b.caps || []; if (!b.caps) b.caps = b.carne ? [stump(b, 0, 0, 0), stump(b, 0, 0, 1)] : [stump(b, .07, .083, 0), stump(b, .062, -.026, 1)];
     b.root.updateMatrixWorld(true); H.getWorldPosition(hW); H.getWorldQuaternion(hQ); const cx = b.cx || 1, sc = b.sc, im = Math.exp(-4.2 * a) * Math.sin(12 * a), sg = (x, y) => Math.max(0, Math.min(1, x / y)), sm = (x) => x * x * (3 - 2 * x), p = b.buf;
     if (!b.fly) b.fly = simHead({ cx, ez: b.id % 3 === 1 ? -.25 : .4, hd: H.scale.x, ground: -1.5 });
     mixPose(p, POSE.limp, sm(sg(a - .1, .55)), p); mixPose(p, POSE.kneel, Math.pow(sg(a - .5, .7), 1.6), p); p[9] += cx * .62 * im; p[10] -= cx * .34 * im; p[7] -= cx * .2 * im; p[8] += .16 * im; p[4] -= cx * .1 * im; b.pose(p);
