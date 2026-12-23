@@ -10,6 +10,8 @@ Cómo se usa: cabeceras de `zona.js` (zona completa) e `index.js` (solo la arena
 | `arena.wgsl.js` | La arena: ondas de 17 cm, 74 cm y 4,3 m, avalanchas, barreales, grano, destellos, arena a ras de suelo, espejismo |
 | `vuela.js` | Penachos que el viento arranca de las crestas |
 | `matas.js` | Matas de las hoyas y su sombra |
+| `estela.js` | Arena que levanta lo que pasa rasante, y la que salta al abrir un surco |
+| `surcos.js` | Palabras escritas en la arena, con relieve de verdad, que se abren a su hora. Se ve en `/pruebas/desierto/arenita.html` |
 | `aire.wgsl.js` | Cielo y calima con las mismas cuentas |
 | `zona.js` | Todo junto, con las mesas de `lejos/` al suroeste |
 

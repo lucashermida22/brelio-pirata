@@ -72,25 +72,27 @@ export const CIMAS = /* wgsl */`
 @compute @workgroup_size(8, 8) fn vecinos(@builtin(global_invocation_id) g: vec3u) { let n = vec2i(textureDimensions(t)); if (any(g.xy >= vec2u(n))) { return; } var m = -1e9; for (var y = -1; y < 2; y++) { for (var x = -1; x < 2; x++) { m = max(m, textureLoad(t, (vec2i(g.xy) + vec2i(x, y) + n) % n, 0).r); } } textureStore(sale, g.xy, vec4f(m)); }`;
 
 const N = 2048;
+// centro: el mapa de sombra da la vuelta cada 7,7 km, pero la ondulación no. Con un centro, en la vuelta que lo rodea la cuenta la lleva dentro y la sombra es exacta; sin él, se corrige después a ojo.
+export const VUELVE = (centro) => (centro ? `fn suya(p: vec2f) -> vec2f { return p + VUELTA * round((vec2f(${num(centro[0])}, ${num(centro[1])}) - p) / VUELTA); }\n` : '');
 // Hasta qué altura llega la sombra en cada punto y a cuántos metros está la cresta que la da
-export const SOMBRA = CAMPO(0) + /* wgsl */`
+export const SOMBRA = (orilla, centro) => CAMPO(0, orilla) + VUELVE(centro) + /* wgsl */`
 @group(0) @binding(1) var<uniform> U: vec4f;      // hacia el sol en planta, lo que baja por metro, salto (negativo en la primera pasada)
 @group(0) @binding(2) var antes: texture_2d<f32>; @group(0) @binding(3) var sale: texture_storage_2d<rgba16float, write>;
 fn lee(p: vec2f) -> vec2f { let q = p / VUELTA * ${N}. - .5; let i = vec2i(floor(q)); let f = fract(q); var v = 0.; var w = 0.; var m = vec2f(-1e4, 0.); for (var k = 0; k < 4; k++) { let o = vec2i(k & 1, k >> 1); let e = textureLoad(antes, (i + o) & vec2i(${N - 1}), 0).rg; let g = mix(1. - f, f, vec2f(o)); if (e.x > -900.) { v += e.x * g.x * g.y; w += g.x * g.y; if (e.x > m.x) { m = e; } } } if (w < .3) { return vec2f(-1e3, 0.); } return vec2f(v / w, m.y); }
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) {
   let p = (vec2f(g.xy) + .5) * VUELTA / ${N}.; let s = abs(U.w); let q = p + U.xy * s; var r = vec2f(-1e3, 0.);
-  if (U.w < 0.) { r = vec2f(losa(q, 0) - U.z * s, s); } else { r = lee(p); let e = lee(q); if (e.x - U.z * s > r.x) { r = vec2f(e.x - U.z * s, e.y + s); } }
+  if (U.w < 0.) { r = vec2f(losa(q, 0)${centro ? ' + onda(suya(p) + U.xy * s)' : ''} - U.z * s, s); } else { r = lee(p); let e = lee(q); if (e.x - U.z * s > r.x) { r = vec2f(e.x - U.z * s, e.y + s); } }
   textureStore(sale, g.xy, vec4f(r, 0., 1.));
 }`;
 
 // Luz que llega a cada punto desde las dunas de alrededor, y cuánto cielo ve. Se repite: la segunda pasada ya rebota en lo alumbrado por la primera.
-export const REBOTE = CAMPO(0) + /* wgsl */`
+export const REBOTE = (orilla, centro) => CAMPO(0, orilla) + VUELVE(centro) + /* wgsl */`
 struct R { sol: vec4f, luz: vec4f, cie: vec4f, arena: vec4f };
 @group(0) @binding(1) var<uniform> U: R; @group(0) @binding(2) var tSom: texture_2d<f32>; @group(0) @binding(3) var antes: texture_2d<f32>; @group(0) @binding(4) var sale: texture_storage_2d<rgba16float, write>;
 const n = 1024.; const m = VUELTA / n;
 fn norma(p: vec2f) -> vec3f { let e = m * .5; return normalize(vec3f(losa(p - vec2f(e, 0.), 1) - losa(p + vec2f(e, 0.), 1), 2. * e, losa(p - vec2f(0., e), 1) - losa(p + vec2f(0., e), 1))); }
 fn da(p: vec2f, h: f32) -> vec3f {       // lo que devuelve la arena de p
-  let N = norma(p); let s = textureLoad(tSom, vec2i(floor(p / VUELTA * ${N}.)) & vec2i(${N - 1}), 0).r; let v = smoothstep(-.6, .6, h - s); let a = textureLoad(antes, vec2i(floor(p / m)) & vec2i(1023), 0);
+  let N = norma(p); let s = textureLoad(tSom, vec2i(floor(p / VUELTA * ${N}.)) & vec2i(${N - 1}), 0).r${centro ? ' - onda(suya(p))' : ''}; let v = smoothstep(-.6, .6, h - s); let a = textureLoad(antes, vec2i(floor(p / m)) & vec2i(1023), 0);
   return U.arena.rgb * (U.luz.rgb * max(dot(N, U.sol.xyz), 0.) * v + U.cie.rgb * a.a + a.rgb); }
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) {
   let p = (vec2f(g.xy) + .5) * m; let h = losa(p, 1); let N = norma(p); var re = vec3f(0.); var ci = 0.; var tot = 0.; const A = 20;
