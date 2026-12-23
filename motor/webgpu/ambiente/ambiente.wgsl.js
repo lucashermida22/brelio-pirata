@@ -234,4 +234,4 @@ struct V { @builtin(position) s: vec4f, @location(0) @interpolate(flat) i: u32, 
 export const FONDO = /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) q: vec2f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1.; return V(vec4f(q, 0., 1.), q); }
-@fragment fn fs(v: V) -> Sale { let d = normalize(M.f.xyz + M.r.xyz * v.q.x * M.r.w + M.u.xyz * v.q.y * M.u.w); let p = M.cam.xyz + d * 3000.; let b = bruma(v.s.xy * M.tam.zw, LEJOS); return Sale(vec4f(cielo(d, 0.) * b.a + b.rgb, 1.), vec4f(vel(p, p), 0., 1.)); }`;
+@fragment fn fs(v: V) -> Sale { let d = normalize(M.f.xyz + M.r.xyz * v.q.x * M.r.w + M.u.xyz * v.q.y * M.u.w); let p = M.cam.xyz + d * 3000.; let b = bruma(v.s.xy * M.tam.zw, LEJOS); let disco = DISCO * ESOL * vec3f(1., .9, .75) * (smoothstep(.999955, .999975, dot(d, M.sol.xyz)) * 60. + exp((dot(d, M.sol.xyz) - 1.) * 900.) * .35); return Sale(vec4f((cielo(d, 0.) + disco) * b.a + b.rgb, 1.), vec4f(vel(p, p), 0., 1.)); }`;

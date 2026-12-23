@@ -94,7 +94,7 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
   // a contraluz, como en un rodaje: una pantalla clara junto a la cámara, un poco alta y a la derecha
   let pant = normalize(V0 + M.u.xyz * .35 + M.r.xyz * .5); c1 += c * vec3f(1., .93, .84) * dT[24].y * smoothstep(.5, .95, dot(M.f.xyz, L)) * oc * mix(.45, 1., ao) * (sat(dot(N, pant)) * .85 + .15);
   if (ala) {      // el sol atraviesa la membrana
-    let tr = select(exp(-vec3f(.9, 3.1, 6.5) * (.18 + esp * .75)), pow(max(c / max(max(c.r, max(c.g, c.b)), .02), vec3f(.02)), vec3f(1.15)) * ft.a * .55, D[1].y > .5); let lz = solMontana(v.p, .0009, g); let co = solDragon(v.p + L * .5, .004, g, .004); c1 += tr * ESOL * sat(-ndl * 1.1 + .05) * lz * co * (.42 + .35 * pow(sat(dot(-V0, L)), 6.)); c1 += tr * (ambiente(v.p, -N) * min(ds.a, 1.) + ds.rgb * ds.rgb) * .8; }
+    let tr = select(exp(-vec3f(.9, 3.1, 6.5) * (.18 + esp * .75)), pow(max(c / max(max(c.r, max(c.g, c.b)), .02), vec3f(.02)), vec3f(1.15)) * ft.a * .55, D[1].y > .5) * (1. - D[1].z); let lz = solMontana(v.p, .0009, g); let co = solDragon(v.p + L * .5, .004, g, .004); c1 += tr * ESOL * sat(-ndl * 1.1 + .05) * lz * co * (.42 + .35 * pow(sat(dot(-V0, L)), 6.)); c1 += tr * (ambiente(v.p, -N) * min(ds.a, 1.) + ds.rgb * ds.rgb) * .8; }
   let z = dot(v.p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conBruma(c1, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.q), 1., 1.));      // el 1: capa de la criatura
 }`;
 

@@ -15,7 +15,7 @@ export async function creaDragon(k, dr, { ambiente = AMBIENTE, estado, mueve, lu
   const pro = luz?.dragon.nv === nv ? luz.dragon : suelta(nv), tabla = new Float32Array(100), bTabla = bufer(tabla, B.UNIFORM), gPose = grupo(Lpose, [vertices, huesos, bufer(pro.q, B.STORAGE), bTabla]);
   const liso = (c) => { const t = tex(1, 1, 'rgba8unorm', GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST); G.queue.writeTexture({ texture: t }, new Uint8Array(c), { bytesPerRow: 4 }, [1, 1]); return t; };
   const partes = dr.partes.map((p) => {
-    const f = p.fotos; return { i: p.i, n: p.n, g: grupo(Lpiel, [f.color ? pila([f.color], 'rgba8unorm-srgb') : liso([255, 255, 255, 255]), f.normal ? pila([f.normal], 'rgba8unorm') : liso([128, 128, 255, 255]), f.orm ? pila([f.orm], 'rgba8unorm') : liso([255, 128, 0, 255]), bufer(new Float32Array([...p.color, p.ala ? 1 : 0, f.color ? 1 : 0, 0, 0]), B.UNIFORM)]) };
+    const f = p.fotos; return { i: p.i, n: p.n, g: grupo(Lpiel, [f.color ? pila([f.color], 'rgba8unorm-srgb') : liso([255, 255, 255, 255]), f.normal ? pila([f.normal], 'rgba8unorm') : liso([128, 128, 255, 255]), f.orm ? pila([f.orm], 'rgba8unorm') : liso([255, 128, 0, 255]), bufer(new Float32Array([...p.color, p.ala ? 1 : 0, f.color ? 1 : 0, p.opaca || 0, 0]), B.UNIFORM)]) };
   });
   const code = ambiente + POSE + DRAGON, disposicion = capa(L0, Lpose, Lpiel), [piel, sombra] = await Promise.all([pinta(code, disposicion, { n: 'dragon', pro: 'si' }), pinta(code, disposicion, { n: 'dragon sombra', vs: 'vsSol', sin: 1, pro: 'si' })]);
   const traza = (q, p) => { q.setPipeline(p); q.setBindGroup(1, gPose); q.setIndexBuffer(indices, 'uint32'); for (const d of partes) { q.setBindGroup(2, d.g); q.drawIndexed(d.n, 1, d.i); } };

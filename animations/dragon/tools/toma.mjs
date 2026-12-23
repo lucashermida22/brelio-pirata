@@ -1,4 +1,4 @@
-// Graba una toma de toma.html:  node animations/dragon/tools/toma.mjs http://localhost:PUERTO/animations/dragon/toma.html?plano=plano-rasante salida.mp4 [fotogramas=90] [desde=0]
+// Graba una toma de toma.html:  node animations/dragon/tools/toma.mjs http://localhost:PUERTO/animations/dragon/toma.html?plano=plano-cresta salida.mp4 [fotogramas=90] [desde=0]
 // Necesita Playwright y ffmpeg. CHROME=ruta usa ese Chrome y su gráfica. Los fotogramas quedan en salida.mp4.d; los que ya están no se repiten.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';

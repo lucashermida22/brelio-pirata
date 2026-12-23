@@ -19,7 +19,16 @@ const RASANTE = {
   cam: [[0, [15, 3, -15]], [0.9, [12, 7, -24]], [2, [5, 12, -36]], [3.2, [-3, 15, -42]]],
   mira: (p, R, L, t) => { const k = Math.min(1, t / 2.4), e = k * k * (3 - 2 * k), d = 6 + 14 * e; return [p[0] + R[0] * d, p[1] + 1 - 5 * e, p[2] + R[2] * d]; },
 };
-export const amanecer = (cual) => { const p = cual === 'plano-amanecer' ? AMANECER : RASANTE; return vuelo(p.aire, p.dur, 30, p); };
+// Tercera: nubes de vídeo (ajustes.nubeFoto), con horizonte y sol de frente para que se note el tamaño. Va hacia dos torres y pasa a su lado.
+const MAR = { de: 'mar-al-amanecer', cima: -395, exposicion: 0.3 };
+const CRESTA = {
+  ...RASANTE, rumbo: [-0.8057, 0, -0.5924], origen: [-41, 0, -248], V: 42, sale: 0, aire: [[0, { ...MAR, exposicion: 1.1 }], [0.9, MAR]],
+  ruta: [[-0.6, [-8, 6]], [0, [-6, 7]], [0.8, [-3, 9]], [1.6, [1, 11]], [2.4, [4, 12]], [3.2, [6, 12]]],
+  cam: [[0, [14, 5, -22]], [1, [11, 8, -31]], [2, [6, 11, -39]], [3.2, [1, 13, -44]]],
+  mira: (p, R, L, t) => { const d = 50; return [p[0] + R[0] * d, p[1] - 3, p[2] + R[2] * d]; },
+};
+const TOMAS = { 'plano-amanecer': AMANECER, 'plano-rasante': RASANTE, 'plano-cresta': CRESTA };
+export const amanecer = (cual) => { const p = TOMAS[cual] || CRESTA; return vuelo(p.aire, p.dur, 30, p); };
 
 export function vuelo(ambiente, dur = 16, fps = 30, plan = null) {
   const RU = plan?.ruta || RUTA, CA = plan?.cam || CAM;
