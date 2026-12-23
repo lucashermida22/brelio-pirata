@@ -7,6 +7,7 @@ Cada cosa que suena es una fuente con su sitio en el espacio, en vez de ir todo 
 | `index.js` | fuentes, oídos, eco por zonas y grupos |
 | `mesa.js` | mezcla en el hilo de sonido: aparta la música cuando manda otra cosa y pone el techo |
 | `pelicula.js` | escenas con guion: programa por delante y mantiene la imagen en hora con lo que se oye |
+| `montaje.js` | une varias escenas, cada una en su mundo, en una película con cortes |
 | `prueba.mjs` | comprueba con tonos el retraso, el Doppler, el lado, la distancia, los cortes, el eco y los atascos |
 
 ## Qué hace con cada fuente
@@ -31,6 +32,7 @@ const son = await creaPelicula({ motor, guion, reloj: { latencia, freno, sonando
 - `donde(t)` da la cámara y el sitio de cada fuente. Tiene que salir solo de `t`, porque se pregunta por delante.
 - Varias zonas: `donde` devuelve `zona: { valle: .3, bosque: .7 }`. Una fuente con `zona: 'bosque'` solo suena allí. Para que el sonido del sitio nuevo llegue antes que la imagen, se adelanta la zona unas décimas.
 - Cortes de cámara: `cortes: [4.2, 7.5]`. Todo salta de sitio sin crujido ni Doppler falso.
+- Varios mundos seguidos: `montaje([{ nombre, en, guion }, ...])` devuelve un solo guion. Cada escena conserva su tiempo y sus coordenadas. Todo se carga al principio; las fuentes de un mundo se crean justo antes de su plano y se quitan después.
 
 ## Por qué no otra cosa
 

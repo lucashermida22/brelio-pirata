@@ -2,7 +2,9 @@
 export const BRUMA = /* wgsl */`
 @group(1) @binding(0) var sale: texture_storage_3d<rgba16float, write>; @group(1) @binding(1) var antes: texture_3d<f32>;
 @compute @workgroup_size(4, 4, 4) fn inyecta(@builtin(global_invocation_id) g: vec3u) {
-  let n = M.nie.xyz; let j = azar(u32(M.sol.w)).xyz - .5; let j2 = grano(vec2f(g.xy)) - .5; let uvw = (vec3f(g) + .5 + vec3f(j.xy, fract(j.z + j2 + 1.) - .5) * vec3f(.9, .9, .95)) / n;
+  let n = M.nie.xyz; let nf = M.sol.w % 256.;
+  // cada celda con su propio desvío, que recorre la secuencia R3 fotograma a fotograma: con el mismo desvío para todas, la bruma entera parpadeaba
+  let j = fract(azar(g.x + g.y * 521u + g.z * 262147u).xyz + nf * vec3f(.8191725, .6710436, .5497005)) - .5; let uvw = (vec3f(g) + .5 + j * vec3f(.95)) / n;
   let z = CERCA * pow(LEJOS / CERCA, uvw.z); let q = uvw.xy * vec2f(2., -2.) + vec2f(-1., 1.); let dir = M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w; let p = M.cam.xyz + dir * z; let V = normalize(dir);
   var o = vec4f(0.);
   if (p.y > -1.) {

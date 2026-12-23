@@ -50,8 +50,8 @@ fn agua(p: vec3f, c: Caida, fino: bool) -> Pt {
     if (t > t1 || tr < .015) { break; } let p = O + R * t; let m = agua(p, c, true); if (m.dist > 0.) { t += max(m.dist * .85, pa); continue; }
     if (m.d > .004) {
       let so = solMontana1(p) * solDragon1(p); var ta = 0.; if (so > .01) { ta += agua(p + n3 * .5, c, false).d * .9; ta += agua(p + n3 * 1.7, c, false).d * 1.6; ta += agua(p + n3 * 4.2, c, false).d * 3.; }
-      let luz = f0 * exp(-ta) + f1 * .55 * exp(-ta * .35) + f2 * .5 * exp(-ta * .1); let am = agua(p + dir * 1.1 + vec3f(0., .6, 0.), c, false).d; let ab = (.45 + .55 * sat(p.y / 150.));
-      let S = ESOL * PI * luz * so * 1.25 + vec3f(.60, .74, .96) * factorInd() * ab * (.30 + .62 * exp(-am * 1.5)); let e = exp(-m.d * pa); L += tr * S * (1. - e); zm += tr * (1. - e) * t; pm += tr * (1. - e); tr *= e; }
+      let luz = f0 * exp(-ta) + f1 * .55 * exp(-ta * .35) + f2 * .5 * exp(-ta * .1); let am = agua(p + dir * 1.1 + vec3f(0., .6, 0.), c, false).d;
+      let S = ESOL * PI * luz * so * 1.25 + luzMedia(p) * factorInd() * (.45 + .8 * exp(-am * 1.5)); let e = exp(-m.d * pa); L += tr * S * (1. - e); zm += tr * (1. - e) * t; pm += tr * (1. - e); tr *= e; }
     t += pa * (1. + f32(i) * .02);
   }
   if (pm < .003) { discard; } zm /= pm; let al = 1. - tr; let z = zm / ln; let p = O + R * zm; let bb = bruma(v.s.xy * M.tam.zw, z); let va = vCae(H - p.y) * M.t.z;
