@@ -1,0 +1,28 @@
+// Brinco provisional, solo para ver el túnel suelto: el bueno es ../../brinco/. Bolas y palos esculpidos, con un galope sencillo.
+import { malla, elipse, bola, palo, suaveMin, ruido, largo } from '../escultura.js';
+import { creaTaller, filas } from '../enseres.js';
+import { curva, sitio } from '../forma.js';
+import { v } from '../../../../motor/webgpu/mates.js';
+const { min, max, abs, sin, cos, PI } = Math, LANA = [0.66, 0.27, 0.065, 3], CREMA = [0.80, 0.64, 0.42, 3], PARDO = [0.06, 0.022, 0.014, 3], rizo = (x, y, z) => 0.10 * ruido(x * 8, y * 8, z * 8) + 0.03 * ruido(x * 19, y * 19, z * 19);
+const cuerpo = (x, y, z) => min(suaveMin(elipse(x, y - 1.0, z + 0.15, 0.64, 0.56, 0.94), elipse(x, y - 1.18, z - 0.62, 0.42, 0.48, 0.42), 0.3) - rizo(x, y, z) + 0.05, max(elipse(x, y - 1.0, z + 0.15, 0.665, 0.585, 1.1), abs(z + 0.15) - 0.36, 0.72 - y));
+const cuerno = (x, y, z) => { const X = abs(x) - 0.17 - max(0, y) * 0.16, a = Math.atan2(y - 0.42, -(z + 0.36)), r = largo(y - 0.42, z + 0.36) - 0.40; return z > -0.36 || y > 0.42 || z < -0.6 ? largo(r, X) - 0.085 - 0.018 * sin(a * 34) + (y < 0.36 && z < -0.4 ? 0.02 : 0) : 9; };
+const PIEZAS = {
+  cuerpo: malla(cuerpo, { lo: [-0.85, 0.2, -1.3], hi: [0.85, 1.85, 1.2], paso: 0.04, color: (x, y, z) => { if (abs(z + 0.15) < 0.36 && y > 0.72) { const f = abs(((x * 4 + 40) % 1) - 0.5) * 0.5, w = abs(abs(x) < 9 && y - 0.95 - f + 0.1) < 0.045 || abs(abs(z + 0.15) - 0.31) < 0.02 || y < 0.78; return w ? [0.75, 0.66, 0.5, 9] : [0.03, 0.09, 0.27, 9]; } return z < -0.93 && y > 0.6 && abs(x) < 0.3 ? CREMA : y < 0.58 ? CREMA : LANA; } }),
+  cabeza: malla((x, y, z) => min(suaveMin(elipse(x, y, z, 0.27, 0.27, 0.32), elipse(x, y + 0.08, z - 0.28, 0.16, 0.15, 0.22), 0.12) - 0.35 * rizo(x, y, z) + 0.02, cuerno(x, y, z), palo(abs(x), y, z, [0.24, 0.10, -0.1], [0.55, 0.02, -0.2], 0.09, 0.05), bola(abs(x) - 0.2, y - 0.05, z - 0.2, 0.075), bola(x, y + 0.05, z - 0.49, 0.05)), { lo: [-0.7, -0.4, -1.0], hi: [0.7, 0.98, 0.6], paso: 0.03, color: (x, y, z) => (cuerno(x, y, z) < 0.03 ? [0.42, 0.22, 0.08, 2] : bola(abs(x) - 0.2, y - 0.05, z - 0.2, 0.08) < 0.01 || (z > 0.44 && y > -0.12) ? [0.01, 0.008, 0.008, 8] : abs(abs(x) - 0.14 - 0.1 * (0.3 - z)) < 0.06 && z > -0.05 ? PARDO : z > 0 ? CREMA : LANA) }),
+  pata: malla((x, y, z) => min(palo(x, y, z, [0, 0, 0], [0, -0.5, 0], 0.17, 0.12) - 0.4 * rizo(x, y, z) + 0.02, palo(x, y, z, [0, -0.52, 0.02], [0, -0.58, 0.05], 0.13, 0.13)), { lo: [-0.25, -0.75, -0.25], hi: [0.25, 0.25, 0.3], paso: 0.032, color: (x, y) => (y < -0.5 ? [0.05, 0.018, 0.012, 7] : y < -0.38 ? CREMA : y < -0.2 ? PARDO : LANA) }),
+  mechon: malla((x, y, z) => palo(x, y + 0.03 * sin(z * 9), z, [0, 0, 0], [0, 0, -1], 0.05, 0.028), { lo: [-0.1, -0.12, -1.08], hi: [0.1, 0.12, 0.1], paso: 0.026, color: () => [1, 1, 1, 9] }),
+  ana: malla((x, y, z) => min(suaveMin(palo(x, y, z, [0, 0.12, 0], [0, 0.42, 0.02], 0.19, 0.15), palo(abs(x), y, z, [0.16, 0.42, 0.03], [0.2, 0.2, 0.34], 0.07, 0.055), 0.08), palo(abs(x), y, z, [0.14, 0.08, 0.05], [0.44, -0.05, 0.22], 0.10, 0.08), palo(abs(x), y, z, [0.44, -0.05, 0.22], [0.5, -0.38, 0.14], 0.08, 0.085), bola(x, y - 0.74, z - 0.03, 0.185), elipse(x, y - 0.79, z + 0.03, 0.215, 0.2, 0.21) - 0.03 * sin(x * 40 + z * 14), elipse(x, y - 0.32, z + 0.28, 0.2, 0.25, 0.15), palo(abs(x), y, z, [0, 0.62, -0.26], [0.21, 0.62, -0.26], 0.085)), { lo: [-0.66, -0.52, -0.55], hi: [0.66, 1.08, 0.46], paso: 0.03, color: (x, y, z) => (y < -0.26 ? [0.12, 0.045, 0.018, 7] : y > 0.585 && z < -0.17 && y < 0.71 ? [0.13, 0.17, 0.05, 9] : y > 0.57 ? (z > 0.12 && y < 0.84 ? [0.72, 0.40, 0.27, 9] : [0.13, 0.05, 0.02, 7]) : z < -0.14 ? [0.10, 0.13, 0.045, 7] : y < 0.1 ? [0.16, 0.12, 0.05, 9] : [0.70, 0.42, 0.05, 9]) }),
+};
+export async function muneco(k, juego) {
+  const T = await creaTaller(k, PIEZAS, 'brinco', true); let ant = null;
+  const eje = (B, p, ax = 0, ay = 0, az = 0, s = 1) => { let [x, y, z] = B.e; const q = v.mas(v.mas(v.mas(B.p, x, p[0]), y, p[1]), z, p[2]), g = (a, b, w) => [v.mas(v.por(a, cos(w)), b, sin(w)), v.mas(v.por(b, cos(w)), a, -sin(w))]; [z, x] = g(z, x, ay); [y, z] = g(y, z, ax); [x, y] = g(x, y, az); return { e: [x, y, z], p: q, s }; };
+  const postura = (t) => {
+    const e = juego.ve, c = curva(e.d), f = e.zancada * 1.05, aire = e.suelo ? 1 : 0.25, m = e.muelle; let B = { e: [v.cruz(c.n, c.t), c.n, c.t], p: sitio(e.d, e.lado, e.alto) };
+    B = eje(B, [0, 0.9 - m * 0.35 + 0.09 * sin(f * 2) * aire, 0], e.voltereta + 0.10 * sin(f * 2 + 1) * aire, e.ladea * -0.30, e.ladea * -0.16); B = eje(B, [0, -0.9, 0]); const o = [['cuerpo', B]];
+    o.push(['cabeza', eje(B, [0, 1.72 - m * 0.3, 0.98], 0.08 * sin(f * 2 + 2) + m * 0.7, 0, 0, 1)]); for (const [i, x, z, h] of [[0, -0.32, 0.55, 0.3], [1, 0.32, 0.55, 0], [2, -0.34, -0.72, PI], [3, 0.34, -0.72, PI + 0.3]]) o.push(['pata', eje(B, [x, 0.66 + m * 0.3, z], (e.suelo ? 0.85 * sin(f + h) : i < 2 ? -0.9 : 0.9))]);
+    o.push(['ana', eje(B, [0, 1.58 + 0.05 * sin(f * 2 - 0.8) * aire, -0.12], 0.10 + 0.05 * sin(f * 2))]); for (let i = 0; i < 6; i++) o.push(['mechon', eje(B, [0, 1.28, -1.05], 0.35 + 0.22 * sin(t * 9 + i * 1.7) + i * 0.05, 0.16 * (i - 2.5) + 0.2 * sin(t * 7 + i), 0), i]);
+    return o.map(([n, q, i]) => [n, filas(...q.e, q.p, q.s), i]);
+  };
+  const COL = [[0.78, 0.045, 0.05], [0.95, 0.42, 0.05], [0.12, 0.46, 0.10], [0.03, 0.50, 0.52], [0.05, 0.13, 0.62], [0.80, 0.05, 0.42]];
+  return { ...T, prepara(f) { const l = postura(f.t); if (f.corte || !ant) ant = l; T.vacia(); l.forEach(([n, m, i], j) => T.pon(n, m, ant[j][1], [...(i === undefined ? [1, 1, 1] : COL[i]), 1])); ant = l; f.foco = { pos: juego.ve.pos, radio: 4, fondo: 12 }; } };
+}
