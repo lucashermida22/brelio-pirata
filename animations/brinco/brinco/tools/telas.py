@@ -6,20 +6,23 @@ r = np.random.default_rng(11); T = 2 * np.pi
 
 # ---------- lana: 24 cm de lado, 16 alturas ----------
 N, H, LADO = 384, 16, .24
-g = 6; sit = (np.stack(np.meshgrid(np.arange(g), np.arange(g)), -1).reshape(-1, 2) + .5 + r.uniform(-.36, .36, (g * g, 2))) / g * LADO
-nm, nf, ns = len(sit), 300, 400
-s = np.linspace(0, 1, ns)[None, None]; R = LADO / g * 1.02
+gx_, gy_ = 6, 6; sit = np.stack(np.meshgrid(np.arange(gx_), np.arange(gy_)), -1).reshape(-1, 2) + r.uniform(-.34, .34, (gx_ * gy_, 2)); sit[:, 0] += .5 * (np.round(sit[:, 1]) % 2); sit = sit / [gx_, gy_] * LADO
+nm, nf, ns = len(sit), 330, 380
+s = np.linspace(0, 1, ns)[None, None]; R = LADO / gx_ * .80
 def az(a, b, *t): return r.uniform(a, b, t)
-a, q = az(0, T, nm, nf, 1), np.sqrt(az(0, 1, nm, nf, 1)); x0, y0 = q * R * np.cos(a), q * R * np.sin(a)
-punta = np.stack([az(-.014, .014, nm, 1, 1), az(.004, .034, nm, 1, 1)]); junta = np.clip(s * 1.25, 0, 1) ** 1.3 * az(.30, .62, nm, 1, 1)
-vu, fa, am = az(1.2, 2.3, nm, 1, 1) * np.sign(az(-1, 1, nm, 1, 1)), az(0, T, nm, 1, 1), az(.007, .014, nm, 1, 1) * s ** .6      # el rizo del mechón
-v2, f2, a2 = az(3, 8, nm, nf, 1), az(0, T, nm, nf, 1), az(.0012, .0052, nm, nf, 1) * (.3 + s)      # lo encrespado de cada hilo
-X = x0 * (1 - junta) + punta[0] * s + am * np.cos(vu * T * s + fa + x0 * 25) + a2 * np.cos(v2 * T * s + f2); Y = y0 * (1 - junta) + punta[1] * s + am * np.sin(vu * T * s + fa + x0 * 25) + a2 * np.sin(v2 * T * s + f2 * 1.7)
-alto = az(.72, 1., nm, 1, 1) * (1 - .30 * q ** 2) * az(.82, 1.05, nm, nf, 1); Z = alto * np.sin(np.clip(s * 1.18, 0, 1.18) * np.pi / 2 * 1.08) + a2 * 6 * np.sin(v2 * T * s)
-suelto = az(0, 1, nm, nf, 1) > .93; Z = np.where(suelto, s * az(.8, 1.05, nm, nf, 1), Z)
+a, q = az(0, T, nm, nf, 1), np.sqrt(az(0, 1, nm, nf, 1)); x0, y0 = q * R * np.cos(a), q * R * 1.05 * np.sin(a)
+# cada mechón nace ancho, se tumba hacia donde está peinado, se junta y acaba en una punta que se riza
+largo_ = az(.030, .062, nm, 1, 1); ladeo = az(-.022, .022, nm, 1, 1); junta = np.clip(s, 0, 1) ** 1.5 * az(.58, .86, nm, 1, 1)
+sg = np.sign(az(-1, 1, nm, 1, 1)); vu, fa, am = az(.7, 1.5, nm, 1, 1) * sg, az(0, T, nm, 1, 1), az(.006, .015, nm, 1, 1) * s ** 1.4
+v2, f2, a2 = az(1.5, 6, nm, nf, 1), az(0, T, nm, nf, 1), az(.0008, .0042, nm, nf, 1) * (.25 + s)
+corta = az(.75, 1.12, nm, nf, 1); s1 = s * corta
+X = x0 * (1 - junta) + ladeo * s1 + am * np.cos(vu * T * s + fa + x0 * 30) + a2 * np.cos(v2 * T * s + f2); Y = y0 * (1 - junta) + largo_ * s1 ** 1.3 + am * np.sin(vu * T * s + fa + x0 * 30) + a2 * np.sin(v2 * T * s + f2 * 1.7)
+alto = az(.66, .98, nm, 1, 1) * (1 - .34 * q ** 2) * az(.85, 1.06, nm, nf, 1); Z = alto * np.sin(np.clip(s1, 0, 1.2) * np.pi * .60) + a2 * 5 * np.sin(v2 * T * s + 1)
+suelto = az(0, 1, nm, nf, 1) > .90; Z = np.where(suelto, s * az(.7, 1.05, nm, nf, 1), Z); X = np.where(suelto, x0 * 1.3 + a2 * 2.2 * np.cos(v2 * T * s + f2) + ladeo * s, X); Y = np.where(suelto, y0 * 1.3 + .03 * s + a2 * 2.2 * np.sin(v2 * T * s + f2), Y)
+bajo = az(0, 1, nm, nf, 1) > .80; Z = np.where(bajo, Z * .55, Z); X = np.where(bajo, x0 * 1.6 + a2 * 2.5 * np.cos(v2 * T * s + f2), X); Y = np.where(bajo, y0 * 1.6 + .02 * s + a2 * 2.5 * np.sin(v2 * T * s + f2), Y)      # borra: lo que rellena entre mechones
 X, Y = X + sit[:, :1, None], Y + sit[:, 1:, None]; dx, dy, dz = np.gradient(X, axis=2), np.gradient(Y, axis=2), np.gradient(Z * .07, axis=2); l = np.sqrt(dx ** 2 + dy ** 2 + dz ** 2) + 1e-9
 paso = np.hypot(dx, dy) / LADO * N; peso = np.clip(np.maximum(paso, np.abs(np.gradient(Z, axis=2)) * H), .12, 1.4)      # cuánta tinta deja cada trocito
-tono = np.clip(.5 + az(-.13, .13, nm, 1, 1) + az(-.13, .13, nm, nf, 1) + .16 * (s - .5), 0, 1) * np.ones_like(X)
+tono = np.clip(.5 + az(-.10, .10, nm, 1, 1) + az(-.22, .22, nm, nf, 1) + .16 * (s - .5), 0, 1) * np.ones_like(X)
 fx, fy, k = (X / LADO * N).ravel(), (Y / LADO * N).ravel(), np.clip(Z * H, 0, H - .01).astype(int).ravel(); ix, iy = np.floor(fx).astype(int), np.floor(fy).astype(int); fx -= ix; fy -= iy; ac = np.zeros((4, H * N * N), np.float32)
 for ox, oy, w in ((0, 0, (1 - fx) * (1 - fy)), (1, 0, fx * (1 - fy)), (0, 1, (1 - fx) * fy), (1, 1, fx * fy)):
     i = k * N * N + ((iy + oy) % N) * N + (ix + ox) % N; w = w * peso.ravel()
@@ -33,6 +36,10 @@ for i in range(H): A[i // 4 * N:(i // 4 + 1) * N, i % 4 * N:(i % 4 + 1) * N] = n
 A[..., :3] = np.where(A[..., 3:] > 0, A[..., :3], 128)
 Image.fromarray(A).save('../assets/lana.webp', quality=62, alpha_quality=55, method=4, exact=True)
 
+C = np.zeros((N, N)); 
+for i in range(H): w = np.clip(L[i, ..., 3] * 1.6, 0, 1); C = C * (1 - w) + w * (.4 + L[i, ..., 2]) * (.18 + .82 * (i / 15) ** .9) * (.5 + .5 * np.sqrt(np.clip(1 - (L[i, ..., 1] * 2 - 1) ** 2 * .9, 0, 1)))
+Image.fromarray(np.tile(np.clip(C * 255, 0, 255).astype(np.uint8), (2, 2))).save('/tmp/w/l.png')
+import sys; sys.exit() if 'lana' in sys.argv else 0
 # ---------- tejidos: normal xy, hueco y tono ----------
 M = 512; y, x = (np.mgrid[0:M, 0:M] + .5) / M
 def ruido(f, s=0):      # ruido que casa por los bordes

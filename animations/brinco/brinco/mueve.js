@@ -7,7 +7,7 @@ import { de, por, punto, rumbo, vuelta, suave, mez, muelle, M, G } from './hueso
 export const metros = (r) => mez(1.05, 3.1, suave(0.5, 8, r));
 export const PISA = [0.52, 0.64, 0.02, 0.14];
 const PASEO = [0.75, 0.25, 0.5, 0];
-export const NC = 28, HEBRAS = 12, CURVAS = 2 + HEBRAS;      // nudos por curva; los dos cuernos y las hebras de la cola
+export const NC = 28, HEBRAS = 12, CURVAS = 2 + HEBRAS, VUELTAS = 30;      // nudos por curva; los dos cuernos y las hebras de la cola
 
 const vuelve = (x) => x - Math.floor(x), seno = (x) => Math.sin(x * 2 * Math.PI);
 const azar = (n) => { const x = Math.sin(n * 127.1 + 3.7) * 43758.5453; return x - Math.floor(x); };
@@ -17,7 +17,7 @@ export function creaMueve(huesos) {
   const R = huesos.map(() => ({ t: [0, 0, 0], r: [0, 0, 0], e: [1, 1, 1] })), mundo = huesos.map(() => new M(12)), mat = new Float32Array(nh * 12), hilos = new Float32Array(CURVAS * NC * 8);
   const loc = new M(12), quita = new M(12), H = (n) => R[I[n]];
   const s = {      // lo que tiene memoria
-    fase: 0, zAnt: null, velAnt: null, corre: muelle(1.6, 1), rap: muelle(2, 1), ladea: muelle(2.2, 0.6), bota: muelle(3.4, 0.28), empuja: muelle(2.4, 0.4), carga: muelle(4.5, 0.62), cuerno: muelle(5, 0.3), largo: muelle(7, 0.16), aplasta: muelle(3.6, 0.24), aire: muelle(4, 0.8), sube: muelle(2.5, 0.7),
+    fase: 0, zAnt: null, velAnt: null, corre: muelle(1.6, 1), rap: muelle(2, 1), ladea: muelle(2.2, 0.6), bota: muelle(3.4, 0.28), empuja: muelle(2.4, 0.4), carga: muelle(3.4, 0.66), cuerno: muelle(5, 0.3), largo: muelle(7, 0.16), aplasta: muelle(3.6, 0.24), aire: muelle(4, 0.8), sube: muelle(2.5, 0.7),
     oreja: [muelle(3.2, 0.2), muelle(3.5, 0.2)], orejaZ: [muelle(2.8, 0.22), muelle(3, 0.22)], trenza: [0, 1, 2].map((i) => [muelle(2.6 - i * 0.4, 0.16), muelle(2.4 - i * 0.4, 0.16)]), ana: muelle(3, 0.3), anaZ: muelle(2.2, 0.35), mochila: muelle(4, 0.2), testa: muelle(2.6, 0.4), bufanda: muelle(3, 0.2),
     mareo: 0, giros: 0, estado: '', antes: '', brazo: muelle(3, 0.5), susto: muelle(4, 0.7), risa: muelle(4, 0.7), enfado: muelle(3, 0.8), boca: muelle(5, 0.7), viento: [0, 0, 0], cola: null, mira: [0, 0], queja: 0, cuando: 0,
   };
@@ -47,7 +47,7 @@ export function creaMueve(huesos) {
     const gira = est === 'carga' ? 130 * cg : volt > 0.01 ? s.inicio + (360 - s.inicio) * (volt / (2 * Math.PI)) : s.inicio, tum = suave(20, 90, gira) * suave(350, 300, gira);
     const caeCab = A * Math.max(-26, Math.min(24, -vel[1] * 2.4)) * (volt > 0.01 ? 0 : 1);
     // el muelle se apoya en el suelo: el cuerpo sube lo que miden los cuernos
-    const LM = mez(1.02, 0.34, suave(0, 1, ap)) + s.cuerno.va(0, dt) * 0.03 + (ap > 0.97 ? 0.012 * Math.sin(t * 60) : 0), eje = [0, 0.95, 0];
+    const LM = mez(1.3, 0.62, suave(0, 1, ap)) + s.cuerno.va(0, dt) * 0.03 + (ap > 0.97 ? 0.012 * Math.sin(t * 60) : 0), eje = [0, 0.95, 0];
     const cuerno0 = [0, 1.77 - eje[1], 0.8], gr = gira * G, yC = cuerno0[1] * Math.cos(gr) - cuerno0[2] * Math.sin(gr), alza = est === 'carga' ? Math.max(0, (LM - (eje[1] + yC)) * suave(0.25, 1, cg)) + 0.35 * Math.sin(Math.PI * Math.min(1, cg)) * (cg < 0.98 ? 1 : 0) : 0;
     const zc = est === 'carga' ? -(cuerno0[1] * Math.sin(gr) + cuerno0[2] * Math.cos(gr)) * suave(0.2, 1, cg) * 0.6 : 0; s.alza = est === 'carga' ? alza : Math.max(0, (s.alza || 0) - dt * 4); s.zc = est === 'carga' ? zc : (s.zc || 0) * Math.exp(-dt * 9);
     { const r = H('raiz'); r.r = [0, 0, 0]; const m = por(de([0, eje[1] + s.alza, s.zc], [gira, 0, 0]), de([0, -eje[1], 0])); por(base, m, mundo[0]); }
@@ -75,9 +75,9 @@ export function creaMueve(huesos) {
     // ---- boca, cejas y párpados de Brinco ----
     const pest = (n) => { const q = t * 0.37 + n * 0.31, i = Math.floor(q), f = (q - i) / 0.37 - azar(i + n * 13) * 1.6; return Math.max(0, 1 - Math.abs(f - 0.08) / 0.075); };
     const susto = s.susto.va(est === 'carga' ? 0.35 + 0.65 * ap : est === 'cae' && vel[1] < -5 ? 1 : 0, dt), risa = s.risa.va(est === 'vuela' && !susto ? 1 : an * (0.45 + 0.35 * co), dt), enfado = s.enfado.va(s.queja > 0.05 && !vuela ? 1 : 0, dt);
-    const ab = s.boca.va(est === 'carga' ? 0.12 : Math.min(1, 0.32 + 0.68 * Math.max(risa, susto)) * (1 - 0.45 * enfado), dt); H('boca').e = [mez(0.8, 1.04, ab) * (1 - 0.18 * susto), Math.max(0.1, ab * (1 + 0.1 * Math.sin(al * 2) * w)), 1];
+    const ab = s.boca.va(est === 'carga' ? 0.12 : Math.min(1, 0.1 + 0.9 * Math.max(risa, susto)) * (1 - 0.45 * enfado), dt); H('boca').e = [mez(0.8, 1.04, ab) * (1 - 0.18 * susto), Math.max(0.1, ab * (1 + 0.1 * Math.sin(al * 2) * w)), 1];
     const pl = Math.max(pest(0), est === 'carga' ? 0.25 * ap : 0), lado = (n) => (n ? -1 : 1);
-    for (let i = 0; i < 2; i++) { H(`parpado${i}`).r = [mez(-66, 8, Math.min(1, pl + ma * 0.38 + (i ? 0.1 : 0) * ma)) + 18 * Math.max(0, -susto), 0, lado(i) * -8]; H(`ceja${i}`).t = [0, 0.022 * susto + 0.012 * risa - 0.012 * cg, 0.004]; H(`ceja${i}`).r = [0, 0, lado(i) * (-14 * susto + 20 * enfado + 16 * cg * ap - 3)]; }
+    for (let i = 0; i < 2; i++) { H(`parpado${i}`).r = [mez(-84, 6, Math.min(1, pl + ma * 0.38 + (i ? 0.1 : 0) * ma)) + 18 * Math.max(0, -susto), 0, lado(i) * -8]; H(`ceja${i}`).t = [0, 0.022 * susto + 0.012 * risa - 0.012 * cg, 0.004]; H(`ceja${i}`).r = [0, 0, lado(i) * (-14 * susto + 20 * enfado + 16 * cg * ap - 3)]; }
     gesto.ojos = [s.mira[0] / 60 + lad * 0.32 + (est === 'carga' ? 0 : 0), s.mira[1] / 40 + (est === 'carga' ? -0.25 : A * -0.12), 1 - 0.32 * susto, ma > 0.03 ? Math.min(1, s.mareo * 4) : 0];
 
     // ---- Ana ----
@@ -93,7 +93,7 @@ export function creaMueve(huesos) {
       H(`pierna${i}`).r = [gal * 5 * Math.sin(al + 1) - 10 * A, 0, g * (A * 12 + despega * 160 + tum * 10)]; H(`pie${i}`).r = [gal * -12 * Math.sin(al + 1.6) + A * 24 * Math.sin(t * 8 + i * 3) + 9 * an3 + idle * 7 * seno(t * 0.4 + i * 0.5), 0, g * (A * 8 + trote * 3 * Math.sin(al * 2))];
       H(`palpebra${i}`).r = [mez(-58, 6, Math.min(1, pest(1) + 0.3 * risa * (est === 'vuela' ? 1.6 : 0.3) + 0.36 * enfado + ma * 0.3)) - 18 * susto, 0, g * -7]; H(`arco${i}`).t = [0, 0.011 * susto + 0.006 * risa - 0.007 * enfado, 0]; H(`arco${i}`).r = [0, 0, g * (24 * enfado - 13 * susto - 3)];
     }
-    const grita = Math.max(susto, brinda, est === 'vuela' ? 0.7 : 0), hab = enfado * (0.3 + 0.5 * Math.abs(Math.sin(t * 17) * Math.sin(t * 7.3))); H('labios').e = [mez(1.02, 0.72, susto) * (1 - 0.3 * enfado) * (1 + 0.1 * brinda), Math.max(0.12, mez(0.42 + 0.35 * risa, 1.3, grita) * (1 - enfado) + hab), 1];
+    const grita = Math.max(susto, brinda, est === 'vuela' ? 0.7 : 0), hab = enfado * (0.3 + 0.5 * Math.abs(Math.sin(t * 17) * Math.sin(t * 7.3))); H('labios').e = [mez(1.02, 0.72, susto) * (1 - 0.3 * enfado) * (1 + 0.1 * brinda), Math.max(0.12, mez(0.62 + 0.4 * risa, 1.3, grita) * (1 - enfado) + hab), 1];
     gesto.ojosAna = [s.oja / 55 + lad * 0.35, (est === 'carga' ? 0.3 : 0) - A * 0.1, 1 - 0.25 * susto, ma > 0.03 ? Math.min(1, s.mareo * 4) * 0.0 : 0];
     H('mochila').t = [0, s.mochila.va(Math.max(-0.05, Math.min(0.09, -acL[1] * 0.0016)), dt) + sen * 0.4, 0]; H('mochila').r = [sen * 90 + tum * 8, 0, lad * -5];
     for (let i = 0; i < 3; i++) { const [a, b] = s.trenza[i]; H(`trenza${i}`).r = [a.va(Math.max(-40, Math.min(130, rap * 7.5 + acL[2] * 0.7 - velL[1] * 9 * A + tum * 30)) * [0.5, 0.32, 0.3][i], dt), 0, b.va(-lad * 18 + acL[0] * 0.6 + (rap > 2 ? 7 * Math.sin(t * 9 - i) : 0), dt)]; }
@@ -105,18 +105,23 @@ export function creaMueve(huesos) {
       const p = padre[i], a = sitio[i]; if (p >= 0) { const q = sitio[p], h = R[i]; por(mundo[p], de([a[0] - q[0] + h.t[0], a[1] - q[1] + h.t[1], a[2] - q[2] + h.t[2]], h.r, h.e, loc), mundo[i]); }
       const m = mundo[i]; quita.set(m); for (let j = 0; j < 12; j += 4) quita[j + 3] = m[j + 3] - (m[j] * a[0] + m[j + 1] * a[1] + m[j + 2] * a[2]); mat.set(quita, i * 12);
     }
-    cuernos(cg, LM, est, A, t, ma, ar, dt); cola(ve, dt, t, ar); return api;
+    // sobre los muelles: la base de los cuernos queda justo a LM del suelo, tenga la cabeza como la tenga
+    if (est === 'carga') { const c0 = sitio[I.cabeza], b = punto(mundo[I.cabeza], [-c0[0], 1.75 - c0[1], 0.75 - c0[2]]), alto = b.reduce((z, x, j) => z + (x - ve.pos[j]) * ar[j], 0), k = suave(0.55, 0.98, cg); s.apoyo = (LM - alto) * k; } else s.apoyo = Math.abs(s.apoyo || 0) < 1e-3 ? 0 : s.apoyo * Math.exp(-dt * 14);
+    if (s.apoyo) for (let i = 0; i < nh; i++) for (let j = 0; j < 3; j++) { mundo[i][j * 4 + 3] += ar[j] * s.apoyo; mat[i * 12 + j * 4 + 3] += ar[j] * s.apoyo; }
+    cuernos(cg, LM, est, A, t, ma, ar, dt, ve.pos); cola(ve, dt, t, ar); return api;
   }
 
   // Cuernos: enroscados, o rectos y apoyados en el suelo. Cada nudo: sitio, radio, y hacia dónde queda su costado.
-  function cuernos(cg, LM, est, A, t, ma, ar, dt) {
+  function cuernos(cg, LM, est, A, t, ma, ar, dt, suelo) {
     const m = mundo[I.cabeza], c0 = sitio[I.cabeza]; const est1 = s.largo.va(0, dt), k = suave(0.25, 0.95, cg), tiembla = Math.max(-0.35, Math.min(0.5, est1));
     for (let c = 0; c < 2; c++) {
-      const g = c ? -1 : 1, b = [0.095 * g - c0[0], 1.75 - c0[1], 0.75 - c0[2]]; let p = [...b], an = 62, ab = 10; const ds = 1.32 * (1 + tiembla * 0.35) / (NC - 1), r0 = punto(m, b), abajo = ar.map((x) => -x), pie = r0.map((x, i) => x + abajo[i] * (LM + 0.02) + [x0c(m, g)[0], x0c(m, g)[1], x0c(m, g)[2]][i] * 0.1);
+      const g = c ? -1 : 1, b = [0.1 * g - c0[0], 1.74 - c0[1], 0.74 - c0[2]]; let p = [...b], an = 62, ab = 10, vu = 0; const ds = 1.34 * (1 + tiembla * 0.35) / (NC - 1), r0 = punto(m, b), x0 = x0c(m, g), alto = r0.reduce((z, x, j) => z + (x - suelo[j]) * ar[j], 0), pie = r0.map((x, i) => x - ar[i] * alto + x0[i] * 0.26);
+      const radio = (u) => mez(0.09, 0.02, u ** 1.1), paso1 = (u) => 1 / (radio(u) + 0.045); let suma = 0; for (let i = 0; i < NC - 1; i++) suma += paso1((i + 0.5) / (NC - 1));
       for (let i = 0; i < NC; i++) {
-        const u = i / (NC - 1), q = punto(m, p), rec = r0.map((x, j) => x + (pie[j] - x) * u), o = ((c * NC + i) * 8), lad = rumbo(m, [g * Math.cos(ab * G), Math.sin(ab * G) * -1, 0]);
-        for (let j = 0; j < 3; j++) { hilos[o + j] = mez(q[j], rec[j], k); hilos[o + 4 + j] = lad[j]; }
-        hilos[o + 3] = mez(mez(0.074, 0.026, u ** 1.15), 0.075, k); hilos[o + 7] = u;
+        const u = i / (NC - 1), q = punto(m, p), rec = r0.map((x, j) => x + (pie[j] - x) * u), o = ((c * NC + i) * 8), lad = rumbo(m, [g * Math.cos(ab * G), Math.sin(ab * G) * -1, 0]), ll = Math.hypot(...lad) || 1;
+        const grueso = mez((ds * suma) / paso1(u) / VUELTAS / 2 * 1.02, 0.0105, k);      // el alambre, tan gordo que cada vuelta toca a la siguiente; de muelle, fino
+        for (let j = 0; j < 3; j++) { hilos[o + j] = mez(q[j], rec[j], k); hilos[o + 4 + j] = (lad[j] / ll) * grueso; }
+        hilos[o + 3] = mez(radio(u), 0.085, k); hilos[o + 7] = mez(vu / suma, u, k); vu += paso1((i + 0.5) / (NC - 1));
         const e = Math.cos(an * G), f = Math.sin(an * G); p = [p[0] + ds * g * (0.16 + 0.34 * u), p[1] + ds * f * 0.95, p[2] + ds * e * 0.95]; an += (6.2 + 15 * u * u) * (1 - tiembla * 0.8) * (24 / (NC - 1)) + ma * 2 * Math.sin(t * 9 + i * 0.4);
       }
     }
@@ -127,10 +132,10 @@ export function creaMueve(huesos) {
   const NN = 9;
   function cola(ve, dt, t, ar) {
     const m = mundo[I.cola], c = sitio[I.cola], n = Math.max(3, Math.min(HEBRAS, 3 + Math.round((ve.total || 0) / 3.2)));
-    const raiz = punto(m, [0, 1.2 - c[1] + 0.02, -1.055 - c[2]]), atras = rumbo(m, [0, 0.1, -1]);
+    const raiz = punto(m, [0, 1.3 - c[1], -1.2 - c[2]]), atras = rumbo(m, [0, 0.1, -1]);
     if (!s.cola || Math.hypot(...raiz.map((x, i) => x - s.cola[0][0].p[i])) > 3) s.cola = Array.from({ length: HEBRAS }, (_, h) => Array.from({ length: NN }, (_, i) => { const p = raiz.map((x, j) => x + atras[j] * i * 0.05 - ar[j] * i * 0.05); return { p, a: [...p] }; }));
     for (let h = 0; h < HEBRAS; h++) {
-      const l = s.cola[h], a0 = azar(h) * 6.28, r = 0.028 * Math.sqrt(azar(h + 20)), L = (0.6 + 0.16 * azar(h + 5) + 0.012 * n) / (NN - 1), of = rumbo(m, [Math.cos(a0) * r, Math.sin(a0) * r, 0]), ab = rumbo(m, [Math.cos(a0) * 0.35, Math.sin(a0) * 0.3 + 0.1, -1]);
+      const l = s.cola[h], a0 = azar(h) * 6.28, r = 0.028 * Math.sqrt(azar(h + 20)), L = (0.82 + 0.2 * azar(h + 5) + 0.012 * n) / (NN - 1), of = rumbo(m, [Math.cos(a0) * r, Math.sin(a0) * r, 0]), ab = rumbo(m, [Math.cos(a0) * 0.35, Math.sin(a0) * 0.3 + 0.1, -1]);
       l[0].p = raiz.map((x, j) => x + of[j]); const l1 = Math.hypot(...ab); l[1].p = l[0].p.map((x, j) => x + (ab[j] / l1) * L);
       for (let i = 2; i < NN; i++) { const q = l[i], on = 5 * Math.sin(t * (6 + h * 0.31) + i * 0.9 + h * 1.7) * Math.min(1, (ve.rapidez || 0) / 5 + 0.08); for (let j = 0; j < 3; j++) { const v = (q.p[j] - q.a[j]) * Math.exp(-dt * 2.6); q.a[j] = q.p[j]; q.p[j] += v + (-ar[j] * 8.5 + ab[j] * 2.2 + (j === 1 ? on * 0.5 : on) + s.viento[j] * 7) * dt * dt; } }
       for (let v = 0; v < 6; v++) for (let i = 2; i < NN; i++) { const a = l[i - 1], b = l[i], q = b.p.map((x, j) => x - a.p[j]), d = Math.hypot(...q) || 1e-6, k = (d - L) / d; for (let j = 0; j < 3; j++) { if (i > 2) { a.p[j] += q[j] * k * 0.5; b.p[j] -= q[j] * k * 0.5; } else b.p[j] -= q[j] * k; } }
@@ -138,7 +143,7 @@ export function creaMueve(huesos) {
       for (let i = 0; i < NC; i++) {
         const u = (i / (NC - 1)) * (NN - 1), a = Math.min(NN - 2, Math.floor(u)), f = u - a, P = [Math.max(0, a - 1), a, a + 1, Math.min(NN - 1, a + 2)].map((x) => l[x].p), o = ((2 + h) * NC + i) * 8;
         for (let j = 0; j < 3; j++) { const [p0, p1, p2, p3] = P.map((x) => x[j]); hilos[o + j] = 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f); hilos[o + 4 + j] = of[j] / (r || 1); }
-        hilos[o + 3] = h < n ? 0.0135 : 0; hilos[o + 7] = i / (NC - 1);
+        hilos[o + 3] = h < n ? 0.019 : 0; hilos[o + 7] = i / (NC - 1);
       }
     }
   }

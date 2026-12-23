@@ -3,15 +3,15 @@ import json, sys, time, os
 import numpy as np
 from barro import *
 
-NARANJA, NAR2, CREMA, PARDO, BRONCE = 'c8702e', 'b45c22', 'f0dfc0', '4a2a24', 'b08a48'
-CUERO, MOSTAZA, OLIVA, VERDE, PIEL, PELO, GRIS = '6b3f22', 'd19a2a', '6a6446', '5b6236', 'f2bd98', '5a3320', '9a948a'
+NARANJA, NAR2, CREMA, PARDO, BRONCE = 'cb7c42', 'b8662f', 'f0dfc0', '4a2a24', 'b08a48'
+CUERO, MOSTAZA, OLIVA, VERDE, PIEL, PELO, GRIS = '6b3f22', 'd19a2a', '7a7250', '6a7240', 'f6c6a4', '64422c', '9a948a'
 LANA, FIELTRO, CORREA, PUNTO, LONA, CARNE, METAL, CABELLO, BOCA, OJO, MANTA, GALLETA = range(12)
 
 H = [      # nombre, padre, sitio en reposo
  ('raiz', None, (0, 0, 0)), ('cuerpo', 'raiz', (0, .92, -.1)), ('culo', 'cuerpo', (0, .95, -.5)), ('pecho', 'cuerpo', (0, .98, .3)), ('cuello', 'pecho', (0, 1.2, .55)), ('cabeza', 'cuello', (0, 1.48, .74)), ('boca', 'cabeza', (0, 1.4, 1.1)),
  ('oreja0', 'cabeza', (.24, 1.64, .74)), ('oreja1', 'cabeza', (-.24, 1.64, .74)),
  *[x for i, (sx, z) in enumerate([(1, .42), (-1, .42), (1, -.6), (-1, -.6)]) for x in ((f'pata{i}', 'pecho' if i < 2 else 'culo', (.3 * sx, .72, z)), (f'cana{i}', f'pata{i}', (.3 * sx, .34, z + .02)))],
- ('cola', 'culo', (0, 1.2, -.98)), ('parpado0', 'cabeza', (.15, 1.6, .955)), ('parpado1', 'cabeza', (-.15, 1.6, .955)), ('ceja0', 'cabeza', (.14, 1.72, .98)), ('ceja1', 'cabeza', (-.14, 1.72, .98)),
+ ('cola', 'culo', (0, 1.2, -.98)), ('parpado0', 'cabeza', (.15, 1.6, .952)), ('parpado1', 'cabeza', (-.15, 1.6, .952)), ('ceja0', 'cabeza', (.14, 1.72, .98)), ('ceja1', 'cabeza', (-.14, 1.72, .98)),
  ('silla', 'cuerpo', (0, 1.42, -.15)), ('cadera', 'silla', (0, 1.55, -.2)), ('torso', 'cadera', (0, 1.62, -.2)), ('testa', 'torso', (0, 1.95, -.14)), ('labios', 'testa', (0, 2.03, .035)),
  *[x for i, s in enumerate((1, -1)) for x in ((f'brazo{i}', 'torso', (.115 * s, 1.83, -.16)), (f'mano{i}', f'brazo{i}', (.215 * s, 1.68, -.03)), (f'pierna{i}', 'cadera', (.08 * s, 1.55, -.18)), (f'pie{i}', f'pierna{i}', (.34 * s, 1.49, .02)), (f'palpebra{i}', 'testa', (.062 * s, 2.115, .012)), (f'arco{i}', 'testa', (.062 * s, 2.175, .04)))],
  ('mochila', 'torso', (0, 1.78, -.36)), ('trenza0', 'testa', (-.12, 2.02, -.2)), ('trenza1', 'trenza0', (-.17, 1.9, -.22)), ('trenza2', 'trenza1', (-.19, 1.77, -.22)),
@@ -24,7 +24,7 @@ def anade(nombre, *a, **k):
     t = time.time(); M = esculpe(*a, N, **k); M.nombre = nombre; ms.append(M); print(f'{nombre:10s} {len(M.p):6d} vértices {len(M.t):6d} triángulos  {time.time() - t:.1f} s', flush=True); return M
 
 # ================= Brinco =================
-barriga = [Trozo(bola((0, .92, -.12), (.54, .49, .74)), NARANJA, 'cuerpo', LANA, .075, .1), Trozo(bola((0, .95, -.56), (.5, .47, .42)), NARANJA, 'culo', LANA, .08, .12), Trozo(bola((0, .97, .36), (.46, .5, .42)), NARANJA, 'pecho', LANA, .08, .12), Trozo(cono((0, 1.1, .46), (0, 1.46, .72), .35, .25), NARANJA, 'cuello', LANA, .07, .12), Trozo(bola((0, 1.2, -.97), .1), NARANJA, 'cola', LANA, .075, .08)]
+barriga = [Trozo(bola((0, .92, -.12), (.54, .49, .74)), NARANJA, 'cuerpo', LANA, .075, .1), Trozo(bola((0, .95, -.56), (.5, .47, .42)), NARANJA, 'culo', LANA, .08, .12), Trozo(bola((0, .97, .36), (.46, .5, .42)), NARANJA, 'pecho', LANA, .08, .12), Trozo(cono((0, 1.1, .46), (0, 1.46, .72), .35, .25), NARANJA, 'cuello', LANA, .07, .12), Trozo(cono((0, 1.2, -.96), (0, 1.3, -1.19), .092, .062), NARANJA, 'cola', LANA, .06, .08)]
 patas = [q for i, (sx, z) in enumerate([(1, .42), (-1, .42), (1, -.6), (-1, -.6)]) for q in (Trozo(cono((.29 * sx, .74, z), (.3 * sx, .42, z + .01), .24, .185), NARANJA, f'pata{i}', LANA, .07, .09),)]
 def cuerpoSDF(P): return funde(barriga + patas, P)
 def torsoSDF(P): return funde(barriga, P)
@@ -52,24 +52,25 @@ for i, (sx, z) in enumerate([(1, .42), (-1, .42), (1, -.6), (-1, -.6)]):
         M.peina = norma(np.stack([0 * P[:, 0], -np.ones(len(P)), 0 * P[:, 0]], 1)); s = suave(.03, .0, P[:, 1]); M.largo *= 1 - s; un = suave(.075, .05, P[:, 1]) * suave(.05, .1, P[:, 2] - Z); M.color += (hex3('2a1a18') - M.color) * np.maximum(s, un)[:, None]; M.largo *= 1 - .8 * un
     anade(f'caña{i}', pez, .009, 1500, vacia=[(lambda P: P[:, 1] - .004, .02), (cono((X, .0, Z + .2), (X, .11, Z + .17), .012, .006), .014)], pinta=pp)
 
-ojoB = lambda s: V(.15 * s, 1.6, .955)
+RB = .071      # radio del ojo
+ojoB = lambda s: V(.15 * s, 1.6, .952)
 cab = [Trozo(bola((0, 1.545, .79), (.262, .26, .25)), NARANJA, 'cabeza', LANA, .045, .05), Trozo(bola((0, 1.445, 1.02), (.165, .128, .165)), CREMA, 'cabeza', LANA, .013, .09), Trozo(bola((0, 1.5, 1.12), (.082, .06, .07)), CREMA, 'cabeza', LANA, .01, .05), *[Trozo(bola((.12 * s, 1.44, .92), (.125, .13, .13)), CREMA, 'cabeza', LANA, .022, .06) for _, s in lados], Trozo(bola((0, 1.335, 1.02), (.115, .06, .115)), CREMA, 'cabeza', LANA, .016, .05),
        *[Trozo(cono((.12 * s, 1.7, .93), (.2 * s, 1.675, .87), .045, .05), CREMA, 'cabeza', LANA, .02, .05) for _, s in lados]]
-bocaB = bola((0, 1.405, 1.15), (.098, .05, .085), giro(-12))
+bocaB = bola((0, 1.405, 1.15), (.112, .056, .085), giro(-12))
 def sonrisaB(P):      # la boca: un gajo que sube en las comisuras
     Q = P.copy(); Q[:, 1] -= 1.9 * P[:, 0] ** 2; return np.maximum(bocaB(Q), Q[:, 1] - 1.418)
 def pintaCabeza(P, Nn, M):
     x, y, z = P.T; ax = np.abs(x); c = M.color; par, cre = hex3('5a3028'), hex3(CREMA)
     d = np.min([np.linalg.norm((P - ojoB(s)) / V(1.15, 1, 1.), axis=1) for _, s in lados], 0)
-    e = np.minimum(d - .125, cono((.17, 1.6, .93), (.26, 1.63, .76), .075, .05)(np.stack([ax, y, z], 1))); e = np.minimum(e, cono((.13, 1.58, 1.0), (.055, 1.53, 1.12), .035, .02)(np.stack([ax, y, z], 1)))
+    e = np.minimum(d - .118 - .03 * suave(1.58, 1.52, y) * suave(.15, .08, ax), cono((.17, 1.6, .93), (.26, 1.63, .76), .075, .05)(np.stack([ax, y, z], 1)))
     m = suave(.012, -.012, e + .008 * np.sin(y * 90 + x * 40)); c += (par - c) * m[:, None]; M.largo *= 1 - .75 * m
     ce = suave(.012, -.012, cono((.1, 1.725, .93), (.2, 1.72, .87), .03, .03)(np.stack([ax, y, z], 1))); c += (cre - c) * ce[:, None]
-    M.largo *= suave(.082, .11, d)
+    M.largo *= suave(RB, RB + .028, d)
     b = sonrisaB(P); s = suave(.012, .001, np.abs(b)) * (z > 1.0); lin = b < .004; M.mat[lin] = BOCA; M.largo *= 1 - s; c[lin] = hex3('6e1f22'); la = (~lin) & (b < .014); c[la] = c[la] * .55 + hex3('7a4a40') * .45
     M.peina = norma(np.stack([x * 1.6, .1 + 0 * x, -np.ones(len(x))], 1) + V(0, -.45, 0) * suave(1.6, 1.4, y)[:, None])
 def ataCabeza(P, W, h):
     Q = P.copy(); Q[:, 1] -= 1.9 * P[:, 0] ** 2; w = suave(.075, .008, sonrisaB(P)) * suave(.98, 1.06, P[:, 2]) * suave(1.44, 1.40, Q[:, 1]); W *= (1 - w)[:, None]; W[:, h.index('boca')] += w
-anade('cabeza', cab, .0085, 9000, vacia=[(sonrisaB, .012), *[(bola(ojoB(s), .083), .012) for _, s in lados]], pinta=pintaCabeza, ata=ataCabeza)
+anade('cabeza', cab, .0085, 9000, vacia=[(sonrisaB, .012), *[(bola(ojoB(s), RB + .0005), .006) for _, s in lados]], pinta=pintaCabeza, ata=ataCabeza)
 anade('hocico', [Trozo(bola((0, 1.522, 1.188), (.056, .036, .03)), '3b2a2a', 'cabeza', FIELTRO, 0, .02), Trozo(cono((0, 1.5, 1.198), (0, 1.445, 1.19), .006, .004), '4a3430', 'cabeza', FIELTRO, 0, .02)], .004, 700, vacia=[(bola((.03 * s, 1.515, 1.216), (.013, .009, .014)), .006) for _, s in lados])
 anade('lengua', [Trozo(bola((0, 1.385, 1.10), (.062, .02, .085), giro(8)), 'd96a6a', 'boca', BOCA, 0, .02)], .006, 400)
 for i, s in lados:
@@ -78,10 +79,10 @@ for i, s in lados:
     def po(P, Nn, M, g=g, c=c, s=s, hue=hue):
         d = hue(P); q = (P - c) @ g; dentro = suave(.012, .0, d) * (q[:, 2] > -.02); M.color += (hex3('ecd6b4') - M.color) * dentro[:, None]; M.peina = np.repeat((g @ V(s, -.1, 0))[None], len(P), 0)
     anade(f'oreja{i}', [Trozo(ext, '5a3028', f'oreja{i}', LANA, .02, .03), Trozo(cono((.2 * s, 1.66, .76), c - g @ V(.09 * s, 0, 0), .05, .05), '7a4028', f'oreja{i}', LANA, .025, .05)], .007, 1500, vacia=[(hue, .015)], pinta=po)
-    parp = bola(ojoB(s), .0885); cor = V(*S[f'parpado{i}'])
+    parp = bola(ojoB(s), RB + .0065); cor = V(*S[f'parpado{i}'])
     anade(f'párpado{i}', [Trozo(parp, '6a3a30', f'parpado{i}', FIELTRO, 0, .01)], .006, 700, vacia=[(lambda P: P[:, 1] - 1.6, .006)])      # media esfera; baja girando
-    anade(f'ceja{i}', [Trozo(cono((.09 * s, 1.722, 1.012), (.2 * s, 1.728, .955), .016, .011), '4a2a24', f'ceja{i}', LANA, .012, .01)], .005, 260)
-    anade(f'ojo{i}', [Trozo(bola(ojoB(s), .082), 'ffffff', 'cabeza', OJO, 0, .01)], .008, 900, pinta=lambda P, Nn, M, s=s: setattr(M, 'q', (P - ojoB(s)) / .082 * .5))
+    anade(f'ceja{i}', [Trozo(bola((.145 * s, 1.718, .968), (.05, .012, .014), giro(0, 27 * s, -4 * s)), 'e2c9a2', f'ceja{i}', LANA, .015, .01)], .006, 400)
+    anade(f'ojo{i}', [Trozo(bola(ojoB(s), RB), 'ffffff', 'cabeza', OJO, 0, .01)], .008, 900, pinta=lambda P, Nn, M, s=s: setattr(M, 'q', (P - ojoB(s)) / RB * .5))
 
 # ---------- arreos ----------
 COPOS = []
@@ -168,24 +169,26 @@ for i, s in lados:
 r = np.random.default_rng(7)
 casco = bola((0, 2.135, -.115), (.168, .166, .162))
 def quitaCara(P): return np.maximum(bola((0, 2.06, .07), (.125, .135, .16))(P), -9)
-pel = [Trozo(casco, PELO, 'testa', CABELLO, 0, .012), Trozo(bola((-.05, 2.03, -.2), (.12, .1, .085)), PELO, 'testa', CABELLO, 0, .05)]
+pel = [Trozo(casco, PELO, 'testa', CABELLO, .02, .012), Trozo(bola((-.05, 2.03, -.2), (.12, .1, .085)), PELO, 'testa', CABELLO, .02, .05)]
 for a in np.linspace(-1.25, 1.25, 11):      # mechones del flequillo, desde la raya hacia los lados
     s = 1 if a > -.25 else -1; z0 = V(.03, 2.292, -.06); x1 = np.sin(a) * .165; y1 = 2.215 - .1 * abs(a) ** 1.7; z1 = -.1 + np.cos(a) * .165
-    m = V(x1 * .62, 2.272 - .02 * abs(a), z1 * .75 + .0); pel += [Trozo(cono(z0, m, .022, .024), PELO if len(pel) % 2 else '6b3d26', 'testa', CABELLO, 0, .008), Trozo(cono(m, V(x1, y1, z1), .024, .008), PELO if len(pel) % 3 else '6b3d26', 'testa', CABELLO, 0, .008)]
+    m = V(x1 * .62, 2.272 - .02 * abs(a), z1 * .75 + .0); pel += [Trozo(cono(z0, m, .022, .024), PELO if len(pel) % 2 else '7a5238', 'testa', CABELLO, .02, .008), Trozo(cono(m, V(x1, y1, z1), .024, .008), PELO if len(pel) % 3 else '7a5238', 'testa', CABELLO, .02, .008)]
 for s in (1, -1):      # patillas rizadas
     P = [V(.148 * s + .012 * np.sin(j * 1.9), 2.17 - .036 * j, -.03 - .008 * j + .012 * np.cos(j * 1.9)) for j in range(7)]
-    pel += [Trozo(cono(P[j], P[j + 1], .02 - .0022 * j, .018 - .0022 * j), '64381f', 'testa', CABELLO, 0, .008) for j in range(6)]
+    pel += [Trozo(cono(P[j], P[j + 1], .02 - .0022 * j, .018 - .0022 * j), '704a32', 'testa', CABELLO, .02, .008) for j in range(6)]
     P = [V(.13 * s + .016 * np.sin(j * 1.5 + 1), 2.12 - .045 * j, -.16 + .014 * np.cos(j * 1.5)) for j in range(6)]
-    pel += [Trozo(cono(P[j], P[j + 1], .032 - .003 * j, .029 - .003 * j), PELO, 'testa', CABELLO, 0, .01) for j in range(5)]
+    pel += [Trozo(cono(P[j], P[j + 1], .032 - .003 * j, .029 - .003 * j), PELO, 'testa', CABELLO, .02, .01) for j in range(5)]
 def surcos(P):
     a = np.arctan2(P[:, 0] - .02, P[:, 2] + .11); return .0016 * np.sin(a * 46 + 3 * np.sin(P[:, 1] * 38)) + .0011 * np.sin(a * 97 + P[:, 1] * 30)
-anade('pelo', pel, .0056, 8500, vacia=[(quitaCara, .012)], arruga=surcos, limites=((-.21, 1.86, -.31), (.21, 2.34, .1)))
+def peinaPelo(P, Nn, M):      # cae desde la raya y se abre un poco; la cara queda limpia
+    x, y, z = P.T; M.peina = norma(np.stack([x * 3 + .25 * np.sin(y * 45), -np.ones(len(x)), .2 * np.cos(y * 45)], 1)); M.largo *= .45 + .55 * suave(.0, .035, np.abs(z - .03) + suave(2.2, 2.26, y))
+anade('pelo', pel, .0056, 8500, vacia=[(quitaCara, .012)], arruga=surcos, pinta=peinaPelo, limites=((-.21, 1.86, -.31), (.21, 2.34, .1)))
 T0 = [V(-.11, 2.03, -.225), V(-.15, 1.955, -.235), V(-.178, 1.88, -.235), V(-.19, 1.80, -.23), V(-.195, 1.72, -.222), V(-.198, 1.655, -.215)]
 tr = []
 def enT(u): i = min(int(u * 5), 4); f = u * 5 - i; return T0[i] * (1 - f) + T0[i + 1] * f
 for j in range(13):
-    u = j / 12.6; c = enT(u); s = 1 if j % 2 else -1; e = .036 * (1 - .35 * u); tr.append(Trozo(cono(c + V(.016 * s, .018, .004 * s), c + V(-.01 * s, -.02, -.004 * s), e * .78, e * .56), PELO if j % 2 else '6b3d26', f'trenza{min(2, int(u * 3))}', CABELLO, 0, .004))
-f = enT(1.); tr += [Trozo(aro(f + V(0, .004, 0), .013, .008, giro(90)), 'c03a34', 'trenza2', PUNTO, 0, .003), Trozo(cono(f, f + V(-.004, -.075, .01), .013, .021), PELO, 'trenza2', CABELLO, 0, .004), Trozo(cono(f, f + V(.012, -.066, -.006), .012, .014), '6b3d26', 'trenza2', CABELLO, 0, .004)]
+    u = j / 12.6; c = enT(u); s = 1 if j % 2 else -1; e = .036 * (1 - .35 * u); tr.append(Trozo(cono(c + V(.016 * s, .018, .004 * s), c + V(-.01 * s, -.02, -.004 * s), e * .78, e * .56), PELO if j % 2 else '7a5238', f'trenza{min(2, int(u * 3))}', CABELLO, .02, .004))
+f = enT(1.); tr += [Trozo(aro(f + V(0, .004, 0), .013, .008, giro(90)), 'c03a34', 'trenza2', PUNTO, 0, .003), Trozo(cono(f, f + V(-.004, -.075, .01), .013, .021), PELO, 'trenza2', CABELLO, .02, .004), Trozo(cono(f, f + V(.012, -.066, -.006), .012, .014), '7a5238', 'trenza2', CABELLO, .02, .004)]
 anade('trenza', tr, .005, 3600, arruga=lambda P: .0012 * np.sin(P[:, 0] * 420 + P[:, 1] * 260), blando=.03)
 buf = [Trozo(aro((0, 1.893, -.14), .078, .03, giro(82)), 'd8a01c', 'torso', PUNTO, .01, .01), Trozo(aro((.004, 1.922, -.135), .07, .025, giro(98, 0, 8)), 'e0ab2c', 'torso', PUNTO, .01, .008), Trozo(bola((.03, 1.88, -.035), (.03, .026, .024)), 'd8a01c', 'torso', PUNTO, .01, .01), Trozo(cono((.035, 1.87, -.03), (.06, 1.76, -.045), .024, .03), 'd8a01c', 'torso', PUNTO, .01, .008)]
 anade('bufanda', buf, .006, 2600, arruga=lambda P: .002 * np.sin(np.arctan2(P[:, 0], P[:, 2] + .14) * 14 + P[:, 1] * 70))
@@ -223,7 +226,7 @@ def paquete():
     for g, l in G.items():
         ini = n_i
         for M in l:
-            a = np.zeros(len(M.p), dt); a['p'] = M.p; a['q'][:, :3] = np.clip(M.q / 2 * 32767, -32767, 32767); a['n'][:, :3] = cubo(M.n); a['n'][:, 3] = np.clip(M.largo / .1 * 127, 0, 127); a['t'][:, :3] = cubo(norma(M.peina))
+            a = np.zeros(len(M.p), dt); a['p'] = M.p; a['q'][:, :3] = np.clip((M.q - (V(0, 1.1, 0) if M.q[:, 1].max() > 1.9 else 0)) / 2 * 32767, -32767, 32767); a['n'][:, :3] = cubo(M.n); a['n'][:, 3] = np.clip(M.largo / .1 * 127, 0, 127); a['t'][:, :3] = cubo(norma(M.peina))
             
             if 'ojo' in M.nombre: q = M.q * 2; M.color[:] = np.where((np.hypot(q[:, 0], q[:, 1]) < .75)[:, None] & (q[:, 2] > 0)[:, None], hex3('4a2210'), hex3('f4efe6'))
             a['c'][:, :3] = np.clip(M.color * 255, 0, 255); a['c'][:, 3] = np.clip(M.ao * 255, 0, 255); a['m'][:, 0] = M.mat; a['m'][:, 1] = np.clip(orden(M) * 255, 0, 255); a['m'][:, 2] = {'ojo0': 0, 'ojo1': 1, 'ojoAna0': 2, 'ojoAna1': 3}.get(M.nombre, 0); o = np.argsort(-M.W, 1)[:, :4]; w = np.take_along_axis(M.W, o, 1); w /= w.sum(1, keepdims=True); wi = np.round(w * 255).astype(int); wi[:, 0] += 255 - wi.sum(1); a['b'] = o; a['w'] = wi

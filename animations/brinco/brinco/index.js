@@ -6,7 +6,7 @@
 //   b.malla      { pos, color (0 a 1, lineal), hueso, orden, indices }: por vértice. orden: con qué ve.cubos se vuelve de cubos cada uno
 //   b.huesos     { n, nombres, datos, bufer }: 3 filas x 4 por hueso, las de ahora y detrás las del fotograma anterior. Llevan de la postura de reposo al mundo
 //   b.mueve      la postura (mueve.js), por si alguien quiere saber dónde está la mano de Ana: punto(b.mueve.mundo[b.mueve.I.mano0], [0, 0, 0])
-import { creaMueve, NC, CURVAS } from './mueve.js';
+import { creaMueve, NC, CURVAS, VUELTAS } from './mueve.js';
 import { LANA, RESTO, TUBOS, TOQUE, AMBIENTE } from './lana.wgsl.js';
 import { ficheros } from './ficheros.js';
 
@@ -35,8 +35,8 @@ export async function creaBrinco(k, juego, { aspecto = 'lana', ambiente = AMBIEN
   const [tLan, tTel, tMan] = await Promise.all([trocea(iLan, 4, 4), trocea(iTel, 3, 2), pila([iMan], 'rgba8unorm-srgb')]);
 
   // ---- tubos: 2 alambres y 2 almas de cuerno; tres cabos por hebra ----
-  const LADOS = 8, tubos = [], tubo = (cur, gira, vueltas, fase, gordo, tipo, lados, trozos, c, o) => tubos.push([cur, gira, vueltas, fase, gordo, tipo, lados, trozos, ...c, o]);
-  for (let c = 0; c < 2; c++) { tubo(c, 0.86, c ? -19 : 19, 0, 0.235, 0, LADOS, 330, [0.62, 0.36, 0.115], 0.05); tubo(c, 0, 0, 0, 0.72, 1, LADOS, 40, [0.055, 0.03, 0.018], 0.05); }
+  const LADOS = 8, TROZOS = 450, tubos = [], tubo = (cur, gira, vueltas, fase, gordo, tipo, lados, trozos, c, o) => tubos.push([cur, gira, vueltas, fase, gordo, tipo, lados, trozos, ...c, o]);
+  for (let c = 0; c < 2; c++) { tubo(c, 0.84, c ? -VUELTAS : VUELTAS, 0, 1, 0, LADOS, TROZOS, [0.66, 0.40, 0.14], 0.05); tubo(c, 0, 0, 0, 0.74, 1, LADOS, 40, [0.055, 0.03, 0.018], 0.05); }
   for (let h = 2; h < CURVAS; h++) for (let i = 0; i < 3; i++) tubo(h, 0.62, 5.5, i / 3, 0.72, 2, 5, 60, HILO[(h - 2) % 6], 0.97);
   const dT = new Float32Array(tubos.flat()), bT = bufer(dT, B.STORAGE);
 
@@ -69,5 +69,5 @@ export async function creaBrinco(k, juego, { aspecto = 'lana', ambiente = AMBIEN
       q.setPipeline(pL); q.drawIndexed(gl.lana[1], n + 1, gl.lana[0]); f.cuenta((gl.resto[1] + gl.lana[1] * (n + 1)) / 3 + 25000);
     },
   };
-  function tira(q, p) { q.setPipeline(p); q.draw(LADOS * 330 * 6, 1, 0, 0); q.draw(LADOS * 40 * 6, 1, 0, 1); q.draw(LADOS * 330 * 6, 1, 0, 2); q.draw(LADOS * 40 * 6, 1, 0, 3); q.draw(5 * 60 * 6, (CURVAS - 2) * 3, 0, 4); }
+  function tira(q, p) { q.setPipeline(p); q.draw(LADOS * TROZOS * 6, 1, 0, 0); q.draw(LADOS * 40 * 6, 1, 0, 1); q.draw(LADOS * TROZOS * 6, 1, 0, 2); q.draw(LADOS * 40 * 6, 1, 0, 3); q.draw(5 * 60 * 6, (CURVAS - 2) * 3, 0, 4); }
 }
