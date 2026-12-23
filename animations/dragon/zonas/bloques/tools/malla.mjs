@@ -85,7 +85,7 @@ class Mallador {
     const fondo = Math.max(0, 40 - y0), grupos = [], est0 = { macizo: false, tapa: 0 }, S = i => est[i] || est0, PASO = [-PY, PY, -W, W, -1, 1]
     for (let gz = 0; gz < T; gz += GR) for (let gx = 0; gx < T; gx += GR) {
       let cap = 4096, bufs = [Buffer.alloc(cap * CARA), Buffer.alloc(cap * CARA)], cu = [0, 0], cub = [], a0 = H, a1 = 0
-      const pon = (cx, y, cz, p, u, v, uv, capa, col, fl, pase, dir, recta, propia) => {
+      const pon = (cx, y, cz, p, u, v, uv, capa, col, fl, pase, dir, recta, propia, dentro) => {
         if (cu[pase] * CARA >= bufs[pase].length) bufs[pase] = Buffer.concat([bufs[pase], Buffer.alloc(bufs[pase].length)])
         const b = bufs[pase], o = cu[pase] * CARA, L = [0, 0, 0, 0], A = [255, 255, 255, 255], nn = NORMAL[dir], ej = dir < 2 ? 1 : dir < 4 ? 2 : 0; let algo = this.todo ? 1 : 0, ml = 0, mt = 0
         if (!recta || propia) { const k = (y * W + cz) * W + cx; L.fill(cielo[k] << 4 | lamp[k]); mt = tono[k]; if (cielo[k] || lamp[k] && y >= fondo) algo = 1 }
@@ -98,7 +98,7 @@ class Mallador {
         if (!algo) return
         for (let i = 0; i < 3; i++) { b.writeInt16LE(Math.round((p[i] + [cx - MG - gx, y + y0, cz - MG - gz][i]) * 64), o + i * 2); b.writeInt8(Math.max(-127, Math.min(127, Math.round(u[i] * 64))), o + 6 + i); b.writeInt8(Math.max(-127, Math.min(127, Math.round(v[i] * 64))), o + 9 + i); b[o + 18 + i] = col[i]; }
         for (let i = 0; i < 4; i++) { b[o + 12 + i] = Math.max(0, Math.min(255, Math.round(uv[i] * 8))); b[o + 22 + i] = L[i]; b[o + 26 + i] = A[i] }
-        b.writeUInt16LE(TONO[mt], o + 30); b.writeUInt16LE(capa, o + 16); b[o + 21] = fl; if (!pase) cub.push(fl & 8 ? 7 : recta ? dir : 6); cu[pase]++; if (y < a0) a0 = y; if (y > a1) a1 = y
+        b.writeUInt16LE(TONO[mt], o + 30); b.writeUInt16LE(capa, o + 16); b[o + 21] = fl; if (!pase) cub.push(dentro ? 8 : fl & 8 ? 7 : recta ? dir : 6); cu[pase]++; if (y < a0) a0 = y; if (y > a1) a1 = y
       }
       for (let y = 0; y < H; y++) for (let z = MG + gz; z < MG + gz + GR; z++) for (let x = MG + gx; x < MG + gx + GR; x++) {
         const k = (y * W + z) * W + x, i = g[k]; if (!i) continue; const s = est[i], ve = d => d === 0 && !y ? est0 : d === 1 && y === H - 1 ? est0 : S(g[k + PASO[d]])
@@ -111,11 +111,12 @@ class Mallador {
         }
         const az = s.varia ? az3(x + ox, y + y0, z + oz) : 0, dx = s.corre ? (az3(x + ox, 7, z + oz) - .5) * .5 : 0, dz = s.corre ? (az3(x + ox, 11, z + oz) - .5) * .5 : 0
         for (const f of this.r.caras(s.e, az)) {
-          if (f.tapa >= 0) { const q = ve(f.tapa); if (q.tapa >> (f.tapa ^ 1) & 1 || s.igual && q.n === s.n || s.hoja && q.hoja && !(cielo[k] > 9)) continue }
-          pon(x, y, z, dx || dz ? [f.p[0] + dx, f.p[1], f.p[2] + dz] : f.p, f.u, f.v, f.uv, f.capa, this.tinte(s, f.tinte, x, y, z), f.cruza | (s.luz >= 7 ? 2 : 0) | (s.planta ? 8 : 0) | (s.hoja ? 16 : 0) | (f.hueco ? 32 : 0) | (s.liso ? 64 : 0), f.hueco === 2 ? 1 : 0, f.dir, f.recta, false)
+          let dentro = false
+          if (f.tapa >= 0) { const q = ve(f.tapa); if (q.tapa >> (f.tapa ^ 1) & 1 || s.igual && q.n === s.n || s.hoja && q.hoja && !(cielo[k] > 9)) continue; dentro = s.hoja && q.hoja }
+          pon(x, y, z, dx || dz ? [f.p[0] + dx, f.p[1], f.p[2] + dz] : f.p, f.u, f.v, f.uv, f.capa, this.tinte(s, f.tinte, x, y, z), f.cruza | (s.luz >= 7 ? 2 : 0) | (s.planta ? 8 : 0) | (s.hoja ? 16 : 0) | (f.hueco ? 32 : 0) | (s.liso ? 64 : 0), f.hueco === 2 ? 1 : 0, f.dir, f.recta, false, dentro)
         }
       }
-      const orden = Array.from({ length: 8 }, () => []); cub.forEach((q, i) => orden[q].push(i)); const op = Buffer.alloc(cu[0] * CARA); let po = 0; for (const i of orden.flat()) { bufs[0].copy(op, po, i * CARA, i * CARA + CARA); po += CARA }      // por orientación, luego las torcidas y las plantas: así se salta lo que no se ve
+      const orden = Array.from({ length: 9 }, () => []); cub.forEach((q, i) => orden[q].push(i)); const op = Buffer.alloc(cu[0] * CARA); let po = 0; for (const i of orden.flat()) { bufs[0].copy(op, po, i * CARA, i * CARA + CARA); po += CARA }      // por orientación, luego torcidas, plantas y hojas tapadas por hojas: así se salta lo que no se ve
       if (cu[0] + cu[1]) grupos.push({ x: X + gx, z: Z + gz, y0: a0 + y0, y1: a1 + y0 + 1, n: cu[0], nd: orden.map(q => q.length), nt: cu[1], b: Buffer.concat([op, bufs[1].subarray(0, cu[1] * CARA)]) })
     }
     return grupos

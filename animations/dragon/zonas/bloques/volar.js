@@ -3,7 +3,7 @@ import { Sombreado } from './sombreado.js'
 import { Dragon, vuelta } from './dragon.js'
 const $ = s => document.querySelector(s), Q = new URLSearchParams(location.search), lienzo = $('canvas'), gl = lienzo.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' })
 const dato = $('#dato'); if (!gl) { dato.textContent = 'Este navegador no puede abrir WebGL2.'; throw Error('sin WebGL2') }
-let VER = +(Q.get('lejos') || 480); const FOTO = Q.get('foto')
+let VER = +(Q.get('lejos') || 420); const FOTO = Q.get('foto')
 
 // ---------- matrices (en columnas) ----------
 const mul = (a, b) => { const r = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; r[i * 4 + j] = s } return r }
@@ -92,14 +92,17 @@ function mueve(dt) { const f = frente(), r = uni(cruz(f, [0, 1, 0])), q = [0, 0,
 // ---------- pintar ----------
 const SOL = uni([-.52, .62, .42]), hoja = (P, tx = true) => { gl.useProgram(P.p); const u = P.u; if (u.T && tx) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, T); gl.uniform1i(u.T, 0) } if (u.sol) { const n = dim === 'nether'; gl.uniform3fv(u.sol, SOL); gl.uniform3f(u.colSol, 2.7, 2.25, 1.62); gl.uniform3f(u.colCielo, .62, .80, 1.12); gl.uniform3fv(u.colBruma, n ? [.13, .028, .022] : [.6, .8, 1]); gl.uniform1f(u.bruma, n ? 1 / 150 : 1 / (VER * 1.25)); gl.uniform1f(u.nether, n ? 1 : 0) } return u }
 function* visibles(M, o) { for (const q of vivas.values()) for (const g of q.g) { const x = g.x - o[0], y0 = g.y0 - o[1], y1 = g.y1 - o[1], z = g.z - o[2]; let f = [0, 0, 0, 0, 0, 0]; for (let i = 0; i < 8; i++) { const a = x + (i & 1) * 32, b = i & 2 ? y1 : y0, c = z + (i >> 2) * 32, w = M[3] * a + M[7] * b + M[11] * c + M[15]; for (let e = 0; e < 3; e++) { const v = M[e] * a + M[4 + e] * b + M[8 + e] * c + M[12 + e]; if (v < -w) f[e * 2]++; if (v > w) f[e * 2 + 1]++ } } if (f.every(v => v < 8)) yield g } }
-// tramos de un grupo cuyas orientaciones se ven (mira: bits de 0 a 5; 6 torcidas, 7 plantas)
-function* tramos(g, mira) { let a = 0, i0 = -1; for (let i = 0; i <= 8; i++) { if (i < 8 && !g.nd[i]) continue; const si = i < 8 && mira >> i & 1; if (si && i0 < 0) i0 = a; if (!si && i0 >= 0) { yield [i0, a - i0]; i0 = -1 } if (i < 8) a += g.nd[i] } }
+// tramos de un grupo cuyas orientaciones se ven (bits: 0 a 5 orientación, 6 torcidas, 7 plantas, 8 hojas tapadas por hojas)
+function* tramos(g, mira) { let a = 0, i0 = -1; const N = g.nd.length; for (let i = 0; i <= N; i++) { if (i < N && !g.nd[i]) continue; const si = i < N && mira >> i & 1; if (si && i0 < 0) i0 = a; if (!si && i0 >= 0) { yield [i0, a - i0]; i0 = -1 } if (i < N) a += g.nd[i] } }
+/** Qué se ve de un grupo desde un punto: orientaciones, y de cerca también plantas y hojas de dentro */
+const seVe = (g, o) => { const l = Math.hypot(Math.max(g.x - o[0], 0, o[0] - g.x - 32), Math.max(g.z - o[2], 0, o[2] - g.z - 32)); return 64 | (l < 140 ? 128 : 0) | (l < 64 ? 256 : 0) | (o[1] < g.y1 ? 1 : 0) | (o[1] > g.y0 ? 2 : 0) | (o[2] < g.z + 32 ? 4 : 0) | (o[2] > g.z ? 8 : 0) | (o[0] < g.x + 32 ? 16 : 0) | (o[0] > g.x ? 32 : 0) }
+const HACIA_SOL = s => 64 | (s[1] < 0 ? 1 : 2) | (s[2] < 0 ? 4 : 8) | (s[0] < 0 ? 16 : 32)
 /** Pinta q caras de un grupo desde la d. Llama antes a empieza(u) cada vez que cambies de programa. */
 let puesta = null; const empieza = u => { puesta = null; gl.uniform1i(u.Q, 15); gl.bindVertexArray(vacio) }, vacio = gl.createVertexArray()
 const caja = (u, g, o, d, q) => { if (puesta !== g.b) { puesta = g.b; gl.activeTexture(gl.TEXTURE15); gl.bindTexture(gl.TEXTURE_2D, g.b) } gl.uniform3f(u.base, g.x - o[0], -o[1], g.z - o[2]); gl.uniform1i(u.ini, g.o); gl.drawArrays(gl.TRIANGLES, d * 6, q * 6) }
 const mover = (B, o, q) => mul(B, new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, o[0] - q[0], o[1] - q[1], o[2] - q[2], 1]))
 let caras = 0, aspecto = Q.get('aspecto') || 'suave', hora = Q.get('hora') || 'tarde'
-let S = null; try { S = new Sombreado({ gl, T, CARA, programa, visibles, tramos, empieza, caja, SOMBRA, mul, persp, orto, vista, ejes, mover, pro, uni }) } catch (e) { console.error(e); aspecto = 'sin' }
+let S = null; try { S = new Sombreado({ gl, T, CARA, programa, visibles, tramos, seVe, HACIA_SOL, empieza, caja, SOMBRA, mul, persp, orto, vista, ejes, mover, pro, uni }) } catch (e) { console.error(e); aspecto = 'sin' }
 function pinta(seg, quieta) { if (aspecto === 'sin') pintaSimple(seg); else S.pinta({ seg, quieta, C, VER, nether: dim === 'nether', aspecto, hora, cuenta, f: frente(), escala, w: lienzo.clientWidth, h: lienzo.clientHeight }) }
 let escala = +(Q.get('escala') || Math.min(devicePixelRatio || 1, 1))
 function pintaSimple(seg) {
@@ -108,11 +111,11 @@ function pintaSimple(seg) {
   if (dim === 'normal') { const u = hoja(SOMBRA); gl.uniform1f(u.seg, seg); gl.uniform3fv(u.ojo, o); empieza(u); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.6, 2)
     sombras.forEach((s, k) => { const c = [0, 1, 2].map(i => o[i] + f[i] * s.r * .62), pas = Math.hypot(...c.map((v, i) => v - (s.c?.[i] ?? 1e9))); if (k && pas < 24 && s.losas === cuenta) return
       const L = SOL.map(v => -v), VS = vista(L), [r, up] = ejes(L), t = 2 * s.r / LS, a = Math.round(pro(c, r) / t) * t, b = Math.round(pro(c, up) / t) * t, d = pro(c, L); s.c = c; s.losas = cuenta; s.q = [0, 1, 2].map(i => r[i] * a + up[i] * b + L[i] * d); s.B = mul(orto(s.r, -600, 600), VS)
-      const m = mover(s.B, o, s.q); gl.bindFramebuffer(gl.FRAMEBUFFER, s.f); gl.viewport(0, 0, LS, LS); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(u.M, false, m); for (const g of visibles(m, o)) if (g.n) caja(u, g, o, 0, g.n) }); gl.disable(gl.POLYGON_OFFSET_FILL) }
+      const m = mover(s.B, o, s.q); gl.bindFramebuffer(gl.FRAMEBUFFER, s.f); gl.viewport(0, 0, LS, LS); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(u.M, false, m); for (const g of visibles(m, o)) for (const [d, q] of tramos(g, HACIA_SOL(SOL) | (k ? 0 : 128))) caja(u, g, o, d, q) }); gl.disable(gl.POLYGON_OFFSET_FILL) }
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clear(gl.DEPTH_BUFFER_BIT | gl.COLOR_BUFFER_BIT)
   const u = hoja(MUNDO); gl.uniformMatrix4fv(u.M, false, M); gl.uniform3fv(u.ojo, o); gl.uniform1f(u.seg, seg); sombras.forEach((s, i) => { gl.activeTexture(gl.TEXTURE1 + i); gl.bindTexture(gl.TEXTURE_2D, s.t); gl.uniform1i(u['S' + i], 1 + i) }); gl.uniformMatrix4fv(u.MS, false, Float32Array.from(sombras.flatMap(s => [...(s.B ? mover(s.B, o, s.q) : M)])))
   const v = [...visibles(M, o)], de = g => Math.hypot(g.x + 16 - o[0], (g.y0 + g.y1) / 2 - o[1], g.z + 16 - o[2]); v.forEach(g => { g.d = de(g) }); v.sort((a, b) => a.d - b.d); caras = 0
-  empieza(u); gl.uniform1f(u.pase, 0); gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); for (const g of v) if (g.n) { caja(u, g, o, 0, g.n); caras += g.n } gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
+  empieza(u); gl.uniform1f(u.pase, 0); gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE); for (const g of v) for (const [d, q] of tramos(g, seVe(g, o))) { caja(u, g, o, d, q); caras += q } gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
   const c = hoja(CIELO, false), tf = Math.tan(C.f * Math.PI / 360); gl.uniform3fv(c.F, f); gl.uniform3fv(c.R, R.map(q => q * tf * w / h)); gl.uniform3fv(c.U, U.map(q => q * tf)); gl.uniform3fv(c.ojo, o); gl.uniform1f(c.seg, seg); gl.disable(gl.CULL_FACE); gl.depthFunc(gl.LEQUAL); gl.bindVertexArray(vacio); gl.drawArrays(gl.TRIANGLES, 0, 3)
   gl.useProgram(MUNDO.p); empieza(u); gl.uniform1f(u.pase, 1); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); for (const g of v.reverse()) if (g.nt) { caja(u, g, o, g.n, g.nt); caras += g.nt } gl.disable(gl.BLEND)
 }
@@ -122,4 +125,4 @@ let D = null, centro = null; if (S) Dragon.trae(base + 'dragon.glb', S).then(d =
 const vuela = t => { if (S?.dragon && dim === 'normal') { const q = vuelta(centro, 62, t); D.pon(q.mezclas, q.M) } }
 window.volar = { get S() { return S }, get D() { return D }, vuelta, C, ve, mira, pinta, listo: () => !faltan && !pidiendo, reparte }
 if (FOTO) { dato.textContent = ''; const t = setInterval(() => { reparte(); if (!faltan && !pidiendo) { clearInterval(t); if (!Q.get('video')) for (let i = 0; i < +(Q.get('pasadas') || 2); i++) { pinta(3, true); gl.finish() } window.listo = true } }, 200) }
-else { let ant = performance.now(), n = 0, t0 = ant, r0 = 0; const cua = t => { requestAnimationFrame(cua); if (t - ant < 7) return; const dt = Math.min(.1, (t - ant) / 1000); ant = t; mueve(dt); if (t - r0 > 250) { r0 = t; reparte() } vuela(t / 1000); pinta(t / 1000); n++; if (t - t0 > 500) { dato.textContent = `${Math.round(n * 1000 / (t - t0))} fps   x ${Math.round(C.p[0])}  y ${Math.round(C.p[1])}  z ${Math.round(C.p[2])}${faltan ? '   cargando…' : ''}`; if (!faltan && document.hasFocus() && n * 1000 / (t - t0) < 50) { if (escala > .62) escala = Math.max(.6, escala - .1); else if (VER > 220) VER -= 40 } n = 0; t0 = t } }; requestAnimationFrame(cua) }
+else { let ant = performance.now(), n = 0, t0 = ant, r0 = 0; const cua = t => { requestAnimationFrame(cua); if (t - ant < 7) return; const dt = Math.min(.1, (t - ant) / 1000); ant = t; mueve(dt); if (t - r0 > 250) { r0 = t; reparte() } vuela(t / 1000); pinta(t / 1000); n++; if (t - t0 > 500) { dato.textContent = `${Math.round(n * 1000 / (t - t0))} fps   x ${Math.round(C.p[0])}  y ${Math.round(C.p[1])}  z ${Math.round(C.p[2])}${faltan ? '   cargando…' : ''}`; if (!faltan && document.hasFocus() && n * 1000 / (t - t0) < 57) { if (escala > .62) escala = Math.max(.6, escala - .1); else if (VER > 220) VER -= 40 } n = 0; t0 = t } }; requestAnimationFrame(cua) }
