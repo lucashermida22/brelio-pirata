@@ -25,8 +25,8 @@ export async function crear({ E, S, X, ctx, au, url, solo = null }) {
   const [T, C, Jc, P, Ca, Ji] = await Promise.all([cargaScout(E), buildPoros(E), buildJaca(E, { q: 1 }), buildPaisaje(E, { q: 1 }), buildCaballo(E), buildJinete(E)]), N = await buildAna(E, { url, T });
   // de las locuras de la historia solo hacen falta los modelos: el castillo, la cabeza, el gnomo y las sillas. La sala donde vivían algunas no se carga
   const L = await buildLocuras(E, { P, A: { root: E.group(), look: { points: [] } }, C: Ca, J: Ji }); L.monte.visible = false;
-  const K = await buildCampamento(E, { Jc, scout: T }), A = await buildAcampada(E, { Jc, K, L, Ca, Ji, N, poros: C, url, T });
-  const capa = ctx.fx || ctx.stage, Tb = await buildTablero(E, { P, C: Ca, J: Ji, L, capa }), F = buildFoso(E, { Jc, N, C, T }), Pr = buildPresentan(E, { P, C: Ca, J: Ji, L }), Pe = buildPersecucion(E, { P, C: Ca, J: Ji, L, Tb, N, poros: C }), rey = E.group(), root = E.group(); rey.add(Ca.root, Ji.root); Jc.root.add(F.root); root.add(Jc.root, K.root, P.root, N.root, rey, A.root); const R = crearRotulos(E, capa);
+  const K = await buildCampamento(E, { Jc, scout: T }), A = await buildAcampada(E, { Jc, K, L, Ca, Ji, N, poros: C, url, T }); await E.turno();
+  const capa = ctx.fx || ctx.stage, Tb = await buildTablero(E, { P, C: Ca, J: Ji, L, capa }); await E.turno(); const F = buildFoso(E, { Jc, N, C, T }), Pr = buildPresentan(E, { P, C: Ca, J: Ji, L }); await E.turno(); const Pe = buildPersecucion(E, { P, C: Ca, J: Ji, L, Tb, N, poros: C }), rey = E.group(), root = E.group(); rey.add(Ca.root, Ji.root); Jc.root.add(F.root); root.add(Jc.root, K.root, P.root, N.root, rey, A.root); const R = crearRotulos(E, capa);
 
   // ---- mundos: cada uno con su luz, su niebla, su revelado y sus reflejos ----
   const MUNDO = { jaca: { root: [Jc.root, F.root], look: Jc.look, env: 'galletas-foso', toma() { Jc.update(0); return [Jc.sitio.pos[0], Jc.sitio.pos[1] + 2, Jc.sitio.pos[2]]; } }, campamento: { root: [Jc.root, K.root], look: { ...K.look, points: [...Jc.look.points, ...K.luces, ...A.luces] }, env: 'galletas-campamento', toma() { Jc.update(0); K.camara(ES.mochila[0]); K.pon(ES.mochila[0]); K.root.visible = false; return K.mundo([0, 2.2, 5.5]); } }, monte: { root: [P.root], look: P.look, env: 'galletas-prado', toma() { P.cams.cresta(0, 0); return P.look.capture; } } }, PIEZA = { pregunta: ['jaca', F], ana: ['jaca', F], regala: ['jaca', F], seLaLlevan: ['jaca', F], presentan: ['monte', Pr], persecucion: ['monte', Pe], tablero: ['monte', tablero()], campamento: ['campamento', A], insignias: ['campamento', A], mochila: ['campamento', A], hilos: ['campamento', A], ronda: ['campamento', A], decima: ['campamento', A], traca: ['campamento', A], fin: ['campamento', A] };
@@ -76,7 +76,7 @@ export async function crear({ E, S, X, ctx, au, url, solo = null }) {
       N.foto(); Pr.foto(); Pe.foto();
       if (!para && !pista && u < (corto ? FIN_JACA : FIN) - 2) pista = au?.music?.(corto ? 'galletas-jaca' : 'galletas', { at: u }) || null;      // la imagen manda: si el fichero llega tarde, entra ya por su segundo
       let i = ORDEN.length - 1; while (i > 0 && u < ES[ORDEN[i]][0]) i--; while (!PIEZA[ORDEN[i]]) i = (i + 1) % ORDEN.length; const id = ORDEN[i], [n, Z] = PIEZA[id]; if (mundo !== n) refleja(n); ve(n); if (i !== trozo) { for (const k in PIEZA) PIEZA[k][1].limpia(); trozo = i; }
-      if (n !== 'monte') Jc.update(u); if (n === 'campamento') K.pon(u); Z.limpia(); R.empieza(); ojo = Z.escenas[id](u, u - ES[id][0], R); if (!corto) juego?.mira(u); if (para) ojo = juego.paso(dt);
+      if (n !== 'monte') Jc.update(u); if (n === 'campamento') K.pon(u); Z.limpia(); R.empieza(); ojo = Z.escenas[id](u, u - ES[id][0], R); if (!corto) juego?.mira(u); if (para) ojo = juego.paso(Math.min(dt, .1));
       // un salto de cámara grande es un corte: se tira la historia del suavizado
       const s = Math.hypot(ojo.pos[0] - p0[0], ojo.pos[1] - p0[1], ojo.pos[2] - p0[2]), d = [0, 1, 2].map((k) => ojo.target[k] - ojo.pos[k]), l = Math.hypot(...d), g = (d[0] * t0[0] + d[1] * t0[1] + d[2] * t0[2]) / l; if (g < .97 || s > 3 + 60 * dt) E.cut(); for (let k = 0; k < 3; k++) { p0[k] = ojo.pos[k]; t0[k] = d[k] / l; }
       if (n === 'jaca') { Jc.revela(ojo); E.post.exposure *= F.expo; E.post.contrast *= F.duro; }
@@ -84,7 +84,7 @@ export async function crear({ E, S, X, ctx, au, url, solo = null }) {
       const [cn, cv] = comidas(u), barra = (u >= G.muerde1 && u < 17.5) || (u >= G.comidas[0] - .5 && u < G.pum + .1) ? { n: cn, v: cv } : null; R.paso(corto ? Math.min(u, FIN_JACA) : u, { barra });
     },
     camara() { return ojo; },
-    encima2d(dt) { if (para) juego.despues(dt); },
+    encima2d(dt) { if (para) juego.despues(Math.min(dt, .1)); },
     sal() { juego?.limpia(); para = false; for (const k in PIEZA) PIEZA[k][1].limpia(); R.paso(0, { limpio: true }); mundo = ''; for (const k in MUNDO) for (const o of MUNDO[k].root) o.visible = false; repon(); E.post.flash[3] = 0; },
     dispose() { cerrada = true; juego?.quita(); R.fuera(); R.quita(); },
   };

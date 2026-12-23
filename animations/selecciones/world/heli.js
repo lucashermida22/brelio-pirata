@@ -5,7 +5,7 @@ import { hex } from '../engine/math.js';
 
 // rutas enteras y literales: es la única forma de que Vite las copie al compilar
 const PACK = new URL('../assets/heli.pack', import.meta.url).href, IMG = [new URL('../assets/heli_color.webp', import.meta.url).href, new URL('../assets/heli_normal.webp', import.meta.url).href, new URL('../assets/heli_orm.webp', import.meta.url).href, new URL('../assets/heli_crew.webp', import.meta.url).href];
-const img = async (u) => createImageBitmap(await (await fetch(u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+const img = async (u, ancho) => createImageBitmap(await (await fetch(u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(ancho ? { resizeWidth: ancho, resizeQuality: 'high' } : {}) });
 
 // luz de la cabina: dos tiras frías en el techo y el resplandor de las pantallas en el morro
 const CABIN = `
@@ -31,16 +31,16 @@ function screens() {      // pantallas del cuadro, tubo de luz y monitor de real
 }
 
 export async function buildHeli(E, { q = 'hi' } = {}) {
-  const [P, color, normal, orm, crewI] = await Promise.all([E.pack(PACK), ...IMG.map(img)]);
+  const [P, color, normal, orm, crewI] = await Promise.all([E.pack(PACK), ...IMG.map((u, i) => img(u, q < .6 && i < 2 ? 2048 : 0))]);      // en el móvil, color y relieve a la mitad: a 4096 eran 85 MB para un helicóptero
   const X = P.extras, hero = q !== 'far', root = E.group(), body = E.group(), near = E.group(), far = E.group(); root.add(body); body.add(near, far);
-  const tx = { map: E.tex(color, { srgb: true, aniso: 16, wrap: 'clamp' }), normalMap: E.tex(normal, { srgb: false, aniso: 16, wrap: 'clamp' }), orm: E.tex(orm, { srgb: false, wrap: 'clamp' }) };
+  const tx = { map: E.tex(color, { srgb: true, aniso: 16, wrap: 'clamp' }), normalMap: E.tex(normal, { srgb: false, aniso: 16, wrap: 'clamp' }), orm: E.tex(orm, { srgb: false, wrap: 'clamp' }) }, tripu = E.tex(crewI, { srgb: true, aniso: 8, wrap: 'clamp' }); [color, normal, orm, crewI].forEach((b) => b.close());      // ya están en la tarjeta: fuera la copia descomprimida
   // --- materiales
   const paint = E.mat({ name: 'heli-pintura', ...tx, color: [.92, .92, .92], roughness: 1, metalness: 1, normalScale: 1, surf: `void surf(inout Surface s){
     s.normal=normalize(s.normal+.012*(vec3(noise(vOP.yz*3.1),noise(vOP.zx*2.7),noise(vOP.xy*3.7))-.5));     // la chapa nunca es perfecta
     s.clear=1.-smoothstep(.34,.62,s.rough); s.ao=mix(1.,s.ao,.9); }` });
   const mech = E.mat({ name: 'heli-metal', roughness: 1, metalness: 1, surf: `void surf(inout Surface s){ ${VC} s.rough=clamp(vUV.x*(.85+.3*noise(vOP*14.)),.03,1.); s.metal=vUV.y; s.albedo*=.86+.22*noise(vOP*5.); s.clear=(vUV.x<.35&&vUV.y<.05)?.9:0.; }` });
   const cab = E.mat({ name: 'heli-cabina', glsl: CABIN, uniforms: { uCab: 1 }, vert: 'void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ vON=N; }', surf: `void surf(inout Surface s){ ${VC} s.rough=vUV.x; s.metal=vUV.y; vec3 a=mix(s.albedo,s.albedo*.6,s.metal); s.emissive=a*cabinLight(vOP,normalize(vON))*pow(s.ao,.45)*uCab; s.clear=(vUV.x<.3&&vUV.y<.05)?1.:0.; }` });
-  const crew = E.mat({ name: 'heli-tripulación', map: E.tex(crewI, { srgb: true, aniso: 8, wrap: 'clamp' }), roughness: .78, glsl: CABIN, uniforms: { uCab: 1 },
+  const crew = E.mat({ name: 'heli-tripulación', map: tripu, roughness: .78, glsl: CABIN, uniforms: { uCab: 1 },
     vert: `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ vON=N; float k=smoothstep(-.75,.2,P.y); P.x+=.010*k*sin(uTime*9.+P.z*2.); P.y+=.006*k*sin(uTime*13.+P.x*3.); if(P.x<-.55&&P.y>.22&&P.z<1.2){ float a=.30*sin(uTime*5.5); vec2 c=vec2(P.y-.22,P.z-.8); P.z=.8+c.y+c.x*a*.8; } }`,
     surf: `void surf(inout Surface s){ s.sheen=.35; float r=smoothstep(.55,.85,lum(s.albedo)); s.rough=mix(.82,.45,r); s.emissive=s.albedo*cabinLight(vOP,normalize(vON))*pow(s.ao,.45)*uCab; s.ao=mix(s.ao,1.,.25); }` });
   const glassT = E.mat({ name: 'heli-tinte', blend: 'alpha', unlit: true, cast: false, color: [.004, .006, .008], surf: `void surf(inout Surface s){ vec3 v=normalize(uCam-vWP); float f=1.-abs(dot(v,s.normal)); s.alpha=.30+.35*f*f; }` });
