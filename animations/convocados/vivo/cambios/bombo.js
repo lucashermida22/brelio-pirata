@@ -1,13 +1,13 @@
 // De Álvaro a Mati: tres golpes de bombo, uno cada dos pulsos, y en cada golpe la imagen se hace un poco más de tebeo. Al primero, la rave pasa a dos tintas y la cámara da un salto hacia Álvaro.
 // Al segundo se queda sin color y entra una viñeta en diagonal: dentro está Mati, de espaldas, en el mismo sitio de la pantalla. Al tercero, la viñeta lo llena todo. Silencio, y lluvia.
 //   Técnica: cortes en el golpe de la música con la figura en el mismo punto (Scott Pilgrim), sin dejar de empujar la cámara. Menos de tres destellos por segundo.
-import { PULSO, TOTAL, segundo, moto, camara } from '../../alvaro/tiempos.js';
+import { PULSO, TOTAL, segundo, camara } from '../../alvaro/tiempos.js'; import { dondeCabeza } from '../../alvaro/baile.js';
 import { suave, frena, golpe, empuja, mez, proyecta } from './util.js';
 
 export const niveles = true, antes = PULSO * 6, GOLPES = [-PULSO * 4, -PULSO * 2, 0];
 const [UNO, DOS, TRES] = GOLPES;
 // dónde está la cabeza de Álvaro en su imagen: su foto no se toca, ni siquiera a tinta
-const cabeza = (t, aspecto) => { const s = segundo(TOTAL + Math.min(t, 0)), c = camara(s), [x, y, z] = moto(s).pos; return proyecta([x, y + 1.62, z - 0.12], { pos: c.pos, target: c.mira, fov: c.fov }, aspecto) || [0.5, 0.5, 9]; };
+const cabeza = (t, aspecto) => { const s = segundo(TOTAL + Math.min(t, 0)), c = camara(s); return proyecta(dondeCabeza(s), { pos: c.pos, target: c.mira, fov: c.fov }, aspecto) || [0.5, 0.5, 9]; };
 
 export const camaraB = (x, c, t) => empuja(c, -1.5 * (1 - frena(DOS, 1.6, t)));
 

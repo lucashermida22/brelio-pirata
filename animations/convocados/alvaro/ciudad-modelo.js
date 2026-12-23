@@ -2,7 +2,7 @@
 //   MODULOS()  → { nombre: { material: malla } }     fachadas() → [{ id, mod, x, y, z, yaw, piso, luz, tono, letrero }]
 // Cada pieza de fachada tiene la cara de ventana en +Z local y gira sobre su eje vertical; por detrás lleva el altavoz.
 import { box, cylinder, sphere, lathe, tube, torus, grid, merge, pon, dos, palo, curva, bloque, carcasa, cierra, apunta } from './formas.js';
-import { azar, CENTRO, llega } from './tiempos.js';
+import { azar } from './tiempos.js';
 const PI = Math.PI, DER = PI / 2, { sin, cos, max, abs, pow, sqrt, min } = Math;
 export const MARCO = 3.2, ALTO = 3.5, BAJO = 4.1, FACHADA = 7.9, ACERA = 4.7, Z0 = -152, Z1 = 118, FAROLAS = { x: 5.35, cada: 17, alto: 4.35 };
 const caja = (x0, x1, y0, y1, z0, z1) => pon(box(x1 - x0, y1 - y0, z1 - z0), [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]);
@@ -66,9 +66,3 @@ export function fachadas() {
 export const casas = (F = fachadas()) => { const M = new Map(); for (const f of F) { const k = `${f.lado}:${f.casa}`, c = M.get(k) || { x: f.x, lado: f.lado, z0: 1e9, z1: -1e9, alto: 0 }; c.z0 = min(c.z0, f.z - MARCO / 2); c.z1 = max(c.z1, f.z + MARCO / 2); if (f.mod === 'cornisa') c.alto = f.y; M.set(k, c); } return [...M.values()]; };
 export function farolas() { const L = []; for (const lado of [-1, 1]) for (let k = -9; k <= 6; k++) L.push({ x: lado * FAROLAS.x, z: k * FAROLAS.cada + (lado > 0 ? FAROLAS.cada / 2 : 0), lado }); return L; }
 export function coches() { const L = []; let i = 0; for (const lado of [-1, 1]) for (let z = -140; z < 112; z += 5.3 + azar(i * 3.3) * 1.2) { i++; if (azar(i * 7.7) < .34) continue; L.push({ id: i, x: lado * (ACERA - 1.02), z, yaw: lado > 0 ? 0 : PI, tono: azar(i * 5.1), giro: (azar(i) - .5) * .05 }); } return L; }
-// público: deja un pasillo para la moto que se cierra detrás de ella
-export function publico(n = 620) { const L = [], c = CENTRO[2]; for (let i = 0, k = 0; k < n && i < 9000; i++) { const u = azar(i * 1.31), z = c - 34 + 52 * azar(i * 2.77 + 1), lado = u < .5 ? -1 : 1, x = lado * (1.55 + 5.8 * pow(azar(i * 3.91 + 2), .8)); if (L.some((q) => abs(q.x - x) < .46 && abs(q.z - z) < .46)) continue; k++; L.push({ id: i, x, z, pose: Math.floor(azar(i * 9.1) * 4), alto: .90 + .18 * azar(i * 6.1), fase: azar(i * 8.3), tono: azar(i * 4.7) }); } return L; }
-// torre de altavoces que sale de la calzada, detrás de donde cae la moto
-export const TORRE = { z: CENTRO[2] - 27, filas: [4, 4, 3, 2], base: 1.1 };
-export function torre() { const L = []; let id = 9000; TORRE.filas.forEach((n, j) => { for (let i = 0; i < n; i++) L.push({ id: id++, x: (i - (n - 1) / 2) * MARCO, y: TORRE.base + j * ALTO, z: TORRE.z, fila: j }); }); return L; }
-export const cascotes = (n = 260) => Array.from({ length: n }, (_, i) => { const a = azar(i * 3.7) * 2 * PI, d = 3 + 30 * azar(i * 5.9) ** 1.5; return { id: i, tipo: i % 3, x: max(-7, min(7, cos(a) * d * .7)), z: CENTRO[2] + sin(a) * d, talla: .05 + .26 * azar(i * 7.1) ** 3, t: llega(d) }; });

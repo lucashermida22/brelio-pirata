@@ -8,7 +8,7 @@ const FIGURAS = '/media/convocados/figuras/';      // los amigos no van al repo:
 async function alvaro(lienzo, { ancho, alto, dpr }) {
   const { crea } = await import('../alvaro/three/escena.js'), e = await crea({ canvas: lienzo, webgpu: true });
   const tam = (w, h, d) => e.tam(w, h, justa(w, h, d)); tam(ancho, alto, dpr); await e.calienta();
-  return { tam, pinta: (s, dt, cam) => e.pinta(Math.min(s, 8.99), cam), fuera: () => e.fuera(), espera: () => e.Rr.backend.device?.queue.onSubmittedWorkDone() };
+  return { tam, pinta: (s, dt, cam) => e.pinta(Math.min(s, e.R.DURA - 0.01), cam), fuera: () => e.fuera(), espera: () => e.Rr.backend.device?.queue.onSubmittedWorkDone() };
 }
 
 async function todos(lienzo, { ancho, alto, dpr }) {

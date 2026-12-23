@@ -1,5 +1,5 @@
 // Ver la escena 4: play, pausa y barra. Espacio pausa. WebGPU si lo hay (?webgl lo evita); ?quieta no arranca sola.
-// ?graba prepara la grabación: await window.graba(i), con i de 0 a 269, devuelve el fotograma i (30 por segundo) a 1920×1080 como dirección data: en PNG.
+// ?graba prepara la grabación: await window.graba(i), con i de 0 a DURA·30, devuelve el fotograma i (30 por segundo) a 1920×1080 como dirección data: en PNG.
 // Cada fotograma se dibuja al doble de tamaño (&doble=1 para no hacerlo) y es la media de 8 instantes de medio fotograma (&tomas=8): así se emborrona todo lo que se mueve.
 import { crea } from './three/escena.js'; import { guion, TOTAL, AVISO } from './tiempos.js';
 import { grabadora } from './grabadora.js';
