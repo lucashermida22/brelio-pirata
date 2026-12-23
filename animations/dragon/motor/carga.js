@@ -113,8 +113,9 @@ export async function dragon(url, plano, cuenta, piel) {
     const t = plano.hora ? plano.hora(f / plano.fps) : f / plano.fps, loc = g.nodes.map((n) => ({ translation: n.translation || [0, 0, 0], rotation: n.rotation || [0, 0, 0, 1], scale: n.scale || [1, 1, 1] }));
     const tr = plano.tramos?.length > 1 && plano.tramos.findLast((x) => t >= x.desde), suyo = tr && clips[tr.clip];
     if (suyo) {      // con plano.funde, los segundos que tarda en pasar del movimiento anterior al siguiente
-      const de = plano.funde && plano.tramos[plano.tramos.indexOf(tr) - 1], u = de ? Math.min(1, (t - tr.desde) / plano.funde) : 1; if (u < 1) pon(loc, clips[de.clip], Math.min(t - de.desde, clips[de.clip].dur), 1);
-      pon(loc, suyo, Math.min(t - tr.desde, suyo.dur), u < 1 ? Math.max(1e-4, u * u * (3 - 2 * u)) : 1);
+      const va = (r, s) => { const i = r.findIndex((c) => c[0] > s); return i < 0 ? r.at(-1)[1] : i ? r[i - 1][1] + (r[i][1] - r[i - 1][1]) * (s - r[i - 1][0]) / (r[i][0] - r[i - 1][0]) : r[0][1]; }, en = (x) => (x.ritmo ? va(x.ritmo, t - x.desde) : t - x.desde);      // ritmo: [[segundos desde que empieza, segundo del clip]]
+      const de = plano.funde && plano.tramos[plano.tramos.indexOf(tr) - 1], u = de ? Math.min(1, (t - tr.desde) / plano.funde) : 1; if (u < 1) pon(loc, clips[de.clip], Math.min(en(de), clips[de.clip].dur), 1);
+      pon(loc, suyo, Math.min(en(tr), suyo.dur), u < 1 ? Math.max(1e-4, u * u * (3 - 2 * u)) : 1);
     }
     else if (propio) { pon(loc, propio, Math.min(t, propio.dur), 1); if (plano.sigue && t > propio.dur) { const x = Math.min(1, (t - propio.dur) * 2); pon(loc, propio, plano.sigue + t - propio.dur, Math.min(.999, x * x * (3 - 2 * x))); } }      // pasado el final, enlaza con otro aleteo (cola.js)
     else { const c = clips.vuela || Object.values(clips)[0]; if (c) pon(loc, c, (t * 0.8) % c.dur, 1); if (clips.ruge) pon(loc, clips.ruge, Math.min(4.9, Math.max(0, t - 4.6)), Math.min(1, Math.max(0, Math.min(t - 5, 8.4 - t))) * 0.999); }

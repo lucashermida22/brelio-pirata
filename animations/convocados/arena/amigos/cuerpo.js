@@ -9,11 +9,11 @@ const inv = (q) => [-q[0], -q[1], -q[2], q[3]], eje = (e, a) => { const q = [0, 
 export const clave = (K, t, e = 1) => { let i = K.findIndex((c) => c[0] > t); if (i < 0) return K.at(-1)[e] || 0; if (!i) return K[0][e] || 0; const a = K[i - 1], b = K[i], u = (t - a[0]) / (b[0] - a[0]); return (a[e] || 0) + ((b[e] || 0) - (a[e] || 0)) * u * u * (3 - 2 * u); };
 const recta = (K, t, e) => { let i = K.findIndex((c) => c[0] > t); if (i < 0) return K.at(-1)[e] || 0; if (!i) return K[0][e] || 0; const a = K[i - 1], b = K[i]; return (a[e] || 0) + ((b[e] || 0) - (a[e] || 0)) * (t - a[0]) / (b[0] - a[0]); };
 
-/** ruta: [[segundo, x, y, z, giro, como]]; como: 'salto' (parábola de la altura que se diga en el hueco siguiente), 'cae' (acelera), o nada (anda). Da dónde está y cuánto lleva andado. */
+/** ruta: [[segundo, x, y, z, giro, como]]; como: 'salto' (parábola de la altura que se diga en el hueco siguiente), 'cae' (acelera), 'sube' (sale disparado y se frena arriba), o nada (anda). Da dónde está y cuánto lleva andado. */
 export function camino(ruta) {
   const en = (t) => {
     let i = ruta.findIndex((c) => c[0] > t); if (i < 0) i = ruta.length; if (!i) return ruta[0].slice(1, 5); if (i === ruta.length) return ruta.at(-1).slice(1, 5);
-    const a = ruta[i - 1], b = ruta[i], u = (t - a[0]) / (b[0] - a[0]), s = b[5] === 'frena' ? 1 - (1 - u) ** 2 : u, k = u * u * (3 - 2 * u), y = b[5] === 'cae' ? a[2] + (b[2] - a[2]) * u * u : a[2] + (b[2] - a[2]) * u + (b[5] === 'salto' ? 4 * b[6] * u * (1 - u) : 0);
+    const a = ruta[i - 1], b = ruta[i], u = (t - a[0]) / (b[0] - a[0]), s = b[5] === 'frena' ? 1 - (1 - u) ** 2 : u, k = u * u * (3 - 2 * u), y = b[5] === 'cae' ? a[2] + (b[2] - a[2]) * u * u : b[5] === 'sube' ? b[2] - (b[2] - a[2]) * (1 - u) ** 2 : a[2] + (b[2] - a[2]) * u + (b[5] === 'salto' ? 4 * b[6] * u * (1 - u) : 0);
     return [a[1] + (b[1] - a[1]) * s, y, a[3] + (b[3] - a[3]) * s, a[4] + (b[4] - a[4]) * k];
   };
   const paso = 1 / 60, largo = [0]; for (let t = paso; t < ruta.at(-1)[0] + 1; t += paso) { const a = en(t - paso), b = en(t); let i = ruta.findIndex((c) => c[0] > t); largo.push(largo.at(-1) + (i > 0 && ruta[i][5] ? 0 : Math.hypot(b[0] - a[0], b[2] - a[2]))); }
@@ -21,7 +21,8 @@ export function camino(ruta) {
   return { en, andado, ritmo };
 }
 
-/** f: { ruta, mira: [[t, giro, inclina, ladea]], agacha: [[t, cuánto]], ladea: [[t, x, y, z]] (todo el cuerpo), huesos: { brazo_L: [[t, x, y, z]] }, zancada (metros por paso doble), flota: su clip no pisa el suelo } */
+/** f: { ruta, mira: [[t, giro, inclina, ladea]], agacha: [[t, cuánto]], ladea: [[t, x, y, z]] (todo el cuerpo), huesos: { brazo_L: [[t, x, y, z]] }, zancada (metros por paso doble), flota: su clip no pisa el suelo,
+ *  alza: [[t, cuánto levanta la cara]], cabezon: lo que se agranda la cabeza } */
 export function cuerpo(f) {
   const via = camino(f.ruta); let N = null;
   const busca = (c) => { N = {}; for (const [n, l] of Object.entries(NOMBRES)) { const i = c.nodos.findIndex((x) => l.includes(x.name)); if (i >= 0) N[n] = i; } };
@@ -39,10 +40,11 @@ export function cuerpo(f) {
     const a = f.agacha ? clave(f.agacha, t) : 0; if (a) { for (const l of ['L', 'R']) { gira(`muslo_${l}`, -a, 0, l === 'L' ? .12 * a : -.12 * a); gira(`pierna_${l}`, 2 * a, 0, 0); gira(`pie_${l}`, -a, 0, 0); } gira('tronco', a * .5, 0, 0); }
     for (const [n, K] of Object.entries(f.huesos || {})) gira(n, ...[1, 2, 3].map((e) => clave(K, t, e)));
     const baja = suela() - antes; if (Math.abs(baja) > 1e-4) { const i = N.pelvis, d = gir(inv(padre[i] < 0 ? [0, 0, 0, 1] : mundo(padre[i])), [0, -baja, 0]); loc[i].translation = Array.from(loc[i].translation, (x, e) => x + d[e]); }
-    if (f.mira) { const [g, i, l] = [1, 2, 3].map((e) => clave(f.mira, t, e)), k = N.cuello === undefined ? 0 : .35; if (k) gira('cuello', i * k, g * k, l * k); gira('cabeza', i * (1 - k), g * (1 - k), l * (1 - k)); }
+    if (f.mira) { const [g, i0, l] = [1, 2, 3].map((e) => clave(f.mira, t, e)), i = i0 - (f.alza ? clave(f.alza, t) : 0), k = N.cuello === undefined ? 0 : .35; if (k) gira('cuello', i * k, g * k, l * k); gira('cabeza', i * (1 - k), g * (1 - k), l * (1 - k)); }
+    if (f.cabezon) loc[N.cabeza].scale = loc[N.cabeza].scale.map((x) => x * f.cabezon);
     f.mas?.(c, t, { gira, N, por, mundo });
   } };
 }
 /** Un hueso, inclinado hacia delante en los ejes de su padre. */
-export const inclina = (q, a) => por(eje(0, a), q);
+export const inclina = (q, a, lado = 0, rueda = 0) => por(euler(a, lado, rueda), q);
 export { recta };
