@@ -1,7 +1,7 @@
 """El ciervo ibérico (Cervus elaphus hispanicus) del foso de Jaca, macho y hembra: esculpido con funciones de distancia, con esqueleto y movimientos calculados aquí.
 Sin modelos ni fotos de nadie. Mismo método que tools/sarrio.py. Escribe assets/ciervo.pack (mallas «macho», «hembra» y sus versiones de lejos, y los clips).
   python animations/selecciones/tools/ciervo.py        (bpy 5.3.1, numpy, scipy y scikit-image; unos minutos)
-Metros, +Y arriba, mira a +Z, pezuñas en y = 0. Color de vértice: r = cuerna, g = pezuña/hocico, b = largo del pelo, a = oclusión.
+Metros, +Y arriba, mira a +Z, pezuñas en y = 0. Color de vértice: r = cuerna (y entonces a = 1 menos la punta clara), g = pezuña/hocico, b = largo del pelo, a = oclusión.
 """
 import os, sys
 import numpy as np
@@ -104,30 +104,33 @@ def pesos(p, f):
     k = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, k, 1); return k, w / w.sum(1, keepdims=True)
 # cuerna de seis puntas por lado: tubos, unidos a la cabeza
 def cuerna(lados):
-    PP, FF = [], []; n = 0
+    PP, FF, TT = [], [], []; n = 0
     for s in (1, -1):
+        viga = None
         b = P(.030, .060, .038 * s); q = lambda *a: b + V(a[0] * s, a[1], a[2])
         ramas = [([q(-.004, -.03, .01), q(.012, .05, -.015), q(.075, .16, -.085), q(.165, .30, -.150), q(.225, .45, -.150), q(.245, .60, -.085), q(.225, .71, -.010)], [.0215, .0205, .0180, .0165, .0150, .0125, .0035]),
                  ([q(.010, .035, -.005), q(.030, .065, .075), q(.050, .120, .150), q(.055, .195, .185)], [.0150, .0125, .0095, .0028]), ([q(.045, .115, -.055), q(.080, .150, .020), q(.105, .215, .080), q(.110, .280, .095)], [.0125, .0105, .0080, .0025]),
                  ([q(.175, .325, -.155), q(.225, .355, -.085), q(.255, .420, -.035), q(.258, .480, -.025)], [.0120, .0100, .0075, .0025]), ([q(.238, .52, -.130), q(.300, .60, -.160), q(.330, .685, -.150)], [.0110, .0085, .0025]), ([q(.246, .59, -.090), q(.200, .665, -.145), q(.180, .74, -.150)], [.0100, .0075, .0025])]
         for L, r in ramas:
-            L = np.array(L); t = np.arange(len(L)); u = np.linspace(0, len(L) - 1, (len(L) - 1) * (4 if lados > 6 else 2) + 1)
+            L = np.array(L)
+            if viga is not None: L[0] = viga[np.argmin(np.linalg.norm(viga - L[0], axis=1))]      # la punta nace dentro del tronco
+            t = np.arange(len(L)); u = np.linspace(0, len(L) - 1, (len(L) - 1) * (4 if lados > 6 else 2) + 1)
             from scipy.interpolate import CubicSpline
-            C = CubicSpline(t, L)(u); R = np.interp(u, t, r); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True)
+            C = CubicSpline(t, L)(u); R = np.interp(u, t, r); viga = C if viga is None else viga; TT.append(np.repeat(np.clip((u / u[-1] - .62) / .38, 0, 1), lados)); T = np.gradient(C, axis=0); T /= np.linalg.norm(T, axis=1, keepdims=True)
             for i in range(len(C)):
                 a = np.cross(T[i], V(0, 0, 1) if abs(T[i][2]) < .8 else V(1, 0, 0)); a /= np.linalg.norm(a); d = np.cross(T[i], a); w = np.arange(lados) / lados * 2 * np.pi; PP.append(C[i] + (a[None] * np.cos(w)[:, None] + d[None] * np.sin(w)[:, None]) * R[i] * (1 + .07 * np.sin(w * 3 + i * .9))[:, None])
             for i in range(len(C) - 1):
                 for k in range(lados): p0, p1 = n + i * lados + k, n + i * lados + (k + 1) % lados; FF += [[p0, p1, p0 + lados], [p1, p1 + lados, p0 + lados]]
             n += len(C) * lados
-    return np.concatenate(PP), np.array(FF)
+    return np.concatenate(PP), np.array(FF), np.concatenate(TT)
 def malla(esc, n, cara, macho, lados=8):
     TOT, P0, F0 = esc; p, f = reduce(P0, F0, n, cara); f = f[np.linalg.norm(np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]), axis=1) > 1e-12]; nr = normales(p, f); k, w = pesos(p, f)
     fr, u = (p - J['cabeza']) @ eje, (p - J['cabeza']) @ arr; morro = np.clip((fr - .312) / .012, 0, 1) * np.clip((u + .030) / .008, 0, 1) * (p[:, 1] > 1.2); pez = np.clip((.040 - p[:, 1]) / .010, 0, 1); ao = np.ones(len(p))
     for r in (.025, .06, .12): ao -= np.clip(1 - muestra(TOT, p + nr * r) / r, 0, 1) * .27
-    y = p[:, 1]; cab = np.clip((fr + .02) / .06, 0, 1) * (y > 1.2) * (p[:, 2] > .76); largo = np.clip((y - .35) / .4, .08, 1) * .55; cue = np.clip((p[:, 2] - .42) / .14, 0, 1) * np.clip((y - .85) / .15, 0, 1) * (1 - cab); largo = np.where(cue > 0, np.maximum(largo, cue * (1. if macho else .6)), largo); ore = (np.abs(p[:, 0]) > .068) & (y > 1.49); largo = largo * (1 - cab) + .16 * cab; largo[ore] = .16; largo *= 1 - np.maximum(morro, pez)
-    oj = np.linalg.norm(np.c_[np.abs(p[:, 0]), p[:, 1:]] - OJO, axis=1); largo *= np.clip((oj - .024) / .02, 0, 1); largo *= 1 - np.clip((fr - .24) / .05, 0, 1) * cab * .7
+    y = p[:, 1]; cab = np.clip((fr + .02) / .06, 0, 1) * (y > 1.2) * (p[:, 2] > .76); largo = np.clip((y - .35) / .4, .08, 1) * .55; cue = np.clip((p[:, 2] - .42) / .14, 0, 1) * np.clip((y - .85) / .15, 0, 1) * (1 - cab); largo = np.where(cue > 0, np.maximum(largo, cue * (1. if macho else .6)), largo); ore = (np.abs(p[:, 0]) > .068) & (y > 1.49); largo = largo * (1 - cab) + .085 * cab; largo[ore] = .05; largo *= 1 - np.maximum(morro, pez)
+    oj = np.linalg.norm(np.c_[np.abs(p[:, 0]), p[:, 1:]] - OJO, axis=1); largo *= np.clip((oj - .0185) / .009, 0, 1); largo *= 1 - np.clip((fr - .24) / .07, 0, 1) * cab * .35
     col = np.stack([0 * y, np.maximum(morro, pez), np.clip(largo, 0, 1), np.clip(ao, .25, 1)], 1) * 255
-    if macho: q, g = cuerna(lados); ng = normales(q, g); m = len(p); kk = np.zeros((len(q), 4), int); kk[:, 0] = IX['cabeza']; ww = np.zeros((len(q), 4)); ww[:, 0] = 1; p, f, nr, k, w = np.r_[p, q], np.r_[f, g + m], np.r_[nr, ng], np.r_[k, kk], np.r_[w, ww]; col = np.r_[col, np.tile([255., 0, 0, 255], (len(q), 1))]
+    if macho: q, g, punta = cuerna(lados); ng = normales(q, g); m = len(p); kk = np.zeros((len(q), 4), int); kk[:, 0] = IX['cabeza']; ww = np.zeros((len(q), 4)); ww[:, 0] = 1; p, f, nr, k, w = np.r_[p, q], np.r_[f, g + m], np.r_[nr, ng], np.r_[k, kk], np.r_[w, ww]; col = np.r_[col, np.stack([255. + 0 * punta, 0 * punta, 0 * punta, 255 - 130 * punta], 1)]
     print('  malla', len(p), len(f), flush=True); return dict(position=p, normal=nr, index=f, color=np.round(np.clip(col, 0, 255)), joints=k, weights=w)
 
 # ---- movimientos ----
@@ -158,9 +161,9 @@ rumia = lambda t: .10 * max(0, np.sin(t * TAU * 1.67)); quieto = [0, 0, 0, 0]; c
 def clip(n, frames, fn, fps=30, loop=True): clips[n] = dict(world=np.array([fn(i / (frames if loop else frames - 1)) for i in range(frames)]), fps=fps, loop=loop)
 tic = lambda p, a, w=.05: np.exp(-((p - a) / w) ** 2)
 MIRA = lambda p: dict(y=.005 * np.sin(p * TAU), cue=-.10 + .02 * np.sin(p * TAU), cuy=.05 * np.sin(p * TAU), ca=.06, cay=.07 * np.sin(p * TAU + .6), mand=rumia(p * 3) * .6, orej=(.5 * tic(p, .3), .7 * tic(p, .7)), cola=.7 * tic(p, .45, .03) + .7 * tic(p, .52, .03), pies=PIE, canas=quieto)
-PACE = lambda p: dict(y=-.075, cab=.13, cue=CUE + .03 * np.sin(p * TAU * 2), cuy=.10 * np.sin(p * TAU), ca=CA + .07 * np.sin(p * TAU * 5), mand=.13 * max(0, np.sin(p * TAU * 5)), orej=(.5 * tic(p, .6), .6 * tic(p, .25)), cola=.8 * tic(p, .2, .03), pies=[PIE[0] + V(.03, 0, .20), PIE[1] + V(-.02, 0, -.08), PIE[2], PIE[3] + V(0, 0, .08)], canas=[-.22, .12, 0, -.1])
+PACE = lambda p: dict(y=-.12, cab=.22, cue=CUE + .03 * np.sin(p * TAU * 2), cuy=.10 * np.sin(p * TAU), ca=CA + .07 * np.sin(p * TAU * 5), mand=.13 * max(0, np.sin(p * TAU * 5)), orej=(.5 * tic(p, .6), .6 * tic(p, .25)), cola=.8 * tic(p, .2, .03), pies=[PIE[0] + V(.03, 0, .20), PIE[1] + V(-.02, 0, -.08), PIE[2], PIE[3] + V(0, 0, .08)], canas=[-.22, .12, 0, -.1])
 def hocico(**k): W = pose(**k); return W[IX['cabeza'], :3, :3] @ (P(.33, -.03) - J['cabeza']) + W[IX['cabeza'], :3, 3]
-CA = -.35; CUE = min(np.linspace(1.2, 3.0, 181), key=lambda c: abs(hocico(y=-.075, cab=.13, cue=c, ca=-.35, pies=PIE, canas=quieto)[1] - .045)); print('cuello al pastar', CUE)
+CA = -1.38; CUE = min(np.linspace(1.2, 3.0, 181), key=lambda c: abs(hocico(y=-.12, cab=.22, cue=c, ca=CA, pies=PIE, canas=quieto)[1] - .012)); print('cuello al pastar', CUE, hocico(y=-.12, cab=.22, cue=CUE, ca=CA, pies=PIE, canas=quieto))
 # de pastar (0) a mirar (1): el tiempo es cuánto ha levantado la cabeza. Sube primero el cuello y la cara se endereza después
 def alza(p):
     A, B = PACE(0), MIRA(0); k = S1(0, .9, p); h = S1(.12, 1, p); m = lambda n, t: A.get(n, 0) * (1 - t) + B.get(n, 0) * t
@@ -186,5 +189,5 @@ clip('galopa', 32, galopa, fps=60)
 if __name__ == '__main__':
     bind = np.tile(np.eye(4), (len(N), 1, 1))
     for i, (_, a, _) in enumerate(HUESOS): bind[i, :3, 3] = J[a]
-    M, B = esculpe(True), esculpe(False); G = dict(macho=malla(M, 26000, 15000, True), hembra=malla(B, 9000, 4500, False), machol=malla(M, 1500, 0, True, 4), hembral=malla(B, 1500, 0, False))
+    M, B = esculpe(True), esculpe(False); G = dict(macho=malla(M, 29000, 19000, True), hembra=malla(B, 9000, 4500, False), machol=malla(M, 1500, 0, True, 4), hembral=malla(B, 1500, 0, False))
     write_pack(OUT, G, dict(names=N, bind=bind), clips, dict(ojo=OJO.tolist(), cabeza=J['cabeza'].tolist(), eje=eje.tolist(), arr=arr.tolist(), vPaso=PA / (CA_ * 34 / 30), vGalope=P2 * .92 / (C2 * 32 / 60)))
