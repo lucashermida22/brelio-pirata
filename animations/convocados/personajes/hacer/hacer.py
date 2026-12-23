@@ -165,7 +165,7 @@ def viste(nombre, c, final, t0):
         L.append(cosas.piel(c, M, lambda X: ((X[:, 1] > cue[1] - .06) & (np.abs(X[:, 0]) < .13)) | ((np.abs(X[:, 0]) > .22) & (X[:, 1] > .8) & (t(X) > .38))))
         L += cosas.pelo(c, M, .030, 1500, 5) + cosas.careta(c, q, M)
         # el cuchillo, en el puño; el filo hacia abajo
-        h, d = M[IX['Hand_R']], mov.HOJA
+        h, d = M[IX['Hand_R']], mov.HOJAS.get(nombre, mov.HOJA)
         K = np.eye(4)
         e = nrm(np.array([0, 1, 0]) - d * d[1])
         K[:3, :3] = h[:3, :3].T @ np.stack([d, e, np.cross(d, e)], 1)
@@ -216,6 +216,18 @@ def puntos(nombre, c):
     return D
 
 
+def clip(g, nombre, ts, loc, Rq, mueve):
+    ent = g.dato(ts.astype(np.float32), 'SCALAR', mm=True)
+    sam, can = [], []
+    for i in range(Rq.shape[1]):
+        sam.append(dict(input=ent, output=g.dato(Rq[:, i].astype(np.float32), 'VEC4'), interpolation='LINEAR'))
+        can.append(dict(sampler=len(sam) - 1, target=dict(node=i + 1, path='rotation')))
+        if mueve[i]:
+            sam.append(dict(input=ent, output=g.dato(loc[:, i, :3, 3].astype(np.float32), 'VEC3'), interpolation='LINEAR'))
+            can.append(dict(sampler=len(sam) - 1, target=dict(node=i + 1, path='translation')))
+    return dict(name=nombre, samplers=sam, channels=can)
+
+
 def hace(nombre, salida):
     q, fun, dur, t0 = mov.ESCENAS[nombre]
     c = construye(q)
@@ -229,7 +241,7 @@ def hace(nombre, salida):
 
     gira = np.diag([-1., 1, -1, 1]) if nombre in mov.MEDIA_VUELTA else np.eye(4)
 
-    def mundo(t):
+    def mundo(t, fun=fun):
         M = fun(c, t).matrices()
         return gira @ (np.concatenate([M, *[f(t, M)[None] for *_, f in O]]) if O else M)
     B0 = mundo(t0)
@@ -286,12 +298,16 @@ def hace(nombre, salida):
             JOINTS_0=g.dato(A['J'].astype(np.uint16), 'VEC4', 34962), WEIGHTS_0=g.dato(A['W'].astype(np.uint16), 'VEC4', 34962, norm=True),
             COLOR_0=g.dato((col * 65535).astype(np.uint16), 'VEC4', 34962, norm=True))))
     # esqueleto y clip
-    S = np.stack([mundo(t) for t in ts])
     ip = [H.index(padre[h]) if padre[h] else -1 for h in H]
-    loc = np.stack([S[:, i] if p < 0 else np.linalg.inv(S[:, p]) @ S[:, i] for i, p in enumerate(ip)], 1)
-    Rq = cuat(loc[..., :3, :3].reshape(-1, 3, 3)).reshape(len(ts), nh, 4)
-    for f in range(1, len(ts)):
-        Rq[f][(Rq[f] * Rq[f - 1]).sum(-1) < 0] *= -1
+
+    def pasos(fun, ts):
+        S = np.stack([mundo(t, fun) for t in ts])
+        loc = np.stack([S[:, i] if p < 0 else np.linalg.inv(S[:, p]) @ S[:, i] for i, p in enumerate(ip)], 1)
+        Rq = cuat(loc[..., :3, :3].reshape(-1, 3, 3)).reshape(len(ts), nh, 4)
+        for f in range(1, len(ts)):
+            Rq[f][(Rq[f] * Rq[f - 1]).sum(-1) < 0] *= -1
+        return S, loc, Rq
+    S, loc, Rq = pasos(fun, ts)
     nodos = [dict(name=nombre, children=[])]
     for i, h in enumerate(H):
         nodos.append(dict(name=h, translation=loc[0, i, :3, 3].tolist(), rotation=Rq[0, i].tolist()))
@@ -306,19 +322,17 @@ def hace(nombre, salida):
         apoyos[n] = dict(pos=S[:, H.index(n), :3, 3].round(4).tolist(), quat=cuat(S[:, H.index(n), :3, :3]).round(4).tolist())
     nodos.append(dict(name='malla', mesh=0, skin=0))
     nodos[0]['children'].append(len(nodos) - 1)
-    ent = g.dato(ts.astype(np.float32), 'SCALAR', mm=True)
-    sam, can = [], []
-    for i, h in enumerate(H):
-        sam.append(dict(input=ent, output=g.dato(Rq[:, i].astype(np.float32), 'VEC4'), interpolation='LINEAR'))
-        can.append(dict(sampler=len(sam) - 1, target=dict(node=i + 1, path='rotation')))
-        if np.ptp(loc[:, i, :3, 3], axis=0).max() > 1e-6:
-            sam.append(dict(input=ent, output=g.dato(loc[:, i, :3, 3].astype(np.float32), 'VEC3'), interpolation='LINEAR'))
-            can.append(dict(sampler=len(sam) - 1, target=dict(node=i + 1, path='translation')))
+    clips = [('escena', ts, loc, Rq)]
+    for n, fu, d in mov.OTROS.get(nombre, []):
+        t = np.arange(int(round(d * FPS)) + 1) / FPS
+        clips.append((n, t, *pasos(fu, t)[1:]))
+    mueve = [max(np.abs(l[:, i, :3, 3] - loc[0, i, :3, 3]).max() for _, _, l, _ in clips) > 1e-6 for i in range(nh)]
+    anima = [clip(g, *x, mueve) for x in clips]
     ibm = np.linalg.inv(B0).transpose(0, 2, 1).reshape(-1, 16).astype(np.float32)
     J = dict(asset=dict(version='2.0', generator='animations/convocados/personajes/hacer'), scene=0, scenes=[dict(nodes=[0])], nodes=nodos,
              meshes=[dict(name=nombre, primitives=prims)], skins=[dict(joints=list(range(1, nh + 1)), inverseBindMatrices=g.dato(ibm, 'MAT4'), skeleton=0)],
              materials=mats, textures=g.tex, images=g.im, samplers=[dict(magFilter=9729, minFilter=9987, wrapS=10497, wrapT=10497)],
-             animations=[dict(name='escena', samplers=sam, channels=can)], extensionsUsed=['EXT_texture_webp'])
+             animations=anima, extensionsUsed=['EXT_texture_webp'])
     while len(g.b) % 4:
         g.b.append(0)
     J.update(bufferViews=g.v, accessors=g.a, buffers=[dict(byteLength=len(g.b))])
