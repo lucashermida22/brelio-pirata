@@ -1,16 +1,18 @@
 {
-  "nota": "Segundos de «No vendemos galletas» (teclas ana, nana y jaca). Un solo reloj para imagen, rótulos y sonido: si se cambia aquí, hay que volver a mezclar el sonido.",
-  "fin": 95, "finJaca": 27,
+  "nota": "Segundos de «No vendemos galletas» (teclas ana, nana y jaca). Un solo reloj para imagen, rótulos y sonido: si se cambia aquí, hay que volver a mezclar el sonido (tools/galletas_sonido.py).",
+  "fin": 110, "finJaca": 27,
   "escenas": {
-    "pregunta": [0, 6], "ana": [6, 13], "regala": [13, 20], "seLaLlevan": [20, 27], "persecucion": [27, 34], "tablero": [34, 45],
-    "campamento": [45, 51], "mochila": [51, 58], "hilos": [58, 64], "ronda": [64, 76], "decima": [76, 87], "coronita": [87, 95]
+    "pregunta": [0, 6], "ana": [6, 13], "regala": [13, 20], "seLaLlevan": [20, 27], "persecucion": [27, 34], "tablero": [34, 58],
+    "campamento": [58, 64], "mochila": [64, 73], "hilos": [73, 79], "ronda": [79, 91], "decima": [91, 102], "coronita": [102, 110]
   },
   "golpes": {
     "aviso": 2.4, "habla": 3.2, "salta": 6.15, "grito": 6.9, "frase": 8.4, "contador": 10.2, "muerde1": 15.6, "crece1": 16.2, "avisos": 18.2,
     "estampida": 20.4, "vuela": 21.6, "jaca": 23.6, "ultimaHora": 24.6, "pam": 28.6, "galletaaas": 29.4,
-    "congela": 34.3, "compra": [36.0, 36.9, 37.7, 38.4, 39.0], "sinergia": 40.6, "listos": 42.6, "portada": 45.4, "siempreListos": 47.4,
-    "lata": 51.4, "saca": [52.2, 53.0, 53.8, 54.6, 55.4, 56.2], "luz": 58.2, "abre": 60.2, "hilos": 61.0, "nooo": 61.8,
-    "canta": [64.6, 67.3, 70.0, 72.7], "comidas": [77.0, 77.6, 78.2, 78.7, 79.2, 79.6, 80.0, 80.4, 81.6], "tiembla": 82.0, "pum": 83.2, "llueven": 84.0,
-    "junta2": 87.8, "junta3": 88.8, "crac": 90.6, "coronita": 91.4, "marcador": 92.4, "base": 93.2
-  }
+    "congela": 34.3, "compra": [36.0, 36.9, 37.7, 38.4, 39.0], "sinergia": 40.6, "listos": 42.6,
+    "combate": 44.0, "habilidades": [45.4, 47.0, 48.6, 50.2, 52.0], "victoria": 54.4, "real": 56.4,
+    "portada": 58.4, "siempreListos": 60.4, "lata": 64.4, "saca": [65.4, 66.5, 67.6, 68.7, 69.8, 70.9], "luz": 73.2, "abre": 75.2, "hilos": 76.0, "nooo": 76.8,
+    "comidas": [92.0, 92.6, 93.2, 93.7, 94.2, 94.6, 95.0, 95.4, 96.6], "tiembla": 97.0, "pum": 98.2, "llueven": 99.0,
+    "junta2": 102.8, "junta3": 103.8, "crac": 105.6, "coronita": 106.4, "marcador": 107.4, "base": 108.2
+  },
+  "cancion": { "entra": 79.15, "compas": 80.09, "dura": 0.937, "sale": 90.9 }
 }

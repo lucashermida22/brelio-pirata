@@ -23,7 +23,7 @@ void hincha(inout vec3 P,inout vec3 N){ float f=iData.y,c=iData.z;
     P=mix(P,g,m*min(f*3.,1.)*smoothstep(.25,.8,l)); vec3 e=d/l/(R+(vec3(.60,.56,.66)-R)*f); N=normalize(mix(N,normalize(e),m*min(f*2.5,.92))); P.x+=sign(P.x)*.26*f*(1.-m)*smoothstep(.80,.60,P.y)*step(P.z,.60); P.y+=0.; } }
 #endif
 `;
-const PIEL = `void surf(inout Surface s){ vec3 p=vOP,n=normalize(vN); float cr=smoothstep(.4,.6,vCol.r),pe=smoothstep(.35,.65,vCol.g),w=1.-smoothstep(.0008,.004,length(fwidth(p))),ao=vCol.a,oro=step(.5,vInst.w); vec3 c=pelaje(p,vInst.x,ao)*vec3(2.0,1.72,1.45); float he=noise(p*vec3(300.,300.,110.))*.6+noise(p*vec3(700.,700.,260.))*.4; c*=1.+(he-.5)*.55*w; s.rough=.82; s.sheen=.18; s.sss=.12; s.clear=0.;
+const PIEL = `void surf(inout Surface s){ vec3 p=vOP,n=normalize(vN); float cr=smoothstep(.4,.6,vCol.r),pe=smoothstep(.35,.65,vCol.g),w=1.-smoothstep(.0008,.004,length(fwidth(p))),ao=vCol.a,oro=step(.5,vInst.w); vec3 c=pelaje(p,vInst.x,ao)*vec3(1.72,1.60,1.42); c=mix(vec3(dot(c,vec3(.3,.6,.1))),c,.70); float he=noise(p*vec3(300.,300.,110.))*.6+noise(p*vec3(700.,700.,260.))*.4; c*=1.+(he-.5)*.55*w; s.rough=.82; s.sheen=.18; s.sss=.12; s.clear=0.;
   if(cr>0.){ float a=noise(p*vec3(70.,26.,70.)),b=noise(p*190.); vec3 h=mix(vec3(.105,.066,.038),vec3(.25,.175,.105),a*.7+b*.3); h=mix(h,vec3(.50,.43,.32),clamp((1.-ao)*1.6,0.,1.)); h*=.66+.6*b*w; c=mix(c,h,cr); s.rough=mix(s.rough,.6,cr); s.sheen*=1.-cr; ao=mix(ao,1.,cr); }
   if(pe>0.){ float g=noise(p*420.); c=mix(c,vec3(.016,.013,.012)*(1.+.8*g*w),pe); s.rough=mix(s.rough,p.y>.5?.22:.5,pe); s.clear=p.y>.5?.5*pe:0.; s.sheen*=1.-pe; }
   float o=0.; vec3 d=vec3(abs(p.x),p.yz)-uOjo; float r=length(d); if(p.y>1.2){ c*=mix(.10,1.,smoothstep(.0172,.0215,r)); o=1.-smoothstep(.0170,.0178,r); }
@@ -36,7 +36,7 @@ const PELO_V = `
 void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ float k=aUV.x,l=aCol.b*${LARGO}*(1.-step(.5,iData.w)); vec3 P0=P,oj=vec3(abs(P.x),P.yz)-uOjo; if(P.y>1.36) l*=mix(1.,smoothstep(.030,.060,length(oj))*.8,iData.z); hincha(P,N); vec3 g=P0.y>1.36&&P0.z>.78?-uEje:vec3(0.,-.75,-.66); g-=N*dot(g,N); P+=(N*k*.72+g*k*k*.95)*l; N=normalize(N+g*k*.35); }
 #endif`;
 const PELO_S = `void surf(inout Surface s){ vec3 p=vOP; float k=vUV.x,l=vCol.b*${LARGO}; if(l<.0014||vCol.r>.5||vInst.w>.5) discard; vec3 q=p*(p.y>1.36&&p.z>.74?vec3(430.):vec3(250.,250.,210.)); q+=1.3*noise(p*62.); vec3 i=floor(q),f=fract(q); float m=9.,id=0.; for(int a=0;a<8;a++){ vec3 o=vec3(a&1,(a>>1)&1,a>>2)-step(f,vec3(.5)); vec3 r=hash33(i+o); float d=length(o+.2+.6*r-f); if(d<m){ m=d; id=r.x; } }
-  float alto=.35+.65*id; if(k>alto||m>mix(.80,.17,k/alto)) discard; s.albedo=vec3(1.62,1.40,1.18)*pelaje(p,vInst.x,vCol.a)*(p.y>1.3&&p.z>.8?mix(.75,1.35,k)*(.88+.24*id):mix(.55,1.65,k)*(.74+.52*id)); s.rough=.75; s.sheen=.35*k; s.sss=.35; s.ao=vCol.a*mix(.5,1.,k); }`;
+  float alto=.35+.65*id; if(k>alto||m>mix(.80,.17,k/alto)) discard; s.albedo=vec3(1.40,1.30,1.15)*pelaje(p,vInst.x,vCol.a)*(p.y>1.3&&p.z>.8?mix(.75,1.35,k)*(.88+.24*id):mix(.55,1.65,k)*(.74+.52*id)); s.albedo=mix(vec3(dot(s.albedo,vec3(.3,.6,.1))),s.albedo,.72); s.rough=.75; s.sheen=.35*k; s.sss=.35; s.ao=vCol.a*mix(.5,1.,k); }`;
 const VERT = `
 #ifdef VERTEX
 void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ hincha(P,N); }
@@ -60,7 +60,7 @@ function pañoleta(G, capa) {
   return merge(L);
 }
 const pega = (g, h) => { const n = g.position.length / 3; g.joints = new Uint8Array(n * 4); g.weights = new Uint8Array(n * 4); for (let i = 0; i < n; i++) { g.joints[i * 4] = h; g.weights[i * 4] = 255; } return g; };
-const lengua = () => { const g = grid(8, 14, (u, v) => { const a = (u - .5) * 2, w = .017 * (1 - .15 * v) * Math.sqrt(Math.max(.02, 1 - Math.max(0, v - .72) ** 2 / .079)); return [a * w, 1.318 - .074 * v * v - .004 * a * a * -1, 1.085 + .050 * v - .012 * v * v]; }); return g; };
+const lengua = () => { const g = grid(8, 14, (u, v) => { const a = (u - .5) * 2, w = .017 * (1 - .15 * v) * Math.sqrt(Math.max(.02, 1 - Math.max(0, v - .72) ** 2 / .079)); return [a * w, 1.334 - .086 * v * v - .004 * a * a * -1, 1.050 + .078 * v - .022 * v * v]; }); return g; };
 
 export async function buildPoros(E) {
   const P = await E.pack(PACK), X = P.extras, IX = P.skel.index, U = { uCab: X.cabeza, uEje: X.eje, uArr: X.arr, uOjo: X.ojo }, glsl = PELAJE + DEFORMA, mats = {};
@@ -74,7 +74,8 @@ export async function buildPoros(E) {
   const doble = (meshes, n, live, extra) => ({ C: E.crew(P, { count: n, live, meshes }), Z: extra && E.crew(P, { count: n, live, meshes: extra }) });
 
   function gloton() {
-    const root = E.group(), { C, Z } = doble([{ geo: 'macho', mat: piel(1) }, { geo: capas('macho', 12), mat: pelo(1), cast: false }], 1, true, [{ geo: cuello('macho'), mat: pano }]), B = E.crew(P, { count: 1, live: true, meshes: [{ geo: E.geo(pega(lengua(), IX.mand)), mat: carne }] }); root.add(C, Z, B);
+    const root = E.group(), { C, Z } = doble([{ geo: 'macho', mat: piel(1) }, { geo: capas('macho', 12), mat: pelo(1), cast: false }], 1, true, [{ geo: cuello('macho'), mat: pano }]), B = E.crew(P, { count: 1, live: true, meshes: [{ geo: E.geo(pega(lengua(), IX.mand)), mat: carne }] }); root.add(C, Z, B); for (const k of [C, Z, B]) for (const o of k.objs) o.cull = false;      // gigante no cabe en la caja que calcula el tropel
+   
     const x = [C.pose(0), Z.pose(0), B.pose(0)], H = posa(P, x[0]), st = { pos: [0, 0, 0], yaw: 0, scale: 1, visible: true, data: [0, 0, 0, 0] }, s2 = { ...st, data: [0, 0, 0, 0] }, s3 = { ...st, data: [0, 0, 0, 0] }, bo = m4(), v = [0, 0, 0];
     return {
       root, boca() { C.joint(0, 'morro' in IX ? 'morro' : 'cabeza', bo); return v; },
@@ -95,12 +96,12 @@ export async function buildPoros(E) {
 
   // los pequeños: salen del centro en todas direcciones, dan vueltas, botan dos veces y se quedan mirando
   function lluvia(n, { semilla = 5 } = {}) {
-    const root = E.group(), M = manada(n, { macho: 1, lejos: true, pelos: false }), R = rng(semilla), Q = Array.from({ length: n }, (_, i) => { const a = i * 2.39996 + R() * .5, k = Math.sqrt((i + .5) / n); return { a, k, up: .55 + .75 * R(), e: .8 + .5 * R(), g: [R() * 6, R() * 6, R() * 6], w: [(R() - .5) * 9, (R() - .5) * 7, (R() - .5) * 9], d: R() * .22, f: R(), y: R() * TAU }; }), mt = m4(), p = [0, 0, 0], r = [0, 0, 0]; root.add(M.root);
-    return { root, pon(v, { boca, suelo, radio = 60, escala = .5, alto = 40, dura = 3.4, base = 0 }) {
+    const root = E.group(), M = manada(n, { macho: 1, lejos: true, pelos: false }), R = rng(semilla), Q = Array.from({ length: n }, (_, i) => { const a = i * 2.39996 + R() * .5, k = Math.sqrt((i + .5) / n); return { a, k, up: .55 + .75 * R(), e: .8 + .5 * R(), g: [R() * 6, R() * 6, R() * 6], w: [(R() - .5) * 9, (R() - .5) * 7, (R() - .5) * 9], d: R() * .22, f: R(), y: R() * TAU }; }), mt = m4(), p = [0, 0, 0], r = [0, 0, 0]; root.add(M.root); for (const o of M.crew.objs) o.cull = false;
+    return { root, pon(v, { boca, suelo, radio = 60, escala = .5, alto = 40, dura = 3.4, base = 0, estorba = null }) {
       root.visible = v > 0; if (v <= 0) return; Q.forEach((q, i) => {
         const T = dura * (.72 + .5 * q.up) , u = Math.max(0, v - q.d), k = Math.min(u / T, 1), x1 = boca[0] + Math.sin(q.a) * radio * q.k, z1 = boca[2] + Math.cos(q.a) * radio * q.k, y1 = q.x1 === x1 && q.z1 === z1 ? q.y1 : (q.x1 = x1, q.z1 = z1, q.y1 = suelo(x1, z1)), s = escala * q.e * smooth(0, .25, u); let y, gi = 1;
         if (k < 1) { const e = 1 - (1 - k) ** 1.35; p[0] = lerp(boca[0], x1, e); p[2] = lerp(boca[2], z1, e); y = lerp(boca[1], y1, k) + alto * q.up * 4 * k * (1 - k); } else { const b = u - T, h = b < .55 ? .9 * escala * 4 * (b / .55) * (1 - b / .55) : b < .9 ? .35 * escala * 4 * ((b - .55) / .35) * (1 - (b - .55) / .35) : 0; p[0] = x1; p[2] = z1; y = y1 + h; gi = 0; }
-        p[1] = y + base; for (let j = 0; j < 3; j++) r[j] = gi ? q.g[j] * (1 - smooth(.72, .98, k)) + q.w[j] * u * (1 - smooth(.72, .98, k)) : 0; r[1] = gi ? r[1] + q.y : q.y; trs(mt, p, r, s); M.set(i, { matrix: mt, clip: gi ? 'galopa' : 'mira', t: gi ? u * 1.6 + q.f : v + q.f * 9, visible: u > 0 }, { hincha: .32, cabezon: 1 }); });
+        p[1] = y + base; for (let j = 0; j < 3; j++) r[j] = gi ? q.g[j] * (1 - smooth(.72, .98, k)) + q.w[j] * u * (1 - smooth(.72, .98, k)) : 0; r[1] = gi ? r[1] + q.y : q.y; trs(mt, p, r, s); M.set(i, { matrix: mt, clip: gi ? 'galopa' : 'mira', t: gi ? u * 1.6 + q.f : v + q.f * 9, visible: u > 0 && !estorba?.(x1, z1) }, { hincha: .32, cabezon: 1 }); });
       M.sube(); } };
   }
   return { P, gloton, manada, lluvia, deja: pega };

@@ -12,6 +12,7 @@
 .gl-g.chico b{font-size:calc(var(--u)*4.7);-webkit-text-stroke-width:calc(var(--u)*.65);color:#fff;text-shadow:calc(var(--u)*.3) calc(var(--u)*.3) 0 var(--tinta)}
 .gl-g.rojo b{color:#ff3d2a}.gl-g em{color:var(--oro);display:inline}
 .gl-g.titulo b{font-size:calc(var(--u)*17);letter-spacing:.04em;color:#fff;-webkit-text-stroke-width:calc(var(--u)*1.3)}
+.gl-g.titulo.rojo b{color:#ff3d2a}
 /* contador */
 .gl-n{position:absolute;right:5cqw;top:12cqh;text-align:right;will-change:transform,opacity}
 .gl-n small{font-size:calc(var(--u)*2.1);letter-spacing:.08em;paint-order:stroke fill;-webkit-text-stroke:calc(var(--u)*.4) var(--tinta)}

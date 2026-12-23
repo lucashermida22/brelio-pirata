@@ -28,13 +28,13 @@ const TEXTOS = [
   [G.siempreListos, ES.campamento[1] - .2, 'medio', 78, '¡Siempre listos!'],
   [G.lata, ES.mochila[1] - 4.9, 'chico rojo', 80, '¡LA LATA!'], [G.saca[2], ES.mochila[1] - 1.7, 'chico', 80, '¿Pero cuánta cuerda llevas?'],
   [G.hilos, ES.hilos[1] - .15, 'titulo', 12, 'Hilos.'], [G.nooo, ES.hilos[1] - .15, 'chico rojo', 82, '¡NOOOOO!'],
-  [G.pum, G.pum + 1.5, 'titulo rojo', 34, '¡PUM!'],
-  [G.crac, G.coronita - .05, 'rojo', 14, '¡CRAC!'], [G.coronita - .75, G.coronita - .05, 'chico', 82, '¡Eso es una…!'], [G.coronita, G.base + .4, 'medio', 80, 'Es una coronita.'],
+  [G.pum, G.pum + 1.0, 'titulo rojo', 7, '¡PUM!'],
+  [G.crac, G.coronita - .05, 'rojo', 14, '¡CRAC!'], [G.coronita - .75, G.coronita - .05, 'chico', 82, '¡Eso es una…!'], [G.coronita, G.marcador - .05, 'medio', 80, 'Es una coronita.'],
 ];
 const NUM = 49458678;
 
 export function crearRotulos(E, capa) {
-  const R = h('.gl'), T = TEXTOS.map(([a, b, c, y, t, s]) => { const e = h('.gl-g' + (c ? '_' + c.replace(' ', '_') : ''), h('b', t), ...(s ? [h('small', s)] : [])); e.style.top = y + 'cqh'; e.hidden = true; R.append(e); return [a, b, e]; });
+  const R = h('.gl'), T = TEXTOS.map(([a, b, c, y, t, s]) => { const e = h('.gl-g' + (c ? '_' + c.replaceAll(' ', '_') : ''), h('b', t), ...(s ? [h('small', s)] : [])); e.style.top = y + 'cqh'; e.hidden = true; R.append(e); return [a, b, e]; });
   const num = h('b', '0'), cuenta = h('.gl-n', h('small', 'VECES QUE LO HA DICHO HOY'), num), n = h('b', '0 / 10'), celdas = Array.from({ length: 10 }, () => h('i')), barra = h('.gl-b', h('p', 'GALLETAS', n), h('div', ...celdas));
   const hora = h('.gl-u', h('small', 'ÚLTIMA HORA'), h('b', 'SE LLEVAN A UNA SCOUT EN JACA'), h('p', 'Móvil: unas galletas que no vende · Los sospechosos huyen al trote · Se busca a un ciervo de unos cien kilos'));
   const marca = h('.gl-m', h('b', 'C. DE ARAGÓN'), h('b', '1 - 0'), h('b', 'GALLETAS')); for (const e of [cuenta, barra, hora, marca]) { e.hidden = true; R.append(e); } capa.append(R);
