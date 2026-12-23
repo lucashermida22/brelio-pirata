@@ -1,11 +1,11 @@
 {
  "dur": 334.8, "cola": 1.6,
- "escenas": {"grupo": 0, "cutre": 10, "cascada": 28.4, "desierto": 33.9, "pueblo": 51.9, "alex": 60.4, "cubos": 92.8, "pol": 104.4, "joan": 124.2, "ana": 146.8, "alvaro": 169.1, "mati": 186.3, "lucas": 204.3, "jordi": 227.7, "arena": 249.2, "contodo": 272.2, "ocho": 286.5, "anillo": 299.3, "desconectado": 314.3, "negro": 322.8, "ojo": 325.8},
+ "escenas": {"grupo": 0, "cascada": 21.9, "nubes": 33.9, "desierto": 41.4, "pueblo": 51.9, "alex": 60.4, "cubos": 92.8, "pol": 104.4, "joan": 124.2, "ana": 146.8, "alvaro": 169.1, "mati": 186.3, "lucas": 204.3, "jordi": 227.7, "arena": 249.2, "contodo": 272.2, "ocho": 286.5, "anillo": 299.3, "desconectado": 314.3, "plegado": 317.5, "negro": 322.8, "ojo": 325.8},
  "golpes": {
-  "grupo": {"mensaje": 1.0, "visto": 4.5, "pulsa": 8.8},
-  "cutre": {"cuelga": 5.5, "rugidos": [7.5, 9.3, 11.1, 14.4], "nada": 12.9},
-  "cascada": {"tono": 0.6, "arranca": 2.5, "vuelta": 4.1},
-  "desierto": {"garra": 2.8, "sube": 5, "lee": 8, "cierra": 13.1, "despega": 13.9, "baja": 15},
+  "grupo": {"mensaje": 1, "vas": [4.7, 5.4, 6.1, 6.8, 7.5], "foto": 8.9, "abre": 11.3, "cierra": 13.8, "voy": 14.3, "escribe": 15.9, "deja": 17.6, "reloj": 18, "pulsa": 21},
+  "cascada": {"tono": 0.4, "sombra": 2.2, "rompe": 3.4},
+  "nubes": {"hunde": 5.5},
+  "desierto": {"cresta": 5.2, "baja": 7.5},
   "pueblo": {"pasa": 3.6, "zambulle": 7.5},
   "alex": {"suspira": 1.4, "burbujas": 3.4, "bandeja": 5.4, "asoma": 7, "teclea": 8.6, "hilo": 12.5, "plop": 13.4, "cinco": 17.1, "resopla": 18.3, "sello": 21.7, "carta": 23, "portatil": 26.4, "ojos": 28, "salta": 29.3, "para": 30.3, "abre": 31.65},
   "cubos": {"garra": 4.6, "vuela": 7.1, "tiempo": 1.1},
@@ -20,7 +20,8 @@
   "contodo": {"corta": [0.3, 0.6, 1.9, 2.2, 2.5, 4.6, 4.9], "aliento": 0.8, "arena": 3.8, "para": 5.5, "mira": 7.3, "voz": 7.7, "cebolla": 12.3, "vuelve": 13.2},
   "ocho": {"prende": 0.4, "aviso": 0.8, "corta": [0.9, 1.2, 2.2, 2.5], "topan": 5, "voz": 6.1, "sello": 8.6, "carta": 10.8},
   "anillo": {"giran": 0.6, "titulo": 6, "encima": 10, "calla": 12.1, "ding": 13.5},
-  "desconectado": {"baja": [0.4, 1.1, 1.8], "paf": 3.4, "cartel": 4.6, "clic": 7.7},
+  "desconectado": {"persiana": 0.3},
+  "plegado": {"mensaje": 0.2, "visto": 2.9, "clic": 4.7},
   "negro": {},
   "ojo": {"latido": 0.2, "abre": 1, "pupila": 3.3, "golpe": 7.9}
  }

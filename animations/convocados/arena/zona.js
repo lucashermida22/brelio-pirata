@@ -62,7 +62,9 @@ export function zonaArena({ id = 'arena', camara, dur = 9, luces = late, golpes 
       return [...otras, ...[elPuesto].flat(), {
         nombre: 'arena', ...(pCs ? { sombra: (q) => { q.setPipeline(pCs); q.setBindGroup(1, gCr); q.draw(36, 44 * hoyos.length); } } : {}),
         prepara(f) {
-          f.foco = { ...FOCO, ...foco(f.t) }; const l = luces(f.t); for (let i = 0; i < 8; i++) dCi[i * 4 + 2] = l[i]; dCi.set(cunas ? cunas(f.t) : [0, 2, 4, 6].map((i) => Math.min(1, l[i] + l[i + 1])).concat(0, 0, 0, 0), 92); if (gente) { dPu[0] = publicoBota(f.t); G.queue.writeBuffer(bPu, 0, dPu); } hoyos.forEach((h, i) => { dCi[(i ? 80 + i * 4 : 32) + 2] = Math.min(1, Math.max(0, (f.t - h.t) * 12)); }); dCi.fill(0, 36, 84); pisadas(f.t).slice(0, 12).forEach((p, i) => dCi.set(p, 36 + i * 4)); G.queue.writeBuffer(bCi, 0, dCi);
+          f.foco = { ...FOCO, ...foco(f.t) };
+          const l = luces(f.t), enc = [0, 2, 4, 6].map((i) => Math.min(1, l[i] + l[i + 1])).concat(0, 0, 0, 0), cu = cunas ? cunas(f.t) : enc; for (let i = 0; i < 8; i++) dCi[i * 4 + 2] = l[i] * Math.min(1, cu[i >> 1] / Math.max(enc[i >> 1], 1e-3)); dCi.set(cu, 92);      // al apagarse una cuña se apagan también sus dos círculos
+          if (gente) { dPu[0] = publicoBota(f.t); G.queue.writeBuffer(bPu, 0, dPu); } hoyos.forEach((h, i) => { dCi[(i ? 80 + i * 4 : 32) + 2] = Math.min(1, Math.max(0, (f.t - h.t) * 12)); }); dCi.fill(0, 36, 84); pisadas(f.t).slice(0, 12).forEach((p, i) => dCi.set(p, 36 + i * 4)); G.queue.writeBuffer(bCi, 0, dCi);
           fuego = anillo?.(f.t); if (fuego?.arde > 0) { dFu.set([fuego.x, fuego.z, fuego.radio, fuego.alto, fuego.arde, fuego.prende ?? 1, fuego.grueso ?? 0.75, 0]); G.queue.writeBuffer(bFu, 0, dFu); f.boca = [fuego.x, fuego.z, fuego.radio, fuego.arde * (fuego.prende ?? 1)]; } else fuego = null;
         },
         opaco(q, f) {

@@ -6,7 +6,7 @@ import * as MOTO from '../../alvaro/tiempos.js';
 import { suave, frena, golpe, empuja, proyecta, mez, topa } from './util.js';
 
 export const niveles = true;
-const PUM = -1.5, LLEGA = 0.55, NITIDO = [0.75, 2.05], NUBE = [0.561, 0.4375], MAX = 0.052;      // la nube, donde está el ciervo en la pantalla
+const PUM = -1.5, LLEGA = 0.55, NITIDO = [0.75, 2.05], NUBE = [0.355, 0.475], MAX = 0.052;      // la nube, donde está el ciervo en la pantalla
 export const LUCES = 46;
 
 export const camaraA = (x, c, t) => empuja(c, -(1.1 * frena(PUM, PUM + 1.0, t) + 1.6 * suave(PUM + 0.3, 0.4, t)));
