@@ -82,7 +82,7 @@ export async function grupo(lienzo, { ancho, alto, dpr, marcas }) {
   // dónde cae cada mensaje: al entrar empuja a los de arriba
   function sitios(s) {
     let y = 0; const L = (final ? DESPUES : CHARLA).map((m) => { const nace = m.desde ?? m.t, h = (ALTO.escribe + HUECO) * sua(nace - 0.02, nace + 0.22, s) + (m.t === undefined ? -(ALTO.escribe + HUECO) * sua(m.quita, m.quita + 0.25, s) : (ALTO[m.que] - ALTO.escribe) * sua(m.t - 0.02, m.t + 0.22, s)), a = y; y += h; return [m, a]; });
-    const cabe = SUELO - (ARRIBA + CABE + 96), hoja = final ? 0 : 330 * sua(M.boton, M.boton + 0.35, s), sube = Math.max(0, y - (cabe - hoja)) * (final ? 0 : 1); S = ARRIBA + CABE + 96 - sube; return L.map(([m, a]) => [m, a + S]);
+    const cabe = SUELO - (ARRIBA + CABE + 96), hoja = final ? 0 : 366 * sua(M.boton, M.boton + 0.35, s), sube = Math.max(0, y - (cabe - hoja)) * (final ? 0 : 1); S = ARRIBA + CABE + 96 - sube; return L.map(([m, a]) => [m, a + S]);
   }
   const botonY = 372;
 
@@ -102,7 +102,7 @@ export async function grupo(lienzo, { ancho, alto, dpr, marcas }) {
     if (final) { const n = sua(F.bloquea, F.bloquea + 0.12, s); if (n > 0) { g.fillStyle = `rgba(1,1,2,${n})`; g.fillRect(X, ARRIBA, AN, AL); } return; }
     const b = sua(M.boton, M.boton + 0.35, s);
     if (b > 0) {
-      const l = s - M.pulsa, p = sua(M.pulsa - 0.05, M.pulsa, s) * (1 - sua(M.pulsa + 0.1, M.pulsa + 0.22, s)), y0 = 222 + (1 - b) * 360; g.fillStyle = `rgba(4,6,10,${0.3 * b + 0.45 * sua(0, 0.6, l)})`; g.fillRect(X, ARRIBA, AN, AL); g.fillStyle = '#1e2532'; caja(X, y0, AN, 1000, [48, 48, 0, 0]); g.fill();
+      const l = s - M.pulsa, p = sua(M.pulsa - 0.05, M.pulsa, s) * (1 - sua(M.pulsa + 0.1, M.pulsa + 0.22, s)), y0 = 186 + (1 - b) * 400; g.fillStyle = `rgba(4,6,10,${0.3 * b + 0.45 * sua(0, 0.6, l)})`; g.fillRect(X, ARRIBA, AN, AL); g.fillStyle = '#1e2532'; caja(X, y0, AN, 1000, [48, 48, 0, 0]); g.fill();
       Object.keys(GENTE).forEach((q, i) => redonda(q, -268 + i * 67, y0 + 22, 66));
       for (let i = 0; i < 4 && l > 0; i++) { const k = l / 0.9 - i * 0.28; if (k <= 0 || k >= 1) continue; g.strokeStyle = `rgba(92,230,150,${0.9 * (1 - k)})`; g.lineWidth = 16 * (1 - k) + 2; const r = 60 + k * 620; caja(-270 - r, botonY - r, 540 + 2 * r, 2 * r, r); g.stroke(); }
       g.save(); g.translate(0, botonY + (1 - b) * 360); g.scale(1 - 0.05 * p, 1 - 0.05 * p); g.fillStyle = 'rgba(0,0,0,.3)'; caja(-300, -56, 600, 128, 66); g.fill(); g.fillStyle = p > 0.4 ? '#27a862' : '#33c777'; caja(-300, -66, 600, 132, 66); g.fill(); telefono(-226, 0, 0.95, '#fff'); texto('LLAMAR A TODOS', 50, 18, 800, 50, '#fff', 'center'); g.restore();
