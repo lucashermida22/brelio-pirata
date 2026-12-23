@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Partículas del motor</title>
+<style>
+  html,body{margin:0;height:100%;background:#000;color:#eee;font:15px system-ui;overflow:hidden}
+  canvas{position:absolute;inset:0;margin:auto;display:block}
+  #m{position:absolute;left:0;right:0;bottom:0;padding:14px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;transition:opacity .4s}
+  body.solo #m{opacity:0}
+  button{font:600 15px system-ui;padding:10px 16px;border:0;border-radius:99px;background:#333c;color:#fff;cursor:pointer}
+  button.si{background:#e8842a}
+  #d{width:100%;text-align:center;font-size:12px;opacity:.75;min-height:1.3em;white-space:pre-line;text-shadow:0 1px 3px #000}
+</style>
+<body>
+<div id="m"><span id="tipos" style="display:contents"></span><button id="p">Pausa</button><div id="d"></div></div>
+<script type="module" src="./particulas.js"></script>
+</body>
+</html>
