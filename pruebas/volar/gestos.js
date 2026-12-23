@@ -3,7 +3,7 @@
 //   g.pose(e) → Float32Array      los huesos (3 filas por hueso) de este momento, sin poner aún en el mundo
 //      e.cuerpo, e.otro, e.pasa   fotograma, otro fotograma y cuánto se pasa al otro, de 0 a 1
 //      e.brazo, e.suelto          fotograma del que sale el brazo derecho y cuánto manda, de 0 a 1
-//      e.cuello [baja, gira]      en radianes, repartidos por el cuello;  e.puno  de 0, mano abierta, a 1, puño
+//      e.cuello [baja, gira, cabeza]   en radianes, repartidos por el cuello; cabeza, solo ella: en negativo levanta el morro;  e.puno  de 0, mano abierta, a 1, puño
 //   g.palma(H)                    dónde queda el centro de la mano y hacia dónde miran sus ejes
 import { mult, trs } from '../../motor/webgpu/mates.js';
 
@@ -40,7 +40,7 @@ export function gestos(d) {
     pose({ cuerpo, otro = cuerpo, pasa = 0, brazo = cuerpo, suelto = 0, cuello = [0, 0], puno = 0 }) {
       for (let j = 0; j < nh; j++) { const a = lee(cuerpo, j); if (pasa > 0) { const b = lee(otro, j); for (let x = 0; x < 12; x++) a[x] += (b[x] - a[x]) * pasa; } S.set(a, j * 12); }
       if (suelto > 0) { const lleva = mult(llena(S, PECHO * 12), inversa(llena(lee(brazo, PECHO), 0))); for (const j of BRAZO) { const m = mult(lleva, llena(lee(brazo, j), 0)); for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) { const o = j * 12 + y * 4 + x; S[o] += (m[x * 4 + y] - S[o]) * suelto; } } }
-      if (cuello[0] || cuello[1]) CUELLO.forEach((j, n) => { const p = en(llena(S, j * 12), reposo[n]), w = 1 / CUELLO.length, g = mult(gira(p, [0, 1, 0], cuello[1] * w), gira(p, [1, 0, 0], cuello[0] * w)); for (const x of [...CUELLO.slice(n), ...CABEZA]) guarda(mult(g, llena(S, x * 12)), S, x * 12); });
+      if (cuello.some(Boolean)) CUELLO.forEach((j, n) => { const p = en(llena(S, j * 12), reposo[n]), w = 1 / CUELLO.length, g = mult(gira(p, [0, 1, 0], cuello[1] * w), gira(p, [1, 0, 0], cuello[0] * w + (j === 23 ? cuello[2] || 0 : j === 22 ? (cuello[2] || 0) * 0.35 : 0))); for (const x of [...CUELLO.slice(n), ...CABEZA]) guarda(mult(g, llena(S, x * 12)), S, x * 12); });
       const mano = llena(S, MANO * 12); DEDO.forEach((e, n) => { const eje = [e.d[1], 0, -e.d[0]], p = e.p.map((x, i) => x + MUNECA[i]), q = [p[0] + e.d[0] * e.l, p[1] - 0.03, p[2] + e.d[1] * e.l], a = mult(mano, gira(p, eje, e.w[0] * puno)); guarda(a, S, (nh + n * 2) * 12); guarda(mult(a, gira(q, eje, e.w[1] * puno)), S, (nh + n * 2 + 1) * 12); });
       return S;
     },
