@@ -4,32 +4,9 @@ import { POSE, mixPose } from '../ring/boxer.js';
 const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), sm = (x) => { x = cl(x); return x * x * (3 - 2 * x); }, eo = (x, p = 3) => 1 - Math.pow(1 - cl(x), p), ei = (x, p = 3) => Math.pow(cl(x), p), lerp = (a, b, k) => a + (b - a) * k;
 const rnd = (i) => { const s = Math.sin(i * 91.17 + 7.3) * 43758.5453; return s - Math.floor(s); };
 
-// ---- pinceladas: cintas curvas en pantalla, núcleo blanco, borde azul y trazo seco ----
 import { makeCaza, CAZA } from './caza.js';
 import { makeSiega } from './batalla.js';
-export function makeStrokes(T, scene, n = 26) {
-  const N = 110, P = [], I = []; for (let i = 0; i <= N; i++) for (let j = 0; j < 5; j++) { P.push(i / N, j / 2 - 1, 0); if (i < N && j < 4) { const a = i * 5 + j; I.push(a, a + 1, a + 5, a + 1, a + 6, a + 5); } }
-  const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(P, 3)); geo.setIndex(I);
-  const L = Array.from({ length: n }, () => { const u = { a: { value: new T.Vector2() }, b: { value: new T.Vector2() }, c: { value: new T.Vector2() }, uW: { value: .1 }, uAs: { value: 1 }, uR: { value: new T.Vector2(0, 1) }, uSd: { value: 0 }, uG: { value: 0 }, uA: { value: 1 } };
-    const m = new T.Mesh(geo, new T.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, uniforms: u,
-      vertexShader: `uniform vec2 a,b,c,uR; uniform float uW,uAs,uG; varying vec2 v; void main(){ float q=position.x, s=mix(uR.x,uR.y,q); vec2 A=a*vec2(uAs,1.),B=b*vec2(uAs,1.),C=c*vec2(uAs,1.); vec2 p=mix(mix(A,B,s),mix(B,C,s),s), t=normalize(mix(B-A,C-B,s)+1e-5);
-        float w=uG>.5?uW*.62*mix(1.5,.22,pow(q,.7)):uW*.40*pow(max(1e-4,sin(3.14159*pow(q,.8))),.8); p+=vec2(-t.y,t.x)*position.y*w; v=vec2(q,position.y); gl_Position=vec4(p/vec2(uAs,1.),0.,1.); }`,
-      fragmentShader: `uniform float uSd,uG,uA; varying vec2 v; float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5); } float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-        void main(){ float q=v.x, x=fract(uSd*.5)<.5?v.y:-v.y;
-          // vapor del equipo: se abre y se deshace hacia atrás
-          if(uG>.5){ float e=1.-abs(v.y); float a=e*e*(.35+.65*n(vec2(q*7.-uSd,v.y*2.5+uSd)))*pow(q,1.1)*(1.-smoothstep(.93,1.,q))*.42; gl_FragColor=vec4(vec3(.92,.84,.78),a*uA); return; }
-          // acero: un filo fino que refleja la luz y, detrás, el barrido casi transparente de la hoja
-          float fin=sin(3.14159*pow(q,.75)), y=(x+1.)*.5, est=.55+.45*n(vec2(q*2.5+uSd,x*26.)); float barr=pow(y,2.6)*(1.-smoothstep(.93,1.,y))*est*.26, filo=smoothstep(.86,.94,y)*(1.-smoothstep(.96,1.,y))*(.45+.55*n(vec2(q*5.+uSd*2.,1.)));
-          vec3 col=mix(vec3(.60,.60,.64),vec3(1.65,1.42,1.18),filo); gl_FragColor=vec4(col,clamp(barr+filo*.8,0.,1.)*pow(max(0.,fin),.7)*uA); }` })); m.frustumCulled = false; m.renderOrder = 40; m.visible = false; scene.add(m); return { m, u }; });
-  let used = 0, Q = [], as = 1; const v = new T.Vector3();
-  return {
-    begin(aspect) { used = 0; Q = []; as = aspect; },
-    // puntos en pantalla [-1,1] o en el mundo (Vector3); age y life en segundos
-    add(a, b, c, w, age, life, o = {}) { if (!o.gas) life *= .7; if (age < 0 || age > life) return; Q.push([a, b, c, w, age / life, o]); },
-    end(cam) { L.forEach((s) => { s.m.visible = false; }); Q.slice(0, n).forEach(([a, b, c, w, k, o]) => { const s = L[used++], u = s.u; let ok = true; [['a', a], ['b', b], ['c', c]].forEach(([key, p]) => { if (p.isVector3) { v.copy(p).project(cam); if (v.z > 1) ok = false; u[key].value.set(v.x, v.y); } else u[key].value.set(p[0], p[1]); }); if (!ok) return;
-      u.uW.value = w; u.uAs.value = as; u.uR.value.set(o.stay ? 0 : ei((k - .25) / .75, 1.6) * .92, eo(k / .3, 2.4)); u.uSd.value = o.seed || 0; u.uG.value = o.gas ? 1 : 0; u.uA.value = (o.alpha ?? 1) * (o.stay ? 1 - ei(k, 2) : 1); s.m.renderOrder = o.back ? 21 : 40; s.m.visible = true; }); },
-  };
-}
+export { makeStrokes } from './cortes.js';
 
 // ---- estela en espiral: cinta blanca con canto negro ----
 function makeCoil(T, scene, N = 90) {
@@ -56,7 +33,7 @@ export function makeFinale({ T, scene, cam, g, W, F, q, wTeam, set, portrait, at
     if (Array.isArray(pose)) mixPose(POSE[pose[0]], POSE[pose[1]], pose[2], b.buf); else b.buf.set(POSE[pose]); b.cape.wind.value = o.wind ?? .8; b.lookW = o.look ?? .4; b.nod = o.nod || 0; b.pose(b.buf); };
   const hide = () => wTeam.forEach((b) => { b.root.visible = false; }), look = (p, l, f, r = 0) => set(p.x, p.y, p.z, l.x, l.y, l.z, f, r), wideK = () => (portrait() ? 1.45 : 1);
   const face = (b, d, side, up, f, r) => { b.root.updateMatrixWorld(true); const h = b.headPos(v3()), X = v3(1, 0, 0).applyQuaternion(b.root.quaternion), Z = v3(0, 0, 1).applyQuaternion(b.root.quaternion); look(h.clone().addScaledVector(Z, d * (portrait() ? 1.2 : 1)).addScaledVector(X, side).add(v3(0, up, 0)), h, f, r); };
-  const gore = (i, t, t0, p, dir, size = 1, o = {}) => { const a = t - t0, on = a >= 0 && a < (o.hold || 2.3); const slow = o.slow ? .012 + Math.max(0, a - o.slow) + (1 - Math.exp(-a * 11)) * .3 + a * .05 : a; [jets[i], sprays[i]].forEach((b) => { b.k(Math.max(.22, size < 1 ? .3 + .7 * size : .45 + .55 * size) * (size < .2 ? .75 : 1)); b.m.visible = on; b.t.value = on ? slow : -1; b.o.value.copy(p); b.d.value.copy(dir); }); };
+  const fn = v3(), gore = (i, t, t0, p, dir, size = 1, o = {}) => { const a = t - t0, on = a >= 0 && a < (o.hold || 2.3); if (!o.mudo) ST.golpe && ST.golpe(p, size < .5 ? 2 : 3, a, { dir, tinta: false }); const slow = o.slow ? .012 + Math.max(0, a - o.slow) + (1 - Math.exp(-a * 11)) * .3 + a * .05 : a; [jets[i], sprays[i]].forEach((b) => { b.k(Math.max(.22, size < 1 ? .3 + .7 * size : .45 + .55 * size) * (size < .2 ? .75 : 1)); b.m.visible = on; b.t.value = on ? slow : -1; b.o.value.copy(p); b.d.value.copy(dir); }); sprays[i].abanico(fn.set(-dir.y, dir.x, 0).normalize(), .75); };
   const free = () => { if (wTeam[0].root.scale.x !== 1) wTeam.forEach((b) => b.root.scale.setScalar(1)); };
   const reset = () => { free(); Object.keys(S).forEach((k) => { S[k] = k === 'dim' || k === 'hoja' ? 1 : 0; }); coil.m.visible = false; [...jets, ...sprays, fount, mist, dust, rock].forEach((b) => { b.m.visible = false; b.t.value = -1; }); };
   const puff = (b, a, p, max = 4) => { b.m.visible = a >= 0 && a < max; b.t.value = b.m.visible ? a : -1; b.o.value.copy(p); }, flash = (a, d = .05) => { if (a >= 0 && a < d) S.white = .5; else if (a >= d && a < d + .16) S.white = Math.max(S.white, .2 * (1 - (a - d) / .16)); };
