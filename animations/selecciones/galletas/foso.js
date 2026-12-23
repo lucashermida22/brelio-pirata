@@ -98,8 +98,8 @@ export function buildFoso(E, { Jc, N, C, T }) {
     }
     if (u < A + 5.05) return gigante(u, e, h, R);
     if (u < A + 6) {      // la décima, pequeñita
-      const s = 8, k = smooth(A + 5.05, A + 5.5, u); N.pose('da', u, { k: 1, meta: [-.10, 1.52, .52] }); ana(0, 0, 0, .35); luz.sigue(S0, 6); enMano(u < DIEZ ? 'galleta' : null, 'R', { y: .012, rx: .9, talla: .8 }); gal.muerde(0); { const o = { yaw: Y0 + PI, escala: s, hincha: .6, t: u * .3, baja: .34, mastica: smooth(A + 5.25, A + 5.5, u) * (1 - smooth(DIEZ - .02, DIEZ + .06, u)), saca: smooth(A + 5.3, A + 5.5, u) * (1 - smooth(DIEZ, DIEZ + .05, u)) }; W(0, 0, 14, q2); const b = g1.pon({ pos: q2, ...o }), a = N.mano('R'), d = .55 - .35 * k; for (let i = 0; i < 3; i++) q2[i] += a[i] - b[i] + (i === 0 ? sY : i === 2 ? cY : 0) * d + (i === 1 ? .1 : 0); g1.pon({ pos: q2, ...o }); }
-      expo = .85; duro = .35; return cam(lerp(2.15, 1.85, k), 1.40, 1.05, -.05, 1.62, .80, 48, { foco: [0, 1.5, .5], ap: .004 });
+      const s = 5.4, k = smooth(A + 5.05, A + 5.5, u); N.pose('da', u, { k: 1, meta: [-.10, 1.52, .52] }); ana(0, 0, 0, .35); luz.sigue(S0, 6); enMano(u < DIEZ ? 'galleta' : null, 'R', { x: .03 * cY, y: .055, z: -.03 * sY, ry: 1.05, rx: 1.4, talla: 1.5 }); gal.muerde(0); { const o = { yaw: Y0 + PI, escala: s, hincha: .6, t: u * .3, baja: .34, mastica: .4 * smooth(A + 5.25, A + 5.5, u) * (1 - smooth(DIEZ - .02, DIEZ + .06, u)), saca: smooth(A + 5.3, A + 5.5, u) * (1 - smooth(DIEZ, DIEZ + .05, u)) }; W(0, 0, 14, q2); const b = g1.pon({ pos: q2, ...o }), a = N.mano('R'), d = .55 - .35 * k; for (let i = 0; i < 3; i++) q2[i] += a[i] - b[i] + (i === 0 ? sY : i === 2 ? cY : 0) * d + (i === 1 ? .1 : 0); g1.pon({ pos: q2, ...o }); }
+      expo = .85; duro = .35; return cam(lerp(2.75, 2.45, k), 1.22, 1.60, -.10, 1.98, 1.30, 56, { foco: [0, 1.5, .5], ap: .003 });
     }
     if (u < A + 8.45) return gigante(u, e, h, R);
     // llueven ciervos: a ras de hierba, y Ana con las manos arriba
