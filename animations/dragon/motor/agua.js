@@ -9,9 +9,9 @@ export async function crea({ Lbase, G, url, ajustes, grupo, plano, enT, datos })
   const wgsl = COMUN.replaceAll('@group(0)', '@group(2)') + /* wgsl */`fn solAgua(p: vec3f) -> f32 { return solMontana1(p) * solDragon1(p); }
 fn sale(c: vec4f, uv: vec2f, z: f32) -> Sale { let b = bruma(uv, z); return Sale(vec4f(c.rgb * b.a + b.rgb * c.a, c.a), vec4f(0., 0., 0., c.a * .9)); }\n`;
   const agua = await creaAgua(G, { base: url(''), ancho: 960, alto: 402, calidad: ajustes.agua ?? .7, escala: ajustes.escalaAgua ?? .75, invertida: true, cortina: ajustes.cortinaPuntos !== false, anfitrion: { wgsl, grupos: [Lbase], objetivos: [{ format: 'rgba16float', blend: PRE }, { format: 'rgba16float', blend: PREV }] } });
-  const [cx, cy, cz] = datos.ag.centro, delante = (p) => (p[2] > cz + 10 ? p : [cx, cy, cz + 10]);      // hasta que rompe el agua, el dragón está en la cueva: la luz se mide por fuera de la cortina
+  const [cx, cy, cz] = datos.ag.centro, delante = (p) => (p[2] > cz + 10 ? p : [cx, cy, cz + 10]), BLANCA = [1.6, 1.85, 2.2];      // hasta que rompe el agua, el dragón está en la cueva: la luz se mide por fuera de la cortina. BLANCA: la luz rebota muchas veces entre gotas y sale por delante; aquí solo se cuenta una
   return {
-    medio(e, f) { agua.medida(f.w, f.h); agua.calcula(e, { t: f.t, vp: f.cam.vp, ojo: f.cam.pos, prof: f.prof, sol: { dir: f.sol, color: f.luz.esol }, cielo: ambienteEn(datos.lu.sondas, delante(enT(plano.dragon.pos, f.t))).map((x, i) => x * f.luz.indirecta[i]), grupo: f.gBase, mide: f.mide('puntos') }); },
+    medio(e, f) { agua.medida(f.w, f.h); agua.calcula(e, { t: f.t, vp: f.cam.vp, ojo: f.cam.pos, prof: f.prof, sol: { dir: f.sol, color: f.luz.esol }, cielo: ambienteEn(datos.lu.sondas, delante(enT(plano.dragon.pos, f.t))).map((x, i) => x * BLANCA[i] * f.luz.indirecta[i]), grupo: f.gBase, mide: f.mide('puntos') }); },
     agua(q, f) { q.setBindGroup(2, f.gBase); agua.dibuja(q, { prof: f.prof, fondo: f.fondo }); },
     fuera: agua.destruye,
   };
