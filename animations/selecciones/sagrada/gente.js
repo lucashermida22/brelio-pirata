@@ -12,6 +12,7 @@ import { creaPavo, lienzo } from './pavo.js';
 import { box, merge, at, paint } from '../engine/shapes.js';
 
 const U = { gaudi: new URL('../assets/sagrada-gaudi.pack', import.meta.url).href, gc: new URL('../assets/sagrada-gaudi-c.webp', import.meta.url).href, gn: new URL('../assets/sagrada-gaudi-n.webp', import.meta.url).href, pelo: new URL('../assets/ana-jinete-pelo.webp', import.meta.url).href };
+const pausa = () => new Promise((r) => setTimeout(r));      // las texturas grandes se suben de una en una, con el partido aún en pantalla
 const bmp = async (u) => createImageBitmap(await (await fetch(u)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
 
 // ---- gestos: una textura con el desplazamiento de cada vértice para cada gesto (y, en la cara, el de su normal) ----
@@ -44,8 +45,8 @@ const CARA_S = `void surf(inout Surface s){ int k=int(vCol.r*2.55+.5); vec4 t=te
 const PELO_V = `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ vec3 n=N; gesto(P,N); N=n; float t=aCol.r; P+=t*t*(uViento*.02+.0011*vec3(sin(uTime*2.1+P.x*60.),0.,cos(uTime*1.7+P.y*50.))*(1.+20.*length(uViento))); }`;
 
 async function creaGaudi(E) {
-  const [P, iC, iN, iP] = await Promise.all([E.pack(U.gaudi), bmp(U.gc), bmp(U.gn), bmp(U.pelo)]), X = P.extras, info = X.clips, map = E.tex(iC, { wrap: 'clamp' }), nor = E.tex(iN, { srgb: false, wrap: 'clamp' }), pel = E.tex(iP, { srgb: false, wrap: 'clamp' });
-  const mc = morfos(E, P, 'cara'), mp = morfos(E, P, 'pelo'), gesto = [0, 0, 0, 0], solD = [0, 1, 0], solC = [0, 0, 0], viento = [0, 0, 0], com = { uGesto: gesto, uParp: 0 };
+  const [P, iC, iN, iP] = await Promise.all([E.pack(U.gaudi), bmp(U.gc), bmp(U.gn), bmp(U.pelo)]), X = P.extras, info = X.clips, map = E.tex(iC, { wrap: 'clamp' }), nor = (await pausa(), E.tex(iN, { srgb: false, wrap: 'clamp' })), pel = (await pausa(), E.tex(iP, { srgb: false, wrap: 'clamp' }));
+  await pausa(); const mc = morfos(E, P, 'cara'), mp = morfos(E, P, 'pelo'), gesto = [0, 0, 0, 0], solD = [0, 1, 0], solC = [0, 0, 0], viento = [0, 0, 0], com = { uGesto: gesto, uParp: 0 };
   const M = {
     ropa: E.mat({ name: 'gaudi-ropa', side: 'double', map, normalMap: nor, normalScale: 1.2, glsl: RUIDO, surf: ROPA_S }),
     cara: E.mat({ name: 'gaudi-cara', side: 'double', alphaTest: .5, map, normalMap: nor, normalScale: 1.35, glsl: MORFO + RUIDO, uniforms: { ...com, uMorf: mc.tex, uFilas: mc.f, uLlanto: 0, uBoca: X.cabeza[2] + .10 }, vert: CARA_V, surf: CARA_S }),

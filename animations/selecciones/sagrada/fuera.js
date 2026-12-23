@@ -116,9 +116,11 @@ const octo = (r, ch, cx, cz) => [[-r + ch, r], [r - ch, r], [r, r - ch], [r, -r 
 function tronco(g) { const P = [...g.position], N = [...g.normal], U = [...g.uv], C = [...g.color], I = [...g.index], S = 7, tubo = (K) => { const o = P.length / 3; K.forEach(([x, y, z, r]) => { for (let i = 0; i <= S; i++) { const a = i / S * 6.28319; P.push(x + Math.cos(a) * r, y, z + Math.sin(a) * r); N.push(Math.cos(a), .1, Math.sin(a)); U.push(i / S, y); C.push(255, 160, 0, 255); } }); for (let j = 0; j < K.length - 1; j++) for (let i = 0; i < S; i++) { const a = o + j * (S + 1) + i, b = a + S + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } };
   tubo([[0, -.01, 0, .021], [.002, .03, 0, .0155], [-.003, .18, .002, .0135], [.004, .34, 0, .012]]); for (let k = 0; k < 3; k++) { const a = k * 2.1 + .4, c = Math.cos(a), s = Math.sin(a); tubo([[.002, .31, 0, .010], [c * .05, .42, s * .05, .0075], [c * .10, .58, s * .10, .004]]); } return { position: new Float32Array(P), normal: new Float32Array(N), uv: new Float32Array(U), color: new Uint8Array(C), index: new Uint16Array(I) }; }
 const especial = (i, j) => j === 0 && Math.abs(i) <= 1;
-function barrio(hi) {
+const pausa = () => new Promise((r) => setTimeout(r));      // deja respirar al partido, que sigue en pantalla mientras se monta esto
+async function barrio(hi) {
   const T = taller(), G = taller(), B = [], R = rng(41), M = lerp;
   for (let j = -13; j <= 13; j++) for (let i = -13; i <= 13; i++) {
+    if (i === -13 && j % 2) await pausa();
     const cx = i * PASO, cz = CZ + j * PASO, r = Math.max(Math.abs(i), Math.abs(j)), cerca = r <= 3; if (r > 3 && Math.hypot(i, j) > 13.4) continue;
     if (r <= 6) { const o = octo(AC, CH + 1.4, cx, cz), t = especial(i, j) ? (i === 0 ? 2 : i > 0 ? 5 : 3) : 1; const e = octo(FA, CH, cx, cz); for (let k = 0; k < 8; k++) { const a = o[k], b = o[(k + 1) % 8], c = e[(k + 1) % 8], d = e[k]; G.techo(a, b, c, d, 0, 1, .5); G.pared(a, b, -.15, 0, 1, .5, 1); } if (t !== 1) { G.techo(e[0], e[1], e[2], e[7], 0, t, .5); G.techo(e[7], e[2], e[3], e[6], 0, t, .5); G.techo(e[6], e[3], e[4], e[5], 0, t, .5); } }
     if (especial(i, j)) continue;
@@ -140,7 +142,7 @@ function barrio(hi) {
   for (let k = 0; k < 90; k++) { const x0 = -8000 + k * 178, x1 = x0 + 178, f = [[-2300, .0], [-3100, .22], [-3900, .62], [-4700, 1]]; for (let q = 0; q < 3; q++) { const y = (x, i) => cresta(x + i * 190) * f[i][1] * (i < 3 ? .8 + .3 * wobble(x * .006 + i * 5, 8) : 1); T.cara([x0, y(x0, q), f[q][0]], [x1, y(x1, q), f[q][0]], [x1, y(x1, q + 1), f[q + 1][0]], [x0, y(x0, q + 1), f[q + 1][0]], 4, .5); } }
   { const y = cresta(-1800 + 570) , x = -1800, z = -4690; for (const [w, h0, h1] of [[24, -20, 16], [12, 16, 34], [4, 34, 50]]) { const k = [[x - w, z + w], [x + w, z + w], [x + w, z - w], [x - w, z - w]]; for (let i = 0; i < 4; i++) T.pared(k[i], k[(i + 1) % 4], y + h0, y + h1, 3, .3, 1); } }
   G.techo([-9000, 3300], [9000, 3300], [9000, -9000], [-9000, -9000], -.15, 0, .5);
-  return { casas: T.geo(), suelo: G.geo(), balcones: new Float32Array(B) };
+  await pausa(); const casas = T.geo(); await pausa(); return { casas, suelo: G.geo(), balcones: new Float32Array(B) };
 }
 function balcon() { const T = taller(), w = .95, d = .72; T.techo([-w, d], [w, d], [w, 0], [-w, 0], 0, 0, .5); T.pared([-w, d], [w, d], -.16, 0, 0, .5, 1); T.pared([w, d], [w, 0], -.16, 0, 0, .5, 1); T.pared([-w, 0], [-w, d], -.16, 0, 0, .5, 1); T.cara([-w, -.16, 0], [w, -.16, 0], [w, -.16, d], [-w, -.16, d], 0, .5, null, [.35, .35, .5, .5]); const r = (a, b, L) => T.cara([a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], 1.02, b[1]], [a[0], 1.02, a[1]], 10, .5, [[0, 0], [L, 0], [L, 1], [0, 1]]); r([-w, d - .03], [w, d - .03], 2 * w); r([w - .03, d], [w - .03, 0], d); r([-w + .03, 0], [-w + .03, d], d); return T.geo(); }
 // la roca que se lleva pegada al despegar: raíz de tierra y piedra bajo la planta
@@ -152,9 +154,10 @@ export async function buildFuera(E, { q = 1, url = {} } = {}) {
   const hi = q === 1 && E.quality !== 'low', V = { ...URL_, ...url }, [PK, bp, bc] = await Promise.all([E.pack(V.pack), bitmap(V.piedra), bitmap(V.cielo)]), root = E.group(), entera = E.group(), zona = E.group(), X = PK.extras, G = PK.geo; root.add(entera, zona);
     const espejo = E.group({ visible: false }); let mAg;
   const tp = E.tex(bp, { srgb: false }), tc = E.tex(bc, { srgb: false }); bp.close?.(); bc.close?.();
+  await pausa();
   // ---- la basílica ----
   const mP = E.mat({ name: 'sagrada-piedra', side: 'double', surf: PIEDRA, uniforms: { uPie: tp, uLuz: .8, uCrac: 0 } }), pon = (n, ex = {}, g = entera) => { const o = E.obj({ geo: G[n], mat: mP, ...ex }); g.add(o); return o; };
-  for (const n of ['cuerpo', 'gloria', 'clave', 'nacimiento', 'pasion', 'andamio', 'ferralla', 'jesus', 'maria', 'remates']) if (G[n]) pon(n, n === 'maria' ? { pos: [0, 0, X.maria[1]] } : {});
+  for (const n of ['cuerpo', 'gloria', 'clave', 'nacimiento', 'pasion', 'andamio', 'ferralla', 'jesus', 'maria', 'remates']) if (G[n]) { await pausa(); pon(n, n === 'maria' ? { pos: [0, 0, X.maria[1]] } : {}); }
   const puertas = pon('puertas'), rep = (n, L) => pon(n, { instances: new Float32Array(L.flatMap((l) => l.m)), inst: new Float32Array(L.flatMap((l) => l.d)) });
   rep('apostol', X.apostoles.map(([x, z, h], i) => ({ m: matriz(x, 0, z, i * 1.5708, h / 107), d: [i + 1, i * .37 % 1, i < 4 ? 1 : 0, 0] }))); rep('evangelista', X.evangelistas.map(([x, z], i) => ({ m: matriz(x, 0, z, Math.atan2(x, z) - Math.PI / 4), d: [i + 11, i * .61 % 1, 0, 0] })));
   const GR = [[29, 21, 1, .9], [-25, -34, .86, 3.6]], plumas = GR.map(([x, z, k, a]) => { const g = E.group({ pos: [x, 0, z] }), p = E.group({ pos: [0, 118 * k, 0], rot: [0, a, 0] }); g.add(E.obj({ geo: G.grua, mat: mP, scale: [1, k, 1] }), p); pon('pluma', {}, p); entera.add(g); p.a0 = a; return p; });
@@ -164,13 +167,15 @@ export async function buildFuera(E, { q = 1, url = {} } = {}) {
 
   // ---- el barrio ----
   const solP = DS.map((v) => v * D0), foco = [0, 70, 0, 135], U = { uCielo: tc, uSolD: DS, uSolC: SOL, uFoco: foco, uFuego: 0 }, mats = [], mat = (o, glsl = '') => { const m = E.mat({ ...o, uniforms: { ...U, ...o.uniforms }, glsl: COMUN + glsl }); mats.push(m); return m; }, propio = { unlit: true, defines: { SOMBRA: 1 } };
-  const B = barrio(hi), casas = E.obj({ geo: E.geo(B.casas), mat: mat({ name: 'sagrada-casas', ...propio, surf: CASAS }), cull: false }), mS = mat({ name: 'sagrada-suelo', ...propio, cast: false, surf: SUELO, uniforms: { uCrater: 0 } }); zona.add(casas, E.obj({ geo: E.geo(B.suelo), mat: mS, cull: false }));
+  await pausa(); const B = await barrio(hi), casas = E.obj({ geo: E.geo(B.casas), mat: mat({ name: 'sagrada-casas', ...propio, surf: CASAS }), cull: false }), mS = mat({ name: 'sagrada-suelo', ...propio, cast: false, surf: SUELO, uniforms: { uCrater: 0 } }); zona.add(casas, E.obj({ geo: E.geo(B.suelo), mat: mS, cull: false }));
   zona.add(E.obj({ geo: E.geo(balcon()), mat: mat({ name: 'sagrada-balcones', ...propio, side: 'double', cast: false, surf: VERJA }), instances: B.balcones, bounds: [0, 0, 0, 400] }));
+  await pausa();
   { const R = rng(9), N = [[], []], D = [[], []], arb = (x, z, h) => { const l = Math.hypot(x, z) < (hi ? 118 : 60) ? 0 : 1; N[l].push(...matriz(x, 0, z, R() * 6.283, h, h * (.95 + R() * .3))); D[l].push(R(), R(), R(), 0); };
     for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) for (let k = 0; k < 4; k++) for (let s = -42; s <= 42; s += especial(i, j) ? 8.4 : 10.5) { const e = AC - 1.3, x = i * PASO + [s, e, s, -e][k], z = CZ + j * PASO + [e, s, -e, s][k]; if ((i === 0 && k === 0 && (j === 0 || j === 1) || i === 0 && j === 1 && k === 2) && Math.abs(s) < 36 || i === 0 && j === 0 && k % 2 && Math.abs(s) < 27) continue; arb(x + R() * .6, z + R() * .6, 9.5 + R() * 4); }
     for (const sx of [1, -1]) for (let n = 0; n < 60; n++) { const x = sx * PASO + (R() - .5) * 96, z = CZ + (R() - .5) * 96, d = Math.hypot((x - PX) / 1.25, z - PZ), g = Math.abs(z - PZ) < 17 && x > 60 && x < 128; if (d < 21 || g || Math.abs(x - sx * PASO) + Math.abs(z - CZ) > 78) continue; arb(x, z, 8 + R() * 7); }
-    const lejos = arbol({ cartas: hi ? 80 : 50 }); for (let c = 0; c < lejos.position.length / 12; c++) { const o = c * 12, P = lejos.position; if (lejos.color[c * 16]) continue; for (let k = 0; k < 3; k++) { const m = (P[o + k] + P[o + 3 + k] + P[o + 6 + k] + P[o + 9 + k]) / 4; for (let v = 0; v < 4; v++) P[o + v * 3 + k] = m + (P[o + v * 3 + k] - m) * 1.7; } }
+    await pausa(); const lejos = arbol({ cartas: hi ? 80 : 50 }); for (let c = 0; c < lejos.position.length / 12; c++) { const o = c * 12, P = lejos.position; if (lejos.color[c * 16]) continue; for (let k = 0; k < 3; k++) { const m = (P[o + k] + P[o + 3 + k] + P[o + 6 + k] + P[o + 9 + k]) / 4; for (let v = 0; v < 4; v++) P[o + v * 3 + k] = m + (P[o + v * 3 + k] - m) * 1.7; } }
     const mA = mat({ name: 'sagrada-arboles', ...propio, side: 'double', alphaTest: .5, vert: COPA_V, surf: COPA_S }); [tronco(arbol({ cartas: hi ? 230 : 140, tronco: false })), lejos].forEach((g, l) => N[l].length && zona.add(E.obj({ geo: E.geo(g), mat: mA, instances: new Float32Array(N[l]), inst: new Float32Array(D[l]), bounds: [0, 0, 0, 500] }))); }
+  await pausa();
   { // estanque: lámina de agua, vaso y bordillo por la misma curva que el suelo
     const n = 64, T = taller(), r = (a) => 13.6 + 1.5 * Math.sin(a * 2 + .6) + 1.1 * Math.sin(a * 3 - 1), p = (a, e, y) => [PX + Math.cos(a) * r(a) * 1.25 + Math.cos(a) * e, y, PZ + Math.sin(a) * r(a) + Math.sin(a) * e], W = { p: [PX, SITIO.estanque[1], PZ], n: [0, 1, 0], i: [] };
     for (let k = 0; k < n; k++) { const a = k / n * 6.28319, b = (k + 1) / n * 6.28319; T.cara(p(b, 0, .28), p(a, 0, .28), p(a, 0, -1.2), p(b, 0, -1.2), 0, .5, null, [1, 1, .4, .4]); T.cara(p(a, 0, .28), p(b, 0, .28), p(b, .45, .28), p(a, .45, .28), 0, .5); T.cara(p(b, .45, -.1), p(a, .45, -.1), p(a, .45, .28), p(b, .45, .28), 0, .5); W.p.push(...p(a, .02, SITIO.estanque[1])); W.n.push(0, 1, 0); W.i.push(0, 1 + (k + 1) % n, 1 + k); }
@@ -188,6 +193,7 @@ export async function buildFuera(E, { q = 1, url = {} } = {}) {
     }`, surf: CIELO_S }), order: 60, cull: false, bounds: [0, 0, 0, 1e6] }));
   const crater = E.group({ visible: false }); crater.add(E.obj({ geo: E.geo(raiz((x, y, z) => [x * 1.02, y * .55, z * 1.02], 15)), mat: mat({ name: 'sagrada-crater', ...propio, side: 'double', cast: false, surf: `void surf(inout Surface s){ vec3 n=s.normal; if(n.y<0.) n=-n; float k=fbm(vWP.xz*.35); fin(s,mix(vec3(.12,.075,.04),vec3(.27,.19,.115),k)*(.7+.6*noise(vWP*1.7)),n,vCol.a*.7,vec3(1.,.25,.05)*uFuego*.22*smoothstep(-3.,-9.,vWP.y)*k,20.); }` }) })); zona.add(crater);
 
+  await pausa();
   // ---- despegue: un motor debajo de cada torre y el humo que barre las calles ----
   const cart = { position: new Float32Array([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0]), normal: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]), index: new Uint16Array([0, 1, 2, 0, 2, 3]) }, L = torres.map((t, i) => ({ m: matriz(t.pos[0], -6 - (i > 7 ? 7 : 0), t.pos[2]), d: [i === 13 ? 74 : i > 7 ? 50 : 40, i * .618 % 1, 0, 0] }));
   const mF = E.mat({ name: 'sagrada-fuego', unlit: true, blend: 'add', side: 'double', cast: false, vert: FUEGO_V, surf: FUEGO_S, uniforms: { uK: 0 } }), fuego = E.obj({ geo: E.geo(cart), mat: mF, instances: new Float32Array(L.flatMap((l) => l.m)), inst: new Float32Array(L.flatMap((l) => l.d)), order: 12, cull: false }); mF.depthWrite = false; fuego.visible = false; entera.add(fuego);
