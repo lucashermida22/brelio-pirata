@@ -42,13 +42,13 @@ fn hapke(A: vec3f, mu0: f32, mu: f32, cg: f32) -> vec3f {
 
 // Sol en un punto: el mapa dice a qué distancia está la cresta que tapa; ahí se mira la cresta de verdad y la penumbra sale del tamaño del sol.
 fn sol(p: vec3f, a: f32) -> f32 {
-  // de los cuatro puntos del mapa manda el de la sombra más alta: mezclar distancias de dos crestas distintas da escalones
+  // el mapa dice hasta qué altura llega la sombra y dónde está la cresta que la da. Pegado a la cresta manda el punto de sombra más alta; más lejos, la mezcla suave de los cuatro.
   let u = p.xz / VUELTA * 2048. - .5; let i0 = vec2i(floor(u)); var s = vec2f(-1e9, 0.); var ba = 1e9; for (var k = 0; k < 4; k++) { let e = textureLoad(tSom, (i0 + vec2i(k & 1, k >> 1)) & vec2i(2047), 0).rg; if (e.x > s.x) { s = e; } ba = min(ba, e.x); }
-  let y = p.y - onda(p.xz); let L = M.sol.xyz; let hl = length(L.xz); let mar = .7 + s.y * .02;
-  if (y > s.x + mar) { return 1.; } if (y < ba - mar) { return 0.; }
-  var c = 1e3; let ce = max(s.y, 5.) / hl; for (var i = 0; i < 11; i++) { let t = max(ce + (f32(i) - 5.) * 1.25, .5 + f32(i) * .4); let q = p + L * t; c = min(c, (q.y - losa(q.xz, 0) - onda(q.xz)) / (t * .0065 + .02 + a * .5)); }
-  // de lejos la cresta ya no se busca: vale la altura de sombra del mapa, que cambia suave
-  let li = (y - textureSampleLevel(tSom, sRep, p.xz / VUELTA, 0.).r) / (s.y * .0065 + .12 + a * .5); return smoothstep(-1., 1., mix(c, li, smoothstep(35., 80., s.y)));
+  let le = smoothstep(8., 30., s.y); s = mix(s, textureSampleLevel(tSom, sRep, p.xz / VUELTA, 0.).rg, le);
+  let L = M.sol.xyz; let hl = length(L.xz); let y = p.y - onda(p.xz + L.xz / hl * s.y); let dy = y - s.x; let mar = .8 + s.y * .02; if (dy > mar) { return 1.; } if (y < mix(ba, s.x, le) - mar) { return 0.; }
+  // borde nítido: se busca la cresta de verdad alrededor de ese sitio, sin dejar que contradiga al mapa más de lo que el mapa puede fallar
+  var c = 1e3; if (s.y < 80.) { let ce = max(s.y, 5.) / hl; for (var i = 0; i < 11; i++) { let t = max(ce + (f32(i) - 5.) * 1.25, .5 + f32(i) * .4); let q = p + L * t; c = min(c, q.y - losa(q.xz, 0) - onda(q.xz)); } }
+  let tol = mix(8., .35, le); let an = s.y * .0065 + mix(.03, .12, le) + a * .5; return smoothstep(-1., 1., mix(clamp(c, dy - tol, dy + tol), dy, smoothstep(35., 80., s.y)) / an);
 }
 
 // Brillos de grano: unos pocos cristales por celda miran justo al sol. Cuentas de granos por huella del punto (Deliot y Belcour, 2023), con una sola tirada.
@@ -124,7 +124,7 @@ fn granos(p: vec2f, a: f32) -> f32 {
   let sube_ = on * smoothstep(.03, .22, dot(gr, D.viento.xy)); if (sube_ > .02 && t < 900.) {
     let e = vec2f(dot(p.xz, D.viento.xy), dot(p.xz, vec2f(-D.viento.y, D.viento.x))); let co = e.x - M.t.x * 7.5; let ra = textureSampleLevel(tRui, sRep, vec3f((p.xz - D.viento.xy * 9. * M.t.x) / 420., .37), 0.).b;
     let h1 = textureSampleLevel(tRui, sRep, vec3f(co / 46., (e.y + 1.2 * sin(co * .11)) / 6.5, .5), max(log2(a * 128. / 6.5), 0.)).b; let h2 = textureSampleLevel(tRui, sRep, vec3f(co / 17., e.y / 2.1, .2), max(log2(a * 128. / 2.1), 0.)).b;
-    let hi = smoothstep(.48, .78, h1 * .62 + h2 * .38) * smoothstep(.40, .62, ra) * sube_ * .42 * smoothstep(900., 400., t); let m = dot(d, L); C = mix(C, vec3f(.84, .55, .32) * (ESOL * PI * (fase(m, .6) * .5 + fase(m, .0) * .5) * so + cielo(vec3f(0., 1., 0.), 7.) * .55), hi);
+    let hi = smoothstep(.48, .78, h1 * .62 + h2 * .38) * smoothstep(.40, .62, ra) * sube_ * .42 * smoothstep(900., 400., t); let m = dot(d, L); C = mix(C, vec3f(.80, .48, .27) * (ESOL * PI * (fase(m, .6) * .5 + fase(m, .0) * .5) * so + cielo(vec3f(0., 1., 0.), 7.) * .4), hi * mix(.2, 1., so));
   }
 
   let c = M.vp * vec4f(p, 1.);

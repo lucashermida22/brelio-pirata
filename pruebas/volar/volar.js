@@ -14,7 +14,7 @@ const ZONAS = [
   { id: 'desierto', nombre: 'Desierto', eje: ejeDesierto, zona: zonaDesierto({ base: new URL('../../motor/webgpu/desierto/assets', location.href).href, mas: mas('desierto') }) },
 ];
 const toca = compas(), canvas = document.createElement('canvas'); document.body.prepend(canvas);
-const di = (s) => { $('#c').textContent = s; }; const falla = (e) => { console.error(e); di(`No arranca: ${e?.message || e}`); };
+let hablo = true; const di = (s) => { $('#c').textContent = s; }; const falla = (e) => { console.error(e); di(`No arranca: ${e?.message || e}`); };
 addEventListener('unhandledrejection', (e) => falla(e.reason));
 
 let m, z, mundo, yo = false, quieto = 0, antes = 0, fps = 60, t = 0, corte = true, fase = 0, tirones = 0; const raton = [0, 0], teclas = new Set();
@@ -52,12 +52,13 @@ function va(ahora) {
 }
 async function arranca() {
   z = ZONAS.find((x) => x.id === q.get('zona')) || ZONAS[0];
-  m = await crea({ canvas, zona: z.zona, avisa: di, escala: +(q.get('escala') || 0), ajustes: q.has('ligero') ? { sombra: 2048, cielo: 1024, lejos: 1024, rebotes: 1, mundo: { n: +(q.get('n') || 2048), luz: 1024, sombra: 1024 } } : { mundo: q.has('n') ? { n: +q.get('n') } : {} } });
+  m = await crea({ canvas, zona: z.zona, avisa: (s) => { if (hablo || !/^(Descargando|Preparando)/.test(s)) di(s); }, escala: +(q.get('escala') || 0), ajustes: q.has('ligero') ? { sombra: 2048, cielo: 1024, lejos: 1024, rebotes: 1, mundo: { n: +(q.get('n') || 2048), luz: 1024, sombra: 1024 } } : { mundo: q.has('n') ? { n: +q.get('n') } : {} } });
   const mide = () => m.tam(innerWidth, innerHeight, Math.min(devicePixelRatio, 2)); mide(); addEventListener('resize', mide);
   for (const z of ZONAS) { const b = document.createElement('button'); b.textContent = z.nombre; b.dataset.z = z.id; b.style.marginRight = '8px'; b.addEventListener('click', () => { b.blur(); cambia(z); }); $('#z').append(b); }
   pasa(z); di('');
-  window.volar = { m, vu, mundos, ZONAS, dragon, pasa, foto: async (cam, n = 10, tt = 5, d = null) => { drag = d; for (let i = 0; i < n; i++) { m.cuadro(tt + i / 60, 1 / 60, { fov: 52, near: 0.5, far: 120000, ...cam, corte: i === 0 }); await m.espera(); } } };
-  if (q.has('quieto')) return; requestAnimationFrame(va); for (const o of ZONAS) if (o !== z) await m.prepara(o.zona);      // la siguiente, de fondo
+  const adelanta = (s) => { let c; for (; t < s; t += 1 / 60) c = vuela(1 / 60); return { pos: [...c.pos], target: [...c.target], fov: c.fov }; };      // el vuelo solo, hasta ese segundo
+  window.volar = { m, vu, adelanta, mundos, ZONAS, dragon, pasa, foto: async (cam, n = 10, tt = 5, d = null) => { drag = d; for (let i = 0; i < n; i++) { m.cuadro(tt + i / 60, 1 / 60, { fov: 52, near: 0.5, far: 120000, ...cam, corte: i === 0 }); await m.espera(); } } };
+  if (q.has('quieto')) return; requestAnimationFrame(va); hablo = false; for (const o of ZONAS) if (o !== z) await m.prepara(o.zona);      // la siguiente, de fondo y sin avisos
 }
 $('#solo').addEventListener('click', () => { yo = !yo; $('#solo').blur(); $('#solo').textContent = yo ? 'Que vuele solo' : 'Volar yo'; });
 $('#f').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()));
