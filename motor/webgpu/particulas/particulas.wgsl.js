@@ -173,7 +173,7 @@ struct V { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) @in
   var o: V; o.s = vec4f(0., 0., -1., 1.); let i = L[E.n.x - 1u - min(ii, E.n.x - 1u)]; let a = P[i]; let h = azar(i * 5u + 11u); let g = azar(i * 5u + 13u); let p = a.p.xyz - a.v.xyz * K.k.x; let z = dot(p - M.cam.xyz, M.f.xyz); if (z < .35) { return o; }
   let co = vec2f(f32(iv & 1u), f32(iv >> 1u)) * 2. - 1.; let t = mix(E.c.x, E.c.y, h.x * h.x); let px = t / z / M.u.w * M.tam.y * .5; var al = E.c0.w * vida(a); let e = a.p.w - K.k.x; let vi = sat(e / a.w.w);
   // desenfoque de lo muy cercano: se abre y se aclara
-  let foco = max(0., 3.2 / z - .55) * .0035 * M.tam.y; let an = max(px + foco, .7); al *= min(1., (px * px) / (an * an) * select(1., 2.6, E.e.x > 0.));
+  let foco = max(0., 3.2 / z - .55) * .0035 * M.tam.y; let an = max(px + foco, 1.15); al *= min(1., (px * px) / (an * an) * select(1., 1.8, E.e.x > 0.));
   let A = M.vp * vec4f(p, 1.); let B = M.vp * vec4f(p - a.v.xyz * max(M.t.w, 1e-4) * .55, 1.); var d = (A.xy / A.w - B.xy / max(B.w, .1)) * M.tam.xy * .5; let l = min(length(d), 90.); let di = select(vec2f(0., 1.), d / max(length(d), 1e-4), l > .05); let pe = vec2f(-di.y, di.x);
   al *= min(1., an * 2.2 / (an * 2. + l) + .12); let halo = select(1., 3.2, E.e.y == 1.); let des = pe * co.x * an * halo + di * (co.y * (an * halo + l * .5) - l * .5);
   if (al < .003) { return o; } o.s = vec4f(A.xy + des * 2. * M.tam.zw * A.w, A.zw); o.uv = co; o.z = z; o.k = vec2f(E.e.y, max(t * 3., .15));
@@ -184,6 +184,6 @@ struct V { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) @in
 }
 @fragment fn fs(v: V) -> Sale {
   let r2 = dot(v.uv, v.uv); if (r2 > 1.) { discard; } let z = zEscena(v.s.xy); if (z < v.z) { discard; } var a = 1. - r2;
-  if (v.k.x == 1.) { a = exp(-r2 * 26.) + .10 * (1. - r2) * exp(-r2 * 4.); } else { a = min(1., a * 1.9); }
+  if (v.k.x == 1.) { a = exp(-r2 * 26.) + .10 * (1. - r2) * exp(-r2 * 4.); } else { a = a * a * (1. + a * .6); }
   a *= v.c.a * sat((z - v.z) / v.k.y); return Sale(vec4f(v.c.rgb * a, a * select(1., .25, E.e.x > 0.)), vec4f(v.m, 0., a * .6));
 }`;

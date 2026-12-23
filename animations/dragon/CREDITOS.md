@@ -11,7 +11,9 @@ De [Poly Haven](https://polyhaven.com), CC0:
 - Plantas (`assets/plantas-*.webp`, `tools/plantas_fotos.py`): `fir_sapling_medium`, `fern_02`, `shrub_02`, `grass_medium_01`, `grass_medium_02`. Lo que cuelga se compone aquí.
 - Cielo (`assets/cielo.webp`, `tools/cielo.py`): `evening_road_01_puresky`.
 
-Hecho aquí: las montañas del fondo (`assets/sierra.webp`) y dónde va cada planta (`assets/plantas.pack`, `tools/siembra.py`).
+Las montañas del fondo (`assets/sierra.webp`) son Yosemite de verdad: relieve de USGS 3DEP (dominio público) y color de Copernicus Sentinel-2 (contains modified Copernicus Sentinel data 2023-2025), con roca de Poly Haven (CC0). Más en `motor/webgpu/lejos/LEEME.md`.
+
+Hecho aquí: dónde va cada planta (`assets/plantas.pack`, `tools/siembra.py`).
 
 ## Zona japonesa (`zonas/japon`)
 
@@ -30,6 +32,7 @@ Fotos de materiales de [Poly Haven](https://polyhaven.com), licencia CC0. Van re
 | [Weathered Brown Planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers |
 
 El terreno, los edificios, los árboles y las hojas están hechos con los programas de `zonas/japon/tools`.
+
 ## Árboles
 
 De [Poly Haven](https://polyhaven.com), CC0 (`motor/webgpu/arboles/assets/`, `motor/webgpu/arboles/tools/arbol.py`): `fir_tree_01` (abeto) y `fir_sapling_medium` (abeto joven). Cortezas: `sakura_bark`, `pine_bark` y `japanese_zelkova_bark`; el cerezo, el pino negro, el árbol de hoja ancha y el seco están hechos aquí (`tools/crecido.py`).

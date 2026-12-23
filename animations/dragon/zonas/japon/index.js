@@ -1,6 +1,7 @@
 // Zona japonesa: un pueblo de templos en la ladera, a la hora azul. Escalinata, casas con luz, pagoda, cerezos y una poza al pie.
 //   import { japon } from './zonas/japon/index.js';   motor({ zona: japon() })      // o japon(base, { plano }) con otro plano
 // Origen y medidas, en tools/sitio.py. Se rehace con tools/ (orden y ficheros, en LEEME.md).
+import { FICHEROS } from './ficheros.js';
 import { crea as creaAire } from '../../../../motor/webgpu/ambiente/index.js';
 import { crea as creaParticulas, estelaBalon } from '../../../../motor/webgpu/particulas/index.js';
 import { creaArboles } from '../../../../motor/webgpu/arboles/index.js';
@@ -16,8 +17,8 @@ const POZA = { x: 0, z: -515, r: 8, y: 61.68 };
 const golpeDe = ({ dragon: { pos }, fps }) => { const i = pos.findIndex(([x, y, z]) => y < POZA.y + 4 && Math.hypot(x - POZA.x, z - POZA.z) < POZA.r); return i < 0 ? null : i / fps; };
 const PETALOS = [{ tipo: 'petalos', n: 9000, color: [0.34, 0.20, 0.17], color2: [0.40, 0.27, 0.23], luz: 0.4 }];
 
-export const japon = (base = new URL('./assets/', import.meta.url).href, { plano, gente = [] } = {}) => ({
-  id: 'japon', base,
+export const japon = (base, { plano, gente = [] } = {}) => ({
+  id: 'japon', base: base || import.meta.url.replace(/[^/]*$/, 'assets/'), ficheros: base ? null : FICHEROS,
   async carga({ url, baja, foto }) {
     plano = typeof plano === 'object' ? plano : await fetch(url(plano || 'plano.json')).then((r) => r.json());
     const [pack, dr, ...fotos] = await Promise.all([baja(url('japon.pack')).then(abre), dragon(url('../../../assets/dragon.glb'), plano, baja.cuenta), ...['japon-c', 'japon-n', 'hojas-c', 'hojas-n'].map((f) => foto(url(`${f}.webp`)))]);
