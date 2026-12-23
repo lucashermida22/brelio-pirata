@@ -1,18 +1,19 @@
 {
   "nota": "Segundos de «No vendemos galletas» (teclas ana, nana y jaca). Un solo reloj para imagen, rótulos y sonido: si se cambia aquí, hay que volver a mezclar el sonido (tools/galletas_sonido.py).",
-  "fin": 112, "finJaca": 27,
+  "fin": 115, "finJaca": 27,
   "escenas": {
-    "pregunta": [0, 6], "ana": [6, 13], "regala": [13, 20], "seLaLlevan": [20, 27], "persecucion": [27, 34], "tablero": [34, 60],
-    "campamento": [60, 66], "mochila": [66, 75], "hilos": [75, 81], "ronda": [81, 93], "decima": [93, 104], "coronita": [104, 112]
+    "pregunta": [0, 6], "ana": [6, 13], "regala": [13, 20], "seLaLlevan": [20, 27], "persecucion": [27, 32.2], "tablero": [32.2, 63],
+    "campamento": [63, 69], "mochila": [69, 78], "hilos": [78, 84], "ronda": [84, 96], "decima": [96, 107], "coronita": [107, 115]
   },
   "golpes": {
     "aviso": 2.4, "habla": 3.2, "salta": 6.15, "grito": 6.9, "frase": 8.4, "contador": 10.2, "muerde1": 15.6, "crece1": 16.2, "avisos": 18.2,
     "estampida": 20.4, "vuela": 21.6, "jaca": 23.6, "ultimaHora": 24.6, "pam": 28.6, "galletaaas": 29.4,
-    "congela": 34.3, "compra": [36.0, 36.9, 37.7, 38.4, 39.0], "sinergia": 40.6, "listos": 42.6,
-    "portada": 60.4, "siempreListos": 62.4, "lata": 66.4, "saca": [67.4, 68.5, 69.6, 70.7, 71.8, 72.9], "luz": 75.2, "abre": 77.2, "hilos": 78.0, "nooo": 78.8,
-    "comidas": [94.0, 94.6, 95.2, 95.7, 96.2, 96.6, 97.0, 97.4, 98.6], "tiembla": 99.0, "pum": 100.2, "llueven": 101.0,
-    "junta2": 104.8, "junta3": 105.8, "crac": 107.6, "coronita": 108.4, "marcador": 109.4, "base": 110.2
+    "congela": 37.3, "compra": [39.0, 39.9, 40.7, 41.4, 42.0], "sinergia": 43.6, "listos": 45.6,
+    "portada": 63.4, "siempreListos": 65.4, "lata": 69.4, "saca": [70.4, 71.5, 72.6, 73.7, 74.8, 75.9], "luz": 78.2, "abre": 80.2, "hilos": 81.0, "nooo": 81.8,
+    "comidas": [97.0, 97.6, 98.2, 98.7, 99.2, 99.6, 100.0, 100.4, 101.6], "tiembla": 102.0, "pum": 103.2, "llueven": 104.0,
+    "junta2": 107.8, "junta3": 108.8, "crac": 110.6, "coronita": 111.4, "marcador": 112.4, "base": 113.2
   },
-  "partida": { "transforma": 34.5, "combate": 44.0, "choque": 45.4, "farol": 46.3, "carga": 47.6, "rayo": 49.0, "pisoton": 50.6, "bocado": 51.8, "plegado": 52.4, "mazazo": 53.5, "ulti": 54.6, "victoria": 56.2, "vuelve": 57.8 },
-  "cancion": { "entra": 81.15, "compas": 82.09, "dura": 0.937, "sale": 92.9 }
+  "entrada": { "huellas": 32.4, "pisadas": [32.4, 32.6, 32.8, 33.0, 33.2, 33.4, 33.6], "mira": 33.6, "linea": 33.8, "lineaFin": 35.6, "rey": 34.6, "frena": 35.2, "sola": 35.6, "cruza": 36.9 },
+  "partida": { "transforma": 37.5, "combate": 47.0, "choque": 48.4, "farol": 49.3, "carga": 50.6, "rayo": 52.0, "pisoton": 53.6, "bocado": 54.8, "plegado": 55.4, "mazazo": 56.5, "ulti": 57.6, "victoria": 59.2, "vuelve": 60.8 },
+  "cancion": { "entra": 84.15, "compas": 85.09, "dura": 0.937, "sale": 95.9 }
 }

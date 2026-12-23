@@ -24,7 +24,7 @@ const TEXTOS = [
   [G.frase, ES.ana[1] - .1, 'medio', 76, 'No vendemos galletas.'],
   [ES.regala[0] + .7, G.muerde1 - .5, 'chico', 80, 'No la vendo.'], [G.muerde1 - .45, G.avisos - .15, 'chico', 80, 'Te la doy.'],
   [G.jaca, G.ultimaHora + 2.2, 'titulo', 10, 'JACA'],
-  [G.galletaaas, 30.72, '', 6, '¡GALLETAAAAAS!'], [32.25, ES.persecucion[1] - .12, 'chico', 82, 'Aragón, al oír «galletas»'],
+  [G.galletaaas, 30.72, '', 6, '¡GALLETAAAAAS!'], [ES.persecucion[1] + .05, ES.persecucion[1] + 1.9, 'chico', 82, 'Aragón, al oír «galletas»'],
   [G.siempreListos, ES.campamento[1] - .2, 'medio', 78, '¡Siempre listos!'],
   [G.lata, ES.mochila[1] - 4.9, 'chico rojo', 80, '¡LA LATA!'], [G.saca[2], ES.mochila[1] - 1.7, 'chico', 80, '¿Pero cuánta cuerda llevas?'],
   [G.hilos, ES.hilos[1] - .15, 'titulo', 12, 'Hilos.'], [G.nooo, ES.hilos[1] - .15, 'chico rojo', 82, '¡NOOOOO!'],

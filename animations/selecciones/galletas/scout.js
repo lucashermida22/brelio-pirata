@@ -146,4 +146,4 @@ function sombrero() {
   const E5 = Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU, r = i % 2 ? .0062 : .0145; return [Math.sin(a) * r, Math.cos(a) * r]; }), e = extrude(E5, .004), b = copa(.0, .30, .006); pon(transform(e, trs(m4(), b, [-.16, 0, 0], 1)), 5);
   return merge(L);
 }
-export const sombreroScout = (P, mat, E) => ({ geo: E.geo(alHueso(transform(sombrero(), trs(m4(), [0, 1.816, -.022], [-.15, 0, 0], 1.12)), P, 'Head')), mat });
+export const sombreroScout = (P, mat, E, alza = 0) => ({ geo: E.geo(alHueso(transform(sombrero(), trs(m4(), [0, 1.816 + alza, -.022], [-.15, 0, 0], 1.12)), P, 'Head')), mat });
