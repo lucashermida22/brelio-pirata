@@ -13,8 +13,8 @@ export const BASE = {
   nubes: 0, mar: 1, base: -140, cima: 0, relieve: 60, tamNubes: 1300, cubre: 0.5, colorNubes: [1, 1, 1], sombraNubes: 0,
   // tiempo
   lluvia: 0, nieve: 0, rayos: 0, mojado: 0, nevado: 0, polvo: [1, 1, 1],
-  // cielo: 0 = el de la zona (su panorámica), 1 = calculado
-  cielo: 0, cenit: [1, 1, 1], horizonte: [1, 1, 1], turbio: 1, velo: 0.3, noche: 0, luna: [0.3, 0.5, -0.8], intensidad: 1,
+  // cubierto: 1 = techo gris, sin sol ni azul.  cielo: 0 = el de la zona (su panorámica), 1 = calculado
+  cielo: 0, cubierto: 0, cenit: [1, 1, 1], horizonte: [1, 1, 1], turbio: 1, velo: 0.3, noche: 0, luna: [0.3, 0.5, -0.8], intensidad: 1,
 };
 
 export const RECETAS = {
@@ -36,13 +36,13 @@ export const RECETAS = {
     niebla: 0.009, techo: 0.6, deshace: 2.6, jirones: 0.9, tamJirones: 26, cielo: 1, cenit: [0.5, 0.62, 1], horizonte: [0.55, 0.65, 1], intensidad: 0.018, turbio: 0.6, velo: 0.2, noche: 1, indirecta: [0.035, 0.05, 0.085],
   },
   tormenta: {
-    sol: [-0.4, 0.62, -0.67], esol: [0.9, 1.0, 1.15], exposicion: 1.05, aire: 0.00055, cascada: 0, viento: [15, -1, 7],
-    niebla: 0.0011, techo: 30, deshace: 120, jirones: 0.8, tamJirones: 160, nubes: 0.05, mar: 0, base: 260, cima: 900, cubre: 0.86, tamNubes: 2100, colorNubes: [0.72, 0.78, 0.86], sombraNubes: 0.8,
-    lluvia: 1, rayos: 1, mojado: 1, cielo: 1, cenit: [0.5, 0.58, 0.7], horizonte: [0.75, 0.85, 0.95], intensidad: 0.2, velo: 1, indirecta: [0.42, 0.48, 0.58],
+    sol: [-0.4, 0.62, -0.67], esol: [1.6, 1.75, 1.95], exposicion: 1.25, aire: 0.0008, cascada: 0, viento: [15, -1, 7],
+    niebla: 0.0011, techo: 30, deshace: 120, jirones: 0.8, tamJirones: 160, nubes: 0.05, mar: 0, base: 260, cima: 900, cubre: 0.66, tamNubes: 2100, colorNubes: [0.72, 0.78, 0.86], sombraNubes: 0.8,
+    lluvia: 1, rayos: 1, mojado: 1, cielo: 1, cubierto: 1, cenit: [0.5, 0.58, 0.7], horizonte: [0.75, 0.85, 0.95], intensidad: 0.2, velo: 1, indirecta: [0.42, 0.48, 0.58],
   },
   ventisca: {
     sol: [-0.6, 0.35, -0.72], esol: [3.4, 3.5, 3.8], exposicion: 0.62, aire: 0.0022, cascada: 0, viento: [19, -1, 8],
-    niebla: 0.0035, techo: 25, deshace: 60, jirones: 0.9, tamJirones: 110, nieve: 1, nevado: 1, cielo: 1, cenit: [0.8, 0.9, 1.05], horizonte: [1, 1.05, 1.15], intensidad: 0.55, velo: 1, indirecta: [0.85, 0.95, 1.15],
+    niebla: 0.0035, techo: 25, deshace: 60, jirones: 0.9, tamJirones: 110, nieve: 1, nevado: 1, cielo: 1, cubierto: 1, cenit: [0.62, 0.7, 0.8], horizonte: [1.05, 1.1, 1.18], intensidad: 0.95, velo: 1, indirecta: [0.85, 0.95, 1.15],
   },
   arena: {
     sol: [-0.6, 0.3, -0.74], esol: [7, 4.2, 2], exposicion: 0.6, aire: 0.0016, cascada: 0, viento: [17, 0.5, 6],
@@ -51,7 +51,7 @@ export const RECETAS = {
   ceniza: {
     sol: [-0.5, 0.2, -0.84], esol: [2.6, 1.0, 0.42], exposicion: 1.1, aire: 0.0011, cascada: 0, viento: [7, 0.6, 3],
     niebla: 0.0028, techo: 20, deshace: 70, jirones: 0.9, tamJirones: 140, polvo: [0.75, 0.62, 0.58], nubes: 0.06, mar: 0, base: 300, cima: 950, cubre: 0.9, tamNubes: 1900, colorNubes: [0.42, 0.36, 0.35], rayos: 0.8,
-    cielo: 1, cenit: [0.55, 0.36, 0.33], horizonte: [1.4, 0.6, 0.34], intensidad: 0.28, turbio: 2, velo: 0.9, indirecta: [0.5, 0.34, 0.3],
+    cielo: 1, cubierto: 0.7, cenit: [0.55, 0.36, 0.33], horizonte: [1.4, 0.6, 0.34], intensidad: 0.28, turbio: 2, velo: 0.9, indirecta: [0.5, 0.34, 0.3],
   },
   mediodia: { sol: [-0.3, 0.86, -0.41], esol: [11, 10.4, 9.4], exposicion: 0.5, aire: 0.00003, cascada: 0, cielo: 1, turbio: 0.5, velo: 0, indirecta: [1.1, 1.2, 1.35] },
   'mar-en-el-cielo': {

@@ -57,7 +57,7 @@ fn nube(p: vec3f, fino: f32) -> f32 {
   // el bulto se retuerce un poco para que no se vean bolas repetidas
   let w = textureSampleLevel(tRui, sRep, q / (e * 1.9) + .5, 0.).rgb - .5; let n = textureSampleLevel(tRui, sRep, (q + w * e * .13) / e, 0.); let n2 = textureSampleLevel(tRui, sRep, (q.zyx + w * e * .1) / (e * .43) + .2, 0.); var d = 0.;
   if (mar) { d = (Am.nub.z - y) / (Am.nub.w * ap) + (n.a - .52) * 2.7 + (n2.a - .52) * 1.5 + (n.b - .5) * 1.5; d = min(d, (p.y - Am.nub.y) / 30.); }
-  else { let h = (p.y - Am.nub.y) / (Am.nub.z - Am.nub.y); d = (n.b - .5) * 4.2 + (n.a - .52) * 2. + (n2.a - .52) * 1.3 + g * 2.8 + (Am.nub2.z - .5) * 3.2; d -= max(0., h - .25) * 2.1; d = min(d, min(h * 9., (1. - h) * 6.)); }
+  else { let h = (p.y - Am.nub.y) / (Am.nub.z - Am.nub.y); d = (n.b - .5) * 4.2 + (n.a - .52) * 2. + (n2.a - .52) * 1.3 + g * 2.8 + (Am.nub2.z - .5) * 3.2; d -= max(0., h - .25) * 2.1; d = min(d, min((h - (n.a - .42) * .34 - (n2.a - .5) * .12) * 9., (1. - h) * 6.)); }
   if (d < -.9) { return d; } d += surco(p); if (fino < 0.) { return d - .28; }
   // bordes: coliflor arriba, hilachas donde la nube se acaba
   let q2 = q + vec3f(0., -Am.nie2.w * 1.4, 0.) + w * 26.; let m = textureSampleLevel(tRui, sRep, q2 / (e * .15), 0.); let hila = 1. - abs(m.b - .5) * 5.; let borde = sat(1.25 - d * .75); d -= mix((.70 - m.a) * 2., hila * .75 + .1, .3) * borde;
@@ -151,7 +151,7 @@ fn h3(p: vec3f) -> f32 { return fract(sin(dot(p, vec3f(127.1, 311.7, 74.7))) * 4
   // velo de nubes altas
   let q = d.xz / (d.y + .16) * .21 + U.k.y * .0007; let w = fbm(q * 1.7) * .35; let f = fbm(q + w); let m = smoothstep(.60 - U.hor.w * .3, .80 - U.hor.w * .22, f) * smoothstep(.0, .22, d.y); let f3 = fbm(q + U.sol.xz * .035 + w); let base = c / max(ext, vec3f(.25));
   let nu = (c * .75 + dot(c, vec3f(.33)) * .3) + ext * U.sol.w * vec3f(1.5, 1.35, 1.2) * exp(-max(0., f3 - .4) * 7.) * (.12 + 1.6 * pow(sat01(mu), 6.)) * smoothstep(-.02, .2, U.sol.y + .06); c = mix(c, nu, m * .8);
-  textureStore(sale, g.xy, vec4f(mix(foto, max(c, vec3f(0.)), U.k.x), 1.));
+  textureStore(sale, g.xy, vec4f(mix(foto, max(mix(c, U.sol.w * mix(U.hor.rgb, U.cen.rgb, smoothstep(0., .6, d.y)) * (1.05 + .5 * d.y + (fbm(q * .9 + w) - .5) * 1.5), U.k.w), vec3f(0.)), U.k.x), 1.));
 }
 fn sat01(x: f32) -> f32 { return clamp(x, 0., 1.); }`;
 
@@ -163,11 +163,11 @@ struct V { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) c: 
   let caja = select(vec3f(38., 26., 38.), vec3f(26., 18., 26.), copo); let v = Am.vie.xyz * mix(.75, 1.05, h2.x) + vec3f(0., select(-9.5 - 2.5 * h2.y, -1.1 - .9 * h2.y, copo), 0.);
   let lio = select(vec3f(0.), vec3f(sin(T * (1.3 + h2.x) + h2.y * 40.), .4 * sin(T * 1.9 + h2.z * 30.), cos(T * (1.1 + h2.z) + h2.x * 40.)) * .45, copo); let c0 = M.cam.xyz + M.f.xyz * caja.x * .42;
   let q = h.xyz * caja + v * T + lio; let p = c0 + (fract((q - c0) / caja) - .5) * caja; let z = dot(p - M.cam.xyz, M.f.xyz); if (z < .5) { return o; }
-  let ex = select(1. / 60., 1. / 90., copo); let A = M.vp * vec4f(p, 1.); let B = M.vp * vec4f(p - v * ex, 1.); let as2 = M.tam.xy; let r = select(.0011, mix(.004, .010, h.w), copo); let px = r / z / M.u.w * as2.y * .5; let an = max(px, .55);
+  let ex = select(1. / 60., 1. / 90., copo); let A = M.vp * vec4f(p, 1.); let B = M.vp * vec4f(p - v * ex, 1.); let as2 = M.tam.xy; let r = select(.0021, mix(.005, .013, h.w), copo); let px = r / z / M.u.w * as2.y * .5; let an = max(px, .55);
   let d = (A.xy / A.w - B.xy / B.w) * as2 * .5; let l = min(length(d), 260.); let di = select(vec2f(0., 1.), d / max(length(d), 1e-4), l > .01); let pe = vec2f(-di.y, di.x); let co = vec2f(f32(iv & 1u), f32(iv >> 1u)) * 2. - 1.;
   let des = pe * co.x * an + di * (co.y * (an + l * .5) - l * .5); o.s = vec4f(A.xy + des * 2. * M.tam.zw * A.w, A.zw); o.uv = co; o.z = z; let V0 = normalize(p - M.cam.xyz); let mu = dot(V0, M.sol.xyz);
   let am = cielo(normalize(vec3f(-V0.x, .5, -V0.z)), 5.); let lu = select(am * .55 + cielo(normalize(V0 + vec3f(0., .4, 0.)), 4.) * .6 + ESOL * PI * fase(mu, .8) * .35, am * .9 + ESOL * (.25 + PI * fase(mu, .6) * .5), copo) + vec3f(.7, .8, 1.) * Am.llu.z * 3.;
-  let a = select(.42, .92, copo) * min(px / an, 1.) * select(1., 2. * an / (2. * an + l) * 1.5, copo) * smoothstep(.5, 1.6, z) * smoothstep(caja.x * .92, caja.x * .6, z); let bb = bruma(o.s.xy / o.s.w * vec2f(.5, -.5) + .5, z); o.c = vec4f(lu * bb.a + bb.rgb, sat(a)); return o;
+  let a = select(.8, .95, copo) * min(px / an, 1.) * select(1., 2. * an / (2. * an + l) * 1.5, copo) * select(3., 1., copo) * smoothstep(.5, 1.6, z) * smoothstep(caja.x * .92, caja.x * .6, z); let bb = bruma(o.s.xy / o.s.w * vec2f(.5, -.5) + .5, z); o.c = vec4f(lu * bb.a + bb.rgb, sat(a)); return o;
 }
 @fragment fn fs(v: V) -> Sale { let r2 = v.uv.x * v.uv.x + select(v.uv.y * v.uv.y * .3, v.uv.y * v.uv.y, NIEVE == 1); if (r2 > 1. || zEscena(v.s.xy) < v.z) { discard; } let a = v.c.a * (1. - r2); return Sale(vec4f(v.c.rgb * a, a), vec4f(0.)); }`;
 

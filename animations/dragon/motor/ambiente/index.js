@@ -47,7 +47,7 @@ export async function crea(k) {
   const gCi = G.createBindGroup({ layout: cCie.getBindGroupLayout(0), entries: [tCie.createView({ mipLevelCount: 1 }), foto.createView(), tRui.createView(), sRep, { buffer: uCi }].map((resource, binding) => ({ binding, resource })) });
   let cieloHecho = '0';
   const pintaCielo = (r, sol) => {
-    const d = new Float32Array([...sol, r.intensidad, ...r.cenit, r.turbio, ...r.horizonte, r.velo, ...v.norma(r.luna), r.noche, r.cielo, 0, 80, 0]), firma = r.cielo ? d.join() : '0'; if (firma === cieloHecho) return; cieloHecho = firma;
+    const d = new Float32Array([...sol, r.intensidad, ...r.cenit, r.turbio, ...r.horizonte, r.velo, ...v.norma(r.luna), r.noche, r.cielo, 0, 80, r.cubierto]), firma = r.cielo ? d.join() : '0'; if (firma === cieloHecho) return; cieloHecho = firma;
     G.queue.writeBuffer(uCi, 0, d); const e = G.createCommandEncoder(), q = e.beginComputePass(); q.setPipeline(cCie); q.setBindGroup(0, gCi); q.dispatchWorkgroups(128, 64); q.end(); G.queue.submit([e.finish()]); k.niveles(tCie, HDR, 8);
   };
 
