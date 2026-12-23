@@ -9,7 +9,7 @@ import { coloca } from '../memes/cosas.js';
 import { montado } from '../memes/alvaro.js';
 import { creaMano } from './mano.js';
 import { buildDominio } from './rave-escenario.js';
-import { R, RAVE } from './rave-tiempos.js';
+import { R, RAVE, PULSO } from './rave-tiempos.js';
 
 const PI = Math.PI, DER = PI / 2, ENV = 'sagrada ravemilia', CLAVES = ['lights', 'points', 'halos', 'ambient', 'envSpec', 'envDiff', 'clear', 'shadowFocus'];
 const lerp3 = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
@@ -66,13 +66,13 @@ export async function crearDominio(D) {
     },
     // 4 · El dominio decora
     dominio(u, v) {
-      sala(u); solo(); arriba(u); D.cam = K.tiembla(toma(v / 3.33, { pos: [1.2, .7, 24.5], target: [0, 3.2, 12], fov: 62 }, { pos: [-1.6, 2.5, 37.5], target: [0, 7.4, 12], fov: 60 }), u, .5 * S.uF[1]);
+      sala(u, 1, { mando: D.rave?.mando?.(u) }); solo(); const cam = toma(v / 3.33, { pos: [1.2, .7, 24.5], target: [0, 3.2, 12], fov: 62 }, { pos: [-1.6, 2.5, 37.5], target: [0, 7.4, 12], fov: 60 }); if (v > PULSO) D.rave?.publico?.(u, { pasillo: [cam.pos[0], cam.pos[2], 0, 15, .9, 2.4] }); arriba(u); D.cam = K.tiembla(cam, u, .5 * S.uF[1]);
     },
     // 9 · El pavo tira del cable
     enchufe(u, v) {
       const r = u - T.basta, B = RAVE.pavo, cam = toma(v / 1.05, { pos: [.9, .75, 38.9], target: [1.45, 1.2, 34], fov: 56 }, { pos: [1.0, .72, 38.5], target: [1.5, 1.15, 34], fov: 54 }), roto = r >= R.rompe, tira = smooth(R.tiron - .22, R.tiron + .06, r); solo();
       if (r < R.tiron) foto = false; else if (!foto) { foto = true; S.cristales.guarda(); }                                                                // el último fotograma con luz es el que se rompe
-      if (roto) { De.abre(1); partes(false, false, false); pon(S.cristales, r < R.rompe + 2.4); S.cristales.pon(r - R.rompe, cam, D.post.exposure); D.post.flash[3] = .18 * Math.exp(-(r - R.rompe) * 12); } else { sala(u); arriba(u); }
+      if (roto) { De.abre(1); partes(false, false, false); pon(S.cristales, r < R.rompe + 2.4); S.cristales.pon(r - R.rompe, cam, D.post.exposure); D.post.flash[3] = .18 * Math.exp(-(r - R.rompe) * 12); } else { sala(u, 1, { mando: D.rave?.mando?.(u) }); D.rave?.publico?.(u, { pasillo: [cam.pos[0], cam.pos[2], 1.6, 24, .9, 2.2] }); arriba(u); }
       D.pavo({ pos: [B[0] + .25 * tira, 0, B[2]], yaw: lerp(.95, .15, tira), clip: r < R.tiron ? 'mira' : 'tarjeta', t: r < R.tiron ? u % D.DP.mira : Math.min(2.5, .35 + r - R.tiron), objeto: '' }); if (!roto) { let p = null; if (tira > .02) { const o = D.P.joint('manoD'); p = lerp3(S.toma, [o[12], o[13], o[14]], tira); } S.cable.lleva(p, [0, 0, 1.2 * tira]); }
       K.ve(Ct, true); Ct.root.pos = [B[0] - 2.75, 0, B[2] - .6]; Ct.root.rot = [0, .22, 0]; Ct.root.dirty = true; D.L.push({ pos: [1.2, 2.3, 38.6], color: roto ? [2.5, 2, 1.6] : [6, 5, 4], radius: 7 });
       if (roto) { const w = r - R.balon; if (w > -.1) D.jugadores((i) => ({ pos: [-3.5 + (i % 5) * 1.5 - (i % 2) * .4, 0, 22 + (i >> 1) * 1.6 + Math.max(0, w) * 6.4], yaw: 0, clip: w > 0 ? 'run' : 'idle', t: u + i * .37 }), Math.min(D.KN, 7)); }
