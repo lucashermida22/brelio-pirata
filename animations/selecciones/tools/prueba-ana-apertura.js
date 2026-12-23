@@ -54,7 +54,7 @@ export async function apertura(E, { solo } = {}) {
     if (m && u >= T.castillo) { Object.assign(E.cam, historia(u)); P.update(u, dt); return; }
     if (m) { J.nino(false); reyHierba(u, P, o); rey.visible = true; cabalga(u); P.cams.aerea(0, 0); Object.assign(E.cam, entrada(u, P)); if (u < T.hierba + 3) P.apunta(o.pos[0], o.pos[1] + 1, o.pos[2], 9); P.update(u, dt); return; }
     const fin = u >= T.foso, s = M.sitio; M.ciervo.set({ cabeza: fin ? .3 * smooth(92, 92.4, u) * (1 - smooth(93.4, 94, u)) : alza(u), t: u }); M.ciervos.huye(fin ? 0 : Math.max(0, u - T.foco - .1)); reyFoso(u, o, s); rey.visible = o.ve && !fin; cabalga(u); M.update(u);
-    Object.assign(E.cam, fin ? foso(u, s) : u < T.jaca ? ciervo(u, s) : u < T.foco ? jaca(u, s) : u < T.salto ? foco(u, s, { rey: o }) : salto(u, s, { rey: o }));
+    Object.assign(E.cam, fin ? foso(u, s) : u < T.jaca ? ciervo(u, s) : u < T.foco ? jaca(u, s) : u < T.salto ? foco(u, s, { rey: o }) : salto(u, s, { rey: o })); M.revela(E.cam);
   };
   const still = E.still, frame = E.frame; E.still = (t, n) => { pon(t); still(t, n); }; E.frame = (t) => { pon(t); frame(t); }; return { root };
 }
