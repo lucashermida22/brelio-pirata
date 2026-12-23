@@ -9,7 +9,7 @@ export async function leeMundo({ url, baja }, dim, ojos, ver, cambios = {}) {
   const cerca = info.losas.filter(({ g: [g] }) => lejos(Math.floor(g.x / LADO) * LADO, Math.floor(g.z / LADO) * LADO, LADO) < ver);
   const losas = await Promise.all(cerca.map((l) => cambios[l.f] || l).map(async (l) => {
     const d = new Uint32Array(await new Response(new Blob([await baja(url(l.f))]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-    let o = 0; const g = l.g.map((q) => { const r = { ...q, o }; o += q.n + q.nt; return r; }).filter((q) => lejos(q.x, q.z, GRUPO) < ver); return { d, g };
+    let o = 0; const g = l.g.map((q) => { const r = { ...q, o }; o += q.n + q.nt; return r; }).filter((q) => lejos(q.x, q.z, GRUPO) < ver); return { f: url(l.f), d, g };
   }));
   return { losas, tex: rellena(tex) };
 }
@@ -51,15 +51,15 @@ function dentro(g, { pos: o, f, r, u, tx, ty }) {
 
 /** suelto y claro: sitio para caras que cambian en cada fotograma, macizas y de cristal. */
 export async function creaMundo(k, { losas, tex: dibujos }, sol, suelto = 0, claro = 0) {
-  const { G, L0, Lpin, PRO, forma, grupo, bufer, capa, pinta, modulo, comun, tSol, gSS } = k, B = GPUBufferUsage, L = forma('r r a s', 3), La = forma('r r a s p', 3);
+  const { G, L0, Lpin, PRO, forma, grupo, bufer, capa, pinta, modulo, comun, tSol, gSS, SOM } = k, B = GPUBufferUsage, L = forma('r r a s', 3), La = forma('r r a s p', 3);
   const { T, nueva } = atlas(k, dibujos, 96), s = G.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear' });
-  const cosas = losas.map((l, i) => { const Q = bufer(l.d, B.STORAGE), Gr = bufer(new Float32Array(l.g.flatMap((g) => [g.x, g.z, 0, 0])), B.STORAGE); l.d = null; l.g.forEach((g, n) => { g.i = i; g.k = n; }); return { r: [Q, Gr, T.createView({ dimension: '2d-array' }), s], g: grupo(L, [Q, Gr, T.createView({ dimension: '2d-array' }), s]), agua: null }; }), todos = losas.flatMap((l) => l.g);
+  const cosas = losas.map((l, i) => { const Q = k.comparte(`losa ${l.f}`, () => k.deTodas.bufer(l.d, B.STORAGE)), Gr = bufer(new Float32Array(l.g.flatMap((g) => [g.x, g.z, 0, 0])), B.STORAGE); l.d = null; l.g.forEach((g, n) => { g.i = i; g.k = n; }); return { r: [Q, Gr, T.createView({ dimension: '2d-array' }), s], g: grupo(L, [Q, Gr, T.createView({ dimension: '2d-array' }), s]), agua: null }; }), todos = losas.flatMap((l) => l.g);
   const sitio = (n) => { const Q = bufer(new Uint8Array(n * 64), B.STORAGE), Gr = bufer(new Float32Array(4), B.STORAGE), r = [Q, Gr, T.createView({ dimension: '2d-array' }), s]; return { n: 0, r, g: grupo(L, r), pon(xz, ahora, antes) { G.queue.writeBuffer(Gr, 0, new Float32Array([...xz, 0, 0])); G.queue.writeBuffer(Q, 0, ahora); G.queue.writeBuffer(Q, n * 32, antes); } }; };
   const S = suelto ? sitio(suelto) : null, Cl = claro ? sitio(claro) : null;
   if (S) { const code = SUELTO(suelto), [pS, pSS] = await Promise.all([pinta(code, capa(L0, L), { n: 'cubos sueltos', pro: 'si', cara: 'front' }), pinta(code, capa(L0, L), { n: 'cubos sueltos sombra', vs: 'vsDra', sin: 1, pro: 'si', cara: 'front' })]), va = (p) => (q, n) => { q.setPipeline(p); q.setBindGroup(1, S.g); q.draw(n * 6); }; S.opaco = va(pS); S.sombra = va(pSS); }
   const m = modulo(comun + MUNDO, 'cubos sombra'), hueca = (mas) => G.createRenderPipelineAsync({ layout: capa(L0, L), primitive: { cullMode: 'front' }, ...mas });
   const [pMun, pSol, pHondo, pAgua] = await Promise.all([pinta(MUNDO, capa(L0, L), { n: 'cubos', pro: 'si', cara: 'front' }),
-    hueca({ vertex: { module: m, entryPoint: 'vsSol' }, fragment: { module: m, entryPoint: 'fsSol', targets: [] }, depthStencil: { format: PRO, depthWriteEnabled: true, depthCompare: 'greater', depthBias: -2, depthBiasSlopeScale: -1.5 } }),
+    hueca({ vertex: { module: m, entryPoint: 'vsSol' }, fragment: { module: m, entryPoint: 'fsSol', targets: [] }, depthStencil: { format: SOM, depthWriteEnabled: true, depthCompare: 'greater', depthBias: -2, depthBiasSlopeScale: -1.5 } }),
     hueca({ vertex: { module: m, entryPoint: 'vs' }, depthStencil: { format: PRO, depthWriteEnabled: true, depthCompare: 'greater' } }),
     pinta(k.pintado + AGUA, capa(L0, Lpin, La), { n: 'agua de cubos', cara: 'front', mezcla: 1 })]);
   const traza = (q, lista, h, que, donde = 'g') => { let i = -1; for (const g of lista) for (const [a, n] of que(g)) { if (g.i !== i) { i = g.i; q.setBindGroup(h, cosas[i][donde]); } q.draw(n * 6, 1, (g.o + a) * 6, g.k); } };

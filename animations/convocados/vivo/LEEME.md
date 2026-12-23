@@ -6,8 +6,9 @@ El tráiler entero (98,5 s) como una animación más de Lerelio: cada escena se 
 |---|---|
 | `tramos.js` | el guion: qué escena va en cada segundo |
 | `zonas.js` | con qué se pinta cada una |
-| `otros.js` | las escenas que van en three.js, cada una con su lienzo: Álvaro y «Todos» |
-| `director.js` | prepara todas las escenas antes de empezar y pinta a escondidas unos segundos de cada una, para que luego ninguna dé un tirón. Si no caben, sigue por detrás y suelta las que ya han pasado |
+| `otros.js` | las escenas que van en three.js, cada una con su lienzo y en su propio hilo (`otros.obrero.js`): Álvaro y «Todos» |
+| `director.js` | prepara antes de empezar las escenas del motor común y pinta a escondidas unos segundos de cada una, para que luego ninguna dé un tirón. Con la película en marcha suelta las que ya han pasado y prepara las de `otros.js` |
+| `paso.js`, `pasos.glsl.js` | las transiciones: mezclan la escena que sale con la que entra, sea del motor, de three.js o del vídeo. Cuál y cuánto dura, en `tramos.js` (`paso`). El vídeo de base va sin ellas |
 | `encima.js` | letras, rótulos y lo que cae encima de la imagen |
 | `play.js` | la sala: reloj, sonido, vídeo de base, mandos y cierre |
 | `desierto.js`, `sierra.js` | esos dos planos de `pruebas/`, hechos escena |
@@ -22,4 +23,4 @@ El tráiler entero (98,5 s) como una animación más de Lerelio: cada escena se 
 
 ## Para probar
 
-`?datos` enseña fotogramas por segundo, el peor tirón y qué escenas están listas · `?t=24` empieza en ese segundo · `?pinta=0` todo en vídeo · `?delante=3` gigas de escenas en memoria a la vez (de fábrica, todas: unos 8; con menos de 8 GB de memoria, 3) · `?ligera` sombras y texturas pequeñas.
+`?datos` enseña fotogramas por segundo, el peor tirón y qué escenas están listas · `?t=24` empieza en ese segundo · `?pinta=0` todo en vídeo · `?delante=3` gigas de escenas en memoria a la vez (de fábrica, 3,2; con menos de 8 GB de memoria, 1,5) · `?ligera` sombras y texturas pequeñas.

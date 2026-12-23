@@ -6,7 +6,7 @@ import { motorFalso } from './motor-falso.mjs';
 import { POSES } from './poses.mjs';
 import { creaMati } from '../../../selecciones/sagrada/mati3d.js';
 import { m4, mulM, invert, trs, fromQT } from '../../../selecciones/engine/math.js';
-import { PLANO, MARCA, DURA, CARTA, pinza, suave } from '../acto.js';
+import { PLANO, MARCA, DURA, CARTA, pinza, suave, vuelo } from '../acto.js';
 import { PALETAS, ZONAS } from '../paletas.js';
 
 const FPS = 60, E = motorFalso(), M = await creaMati(E), G = await creaMati(E, { stand: true }), PK = M.PK, N = PK.skel.names, nb = N.length, I = PK.skel.index;
@@ -32,12 +32,12 @@ const X = M.crew.pose(0), pose = (n, s) => { POSES[n](M.P, s); return X.slice();
 const rebote = (x) => { x = pinza(x); return 1 + 2.4 * (x - 1) ** 3 + 1.4 * (x - 1) ** 2; }, tiron = (x) => pinza(x) ** 2, calma = (x) => suave(0, 1, x);
 // [desde, pose, cuánto tarda, cómo]. Cada plano empieza de cero: hay corte
 const ACTO = {
-  carta: [[0, 'espera'], [MARCA.caza - .13, 'caza', .20, rebote], [MARCA.mira, 'mira', .42, calma]],
-  careta: [[PLANO.careta, 'descubre'], [PLANO.careta - 1, 'coge', .1, calma], [MARCA.arranca - .02, 'arranca', .13, tiron], [MARCA.arranca + .22, 'descubre', .55, calma]],
-  stand: [[PLANO.stand, 'descubre'], [PLANO.stand - .10, 'poder', .34, rebote]],
-  frase: [[PLANO.frase, 'frase'], [MARCA.ofrece, 'ofrece', .38, rebote], [MARCA.rompe - .05, 'rompe', .09, tiron]],
+  carta: [[0, 'espera'], [1.05, 'siente', .35, calma], [MARCA.caza - .36, 'carga', .24, calma], [MARCA.caza - .11, 'caza', .24, rebote], [MARCA.mira, 'mira', .42, calma]],
+  careta: [[PLANO.careta, 'coge'], [MARCA.arranca - .30, 'tensa', .27, calma], [MARCA.arranca - .02, 'arranca', .11, tiron], [MARCA.arranca + .16, 'descubre', .60, rebote]],
+  stand: [[PLANO.stand, 'agacha'], [PLANO.stand + .04, 'poder', .36, rebote], [MARCA.entero - .32, 'apunta', .22, calma], [MARCA.entero - .08, 'senala', .24, rebote]],
+  frase: [[PLANO.frase, 'cabizbajo'], [PLANO.frase + .10, 'frase', .42, rebote], [MARCA.ofrece, 'ofrece', .38, rebote], [MARCA.rompe - .30, 'tensaCarta', .24, calma], [MARCA.rompe - .05, 'rompe', .09, tiron]],
 };
-const STAND = [[0, 'brota'], [MARCA.stand + .35, 'abraza', .85, calma]];
+const STAND = [[0, 'brota'], [MARCA.stand + .35, 'abraza', .85, calma], [MARCA.entero - .10, 'domina', .30, rebote]];
 const corre = (L, s) => L.reduce((a, [t, n, d, f], i) => (i === 0 ? pose(n, s) : s <= t ? a : mezcla(a, pose(n, s), f((s - t) / d))), null);
 const queda = (s) => (s < PLANO.careta ? 'carta' : s < PLANO.stand ? 'careta' : s < PLANO.frase ? 'stand' : 'frase');
 const YAW = { carta: Math.PI - .18, careta: 0, stand: .10, frase: -.06 };
@@ -51,7 +51,7 @@ const raiz = (s) => trs(m4(), [0, 0, 0], [0, YAW[queda(s)], 0], 1);
 const atrapada = mulM(m4(), raiz(2), agarre(corre(ACTO.carta, MARCA.caza + .1)));
 function carta(s, Y) {
   if (s >= MARCA.caza - .02) { const m = mulM(m4(), raiz(s), agarre(Y)); return m; }
-  const u = pinza(s / (MARCA.caza - .02)), k = .30 * u + .70 * u ** 3, fin = [atrapada[12], atrapada[13], atrapada[14]], ini = [1.9, 1.05, 5.6], alto = .42 * Math.sin(Math.PI * k), pos = [0, 1, 2].map((i) => ini[i] + (fin[i] - ini[i]) * k + (i === 1 ? alto : i === 0 ? .35 * Math.sin(Math.PI * k) : 0)), g = trs(m4(), [0, 0, 0], [(1 - u) * 2.2, (1 - k) * 9.5, (1 - u) * .9], 1), r = atrapada.slice(); r[12] = r[13] = r[14] = 0; const m = mulM(m4(), r, g); m[12] = pos[0]; m[13] = pos[1]; m[14] = pos[2]; return m;
+  const u = pinza(s / (MARCA.caza - .02)), k = vuelo(s), fin = [atrapada[12], atrapada[13], atrapada[14]], ini = [1.9, 1.05, 5.6], alto = .42 * Math.sin(Math.PI * k), pos = [0, 1, 2].map((i) => ini[i] + (fin[i] - ini[i]) * k + (i === 1 ? alto : i === 0 ? .35 * Math.sin(Math.PI * k) : 0)), g = trs(m4(), [0, 0, 0], [(1 - u) * 2.2, (1 - k) * 9.5, (1 - u) * .9], 1), r = atrapada.slice(); r[12] = r[13] = r[14] = 0; const m = mulM(m4(), r, g); m[12] = pos[0]; m[13] = pos[1]; m[14] = pos[2]; return m;
 }
 const HEAD = I.Head, puesta = (() => { M.P.clip('idle', 0); M.set({ pos: [0, 0, 0], yaw: 0 }); return mulM(m4(), invert(m4(), M.hueso('Head')), M.caretaPuesta()); })(), SUELTA = MARCA.arranca + .125;
 const enMano = (() => { const Y = corre(ACTO.careta, MARCA.arranca - .02); return mulM(m4(), invert(m4(), hueso(Y, I['L Hand'])), mulM(m4(), hueso(Y, HEAD), puesta)); })(), vuela = mulM(m4(), hueso(corre(ACTO.careta, SUELTA), I['L Hand']), enMano);

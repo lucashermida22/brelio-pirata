@@ -1,5 +1,6 @@
 // El público de la rave: cuatro personas con esqueleto (Rocketbox, las de Noche de Selecciones) y seis bailes propios, hechos aquí con cuentas y al compás de la música.
 // Cada persona lee su postura de una textura con los bailes. Todo sale del compás que toca, así que se puede ir a cualquier fotograma.
+import { abreFoto } from './fotos.js';
 import { T, S, u, luces, neon, ruido } from './luz.js';
 import { boca, gafas, pulsera } from './fiesta.js';
 import packU from '../../../selecciones/assets/gente.pack?url'; import colU from '../../../selecciones/assets/gente_c.webp?url'; import norU from '../../../selecciones/assets/gente_n.webp?url';
@@ -36,7 +37,7 @@ function bailes(J, sitios) {
 }
 
 export async function creaPublico(mundo, aire, max_) {
-  const tl = new T.TextureLoader(), [ab, tc, tn] = await Promise.all([fetch(packU).then(async (r) => { const b = await r.arrayBuffer(), s = new Uint8Array(b, 0, 2); return s[0] === 0x1f && s[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }), tl.loadAsync(colU), tl.loadAsync(norU)]);
+  const [ab, tc, tn] = await Promise.all([fetch(packU).then(async (r) => { const b = await r.arrayBuffer(), s = new Uint8Array(b, 0, 2); return s[0] === 0x1f && s[1] === 0x8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b; }), abreFoto(colU), abreFoto(norU)]);
   tc.colorSpace = T.SRGBColorSpace; for (const t of [tc, tn]) { t.flipY = false; t.anisotropy = 8; }
   const n0 = new DataView(ab).getUint32(4, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 8, n0))), b0 = 8 + n0, nb = J.skel.names.length, alto = 2 * BAILES.length * (FILAS + 1);
   const crudas = [0, 1, 2, 3].map((i) => { const M = J.meshes['g' + i], N = M.n, a = M.a, q = new Uint16Array(ab, b0 + a.position, N * 4), p = new Float32Array(N * 3); for (let k = 0; k < N; k++) for (let e = 0; e < 3; e++) p[k * 3 + e] = q[k * 4 + e] / 65535 * M.s[e] + M.lo[e]; return { N, p, jo: new Uint8Array(ab, b0 + a.joints, N * 4), pe: new Uint8Array(ab, b0 + a.weights, N * 4) }; }), sitios = articulaciones(J, crudas), A = bailes(J, sitios);

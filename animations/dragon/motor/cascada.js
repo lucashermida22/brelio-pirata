@@ -43,7 +43,7 @@ export const cascada = (base, { id = 'cascada', carpeta = '', propios, prepara =
   },
   async monta(k) {
     const { G, L0, Lpin, HDR, PRO, ajustes: A, tex, bufer, forma, grupo, capa, pinta, modulo, una, niveles, pila, sombras } = k, { lu, va, ac, so, dr, rocas, cielo, ag } = k.datos, B = GPUBufferUsage, X = GPUTextureUsage;
-    const [tCi, tMo] = cielo.map((im) => { const t = tex(im.width, im.height, 'rgba8unorm', X.TEXTURE_BINDING | X.COPY_DST | X.RENDER_ATTACHMENT); G.queue.copyExternalImageToTexture({ source: im }, { texture: t }, [im.width, im.height]); im.close(); return t; });
+    const [tCi, tMo] = cielo.map((im) => { const t = tex(im.width, im.height, 'rgba8unorm', X.TEXTURE_BINDING | X.COPY_DST | X.RENDER_ATTACHMENT); G.queue.copyExternalImageToTexture({ source: im }, { texture: t }, [im.width, im.height]); im.close(); return k.aprieta(t); });
     const tCie = tex(1024, 512, HDR, X.TEXTURE_BINDING | X.STORAGE_BINDING | X.RENDER_ATTACHMENT, { niveles: 8 }), sRep = G.createSampler({ addressModeU: 'repeat', magFilter: 'linear', minFilter: 'linear' });
     una(CIELO, [tCie.createView({ mipLevelCount: 1 }), tCi, tMo, sRep, bufer(new Float32Array([...v.norma(so.L), 0]), B.UNIFORM)], 128, 64); niveles(tCie, HDR, 8); k.pon('cielo', tCie); enchufa(k, lu);
 

@@ -57,7 +57,7 @@ export async function creaFondo(k, D, { sol, centro = [0, 0], cero = 1560, escal
   const arr = (ims, format) => k.pila(ims, format), tCol = arr(D.col, 'rgba8unorm-srgb'), tVer = arr(D.ver, 'rgba8unorm'), tDet = arr(D.deta, 'rgba8unorm');
   const afila = 0.6, uLu = k.bufer(new Float32Array([...niv.flatMap((x) => [x.m, x.min, x.paso, 0]), ...centro, cero, escala, nL, 0, topeAlto, afila]), B.UNIFORM);
   // ---------- luz: una vez, a trozos cortos para no parar lo que se esté viendo ----------
-  const nN = Math.floor(Math.log2(nL)) + 1, tLuz = k.tex(nL, nL, 'rgba8unorm', X.TEXTURE_BINDING | X.STORAGE_BINDING | X.RENDER_ATTACHMENT, { capas: 3, niveles: nN }), A2 = { viewDimension: '2d-array' };
+  const nN = Math.floor(Math.log2(nL)) + 1; let tLuz = k.tex(nL, nL, 'rgba8unorm', X.TEXTURE_BINDING | X.STORAGE_BINDING | X.RENDER_ATTACHMENT, { capas: 3, niveles: nN }); const A2 = { viewDimension: '2d-array' };
   const Lz = G.createBindGroupLayout({ entries: [{ binding: 0, visibility: 4, buffer: {} }, { binding: 1, visibility: 4, texture: { sampleType: 'uint', ...A2 } }, { binding: 2, visibility: 4, texture: A2 }, { binding: 3, visibility: 4, sampler: {} }, { binding: 4, visibility: 4, storageTexture: { format: 'rgba8unorm', ...A2 } }, { binding: 5, visibility: 4, buffer: {} }] });
   const cLuz = await G.createComputePipelineAsync({ layout: k.capa(Lz), compute: { module: k.modulo(LUZ, 'luz de lo lejano') } }), sF = G.createSampler({ magFilter: 'linear', minFilter: 'linear' }), PT = 512, uT = k.bufer(new Float32Array(8), B.UNIFORM), arrT = (t) => t.createView({ dimension: '2d-array' });
   const gT = G.createBindGroup({ layout: Lz, entries: [{ buffer: uLu }, arrT(tAlt), arrT(tVer), sF, tLuz.createView({ dimension: '2d-array', mipLevelCount: 1 }), { buffer: uT }].map((resource, binding) => ({ binding, resource })) });
@@ -65,7 +65,7 @@ export async function creaFondo(k, D, { sol, centro = [0, 0], cero = 1560, escal
     const d = new ArrayBuffer(32); new Float32Array(d, 0, 4).set([...L, 0]); new Uint32Array(d, 16).set([x, y, i, nL]); G.queue.writeBuffer(uT, 0, d);
     const e = G.createCommandEncoder(), q = e.beginComputePass(); q.setPipeline(cLuz); q.setBindGroup(0, gT); q.dispatchWorkgroups(PT / 8, PT / 8); q.end(); G.queue.submit([e.finish()]); if ((x / PT) % 3 === 2) await G.queue.onSubmittedWorkDone();
   }
-  k.niveles(tLuz, 'rgba8unorm', nN, 3);
+  k.niveles(tLuz, 'rgba8unorm', nN, 3); tLuz = k.aprieta(tLuz);
   // ---------- trozos ----------
   const bTr = G.createBuffer({ size: MAX * 32, usage: B.STORAGE | B.COPY_DST }), dTr = new Float32Array(MAX * 8), idx = []; for (let y = 0; y < 34; y++) for (let x = 0; x < 34; x++) { const a = y * 35 + x; idx.push(a, a + 35, a + 1, a + 1, a + 35, a + 36); }
   const bIdx = k.bufer(new Uint16Array(idx), B.INDEX), tex2 = (binding, mas = {}) => ({ binding, visibility: VF, texture: { ...A2, ...mas } }), L1 = G.createBindGroupLayout({ entries: [{ binding: 0, visibility: VF, buffer: {} }, tex2(1, { sampleType: 'uint' }), tex2(2), { binding: 3, visibility: 1, buffer: { type: 'read-only-storage' } }, tex2(4), tex2(5), tex2(6)] });

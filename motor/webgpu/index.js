@@ -24,6 +24,7 @@
 //   prepara  antes de escribir los datos del fotograma: aquí se cambia f.luz, f.foco, f.pose, f.boca y f.cria
 //   medio    entre lo opaco y el agua, con f.prof y f.fondo ya hechos;  acaba: después del agua y antes del suavizado, con f.color y f.mov
 //   lo creado con k.bufer, k.tex y k.pila se libera con la zona; lo que compartan varias zonas, con k.deTodas.bufer, .tex y .pila
+//   k.comparte(llave, hace): lo que salga en varias zonas seguidas, una sola vez; se suelta con la última.  k.aprieta(textura): la encoge a la cuarta parte cuando ya no se va a tocar
 //   k = { G, L0, Lbase, Lpin, plano, datos, rit, enT, url, baja, foto, ajustes, tSol, gSS, solVP, comun, HDR, MOV, PRO (la profundidad), SOM (la de los mapas de sombra), pon } y los útiles
 //       bufer, tex, pila, niveles, forma, grupo, modulo, pinta, calcula, una, capa;  da('cielo') devuelve lo que se puso con pon;  tRui, sRep, sFij
 //   f.luz = { sol, esol, lejos, exposicion, indirecta }   indirecta: factor sobre la luz de alrededor. Si cambia el sol, la sombra de la criatura le sigue; la fija, no
@@ -95,12 +96,17 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     }
     G.queue.submit([e.finish()]);
   };
-  const repetidas = new Map();      // las fotos con `llave` salen en varias zonas: una sola copia en la gráfica, que se queda hasta apagar el motor
-  const pila = (ims, format) => {
-    const llave = ims.length === 1 && ims[0].llave && `${format} ${ims[0].llave}`; if (llave && repetidas.has(llave)) return repetidas.get(llave);
-    const w = ims[0].width, h = ims[0].height, n = Math.floor(Math.log2(Math.max(w, h))) + 1, t = tex(w, h, format, X.TEXTURE_BINDING | X.COPY_DST | X.RENDER_ATTACHMENT, { capas: ims.length, niveles: n });
-    ims.forEach((im, i) => { G.queue.copyExternalImageToTexture({ source: im }, { texture: t, origin: [0, 0, i] }, [w, h]); if (!im.llave) im.close(); });
-    niveles(t, format, n, ims.length); const c = aprieta(t); if (llave) { c.repetida = true; repetidas.set(llave, c); } return c;
+  // lo que sale en varias zonas (las fotos del dragón, las losas de cubos) está una sola vez en la gráfica: se suelta con la última zona que lo usa
+  const repetidas = new Map(), comparte = (llave, hace) => {
+    let r = repetidas.get(llave); if (!r) { r = { x: hace(), usos: 0 }; r.x.repetida = { destroy() { if (!--r.usos) { repetidas.delete(llave); r.x.destroy(); } } }; repetidas.set(llave, r); }
+    r.usos++; return r.x;
+  };
+  const pila = (ims, format, comun = ims.length === 1 && ims[0].llave) => {
+    const hace = () => {
+      const w = ims[0].width, h = ims[0].height, n = Math.floor(Math.log2(Math.max(w, h))) + 1, t = tex(w, h, format, X.TEXTURE_BINDING | X.COPY_DST | X.RENDER_ATTACHMENT, { capas: ims.length, niveles: n });
+      ims.forEach((im, i) => G.queue.copyExternalImageToTexture({ source: im }, { texture: t, origin: [0, 0, i] }, [w, h])); niveles(t, format, n, ims.length); return aprieta(t);
+    }, t = comun ? comparte(`${format} ${comun}`, hace) : hace();
+    for (const im of ims) if (!im.llave) im.close(); return t;
   };
   const una = (code, recursos, ...n) => { const p = G.createComputePipeline({ layout: 'auto', compute: { module: modulo(code) } }), e = G.createCommandEncoder(), q = e.beginComputePass(); q.setPipeline(p); q.setBindGroup(0, grupo(p.getBindGroupLayout(0), recursos)); q.dispatchWorkgroups(...n); q.end(); G.queue.submit([e.finish()]); };
   const PRE = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } }, PREV = { color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'zero' } };
@@ -130,8 +136,8 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     fase('descargar y abrir'); avisa('Preparando la gráfica');
     const { plano, solar: so } = D, nf = plano.camara.pos.length, ritmo = plano.ritmo || Array(nf).fill(1), rit = new Float32Array(nf); for (let i = 1; i < nf; i++) rit[i] = rit[i - 1] + (ritmo[i - 1] + ritmo[i]) / 2 / plano.fps;
     const enT = (l, t) => { const x = Math.min(nf - 1.001, Math.max(0, t * plano.fps)), i = Math.floor(x), k = x - i; return typeof l[i] === 'number' ? l[i] + (l[i + 1] - l[i]) * k : v.mezcla(l[i], l[i + 1], k); };
-    const suyo = [], mio = (f) => (...a) => { const x = f(...a); if (!x.repetida) suyo.push(x); return x; };      // lo que crea la zona con k se libera con ella
-    const cerca = A.cerca && D.cerca, lado = cerca ? A.sombra * 0.75 : A.sombra;      // con mapa fino, los dos a tres cuartos: casi la misma memoria que uno solo entero
+    const suyo = [], mio = (f) => (...a) => { const x = f(...a); suyo.push(x.repetida || x); return x; };      // lo que crea la zona con k se libera con ella
+    const cerca = A.cerca && D.cerca, lado = D.sinSol ? 16 : cerca ? A.sombra * 0.75 : A.sombra;      // con mapa fino, los dos a tres cuartos: casi la misma memoria que uno solo entero
     const comun = COMUN + ESTILO + D.comun, solVP = plana(so.X, so.Y, so.L, so.x, so.y, so.z), mSol = tex(lado, lado, SOM, RT, { capas: cerca ? 2 : 1 }), capaSol = (i) => mSol.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1 }), tSol = { createView: () => capaSol(0) }, vSol = mSol.createView({ dimension: '2d-array' }), bDat = bufer(D.datos || new Float32Array(4), B.STORAGE);
     const pinta = (code, layout, o = {}) => { const m = modulo(comun + code, o.n); return G.createRenderPipelineAsync({ label: o.n, layout, vertex: { module: m, entryPoint: o.vs || 'vs', buffers: o.buffers || [] }, fragment: o.sin ? undefined : { module: m, entryPoint: o.fs || 'fs', targets: [{ format: HDR, blend: o.mezcla && PRE }, { format: MOV, blend: o.mezcla && PREV }] }, primitive: { topology: o.tira ? 'triangle-strip' : 'triangle-list', cullMode: o.cara || 'none' }, depthStencil: o.pro ? { format: o.sin ? SOM : PRO, depthWriteEnabled: o.pro !== 'mira', depthCompare: o.pro === 'mira' ? 'greater-equal' : 'greater', ...(o.sin ? { depthBias: -2, depthBiasSlopeScale: -1.5 } : {}) } : undefined }); };
     const calcula = (code, layout, entryPoint = 'main', n = '') => G.createComputePipelineAsync({ layout, compute: { module: modulo(comun + code, n), entryPoint } });
@@ -147,11 +153,14 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     }
     const solC = dM.slice(156, 172); G.queue.writeBuffer(uM, 0, dM);
     { const e = G.createCommandEncoder(); for (const x of sombras) e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: x.vista, depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } }).end(); G.queue.submit([e.finish()]); }
-    const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, ladoSol: lado, sombras, gSS, solVP, comun, ruido: tRui, HDR, MOV, PRO, SOM, PRE, PREV, aprieta: mio(aprieta), pon: (n, r) => { mas[n] = r; }, da: (n) => mas[n], tRui, sRep, sFij, bufer: mio(bufer), tex: mio(tex), pila: mio(pila), deTodas: { bufer, tex, pila }, niveles, forma, grupo, modulo, pinta, calcula, una, capa };
+    const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, ladoSol: lado, sombras, gSS, solVP, comun, ruido: tRui, HDR, MOV, PRO, SOM, PRE, PREV, aprieta: mio(aprieta), pon: (n, r) => { mas[n] = r; }, da: (n) => mas[n], tRui, sRep, sFij, bufer: mio(bufer), tex: mio(tex), pila: mio(pila), comparte: mio(comparte), deTodas: { bufer, tex, pila, aprieta, comparte }, niveles, forma, grupo, modulo, pinta, calcula, una, capa };
     const mCon = modulo(comun + CONTACTO, 'contacto'), mRep = modulo(comun + REPOSA, 'contacto en reposo');
     const [pCon, pRep, piezas, cIny, cInt] = await Promise.all([G.createRenderPipelineAsync({ layout: capa(L0, Lpin), vertex: { module: mCon }, fragment: { module: mCon, targets: [{ format: 'rgba8unorm' }] } }), G.createRenderPipelineAsync({ layout: capa(L0, Lpin), vertex: { module: mRep }, fragment: { module: mRep, constants: { VECINOS: A.reposo ? 2 : 0 }, targets: [{ format: HDR, blend: { color: { srcFactor: 'one', dstFactor: 'src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } } }] } }), z.monta(k), ...['inyecta', 'integra'].map((e) => calcula(D.densidad + BRUMA, capa(L0, Lbru), e, 'bruma'))]);
     await tope(G.queue.onSubmittedWorkDone(), 60, 'La gráfica tarda demasiado en preparar la escena', senal); fase('sombreadores y piezas');
-    return { z, D, plano, so, nf, ritmo, rit, enT, solVP, solC, vSol, g0, gSS, piezas: piezas.filter(Boolean), cIny, cInt, pCon, pRep, sol: v.norma(so.L), fuera() { for (const x of this.piezas) x.fuera?.(); for (const x of suyo) x.destroy(); mSol.destroy(); bDat.destroy(); } };
+    return { z, D, plano, so, nf, ritmo, rit, enT, solVP, solC, vSol, g0, gSS, piezas: piezas.filter(Boolean), cIny, cInt, pCon, pRep, sol: v.norma(so.L), 
+      // soltarlo todo de golpe se nota como un tirón: con otra zona en pantalla, unas pocas cosas por fotograma
+      async poco() { for (const x of this.piezas) x.fuera?.(); const L = [...suyo, mSol, bDat]; while (L.length) { for (const x of L.splice(-4)) x.destroy(); await new Promise((r) => setTimeout(r, 16)); } },
+      fuera() { for (const x of this.piezas) x.fuera?.(); for (const x of suyo) x.destroy(); mSol.destroy(); bDat.destroy(); } };
   }
   let cargando = 0, frenada = false;      // preparar una zona ocupa la gráfica: lo que se mide entonces no dice si la escena cabe
   const listas = new Map(), hechas = new Map(), prepara = (z) => { if (!listas.has(z)) { const p = abre(z), acaba = () => { cargando--; frenada = true; }; cargando++; p.then(acaba, acaba); p.catch(() => listas.delete(z)); listas.set(z, p); p.then((x) => { if (listas.get(z) === p) hechas.set(z, x); }, () => {}); } return listas.get(z); };
@@ -241,7 +250,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   const api = {
     retrato, get plano() { return Z.plano; }, get zona() { return Z.z; }, get pintados() { return n; }, pieza: (nombre) => Z.piezas.find((x) => x.nombre === nombre), tam, cuadro, estilo: est.pon, frente: est.mueve, linea: est.linea, prepara: async (z) => { await prepara(z); },
     lista: (z) => hechas.has(z), entra, cambia: async (z) => { await prepara(z); entra(z); },
-    suelta: async (z) => { const p = listas.get(z); if (!p) return; const x = await p; if (x === Z) throw new Error('Esa zona se está viendo'); if (listas.get(z) !== p) return; listas.delete(z); hechas.delete(z); await G.queue.onSubmittedWorkDone(); x.fuera(); },
+    suelta: async (z) => { const p = listas.get(z); if (!p) return; const x = await p; if (x === Z) throw new Error('Esa zona se está viendo'); if (listas.get(z) !== p) return; listas.delete(z); hechas.delete(z); await G.queue.onSubmittedWorkDone(); await x.poco(); },
     cam: (t) => { if (typeof Z.D.camara === 'function') return Z.D.camara(t, W && H ? W / H : 16 / 9); const c = Z.plano.camara; return { pos: Z.enT(c.pos, t), target: Z.enT(c.target, t), fov: Z.enT(c.fov, t), near: c.near ?? 0.3, far: c.far ?? 3000 }; },
     datos: () => `${w}×${h} ampliado a ${W}×${H} · ${(tri / 1e6).toFixed(2)} M de triángulos${med?.ms ? ` · GPU ${med.ms.toFixed(1)} ms` : ''} · procesador ${cpu.toFixed(1)} ms`,
     detalle: () => ({ cpu, gpu: med ? Object.fromEntries(PASES.map((k, q) => [k, med.de[q]]).filter((x) => x[1])) : null, carga: fases }),
