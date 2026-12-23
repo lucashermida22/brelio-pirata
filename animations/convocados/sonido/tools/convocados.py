@@ -46,8 +46,10 @@ def techo(x, tope, ms=5):
     e = np.abs(resample_poly(x, 4, 1, axis=0)).max(1)[:len(x) * 4].reshape(-1, 4).max(1); w = n(ms / 1000) * 2 + 1; g = np.minimum(1, db(tope) / (np.maximum(e, np.roll(e, -1)) + 1e-9)); return x * uniform_filter1d(minimum_filter1d(g, w), w)[:, None]
 def rebobina(mus):
     """los últimos segundos de música, marcha atrás y cada vez más deprisa, como una cinta"""
-    z = T['rebobina']; L = T['clac'] - z; y = np.zeros((n(z), 2)); [mete(y, x[:max(0, n(z) - n(a))], a) for a, x in mus.values() if a < z]; v = np.interp(np.arange(n(L)) / SR, [0, .1, L * .6, L - .08, L], [1, 4, 13, 15, 1]); p = len(y) - 1 - np.cumsum(v); q = np.stack([np.interp(p, np.arange(len(y)), y[:, c]) for c in (0, 1)], 1)
-    x = np.arange(len(q)) / SR; return pbanda(q, 180, 7500) + est(np.sin(2 * np.pi * np.cumsum(160 * v) / SR) * .02 * np.abs(q).max())
+    z = T['rebobina']; L = T['clac'] - z; y = np.zeros((n(z), 2)); [mete(y, x[:max(0, n(z) - n(a))], a) for a, x in mus.values() if a < z]; w = n(.05); y = y[:len(y) // w * w].reshape(-1, w, 2); r = np.sqrt((y ** 2).mean((1, 2))); y = y[r > r.max() * .03].reshape(-1, 2)      # sin sus silencios, que a esta velocidad sonarían a corte
+    v = np.interp(np.arange(n(L)) / SR, [0, .1, L * .6, L - .08, L], [1, 4, 13, 15, 1]); p = len(y) - 1 - np.cumsum(v); q = np.stack([np.interp(p, np.arange(len(y)), y[:, c]) for c in (0, 1)], 1)
+    x = np.arange(len(q)) / SR; k = np.interp(x + z, [T['altavoz'] - .25, T['altavoz']], [0, 1])[:, None]; q = q * (1 - k) + est(np.tanh(pbanda(mono(q), 650, 3800, 3) * 2.2)) * .55 * k      # al encogerse en la pantalla, sale por el altavoz del móvil
+    return pbanda(q, 180, 7500) + est(np.sin(2 * np.pi * np.cumsum(160 * v) / SR) * .02 * np.abs(q).max())
 def zona_en(s): return [z for a, z in X.zonas(T) if a <= s + .06][-1]
 
 def main():
@@ -55,8 +57,8 @@ def main():
     FD['rugido2'] = B.toma('rugido2'); P.DRAGON['musica'] = leer('musica'); solo = A.solo.split(',') if A.solo else list(P.TROZOS)
     for k in ('agua', 'presencia', 'estallido', 'alas', 'rugido', 'paso'): x, h = sf.read(os.path.join(A.proyecto, 'lerelio-trailer/sonido/pistas', k + '.flac'), always_2d=True); assert h == SR; FD['cascada-' + k] = x * 2      # la cascada, con las pistas de su plano (vienen a −6 dB) y sin la del balón
     with ThreadPoolExecutor(4) as ex: mus = {k: P.toca(k, T, ex) for k in solo}
-    FD['rebobina'] = rebobina(mus); X.monta(T, FD)
-    G = {g: np.zeros((N, 2)) for g in ('ambiente', 'efectos', 'criatura', 'voz')}; ecos = {z: np.zeros((N, 2)) for z in X.ZONAS}
+    FD['rebobina'] = rebobina(mus); X.monta(T, FD); X.pasos(T, FD)
+    G = {g: np.zeros((N, 2)) for g in ('ambiente', 'efectos', 'criatura', 'voz', 'tinta')}; ecos = {z: np.zeros((N, 2)) for z in X.ZONAS}
     for ev in X.EVENTOS: pinta(ev, G, ecos, zona_en(ev['t']))
     eco = np.zeros((N, 2))
     for i, (z, (dura, pre, br)) in enumerate(X.ZONAS.items()):
@@ -64,9 +66,9 @@ def main():
     calla = np.ones(N)                                              # silencios de verdad: antes del «pum», antes de la rave que se corta y al romperse la imagen
     for a, b in X.silencios(T): calla *= np.interp(t, [a - .12, a, b - .003, b - .001], [1, 0, 0, 1])
     m_ = np.zeros((N, 2)); [mete(m_, x, a) for a, x in mus.values()]
-    f = G['efectos'] + G['criatura']; m2, resto = B.aparta(m_, f, G['voz']); d = resto - f; amb = G['ambiente']; mz = (m2 + amb + resto + eco + G['voz']); mz *= calla[:, None]; mz = np.pad(mz, ((0, 0), (0, 0))); fin = np.interp(t, [0, .02, DUR - .012, DUR - .004], [0, 1, 1, 0])[:, None]; mz = mz * fin; mz = np.tanh(mz * .9) / .9
+    f = G['efectos'] + G['criatura']; m2, resto = B.aparta(m_, f, G['voz']); d = resto - f; amb = G['ambiente']; mz = (m2 + amb + resto + eco + G['voz']); mz = mz * calla[:, None] + G['tinta']; fin = np.interp(t, [0, .02, DUR - .012, DUR - .004], [0, 1, 1, 0])[:, None]; mz = mz * fin; mz = np.tanh(mz * .9) / .9
     mz = techo(mz * db(min(3, -14 - S.lufs(mz))), -1.5); os.makedirs(os.path.join(A.salida, 'pistas'), exist_ok=True); w = os.path.join(A.salida, 'convocados.wav'); sf.write(w, mz, SR, subtype='PCM_16')
-    for k, x in dict(musica=m2, eco=eco, **G).items(): sf.write(os.path.join(A.salida, 'pistas', k + '.flac'), np.clip(x * calla[:, None] * fin * .5, -1, 1), SR, subtype='PCM_16')
+    for k, x in dict(musica=m2, eco=eco, **G).items(): sf.write(os.path.join(A.salida, 'pistas', k + '.flac'), np.clip(x * (1 if k == 'tinta' else calla[:, None]) * fin * .5, -1, 1), SR, subtype='PCM_16')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', w, '-c:a', 'libmp3lame', '-b:a', '256k', '-metadata', 'title=Convocados', os.path.join(A.salida, 'convocados.mp3')], check=True); print('mezcla', round(len(mz) / SR, 3), 's ·', round(S.lufs(mz), 1), 'LUFS · pico', round(O.pico_real(mz), 2))
     q = lambda x, a, b: 20 * np.log10(np.sqrt((x[n(a):n(b)] ** 2).mean()) + 1e-6); print('  seg   musica  ambien  efecto  criatu     voz     eco  mezcla')
     for a in np.arange(0, DUR, 1.): print('%5.0f ' % a + ' '.join('%7.1f' % q(x, a, a + 1) for x in (m2, amb, G['efectos'], G['criatura'], G['voz'], eco, mz)))
@@ -77,7 +79,7 @@ def sueltas(mus, m_, m2, f, resto, eco, mz):
     """todo sin mezclar, para quien tenga más altavoces: cada fuente seca en su pista, la música por partes y el eco común aparte. Se vuelve a sumar aquí para comprobar que no falta nada"""
     D, BAJA = A.sueltas, -12.; [os.makedirs(os.path.join(D, k), exist_ok=True) for k in ('musica', 'fuentes', 'eco')]; R = lambda v: round(float(v), 3); fuentes, musica = {}, []
     def graba(k, x): x = x * db(BAJA); assert np.abs(x).max() < .99, (k, np.abs(x).max()); sf.write(os.path.join(D, k + '.flac'), x, SR, subtype='PCM_24'); return sf.read(os.path.join(D, k + '.flac'))[0] * db(-BAJA)
-    suma_m, buses = np.zeros((N, 2)), {g: np.zeros((N, 2)) for g in ('ambiente', 'efectos', 'criatura', 'voz')}
+    suma_m, buses = np.zeros((N, 2)), {g: np.zeros((N, 2)) for g in ('ambiente', 'efectos', 'criatura', 'voz', 'tinta')}
     for k, (a, x) in mus.items(): y = graba('musica/' + k, x); mete(suma_m, y, a); musica.append(dict(archivo=f'musica/{k}.flac', t=R(a), dura=R(len(x) / SR)))
     for k, (g, ref, cam) in X.FUENTES.items():
         L = [e for e in X.EVENTOS if e['fuente'] == k]
