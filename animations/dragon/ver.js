@@ -2,7 +2,7 @@
 const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), base = new URL('./assets/', import.meta.url).href;
 const abre = {
   propio: async (o) => (await import('./motor/index.js')).crea({ ...o, escala: +(q.get('escala') || 0.67) }),
-  hecho: async (o) => { const f = '../selecciones/tools/motores/hecho.js'; return (await import(/* @vite-ignore */ new URL(f, import.meta.url).href)).crea(o); },
+  hecho: async (o) => { const n = await (await import('../selecciones/tools/motores/hecho.js')).crea({ canvas: o.canvas, avisa: o.avisa, plano }); n.tam(960, 402, 1); await n.calienta?.(); return n; },
 };
 let m = null, lienzo = null, plano = null, t = +(q.get('t') || 0), corre = !q.has('t'), antes = 0, turno = 0, salto = true, fps = 0, quieto = 0;
 const di = (s) => { $('#d').textContent = s; };
