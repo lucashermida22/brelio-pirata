@@ -1,33 +1,32 @@
 // Quién llega, cuándo y cómo. Un solo reloj para los cuatro apartados del guion (storyboard/la-llamada-de-la-arenita.md):
 //   arena 0 a 23 · con todo 23 a 37,3 · puesto 37,3 a 50,1 · anillo 50,1 a 65,1. Jordi y su puesto, en el centro; el portal, al fondo (-Z); la cámara, en +Z.
 //   ruta: [segundo, x, y, z, giro, 'salto' | 'cae' | 'frena', altura del salto];  hora: [segundo, segundo de su clip];  lo demás, en cuerpo.js
-import * as SITIOS from '../sitios.js';
+import { PUESTOS, KEBAB, altura } from '../sitios.js';
 
 export const DUR = 65.1, FPS = 30;
 export const ACTOS = { arena: 0, contodo: 23, puesto: 37.3, anillo: 50.1 };
-const altura = SITIOS.altura || (() => 0), G = Math.PI / 180, TAU = Math.PI * 2;
-// cada equipo en su cuña, de izquierda a derecha: Alex y Pol, Joan y Ana, Álvaro y Mati, Lucas y el hueco de Jordi
-const PUESTOS = SITIOS.PUESTOS || [-100, -140, 140, 100].flatMap((a) => [-1, 1].map((l) => { const s = Math.sin(a * G), c = Math.cos(a * G), d = 1.2 * l * -Math.sign(c); return { pos: [s * 13.4 + c * d * -1, 0, c * 13.4 + s * d], giro: a * G + Math.PI }; }));
+const TAU = Math.PI * 2;
 const recto = (g) => { while (g > Math.PI) g -= TAU; while (g < -Math.PI) g += TAU; return g; }, tope = (g, m) => Math.max(-m, Math.min(m, g));
 export const CIRCULOS = PUESTOS.map(({ pos: [x, , z] }) => [x, altura(x, z), z]);
+// cada equipo en su cuña: Alex y Pol, Joan y Ana, Álvaro y Mati, Lucas y el hueco de Jordi
 const CENTRO = PUESTOS.map((p) => recto(p.giro));      // hacia dónde está el puesto, visto desde cada sitio
 export const GIROS = CENTRO.map((g) => g * .55);      // el cuerpo, a medio camino entre el puesto y la cámara: así se les ve la cara, y se nota cuando miran los siete al centro
 const PORTAL = 4.8, CAE = 5.7, ABRE = 6.7, GIRAN = 18.3, PRENDE = 37.7, RECULAN = 40.3, TOPAN = 42.3, BARRA = 42.8, SI = 45.4, RODEA = 50.1, VUELTA = 50.7, BAJA = 53.1, FUEGO = 60.1, HUMO = 62.6, DING = 63.6;
 export const CORTES = [18, 23, 37.3, RECULAN, BARRA, RODEA, HUMO];      // cambios de plano: aquí nadie se desliza de un sitio a otro
 
 // vistos desde arriba: más grandes, con la cabeza gorda y la cara levantada hacia la cámara
-const CUBOS = 1.5, GENTE = 1.85, alza = [[0, 1], [BARRA - .04, 1], [BARRA, .35], [RODEA - .04, .35], [RODEA, 1], [BAJA, 1], [BAJA + 3.5, 0]];
+const CUBOS = 1.5, GENTE = 1.85, alza = [[0, 1], [BARRA - .04, 1], [BARRA, .75], [RODEA - .04, .75], [RODEA, 1], [BAJA, 1], [BAJA + 3.5, 0]];
 // Sale rodando por el portal del fondo, echando humo, y se para contra el puesto por detrás. Se sienta, se sacude, abre la garra con las cartas y ya no se mueve de ahí: baja el cuello por encima de Jordi hasta el mostrador.
-//   alto: [segundo, metros sin agrandar del origen del clip al suelo]: 3,45 sentado, 1,3 de panza.  vuelta: [segundo, cabeceo, alabeo].  cuello: [segundo, cuánto se agacha, cuánto vuelve a levantar la cara, a los lados]
+//   alto: [segundo, metros sin agrandar del origen del clip al suelo]: 3,45 sentado.  vuelta: [segundo, cabeceo, alabeo].  cuello: [segundo, cuánto se agacha, cuánto vuelve a levantar la cara, a los lados]
 //   en tramos, ritmo: [segundos desde que empieza, segundo del clip]
-const DETRAS = [0, altura(0, -6.4), -6.4];
+const DETRAS = [0, 0, -9.2], ASOMA = [5.9, -.3, -2.7, -.75];      // asoma la cabeza por un lado del puesto, que por detrás tiene pared
 export const DRAGON = {
   talla: 1,
-  ruta: [[0, 0, -30, -44, 0], [PORTAL - .1, 0, -30, -44, 0], [PORTAL, 0, 1.5, -27, 0], [CAE, ...DETRAS.map((v, i) => v + [0, .5, .5][i]), 0], [CAE + .3, ...DETRAS, 0, 'frena']],
-  alto: [[0, 1.6], [PORTAL, 1.6], [PORTAL + .22, 3], [PORTAL + .45, 1.6], [PORTAL + .68, 2.6], [CAE, 1.5], [CAE + .15, 2], [6, 1.3], [6.4, 3.45]],
-  vuelta: [[0, 0, -TAU * 2], [PORTAL, 0, -TAU * 2], [CAE, 0, 0], [6.2, 0, 0], [6.28, 0, .1], [6.36, 0, -.12], [6.44, 0, .1], [6.52, 0, -.05], [6.6, 0, 0]],
-  cuello: [[0, 0, 0], [CAE, .1, 0], [6, .1, 0], [6.2, .1, .1, 0], [6.28, .1, .1, .5], [6.36, .1, .1, -.5], [6.44, .1, .1, .45], [6.55, .15, .1, -.2], [6.8, .4, .3, 0], [12, .4, .3, 0], [13, .7, .5, 0], [22.9, .7, .5, 0], [23, .5, .4, 0], [25.2, 1.35, .75, 0], [28.5, 1.4, .75, 0], [30.3, 1.3, .6, 0], [30.7, 1.2, .45, 0], [34.8, 1.2, .45, 0], [35.6, 1.1, .2, .1], [37.2, 1.1, .2, .1], [37.3, .7, .5, 0], [RODEA, .5, .4, 0], [BAJA + 1, .3, .1, 0], [59, .3, .1, 0], [61, .8, .5, 0]],
-  tramos: [{ clip: 'planea', desde: 0 }, { clip: 'sentado', desde: 6 }, { clip: 'garra', desde: 6.4, ritmo: [[0, 0], [.9, 1.3], [5.6, 1.75], [6.8, 3]] }, { clip: 'sentado', desde: 13.2 }, { clip: 'sentado', desde: 18.7 }, { clip: 'garra', desde: 25.6, ritmo: [[0, 0], [1.2, 1.3], [2, 1.5], [3.2, 3]] }, { clip: 'sentado', desde: 28.8 }, { clip: 'confuso', desde: 34.6 }, { clip: 'sentado', desde: 37.3 }, { clip: 'sentado', desde: 42.8 }, { clip: 'sentado', desde: 48.3 }, { clip: 'ruge', desde: 53.8 }, { clip: 'sentado', desde: 58.8 }],
+  ruta: [[0, 0, -30, -44, 0], [PORTAL - .1, 0, -30, -44, 0], [PORTAL, 0, 0, -20.5, 0], [CAE, 0, .3, DETRAS[2] + 1, 0], [CAE + .3, ...DETRAS, 0, 'frena'], [22.96, ...DETRAS, 0], [23, ...ASOMA], [37.26, ...ASOMA], [37.3, ...DETRAS, 0]],
+  alto: [[0, 3.3], [CAE, 3.3], [CAE + .3, 3.45]],
+  vuelta: [[0, -TAU * 2, 0], [PORTAL, -TAU * 2, 0], [CAE, .12, 0], [CAE + .12, -.3, 0], [6.1, .05, 0], [6.2, 0, 0], [6.28, 0, .1], [6.36, 0, -.12], [6.44, 0, .1], [6.52, 0, -.05], [6.6, 0, 0]],
+  cuello: [[0, 1.2, 0], [CAE, 1, 0], [6, .3, 0], [6.2, .1, .1, 0], [6.28, .1, .1, .5], [6.36, .1, .1, -.5], [6.44, .1, .1, .45], [6.55, .15, .1, -.2], [6.8, .4, .3, 0], [12, .4, .3, 0], [13, .7, .5, 0], [22.9, .7, .5, 0], [23, .5, .4, 0], [25.2, 1.35, .75, 0], [28.5, 1.4, .75, 0], [30.3, 1.3, .6, 0], [30.7, 1.2, .45, 0], [34.8, 1.2, .45, 0], [35.6, 1.1, .2, .1], [37.2, 1.1, .2, .1], [37.3, .7, .5, 0], [RODEA, .5, .4, 0], [BAJA + 1, .3, .1, 0], [59, .3, .1, 0], [61, .8, .5, 0]],
+  tramos: [{ clip: 'sentado', desde: 0 }, { clip: 'garra', desde: 6.4, ritmo: [[0, 0], [.9, 1.3], [5.6, 1.75], [6.8, 3]] }, { clip: 'sentado', desde: 13.2 }, { clip: 'sentado', desde: 18.7 }, { clip: 'garra', desde: 25.6, ritmo: [[0, 0], [1.2, 1.3], [2, 1.5], [3.2, 3]] }, { clip: 'sentado', desde: 28.8 }, { clip: 'confuso', desde: 34.6 }, { clip: 'sentado', desde: 37.3 }, { clip: 'sentado', desde: 42.8 }, { clip: 'sentado', desde: 48.3 }, { clip: 'ruge', desde: 53.8 }, { clip: 'sentado', desde: 58.8 }],
 };
 const caidas = [7.9, 7.9, 9.2, 9.2, 10.5, 10.5, 11.9];      // cuándo pisa cada uno
 export const GOLPES = caidas.map((t, i) => ({ t, x: CIRCULOS[i][0], z: CIRCULOS[i][2], fuerza: [.8, .7, .8, .6, .9, 1.2, 1.8][i] })).concat({ t: CAE, x: DETRAS[0], z: DETRAS[2] + 2, fuerza: 4 });
@@ -42,20 +41,20 @@ const miradas = (i, propias) => {
   return [...propias, [17.95, ...propias.at(-1).slice(1)], [18, 0, 0], [GIRAN + d, 0, 0], [GIRAN + .24 + d, c, .1], [37.2, c, .1], [RECULAN, 0, 0], [BARRA, 0, .05], ...si, [SI + 1.3 + d * 6, 0, .05], [RODEA, 0, 0], ...(i === 6 ? [[VUELTA + .5, 0, 0], [VUELTA + .8, -1, .1], [BAJA + .2, -1, .1], [BAJA + .8, 0, 0]] : []), [54.4, 0, 0], [55.5, .35, 0], [58, -.3, 0], [FUEGO, 0, 0], [FUEGO + .9, 0, .6], [DING, 0, .6], [DING + .35, 0, -.15]];
 };
 const en = (a, r) => { const x = Math.sin(a) * r, z = Math.cos(a) * r; return [x, altura(x, z), z]; };
-// el fuego los empuja de espaldas hasta el mostrador; luego, en la barra, a los dos lados para no tapar a Jordi. [ángulo alrededor de él, metros]
-const barra = [[-1.7, 4.3], [-1.3, 4], [-.95, 3.8], [-.62, 3.8], [.64, 3.8], [1.05, 4], [1.5, 4.3]];
-// en el anillo cubren el puesto, en guardia. [ángulo desde donde acaba la cámara, metros]: los pequeños delante, los demás abiertos, y nadie tapa a nadie ni a Jordi
-const FINAL = -.9, guardia = [[-1.6, 7], [-1.08, 5.6], [-.5, 4.6], [.42, 4.6], [.95, 5.5], [1.45, 6.6], [1.9, 8]];
+// el fuego los empuja de espaldas hasta el mostrador; luego se vuelven hacia él, repartidos a los dos lados para no tapar a Jordi. [x, z]
+const barra = [[-4.3, -.9], [-6.4, -.5], [-3.9, 2.6], [-5.8, 2.3], [5.2, 2.4], [4.4, -.9], [6.6, -.4]];
+// en el anillo cubren el puesto, en guardia, vistos desde donde acaba la cámara. [metros a la derecha, metros hacia ella]: los pequeños delante, los demás abiertos, y nadie tapa a nadie ni a Jordi
+const FINAL = .62, guardia = [[-6.7, .8], [-5, 2.8], [-3.2, 4.8], [2.7, 5], [4.5, 3.4], [6.2, 1.8], [8, .2]];
 const ruta = (i, propia) => {
-  const s = CIRCULOS[i], g0 = GIROS[i], t = caidas[i], u = propia.at(-1), casa = Math.atan2(s[0], s[2]), re = casa * .8, [ab, rb] = barra[i], [a, r] = guardia[i], g = FINAL + a, mira = FINAL + a * .5;
+  const s = CIRCULOS[i], g0 = GIROS[i], t = caidas[i], u = propia.at(-1), casa = Math.atan2(s[0], s[2]), [bx, bz] = barra[i], b = [bx, altura(bx, bz), bz], ab = Math.atan2(bx, bz + .2), [gx, gz] = guardia[i], g = FINAL + Math.atan2(gx, gz), r = Math.hypot(gx, gz), mira = FINAL + gx * .05;
   return [[0, s[0], -14, s[2], g0], [t - .5, s[0], -14, s[2], g0], [t - .48, s[0], s[1] - 4.4, s[2], g0], [t - .24, s[0], s[1] + 1.4, s[2], g0, 'sube'], [t, ...s, g0, 'cae'], ...propia, [RECULAN - .034, ...(u ? u.slice(1, 5) : [...s, g0])],
-    [RECULAN, ...en(casa, 9.5), casa], [TOPAN, ...en(re, 4.6), re], [BARRA - .034, ...en(re, 4.6), re], [BARRA, ...en(ab, rb), ab + Math.PI], [RODEA - .034, ...en(ab, rb), ab + Math.PI],
+    [RECULAN, ...en(casa, 10), casa], [TOPAN, ...b, ab], [BARRA - .034, ...b, ab], [BARRA, ...b, recto(ab + Math.PI) * .6], [RODEA - .034, ...b, recto(ab + Math.PI) * .6],
     [RODEA, ...en(g, r), mira + Math.PI], [VUELTA, ...en(g, r), mira + Math.PI], [VUELTA + .35, ...en(g, r), mira]];
 };
 const cubre = (de, a) => [[FUEGO + .5, ...de], [FUEGO + 1.3, ...a], [DING, ...a], [DING + .3, 0, 0, 0]];
 const agacha = (t, k, dura, mas = []) => [[t - .03, 0], [t + .07, k], [t + dura, 0], ...mas, [TOPAN - .05, 0], [TOPAN + .08, .35], [BARRA - .04, .2], [BARRA, 0], [RODEA - .04, 0], [RODEA, .1], [VUELTA + .35, .3], [54, .42], [57, .36], [59.5, .44], [FUEGO + .4, .4], [FUEGO + 1.2, .95], [DING, .95], [DING + .35, 0]];
 
-const persona = (i, d) => { const cubo = /cubos/.test(d.glb); return { ...d, talla: (d.talla || 1) * (cubo ? CUBOS : GENTE), cabezon: d.cabezon || (cubo ? 1 : 1.8), alza: alza.map(([t, k]) => [t, k * (cubo ? .72 : .5)]), ruta: ruta(i, d.ruta || []), agacha: agacha(caidas[i], d.cae || .5, d.levanta || .5, d.agacha), mira: miradas(i, d.mira || [[0, 0, 0]]) }; };
+const persona = (i, d) => { const cubo = /cubos/.test(d.glb); return { ...d, esta: caidas[i], talla: (d.talla || 1) * (cubo ? CUBOS : GENTE), cabezon: d.cabezon || (cubo ? 1 : 1.8), alza: alza.map(([t, k]) => [t, k * (cubo ? .72 : .5)]), ruta: ruta(i, d.ruta || []), agacha: agacha(caidas[i], d.cae || .5, d.levanta || .5, d.agacha), mira: miradas(i, d.mira || [[0, 0, 0]]) }; };
 const brazos = (l, r, antes = {}) => ({ brazo_L: [...(antes.L || [[0, 0, 0, 0]]), [VUELTA, 0, 0, 0], [VUELTA + .35, ...l], [57, l[0] + .12, l[1], l[2]], ...cubre(l, [-2.5, 0, -.35])], brazo_R: [...(antes.R || [[0, 0, 0, 0]]), [VUELTA, 0, 0, 0], [VUELTA + .35, ...r], [57, r[0] - .1, r[1], r[2]], ...cubre(r, [-2.5, 0, .35])] });
 
 export const AMIGOS = [
@@ -74,16 +73,30 @@ export const AMIGOS = [
   persona(6, { quien: 'lucas', glb: 'lucas-orbita.glb', clip: 'escena', flota: true, cabezon: 2, cae: 1.0, levanta: 1.0,      // el último y el más fuerte. Se levanta y ve que a su lado no hay nadie
     hora: [[0, .3], [11.9, 1.4], [15, 3], [DUR, 3]], mira: [[0, 0, 0], [12, 0, .4], [12.7, 0, .1], [13.5, 0, 0], [13.8, 1.15, .12], [16.4, 1.15, .12], [16.9, 0, 0]],
     huesos: brazos([-1.3, 0, .35], [-1.3, 0, -.35]) }),
+  // Jordi no viene de ninguna carta: está en su puesto desde el principio, cortando. Para una sola vez, cuando ve la arena, y señala la carne con el cuchillo
+  { quien: 'jordi', glb: '../jordi/jordi.glb', clip: 'escena', talla: KEBAB.talla, cabezon: 1.7, esta: SI + .5, quietos: true,
+    alza: [[0, .75], [23, .75], [23.5, .2], [37.3, .2], [RECULAN, .75], [BARRA, .25], [RODEA, .6], [BAJA, .6], [BAJA + 3.5, .1]],
+    ruta: [0, DUR].map((t) => [t, ...KEBAB.jordi, KEBAB.giro]),
+    hora: [[0, 0], [28.2, 28.2], [28.6, 28.35], [36, 28.4], [43, 35.4], [43.3, 35.5], [47, 35.5], [DUR, 53.6]],
+    mira: [[0, 0, 0], [28.5, 0, 0], [28.8, .15, .45], [29.4, .15, .45], [29.7, .2, -.75], [30.4, .2, -.75], [30.7, 0, 0], [34.6, 0, 0], [35, .15, .45], [36, .15, .45], [36.3, 0, 0], [43, 0, 0], [43.3, 0, -.1], [44, -.55, 0], [44.7, .55, 0], [45.3, 0, 0], [DUR, 0, 0]],
+    huesos: { brazo_R: [[0, 0, 0, 0], [30.6, 0, 0, 0], [31, -.25, -.6, 0], [34, -.25, -.6, 0], [34.6, 0, 0, 0], [45.7, 0, 0, 0], [46, -2, 0, -.2], [47, -2, 0, -.2], [47.4, 0, 0, 0]] } },
 ];
+
+// lo que arde: el anillo prende pegado al muro, se come las cuñas, espera al borde del centro y se les echa encima. Para zonaArena({ anillo, cunas })
+export const anillo = (t) => {
+  const u = (a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); }, cierra = u(RECULAN - .6, TOPAN + .1), e = u(FUEGO, HUMO - .5);
+  return t < PRENDE || t > HUMO - .4 ? null : { x: 0, z: 0, radio: 16 - 6.2 * cierra - 1.6 * e, alto: 3.4 - 1.5 * u(RODEA, RODEA + .5) + 2.9 * e, arde: Math.min(1, (HUMO - .4 - t) / .12), prende: Math.max(.001, u(PRENDE, PRENDE + 1.2)), grueso: .9 };
+};
+export const cunas = (t) => { const l = luces(t); return [0, 2, 4, 6].map((i) => Math.min(1, l[i] + l[i + 1]) * Math.min(1, Math.max(0, (TOPAN - .4 - t) / .6))).concat(0, 0, 0, 0); };
 
 // la cámara, como en una partida: desde arriba, en diagonal y siempre hacia el mismo lado. [segundo, a dónde mira (x, y, z), a cuántos metros, picado en grados, campo de visión, rumbo en radianes]
 export const PLANOS = [
-  { toma: 'partida', de: 0, claves: [[0, 0, 1, 0, 9, 30, 30], [2, 0, 0, -2.6, 33, 50, 30]] },
-  { toma: 'giran', de: 18, claves: [[18, 0, .5, -3, 28, 42, 30], [20.6, 0, .5, -3, 28, 42, 30], [23, 0, 1.6, 0, 7, 14, 30]] },
+  { toma: 'partida', de: 0, claves: [[0, 0, 1.6, 0, 9, 24, 30], [2, 0, 0, -4.9, 45, 54, 30]] },
+  { toma: 'giran', de: 18, claves: [[18, 0, .5, -5, 40, 46, 30], [20.6, 0, .5, -5, 40, 46, 30], [23, 0, 1.8, 0, 11, 16, 30]] },
   { toma: 'contodo', de: 23, claves: [[23, 0, 2.4, -1, 9.5, 8, 34], [26, 0, 2.2, -.8, 8.6, 8, 34]] },
   { toma: 'prende', de: 37.3, claves: [[37.3, 0, 2.6, -1, 11, 10, 36]] },
-  { toma: 'reculan', de: RECULAN, claves: [[RECULAN, 0, .5, -.6, 27, 50, 30]] },
-  { toma: 'barra', de: BARRA, claves: [[BARRA, 0, 2.2, 0, 15, 20, 32]] },
-  { toma: 'anillo', de: RODEA, claves: [[RODEA, 0, .9, -.6, 26, 48, 30, 0], [BAJA, 0, .9, -.6, 26, 48, 30, 0], [FUEGO, 0, 2.9, 0, 18, 6, 36, FINAL]] },
+  { toma: 'reculan', de: RECULAN, claves: [[RECULAN, 0, 0, -1.5, 36, 54, 30]] },
+  { toma: 'barra', de: BARRA, claves: [[BARRA, 0, 2, 0, 17, 24, 32]] },
+  { toma: 'anillo', de: RODEA, claves: [[RODEA, 0, .9, -1, 32, 50, 30, 0], [BAJA, 0, .9, -1, 32, 50, 30, 0], [FUEGO, 0, 2.9, 0, 18, 6, 36, FINAL]] },
   { toma: 'humo', de: HUMO, claves: [[HUMO, 0, 2.6, 0, 15, 5, 36, FINAL]] },
 ];

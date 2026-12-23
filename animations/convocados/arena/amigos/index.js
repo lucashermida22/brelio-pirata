@@ -1,7 +1,7 @@
 // Los amigos y el dragón en la arena: quién llega, cómo actúa y desde dónde se ve. El escenario es zona.js.
 //   const g = reparto({ figuras });  g.lee(cuenta);                       // al cargar, para que al montar ya esté
 //     remata: el estilo, en WGSL (PARTIDA, de ../partida.wgsl.js)
-//   zonaArena({ dur: DUR, camara, golpes: GOLPES, luces, foco, mas: g.mas })
+//   zonaArena({ dur: DUR, camara, golpes: GOLPES, luces, cunas, anillo, foco, mas: g.mas })
 //   g.cabezas(t) → [{ quien, p: [x, y, z], esta }]: encima de cada cabeza, en metros, para colgar su barra. esta: ya ha caído
 //   camara(t, ancho entre alto) → { pos, target, fov, near, far, toma };  foco(t): qué trozo abarca la sombra;  los tiempos, en actuacion.js
 import { leePersona, creaPersona } from '../../../dragon/motor/persona.js';
@@ -12,7 +12,7 @@ import { AMIGOS, PLANOS, CORTES, DUR, FPS, GOLPES, DRAGON, ACTOS, CARTAS } from 
 import { camino, clave, cuerpo, recta, inclina } from './cuerpo.js';
 import { creaCartas } from './cartas.js';
 import suDragon from '../../../dragon/assets/dragon.glb?url';
-export { DRAGON, GOLPES, CIRCULOS, CORTES, ACTOS, CARTAS, luces, DUR, FPS } from './actuacion.js';
+export { DRAGON, GOLPES, CIRCULOS, CORTES, ACTOS, CARTAS, luces, anillo, cunas, DUR, FPS } from './actuacion.js';
 
 const N = Math.round(DUR * FPS) + 2;
 const leeAmigos = ({ figuras = '/media/convocados/figuras/', cuenta, solo } = {}) => Promise.all(AMIGOS.filter((a) => !solo || solo.includes(a.quien)).map(async (a) => {
@@ -41,7 +41,7 @@ export function reparto({ figuras, solo, sinDragon, remata = '' } = {}) {
   const plano = planoDragon(); let todo = null, altos = [];
   const lee = (cuenta) => (todo ||= Promise.all([leeAmigos({ figuras, cuenta, solo }), sinDragon ? null : dragon(suDragon, plano, cuenta)]));
   // el hueso de la cabeza en cada fotograma, copiado aparte: así lo leído se suelta al montar
-  const apunta = (p) => { const h = p.hueso(p.quien === 'mati' ? 'Mati Head' : /pol|joan|ana/.test(p.quien) ? 'Cabeza' : 'Head'), a = new Float32Array(N * 3); for (let i = 0; i < N; i++) a.set(h(i / FPS), i * 3); return { quien: p.quien, a, cae: GOLPES[AMIGOS.findIndex((x) => x.quien === p.quien)].t, sobre: /pol|joan|ana/.test(p.quien) ? 1.35 : 1 }; };
+  const apunta = (p) => { const h = p.hueso(p.quien === 'mati' ? 'Mati Head' : /pol|joan|ana/.test(p.quien) ? 'Cabeza' : 'Head'), a = new Float32Array(N * 3); for (let i = 0; i < N; i++) a.set(h(i / FPS), i * 3); return { quien: p.quien, a, cae: AMIGOS.find((x) => x.quien === p.quien).esta, sobre: /pol|joan|ana/.test(p.quien) ? 1.35 : 1 }; };
   const cabezas = (t) => altos.map(({ quien, a, cae, sobre }) => { const x = enCorte(Math.min(N - 1.01, Math.max(0, t * FPS)), { cortes: CORTES, fps: FPS }), i = Math.floor(x), u = x - i, p = [0, 1, 2].map((e) => a[i * 3 + e] * (1 - u) + a[i * 3 + 3 + e] * u); p[1] += sobre; return { quien, p, esta: t >= cae }; });
   // la garra que levanta, copiada aparte también
   const garra = (dr) => { const [a, b] = ['pataBpI', 'pataBpD'].map((n) => dr.hueso(n)), h = a(7.5)[1] > b(7.5)[1] ? a : b, n = Math.ceil(14 * FPS), p = Array.from({ length: n }, (_, i) => h(i / FPS)); return (t) => p[Math.min(n - 1, Math.max(0, Math.round(t * FPS)))]; };
