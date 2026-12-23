@@ -2,8 +2,11 @@
 // De ahí sale TRAMOS, la película cortada en trozos de una sola zona:
 //   { de, a, zona, s(x), alto, E, entra }     s(x): segundo de la zona cuando han pasado x del tramo; E: la escena de la tabla; entra: si es el primero de su escena; cambio: con qué transición
 import { ESCENAS } from '../guion.js';
+import { ACTOS } from '../arena/amigos/actuacion.js';
 export { DUR, escena } from '../guion.js';
 
+// En la arena, los amigos empiezan a caer tres segundos más tarde que en su reloj: antes aterriza el dragón
+export const CAEN = 3;
 export const CUBOS = [[0, 1.5], [1.5, 3], [3, 3.8], [3.8, 5], [5, 6.4], [6.4, 8.6], [8.6, 9], [9, 12], [12, 18]];
 const bloques = CUBOS.map(([a, b], i) => ({ zona: `cubos${i}`, a, b, menos: a, encima: 'cubos' }));
 // zona de cada escena. alto: para qué forma se encuadró, 'cine' (2,39 a 1) o 'tele' (16:9). Si la escena usa varias zonas, cada una con los segundos que le tocan.
@@ -11,10 +14,11 @@ const bloques = CUBOS.map(([a, b], i) => ({ zona: `cubos${i}`, a, b, menos: a, e
 const RODAJE = {
   grupo: { zona: 'grupo' }, cutre: { zona: 'cutre', bandas: true, desde: 0 }, desconectado: { zona: 'cutre', desde: 100 }, cascada: { zona: 'cascada' }, desierto: { zona: 'desierto' }, pueblo: { zona: 'pueblo', alto: 'cine' }, alex: { zona: 'poza' },
   cubos: bloques, pol: bloques, joan: bloques, ana: bloques, alvaro: { zona: 'alvaro' }, mati: { zona: 'mati', encima: 'mati', desde: 0 }, lucas: { zona: 'lucas' },
+  arena: { zona: 'partida', desde: ACTOS.arena - CAEN }, ocho: { zona: 'partida', desde: ACTOS.puesto }, anillo: { zona: 'partida', desde: ACTOS.anillo }, ojo: { zona: 'ojo' },
 };
 
 function corta(E) {
-  const R = RODAJE[E.id], uno = (de, a, q) => ({ de, a, zona: q?.zona, alto: q?.alto || 'tele', encima: q?.encima, E, s: q?.desde !== undefined ? (x) => q.desde + x : (x) => Math.max(0, E.suyo(x + de - E.de) - (q?.menos || 0)) });
+  const R = RODAJE[E.id], uno = (de, a, q) => ({ de, a, zona: q?.zona, alto: q?.alto || 'tele', encima: q?.encima, E, s: q?.desde !== undefined ? (x) => Math.max(0, q.desde + x) : (x) => Math.max(0, E.suyo(x + de - E.de) - (q?.menos || 0)) });
   if (!Array.isArray(R)) return [uno(E.de, E.a, R)];
   const L = []; let va = null;
   for (const T of E.trozos) for (let i = 1; i < T.P.length; i++) {

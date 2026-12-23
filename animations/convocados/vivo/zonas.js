@@ -1,4 +1,4 @@
-// Quién pinta cada tramo. peso: gigas que ocupa en la gráfica con lo compartido ya puesto (medidos con las fotos encogidas; desierto, Álvaro y Lucas, a ojo); calienta: segundos que se pintan a escondidas antes de estrenarla.
+// Quién pinta cada tramo. peso: gigas que ocupa en la gráfica con lo compartido ya puesto (medidos con las fotos encogidas; desierto, Álvaro, Lucas, partida y ojo, a ojo); calienta: segundos que se pintan a escondidas antes de estrenarla.
 // antes: se prepara antes de empezar, aunque sea de otro motor; con: la zona del motor común que pinta dentro de la suya.
 // Con `otro` en vez de `zona`, la escena no va en el motor común: trae el suyo y su propio lienzo (otros.js).
 import { cascada } from '../../dragon/motor/cascada.js';
@@ -7,6 +7,8 @@ import { cubos } from '../../dragon/zonas/cubos/index.js';
 import { mati } from '../mati/zona.js';
 import { CALIENTA } from '../mati/acto.js';
 import { creaArenita } from '../../../pruebas/desierto/arenita-zona.js';
+import { ojo } from '../ojo/vivo/zona.js';
+import { arena } from './arena.js';
 import { CUBOS } from './tramos.js';
 import { aparte, cutre, grupo } from './otros.js';
 
@@ -23,4 +25,6 @@ export const zonas = () => ({
   mati: { zona: mati(), peso: 0.1, calienta: CALIENTA },
   alvaro: { otro: aparte('alvaro'), peso: 0.8 },
   lucas: { otro: aparte('lucas'), peso: 0.5 },
+  partida: { ...arena(), peso: 0.5 },
+  ojo: { zona: ojo(), peso: 0.2 },
 });
