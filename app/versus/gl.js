@@ -103,6 +103,20 @@ function disposeScene(scene, keep) {
   tex(scene.background); tex(scene.environment);
 }
 
+// three dibuja dos veces (por detrás y por delante) cada material transparente de doble cara, y en cada una vuelve a preparar su
+// programa. En una pieza plana solo se ve una de las dos caras: con una pasada sale el mismo píxel. Se deja como estaba lo que
+// se deforma, lo instanciado y lo que comparte material con algo que no sea plano.
+const PLANAS = new Set(['CircleGeometry', 'RingGeometry', 'ShapeGeometry']);
+function unaPasada(T, ...raices) {
+  const vale = new Map();
+  const plana = (o) => { const g = o.geometry, p = g && g.attributes.position; if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !p || p.isInterleavedBufferAttribute || g.morphAttributes.position) return false;
+    return PLANAS.has(g.type) || (g.type === 'PlaneGeometry' && p.count === 4); };
+  raices.forEach((r) => r.traverse((o) => { if (!o.material) return; (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => {
+    if (!m || m.side !== T.DoubleSide || m.forceSinglePass || m.displacementMap || Object.hasOwn(m, 'onBeforeCompile')) return;
+    vale.set(m, vale.get(m) !== false && plana(o)); }); }));
+  vale.forEach((si, m) => { if (si) m.forceSinglePass = true; });
+}
+
 function resetRenderer(T, renderer) {
   try {
     renderer.setRenderTarget(null); renderer.setScissorTest(false);
@@ -208,6 +222,7 @@ export function glInit(opts = {}) {
   const compileAll = async (obj, withPasses) => {
     obj = obj || scene;
     const prevRT = renderer.getRenderTarget(), jobs = [];
+    unaPasada(T, scene, ...(obj === scene ? [] : [obj]));
     try {
       if (composer) renderer.setRenderTarget(composer.inputBuffer);   // con composer se renderiza a un RT lineal: otra variante de programa
       jobs.push(renderer.compileAsync(obj, cam, scene));
