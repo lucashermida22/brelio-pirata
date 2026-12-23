@@ -119,7 +119,7 @@ void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ vec2 a=vec2(aPos.x,aPos.z); 
  */
 export async function buildPitch(E, { q = E.hi === false ? .5 : 1, colors, cloth = true, extras = true } = {}) {
   const [ga, gn] = await Promise.all([loadBitmap(URL_A), loadBitmap(URL_N)]), R = rng(3), root = E.group({});
-  const tA = E.tex(ga, { srgb: true, mips: true, wrap: 'repeat', aniso: 16 }), tN = E.tex(gn, { srgb: false, mips: true, wrap: 'repeat', aniso: 8 });
+  const tA = E.tex(ga, { srgb: true, mips: true, wrap: 'repeat', aniso: 16 }), tN = E.tex(gn, { srgb: false, mips: true, wrap: 'repeat', aniso: 8 }); ga.close(); gn.close();
 
   // suelo
   const gm = E.mat({ name: 'cesped', roughness: .62, cast: false, receive: true, uniforms: { uGA: tA, uGN: tN, uLit: 1 }, glsl: FIELD, surf: GROUND });

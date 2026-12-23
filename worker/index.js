@@ -23,14 +23,14 @@ async function login(request, env) {
   return json({ ok: true }, 200, { 'set-cookie': cookie });
 }
 
-// Ficheros del build (/assets/nombre-HASH.ext). El nombre cambia con el contenido, así que el navegador los guarda para siempre.
-// Si ya no existen (página abierta desde antes de publicar), 404 de verdad: los assets contestarían con la portada, que no es un .js.
-async function serveBuild(env, request) {
+// Ficheros del build (/assets/nombre-HASH.ext): si cambian, cambia la URL, así que el navegador se los queda un año sin preguntar.
+// Pasa por aquí y no por un _headers porque ese también marcaría los que no existen (la SPA devuelve index.html con 200): un móvil con
+// la página a medio desplegar se guardaría el HTML un año como si fuera el módulo.
+async function conHash(request, env) {
   const res = await env.ASSETS.fetch(request);
-  if ((res.headers.get('content-type') || '').startsWith('text/html')) return errorJson(404, 'Esta versión ya no está');
-  const r = new Response(res.body, res);
-  if (res.ok || res.status === 304) r.headers.set('cache-control', 'public, max-age=31536000, immutable');
-  return r;
+  if (res.status !== 304 && (!res.ok || (res.headers.get('content-type') || '').startsWith('text/html'))) return errorJson(404, 'No encontrado');
+  const headers = new Headers(res.headers); headers.set('cache-control', 'public, max-age=31536000, immutable');
+  return new Response(res.body, { status: res.status, headers });
 }
 
 export default {
@@ -38,9 +38,9 @@ export default {
     const url = new URL(request.url);
     const { pathname } = url;
     try {
-      if (pathname.startsWith('/assets/') && env.ASSETS) return await serveBuild(env, request);
       const isApi = pathname.startsWith('/api/');
       if (!isApi && !pathname.startsWith('/media/')) {
+        if (pathname.startsWith('/assets/') && env.ASSETS) return await conHash(request, env);
         // Normalmente no llega aquí (run_worker_first); por si acaso, delegar en los assets
         return env.ASSETS ? env.ASSETS.fetch(request) : errorJson(404, 'No encontrado');
       }

@@ -127,17 +127,19 @@ export default [
 // Copia empaquetada en los assets, con soporte de Range (para poder saltar dentro de una canción)
 async function serveBundled(env, request, key) {
   if (!env.ASSETS) return null;
-  const res = await env.ASSETS.fetch(new Request(new URL('/_media/' + key, request.url), { method: 'GET' }));
-  if (!res.ok) return res;
-  if ((res.headers.get('content-type') || '').startsWith('text/html')) return null;      // no existe: los assets contestan con la portada
-  const headers = new Headers(res.headers), etag = headers.get('etag');
-  // con ?v= (huella del contenido, la pone app/api.js) no caduca nunca; sin ella se pregunta siempre, y si no ha cambiado basta un 304
-  headers.set('cache-control', new URL(request.url).searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'public, max-age=0, must-revalidate');
+  const inm = request.headers.get('if-none-match'), ir = request.headers.get('if-range');
+  const res = await env.ASSETS.fetch(new Request(new URL('/_media/' + key, request.url), { method: 'GET', headers: inm ? { 'if-none-match': inm } : {} }));
+  if (!res.ok && res.status !== 304) return res;
+  // con la web de una sola página, lo que no existe vuelve como index.html: eso es un 404, y no debe quedarse en caché
+  if (res.ok && (res.headers.get('content-type') || '').startsWith('text/html')) return null;
+  const headers = new Headers(res.headers);
   headers.set('accept-ranges', 'bytes');
+  // con ?v= (huella del contenido, la pone app/api.js) no caduca nunca; sin ella, un día sin preguntar y, después, con la etiqueta basta un 304
+  headers.set('cache-control', new URL(request.url).searchParams.has('v') ? 'public, max-age=31536000, immutable' : 'public, max-age=86400, stale-while-revalidate=604800');
+  if (res.status === 304) return new Response(null, { status: 304, headers });
   headers.set('x-content-type-options', 'nosniff');
-  const pelada = (e) => e.trim().replace(/^W\//, '');
-  if (etag && (request.headers.get('if-none-match') || '').split(',').some((e) => pelada(e) === pelada(etag))) { headers.delete('content-length'); await res.body?.cancel(); return new Response(null, { status: 304, headers }); }
-  const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') || '');
+  // If-Range: si lo que tenía a medias ya no es lo mismo, va entero
+  const range = ir && ir !== headers.get('etag') ? null : /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') || '');
   if (!range) return new Response(request.method === 'HEAD' ? null : res.body, { status: 200, headers });
   const buf = await res.arrayBuffer(), size = buf.byteLength;
   let start = range[1] === '' ? Math.max(0, size - Number(range[2])) : Number(range[1]);

@@ -182,8 +182,8 @@ it('sin configurar, fuera de localhost no se abre', async () => {
 });
 
 describe('ficheros empaquetados (sin R2)', () => {
-  // los assets contestan con la portada a lo que no existe, como en producción
-  const ASSETS = { fetch: async (r) => { const p = new URL(r.url).pathname; return p === '/_media/a/b.mp3' || p === '/assets/x-abc.js'
+  // como en producción: a lo que no existe, los assets contestan con la portada, y con la etiqueta buena, con un 304
+  const ASSETS = { fetch: async (r) => { const p = new URL(r.url).pathname; if (/^(W\/)?"uno"$/.test(r.headers.get('if-none-match') || '')) return new Response(null, { status: 304, headers: { etag: '"uno"' } }); return p === '/_media/a/b.mp3' || p === '/assets/x-abc.js'
     ? new Response(MP3, { headers: { 'content-type': p.endsWith('js') ? 'text/javascript' : 'audio/mpeg', etag: '"uno"' } }) : new Response('<!doctype html>', { headers: { 'content-type': 'text/html; charset=utf-8', etag: '"portada"' } }); } };
   const pide = (path, headers = {}) => call(path, { headers }, { MEDIA: undefined, ASSETS });
 
@@ -194,11 +194,11 @@ describe('ficheros empaquetados (sin R2)', () => {
     expect(r.headers.get('cache-control')).toContain('immutable');
   });
 
-  it('media: 404 si no existe, 304 si no ha cambiado, sin caducar solo con huella', async () => {
+  it('media: 404 si no existe, 304 si no ha cambiado, un año solo con huella', async () => {
     expect((await pide('/media/no/hay.mp3')).status).toBe(404);
     expect((await pide('/media/a/b.mp3', { 'if-none-match': 'W/"uno"' })).status).toBe(304);
     expect((await pide('/media/a/b.mp3', { 'if-none-match': '"otro"' })).status).toBe(200);
-    expect((await pide('/media/a/b.mp3')).headers.get('cache-control')).toContain('must-revalidate');
+    expect((await pide('/media/a/b.mp3')).headers.get('cache-control')).toContain('max-age=86400');
     expect((await pide('/media/a/b.mp3?v=1')).headers.get('cache-control')).toContain('immutable');
   });
 
