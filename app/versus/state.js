@@ -11,5 +11,6 @@ export const vs = {
   teardown: [],         // funciones a ejecutar al cerrar
   types: [],            // [{seq, fn}] huevos de pascua por teclado
   keyBuf: '',
+  onLetra: null,        // (anim, keyBuf) en cada letra tecleada
   songPos: {},          // clave de canción → posición donde se quedó (el ganador sigue la canción)
 };
