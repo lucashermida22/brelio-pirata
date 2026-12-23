@@ -4,6 +4,7 @@
 // Con `otro` en vez de `zona`, la escena no va en el motor común: trae el suyo y su propio lienzo (otros.js).
 import { cascada } from '../../dragon/primera/cascada.js';
 import { nubes } from '../../dragon/zonas/nubes/index.js';
+import { AIRE_PELICULA, PELICULA } from '../../dragon/zonas/nubes/vuelo.js';
 import { pozaDeAlex } from '../../dragon/zonas/japon/index.js';
 import { cubos, momentoCubos } from '../../dragon/zonas/cubos/index.js';
 import { momento } from '../../dragon/zonas/cubos/momentos-guion.js';
@@ -24,7 +25,7 @@ const dice = (quien) => {      // la cámara de cada uno: toma avisa de los cort
 export const zonas = () => ({
   grupo: { otro: grupo, antes: true, peso: 0 },
   cascada: { zona: { ...cascada(), puntos: 1.6e6 }, peso: 0.2 },
-  nubes: { zona: { ...nubes('.', 'mar-de-nubes'), ficheros: { 'dragon.glb': DRAGON }, puntos: 1.38e6 }, peso: 0.2, calienta: [1, 4, 8] },
+  nubes: { zona: { ...nubes('.', AIRE_PELICULA, PELICULA), ficheros: { 'dragon.glb': DRAGON }, puntos: 1.38e6 }, peso: 0.2, calienta: [1, 4, 8] },
   desierto: { zona: desierto(), peso: 0.4, calienta: [5.8, 10.9] },
   poza: { zona: { ...pozaDeAlex(), puntos: 0.86e6 }, peso: 0.3 },
   ...Object.fromEntries(CUBOS.map((tramo, i) => [`cubos${i}`, { zona: cubos(DATOS, { tramo }), peso: i ? 0.1 : 0.3 }])),

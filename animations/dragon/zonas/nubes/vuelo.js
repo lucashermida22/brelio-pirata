@@ -30,6 +30,17 @@ const CRESTA = {
 const TOMAS = { 'plano-amanecer': AMANECER, 'plano-rasante': RASANTE, 'plano-cresta': CRESTA };
 export const amanecer = (cual) => { const p = TOMAS[cual] || CRESTA; return vuelo(p.aire, p.dur, 30, p); };
 
+// «Convocados»: por encima del mar, detrás del dragón y con el sol de frente. Al final se vence y la cámara queda encima, a su lado: en el segundo 8,5 el ala tiene que verse desde donde siempre, que el paso al desierto encaja ahí.
+const BAJA = [-34, 41.26, 0], ALZA = 34;      // de él a la cámara en el 8,5; y cuánto más alto va que en RUTA
+// El sol, un poco más alto que en el mar de siempre, para que asome por encima de las torres, y la sombra menos morada.
+export const AIRE_PELICULA = { de: 'mar-de-nubes', sol: [-0.545, 0.142, -0.826], cenit: [0.76, 0.96, 1.5], horizonte: [1.35, 1, 0.95], indirecta: [0.86, 0.72, 0.8] };
+export const PELICULA = {
+  libre: true, fov: 46,
+  ruta: [[0, [0, 30]], [2, [10, 21]], [4, [22, 21]], ...RUTA.slice(3).map(([t, [x, y]]) => [t, [x, y + ALZA]])],
+  cam: [[0, [24, 9, -50]], [2.5, [17, 7, -39]], [5, [5, 7, -37]], [6.7, [-8, 13, -36]], [8.5, BAJA], [11, [-34, 40, 10]]],
+  mira(p, R, L, t) { const k = Math.min(1, Math.max(0, (t - 1) / 3)), x = Math.min(1, Math.max(0, (t - 6) / 2.5)), e = x * x * (3 - 2 * x), d = 12 + 10 * k - 20 * e; return [p[0] + R[0] * d, p[1] + (5 - 0.2 * p[1]) * (1 - e) + 9.65 * e, p[2] + R[2] * d]; },
+};
+
 export function vuelo(ambiente, dur = 16, fps = 30, plan = null) {
   const RU = plan?.ruta || RUTA, CA = plan?.cam || CAM;
   const R = plan?.rumbo || [-0.62, 0, -0.785], L = [-R[2], 0, R[0]], O = plan?.origen || [0, 0, 0], V = plan?.V || 25, s0 = plan?.sale || 0, n = dur * fps + 1, sitio = (t) => { const [s, y] = curva(RU, t); const d = s0 + V * t; return [O[0] + R[0] * d + L[0] * s, y, O[2] + R[2] * d + L[2] * s]; };

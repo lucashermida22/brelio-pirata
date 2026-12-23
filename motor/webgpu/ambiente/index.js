@@ -32,9 +32,10 @@ export function relampago(t, cuanto, cam) {
   return [cam.pos[0] + d[0] * lejos, cam.pos[2] + d[2] * lejos, f * cuanto, s, lejos];
 }
 
-export async function creaFondo(k) { const p = await k.pinta(FONDO.replace('DISCO', k.ajustes.nubeFoto ? '1.' : '0.'), k.capa(k.L0), { n: 'fondo', pro: 'mira' }); return { opaco(q) { q.setPipeline(p); q.draw(3); } }; }
+/** disco: el sol, redondo a cualquier resolución, en vez del de la foto del cielo. Entonces, crea() también con disco: true */
+export async function creaFondo(k, { disco = false } = {}) { const p = await k.pinta(FONDO.replace('DISCO', disco || k.ajustes.nubeFoto ? '1.' : '0.'), k.capa(k.L0), { n: 'fondo', pro: 'mira' }); return { opaco(q) { q.setPipeline(p); q.draw(3); } }; }
 
-export async function crea(k, { estela = null, suelo = 0 } = {}) {
+export async function crea(k, { estela = null, suelo = 0, disco = false } = {}) {
   const { G, L0, Lpin, plano, tex, grupo, bufer, modulo, calcula, pinta, capa, tRui, sRep, ajustes } = k, uAm = G.createBuffer({ size: LARGO_AIRE, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }); k.pon(15, uAm);
   const B = GPUBufferUsage, X = GPUTextureUsage, HDR = 'rgba16float', PASO = ajustes.nubePaso || 3, CUANTOS = ajustes.nubePasos || 64, REJA = ajustes.nubeLuz || [96, 40, 64], NE = 40, dA = new Float32Array(LARGO_AIRE / 4);
   const FOTO = ajustes.nubeFoto && { ...ajustes.nubeFoto };      // nubes para vídeo: foto.wgsl.js
@@ -53,7 +54,7 @@ export async function crea(k, { estela = null, suelo = 0 } = {}) {
   const gCi = G.createBindGroup({ layout: cCie.getBindGroupLayout(0), entries: [tCie.createView({ mipLevelCount: 1 }), foto.createView(), tRui.createView(), sRep, { buffer: uCi }].map((resource, binding) => ({ binding, resource })) });
   let cieloHecho = '';
   const pintaCielo = (r, sol, ya) => {
-    const d = new Float32Array([...sol, r.intensidad, ...r.cenit, r.turbio, ...r.horizonte, r.velo, ...v.norma(r.luna), r.noche, r.cielo, 0, FOTO ? 0 : 80, r.cubierto]), firma = r.cielo ? d.join() : '0'; if (firma === cieloHecho || (cieloHecho && !ya)) return; cieloHecho = firma;
+    const d = new Float32Array([...sol, r.intensidad, ...r.cenit, r.turbio, ...r.horizonte, r.velo, ...v.norma(r.luna), r.noche, r.cielo, 0, FOTO || disco ? 0 : 80, r.cubierto]), firma = r.cielo ? d.join() : '0'; if (firma === cieloHecho || (cieloHecho && !ya)) return; cieloHecho = firma;
     G.queue.writeBuffer(uCi, 0, d); const e = G.createCommandEncoder(), q = e.beginComputePass(); q.setPipeline(cCie); q.setBindGroup(0, gCi); q.dispatchWorkgroups(128, 64); q.end(); G.queue.submit([e.finish()]); k.niveles(tCie, HDR, 8);
   };
 
