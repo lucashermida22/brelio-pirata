@@ -50,7 +50,7 @@ function comun(datos, tipo) {
 export const enCorte = (x, { cortes, fps }) => (cortes?.some((c) => Math.floor(x) === Math.round(c * fps) - 1) ? Math.floor(x) : x);
 
 /** Dragón: vértices empaquetados, texturas si las trae, y su pose en cada fotograma del plano ya en el mundo. piel: otro GLB del que sacar las texturas, si este solo trae el movimiento.
- *  Para dirigir a quien sea sin tocar su clip, el plano puede traer hora(t) → segundo del clip, gesto(huesos, t), que retoca los huesos ya puestos (gesto.js), dragon.talla y lleva(nodo) → false para lo que no se pinta. */
+ *  Para dirigir a quien sea sin tocar su clip, el plano puede traer hora(t) → segundo del clip, gesto(huesos, t), que retoca los huesos ya puestos (gesto.js), dragon.talla y lleva(nodo) → false para lo que no se pinta. pegados: nombres de nodos sin piel que hueso() también sabrá seguir, como la palma de una mano. */
 export async function dragon(url, plano, cuenta, piel) {
   const b = (await baja(url, cuenta)).buffer, dv = new DataView(b);
   if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('El dragón no es un GLB');
@@ -110,7 +110,7 @@ export async function dragon(url, plano, cuenta, piel) {
   const orden = []; const hijos = (i) => { orden.push(i); (g.nodes[i].children || []).forEach(hijos); };
   g.nodes.forEach((_, i) => { if (padre[i] < 0) hijos(i); });
   const nudo = Object.fromEntries(g.nodes.map((n, i) => [n.name, i]));
-  const nf = plano.dragon.pos.length, H = new Float32Array(nf * nh * 12), donde = new Float32Array(nf * nh * 3), propio = clips[plano.clip];
+  const nf = plano.dragon.pos.length, H = new Float32Array(nf * nh * 12), donde = new Float32Array(nf * nh * 3), aparte = (plano.pegados || []).map((nombre) => ({ nombre, j: g.nodes.findIndex((n) => n.name === nombre), p: new Float32Array(nf * 3) })).filter((x) => x.j >= 0), propio = clips[plano.clip];
   for (let f = 0; f < nf; f++) {
     const t = plano.hora ? plano.hora(f / plano.fps) : f / plano.fps, loc = g.nodes.map((n) => ({ translation: n.translation || [0, 0, 0], rotation: n.rotation || [0, 0, 0, 1], scale: n.scale || [1, 1, 1] }));
     const tr = plano.tramos?.length > 1 && plano.tramos.findLast((x) => t >= x.desde), suyo = tr && clips[tr.clip];
@@ -125,6 +125,7 @@ export async function dragon(url, plano, cuenta, piel) {
     plano.gesto?.({ loc, padre, nodos: g.nodes }, f / plano.fps);
     const e = plano.dragon.talla || 1, raiz = trs(plano.dragon.pos[f], plano.dragon.quat[f], [e, e, e]), M = [];
     for (const i of orden) { const l = loc[i], m = trs(l.translation, l.rotation, l.scale); M[i] = mult(padre[i] < 0 ? raiz : M[padre[i]], m); }
+    aparte.forEach(({ j, p }) => p.set(M[j].slice(12, 15), f * 3));
     S.joints.forEach((j, k) => { donde.set(M[j].slice(12, 15), (f * nh + k) * 3); const m = mult(M[j], ibm.subarray(k * 16, k * 16 + 16)), o = (f * nh + k) * 12; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) H[o + r * 4 + c] = m[c * 4 + r]; });
   }
   const pose = (i, f) => {   // un vértice en un fotograma, para saber cuándo toca el agua
@@ -132,9 +133,11 @@ export async function dragon(url, plano, cuenta, piel) {
     for (let k = 0; k < 4; k++) if (w[k]) { const h = (f * nh + j[k]) * 12, q = w[k] / 65535; for (let a = 0; a < 3; a++) r[a] += q * (H[h + a * 4] * x + H[h + a * 4 + 1] * y + H[h + a * 4 + 2] * z + H[h + a * 4 + 3]); }
     return r;
   };
+  const lineal = (p, paso, desde) => (t) => { const x = Math.min(nf - 1.001, Math.max(0, t * plano.fps)), i = Math.floor(x), a = i * paso + desde, b = a + paso; return [0, 1, 2].map((c) => p[a + c] + (p[b + c] - p[a + c]) * (x - i)); };
   const hueso = (nombre) => {      // (t) => dónde está ese hueso en el segundo t: para pegarle una zona de estilo, unas chispas…
+    const s = aparte.find((x) => x.nombre === nombre); if (s) return lineal(s.p, 3, 0);
     const k = S.joints.findIndex((j) => g.nodes[j].name === nombre); if (k < 0) throw new Error(`El dragón no tiene el hueso ${nombre}`);
-    return (t) => { const x = Math.min(nf - 1.001, Math.max(0, t * plano.fps)), i = Math.floor(x), a = (i * nh + k) * 3, b = a + nh * 3; return [0, 1, 2].map((c) => donde[a + c] + (donde[b + c] - donde[a + c]) * (x - i)); };
+    return lineal(donde, nh * 3, k * 3);
   };
   return { vb, ib, tono, partes, nv, H, nh, nf, pose, hueso, nombres: S.joints.map((j) => g.nodes[j].name), propio: !!propio };
 }

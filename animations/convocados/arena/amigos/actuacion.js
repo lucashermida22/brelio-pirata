@@ -28,10 +28,12 @@ export const DRAGON = {
   cuello: [[0, 1.2, 0], [CAE, 1, 0], [6, .3, 0], [6.2, .1, .1, 0], [6.28, .1, .1, .5], [6.36, .1, .1, -.5], [6.44, .1, .1, .45], [6.55, .15, .1, -.2], [6.8, .4, .3, 0], [12, .4, .3, 0], [13, .25, .3, 0], [22.9, .25, .3, 0], [23, .5, .4, 0], [25.2, 1.35, .75, 0], [28.5, 1.4, .75, 0], [30.3, 1.3, .6, 0], [30.7, 1.2, .45, 0], [34.8, 1.2, .45, 0], [35.6, 1.1, .2, .1], [37.2, 1.1, .2, .1], [37.3, .7, .5, 0], [RODEA, .5, .4, 0], [BAJA + 1, .3, .1, 0], [59, .3, .1, 0], [61, .8, .5, 0]],
   tramos: [{ clip: 'sentado', desde: 0 }, { clip: 'garra', desde: 6.4, ritmo: [[0, 0], [.9, 1.3], [5.6, 1.75], [6.8, 3]] }, { clip: 'sentado', desde: 13.2 }, { clip: 'sentado', desde: 18.7 }, { clip: 'garra', desde: 25.6, ritmo: [[0, 0], [1.2, 1.3], [2, 1.5], [3.2, 3]] }, { clip: 'sentado', desde: 28.8 }, { clip: 'confuso', desde: 34.6 }, { clip: 'sentado', desde: 37.3 }, { clip: 'sentado', desde: 42.8 }, { clip: 'sentado', desde: 48.3 }, { clip: 'ruge', desde: 53.8 }, { clip: 'sentado', desde: 58.8 }],
 };
-const caidas = [7.9, 7.9, 9.2, 9.2, 10.5, 10.5, 11.9];      // cuándo pisa cada uno
+const COGE = .2, caidas = [7.9, 7.9, 9.2, 9.2, 10.5, 10.5, 11.9];      // cuándo pisa cada uno
 export const GOLPES = caidas.map((t, i) => ({ t, x: CIRCULOS[i][0], z: CIRCULOS[i][2], fuerza: [.8, .7, .8, .6, .9, 1.2, 1.8][i] })).concat({ t: CAE, x: DETRAS[0], z: DETRAS[2] + 2, fuerza: 4 });
-// las cartas: salen de la garra, vuelan a su círculo y de cada una sale su amigo. El color, el de su carta en el guion
-export const CARTAS = [['ALEX', 'plata'], ['POL', 'oro'], ['JOAN', 'plata'], ['ANA', 'oro'], ['ÁLVARO', 'oro'], ['MATI', 'prisma'], ['LUCAS', 'oro']].map(([nombre, color], i) => ({ nombre, color, abre: ABRE + i * .04, sale: caidas[i] - 1.15 - (i % 2) * .08, llega: caidas[i] - .5, a: CIRCULOS[i] }));
+// las cartas: salen de la garra y cada uno coge la suya en el aire, al salir de su círculo. Se la queda en la mano hasta el corte al mostrador. El color, el de su carta en el guion
+export const CARTAS = [['ALEX', 'plata'], ['POL', 'oro'], ['JOAN', 'plata'], ['ANA', 'oro'], ['ÁLVARO', 'oro'], ['MATI', 'prisma'], ['LUCAS', 'oro']].map(([nombre, color], i) => ({ nombre, color, abre: ABRE + i * .04, sale: caidas[i] - 1.15 - (i % 2) * .08, llega: caidas[i] - COGE, fuera: ACTOS.contodo - .02 }));
+// el brazo que la coge: arriba a por ella, y luego la enseña junto al hombro. Con la derecha, si no dice otra cosa su `mano`: Alex lleva el café, y Pol taparía la de Alex
+const coge = (i, mano) => { const t = caidas[i], sube = [[t - .5, 0], [t - .36, 1]], fin = [[ACTOS.contodo - .02, 1], [ACTOS.contodo, 0]], K = (alto, bajo) => [...sube.map((k) => [...k, ...alto]), [t + .45, 1, ...alto], [t + 1, 1, ...bajo], ...fin.map((k) => [...k, ...bajo])]; return { mano, brazo: K([.45, .8, .4], [.75, -.45, .5]), antebrazo: K([.2, .95, .2], [.35, .85, .4]) }; };
 // lo que luce cada círculo: flojo al principio, fuerte cuando sale alguien; el de Jordi late
 export const luces = (t) => CIRCULOS.map((_, i) => (i === 7 ? (t < 13 ? .3 : .75 + .45 * Math.sin(t * 3.1)) : t < caidas[i] - .5 ? .3 : .55 + 1.6 * Math.exp(-Math.max(0, t - caidas[i]) * 2.5)));
 
@@ -54,14 +56,14 @@ const ruta = (i, propia) => {
 const cubre = (de, a) => [[FUEGO + .5, ...de], [FUEGO + 1.3, ...a], [DING, ...a], [DING + .3, 0, 0, 0]];
 const agacha = (t, k, dura, mas = []) => [[t - .03, 0], [t + .07, k], [t + dura, 0], ...mas, [TOPAN - .05, 0], [TOPAN + .08, .35], [BARRA - .04, .2], [BARRA, 0], [RODEA - .04, 0], [RODEA, .1], [VUELTA + .35, .3], [54, .42], [57, .36], [59.5, .44], [FUEGO + .4, .4], [FUEGO + 1.2, .95], [DING, .95], [DING + .35, 0]];
 
-const persona = (i, d) => { const cubo = /cubos/.test(d.glb); return { ...d, esta: caidas[i], talla: (d.talla || 1) * (cubo ? CUBOS : GENTE), cabezon: d.cabezon || (cubo ? 1 : 1.8), alza: alza.map(([t, k]) => [t, k * (cubo ? .72 : .5)]), ruta: ruta(i, d.ruta || []), agacha: agacha(caidas[i], d.cae || .5, d.levanta || .5, d.agacha), mira: miradas(i, d.mira || [[0, 0, 0]]) }; };
+const persona = (i, d) => { const cubo = /cubos/.test(d.glb); return { ...d, esta: caidas[i], coge: coge(i, d.mano || 'R'), talla: (d.talla || 1) * (cubo ? CUBOS : GENTE), cabezon: d.cabezon || (cubo ? 1 : 1.8), alza: alza.map(([t, k]) => [t, k * (cubo ? .72 : .5)]), ruta: ruta(i, d.ruta || []), agacha: agacha(caidas[i], d.cae || .5, d.levanta || .5, d.agacha), mira: miradas(i, d.mira || [[0, 0, 0]]) }; };
 const brazos = (l, r, antes = {}) => ({ brazo_L: [...(antes.L || [[0, 0, 0, 0]]), [VUELTA, 0, 0, 0], [VUELTA + .35, ...l], [57, l[0] + .12, l[1], l[2]], ...cubre(l, [-2.5, 0, -.35])], brazo_R: [...(antes.R || [[0, 0, 0, 0]]), [VUELTA, 0, 0, 0], [VUELTA + .35, ...r], [57, r[0] - .1, r[1], r[2]], ...cubre(r, [-2.5, 0, .35])] });
 
 const corta = (de, a) => Array.from({ length: Math.ceil((a - de) / 2.5) }, (_, i) => ({ clip: 'escena', desde: de + i * 2.5 }));      // su clip de cortar, en bucle. Empieza en el segundo .8, donde lo deja el kebab realista
 export const AMIGOS = [
-  persona(0, { quien: 'alex', glb: 'alex-pie.glb', clip: 'escena', cae: .32, levanta: .7,      // cae de pie con la taza llena y le da un sorbo
+  persona(0, { quien: 'alex', mano: 'L', glb: 'alex-pie.glb', clip: 'escena', cae: .32, levanta: .7,      // cae de pie con la taza llena y le da un sorbo
     hora: [[0, .3], [9.2, 2.4], [11.6, 4.9], [18, 5.6], [40.3, 5.9], [42.53, 2.6], [46.98, 5.2], [RODEA, 5.4], [DUR, 6.6]], huesos: { brazo_L: [[VUELTA, 0, 0, 0], [VUELTA + .35, -1.1, 0, .3], [FUEGO, -1.1, 0, .3], [FUEGO + 1, -2.3, 0, -.3], [DING, -2.3, 0, -.3], [DING + .3, 0, 0, 0]] } }),
-  persona(1, { quien: 'pol', glb: 'pol-cubos.glb', clip: 'fila', talla: .97, cae: .5, levanta: .3,      // rebota como en Minecraft y saluda
+  persona(1, { quien: 'pol', mano: 'L', glb: 'pol-cubos.glb', clip: 'fila', talla: .97, cae: .5, levanta: .3,      // rebota como en Minecraft y saluda
     ruta: [[7.98, ...CIRCULOS[1], GIROS[1]], [8.42, ...CIRCULOS[1], GIROS[1], 'salto', .7]], hora: [[0, 0], [8.4, .9], [12.9, 5.4], [18, 6.8], [40.3, 0], [44.75, 4], [DUR, 6.5]], huesos: brazos([-1.35, 0, -.2], [-1.6, 0, .2]) }),
   persona(2, { quien: 'joan', glb: 'joan-cubos.glb', clip: 'fila', talla: 1.02, cae: .9, levanta: .9,      // con el pico al hombro; se queda dormido de pie hasta que Ana insiste
     hora: [[0, 3.2], [9.2, 3.2], [10.1, 3.5], [12.6, 6.3], [13, 6.4], [17.9, 3.15], [20.5, 3.3], [40.3, 3.15], [44.75, 3.4], [RODEA, 3.15], [DUR, 3.4]], mira: [[0, 0, 0], [11.2, 0, 0], [11.5, .8, 0], [12.4, .8, 0], [13, 0, 0]], huesos: brazos([-1.2, 0, .1], [-2.2, 0, -.2]) }),

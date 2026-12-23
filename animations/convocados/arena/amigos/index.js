@@ -17,7 +17,7 @@ export { DRAGON, GOLPES, CIRCULOS, CORTES, ACTOS, CARTAS, luces, anillo, cunas, 
 const N = Math.round(DUR * FPS) + 2;
 const leeAmigos = ({ figuras = '/media/convocados/figuras/', cuenta, solo } = {}) => Promise.all(AMIGOS.filter((a) => !solo || solo.includes(a.quien)).map(async (a) => {
   const c = cuerpo(a), en = Array.from({ length: N }, (_, i) => c.via.en(i / FPS));
-  return { ...await leePersona(figuras + a.glb, { pos: en.map((p) => p.slice(0, 3)), giro: en.map((p) => p[3]), dur: DUR, clip: a.clip, fps: FPS, plano: { hora: a.hora && ((t) => recta(a.hora, t, 1)), tramos: a.tramos, funde: a.funde, gesto: c.gesto, lleva: a.lleva, talla: a.talla } }, cuenta), quien: a.quien, cortes: CORTES };
+  return { ...await leePersona(figuras + a.glb, { pos: en.map((p) => p.slice(0, 3)), giro: en.map((p) => p[3]), dur: DUR, clip: a.clip, fps: FPS, plano: { hora: a.hora && ((t) => recta(a.hora, t, 1)), tramos: a.tramos, funde: a.funde, gesto: c.gesto, lleva: a.lleva, pegados: ['mano_L', 'mano_R'], talla: a.talla } }, cuenta), quien: a.quien, cortes: CORTES };
 }));
 
 const plano = (t) => PLANOS.findLast((p) => t >= p.de - 1e-6);
@@ -45,9 +45,11 @@ export function reparto({ figuras, solo, sinDragon, remata = '' } = {}) {
   const cabezas = (t) => altos.map(({ quien, a, cae, sobre }) => { const x = enCorte(Math.min(N - 1.01, Math.max(0, t * FPS)), { cortes: CORTES, fps: FPS }), i = Math.floor(x), u = x - i, p = [0, 1, 2].map((e) => a[i * 3 + e] * (1 - u) + a[i * 3 + 3 + e] * u); p[1] += sobre; return { quien, p, esta: t >= cae }; });
   // la garra que levanta, copiada aparte también
   const garra = (dr) => { const [a, b] = ['pataBpI', 'pataBpD'].map((n) => dr.hueso(n)), h = a(7.5)[1] > b(7.5)[1] ? a : b, n = Math.ceil(14 * FPS), p = Array.from({ length: n }, (_, i) => h(i / FPS)); return (t) => p[Math.min(n - 1, Math.max(0, Math.round(t * FPS)))]; };
+  // la mano con la que cada uno coge su carta, copiada igual
+  const mano = (p) => { const a = AMIGOS.find((x) => x.quien === p.quien), l = a.coge.mano, h = p.hueso(p.quien === 'mati' ? `Mati ${l} Hand` : /pol|joan|ana/.test(p.quien) ? `mano_${l}` : `Hand_${l}`), n = Math.ceil(ACTOS.contodo * FPS) + 1, m = new Float32Array(n * 3); for (let i = 0; i < n; i++) m.set(h(i / FPS), i * 3); return { lado: l === 'L' ? 1 : -1, en: (t) => { const x = Math.min(n - 1.01, Math.max(0, t * FPS)), i = Math.floor(x), u = x - i; return [0, 1, 2].map((e) => m[i * 3 + e] * (1 - u) + m[i * 3 + 3 + e] * u); } }; };
   return { lee, cabezas, async mas(k) {
-    const [gente, dr] = await lee(k.baja.cuenta); todo = null; altos = gente.map(apunta);
+    const [gente, dr] = await lee(k.baja.cuenta); todo = null; altos = gente.map(apunta); const manos = CARTAS.map((_, i) => gente.find((p) => p.quien === AMIGOS[i].quien)).map((p) => p && mano(p));
     const visto = remata ? gente.map((p) => ({ ...p, partes: p.partes.filter((x) => x.nombre !== 'cristal') })) : gente;      // pintado, Lucas va con la visera subida: si no, no se le ve la cara
-    return Promise.all([...visto.map((p) => creaPersona(k, p, { ambiente: AMBIENTE_PERSONA + remata, sol: 1 })), ...(dr ? [creaDragon({ ...k, plano: { ...k.plano, ...plano } }, dr, { ambiente: AMBIENTE + remata }), creaCartas(k, CARTAS, garra(dr))] : [])]);
+    return Promise.all([...visto.map((p) => creaPersona(k, p, { ambiente: AMBIENTE_PERSONA + remata, sol: 1 })), ...(dr ? [creaDragon({ ...k, plano: { ...k.plano, ...plano } }, dr, { ambiente: AMBIENTE + remata }), creaCartas(k, CARTAS, garra(dr), manos)] : [])]);
   } };
 }

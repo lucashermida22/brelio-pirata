@@ -2,6 +2,7 @@
 //   Todos los giros van en radianes y en los ejes de la figura: X a su izquierda, Y arriba, Z al frente. Las claves son [segundo, …] y se enlazan con suavidad.
 const NOMBRES = {      // el mismo hueso en los tres esqueletos: personas, Mati y los de cubos
   pelvis: ['Pelvis', 'Mati Pelvis', 'Cadera'], tronco: ['Spine1', 'Mati Spine1', 'Torso'], cuello: ['Neck', 'Mati Neck'], cabeza: ['Head', 'Mati Head', 'Cabeza'],
+  mano_L: ['Hand_L', 'Mati L Hand', 'mano_L'], mano_R: ['Hand_R', 'Mati R Hand', 'mano_R'],
   ...Object.fromEntries(['L', 'R'].flatMap((l) => [['brazo', 'UpperArm', 'Brazo'], ['antebrazo', 'Forearm', 'Antebrazo'], ['muslo', 'Thigh', 'Muslo'], ['pierna', 'Calf', 'Pierna'], ['pie', 'Foot', '-']].map(([n, a, b]) => [`${n}_${l}`, [`${a}_${l}`, `Mati ${l} ${a}`, `${b}_${l}`]]))),
 };
 const por = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
@@ -22,6 +23,7 @@ export function camino(ruta) {
 }
 
 /** f: { ruta, mira: [[t, giro, inclina, ladea]], agacha: [[t, cuánto]], ladea: [[t, x, y, z]] (todo el cuerpo), huesos: { brazo_L: [[t, x, y, z]] }, zancada (metros por paso doble), flota: su clip no pisa el suelo,
+ *  coge: { mano: 'L' | 'R', brazo: [[t, cuánto, x, y, z]], antebrazo: [[t, cuánto, x, y, z]] }: hacia dónde apuntan de verdad, haga lo que haga el clip (x, hacia fuera),
  *  alza: [[t, cuánto levanta la cara]], cabezon: lo que se agranda la cabeza, fijo o [[t, cuánto]] } */
 export function cuerpo(f) {
   const via = camino(f.ruta); let N = null;
@@ -42,6 +44,13 @@ export function cuerpo(f) {
     const baja = suela() - antes; if (Math.abs(baja) > 1e-4) { const i = N.pelvis, d = gir(inv(padre[i] < 0 ? [0, 0, 0, 1] : mundo(padre[i])), [0, -baja, 0]); loc[i].translation = Array.from(loc[i].translation, (x, e) => x + d[e]); }
     if (f.mira) { const [g, i0, l] = [1, 2, 3].map((e) => clave(f.mira, t, e)), i = i0 - (f.alza ? clave(f.alza, t) : 0), k = N.cuello === undefined ? 0 : .35; if (k) gira('cuello', i * k, g * k, l * k); gira('cabeza', i * (1 - k), g * (1 - k), l * (1 - k)); }
     if (f.cabezon) { const k = Array.isArray(f.cabezon) ? clave(f.cabezon, t) : f.cabezon; loc[N.cabeza].scale = Array.from(loc[N.cabeza].scale, (x) => x * k); }
+    if (f.coge) for (const [n, hijo] of [['brazo', 'antebrazo'], ['antebrazo', 'mano']]) {
+      const K = f.coge[n], k = clave(K, t), l = f.coge.mano, i = N[`${n}_${l}`], h = N[`${hijo}_${l}`]; if (!k) continue;
+      const uno = (v) => { const m = Math.hypot(...v); return v.map((x) => x / m); }, P = mundo(padre[i]), a = uno(gir(mundo(i), Array.from(loc[h].translation))), b = uno([clave(K, t, 2) * (l === 'L' ? 1 : -1), clave(K, t, 3), clave(K, t, 4)]);
+      const cos = Math.max(-.999, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]), ang = Math.acos(Math.min(1, cos)); if (ang < 1e-3) continue;
+      const e = uno([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]), s = Math.sin(ang * k / 2), q = [...e.map((x) => x * s), Math.cos(ang * k / 2)];
+      loc[i].rotation = por(por(por(inv(P), q), P), loc[i].rotation);
+    }
     f.mas?.(c, t, { gira, N, por, mundo });
   } };
 }
