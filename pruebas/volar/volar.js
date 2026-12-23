@@ -5,13 +5,18 @@ import { compas } from '../../motor/webgpu/compas.js';
 import { zonaMundo } from '../../motor/webgpu/mundo/zona.js';
 import sierra from '../../motor/webgpu/mundo/zonas/yosemite.js';
 import { zonaDesierto, eje as ejeDesierto } from '../../motor/webgpu/desierto/zona.js';
+import { creaEstela } from '../../motor/webgpu/desierto/estela.js';
+import { ENCIMA } from '../../motor/webgpu/desierto/encima.wgsl.js';
+import { ENCIMA_MONTE } from '../../motor/webgpu/mundo/encima.wgsl.js';
 import { dragonLibre, DUR } from './dragon.js';
 
 const q = new URLSearchParams(location.search), $ = (s) => document.querySelector(s), mundos = {}; let drag = null;      // drag: dónde está el dragón en este fotograma
-const mas = (id) => async (k, mundo) => { mundos[id] = mundo; return q.has('sinDragon') ? [] : [await dragonLibre(k, () => drag)]; };
+const mas = (id) => async (k, mundo) => { mundos[id] = mundo; return q.has('sinDragon') ? [] : [await dragonLibre(k, () => drag, { ambiente: id === 'desierto' ? ENCIMA : ENCIMA_MONTE })]; };
+// por dónde ha pasado el dragón en los últimos segundos: de ahí sale la arena que levanta
+const pasos = []; function huella(s) { const i = pasos.findIndex((x) => x.t >= s); if (i < 1) return null; const a = pasos[i - 1], b = pasos[i], d = b.t - a.t, k = (s - a.t) / d; return { pos: a.p.map((x, j) => x + (b.p[j] - x) * k), vel: a.p.map((x, j) => (b.p[j] - x) / d) }; }
 const ZONAS = [
   { ...sierra, zona: zonaMundo(sierra, { mas: mas(sierra.id) }) },
-  { id: 'desierto', nombre: 'Desierto', eje: ejeDesierto, zona: zonaDesierto({ base: new URL('../../motor/webgpu/desierto/assets', location.href).href, mas: mas('desierto') }) },
+  { id: 'desierto', nombre: 'Desierto', eje: ejeDesierto, zona: zonaDesierto({ base: new URL('../../motor/webgpu/desierto/assets', location.href).href, mas: async (k, d) => [...await mas('desierto')(k, d), await creaEstela(k, { alto: d.alto, viento: [0.95, -0.31], ruta: huella })] }) },
 ];
 const toca = compas(), canvas = document.createElement('canvas'); document.body.prepend(canvas);
 const di = (s) => { $('#c').textContent = s; }, avisa = (s) => { if (espera || !/^(Descargando|Preparando)/.test(s)) di(s); };      // lo que se prepara de fondo no se cuenta encima del vuelo
@@ -46,6 +51,7 @@ function vuela(dt) {
   // cámara: detrás y algo arriba, con retraso
   const la = yo ? 0 : 0.5 * Math.sin(t * 0.13), at = dirDe(vu.r + la, vu.c * 0.6), di2 = 34 + (vu.v - 34) * 0.12, ob = [vu.p[0] - at[0] * di2, vu.p[1] - at[1] * di2 + 8.5, vu.p[2] - at[2] * di2]; vu.cam = vu.cam ? vu.cam.map((x, i) => suave(x + dirDe(vu.r, vu.c)[i] * vu.v * dt * 0.75, ob[i], 1.9, dt)) : ob; 
   let piso = -1e4; for (const q of [0, 0.25, 0.5, 0.75]) { const a = vu.cam.map((x, i) => x + (vu.p[i] - x) * q); piso = Math.max(piso, suelo(a[0], a[2]) + 5); } vu.piso = vu.piso == null || corte ? piso : suave(vu.piso, piso, piso > vu.piso ? 5 : 1.5, dt); vu.cam[1] = Math.max(vu.cam[1], vu.piso);      // ni un árbol entre el ojo y el dragón
+  if (corte) pasos.length = 0; pasos.push({ t, p: [...vu.p] }); if (pasos.length > 1 && pasos[0].t < t - 5) pasos.shift();
   return { pos: vu.cam, target: V.mas(vu.p, dirDe(vu.r, vu.c), 26), fov: 52 + (vu.v - 34) * 0.16 };
 }
 const dragon = () => ({ pos: vu.p, quat: quat(vu.r, vu.c, vu.a), fase });
@@ -60,7 +66,7 @@ async function arranca() {
   const mide = () => m.tam(innerWidth, innerHeight, Math.min(devicePixelRatio, 2)); mide(); addEventListener('resize', mide);
   for (const z of ZONAS) { const b = document.createElement('button'); b.textContent = z.nombre; b.dataset.z = z.id; b.style.marginRight = '8px'; b.addEventListener('click', () => { b.blur(); cambia(z); }); $('#z').append(b); }
   pasa(z); espera = false; di('');
-  const adelanta = (s) => { let c; for (; t < s; t += 1 / 60) c = vuela(1 / 60); return { pos: [...c.pos], target: [...c.target], fov: c.fov }; };      // el vuelo solo, hasta ese segundo
+  const adelanta = (s) => { let c; for (; t < s; t += 1 / 60) { c = vuela(1 / 60); corte = false; } return { pos: [...c.pos], target: [...c.target], fov: c.fov }; };      // el vuelo solo, hasta ese segundo
   window.volar = { adelanta, m, vu, vuela: Object.assign(vuela, { yo: (x) => { yo = x; }, tecla: (k) => { teclas.clear(); if (k) teclas.add(k); } }), mundos, ZONAS, dragon, pasa, foto: async (cam, n = 10, tt = 5, d = null) => { drag = d; for (let i = 0; i < n; i++) { m.cuadro(tt + i / 60, 1 / 60, { fov: 52, near: 0.5, far: 120000, ...cam, corte: i === 0 }); await m.espera(); } } };
   if (q.has('quieto')) return; requestAnimationFrame(va); for (const o of ZONAS) if (o !== z) await m.prepara(o.zona);      // la siguiente, de fondo
 }

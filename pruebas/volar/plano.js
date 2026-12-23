@@ -4,6 +4,7 @@
 import { crea, MAXIMA } from '../../motor/webgpu/index.js';
 import { zonaMundo } from '../../motor/webgpu/mundo/zona.js';
 import sierra from '../../motor/webgpu/mundo/zonas/yosemite.js';
+import { ENCIMA_MONTE } from '../../motor/webgpu/mundo/encima.wgsl.js';
 import { dragonLibre, DUR } from './dragon.js';
 
 const q = new URLSearchParams(location.search), canvas = document.createElement('canvas'); document.body.prepend(canvas);
@@ -17,7 +18,9 @@ const camara = (t) => ({ pos: [-1500 + 19.7 * t, 170 + 1.5 * t, 1400 - 7.1 * t],
 const fotogramas = Array.from({ length: (T0 + TOTAL + 1) * FPS }, (_, i) => camara(i / FPS - T0)), lista = (n) => fotogramas.map((c) => c[n]);
 const plano = { fps: FPS, camara: { pos: lista('pos'), target: lista('target'), fov: lista('fov'), near: 0.5, far: 120000 } };
 
-let ahora = 0; const zona = zonaMundo(sierra, { plano, mas: async (k) => [{ prepara(f) { ahora = f.t - T0; } }, await dragonLibre(k, () => dragon(ahora))] });
+// Aire del valle entre la cámara y el dragón: sin él parece pegado encima
+const NIEBLA = 'let dn = p - vec3f(-1440., 165., 1385.); d += .0004 * exp(-dot(dn, dn) / 9000.) * (.6 + .8 * textureSampleLevel(tRui, sRep, p / 90., 0.).b);';
+let ahora = 0; const zona = zonaMundo(sierra, { plano, niebla: NIEBLA, mas: async (k) => [{ prepara(f) { ahora = f.t - T0; } }, await dragonLibre(k, () => dragon(ahora), { ambiente: ENCIMA_MONTE })] });
 try {
   const mundo = { vista: 6500, ...(q.has('n') ? { n: +q.get('n') } : {}) };
   const m = await crea({ canvas, zona, escala: +(q.get('escala') || 1), ajustes: { ...(q.has('fina') ? { ...MAXIMA, cielo: 4096 } : {}), ...(q.has('ligero') ? { sombra: 2048, cielo: 1024, lejos: 1024 } : {}), mundo } }); m.tam(+(q.get('w') || 1920), +(q.get('h') || 1080), 1);

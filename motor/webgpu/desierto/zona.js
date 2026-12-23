@@ -1,5 +1,7 @@
 // Zona completa del motor: dunas, cielo y calima.
 //   const desierto = zonaDesierto({ base: '/ruta/a/desierto/assets', plano, mas });      m.prepara(desierto), m.cambia(desierto)
+//     niebla  WGSL que suma polvo al aire: se escribe con p, el punto, y d, lo que ya hay
+//     camara  el revelado de la zona, como en el motor
 //     mas  async (k, desierto) → piezas que viven en ella (dragón, fondo lejano, partículas). Van antes que la arena.
 import { v } from '../mates.js';
 import { creaDesierto } from './index.js';
@@ -7,13 +9,14 @@ import { cargaFondo, creaFondo } from '../lejos/index.js';
 import { LEJANIA, CIELO, FONDO, solSuelo, polvo } from './aire.wgsl.js';
 
 const LIBRE = { fps: 1, camara: { pos: Array(3601).fill([0, 300, 0]), target: Array(3601).fill([0, 300, -1]), fov: Array(3601).fill(52) } };
-export const LUZ = { sol: [-0.80, 0.215, -0.50], fuera: 15, calima: 0.28, alto: 1300, cirros: 0.55, exposicion: 0.52 };
+export const LUZ = { sol: [-0.80, 0.215, -0.50], fuera: 15, calima: 0.15, alto: 1300, cirros: 0.55, exposicion: 0.54 };
+export const CAMARA = { auto: 0.12, sombras: 0.03, color: 1.02, grano: 0.018 };
 export const eje = (z) => [260 * Math.sin(z / 900), z];
 
 // Al suroeste la arena se acaba al pie de las mesas de Monument Valley. El norte de las paredes queda al sol y el este en sombra.
 export const MESAS = { lugar: 'monumento', centro: [-6000, 5000], cero: 1650 }, ORILLA = { hacia: [-0.83, 0.558], desde: 2600, hasta: 6800, hunde: 170 };
 
-export function zonaDesierto({ id = 'desierto', base, plano = LIBRE, mas, mesas = MESAS, orilla = mesas && ORILLA, ...cambia } = {}) {
+export function zonaDesierto({ id = 'desierto', base, plano = LIBRE, mas, mesas = MESAS, orilla = mesas && ORILLA, niebla = '', camara = CAMARA, ...cambia } = {}) {
   const z = { ...LUZ, ...cambia }, L = v.norma(z.sol), X = v.norma([L[2], 0, -L[0]]), Y = v.cruz(L, X), esol = solSuelo(z, L[1]), R = 4500, p = polvo(z);
   const lados = [X, Y, L].map((e) => { const q = [-R, R].flatMap((x) => [-R, R].flatMap((w) => [-60, 260].map((y) => v.punto(e, [x, y, w])))); return [Math.min(...q), Math.max(...q)]; });
   return {
@@ -21,7 +24,7 @@ export function zonaDesierto({ id = 'desierto', base, plano = LIBRE, mas, mesas 
     async carga(x) {
       const sitio = mesas ? await cargaFondo(x, mesas.lugar) : null;
       // la bruma en volumen solo pone los rayos y las sombras del polvo de cerca; el resto del aire va por fórmula, hasta el horizonte
-      return { sitio, plano, solar: { X, Y, L, x: lados[0], y: lados[1], z: lados[2] }, esol, lejos: 2600, comun: LEJANIA(z), diafragma: [[0, z.exposicion], [1, z.exposicion]], densidad: `fn densidad(p: vec3f) -> f32 { return ${(p.s[1] * 0.25).toExponential(4)} * exp(-max(p.y, 0.) / 60.) * (.4 + 1.2 * textureSampleLevel(tRui, sRep, p / 340. + vec3f(-M.t.y * .02, 0., 0.), 0.).b); }` };
+      return { sitio, plano, solar: { X, Y, L, x: lados[0], y: lados[1], z: lados[2] }, esol, lejos: 2600, camara, comun: LEJANIA(z), diafragma: [[0, z.exposicion], [1, z.exposicion]], densidad: `fn densidad(p: vec3f) -> f32 { var d = ${(p.s[1] * 0.25).toExponential(4)} * exp(-max(p.y, 0.) / 60.) * (.4 + 1.2 * textureSampleLevel(tRui, sRep, p / 340. + vec3f(-M.t.y * .02, 0., 0.), 0.).b); ${niebla} return d; }` };
     },
     async monta(k) {
       const { G, HDR } = k, U = GPUTextureUsage, cw = k.ajustes.cielo || 2048, t = k.tex(cw, cw / 2, HDR, U.TEXTURE_BINDING | U.STORAGE_BINDING | U.RENDER_ATTACHMENT | U.COPY_SRC, { niveles: 9 }), s = G.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat', magFilter: 'linear', minFilter: 'linear' });

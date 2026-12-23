@@ -63,10 +63,10 @@ fn marcha(o: vec3f, d: vec3f, t0: f32, cono: f32, pasos: i32, tope: f32) -> vec2
 export const MITADES = /* wgsl */`
 @group(0) @binding(0) var t: texture_2d<f32>; @group(0) @binding(1) var sale: texture_storage_2d<rg32float, write>;
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) { let i = vec2i(g.xy) * 2; if (any(g.xy >= textureDimensions(sale))) { return; } textureStore(sale, g.xy, (textureLoad(t, i, 0) + textureLoad(t, i + vec2i(1, 0), 0) + textureLoad(t, i + vec2i(0, 1), 0) + textureLoad(t, i + vec2i(1, 1), 0)) * .25); }`;
-// Lo más alto de cada bloque; luego, contando los ocho vecinos
+// Lo más alto de cada bloque; luego, contando los ocho vecinos. Cada cara por su lado: entre dos puntos la cresta sube más que en ellos, y el rayo la atravesaba
 export const CIMAS = /* wgsl */`
 @group(0) @binding(0) var t: texture_2d<f32>; @group(0) @binding(1) var sale: texture_storage_2d<r32float, write>;
-@compute @workgroup_size(8, 8) fn primera(@builtin(global_invocation_id) g: vec3u) { var m = -1e9; for (var y = -1; y < 5; y++) { for (var x = -1; x < 5; x++) { let v = textureLoad(t, (vec2i(g.xy) * 4 + vec2i(x, y)) & vec2i(${LADO - 1}), 0); m = max(m, min(v.x, v.y)); } } textureStore(sale, g.xy, vec4f(m + .15)); }
+@compute @workgroup_size(8, 8) fn primera(@builtin(global_invocation_id) g: vec3u) { var m = vec2f(-1e9); for (var y = -1; y < 5; y++) { for (var x = -1; x < 5; x++) { m = max(m, textureLoad(t, (vec2i(g.xy) * 4 + vec2i(x, y)) & vec2i(${LADO - 1}), 0).rg); } } textureStore(sale, g.xy, vec4f(min(m.x, m.y) + .15)); }
 @compute @workgroup_size(8, 8) fn mitad(@builtin(global_invocation_id) g: vec3u) { if (any(g.xy >= textureDimensions(sale))) { return; } let i = vec2i(g.xy) * 2; textureStore(sale, g.xy, vec4f(max(max(textureLoad(t, i, 0).r, textureLoad(t, i + vec2i(1, 0), 0).r), max(textureLoad(t, i + vec2i(0, 1), 0).r, textureLoad(t, i + vec2i(1, 1), 0).r)))); }
 @compute @workgroup_size(8, 8) fn vecinos(@builtin(global_invocation_id) g: vec3u) { let n = vec2i(textureDimensions(t)); if (any(g.xy >= vec2u(n))) { return; } var m = -1e9; for (var y = -1; y < 2; y++) { for (var x = -1; x < 2; x++) { m = max(m, textureLoad(t, (vec2i(g.xy) + vec2i(x, y) + n) % n, 0).r); } } textureStore(sale, g.xy, vec4f(m)); }`;
 

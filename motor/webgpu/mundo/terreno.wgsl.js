@@ -70,8 +70,13 @@ fn capa(k: i32, uv: vec2f, dx: vec2f, dy: vec2f, e: vec2f) -> Foto {
     // vetas grandes: por capas de altura y chorretones
     let ve = textureSampleLevel(tRui, sRep, vec3f(v.p.x / 900., (v.p.y + ru.a * 40.) / 97., v.p.z / 900.), 0.).b; let ch = textureSampleLevel(tRui, sRep, vec3f(v.p.x / 43. + ru.b * 1.6 * E.mapa.x, v.p.y / mix(420., 150., E.mapa.x), v.p.z / 43. + ru.a * 1.6 * E.mapa.x), 0.).b; rc *= m.tR * mix(.8, 1.18, smoothstep(.38, .62, ve)) * mix(1., mix(.42, .9, E.mapa.x), smoothstep(.5, .6, ch) * sat(1.3 - N0.y * 1.5)) * mix(vec3f(1.), vec3f(1.18, .98, .76), smoothstep(.55, .68, ru.b * .5 + ch * .5) * .7);
     // la misma pared siete veces mayor y siempre del mismo tamaño: grietas y bloques grandes, que son los que se ven de lejos
-    { let e7 = e * 6.7; let gc = select(vec2f(1., 0.), vec2f(.42, .91), E.mapa.x > .5); let gi = mat2x2f(gc, vec2f(-gc.y, gc.x));      // en un sitio medido, girada: sus grietas de arriba abajo parecían la foto estirada
-      var f = Foto(vec3f(0.), vec2f(0.), 0.); if (w.x > w.z) { f = capa(m.roca, gi * v.p.zy / e7 + .37, gi * dx.zy / e7, gi * dy.zy / e7, vec2f(1., 0.)); f.n = f.n * gi; rn += vec3f(0., -f.n.y, f.n.x) * .8; } else { f = capa(m.roca, gi * v.p.xy / e7 + .37, gi * dx.xy / e7, gi * dy.xy / e7, vec2f(1., 0.)); f.n = f.n * gi; rn += vec3f(f.n.x, -f.n.y, 0.) * .8; } let ma = dot(f.c, vec3f(.3, .6, .1)) / .18; let pared = 1. - w.y; rc *= mix(1., clamp(pow(ma, 2. + E.mapa.x), .16, 1.9), pared * mix(.85, 1., E.mapa.x)); rh = mix(rh, rh * (.4 + f.h), pared); }
+    { let e7 = e * 6.7; let lx = w.x > w.z; let P = select(v.p.xy, v.p.zy, lx) / e7; let Px = select(dx.xy, dx.zy, lx) / e7; let Py = select(dy.xy, dy.zy, lx) / e7; var f = Foto(vec3f(0.), vec2f(0.), 0.); var fu = 2.;
+      if (E.mapa.x < .5) { f = capa(m.roca, P + .37, Px, Py, vec2f(1., 0.)); }
+      else {      // en un sitio medido la pared se ve entera: dos giros de la foto a manchas, para que ni sus grietas hagan rayas de arriba abajo ni se vea que se repite
+        fu = 2.1; let q = smoothstep(.44, .56, textureSampleLevel(tRui, sRep, v.p / vec3f(470., 390., 470.) + .21, 0.).b); let g1 = mat2x2f(.94, .34, -.34, .94); let g3 = mat2x2f(.62, -.785, .785, .62) * .71;
+        if (q < .99) { f = foto(m.roca, g1 * P + .37, g1 * Px, g1 * Py); f.n = f.n * g1; } if (q > .01) { var b = foto(m.roca, g3 * P + .11, g3 * Px, g3 * Py); b.n = b.n * g3 * 1.4; f = Foto(mix(f.c, b.c, q), mix(f.n, b.n, q), mix(f.h, b.h, q)); } }
+      if (lx) { rn += vec3f(0., -f.n.y, f.n.x) * .8; } else { rn += vec3f(f.n.x, -f.n.y, 0.) * .8; }
+      let ma = dot(f.c, vec3f(.3, .6, .1)) / .18; let pared = 1. - w.y; rc *= mix(1., clamp(pow(ma, fu), mix(.16, .3, E.mapa.x), 1.9), pared * mix(.85, 1., E.mapa.x)); rh = mix(rh, rh * (.4 + f.h), pared); }
     let k = select(smoothstep(.3, .7, m.kR + (rh - hs) * .45), 1., m.kR >= .98); kr = k; c = mix(c, rc, k); n = mix(n, rn * mix(1.25, 1.7, E.mapa.x), k); h = mix(hs, rh, k); m.rug = mix(m.rug, .82, k);
   } else { h = hs; }
   // de cerca, foto de 2 m con relieve

@@ -18,15 +18,16 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) uv: 
   let f = P.p.w * max(1., dis / 260.) * smoothstep(.40, .66, ra * .65 + ho * .35) * smoothstep(${LEJOS}., ${LEJOS * 0.6}., dis) * smoothstep(3., 14., dis);
   let up = normalize(cross(W, d) + vec3f(0., 1e-3, 0.)) * sign(cross(W, d).y + 1e-4);
   // visto desde arriba, el ancho corre a lo largo del filo: ahí cada tarjeta se ensancha hasta pisar a sus vecinas y juntas hacen un velo
-  let tum = 1. - abs(up.y); let ce = mix(.32, .5, tum); let alto = mix(mix(2.2, 10., tum), mix(7., 13., tum), q.x) * (.7 + .6 * z.y); let p = P.p.xyz + W * (q.x * l - 1.2) + vec3f(0., q.x * q.x * (1.4 - 2.6 * (1. - z.z)), 0.) + up * (q.y - ce) * alto;
-  if (f < .01) { return V(vec4f(0., 0., -1., 1.), p, q, vec4f(0.)); } return V(M.vp * vec4f(p, 1.), p, q, vec4f(f * mix(1., .42, tum), ce, l, alto));
+  let tum = 1. - abs(up.y); let ce = mix(.32, .5, tum); let alto = mix(mix(3.6, 10., tum), mix(7., 13., tum), q.x) * (.7 + .6 * z.y); let p = P.p.xyz + W * (q.x * l - 1.2) + vec3f(0., q.x * q.x * (1.4 - 2.6 * (1. - z.z)), 0.) + up * (q.y - ce) * alto;
+  // de punta, la tarjeta sería un pelo: ahí se apaga
+  if (f < .01) { return V(vec4f(0., 0., -1., 1.), p, q, vec4f(0.)); } return V(M.vp * vec4f(p, 1.), p, q, vec4f(f * mix(1., .24, tum) * smoothstep(.25, .6, length(cross(W, d))), ce, l, alto));
 }
 fn i32_(x: f32) -> u32 { return bitcast<u32>(i32(floor(x))); }
 @fragment fn fs(v: V) -> Sale {
   let t = M.t.x * viento.z; let r = v.p - vec3f(viento.x, 0., viento.y) * t; let c = v.p - M.cam.xyz; let dis = length(c); let z = dot(c, M.f.xyz);
   // el humo se lee en el sitio del mundo, no en la tarjeta: así pasa de una a otra sin corte
-  let e = vec2f(dot(v.p.xz, viento.xy) - t, dot(v.p.xz, vec2f(-viento.y, viento.x))); let n1 = textureSampleLevel(tRui, sRep, vec3f(e.x / 44., e.y / 17., v.p.y / 15.), 0.).b; let n2 = textureSampleLevel(tRui, sRep, vec3f(e.x / 13., e.y / 5.5 + n1 * .5, v.p.y / 4.), 0.).b; let n3 = textureSampleLevel(tRui, sRep, r / 3.1, max(log2(dis * M.u.w * M.tam.w * 80.), 0.)).b;
-  let hi = (v.uv.y - v.a.y) / mix(mix(.20, .30, (v.a.y - .32) / .18), mix(.66, .36, (v.a.y - .32) / .18), v.uv.x); var d = exp(-hi * hi * 2.2) * smoothstep(0., .06, v.uv.x) * exp(-2.6 * v.uv.x) * smoothstep(1., .7, v.uv.x) * smoothstep(0., .1, v.uv.y) * smoothstep(1., .8, v.uv.y);
+  let e = vec2f(dot(v.p.xz, viento.xy) - t, dot(v.p.xz, vec2f(-viento.y, viento.x))); let n1 = textureSampleLevel(tRui, sRep, vec3f(e.x / 44., e.y / 17., v.p.y / 15.), 0.).b; let n2 = textureSampleLevel(tRui, sRep, vec3f(e.x / 13., e.y / 9. + n1 * .5, v.p.y / 4.), 0.).b; let n3 = textureSampleLevel(tRui, sRep, r / 3.1, max(log2(dis * M.u.w * M.tam.w * 80.), 0.)).b;
+  let hi = (v.uv.y - v.a.y) / mix(mix(.20, .30, (v.a.y - .32) / .18), mix(.66, .36, (v.a.y - .32) / .18), v.uv.x); var d = exp(-hi * hi * 2.2) * smoothstep(0., .22, v.uv.x) * exp(-2.6 * v.uv.x) * smoothstep(1., .7, v.uv.x) * smoothstep(0., .1, v.uv.y) * smoothstep(1., .8, v.uv.y);
   d *= smoothstep(.34, .76, n1 * .5 + n2 * .34 + n3 * .16) * 2.2;
   let zp = textureLoad(tPro, vec2i(v.s.xy), 0); let zf = 1. / max(zp * (M.f.w - M.cam.w) / (M.f.w * M.cam.w) + 1. / M.f.w, 1e-6); d *= smoothstep(0., 1.6, zf - z);
   let al = solMontana1(v.p); let a = (1. - exp(-d * v.a.x * viento.w * mix(.35, 1., al))); if (a < .002) { discard; }
@@ -47,7 +48,7 @@ export function buscaFilos(H, lado, paso, viento, sol) {
   return new Float32Array(L);
 }
 
-export async function creaVuela(k, { filos, viento, orilla, fuerza = 0.7, corre = 9 }) {
+export async function creaVuela(k, { filos, viento, orilla, fuerza = 0.26, corre = 9 }) {
   const { G } = k, B = GPUBufferUsage, c = Array.from({ length: CASILLAS * CASILLAS }, () => []), al = (v) => Math.min(CASILLAS - 1, Math.floor(v / CASILLA));
   for (let i = 0; i < filos.length; i += 4) c[al(filos[i + 1]) * CASILLAS + al(filos[i])].push(i);
   const dat = new Float32Array(MAX * 4), b = G.createBuffer({ size: dat.byteLength, usage: B.STORAGE | B.COPY_DST }), VF = 3;

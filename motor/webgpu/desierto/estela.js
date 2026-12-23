@@ -18,11 +18,11 @@ fn humo(p: vec3f, z: f32, l: f32) -> f32 { let n = textureSampleLevel(tRui, sRep
   let c = v.p - M.cam.xyz; let z = dot(c, M.f.xyz); let zp = textureLoad(tPro, vec2i(v.s.xy), 0); let zf = 1. / max(zp * (M.f.w - M.cam.w) / (M.f.w * M.cam.w) + 1. / M.f.w, 1e-6);
   // el punto de la bola que mira a la cámara: el dibujo del humo y la luz salen de ahí, no de una tarjeta plana
   let N = normalize(normalize(M.r.xyz) * v.uv.x + normalize(M.u.xyz) * v.uv.y - M.f.xyz * sqrt(1. - r2)); let R = v.c.w; let p = v.c.xyz + N * R; let L = M.sol.xyz;
-  let q = (p - v.c.xyz) * (1. - .35 * v.v.x / ${VIDA}) + vec3f(0., -v.v.x * 1.1, 0.); let n = humo(q, v.v.z, 0.); let e = 1. - r2;
-  var d = smoothstep(.30, .72, n * .75 + e * .36 - .06) * smoothstep(0., .55, e) * v.v.y; d *= smoothstep(-.1, R * .5 + .3, v.p.y - v.v.w + R * .15) * smoothstep(0., R * .6 + .3, zf - z) * smoothstep(1., 6., z);
+  let q = p - vec3f(2.6 * M.t.x, 1.1 * v.v.x, -.8 * M.t.x); let n = humo(q, v.v.z * .06, 0.); let e = 1. - r2;
+  var d = smoothstep(.22, .86, n * .95 + e * .22 - .04) * e * e * 1.25 * v.v.y; d *= smoothstep(-.1, R * .5 + .3, v.p.y - v.v.w + R * .15) * smoothstep(0., R * .6 + .3, zf - z) * smoothstep(1., 6., z);
   let a = 1. - exp(-d); if (a < .003) { discard; }
   // cuánta arena queda entre este punto y el sol, a ojo: la mitad de la bola que le da la espalda y los grumos que tiene delante
-  let ta = exp(-max(0., .55 - dot(N, L) * .55 + (humo(q + L * R * .3, v.v.z, 1.) - n) * 5.) * min(v.v.y, 2.) * 1.7); let al = solMontana1(p) * mix(.25, 1., solDragon1(p));
+  let ta = exp(-max(0., .5 - dot(N, L) * .16 + (humo(q + L * 1.6, v.v.z * .06, 1.) - n) * 4.) * min(v.v.y, 2.) * 1.7); let al = solMontana1(p) * mix(.25, 1., solDragon1(p));
   let m = dot(c / length(c), L); let A = vec3f(.90, .53, .29);
   let lu = A * (ESOL * PI * al * (ta * (fase(m, .62) * .75 + fase(m, .05) * .55) + .03) + cielo(normalize(vec3f(N.x * .4, 1., N.z * .4)), 7.) * .22 * (.65 + .35 * N.y) + ESOL * .05);
   return Sale(vec4f(lejania(lu, c) * a, a), vec4f(vel(p, p), 0., a * .5));
@@ -51,7 +51,7 @@ export async function creaEstela(k, { alto, ruta, viento }) {
         if (!nacidas.has(i)) nacidas.set(i, nace(i));
         for (const o of nacidas.get(i)) {
           const e = t - o.t0, u = e / o.vida; if (u >= 1 || e <= 0) continue; const q = (1 - Math.exp(-1.7 * e)) / 1.7, ar = e - q, x = o.x + o.vx * q + viento[0] * 3.2 * ar, z = o.z + o.vz * q + viento[1] * 3.2 * ar, s = alto(x, z), R = o.r + o.g * (1 - Math.exp(-1.5 * e)) + 0.45 * e;
-          const y = s + R * 0.35 + Math.max(0, o.vy * q - 0.35 * e * e), op = o.f * 3.4 * (o.r * 1.7 / R) ** 0.8 * Math.min(1, e / 0.06) * (1 - u) ** 1.3; l.push([(x - C[0]) * F[0] + (y - C[1]) * F[1] + (z - C[2]) * F[2], x, y, z, R, e, op, o.s, s]);
+          const y = s + R * 0.35 + Math.max(0, o.vy * q - 0.35 * e * e), op = o.f * 3.4 * (o.r * 1.7 / R) ** 0.8 * Math.min(1, e / 0.2) * (1 - u) ** 1.3; l.push([(x - C[0]) * F[0] + (y - C[1]) * F[1] + (z - C[2]) * F[2], x, y, z, R, e, op, o.s, s]);
         }
       }
       l.sort((a, c) => c[0] - a[0]); n = Math.min(MAX, l.length); for (let i = 0; i < n; i++) dat.set(l[i].slice(1), i * 8);      // de lejos a cerca
