@@ -24,7 +24,7 @@ export async function play(ctx) {
   if (!ctx.isOpen()) return M.dispose(); hito('película montada');
   const { E, S, X, gente } = M; E.setScale(Math.min(1, Math.sqrt((Q.mob ? 1280 * 720 : 1920 * 1080) / (canvas.width * canvas.height))));      // el motor reconstruye la nitidez con los fotogramas anteriores
   const F = M.F, equipos = S.teams, capitan = gente.find((p) => p.team === M.wi && p.captain) || gente[0];
-  const seguro = (o, n) => new Proxy({}, { get: (_, k) => (...a) => { try { return typeof o?.[k] === 'function' ? o[k](...a) : undefined; } catch (e) { console.error(`[selecciones] ${n}.${String(k)}`, e); } } });
+  const seguro = (o, n) => new Proxy({}, { get: (_, k) => o && k in o && typeof o[k] !== 'function' ? o[k] : (...a) => { try { return typeof o?.[k] === 'function' ? o[k](...a) : undefined; } catch (e) { console.error(`[selecciones] ${n}.${String(k)}`, e); } } });
   const hud = seguro(createHud?.(ctx, { teams: equipos, people: gente, win: win ? M.wi : null }), 'rótulos'), au = seguro(createAudio?.(ctx, { F, paises: M.paises.map((p) => p.id), larga, win, gana: M.wi }), 'sonido');
   await Promise.race([au.load() || 0, new Promise((r) => setTimeout(r, 6000))]); if (!ctx.isOpen()) return M.dispose(); hito('sonido listo');
 
@@ -60,7 +60,7 @@ export async function play(ctx) {
     if (!vivo) return; if (!aMano) raf = requestAnimationFrame(cuadro); const real = last ? now - last : 16; last = now; const dt = aMano || Math.min(.1, real / 1000);
     calidad(real, S.cut + E.cortes, ocupado);
     telon.paso(dt);
-    if (modo) { modo.t += dt; const m = modo; m.paso(m.t, dt); if (!telon.ocupa) { if (m.t >= m.dur) finModo(); else if (m.sale && m.sale !== 'corte' && m.t >= m.dur - telon.tarda(m.sale)) { if (m.sale === 'tele') au.play('grafico1'); telon.corta(m.sale, finModo); } } return; }
+    if (modo) { const m = modo; m.t = m.reloj ? m.reloj(m.t, dt) : m.t + dt; m.paso(m.t, dt); if (!telon.ocupa) { if (m.t >= m.dur) finModo(); else if (m.sale && m.sale !== 'corte' && m.t >= m.dur - telon.tarda(m.sale)) { if (m.sale === 'tele') au.play('grafico1'); telon.corta(m.sale, finModo); } } return; }
     if (!(t > 12.3 && t < 13 && !M.listo())) t += dt; M.frame(t, dt, encima.length ? () => pasoEncima(dt) : null); if (telon.tapa) return; sonidosGag(t - dt, t); if (win) { rotulosWin(t); au.win(t); } else { rotulosIntro(t); au.at(t); heliSonido(); }
     if (luego && t > T_FILA + .6 && !ocupado) { const l = luego; luego = null; secreto(l.d, l.k); }
     if (!hecho && t >= M.tEnd - .5) { hecho = true; ctx.done(); }
@@ -84,7 +84,8 @@ export async function play(ctx) {
   }
   function empieza(e, k, sale) {
     if (e.root) e.root.visible = true; if (!e.sinFondo) M.congela('campo'); const antes = e.aparte ? E.scene.children.filter((o) => o !== e.root && o.visible) : []; for (const o of antes) o.visible = false; e.entra?.(t, k);
-    modo = { t: 0, dur: e.dur, sale, paso(u, dt) { if (!e.sinFondo) M.fondo(t + u, dt); e.paso(u, dt, t); const c = e.camara?.(u, t); if (c) Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0, up: undefined }, c); E.cam.up = E.cam.up || [0, 1, 0]; E.frame(t + u); }, fin() { e.sal?.(); if (e.root) e.root.visible = false; for (const o of antes) o.visible = true; hud.clear(); au.stopAll(.4); X.est?.boards?.show?.(win ? 'campeones' : null); M.descongela(); E.cam.up = [0, 1, 0]; } };
+    // una escena puede llevar su propio reloj (pararse, saltar) y dibujar algo encima una vez hecho el fotograma
+    modo = { t: 0, dur: e.dur, sale, reloj: e.reloj && ((u, dt) => e.reloj(u, dt)), paso(u, dt) { if (!e.sinFondo) M.fondo(t + u, dt); e.paso(u, dt, t); const c = e.camara?.(u, t); if (c) Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0, up: undefined }, c); E.cam.up = E.cam.up || [0, 1, 0]; E.frame(t + u); e.encima2d?.(dt); }, fin() { e.sal?.(); if (e.root) e.root.visible = false; for (const o of antes) o.visible = true; hud.clear(); au.stopAll(.4); X.est?.boards?.show?.(win ? 'campeones' : null); M.descongela(); E.cam.up = [0, 1, 0]; } };
   }
   // las que ocurren dentro de la película: se mueven después de colocar todo y antes de dibujar
   const pasoEncima = (dt) => { for (let i = encima.length - 1; i >= 0; i--) { const x = encima[i]; x.u += dt; x.e.paso(x.u, dt, t); const c = x.e.camara?.(x.u, t); if (c && !x.cam) E.cut(); if (c) Object.assign(E.cam, { roll: 0, focus: 0, aperture: 0 }, c); else if (x.cam) E.cut(); x.cam = !!c; if (x.u >= x.e.dur) { x.e.sal?.(); if (x.e.root) x.e.root.visible = false; if (x.cam) E.cut(); encima.splice(i, 1); } } };

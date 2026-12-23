@@ -62,10 +62,11 @@ export function buildPartida(E, { capa, Tb, au = null, pausa = () => {} }) {
     },
     pointermove(e) { if (!juega) return; if (ajeno(e.target)) { raton.dentro = false; return; } situa(e); e.stopImmediatePropagation(); if (ui.lleva) { const [x, z] = mano(); ui.lleva.x = x + ui.lleva.dx * .6; ui.lleva.z = z + ui.lleva.dz * .6; if (Math.hypot(raton.x - mueve.x, raton.y - mueve.y) > 6) mueve.ha = true; M.tienda.querySelector('.pj-ve')?.classList.toggle('ya', enTienda(objetivo(e))); } if (ui.objeto != null) M.mano(G.yo.objetos[ui.objeto], raton.x, raton.y); const t = objetivo(e).closest?.('[data-t]'); if (ui.lleva || ui.objeto != null || !t) M.globo(); else M.globo(t.dataset.t, t.dataset.i, G, ui, raton.x, raton.y); },
     pointerup(e) { if (ajeno(e.target)) return; if (!juega) return; para(e); situa(e); if (e.button) return; const t = objetivo(e); if (ui.lleva && !mueve?.ha) { ui.ficha = ui.ficha?.uid === ui.lleva.uid ? null : { uid: ui.lleva.uid }; suelta(true); return; } if (ui.lleva || ui.objeto != null) { suelta(false, t); return; } const k = t.closest('[data-k]'); if (k && HAZ[k.dataset.k]) { sucio = true; HAZ[k.dataset.k](+k.dataset.i, k); } },
-    click(e) { if (ajeno(e.target)) return; if (juega || hubo > performance.now()) return para(e); if (e.target.closest('.pj-jugar')) { para(e); pide(); } }, dblclick(e) { if (juega && !ajeno(e.target)) para(e); }, contextmenu(e) { if (juega && !ajeno(e.target)) para(e); }, pointercancel() { if (juega) suelta(true); },
+    // un botón de la página que se quedó con el foco se pulsaría solo con el espacio o Intro (detail 0): también se para
+    click(e) { if (juega && !e.detail) return para(e); if (ajeno(e.target)) return; if (juega || hubo > performance.now()) return para(e); if (e.target.closest('.pj-jugar')) { para(e); pide(); } }, dblclick(e) { if (juega && !ajeno(e.target)) para(e); }, contextmenu(e) { if (juega && !ajeno(e.target)) para(e); }, pointercancel() { if (juega) suelta(true); },
     keydown(e) {
       if (e.key === 'Escape' || e.ctrlKey || e.metaKey || e.altKey) return; if (!juega) { if (visto && e.key === 'Enter') { para(e); pide(); } return; } if (/^(input|textarea|select)$/i.test(e.target?.tagName || '')) return; if (/^F\d+$/.test(e.key)) return; para(e); if (e.repeat) return; const k = e.key.toLowerCase(); if (ui.ayuda && k !== 'h') { ui.ayuda = false; sucio = true; return; } if (G.fase === 'fin' && k !== 'enter') return; sucio = true; TECLA[k]?.();
-    }, keyup(e) { if (juega && e.key !== 'Escape') e.stopImmediatePropagation(); },
+    }, keyup(e) { if (juega && e.key !== 'Escape' && !e.ctrlKey && !e.metaKey) para(e); },
   };
   function anda() { const [x, z] = mano(); V.vete(x, z); } function boton2(t) { if (t.closest('.pj-ay,.pj-fin,.pj-fi,.pj-t')) return; const d = bajo(); sucio = true; if (d) ui.ficha = ui.ficha?.uid === d.uid ? null : { uid: d.uid }; else { ui.ficha = null; if (!ui.mirando) anda(); } }
   let oyendo = false; const escucha = (si) => { if (si === oyendo) return; oyendo = si; for (const k in OYE) (si ? addEventListener : removeEventListener)(k, OYE[k], { capture: true, passive: false }); };
@@ -83,7 +84,9 @@ export function buildPartida(E, { capa, Tb, au = null, pausa = () => {} }) {
     /** Enseña el botón cuando toca. Con el tablero ya pasado, lo quita. */
     mira(u) { if (!juega) muestra(u >= BOTON[0] && u < BOTON[1]); },
     listo: () => M.prepara(),
-    empieza({ sal: s }) { sal = s; juega = true; muestra(false); escucha(true); V.root.visible = true; if (Tb.marca?.raiz) Tb.marca.raiz.hidden = true; S.despierta(); arranca(); },
+    /** Compila lo suyo poco a poco, para que entrar no dé un tirón. */
+    async calienta() { const v = V.root.visible; await E.calienta(V.root, { tope: 20000 }); V.root.visible = v && juega; },
+    empieza({ sal: s }) { sal = s; juega = true; muestra(false); escucha(true); document.activeElement?.blur?.(); V.root.visible = true; if (Tb.marca?.raiz) Tb.marca.raiz.hidden = true; S.despierta(); arranca(); },
     paso(dt) {
       if (Tb.marca?.raiz) Tb.marca.raiz.hidden = true; V.root.visible = J.root.visible = true; dt = Math.min(.1, dt || 0); if (espera > 0) espera -= dt; else if (!ui.ayuda) G.avanza(dt); S.paso(); if (!juega) return V.real;
       const d = ui.lleva ? null : bajo(); ui.sobre = d?.uid ?? null; ui.destino = destino(); if (!ui.lleva && raton.dentro) document.documentElement.style.cursor = puede(d) ? 'grab' : ''; if (enPrepara() && G.queda < 5 && Math.ceil(G.queda) !== tic) { tic = Math.ceil(G.queda); if (tic) S.toca('tic'); }

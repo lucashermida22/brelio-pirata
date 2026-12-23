@@ -34,7 +34,7 @@ export async function crear({ E, S, X, ctx, au, url, solo = null }) {
   // el tablero ya trae sus cámaras y sus marcadores: aquí solo se colocan Ana y el ciervo en sus casillas
   function tablero() {
     const g = C.gloton(), pose = (a, u) => { if (u < G.sinergia) N.pose('juega', u, { x: Math.sin(u * 2.3), k: 1 }); else N.pose('saludo', u, { k: clamp((u - G.sinergia - .5) / .3) }); N.pon(a.pos, a.yaw, { escala: a.escala * .92, visible: a.escala > 0 }); }; P.root.add(g.root);
-    return { limpia() { Pe.limpia(); g.root.visible = false; N.root.visible = false; }, escenas: { tablero(u) { const c = Tb.juego(u, { Pe, N, real }); Tb.rotula(u); return c; } } };
+    return { limpia() { Pe.limpia(); g.root.visible = false; N.root.visible = false; }, escenas: { tablero(u) { const c = Tb.juego(u, { Pe, N, real }); if (para) return c; Tb.rotula(u); return c; } } };
     function real(u) { const c = Tb.paso(u), d = Tb.ciervo; pose(Tb.ana, u); g.root.visible = d.escala > 0; g.pon({ pos: d.pos, yaw: d.yaw, escala: Math.max(d.escala, .01) * .86, hincha: .13, t: u, panuelo: u > G.sinergia ? 1 : 0, saca: .5 + .5 * Math.sin(u * 2) }); return c; }
   }
   const copia = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Array.isArray(v) ? [...v] : v])), LUZ = ['lights', 'points', 'halos', 'ambient', 'envSpec', 'envDiff', 'clear', 'shadowFocus'];
@@ -48,22 +48,35 @@ export async function crear({ E, S, X, ctx, au, url, solo = null }) {
     if (!dentro) E.scene.add(root); guarda(); for (const o of E.scene.children) o.visible = o === root; for (const o of [N.root, F.root, rey, A.root]) o.visible = false; ve(n); E.setEnv('studio'); E.captureEnv(MUNDO[n].toma(), MUNDO[n].env); repon(); mundo = ''; base = b; if (!dentro) root.remove(); for (const [o, x] of v) o.visible = x;
   }
   // Ensayo por orden de aparición. Con el partido aún en pantalla se estrena en la tarjeta solo el foso, que llena los primeros 27 s; el monte y el campamento, con la escena ya en marcha y mucho antes de que salgan
+  let resto = null;
   async function ensaya() {
     const visto = new Map(), dice = (n, c) => c && console.debug(`[selecciones] galletas: ${n}`, JSON.stringify(c)); root.visible = false;
     dice('ensayo', await E.calienta([Jc.root, N.root], { visto, tope: 12000 })); if (!ctx.isOpen || ctx.isOpen()) refleja('jaca');
-    E.calienta([P.root, rey, K.root, A.root], { visto, tope: 40000 }).then((c) => dice('resto', c)).catch((e) => console.warn('[selecciones] galletas: resto', e));
+    resto = E.calienta([P.root, rey, K.root, A.root], { visto, tope: 40000 }).then((c) => dice('resto', c)).catch((e) => console.warn('[selecciones] galletas: resto', e));
   }
+
+  // ---- la partida jugable ---- se baja y se monta con la escena ya en marcha, muy lejos del tablero; si no llega o falla, la historia sigue igual y no hay botón
+  let juego = null, pide = null, para = false, salta = null, cerrada = false;
+  function montaJuego() {
+    pide ||= (async () => {
+      const [{ buildPartida }] = await Promise.all([import('./partida/partida.js'), resto]); if (cerrada) return; const Q = buildPartida(E, { capa, Tb, au, pausa });
+      await Q.listo(); if (cerrada) return Q.quita(); if (Q.calienta) await Q.calienta(); if (cerrada) return Q.quita(); juego = Q; if (import.meta.env.DEV) window.__juego = Q;
+    })().catch((e) => console.warn('[selecciones] galletas: la partida', e));
+  }
+  function pausa() { para = true; pista?.stop?.(.4); pista = null; juego.empieza({ sal(u) { para = false; salta = u; } }); }
 
   const ORDEN = Object.keys(ES); let trozo = -1, corto = false, pista = null, ojo = null; const p0 = [0, 0, 0], t0 = [0, 0, 0];
   if (!solo) { await Promise.all([Promise.race([son, new Promise((r) => setTimeout(r, 4000))]), ensaya()]); } root.visible = true;
   return {
     root, get dur() { return corto ? FIN_JACA : FIN; }, sinFondo: true, aparte: true, corte: ['ruido', 'tele'],
-    entra(t, k) { corto = k === 'jaca'; guarda(); trozo = -1; pista = null; mundo = ''; ojo = null; refleja('jaca'); },
+    entra(t, k) { corto = k === 'jaca'; guarda(); trozo = -1; pista = null; mundo = ''; ojo = null; para = false; salta = null; refleja('jaca'); if (!corto) montaJuego(); },
+    /** El reloj de la escena: parado mientras se juega; al acabar, salta al segundo que toca. */
+    reloj(u, dt) { if (salta !== null) { const s = salta; salta = null; return s; } return para ? u : u + dt; },
     paso(u, dt) {
       N.foto(); Pr.foto(); Pe.foto();
-      if (!pista && u < (corto ? FIN_JACA : FIN) - 2) pista = au?.music?.(corto ? 'galletas-jaca' : 'galletas', { at: u }) || null;      // la imagen manda: si el fichero llega tarde, entra ya por su segundo
+      if (!para && !pista && u < (corto ? FIN_JACA : FIN) - 2) pista = au?.music?.(corto ? 'galletas-jaca' : 'galletas', { at: u }) || null;      // la imagen manda: si el fichero llega tarde, entra ya por su segundo
       let i = ORDEN.length - 1; while (i > 0 && u < ES[ORDEN[i]][0]) i--; while (!PIEZA[ORDEN[i]]) i = (i + 1) % ORDEN.length; const id = ORDEN[i], [n, Z] = PIEZA[id]; if (mundo !== n) refleja(n); ve(n); if (i !== trozo) { for (const k in PIEZA) PIEZA[k][1].limpia(); trozo = i; }
-      if (n !== 'monte') Jc.update(u); if (n === 'campamento') K.pon(u); Z.limpia(); R.empieza(); ojo = Z.escenas[id](u, u - ES[id][0], R);
+      if (n !== 'monte') Jc.update(u); if (n === 'campamento') K.pon(u); Z.limpia(); R.empieza(); ojo = Z.escenas[id](u, u - ES[id][0], R); if (!corto) juego?.mira(u); if (para) ojo = juego.paso(dt);
       // un salto de cámara grande es un corte: se tira la historia del suavizado
       const s = Math.hypot(ojo.pos[0] - p0[0], ojo.pos[1] - p0[1], ojo.pos[2] - p0[2]), d = [0, 1, 2].map((k) => ojo.target[k] - ojo.pos[k]), l = Math.hypot(...d), g = (d[0] * t0[0] + d[1] * t0[1] + d[2] * t0[2]) / l; if (g < .97 || s > 3 + 60 * dt) E.cut(); for (let k = 0; k < 3; k++) { p0[k] = ojo.pos[k]; t0[k] = d[k] / l; }
       if (n === 'jaca') { Jc.revela(ojo); E.post.exposure *= F.expo; E.post.contrast *= F.duro; }
@@ -71,7 +84,8 @@ export async function crear({ E, S, X, ctx, au, url, solo = null }) {
       const [cn, cv] = comidas(u), barra = (u >= G.muerde1 && u < 17.5) || (u >= G.comidas[0] - .5 && u < G.pum + .1) ? { n: cn, v: cv } : null; R.paso(corto ? Math.min(u, FIN_JACA) : u, { barra });
     },
     camara() { return ojo; },
-    sal() { for (const k in PIEZA) PIEZA[k][1].limpia(); R.paso(0, { limpio: true }); mundo = ''; for (const k in MUNDO) for (const o of MUNDO[k].root) o.visible = false; repon(); E.post.flash[3] = 0; },
-    dispose() { R.fuera(); R.quita(); },
+    encima2d(dt) { if (para) juego.despues(dt); },
+    sal() { juego?.limpia(); para = false; for (const k in PIEZA) PIEZA[k][1].limpia(); R.paso(0, { limpio: true }); mundo = ''; for (const k in MUNDO) for (const o of MUNDO[k].root) o.visible = false; repon(); E.post.flash[3] = 0; },
+    dispose() { cerrada = true; juego?.quita(); R.fuera(); R.quita(); },
   };
 }
