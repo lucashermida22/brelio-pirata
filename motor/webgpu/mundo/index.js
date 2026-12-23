@@ -23,9 +23,9 @@ async function compartido(k, A) {
   const { G } = k, B = GPUBufferUsage, X = GPUTextureUsage, UN = B.UNIFORM | B.COPY_DST;
   const bufer = (size, usage) => G.createBuffer({ size, usage });
 
-  const [tC, tN] = await Promise.all(['c', 'n'].map(async (q) => k.pila(await Promise.all(FOTOS[q].map((u) => k.foto(u))), q === 'c' ? 'rgba8unorm-srgb' : 'rgba8unorm')));
-  const tHo = k.pila(hojas(), 'rgba8unorm-srgb'), MO = modelos(await arbolesReales(k, k.deTodas)), nombres = Object.keys(MO), reales = nombres.flatMap((n, i) => (MO[n][0].real ? [i] : []));
-  const mallas = nombres.map((n) => MO[n].map((m) => ({ vb: k.bufer(m.vb, B.VERTEX), ib: k.bufer(m.ib, B.INDEX), n: m.n, real: m.real, cada: m.ib.BYTES_PER_ELEMENT === 4 ? 'uint32' : 'uint16' })));
+  const [tC, tN] = await Promise.all(['c', 'n'].map(async (q) => k.deTodas.pila(await Promise.all(FOTOS[q].map((u) => k.foto(u))), q === 'c' ? 'rgba8unorm-srgb' : 'rgba8unorm')));
+  const tHo = k.deTodas.pila(hojas(), 'rgba8unorm-srgb'), MO = modelos(await arbolesReales(k, k.deTodas)), nombres = Object.keys(MO), reales = nombres.flatMap((n, i) => (MO[n][0].real ? [i] : []));
+  const mallas = nombres.map((n) => MO[n].map((m) => ({ vb: k.deTodas.bufer(m.vb, B.VERTEX), ib: k.deTodas.bufer(m.ib, B.INDEX), n: m.n, real: m.real, cada: m.ib.BYTES_PER_ELEMENT === 4 ? 'uint32' : 'uint16' })));
   const VM = [{ arrayStride: 24, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'snorm8x4' }, { shaderLocation: 2, offset: 16, format: 'unorm16x2' }, { shaderLocation: 3, offset: 20, format: 'uint8x4' }] }];
   const sSuave = G.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: 4 });
 
@@ -43,7 +43,7 @@ async function compartido(k, A) {
     const z = tex(G, A.foto, 'depth32float', X.RENDER_ATTACHMENT), e = G.createCommandEncoder(), v = (t, i) => t.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1, mipLevelCount: 1 });
     nombres.forEach((n, i) => {
       const f = MO[n][0], q = e.beginRenderPass({ colorAttachments: [{ view: v(tFo, i), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }, { view: v(tFn, i), loadOp: 'clear', storeOp: 'store', clearValue: [0.5, 0.8, 0.5, 0.7] }], depthStencilAttachment: { view: z.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'discard' } });
-      q.setPipeline(p); q.setBindGroup(0, G.createBindGroup({ layout: p.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: k.bufer(F32(0.62, i, f.real ? 1 : 0, f.real?.corteza ?? 0), B.UNIFORM) } }, { binding: 1, resource: (f.real?.color ?? tHo).createView({ dimension: '2d-array' }) }, { binding: 2, resource: sSuave }, { binding: 3, resource: (f.real?.relieve ?? tHo).createView({ dimension: '2d-array' }) }] }));
+      q.setPipeline(p); q.setBindGroup(0, G.createBindGroup({ layout: p.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: k.deTodas.bufer(F32(0.62, i, f.real ? 1 : 0, f.real?.corteza ?? 0), B.UNIFORM) } }, { binding: 1, resource: (f.real?.color ?? tHo).createView({ dimension: '2d-array' }) }, { binding: 2, resource: sSuave }, { binding: 3, resource: (f.real?.relieve ?? tHo).createView({ dimension: '2d-array' }) }] }));
       q.setVertexBuffer(0, mallas[i][0].vb); q.setIndexBuffer(mallas[i][0].ib, mallas[i][0].cada); q.drawIndexed(f.n, 64); q.end(); mitades(G, cMitad, e, tFo, nR, i); mitades(G, cMitad, e, tFn, nR, i);
     });
     G.queue.submit([e.finish()]); G.queue.onSubmittedWorkDone().then(() => z.destroy());
@@ -52,7 +52,7 @@ async function compartido(k, A) {
   const tCerca = tex(G, A.sombra, 'depth32float', X.RENDER_ATTACHMENT | X.TEXTURE_BINDING), tNada = tex(G, 1, 'depth32float', X.RENDER_ATTACHMENT | X.TEXTURE_BINDING), uE = bufer(16 * 4 + 64 + 16 * 16 + 16 + 16 * 33, UN);
   // malla de una parcela: 64 x 64 cuadros
   const ind = new Uint16Array(64 * 64 * 6); { let o = 0; for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const a = y * 65 + x; ind.set((x + y) & 1 ? [a, a + 65, a + 1, a + 1, a + 65, a + 66] : [a, a + 65, a + 66, a, a + 66, a + 1], o); o += 6; } }
-  const bInd = k.bufer(ind, B.INDEX), bNod = bufer(16 * 1024, B.VERTEX | B.COPY_DST), dNod = new Float32Array(4 * 1024);
+  const bInd = k.deTodas.bufer(ind, B.INDEX), bNod = bufer(16 * 1024, B.VERTEX | B.COPY_DST), dNod = new Float32Array(4 * 1024);
   return { tC, tN, tHo, tFo, tFn, MO, nombres, reales, mallas, VM, topes, cero, bSa, bAr, bPa, dPa, cMitad, tCerca, tNada, uE, ind, bInd, bNod, dNod };
 }
 
