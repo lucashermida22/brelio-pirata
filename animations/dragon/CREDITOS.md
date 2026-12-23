@@ -29,3 +29,6 @@ Fotos de materiales de [Poly Haven](https://polyhaven.com), licencia CC0. Van re
 | [Weathered Brown Planks](https://polyhaven.com/a/weathered_brown_planks) | Dimitrios Savva, Rico Cilliers |
 
 El terreno, los edificios, los árboles y las hojas están hechos con los programas de `zonas/japon/tools`.
+## Árboles
+
+De [Poly Haven](https://polyhaven.com), CC0 (`motor/webgpu/arboles/assets/`, `motor/webgpu/arboles/tools/arbol.py`): `fir_tree_01` (abeto) y `fir_sapling_medium` (abeto joven).
