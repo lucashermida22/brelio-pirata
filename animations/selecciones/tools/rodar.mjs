@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Vídeo de una página de pruebas (las de shot.mjs), fotograma a fotograma y con el desenfoque de movimiento de verdad. Sin tarjeta gráfica.
-// node animations/selecciones/tools/rodar.mjs --mod tools/prueba-ana-rodaje.js --fn rodaje --de 14.1 --a 22 [--fps 24] [--size 960x540] [--hilos 4] [--salto 1] [--opts '{}'] --out /tmp/r
+// node animations/selecciones/tools/rodar.mjs --mod tools/prueba-ana-apertura.js --fn apertura --de 14.1 --a 22 [--fps 24] [--size 960x540] [--hilos 4] [--salto 1] [--opts '{}'] --out /tmp/r
 // Deja NNNNN.jpg en la carpeta y no repite los que ya están. --salto 12: solo uno de cada 12.
 // Después: ffmpeg -framerate 24 -i /tmp/r/%05d.jpg -c:v libx264 -crf 19 -pix_fmt yuv420p r.mp4
 import { createServer } from 'vite'; import { execSync } from 'node:child_process'; import { createRequire } from 'node:module'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath, pathToFileURL } from 'node:url';
