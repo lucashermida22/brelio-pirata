@@ -4,7 +4,7 @@ El mundo de cubos de «Convocados» (36 a 54 s) en el motor común: bloques, agu
 
 ```js
 import { cubos, planosCubos } from './zonas/cubos/index.js';
-pelicula({ planos: planosCubos('/datos/') });                        // del segundo 3 al 18, en siete planos
+pelicula({ planos: planosCubos('/datos/') });                        // la escena entera, 18 s, en nueve planos
 motor({ zona: cubos('/datos/', { tramo: [5, 6.4], ver: 380 }) });    // uno solo
 motor({ zona: cubos('/datos/', { plano }) });                        // con otra cámara, en el formato de los demás planos y coordenadas del juego
 ```
@@ -22,12 +22,12 @@ motor({ zona: cubos('/datos/', { plano }) });                        // con otra
 | `index.js` | la zona y sus planos |
 | `mundo.js` | lee las mallas, monta el atlas de dibujos y pinta el mundo |
 | `vivos.js` | figuras, y el dragón en cubos calculado en cada fotograma |
+| `estanque.js` | los tres primeros segundos: mueve la escena de `../bloques/cubos.js` y la pinta con este motor |
 | `cubos.wgsl.js` | luz, cielo y materiales |
 
 El guion (cámara, vuelo y quién sale) es `../bloques/convocados-guion.js`, el mismo que usa el vídeo.
 
 ## Pendiente
 
-- El estanque del principio (0 a 3 s) sigue solo en la versión WebGL2 (`../bloques`).
 - Los fotogramas por segundo no están medidos con una gráfica de verdad.
 - `mide_foto.py` da poco detalle en todos los planos: los dibujos del juego son de 16 × 16 y de color casi liso. Se comparan con el vídeo de la escena, no con fotos.

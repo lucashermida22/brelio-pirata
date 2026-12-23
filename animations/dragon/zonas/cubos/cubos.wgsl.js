@@ -28,6 +28,7 @@ fn cupula(N: vec3f) -> vec3f {      // luz de alrededor a cielo abierto
   return c + ESOL * max(HSOL.y, .12) * vec3f(.17, .16, .09) * (.62 - .38 * N.y);
 }
 fn sombraDeNube(p: vec3f) -> f32 { let t = (236. - p.y) / max(HSOL.y, .12); if (NETHER || t < 0.) { return 1.; } let q = (p.xz + HSOL.xz * t + vec2f(M.t.x * 1.1, 0.)) / 3072.; return 1. - .55 * smoothstep(.2, .8, textureSampleLevel(tNub, sRep, q, 1.5).r); }
+fn solConNube(p: vec3f, r: f32, g: f32) -> f32 { return solMontana(p, r, g) * sombraDeNube(p); }      // para el dragón, en lugar de solMontana
 fn solAqui(p: vec3f, N: vec3f, g: f32) -> f32 {      // donde no llega el mapa de sombras hay sol
   if (NETHER) { return 0.; }
   let q = enSombra(M.solVP, p); let b = max(abs(q.x - .5), abs(q.y - .5)); let z = length(p - M.cam.xyz); let c = p + N * (.07 + z * .0006);
@@ -38,8 +39,8 @@ fn solAqui(p: vec3f, N: vec3f, g: f32) -> f32 {      // donde no llega el mapa d
 export const DENSIDAD = (h) => (h.luz[0] ? /* wgsl */`fn densidad(p: vec3f) -> f32 { return ${n(h.aire)} * (.35 + 3.2 * exp(-max(p.y - 62., 0.) * .028)); }
 ` : /* wgsl */`fn densidad(p: vec3f) -> f32 { return 0.; }
 `);
-// para el dragón. Con un plano en M.boca, su piel se corta ahí: lo de detrás ya es de cubos
-export const AMBIENTE = /* wgsl */`fn ambiente(p: vec3f, N: vec3f) -> vec3f { if (any(M.boca.xyz != vec3f(0.)) && dot(p, M.boca.xyz) < M.boca.w) { discard; } return cupula(N) * factorInd() * select(1., 1.6, NETHER); }
+// para el dragón. Su piel no se pinta donde ya es de cubos, según M.boca: detrás de un plano o, con bola, dentro de una esfera (centro y radio)
+export const AMBIENTE = (bola) => /* wgsl */`fn ambiente(p: vec3f, N: vec3f) -> vec3f { if (${bola ? 'length(p - M.boca.xyz) < M.boca.w' : 'any(M.boca.xyz != vec3f(0.)) && dot(p, M.boca.xyz) < M.boca.w'}) { discard; } return cupula(N) * factorInd() * select(1., 1.6, NETHER); }
 fn reflejo(p: vec3f, d: vec3f, rug: f32, momento: f32) -> vec3f { let suelo = cupula(vec3f(0., 1., 0.)) * vec3f(.16, .19, .12); return mix(suelo, cielo(d, 1. + rug * 6.), smoothstep(-.25, .3, d.y)) * factorInd(); }
 `;
 export const PANORAMA = (h) => /* wgsl */`@group(0) @binding(0) var sale: texture_storage_2d<rgba16float, write>;
