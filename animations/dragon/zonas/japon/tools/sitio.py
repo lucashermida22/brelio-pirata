@@ -17,15 +17,15 @@ ESTANQUE = (0., -760., 40., 118.)       # x, z, radio, altura del agua
 POZA = (0., -515., 8., 60.)             # la del pie de la escalera
 Z0, FONDO, SUBE, NT = -540., 12.5, 58.6 / 8, 8     # donde empieza la escalera; fondo y alto de cada terraza; cuántas
 CALLE = 15.                             # media calle
-PAGODA = (31., -694., 136.)             # x, z, suelo
+PAGODA = (27., -704., 163.)             # x, z, suelo
 def suelo(x, z):
     """Suelo del macizo, distancia al borde (positiva dentro) y cuánta roca suelta tiene. Por debajo de lo construido."""
     k = np.clip(np.floor((Z0 - z) / FONDO + 1e-6), -1, NT - 1); te = 61.4 + SUBE * (k + 1); alto = 120.; ax = np.abs(x); r = np.hypot(x - ESTANQUE[0], z - ESTANQUE[1])
     ram = 61.4 + np.clip((Z0 - z) / FONDO, 0, NT) * SUBE; y = np.where(ax < CALLE, ram - 2.6, te - .5); y = np.where(z > Z0, 60.9, y); y = np.where(z < Z0 - FONDO * NT, alto - .5, y)
     lad = np.clip(ax - 39 - 3 * np.sin(z / 11), 0, None); y = np.where(lad > 0, np.where((z < Z0) & (z > Z0 - FONDO * NT), ram + 2, y) + lad * .8 + 4 * np.sin(z / 13 + x / 19) * np.clip(lad / 20, 0, 1), y)
-    y = y + np.clip(-z - 822, 0, None) * .5 * np.clip((r - 55) / 30, 0, 1); p = np.hypot(x - PAGODA[0], z - PAGODA[1]); q = np.clip((26 - p) / 14, 0, 1); y = np.where((z < Z0 - FONDO * NT - 14), y * (1 - q) + (PAGODA[2] - .4) * q, y)
+    y = y + np.clip(-z - 822, 0, None) * .5 * np.clip((r - 55) / 30, 0, 1); p = np.hypot(x - PAGODA[0], z - PAGODA[1]); q = np.clip((23 - p - 3 * np.sin(np.arctan2(z - PAGODA[1], x - PAGODA[0]) * 5)) / 11, 0, 1); y = np.where((z < Z0 - FONDO * NT - 14), y * (1 - q) + (PAGODA[2] - .4) * q, y)
     b = np.clip((r - ESTANQUE[2]) / 5, -1, 1); y = np.where(r < 46, np.minimum(y, ESTANQUE[3] + .55 + b * 2.6), y); y = np.where(np.hypot(x - POZA[0], z - POZA[1]) < POZA[2] + 2, 57., y)
     an = 100 + 12 * np.sin(z / 47 + 1) + 7 * np.sin(z / 19) + np.clip((-z - 640) / 5, 0, 30); fr = 1 - np.clip((z + 545) / 75, 0, 1) ** 2 * .5
     bo = np.minimum(an * fr - np.abs(x - 6 * np.sin(z / 60)), np.minimum(-z - 484 - 4 * np.sin(x / 13) - (x / 26) ** 2, z + 985 + 9 * np.sin(x / 21))); li = np.clip(lad / 14, 0, 1) * .8 + np.clip((-z - 830) / 30, 0, 1) * .3
     return y, bo, np.clip(li, 0, 1)
-CAJA_LUZ, N_LUZ = ((-46., 58., -720.), (46., 190., -484.)), (46, 48, 118)       # volumen de luz para lo que se mueve
+CAJA_LUZ, N_LUZ = ((-46., 58., -720.), (46., 206., -484.)), (46, 54, 118)       # volumen de luz para lo que se mueve

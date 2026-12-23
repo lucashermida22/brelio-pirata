@@ -141,6 +141,6 @@ def pueblo():
         for q, (z, w) in enumerate(((-531.5, 9.5), (-519, 9.8))): r = np.random.default_rng(300 + q * 2 + (g > 0)); c = casa(r, w, 8.5, 2, tienda=True, giraTejado=q == (g > 0)); m.une(c, (g * 23.2, 61.4, z), giro(-g * np.pi / 2))
         [m.une(linterna(1.2), (g * x, 61.4, z)) for x, z in ((9.6, -539), (11.5, -526), (11.5, -504))]; farol_de_calle(m, (g * 13.5, 61.4, -532.5), g)
     m.une(torii(8.4, 9.), (0, 61.4, -497)); ultimo = Z0 - NT * FONDO; m.une(puerta(), (0, 120., ultimo - 6.5)); m.cara((-39, 120., ultimo), (78, 0, 0), (0, 0, -22), 'adoquin', 1.5)
-    x, z, y = PAGODA; m.une(pagoda(), (x, y, z), giro(.25)); m.gato.append(np.array([-21.5, 61.4 + SUBE + 8.2, Z0 - 6.])); return m
+    x, z, y = PAGODA; m.une(pagoda(), (x, y, z), giro(.45)); m.gato.append(np.array([-21.5, 61.4 + SUBE + 8.2, Z0 - 6.])); return m
 if __name__ == '__main__':
     m = pueblo(); V, N, U, I, c, t, e = m.junta(); print(len(V), 'vértices', len(I), 'triángulos', len(m.luces), 'luces', len(m.faroles), 'farolillos', 'por capa', {CAPAS[k]: int((c[I[:, 0]] == k).sum()) for k in np.unique(c)}); fn = np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]); print('caras al revés', int(((fn * N[I[:, 0]]).sum(1) < -1e-9).sum())); pickle.dump(dict(V=V, N=N, U=U, I=I, c=c, t=t, e=e, luces=m.luces, faroles=m.faroles, humo=m.humo, telas=m.telas, gato=m.gato), open(sys.argv[1], 'wb'))

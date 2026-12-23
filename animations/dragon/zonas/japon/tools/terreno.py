@@ -123,7 +123,7 @@ def prueba():
     for q, P in enumerate(PICOS + LEJOS):
         lejos = q >= len(PICOS); h = (6. if lejos else max(1.3, P[3] / 44)) * GORDO; A = np.array(P, np.float64); m = P[3] * 1.75 + 22; x0, z0 = P[0] - m, P[1] - m; y0 = -42.; n = int(2 * m / h) + 2; k = int((P[2] + 18 - y0) / h) + 2
         F = campo_pico(A, x0, y0, z0, n, k, n, h); V, I = redes(F, x0, y0, z0, h); are = P[2] * P[3]; cuerpo(('lejos' if lejos else 'pico') + str(q), V, I, [3000] if lejos else [min(90000, 9000 + are * 4.2), min(16000, 2500 + are * .7)])
-    x0, z0, x1, z1, y1 = -190., -1010., 190., -452., 150.; h = 1.25 * GORDO; n, l, m = int((x1 - x0) / h), int((z1 - z0) / h), int((y1 + 42) / h)
+    x0, z0, x1, z1, y1 = -190., -1010., 190., -452., 176.; h = 1.25 * GORDO; n, l, m = int((x1 - x0) / h), int((z1 - z0) / h), int((y1 + 42) / h)
     xx, zz = np.meshgrid(x0 + np.arange(n) * h, z0 + np.arange(l) * h, indexing='ij'); F = campo_macizo(np.stack(suelo(xx, zz), -1).astype(np.float64), x0, -42., z0, n, m, l, h); V, I = redes(F, x0, -42., z0, h); cuerpo('macizo', V, I, [230000, 40000])
 prueba(); sal = {}
 for nombre, l in cuerpos:
