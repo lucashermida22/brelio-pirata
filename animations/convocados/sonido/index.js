@@ -7,6 +7,9 @@
 import { creaMotor } from '../../../motor/sonido/index.js';
 import { creaPelicula } from '../../../motor/sonido/pelicula.js';
 const GUION = new URL('./assets/guion.json', import.meta.url).href, toma = (k) => new URL(`./assets/${k}.mp3`, import.meta.url).href;
+// las canciones que ha puesto Joan no están en el repo: van a mano en media/convocados/, que git ignora. Con ella suena ella; sin ella, la pieza que lleva `si_falta`
+const FUERA = (k) => `/media/convocados/${k}.wav`, esta = (u) => fetch(u, { method: 'HEAD' }).then((r) => r.ok && !/html/.test(r.headers.get('content-type') || '')).catch(() => false);
+async function canciones(G) { const hay = {}; await Promise.all(G.musica.filter((q) => q.fuera).map(async (q) => { hay[q.toma] = await esta(FUERA(q.toma)); })); return { ...G, musica: G.musica.filter((q) => (q.fuera ? hay[q.toma] : !hay[q.si_falta])) }; }
 export const GRUPOS = ['ambiente', 'efectos', 'criatura', 'voz', 'tinta', 'musica'];
 const REGLAS = [{ manda: 'voz', aparta: { musica: 8, ambiente: 5 }, desde: -38, hasta: -26, baja: .05, sube: .35 }, { manda: 'criatura', aparta: { musica: 3.5, ambiente: 4 }, desde: -30, hasta: -16, baja: .06, sube: .4 }, { manda: 'efectos', aparta: { musica: 2.5, ambiente: 3 }, desde: -24, hasta: -12, baja: .02, sube: .3 }];
 
@@ -55,9 +58,9 @@ export function guion(G, sitios, cortes = []) {
 // solo: lista de fuentes, y sin: lista de tomas, para medir o escuchar una sola
 export async function creaSonidoConvocados({ ac, volumen, reloj, salida = 'altavoces', margen, sitios, cortes, solo, sin = [], ganancia = 0, guion: imagen, salen } = {}) {
   ac ??= new AudioContext({ latencyHint: 'playback' }); let destino = ac.destination; if (volumen) { destino = ac.createGain(); volumen(destino, .92); destino.connect(ac.destination); }
-  const G = recoloca(await (await fetch(GUION)).json(), { guion: imagen, salen }), g = guion(G, sitios, cortes); if (solo) g.toques = g.toques.filter((q) => solo.includes(q.fuente));
+  const G = recoloca(await canciones(await (await fetch(GUION)).json()), { guion: imagen, salen }), g = guion(G, sitios, cortes); if (solo) g.toques = g.toques.filter((q) => solo.includes(q.fuente));
   g.toques = g.toques.filter((q) => !sin.includes(q.toma)); const eco = Object.fromEntries(Object.entries(G.ecos).map(([k, e]) => [k, { ...e, vol: -4 }])), motor = await creaMotor({ ac, destino, grupos: GRUPOS, libres: ['tinta'], reglas: REGLAS, eco, salida, ganancia, techo: -1.5 });
-  await motor.carga(Object.fromEntries([...new Set(g.toques.map((q) => q.toma))].map((k) => [k, toma(k)])));
+  await motor.carga(Object.fromEntries(g.toques.map((q) => [q.toma, (q.fuera ? FUERA : toma)(q.toma)])));
   const son = await creaPelicula({ motor, guion: g, reloj, margen });
   return Object.assign(son, { ac, guion: g, tiempos: G.tiempos, calla(k, v) { motor.grupo(k, v ? 0 : 1); }, salida(v) { if (!motor.salida(v)) return false; son.ve(son.oye() ?? 0); return true; } });
 }
