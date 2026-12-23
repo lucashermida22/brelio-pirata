@@ -12,7 +12,7 @@ from mathutils.bvhtree import BVHTree
 from pack import write_pack
 from ana_atrezo import ruido, suave, nz
 AS = os.path.join(AQUI, '..', 'assets'); PI = math.pi; RNG = np.random.default_rng(7)
-CAMISA, PANUELO, CUERO, BOTON, LONA, HEBILLA, ESTERILLA, CUERDA = (k * 25 for k in range(8))
+CAMISA, PANUELO, CUERO, BOTON, LONA, HEBILLA, ESTERILLA, CUERDA, FIELTRO, BOTA, LANA = (k * 25 for k in range(11))      # el fieltro es del sombrero, que se modela en scout.js
 
 def lee(f):
     b = gzip.open(f).read(); n = struct.unpack('<I', b[4:8])[0]; J = json.loads(b[8:8 + n]); return b, J, 8 + n
@@ -52,6 +52,34 @@ def curva(C, n):          # Catmull-Rom repartida por longitud
         t = np.linspace(0, 1, 24, endpoint=False)[:, None]; a, b, c, d = Q[i - 1:i + 3]; L.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
     L = np.concatenate(L + [Q[-2][None]]); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(L, axis=0), axis=1))]; x = np.linspace(0, s[-1], n); return np.stack([np.interp(x, s, L[:, k]) for k in range(3)], 1)
 def marcos(L, N): T = nz(np.gradient(L, axis=0)); B = nz(np.cross(T, N)); return T, nz(np.cross(B, T)), B
+
+# ── botas de monte, por encima de las del cuerpo: funciones de distancia y cubos ──
+def bota(M, s):
+    from skimage.measure import marching_cubes
+    h = .0036; lo, hi = np.array([.045, -.004, -.150]), np.array([.255, .250, .200]); E = [np.arange(lo[k], hi[k], h) for k in range(3)]; x, y, z = np.meshgrid(*E, indexing='ij'); O = np.array([.118, 0, -.063]); a = .235; f = (x - O[0]) * math.sin(a) + (z - O[2]) * math.cos(a); l = (x - O[0]) * math.cos(a) - (z - O[2]) * math.sin(a)
+    une = lambda p, q, k: np.minimum(p, q) - np.maximum(k - np.abs(p - q), 0) ** 2 / (4 * k)
+    def cono(p, q, r0, r1, ax=1.): p, q = np.array(p, float), np.array(q, float); w = q - p; t = np.clip(((l - p[0]) * w[0] + (y - p[1]) * w[1] + (f - p[2]) * w[2]) / (w @ w), 0, 1); return np.sqrt(((l - p[0] - t * w[0]) / ax) ** 2 + (y - p[1] - t * w[1]) ** 2 + (f - p[2] - t * w[2]) ** 2) - (r0 + (r1 - r0) * t)
+    def suela(dy0, dy1, g): t = np.clip((f + .012) / .172, 0, 1); d = np.sqrt((l - .006 * np.sin(t * PI)) ** 2 + (f + .012 - .172 * t) ** 2) - (.0405 + .0125 * t - .008 * np.sin(t * PI) + g); v = np.maximum(dy0 - y, y - dy1); return np.minimum(np.maximum(d, v), 0) + np.hypot(np.maximum(d, 0), np.maximum(v, 0)) - .003
+    cu = une(cono((0, .062, -.010), (.002, .046, .160), .046, .040, 1.06), cono((0, .080, .010), (0, .070, .110), .047, .036, .92), .03); cu = une(cu, cono((0, .080, .002), (0, .200, -.012), .050, .056, .98), .045); cu = une(cu, cono((0, .050, .150), (0, .048, .168), .043, .039, 1.10), .02)
+    cu = np.maximum(cu, .020 - y); cu = np.maximum(cu, y - .196 - .010 * np.clip(f / .05, -1, 1)); tac = .0045 * ((np.sin(f * 260) > .1) & (y < .012)); d = np.minimum(cu, suela(.001, .026, .004) + tac)
+    r = np.hypot(np.hypot(l * 1.02, f + .012) - .054, (y - .196 - .010 * np.clip(f / .05, -1, 1))) - .0095; d = une(d, r, .004)      # collarín acolchado
+    P, I, N_, _ = marching_cubes(d, 0, spacing=(h,) * 3); P = P + lo; I = I[:, ::-1] if s > 0 else I
+    L = lambda p: np.array([(p[:, 0] - O[0]) * math.cos(a) - (p[:, 2] - O[2]) * math.sin(a), p[:, 1], (p[:, 0] - O[0]) * math.sin(a) + (p[:, 2] - O[2]) * math.cos(a)]).T; q = L(P); aro = np.hypot(np.hypot(q[:, 0] * 1.02, q[:, 2] + .012) - .054, q[:, 1] - .196 - .010 * np.clip(q[:, 2] / .05, -1, 1)); dato = np.where(q[:, 1] < .0285, .3, np.where(aro < .0125, .5, 0.)); esp = np.array([s, 1, 1])
+    vol = np.einsum('ij,ij->', P[I[:, 0]] - P.mean(0), np.cross(P[I[:, 1]] - P.mean(0), P[I[:, 2]] - P.mean(0))) * s; I = I if vol > 0 else I[:, ::-1]; M.mete(P * esp, I, np.stack([q[:, 0], q[:, 2]], 1), BOTA, dato)
+    # cordones: cinco cruces por el empeine y una lazada
+    T = bvh(P, I); mundo = lambda l_, y_, f_: np.array([O[0] + l_ * math.cos(a) + f_ * math.sin(a), y_, O[2] - l_ * math.sin(a) + f_ * math.cos(a)])
+    def pega(p, g): c, n, _, _ = T.find_nearest(Vector(p)); n = np.array(n) * (1 if np.array(n) @ (p - mundo(0, .09, .03)) > 0 else -1); return np.array(c) + n * g
+    fil = [(.094, .118), (.112, .098), (.130, .082), (.150, .070), (.172, .062)]
+    def cabo(C, r=.0021): C = curva(C, len(C) * 7); T_, N, B = marcos(C, np.tile([0, 0, 1.], (len(C), 1)) + 1e-3); w = np.linspace(0, 2 * PI, 9); M.rejilla(np.array([c + (n * np.cos(w)[:, None] + b * np.sin(w)[:, None]) * r for c, n, b in zip(C, N, B)]) * esp, .5, LANA, .8, True)
+    for i, (y0, f0) in enumerate(fil):
+        for e in (-1, 1): M.mete(*_ojal(pega(mundo(e * .024, y0, f0), .0008), .0036, esp), HEBILLA, 0.)
+        if i:
+            for e in (-1, 1): y1, f1 = fil[i - 1]; cabo([pega(mundo(e * .024 * (1 - 2 * t), y1 + (y0 - y1) * t, f1 + (f0 - f1) * t), .0028 + (.0022 if e > 0 else 0) * math.sin(t * PI)) for t in np.linspace(0, 1, 7)])
+    c = mundo(0, .176, .066)
+    for e in (-1, 1): cabo([pega(mundo(0, .172, .06), .003), pega(mundo(e * .020, .176, .055), .010), pega(mundo(e * .040, .160, .050), .010), pega(mundo(e * .030, .146, .066), .006), pega(mundo(e * .004, .170, .060), .005)]); cabo([pega(mundo(0, .172, .06), .003), pega(mundo(e * .012, .150, .075), .005), pega(mundo(e * .020, .122, .086), .004)])
+    # vuelta del calcetín de lana
+    w = np.linspace(0, 2 * PI, 41); V = np.linspace(0, 1, 9); W = np.array([[mundo(math.sin(k) * (.050 + .006 * math.sin(v * PI) + .0007 * math.cos(k * 40)), .196 + .030 * v, -.012 + math.cos(k) * (.052 + .006 * math.sin(v * PI))) for k in w] for v in V]); M.rejilla(W * esp, np.stack(np.meshgrid(w * .05, V * .03), -1), LANA, .2, True)
+def _ojal(p, r, esp): w = np.linspace(0, 2 * PI, 13)[:-1]; P = np.r_[[p + [0, .0012, .0016]], [p + [math.cos(k) * r, math.sin(k) * r * .7, 0] for k in w]]; I = [[0, 1 + k, 1 + (k + 1) % 12] for k in range(12)]; I = np.array(I) if esp[0] > 0 else np.array(I)[:, ::-1]; return P * esp, I, np.zeros((13, 2))
 
 # ── ropa ──
 def ropa():
@@ -107,6 +135,7 @@ def ropa():
     for s in (1, -1):
         L = curva([[.070, 1.38, -.190], [.080, 1.455, -.130], [.090, 1.478, -.070], [.100, 1.440, .000], [.112, 1.360, .050], [.128, 1.260, .055], [.150, 1.170, .000], [.150, 1.110, -.080], [.120, 1.08, -.175]], 60); L[:, 0] *= s; P, N = tiende(L, .016); P[0] = L[0]; T_, N, B_ = marcos(P, N); an = .029 - .012 * suave(.55, .62, np.linspace(0, 1, 60)); gr = .0065 - .0045 * suave(.55, .62, np.linspace(0, 1, 60)); a = np.linspace(0, 2 * PI, 21); aa, ii = np.meshgrid(a, np.arange(60)); e = 2 / 3.6; cx = np.sign(np.cos(aa)) * np.abs(np.cos(aa)) ** e; cy = np.sign(np.sin(aa)) * np.abs(np.sin(aa)) ** e
         W = P[:, None] + B_[:, None] * (cx * an[:, None])[..., None] + N[:, None] * (cy * gr[:, None])[..., None]; so = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; M.rejilla(W, np.stack([cx * an[:, None], so[ii]], -1), LONA, np.where(so[ii] / so[-1] < .58, .5, .8).ravel(), True)
+    for l in (1, -1): bota(M, l)
     P, U, C, I = M.todo(); N = normales(P, I)
     from scipy.spatial import cKDTree
     d, ix = cKDTree(K['P'][np.unique(K['I'])]).query(P, k=6); ix = np.unique(K['I'])[ix]; nb = len(K['names']); W = np.zeros((len(P), nb)); peso = 1 / (d + .004) ** 2

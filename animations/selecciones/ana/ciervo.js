@@ -1,10 +1,10 @@
 // Los ciervos del foso de la Ciudadela: uno para primer plano y la manada. Malla, esqueleto y movimientos: tools/ciervo.py.
 // La luz es la de jaca.js (aire, pinta, luz), así que los materiales se hacen con su mat(). El pelo son capas de la propia piel, y solo lo llevan los que están cerca de la cámara.
 import { m4, clamp, lerp } from '../engine/math.js';
-const PACK = new URL('../assets/ciervo.pack', import.meta.url).href;
+export const PACK = new URL('../assets/ciervo.pack', import.meta.url).href;
 
 // Color sobre la postura de reposo (vOP). vCol = cuerna, pezuña/morro, largo del pelo, oclusión
-const PELAJE = `
+export const PELAJE = `
 uniform vec3 uCab,uEje,uArr,uOjo; uniform float uMacho;
 vec3 enCara(vec3 p){ vec3 q=p-uCab; return vec3(abs(p.x),dot(q,uEje),dot(q,uArr)); }
 float tira(float v,float a,float b,float s){ return smoothstep(a-s,a+s,v)*(1.-smoothstep(b-s,b+s,v)); }
@@ -44,7 +44,7 @@ const SOMBRA = `void surf(inout Surface s){ vec2 l=luz(vWP,vec3(0.,1.,0.)); if(l
 // por dónde corren: hacia el oeste, por delante de la cámara, y a la vuelta del baluarte
 const VIA = [[-70, -187.6], [-100, -193.7], [-167, -207.3], [-186, -209.5], [-195, -205], [-199.5, -192], [-201, -150], [-216, -112], [-226, -60]];
 const TR = []; { let s = 0; for (let i = 0; i < VIA.length - 1; i++) { const l = Math.hypot(VIA[i + 1][0] - VIA[i][0], VIA[i + 1][1] - VIA[i][1]); TR.push([s, l]); s += l; } }
-const via = (s, o) => { let i = 0; while (i < TR.length - 1 && s > TR[i][0] + TR[i][1]) i++; const [a, b] = [VIA[i], VIA[i + 1]], t = (s - TR[i][0]) / TR[i][1], dir = (k) => { const p = VIA[clamp(k, 0, VIA.length - 2)], q = VIA[clamp(k, 0, VIA.length - 2) + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; }, d0 = dir(i), e = t < .5 ? dir(i - 1) : dir(i + 1), w = Math.abs(t - .5) * clamp(6 / TR[i][1] * 4, 0, 1) * (Math.min(t, 1 - t) * TR[i][1] < 6 ? 1 - Math.min(t, 1 - t) * TR[i][1] / 6 : 0), dx = lerp(d0[0], e[0], w), dz = lerp(d0[1], e[1], w), l = Math.hypot(dx, dz); return [a[0] + (b[0] - a[0]) * t - dz / l * o, a[1] + (b[1] - a[1]) * t + dx / l * o, Math.atan2(dx, dz)]; };
+export const via = (s, o) => { let i = 0; while (i < TR.length - 1 && s > TR[i][0] + TR[i][1]) i++; const [a, b] = [VIA[i], VIA[i + 1]], t = (s - TR[i][0]) / TR[i][1], dir = (k) => { const p = VIA[clamp(k, 0, VIA.length - 2)], q = VIA[clamp(k, 0, VIA.length - 2) + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; }, d0 = dir(i), e = t < .5 ? dir(i - 1) : dir(i + 1), w = Math.abs(t - .5) * clamp(6 / TR[i][1] * 4, 0, 1) * (Math.min(t, 1 - t) * TR[i][1] < 6 ? 1 - Math.min(t, 1 - t) * TR[i][1] / 6 : 0), dx = lerp(d0[0], e[0], w), dz = lerp(d0[1], e[1], w), l = Math.hypot(dx, dz); return [a[0] + (b[0] - a[0]) * t - dz / l * o, a[1] + (b[1] - a[1]) * t + dx / l * o, Math.atan2(dx, dz)]; };
 const cae = (x, z) => { let m = 1e9, r = null; VIA.slice(0, -1).forEach((a, i) => { const b = VIA[i + 1], l = TR[i][1], dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, t = clamp((x - a[0]) * dx + (z - a[1]) * dz, 0, l), o = -(x - a[0]) * dz + (z - a[1]) * dx, d = Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t); if (d < m) { m = d; r = [TR[i][0] + t, o]; } }); return r; };
 
 /** lista: [{ x, z, yaw, modo: 'pace'|'mira'|'anda', macho, escala, fase, tono }]; el primero es el del primer plano. */
