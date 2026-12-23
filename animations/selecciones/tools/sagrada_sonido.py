@@ -291,12 +291,15 @@ def efectos():
     suelta(pb(est(mono(toma('voz_notoca')[n(.22):])), 100), G['no_se_toca'], -11, bus=voz); suelta(pb(est(mono(toma('voz_uy')[n(1.05):])), 100), G['uy'], -16, bus=voz)
     return fx[:n(DUR)], voz[:n(DUR)]
 
+def aparta(mus, f, v):
+    """la música se aparta de los golpes, y todo se aparta de las voces"""
+    def suave(x, hz): return signal.sosfiltfilt(signal.butter(1, hz, 'low', fs=SR, output='sos'), x)
+    e = 10 * np.log10(O.presencia(f, .06) + 1e-9); mus = mus * db(-3.5 * np.clip(suave(np.clip((e + 28) / 12, 0, 1), 6), 0, 1))[:, None]
+    e = 10 * np.log10(O.presencia(v, .10) + 1e-9); hay = np.clip(suave(np.clip((e + 40) / 10, 0, 1), 5), 0, 1)[:, None]; mus = mus * db(-8 * hay); f = f * db(-6 * hay); return mus, f
+
 def main():
     import soundfile as sf
-    mus = musica(); f, v = efectos(); t = np.arange(len(mus)) / SR
-    def suave(x, hz): return signal.sosfiltfilt(signal.butter(1, hz, 'low', fs=SR, output='sos'), x)
-    e = 10 * np.log10(O.presencia(f, .06) + 1e-9); mus = mus * db(-3.5 * np.clip(suave(np.clip((e + 28) / 12, 0, 1), 6), 0, 1))[:, None]      # la música se aparta de los golpes
-    e = 10 * np.log10(O.presencia(v, .10) + 1e-9); hay = np.clip(suave(np.clip((e + 40) / 10, 0, 1), 5), 0, 1)[:, None]; mus = mus * db(-8 * hay); f = f * db(-6 * hay)
+    mus = musica(); f, v = efectos(); t = np.arange(len(mus)) / SR; mus, f = aparta(mus, f, v)
     # silencios de verdad: antes de encajar solo queda el silbido del balón; antes del crac, nada
     a, b = T['sigue'] + .72, T['crac'] - .001; k = np.interp(t, [a - .15, a, b, b + .0008], [1, 0, 0, 1])[:, None]; mus, f = mus * k, f * k
     a, b = T['pam'] - .05, T['pam'] - .0015; k = np.interp(t, [a - .01, a, b, b + .001], [1, 0, 0, 1])[:, None]; mus, f = mus * k, f * k
