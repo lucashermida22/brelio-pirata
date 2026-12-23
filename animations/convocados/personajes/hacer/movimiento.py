@@ -161,8 +161,35 @@ def lucas_orbita(c, t):
     return Q.lucas_orbita(c, flota=deriva, giro=-6 + vivo(t, .7, 1.2) + golpe(t, 2.3, 1.2, 2.5, 2), cabeza=ca, md=md, mi=mi)
 
 
+# ---- escena 9: Jordi, 2,5 s. Dos pasadas de cuchillo · 1,55 aparta la carta con la punta · 1,9 sigue. No gira la cabeza en ningún momento
+HOJA = nrm(np.array([.52, .28, .81]))                             # hacia dónde apunta el cuchillo cuando corta
+
+
+def jordi_kebab(c, t):
+    alto = pista((0, 1.54), (.58, 1.13), (.66, 1.13), (.84, 1.54), (1.36, 1.20), (1.50, 1.30), (1.90, 1.50), (2.5, 1.12))(t)
+    corta = pista((0, 1), (.56, 1), (.64, 0), (.78, 0), (.86, 1), (1.32, 1), (1.40, 0), (1.82, 0), (1.92, 1), (2.5, 1))(t)
+    sierra = .030 * corta * s_(t * 2 * np.pi * 4.2)
+    toca = np.array([-.268, alto, .500]) + np.array([.055, 0, -.036]) * (1 - corta)
+    a = np.r_[toca - HOJA * (.225 - sierra), HOJA]                # cortando: centro del mango y dirección de la hoja
+    d1, d2 = nrm(np.array([-.12, .40, .91])), nrm(np.array([-.72, .34, .60]))
+    p1, p2 = np.array([-.405, 1.345, .405]), np.array([-.655, 1.335, .385])      # punta: a este lado de la carta, y al otro
+    v = pista((0, 0), (1.52, 0), (1.70, 1), (2.5, 1))(t)
+    d = nrm(d1 * (1 - v) + d2 * v)
+    b = np.r_[(p1 * (1 - v) + p2 * v) - d * .405, d]
+    k = pista((0, 0), (1.34, 0), (1.52, 1), (1.70, 1), (1.93, 0), (2.5, 0))(t)
+    m = a * (1 - k) + b * k
+    baja = 1.35 - alto
+    ca = gy(-30 + vivo(t, 1.3, 1.)) @ gx(14 + 7 * baja + vivo(t, 1.7, .8, 1)) @ gz(vivo(t, 1.1, 1., 2) - 3)
+    return Q.jordi_kebab(c, mango=m[:3], hoja=m[3:], cabeza=ca, resp=8 * baja + .6 * s_(t * 1.6), giro=-8 - 5 * k * (v - .3) + 8 * sierra / .03 * .2, ladeo=-3 * baja,
+                         mi=np.array([.075, .985, .36]) + [vivo(t, 1.2, .003), .004 * s_(t * 2 * np.pi * 4.2 + 1) * corta * .4, 0])
+
+
+MEDIA_VUELTA = {'jordi-kebab'}          # se actúa mirando a +Z y se entrega de espaldas a la cámara
+
+
 ESCENAS = {     # nombre del archivo: (quién, función, duración, segundo con el que se simula la ropa)
     'alex-poza': ('alex', alex_poza, 8., 0.), 'alex-pie': ('alex', alex_pie, 7., 0.),
     'alvaro-moto': ('alvaro', alvaro_moto, 9., 3.0), 'alvaro-pie': ('alvaro', alvaro_pie, 7., 0.),
     'lucas-orbita': ('lucas', lucas_orbita, 5., 0.),
+    'jordi-kebab': ('jordi', jordi_kebab, 2.5, 0.),
 }

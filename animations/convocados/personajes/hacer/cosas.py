@@ -9,8 +9,9 @@ from ropa import banda, cojin, cubo, orienta, peso, suave, torno, tubo
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..'))
 # (foto del repo, recorte cuadrado: x, y, lado). Los mismos recortes que usan las otras escenas
 FOTOS = {'alex': ('media/jugadores/p1.jpg', None), 'alvaro': ('media/alvaro/alvaro.jpg', (118, 48, 202)),
-         'lucas': ('media/jugadores/p2.jpg', None)}
-MEDIDA = {'alex': (.146, .184), 'alvaro': (.146, .184), 'lucas': (.112, .141)}
+         'lucas': ('media/jugadores/p2.jpg', None),
+         'jordi': None}               # sin foto todavía: careta en blanco. Al tenerla, (ruta, recorte o None)
+MEDIDA = {'alex': (.146, .184), 'alvaro': (.146, .184), 'lucas': (.112, .141), 'jordi': (.146, .184)}
 E = 2 / 2.35
 
 
@@ -22,6 +23,8 @@ def ovalo(n, a, b):
 
 def imprime(quien, S=1024, q=.90):
     """La foto, entera y sin retocar, impresa en el cartón con su borde blanco."""
+    if FOTOS[quien] is None:
+        return Image.new('RGB', (S, S), (244, 241, 234))
     ruta, r = FOTOS[quien]
     f = Image.open(f'{REPO}/{ruta}').convert('RGB')
     if r:
@@ -156,3 +159,39 @@ def portatil():
     tapa += [p(-.151, .151, .004, .212, .00005, 'negro'), p(-.146, .146, .012, .206, .0004, 'pantalla')]
     tapa.append(tubo(np.array([[x, .004, -.003] for x in np.linspace(-.12, .12, 6)]), .0042, w, 'negro', 12))
     return base, tapa
+
+
+# ---- los de Jordi ----
+def cuchillo():
+    """Cuchillo de kebab: hoja de 35 cm. Origen en el centro del mango, la hoja hacia +X y el filo hacia -Y."""
+    w = peso(Pelvis=1)
+    X, Y, Z = np.eye(3)
+    L = [cojin(np.zeros(3), X * .062, Y * .0155, Z * .0115, w, 'negro', 12, 4)]
+    L += [torno([x, 0, .0110], Z, [(.0001, .0012), (.0035, .0010), (.004, 0)], w, 'acero', 16) for x in (-.035, 0, .035)]
+    L += [torno([x, 0, -.0110], -Z, [(.0001, .0012), (.0035, .0010), (.004, 0)], w, 'acero', 16) for x in (-.035, 0, .035)]
+    x = np.linspace(.055, .410, 48)
+    arr = .014 - .012 * sm(.36, .41, x) ** 2                     # lomo
+    aba = -.018 - .004 * sm(.06, .2, x) + .022 * sm(.34, .41, x) ** 1.5      # filo, que sube en la punta
+    g = .0013 * (1 - .6 * sm(.3, .41, x))
+    P = np.stack([np.stack([x, arr, g], 1), np.stack([x, aba + .008, g], 1), np.stack([x, aba, 0 * x], 1), np.stack([x, aba + .008, -g], 1), np.stack([x, arr, -g], 1), np.stack([x, arr, g], 1)])
+    for a in range(5):                                           # caras planas: cada una con sus vértices
+        q = P[a:a + 2].reshape(-1, 3)
+        F = np.array([[i, i + 1, 48 + i + 1, 48 + i] for i in range(47)])
+        L.append(orienta(dict(X=q, F=F, W=np.tile(w, (96, 1)), uv=q[:, :2].copy(), mat='acero', doble=True), np.array([.2, -.003, 0])))
+    return L
+
+
+def bandejita():
+    """Bandeja de acero para recoger la carne, 24 x 16 cm. Origen en el centro del fondo, por debajo."""
+    w = peso(Pelvis=1)
+    a = np.arange(96) / 96 * 2 * np.pi
+    f = lambda t: np.sign(t) * np.abs(t) ** (2 / 7)
+    o = np.stack([f(np.sin(a)), 0 * a, f(np.cos(a))], 1)
+    filas = [o * [ax, 1, az] + [0, y, 0] for ax, az, y in ((.0001, .0001, 0), (.104, .064, 0), (.110, .070, .004), (.117, .077, .030), (.124, .084, .031), (.124, .084, .029), (.1155, .0755, .028), (.108, .068, .0055), (.103, .063, .002), (.0001, .0001, .002))]
+    n = 96
+    F = np.array([[j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i] for j in range(len(filas) - 1) for i in range(n)])
+    q = np.concatenate(filas)
+    p = dict(X=q, F=F, W=np.tile(w, (len(q), 1)), uv=q[:, [0, 2]].copy(), mat='acero', doble=True)
+    if normales(q, F)[1 * n:2 * n, 1].mean() > 0:                # por debajo mira hacia abajo
+        p['F'] = F[:, ::-1]
+    return [p]

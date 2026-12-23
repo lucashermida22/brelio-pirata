@@ -13,6 +13,7 @@ const ESCENAS = {
   'lucas-orbita': { titulo: 'Lucas, en órbita', cam: [.1, .05, 3.6], mira: [.1, .05, 0], mm: 35, sol: ['#fff4e2', 5.5, [2.5, 1.6, 2]], amb: .16, cielo: '#010103', contra: ['#5b8dff', 3, [-1, -2.5, -1]], cohete: true, dice: [3.1, 3.9, 'Voy tarde.'] },
   'alex-pie': { titulo: 'Alex, de pie', cam: [.35, 1.25, 3.6], mira: [0, .92, 0], mm: 40, sol: ['#ffc58a', 4.2, [-2.5, 2, 2]], amb: .40, cielo: '#2a2622', contra: ['#8fb0ff', 2, [2, 2, -2]], suelo: true },
   'alvaro-pie': { titulo: 'Álvaro, de pie', cam: [-.35, 1.25, 3.7], mira: [0, .95, 0], mm: 40, sol: ['#ffc58a', 4.2, [-2.5, 2, 2]], amb: .40, cielo: '#2a2622', contra: ['#8fb0ff', 2, [2, 2, -2]], suelo: true },
+  'jordi-kebab': { titulo: 'Kebab', cam: [.95, 1.5, 1.45], mira: [.3, 1.32, -.6], mm: 35, sol: ['#ffe3b8', 4.2, [2.6, 2.6, 1.6]], amb: .45, cielo: '#8fb9cc', contra: ['#cfe6ff', 2, [-2, 2, -2]], kebab: true, suelo: true },
 };
 const q = new URLSearchParams(location.search), quieto = q.has('t');
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: quieto });
@@ -46,6 +47,10 @@ function atrezo(d, g) {
     pon(g, new C(.8, .8, 6, 72), mat('#c9ccd0', .35, .6), [-1.55, 0, -.1]); pon(g, new C(.016, .016, .4, 16), mat('#d8a21c', .5), [-.68, -.93, .05], [P2, 0, 0]);
     pon(g, new THREE.BoxGeometry(.006, .14, .2), mat('#8f9296', .3, .4), [-.752, .12, .05]);
   }
+  if (d.kebab) {
+    pon(g, new C(.17, .13, .6, 40), mat('#6b3417', .55), [.42, 1.3, -.6]); pon(g, new C(.008, .008, 1, 12), oscuro, [.42, 1.4, -.6]);
+    pon(g, new THREE.BoxGeometry(2.4, .92, .7), mat('#b9bcc0', .3, .6), [.3, .46, -.63]);
+  }
   if (d.agua) {
     const w = pon(g, new THREE.CircleGeometry(3, 64), new THREE.MeshPhysicalMaterial({ color: '#0d2a30', roughness: .06, transparent: true, opacity: .82 }), [0, 0, 0], [-P2, 0, 0]); w.castShadow = false;
   }
@@ -56,7 +61,7 @@ async function carga(n) {
   const d = ESCENAS[n], G = await cargador.loadAsync(`${BASE}${n}.glb`), S = new THREE.Scene(), g = new THREE.Group();
   S.background = new THREE.Color(d.cielo); S.environment = cuarto; S.environmentIntensity = d.amb; S.add(G.scene, g); atrezo(d, g);
   G.scene.traverse((o) => { if (!o.isMesh) return; o.castShadow = !o.material.transparent; o.receiveShadow = true; o.frustumCulled = false; if (o.material.name === 'cristal') { o.renderOrder = 2; o.material.depthWrite = false; } if (o.material.emissiveMap) o.material.emissiveIntensity = 1.1; });
-  for (const [c, f, p, sombra] of [[...d.sol, true], [...d.contra, false]]) { const l = new THREE.DirectionalLight(c, f); l.position.set(...p); l.target.position.set(0, d.mira[1], 0); if (sombra) { l.castShadow = true; l.shadow.mapSize.set(2048, 2048); Object.assign(l.shadow.camera, { left: -1.3, right: 1.3, top: 1.4, bottom: -1.4, near: .1, far: 9 }); l.shadow.bias = -.0004; l.shadow.normalBias = .012; } S.add(l, l.target); }
+  for (const [c, f, p, sombra] of [[...d.sol, true], [...d.contra, false]]) { const l = new THREE.DirectionalLight(c, f); l.position.set(...p); l.target.position.set(0, d.kebab ? 1.1 : d.mira[1], 0); if (sombra) { l.castShadow = true; l.shadow.mapSize.set(2048, 2048); Object.assign(l.shadow.camera, { left: -1.3, right: 1.3, top: 1.4, bottom: -1.4, near: .1, far: 9 }); l.shadow.bias = -.0004; l.shadow.normalBias = .012; } S.add(l, l.target); }
   const mezcla = new THREE.AnimationMixer(G.scene), clip = G.animations[0]; mezcla.clipAction(clip).play();
   return hechas[n] = { d, def: d, S, mezcla, dur: clip.duration, G };
 }
