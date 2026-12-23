@@ -1,0 +1,37 @@
+// Las poses de Mati en la escena 5. f(P, s): P es el posador de mati3d.js; metros del cuerpo, frente a +Z. Sin muleta.
+const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
+const llano = (P) => { for (const S of ['L', 'R']) { const a = P.pos(S + ' Foot'), b = P.pos(S + ' Toe0'), d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], h = Math.hypot(d[0], d[2]) || 1; P.gira(S + ' Foot', [-d[2] / h, 0, d[0] / h], Math.atan2(.041 - a[1], h) - Math.atan2(d[1], h)); } };
+const pies = (P, l, r, baja = 0, pl = [.5, 0, 1], pr = [-.5, 0, 1]) => { P.mueve([0, baja, 0]).alcanza('L', [l[0], .112, l[1]], pl, true).alcanza('R', [r[0], .112, r[1]], pr, true); llano(P); };
+const aire = (s, k = 1) => .010 * k * Math.sin(s * 1.9);
+// índice y corazón estirados, lo demás recogido: así coge la carta
+const dos = (P, S = 'R') => P.puño(S, 1, [.02, .04, 1.05, 1.1], .9);
+const suelta = (P, S, k = 1) => P.puño(S, 1, [.10 * k, .22 * k, .38 * k, .52 * k], .25);
+
+export const POSES = {
+  // de espaldas, plantado, como si la cosa no fuera con él
+  espera(P, s) { P.clip('idle', 0); P.gira('Pelvis', Z, .10).gira('Spine', Z, -.12).gira('Spine1', X, -.10 - aire(s)).gira('Head', X, .12).gira('Head', Y, -.12); P.alcanza('L', [.50, 1.02, .06], [.9, .1, -.8]).alcanza('R', [-.50, 1.00, .04], [-.9, .1, -.8]); suelta(P, 'L', 1.6); suelta(P, 'R', 1.6); pies(P, [.27, .10], [-.29, -.08], -.03); },
+  // la mano sale disparada hacia atrás y la caza sin mirar
+  caza(P, s) { P.clip('idle', 0); P.gira('Pelvis', Z, .14).gira('Spine', Z, -.18).gira('Spine1', Z, -.10).gira('Spine1', X, -.12 - aire(s)).gira('Spine1', Y, -.16).gira('Head', Y, .22).gira('Head', X, .06); P.alcanza('L', [.52, 1.04, .10], [.9, .1, -.8]); suelta(P, 'L', 1.2); P.alcanza('R', [-.47, 1.64, -.10], [-1, -.75, .15]); P.palma('R', [-.10, 1, -.10], [1, 0, .12]); dos(P); pies(P, [.27, .10], [-.29, -.08], -.04); },
+  // y entonces mira por encima del hombro, con la careta puesta
+  mira(P, s) { P.clip('idle', 0); P.gira('Pelvis', Z, .14).gira('Spine', Z, -.18).gira('Spine1', Z, -.10).gira('Spine1', X, -.12 - aire(s)).gira('Spine', Y, -.24).gira('Spine1', Y, -.42).gira('Neck', Y, -.42).gira('Head', Y, -.88).gira('Head', X, .02); P.alcanza('L', [.44, 1.04, .22], [.9, .1, -.8]); suelta(P, 'L', 1.2); P.alcanza('R', [-.56, 1.60, -.22], [-1, -.75, .15]); P.palma('R', [-.10, 1, -.10], [1, 0, .30]); dos(P); pies(P, [.27, .10], [-.29, -.08], -.04); },
+  // de frente: la izquierda agarra la careta por el canto; la carta, abajo, en la derecha
+  coge(P, s) { const v = .005 * Math.sin(s * 60); P.clip('idle', 0); P.gira('Spine1', X, .05).gira('Head', X, .15).gira('Head', Y, .10 + v); P.alcanza('L', [.262 + v, 1.70, .185], [1, -.45, -.1]); P.palma('L', [-.42, .72, .10], [-.55, -.2, .80]); P.puño('L', 1, [.42, .45, .50, .55], .9); P.alcanza('R', [-.34, 1.24, .36], [-1, -.5, -.3]); P.palma('R', [.15, 1, .20], [1, 0, -.2]); dos(P); pies(P, [.30, .06], [-.30, -.02], -.03); },
+  // tirón
+  arranca(P, s) { P.clip('idle', 0); P.gira('Spine', Y, .24).gira('Spine1', Y, .40).gira('Spine1', X, -.10).gira('Head', Y, -.88).gira('Head', X, .08).gira('Head', Z, .10); P.alcanza('L', [.88, 1.84, .22], [.3, -1, -.3]); P.palma('L', [.75, .60, .15], [-.2, .3, 1]); P.puño('L', 1, [.45, .48, .52, .58], .7); P.alcanza('R', [-.40, 1.26, .26], [-1, -.5, -.3]); P.palma('R', [.05, 1, .15], [1, 0, -.2]); dos(P); pies(P, [.32, .06], [-.32, -.04], -.05); },
+  // se queda mirando con la cara al aire y la otra mano abierta
+  descubre(P, s) { const r = aire(s, 1.3); P.clip('idle', 0); P.gira('Spine', Y, .14).gira('Spine1', Y, .26).gira('Spine1', X, -.14 - r).gira('Head', Y, -.44).gira('Head', X, .15).gira('Head', Z, .07); P.alcanza('L', [.86, 1.52 + r, .20], [.4, -1, -.4]); P.palma('L', [.72, .58, .35], [-.3, .4, 1]); suelta(P, 'L', .9); P.alcanza('R', [-.36, 1.34, .30], [-1, -.6, -.3]); P.palma('R', [.05, 1, .12], [1, 0, -.2]); dos(P); pies(P, [.32, .06], [-.32, -.04], -.05); },
+  // la carta al cielo, el otro puño abajo y las piernas abiertas
+  poder(P, s) { const v = .006 * Math.sin(s * 47), r = aire(s, 1.4); P.clip('idle', 0); P.gira('Pelvis', Z, -.10).gira('Spine', Z, .12).gira('Spine', X, -.12 - r).gira('Spine1', X, -.18 - r).gira('Spine1', Y, .14).gira('Head', X, .06).gira('Head', Y, -.16); P.alcanza('R', [-.42, 2.16 + v, .06], [-1, .1, -.3]); P.palma('R', [-.16, 1, .02], [1, .15, .15]); dos(P); P.alcanza('L', [.62, 1.14 + v, .20], [1, .1, -.5]); P.palma('L', [.25, -.35, .9], [-.3, .9, .3]); P.puño('L', 1); pies(P, [.42, .12], [-.42, -.06], -.10, [.6, 0, 1], [-.6, 0, 1]); },
+  // el Stand se levanta de brazos abiertos…
+  brota(P, s) { const r = aire(s, 1.2); P.clip('idle', 0); P.gira('Spine', X, .10).gira('Spine1', X, .12 - r).gira('Head', X, .40); P.alcanza('L', [.66, .98, .22], [.7, .1, -1]).alcanza('R', [-.66, .98, .22], [-.7, .1, -1]); suelta(P, 'L', 2); suelta(P, 'R', 2); pies(P, [.30, .06], [-.30, .0], -.10, [.6, 0, 1], [-.6, 0, 1]); },
+  // …y acaba con las manos por delante, a los lados de Mati, como si el mundo fuese suyo
+  abraza(P, s) { const r = aire(s, 1.6); P.clip('idle', 0); P.gira('Spine', X, -.06 - r).gira('Spine1', X, -.14 - r).gira('Head', X, .36); P.alcanza('L', [.84, 1.42 + r, .36], [.7, -.5, -.7]).alcanza('R', [-.84, 1.42 + r, .36], [-.7, -.5, -.7]); for (const [S, k] of [['L', 1], ['R', -1]]) { P.palma(S, [k * .52, .80, .30], [-k * .25, .1, 1]); suelta(P, S, .9); } pies(P, [.32, .10], [-.32, .02], -.04, [.6, 0, 1], [-.6, 0, 1]); },
+  // «Llegáis tarde»: la mano abierta ante la cara, los dos dedos con la carta al lado
+  frase(P, s) { const r = aire(s); P.clip('idle', 0); P.gira('Pelvis', Z, .16).gira('Spine', Z, -.16).gira('Spine1', Z, -.16).gira('Spine1', Y, .30).gira('Spine1', X, -.12 - r).gira('Head', Y, -.10).gira('Head', Z, .17).gira('Head', X, .09 + r); P.alcanza('R', [-.31, 1.52 + r, .33], [-1, -.5, .0]); P.palma('R', [.02, 1, .02], [1, 0, -.05]); P.puño('R', 1, [.02, .04, .80, .86], .55); P.alcanza('L', [.60, 1.08, -.06], [.8, .2, -.7]); suelta(P, 'L', 1.4); pies(P, [.30, .22], [-.32, -.14], -.08, [.7, 0, 1], [-.8, 0, .8]); },
+  // la enseña a cámara
+  ofrece(P, s) { P.clip('idle', 0); P.gira('Pelvis', Z, .10).gira('Spine', Z, -.10).gira('Spine1', Y, .46).gira('Spine1', X, .02).gira('Head', Y, -.34).gira('Head', Z, .05).gira('Head', X, .14); P.alcanza('R', [-.10, 1.53, .62], [-1, -.8, -.2]); P.palma('R', [.05, 1, .02], [1, .0, .05]); dos(P); P.alcanza('L', [.60, 1.08, -.14], [.8, .2, -.7]); P.puño('L', .8); pies(P, [.30, .22], [-.32, -.14], -.08, [.7, 0, 1], [-.8, 0, .8]); },
+  // y cierra el puño
+  rompe(P, s) { const v = .006 * Math.sin(s * 55); P.clip('idle', 0); P.gira('Pelvis', Z, .10).gira('Spine', Z, -.10).gira('Spine1', Y, .52).gira('Spine1', X, .08).gira('Head', Y, -.40).gira('Head', X, .17); P.alcanza('R', [-.10 + v, 1.57 + v, .60], [-1, -.8, -.2]); P.palma('R', [.05, 1, -.10], [.35, .0, -1]); P.puño('R', 1); P.alcanza('L', [.60, 1.08, -.18], [.8, .2, -.7]); P.puño('L', 1); pies(P, [.30, .22], [-.32, -.14], -.08, [.7, 0, 1], [-.8, 0, .8]); },
+  // para la escena 7: en la fila, de brazos cruzados
+  fila(P, s) { const r = aire(s, 1.2); P.clip('idle', 0); P.gira('Pelvis', Z, -.08).gira('Spine', Z, .08).gira('Spine1', X, -.08 - r).gira('Head', X, .06).gira('Head', Y, .22 * Math.sin(s * .7)); P.alcanza('L', [-.15, 1.35 + r, .235], [.6, -1, .1]); P.palma('L', [-.72, .30, -.75], [-.4, .2, -1]); P.alcanza('R', [.13, 1.43 + r, .33], [-.6, -1, .1]); P.palma('R', [.80, .50, -.50], [.3, .1, -1]); suelta(P, 'L', .8); suelta(P, 'R', 1.1); pies(P, [.30, .05], [-.30, .0], -.03); },
+};

@@ -1,0 +1,23 @@
+@font-face{font-family:"Cinzel Convocados";src:url(./assets/cinzel.ttf) format("truetype");font-display:swap}
+.cv{position:absolute;inset:0;z-index:30;display:grid;place-items:center;background:#000;overflow:hidden;cursor:none}.cv.mira{cursor:default}
+.cv-caja{position:relative;overflow:hidden;background:#000}
+.cv-caja>video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cv-vivo{position:absolute;inset:0;width:100%!important;height:100%!important;visibility:hidden}
+.cv-encima{position:absolute;inset:0;pointer-events:none}.cv-encima canvas{position:absolute;inset:0;width:100%;height:100%}
+.cv-letra{position:absolute;left:0;right:0;top:calc(var(--alto) * (var(--y) / 100));margin:0;text-align:center;font-family:"Cinzel Convocados",serif;font-weight:400;line-height:1;text-transform:uppercase;color:#fff4dc;text-shadow:0 .06em .12em #0009;opacity:0}
+.cine .cv-letra{top:calc(var(--alto) * (var(--y) / 100 - .1278))}
+.cv-go{position:absolute;opacity:0;font-family:"Hiragino Kaku Gothic StdN","Hiragino Sans","Noto Sans CJK JP",sans-serif;font-weight:900;line-height:1;color:#ffd34d;-webkit-text-stroke:.1em #12041f;paint-order:stroke fill}
+.cv-frase{position:absolute;left:6%;right:6%;bottom:13%;margin:0;text-align:right;font:italic 900 calc(var(--alto) * .084)/1 "Arial Black","Helvetica Neue",Impact,sans-serif;color:#fff;-webkit-text-stroke:.14em #12041f;paint-order:stroke fill}.cv-frase[hidden]{display:none}
+.cv-mandos{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:5;width:min(720px,calc(100% - 32px));transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:8px 16px 8px 8px;border-radius:12px;background:#0d0a08e0;color:#fff4dc;font:600 14px/1 system-ui,sans-serif;opacity:0;transition:opacity .25s;cursor:default}
+.cv.mira .cv-mandos,.cv-mandos:focus-within{opacity:1}.cv-mandos[hidden]{display:none}
+.cv-mandos button{flex:none;width:44px;height:44px;border:0;border-radius:8px;background:#fff4dc;cursor:pointer;display:grid;place-items:center}
+.cv-mandos button::before{content:"";width:16px;height:18px;background:#1a120a;clip-path:polygon(0 0,100% 50%,0 100%)}.cv-mandos button.pausa::before{clip-path:polygon(0 0,35% 0,35% 100%,65% 100%,65% 0,100% 0,100% 100%,0 100%)}
+.cv-mandos button:focus-visible,.cv-mandos input:focus-visible{outline:3px solid #ffc65c;outline-offset:2px}
+.cv-mandos input{flex:1;min-width:0;height:44px;accent-color:#ffc65c;cursor:pointer}.cv-mandos output{min-width:2.6em;text-align:right;font-variant-numeric:tabular-nums}
+.cv-cartel{position:absolute;inset:0;z-index:4;display:grid;align-content:center;justify-items:center;gap:clamp(20px,5vh,52px);padding:24px 24px 110px;background:#000c;color:#fff4dc;text-align:center;overflow:auto}.cv-cartel[hidden]{display:none}
+.cv-cartel h2{margin:0;font:400 clamp(26px,5vw,64px)/1.1 "Cinzel Convocados",serif;text-transform:uppercase;text-wrap:balance}
+.cv-equipos{display:flex;flex-wrap:wrap;justify-content:center;gap:24px clamp(32px,7vw,110px)}.cv-equipos h3{margin:0 0 12px;font:400 clamp(17px,1.8vw,24px)/1.2 "Cinzel Convocados",serif;color:#ffc65c}.cv-equipos p{margin:0 0 6px;font:600 clamp(17px,1.9vw,26px)/1.3 system-ui,sans-serif}
+.cv-carga{position:absolute;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;gap:28px;background:#000;color:#fff4dc}.cv-carga p{margin:0;font:400 clamp(20px,2.4vw,38px)/1.2 "Cinzel Convocados",serif;text-transform:uppercase}
+.cv-carga span{width:min(420px,60vw);height:3px;background:#fff4dc30;overflow:hidden}.cv-carga i{display:block;height:100%;background:#ffc65c;transform:scaleX(0);transform-origin:left;transition:transform .3s}
+.cv-datos{position:absolute;left:12px;top:12px;z-index:6;margin:0;padding:8px 10px;background:#000b;color:#fff;font:12px/1.5 ui-monospace,monospace;pointer-events:none;white-space:pre-wrap}
+#vsLayer.done[data-anim=convocados] #vsSkip{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 74px);z-index:40}

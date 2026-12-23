@@ -88,6 +88,7 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
   c = piel(c, v.o, N, ala); let foto = c; if (ala) { c = mix(vec3f(lum(c)) * vec3f(1.12, .98, .86), c, .5); }      // el cuero del ala, por fuera, tira a pardo
   // empapado hasta que escurre
   let moj = M.cria.x; c *= mix(1., .62, moj); rug = asienta(mix(rug, rug * .5 + .02, moj), dpdx(N), dpdy(N));
+  detalla(v.o, v.p, &c, &N, &rug, &oc);
   let so = solMontana(v.p, .0009, g) * solDragon(v.p + v.n * .06, .0035, g, .0025); let ndl = dot(N, L);
   // luz propia: cuánto valle le llega de verdad a cada escama (a) y lo que rebotan en ella el cuerpo y las alas (rgb, en raíz)
   let de = max(select(v.lb, v.la, cara || !ala), vec4f(0.)); let ds = max(select(v.la, v.lb, cara || !ala), vec4f(0.)); let ao = min(de.a, 1.); let reb = de.rgb * de.rgb;

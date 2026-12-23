@@ -1,8 +1,9 @@
 // Pieza del pueblo japonés: lee japon.pack y pinta terreno, casas, árboles, farolillos y telas. Contrato de piezas en motor/webgpu/index.js.
 import { BASE, CONSTRUIDO, TERRENO, MADERA, HOJAS, FAROL, TELA } from './pueblo.wgsl.js';
 
-/** Los pinos del monte los pinta motor/webgpu/arboles, como abetos; los del pueblo se quedan aquí. */
-export const delMonte = ([m, x, , z]) => m.startsWith('pino') && (Math.abs(x) > 45 || z < -660);
+/** Pinos y cerezos los pinta motor/webgpu/arboles; aquí se quedan bambúes, arces y matas. */
+export const esArbol = ([m]) => m.startsWith('pino') || m.startsWith('cerezo');
+export const delMonte = (p) => p[0].startsWith('pino') && (Math.abs(p[1]) > 45 || p[3] < -660);
 
 /** Abre japon.pack, ya bajado. */
 export async function abre(b) {
@@ -33,7 +34,7 @@ export async function creaPueblo(k) {
   const [pCon, pTer, pMad, pHoj, pFar, pTel] = await Promise.all([P(CONSTRUIDO, 'pueblo', { buffers: [V], cara: 'back', pro: 'si' }), P(TERRENO, 'terreno', { buffers: [V], cara: 'back', pro: 'si' }), P(MADERA, 'troncos', { buffers: [V, I], cara: 'back', pro: 'si' }), P(HOJAS, 'hojas', { buffers: [V, I], pro: 'si' }), P(FAROL, 'farolillos', { buffers: [V, I], cara: 'back', pro: 'si' }), P(TELA, 'telas', { buffers: [I], pro: 'si' })]);
   const vb = (x) => k.bufer(lee(x), B.VERTEX), ib = (x) => k.bufer(lee(x), B.INDEX), b = { pv: vb('pv'), pi: ib('pi'), tv: vb('tv'), ti: ib('ti'), av: vb('av'), ai: ib('ai'), hv: vb('hv'), hi: ib('hi'), fv: vb('fv'), fi: ib('fi') };
   // plantas juntas por modelo; en cada fotograma se quedan las que se ven
-  const mods = J.arbol.modelos, por = Object.keys(mods).map((m) => ({ ...mods[m], l: J.plantas.filter((p) => p[0] === m && !delMonte(p)) })), nP = J.plantas.length, dP = new Float32Array(nP * 8), bP = G.createBuffer({ size: nP * 32, usage: B.VERTEX | B.COPY_DST });
+  const mods = J.arbol.modelos, por = Object.keys(mods).map((m) => ({ ...mods[m], l: J.plantas.filter((p) => p[0] === m && !esArbol(p)) })), nP = J.plantas.length, dP = new Float32Array(nP * 8), bP = G.createBuffer({ size: nP * 32, usage: B.VERTEX | B.COPY_DST });
   const fa = J.farolillo.sitios, bF = k.bufer(new Float32Array(fa.flatMap(([x, y, z, e, t], i) => [x, y, z, e, (i * 0.618034) % 1, t, 0, 0])), B.VERTEX), bT = k.bufer(new Float32Array(J.telas.flatMap(([a, y, z, x, w, q, h, t]) => [a, y, z, h, x, w, q, t])), B.VERTEX);
   const ve = (cam, m, r) => { const d = [m[0] - cam.pos[0], m[1] - cam.pos[1], m[2] - cam.pos[2]], en = (e) => d[0] * e[0] + d[1] * e[1] + d[2] * e[2], z = en(cam.f); return z > -r && Math.abs(en(cam.r)) < z * cam.tx + r * Math.hypot(1, cam.tx) && Math.abs(en(cam.u)) < z * cam.ty + r * Math.hypot(1, cam.ty) ? z : null; };
   const medio = (t) => [0, 1, 2].map((a) => (t.lo[a] + t.hi[a]) / 2), radio = (t) => Math.hypot(...[0, 1, 2].map((a) => t.hi[a] - t.lo[a])) / 2; for (const t of [...J.pueblo.trozos, ...J.terreno.trozos]) { t.m = medio(t); t.r = radio(t); }

@@ -8,7 +8,7 @@ import { creaArboles } from '../../../../motor/webgpu/arboles/index.js';
 import { dragon } from '../../motor/carga.js';
 import { leePersona, creaPersona } from '../../motor/persona.js';
 import { creaDragon } from '../../motor/dragon.js';
-import { abre, creaPueblo, delMonte } from './pueblo.js';
+import { abre, creaPueblo, delMonte, esArbol } from './pueblo.js';
 import { COMUN, DENSIDAD, AMBIENTE, LUZ_ARBOL, FONDO, CIELO } from './pueblo.wgsl.js';
 import { creaPoza, salpica } from './agua.js';
 
@@ -34,10 +34,11 @@ export const japon = (base, { plano, gente = [] } = {}) => ({
     { const e = G.createCommandEncoder(); e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: k.tSol.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } }).end(); G.queue.submit([e.finish()]); }
     const tCie = tex(512, 256, HDR, X.TEXTURE_BINDING | X.STORAGE_BINDING | X.RENDER_ATTACHMENT, { niveles: 7 }); una(CIELO, [tCie.createView({ mipLevelCount: 1 })], 64, 32); niveles(tCie, HDR, 7); k.pon('cielo', tCie);
     const golpe = golpeDe(plano), bosque = k.datos.pack.J.plantas.filter(delMonte).map(([, x, y, z, giro, e], i) => { const azar = (i * 0.618034) % 1, joven = azar > 0.72; return { especie: joven ? 'abeto-joven' : 'abeto', cual: i % 3, p: [x, y - 0.5, z], alto: (joven ? 6 + 9 * (azar - 0.72) : 11 + 9 * azar) * e, giro, azar }; });
-    const [pueblo, poza, termal, abetos, aire, criatura, pFon] = await Promise.all([creaPueblo(k), creaPoza(k, POZA, golpe ?? undefined), creaPoza(k, k.datos.pack.J.termal), creaArboles(k, { especies: ['abeto', 'abeto-joven'], sitios: bosque, luz: LUZ_ARBOL, sombra: false }), creaAire(k, { estela: (t) => k.enT(plano.dragon.pos, t), suelo: 61 }), creaDragon(k, dr, { ambiente: AMBIENTE }), pinta(FONDO, capa(L0), { n: 'cielo del pueblo', pro: 'mira' })]);
+    const jardin = k.datos.pack.J.plantas.filter((p) => esArbol(p) && !delMonte(p)).map(([m, x, y, z, giro, e], i) => { const azar = (i * 0.618034) % 1, cerezo = m.startsWith('cerezo'); return { especie: cerezo ? 'cerezo' : 'pino-negro', cual: i % 3, p: [x, y - 0.15, z], alto: (cerezo ? 6.6 : 5.4) * e, giro, azar }; });
+    const [pueblo, poza, termal, abetos, cerezos, aire, criatura, pFon] = await Promise.all([creaPueblo(k), creaPoza(k, POZA, golpe ?? undefined), creaPoza(k, k.datos.pack.J.termal), creaArboles(k, { especies: ['abeto', 'abeto-joven'], sitios: bosque, luz: LUZ_ARBOL, sombra: false }), creaArboles(k, { especies: ['cerezo', 'pino-negro'], sitios: jardin, luz: LUZ_ARBOL, cerca: k.ajustes.cerca ?? 24, sombra: false }), creaAire(k, { estela: (t) => k.enT(plano.dragon.pos, t), suelo: 61 }), creaDragon(k, dr, { ambiente: AMBIENTE }), pinta(FONDO, capa(L0), { n: 'cielo del pueblo', pro: 'mira' })]);
     const particulas = await creaParticulas({ ...k, dr }, { lista: k.ajustes.sinPetalos ? [] : [...PETALOS, ...(golpe === null ? [] : salpica(POZA, golpe)), ...estelaBalon(plano)] });
     const LU = k.datos.pack.J.luces, vivos = await Promise.all(k.datos.personas.map((p, i) => creaPersona(k, p, { ambiente: AMBIENTE, luces: { color: [3.4, 1.6, 0.54], sitios: LU }, pantalla: gente[i].pantalla })));
-    return [criatura, ...vivos, pueblo, abetos, poza, termal, aire, particulas, { opaco(q) { q.setPipeline(pFon); q.draw(3); }, fuera: () => tCie.destroy() }];
+    return [criatura, ...vivos, pueblo, abetos, cerezos, poza, termal, aire, particulas, { opaco(q) { q.setPipeline(pFon); q.draw(3); }, fuera: () => tCie.destroy() }];
   },
 });
 

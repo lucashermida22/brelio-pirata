@@ -1,5 +1,5 @@
 // Desierto de dunas reales, sin mallas: cada punto de la imagen lanza un rayo contra el relieve medido, así que no hay niveles de detalle que cambien.
-//   const d = await creaDesierto(k, { base, sol, viento, arena, orilla, fondo })     dentro de monta(k), con el cielo ya puesto; es una pieza del motor
+//   const d = await creaDesierto(k, { base, sol, viento, arena, orilla, fondo })     sin base, las dunas de assets/; dentro de monta(k), con el cielo ya puesto; es una pieza del motor
 //   d.alto(x, z)      altura del suelo
 //   orilla            dónde se acaba la arena (campo.wgsl.js);  fondo: la pieza de lejos/ que asoma ahí
 // De dónde sale cada cosa, en LEEME.md.
@@ -27,7 +27,7 @@ async function abre(bin) {
 
 export async function creaDesierto(k, { base, sol, viento = [0.95, -0.31], arena = [0.49, 0.225, 0.098], cenital = [1, 1.3, 1.8], cupula = [cenital, [0, 0, 0], [0, 0, 0]], orilla = null, fondo = null, tope = 30000 }) {
   const { G, Lbase } = k, B = GPUBufferUsage, X = GPUTextureUsage, VF = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, C = GPUShaderStage.COMPUTE, U = X.TEXTURE_BINDING | X.STORAGE_BINDING;
-  const H = await abre(await k.baja(`${base}/dunas.bin`)); const suelto = [], tex = (n, format, usage, niveles = 1) => { const t = G.createTexture({ size: [n, n], format, usage, mipLevelCount: niveles }); suelto.push(t); return t; };
+  const H = await abre(await k.baja(base ? `${base}/dunas.bin` : new URL('./assets/dunas.bin', import.meta.url).href)); const suelto = [], tex = (n, format, usage, niveles = 1) => { const t = G.createTexture({ size: [n, n], format, usage, mipLevelCount: niveles }); suelto.push(t); return t; };
   const tDun = tex(LADO, 'rg32float', U | X.COPY_DST, 8), tCima = tex(1024, 'r32float', U, 10), tPla = tex(1024, 'r32float', U, 10), tSom = [0, 1].map(() => tex(N, 'rgba16float', U)), tReb = [0, 1].map(() => tex(1024, 'rgba16float', U));
   for (let y = 0; y < LADO; y += 512) G.queue.writeTexture({ texture: tDun, origin: [0, y, 0] }, H, { offset: y * LADO * 8, bytesPerRow: LADO * 8 }, [LADO, 512]);
 

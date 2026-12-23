@@ -43,3 +43,12 @@ python3 empaca.py T.npz P.pkl A.pkl L.npz ../assets/japon.pack
 ```
 
 Las caras de atrás no se pintan: un suelo del revés no da error, desaparece. Tras tocar `pueblo.py`, comprueba que `suelo` y `adoquin` miran hacia arriba.
+
+## Grabar los planos en modo foto
+
+    node animations/dragon/zonas/japon/tools/graba.mjs pueblo plano-02.mp4      # 7 s, 1920×804
+    node animations/dragon/zonas/japon/tools/graba.mjs alex escena-2.mp4        # 5 s, 1920×1080
+
+Abre Chrome, graba con la gráfica de ese ordenador y monta el mp4 con ffmpeg. Si se corta, la misma orden sigue por donde iba. La ventana tiene que quedarse abierta.
+
+Los cerezos y los pinos salen de `motor/webgpu/arboles/`. En `japon.pack` siguen los modelos viejos, que ya no se pintan.
