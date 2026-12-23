@@ -1,5 +1,5 @@
-// Banco del campamento de «No vendemos galletas». --t va en segundos del especial (60 a 75)
-// node animations/selecciones/tools/shot.mjs --mod tools/prueba-campamento.js --fn campamento --t 63,69 --size 960x540 --n 3 --out /tmp/c.jpg
+// Banco del campamento de «No vendemos galletas». --t va en segundos del especial (los de la escena «mochila»)
+// node animations/selecciones/tools/shot.mjs --mod tools/prueba-campamento.js --fn campamento --t 71,74 --size 960x540 --n 3 --out /tmp/c.jpg
 // --opts '{"pos":[a,y,b],"mira":[a,y,b],"fov":30}' pone la cámara a mano, en metros del campamento · {"gente":1} mete a Ana de pie, para la escala
 import { buildJaca } from '../ana/jaca.js';
 import { buildCampamento } from '../galletas/campamento.js';
