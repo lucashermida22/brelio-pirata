@@ -1,7 +1,7 @@
 // Mide las dos versiones por turnos, en la misma máquina: node medir.mjs [vueltas]. Deja resultado.json, nativo.raw (BGRA 2560x1440) y web.png.
-// Abre un Chrome propio, sin ventana y con perfil temporal; solo cierra ese. node medir.mjs sirve   deja la página en http://localhost:5395
+// Abre un Chrome propio, sin ventana y con perfil temporal; solo cierra ese. node medir.mjs sirve   deja la página en http://localhost:5405
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { spawn, execFileSync } from 'node:child_process';
-const A = import.meta.dirname, PAK = path.join(A, 'dragon.pak'), P = 5395, CH = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'; let llega;
+const A = import.meta.dirname, PAK = path.join(A, 'dragon.pak'), P = +(process.env.PUERTO || 5405), CH = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'; let llega;
 const tipo = { '.html': 'text/html', '.js': 'text/javascript', '.wgsl': 'text/plain' };
 http.createServer((q, r) => {
   if (q.method === 'POST') { const b = []; q.on('data', (x) => b.push(x)).on('end', () => { r.end(); llega?.(Buffer.concat(b)); }); return; }
