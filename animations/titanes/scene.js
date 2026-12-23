@@ -16,6 +16,7 @@ import { makeMotor } from './motor.js';
 import { makeCabeza } from './cabeza.js';
 import { loadTitans } from './titan.js';
 import { makeDuelo, memoria } from './duelo.js';
+import { makeInercia } from './inercia.js';
 import { MERIENDA } from './merienda.js';
 import { buildWorld, CARNE, makeCables, makeGas, makeBolts, gearGeometry, capeMaterial, capeTexture, bladeGeometry, makeSwirl, PERCH, STREET } from './world.js';
 
@@ -232,6 +233,7 @@ export async function playTitans(X) {
   const rain = win ? BL.burst(q.mob ? 300 : 800, { speed: 9, grav: 7, drag: .3, size: .1, flat: .85, life: 4.2, emit: 3.6, floor: .03 }) : null; if (rain) rain.o.value.set(0, 17, -1.5);
 
   const ST = makeStrokes(T, scene), GP = makeGolpeo({ T, scene, F, q, calm }), ES = makeEstelas(T, scene, B, tipS * 1.17); ST.golpe = GP.impacto; const FIN = win ? makeFinale({ T, scene, cam, g, W, F, q, wTeam, set: (...a) => set(...a), portrait: () => portrait(), at_, BAR, ST, BL, kills, B, rtime, post, RAID, BIG, boxer: (g_, m_) => makeBoxer(T, g_, m_, null, null) }) : null;
+  const INE = makeInercia(T, B, cam);
   const DU = makeDuelo({ T, scene, W, capeG: cg, toma: () => ({ p: shot.p.clone(), l: shot.l.clone(), r: shot.r }), cam, F, B, q, set: (...a) => set(...a), portrait, fit, ST, BAR, n, win, wi, FLASH, HUSH, HIT, RAID, post, apunta, CU, calm }); K.copy(DU.C0);
 
   const vaho = F.burst(q.mob ? 40 : 110, { color: '#f0d9c4', speed: 9, up: 1.5, grav: -.5, drag: 1.7, size: .8, flat: .9, add: false, life: 2.4 });
@@ -243,7 +245,7 @@ export async function playTitans(X) {
   const white2 = el('tt-white'), badge = (t) => t.members.map((m, k) => `<p style="--i:${k}"><i>${faceInner(m.name)}</i><span>${esc(m.name)}</span></p>`).join('');
   const open = el('tt-open', '<b>Ataque a la pachanga</b><small>Equipos de maniobras tridimensionales</small>');
   const bocaV = el('tt-boca'), tst = el('tt-toast'), au = makeSound(X); let tT = 0; const toast = (m) => { tst.textContent = m; tst.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => tst.classList.remove('on'), 3200); }; X.onClose(() => clearTimeout(tT));
-  const eggs = makeHuevos({ X, T, scene, cam, W, B, tex, win: win ? { ti: wi } : null, au, U, BL, q, bar: BAR, fgeo, toast });
+  const eggs = makeHuevos({ X, T, scene, cam, W, B, tex, win: win ? { ti: wi } : null, au, U, BL, q, bar: BAR, cols, toast });
   const names = all.map((t, ti) => { const e = el('tt-lower' + (ti % 2 ? ' r' : ''), `<b>${esc(t.name)}</b><ul>${t.members.map((m) => `<li>${esc(m.name)}</li>`).join('')}</ul>`); e.style.setProperty('--c', cols[ti]); return e; });
   const roster = el('tt-roster n' + Math.min(4, n), all.map((t, ti) => `<section class="${ti % 2 ? 'r' : 'l'}${t.members.length > 5 ? ' two' : ''}" style="--c:${cols[ti]}"><h3>${esc(t.name)}</h3>${badge(t)}</section>`).join(''));
   const champ = win ? el('tt-champ', `<small>La muralla resiste</small><b>${esc(all[wi].name)}</b><div>${badge(all[wi])}</div>`) : null; if (champ) champ.style.setProperty('--c', cols[wi]);
@@ -325,10 +327,14 @@ export async function playTitans(X) {
       ...[.16, .34, .52, .72].flatMap((k, i) => [[E('muro', k) - .14, F_('pasada', { gain: .8, pan: i % 2 ? .6 : -.6 })], [E('muro', k), J(F_('impacto', { gain: .9 + i * .08, pan: i % 2 ? .4 : -.4 }), F_('piedra', { gain: 1, pan: i % 2 ? .4 : -.4 }), F_('desplome', { gain: .5 }))]]), [E('muro', .4), F_('gas_largo', { gain: .6 })], [E('muro', .9), F_('cable')],
       [E('cornada', .12), J(F_('piedra', { gain: 1, rate: .7 }), F_('impacto', { gain: .5 }))], [E('cornada', .34), F_('piedra', { gain: .8, rate: .6 })], [E('cornada', .56), J(F_('desplome', { gain: 1.1, rate: 1.1 }), F_('piedra', { gain: 1.1, delay: .05 }), F_('rugido2', { gain: .7 }))],
       ...[.17, .34, .5].map((k, i) => [E('rocas', k), J(F_('botas', { gain: .9, rate: 1 + i * .06 }), F_('piedra', { gain: .4, rate: 1.2 }))]), ...[.3, .44, .62, .85].map((k, i) => [E('rocas', k), F_('piedra', { gain: .8, rate: .8, pan: i % 2 ? .6 : -.6 })]), [E('rocas', .6), F_('pasada')], [E('rocas', .7), J(F_('tajo', { gain: 1.1 }), F_('rotura', { gain: .8 }), F_('piedra', { gain: .8, delay: .05 }))], [E('rocas', .84), F_('gas_largo', { gain: .8 })],
+      [E('alzada', .04), F_('gemido', { gain: .9, rate: .5 })], [E('alzada', .3), F_('rugido', { gain: 1, rate: .85 })], [E('alzada', .52), F_('manotazo', { gain: 1.3, rate: .7 })], [E('alzada', .66), J(F_('choque', { gain: 1 }), F_('desplome', { gain: 1.3, rate: .85 }), F_('piedra', { gain: 1.1, delay: .08 }), F_('silencio', { gain: .4, delay: .15 }))], [E('alzada', .72), F_('gas_largo', { gain: .9 })],
       [E('mirada', .1), F_('desenfunda', { gain: .8, rate: 1.15 })], [E('salto', .05), F_('gancho')], [E('salto', .2), J(F_('clava_carne'), L_('cable_bucle', .6, .08))], [E('salto', .4), F_('manotazo', { gain: 1.1, rate: .9 })], [E('salto', .86), J(L_('cable_bucle', 0, .1), F_('botas', { gain: 1 }))],
       ...[.05, .12, .19, .26].map((k, i) => [E('brazo', k), J(F_('botas', { gain: .6, rate: 1 + i * .03 }), F_('acero3', { gain: .3 }))]), [E('brazo', .3), F_('gas', { gain: .9 })], [E('brazo', .365), J(F_('madera', { gain: 1.2, rate: .6 }), F_('impacto', { gain: .7 }))], [E('brazo', .43), F_('gas_largo', { gain: .7 })],
       ...[.5, .565, .63, .695, .76, .82].map((k, i) => [E('brazo', k), J(F_('tajo', { gain: .75, rate: 1 + i * .03, pan: i % 2 ? .35 : -.35 }), F_('carne', { gain: .4 }))]), [E('brazo', .93), F_('pasada')],
-      [E('cuencas'), J(F_('tajo', { gain: 1.1 }), F_('carne'), F_('impacto', { gain: .7 }), F_('chorro', { delay: .06 }))], [E('grito1'), F_('rugido2', { gain: 1.05, rate: .85 })], [E('mordisco', .5), J(F_('madera', { gain: 1.3, rate: .55 }), F_('impacto'))], [E('mordisco', .56), F_('gas')],
+      [E('cuencas'), J(F_('tajo', { gain: 1.1 }), F_('carne'), F_('impacto', { gain: .7 }), F_('chorro', { delay: .06 }))], [E('grito1'), F_('rugido2', { gain: 1.05, rate: .85 })], [E('orbita', .01), J(F_('gas_largo'), F_('gancho', { gain: .8 }), L_('cable_bucle', .6, .1))], [E('orbita', .97), L_('cable_bucle', 0, .1)], ...Array.from({ length: 12 }, (_, i) => [E('orbita', (i + 1) / 12.55), J(F_('tajo', { gain: i % 4 === 3 ? 1.1 : .75, rate: .96 + (i % 5) * .04, pan: i < 6 ? -.4 : .4 }), F_('carne', { gain: i % 4 === 3 ? 1 : .5 }), ...(i % 4 === 3 ? [F_('impacto', { gain: .7 })] : []))]), ...[.2, .5, .78].map((k) => [E('orbita', k), F_('gas', { gain: .7 })]), [E('orbita', .66), F_('rugido2', { gain: .6, rate: .9 })],
+      ...[0, 1, 2, 3, 4].flatMap((i) => [[E('relevo', (i + .1) / 5), F_('pasada', { gain: .7, pan: i % 2 ? .5 : -.5 })], [E('relevo', (i + .4) / 5), J(F_('tajo', { gain: .95, rate: 1 + i * .04, pan: i % 2 ? .3 : -.3 }), F_('carne', { gain: .7 }), F_('impacto', { gain: .35 + i * .08 }))]]),
+      ...Array.from({ length: 14 }, (_, i) => [E('tormenta', .06 + i / 14 * .56), F_('acero', { gain: .5 + (i % 3) * .1, rate: 1 + (i % 6) * .06, pan: i % 2 ? .5 : -.5 })]), [E('tormenta', .64), F_('silencio', { gain: .7 })], [E('tormenta', .74), J(F_('choque', { gain: .9 }), F_('tajo', { gain: 1.2 }), F_('carne', { gain: 1.2 }), F_('chorro', { delay: .05 }), F_('rugido2', { gain: 1, delay: .1 }))],
+      [E('mordisco', .5), J(F_('madera', { gain: 1.3, rate: .55 }), F_('impacto'))], [E('mordisco', .56), F_('gas')],
       [E('coz', .22), F_('manotazo', { gain: 1.1 })], [E('coz', .4), J(F_('impacto', { gain: 1.2 }), F_('choque', { gain: .6 }), F_('silencio', { gain: .4, delay: .1 }))], [E('caida', .02), L_('viento', 1.3, .2)], [E('caida', .1), F_('gas_largo')], [E('caida', .72), J(F_('gancho', { gain: .8 }), F_('capa'))], [E('remonta', .3), J(F_('pasada', { gain: 1.1 }), F_('cable'))], [E('remonta', .6), F_('gas')], [E('remonta', .95), L_('viento', .5, .3)],
       ...['talonA', 'talonB'].flatMap((n, i) => [[E(n), F_('gas', { gain: .6 })], [E(n, .42), J(F_('tajo', { pan: i ? -.4 : .4 }), F_('carne', { gain: .9 }), F_('impacto', { gain: .5 }))]]), [E('grito2'), F_('rugido', { gain: .75, rate: .8, duck: [.5, .5] })], [E('desplome', .5) - .06, J(F_('desplome', { gain: 1.2, rate: .85 }), F_('piedra', { gain: .8, delay: .14 }))],
       // calma: solo respiran ellos
@@ -398,6 +404,7 @@ export async function playTitans(X) {
     // la sombra acompaña a la acción
     const raidCam = win && t > RAID && t < BACK, lead = !win && beta < CLIMB && beta > OPEN ? stage0[Math.min(n - 1, Math.floor((beta - OPEN) / D))] : null; lead ? foc.copy(lead.root.position) : act && beta < CLIMB ? foc.copy(shot.l) : fin ? foc.copy(shot.l) : raidCam ? foc.copy(wTeam[0].root.position) : foc.set(0, .5, 0); key.target.position.copy(foc); key.position.copy(foc).add(tmp.set(lead ? -lead.sgn * 12 : 5, 17, 15)); key.target.updateMatrixWorld();
 
+    INE(t, shot.p); B.forEach((b) => { b.suave = 0; });
     // cuerpos listos: miradas, estelas, cables y gas
     B.forEach((b, i) => {
       b.look(cam.position, b.lookW, b.nod); b.fist(-1, b.fist3); const vis = b.root.visible;
@@ -467,7 +474,7 @@ export async function playTitans(X) {
     on(open, BAR - .02, OPEN * BAR - .12, win ? -1 : t); names.forEach((e, i) => on(e, t0(i) * BAR + .1, (t0(i) + D) * BAR - .25, win ? -1 : t)); on(roster, FLASH + 1.1, 1e9, win ? -1 : t); if (win) { roster.style.transition = 'none'; roster.classList.toggle('sigue', t < .5 && memoria.visto); roster.style.opacity = roster.classList.contains('sigue') ? 1 - seg(t, .05, .4) : 0; } champ && on(champ, POSA + .25, 1e9, t);
     BL && BL.render(); W.wet.render(cam, [W.sky], key.shadow.map && (!sun.castShadow || sun.shadow.map) && !fin && cam.position.y > .05 && cam.position.y < 14 && Math.abs(cam.position.z) < 40); if (fin && FIN.S.foco) foco.a = FIN.S.foco; if (act && act.S.foco) foco.a = act.S.foco; if (lens.mirada) { const c = win ? bar(t) : 0; lens.mirada(win ? (act ? act.S.look : c >= 100 ? (c > 102.24 && c < 102.58 ? 'boca' : 'llano') : c < 8.62 ? 'llano' : c < 10.1 ? 'siega' : c < BESTIA.de.sombra ? 'noche' : c < BESTIA.de.cabeza ? 'bestia' : 'triunfo') : act && !win ? act.S.look : beta < 1 ? 'llano' : beta < OPEN ? 'choque' : beta < CLIMB ? 'calle' : t < HUSH ? 'llano' : x < 0 ? 'silencio' : 'choque'); } if (foco.a) foco.d = cam.position.distanceTo(foco.l || shot.l); lens.focus(foco.d, foco.a); lens.rayos && lens.rayos(win && t >= POSA ? .22 : 1); lens.set(cam, t, calm ? 0 : act ? act.S.mb : 1); last = t;
   }
-  if (window.__qa) { window.__qaW = W; window.__qaFn = (t) => { frame(t); cam.updateMatrixWorld(); return CU.auditoria(t, { B, titanes: W.beast ? [...W.giants, W.beast] : W.giants, cam }); }; }
+  if (window.__qa) { window.__qaW = W; window.__qaB = B; window.__qaCam = cam; window.__qaFn = (t) => { frame(t); cam.updateMatrixWorld(); return CU.auditoria(t, { B, titanes: W.beast ? [...W.giants, W.beast] : W.giants, cam }); }; }
   frame(0); last = -1; BL && BL.ready();
   // el reloj sigue a la canción (si no suena, corre solo)
   const at = win ? X.A.winAt : 0; let clk = 0;
