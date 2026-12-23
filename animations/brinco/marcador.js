@@ -10,11 +10,13 @@ const CSS = `.br{position:absolute;inset:0;pointer-events:none;overflow:hidden;c
 .br .s{inset:0;opacity:0;background:radial-gradient(120% 90% at 50% 120%,#1b0008 0 25%,#4a001499 45%,#0000 72%)}
 .br .v,.br .b,.br .s{will-change:transform,opacity}.br.calienta *{opacity:.01!important}
 .br .a{left:0;right:0;bottom:64px;text-align:center;font-size:.8em;transition:opacity .5s}.br kbd{font:inherit;display:inline-block;min-width:1.1em;padding:.25em .45em;margin:0 3px;border-radius:9px;background:#fff6e2;color:#2a2030;text-shadow:none;box-shadow:0 3px 0 #b9a98a}
+.br .q{right:22px;bottom:20px;display:flex;gap:10px;pointer-events:auto}.br .q button{font:inherit;font-size:.72em;padding:.5em .8em;border:0;border-radius:12px;background:#fff6e2;color:#2a2030;box-shadow:0 3px 0 #b9a98a;cursor:pointer}.br .c{inset:0;display:none;place-items:center;align-content:center;gap:.3em;text-align:center;background:#1a102655;font-size:1.1em}.br .c b{font-size:5em;line-height:1}
 .br .f{inset:0;display:none;place-items:center;align-content:center;gap:.35em;text-align:center;background:radial-gradient(closest-side,#1a1026cc,#1a102655)}.br .f.va{display:grid}.br .f b{font-size:4em;line-height:1}.br .f small{font-size:.75em;font-weight:700}`;
 const TRUCO = ['', '¡Vuelta!', '¡¡Doble!!', '¡¡¡TRIPLE!!!', '¡¡¡¡CUÁDRUPLE!!!!', '¡¡PERO QUÉ!!'], MEDALLA = { oro: '🥇', plata: '🥈', bronce: '🥉' };
-export function creaMarcador(caja) {
-  const est = document.createElement('style'), el = document.createElement('div'); est.textContent = CSS; el.className = 'br'; el.innerHTML = '<div class="v"></div><div class="s"></div><div class="b"></div><div class="n"></div><div class="r"></div><div class="p"></div><div class="g"></div><div class="t"><i></i></div><div class="a"></div><div class="f"></div>'; caja.append(est, el);
+export function creaMarcador(caja, { alPausar = () => {}, alRitmo = () => {} } = {}) {
+  const est = document.createElement('style'), el = document.createElement('div'); est.textContent = CSS; el.className = 'br'; el.innerHTML = '<div class="v"></div><div class="s"></div><div class="b"></div><div class="n"></div><div class="r"></div><div class="p"></div><div class="g"></div><div class="t"><i></i></div><div class="a"></div><div class="f"></div><div class="c"><b></b><small></small></div><div class="q"><button type="button" tabindex="-1"></button><button type="button" tabindex="-1">⏸ Pausa (P)</button></div>'; caja.append(est, el);
   const $ = (q) => el.querySelector(q), v = $('.v'), b = $('.b'), som = $('.s'), n = $('.n'), r = $('.r'), p = $('.p'), g = $('.g'), t = $('.t i'), a = $('.a'), f = $('.f'); let quita = 0, quitaP = 0, sabe = false, corre = true, hizo = 0;
+  const [bR, bP] = el.querySelectorAll('.q button'), velo = $('.c'); for (const [q, fn] of [[bR, alRitmo], [bP, alPausar]]) { q.addEventListener('pointerdown', (ev) => ev.preventDefault()); q.addEventListener('click', () => { q.blur(); fn(); }); }
   const grita = (x) => { g.textContent = x; g.classList.remove('va'); void g.offsetWidth; g.classList.add('va'); };
   const ayuda = (html, ms = 5000) => { a.innerHTML = html; a.style.opacity = 1; clearTimeout(quita); quita = setTimeout(() => { a.style.opacity = 0; }, ms); };
   const DICE = {
@@ -28,6 +30,8 @@ export function creaMarcador(caja) {
   el.classList.add('calienta'); g.textContent = TRUCO.join('') + '¡Tortazo!¡PUM!¡Te lio!¡Aaaah!¡Aro!'; a.innerHTML = '<kbd>A</kbd> esquiva salta ¡Mantén <kbd>Espacio</kbd> en el aire y suelta antes de caer!'; f.classList.add('va'); f.textContent = Object.values(MEDALLA).join('') + '🧶';
   return {
     lista() { el.classList.remove('calienta'); f.classList.remove('va'); g.textContent = a.innerHTML = ''; },
+    pausa(x) { velo.style.display = x === null ? 'none' : 'grid'; velo.children[0].textContent = x ?? ''; velo.children[1].textContent = x === '⏸' ? 'Pausa. Pulsa P para seguir' : ''; bP.textContent = x === null ? '⏸ Pausa (P)' : '▶ Seguir (P)'; },
+    ritmo(x) { bR.textContent = x < 1 ? '🐢 Despacio (V)' : '🐇 Rápido (V)'; },
     oye(x) { DICE[x.que]?.(x); },
     cuadro(ve) {
       n.textContent = `🧶 ${ve.total}`; r.textContent = enTiempo(ve.reloj || 0); t.style.width = `${Math.min(100, (ve.turbo || 0) * 20)}%`; v.style.opacity = ve.turbo > 0 ? Math.min(0.75, ve.turbo) : 0; v.style.transform = `rotate(${(Math.floor(ve.s * 20) * 47) % 360}deg)`;

@@ -17,14 +17,14 @@ const ORDEN = ['prado', 'tunel', 'torre', 'nether', 'casa'], CUBOS = new Set(['t
 const ALLI = `fn ambienteB(p: vec3f, N: vec3f) -> vec3f { return cielo(N, 6.) * .9 + vec3f(.34, .30, .42) + vec3f(.55, .22, .40) * sat(-N.y * .6 + .3) + vec3f(.5, .8, 1.) * .8 * pow(1. - abs(dot(N, M.f.xyz)), 3.); }\n`;
 
 const GOLPE = { choca: 0.8, tortazo: 1, rompe: 0.5, derrape: 0.3 };      // cuánto sacude la cámara cada cosa
-export async function creaBrincoJuego({ canvas, avisa = () => {}, oye, alSalir = () => {}, manual = false, ajustes = {}, escala = 0, senal, provisional = false, desde = 'prado' } = {}) {
+export async function creaBrincoJuego({ canvas, avisa = () => {}, oye, alSalir = () => {}, manual = false, ajustes = {}, escala = 0, senal, provisional = false, desde = 'prado', ritmo = 0.5 } = {}) {      // ritmo: a qué velocidad pasa el tiempo de la carrera; 1, la de siempre. La música no cambia
   const oidos = new Set(oye ? [oye] : []), hay = ORDEN.filter((t) => TRAMOS[`./${t}/zona.js`] && TRAMOS[`./${t}/forma.js`]), corta = new AbortController(); senal?.addEventListener('abort', () => corta.abort(), { once: true });
   const modelo = await (!provisional && OTROS['./brinco/index.js'] ? OTROS['./brinco/index.js']() : import('./provisional.js'));
   const ajusta = () => m.tam(canvas.clientWidth, canvas.clientHeight, Math.min(2, devicePixelRatio || 1));
   const citas = new Set(), espera = (s) => new Promise((r) => { citas.add({ s, r }); });      // segundos pintados, no de pared: si va lento, no se come nada
   let partida, camara, tramo, m, vivo = true, reloj = 0, resto = 0, ultimo = 0, funde = { k: 1, a: 0, color: [0, 0, 0] }, cambiando = false, posAnt = null, giroAnt = 0, corte = true, pide = 0, sonido = null, despeja = null, final = null;
   const juego = { ve: null, oye(fn) { oidos.add(fn); return () => oidos.delete(fn); }, cogida: (i) => partida.cogida[i], gastada: (i) => partida.gastada[i] };
-  const marca = creaMarca(), marcador = manual || !canvas.parentElement ? null : creaMarcador(canvas.parentElement); let repite = null; if (marcador) oidos.add(marcador.oye);
+  const marca = creaMarca(), marcador = manual || !canvas.parentElement ? null : creaMarcador(canvas.parentElement, { alPausar: () => pausa(), alRitmo: () => otroRitmo() }); let repite = null; if (marcador) oidos.add(marcador.oye);
   // cada zona recibe el juego con el Brinco que le toca, porque se prepara mientras aún se juega la anterior
   const para = (t) => Object.assign(Object.create(juego), { async brinco(k, mas) {
     const { forma } = await trae(t), b = await modelo.creaBrinco(k, juego, { aspecto: CUBOS.has(t) ? 'cubos' : 'lana', ambiente: t === 'tunel' ? ALLI : undefined, ...mas });
@@ -57,7 +57,7 @@ export async function creaBrincoJuego({ canvas, avisa = () => {}, oye, alSalir =
   else { calienta = true; for (const t of [...hay.filter((x) => x !== desde), desde]) { avisa(`Tejiendo: ${t === 'tunel' ? 'túnel' : t}`); await abre(t); if (!vivo) break; ajusta(); for (let i = 0; i < 2; i++) { pinta(); await m.espera(); } } calienta = false; marcador?.lista(); if (vivo) { funde.k = 1; posAnt = null; corte = true; dice({ que: 'entra', t: 0, tramo, corre: !!partida.forma.curva, pos: [...juego.ve.pos], total: 0, de: partida.e.de }); } }
   if (!vivo || corta.signal.aborted) { m?.fuera(); return null; }
   sonido = !manual && OTROS['./sonido/index.js'] ? await OTROS['./sonido/index.js']().then((x) => x.creaSonido(juego)).catch((e) => { console.error(e); return null; }) : null;
-  const mando = manual ? null : creaMando(canvas, { alPrimero: () => sonido?.arranca(), alSalir, alRepetir: () => otraVez().catch((e) => avisa(e.message)) }); let tecla = false;
+  const mando = manual ? null : creaMando(canvas, { alPrimero: () => sonido?.arranca(), alSalir, alPausar: () => pausa(), alRitmo: () => otroRitmo(), alRepetir: () => (sigueYa(), otraVez()).catch((e) => avisa(e.message)) }); let tecla = false;
   const paso = (teclas) => { if (repite && teclas.salta && !tecla) otraVez(); tecla = teclas.salta; partida.paso(teclas, camara.rumbo); camara.paso(); marca.apunta(partida.e); };
   // lo que cada tramo añade a la cámara: que no la tapen las paredes y, al llegar a la puerta, un encuadre fijo para verla abrirse
   function encuadra(c, dt) {
@@ -73,13 +73,22 @@ export async function creaBrincoJuego({ canvas, avisa = () => {}, oye, alSalir =
     for (const x of [...citas]) if ((x.s -= dt) <= 0) { citas.delete(x); x.r(); }
     posAnt = [...juego.ve.pos]; giroAnt = juego.ve.giro; corte = false; marcador?.cuadro(juego.ve); sonido?.cuadro?.(dt, c); return true;
   }
-  const api = { juego, get m() { return m; }, get partida() { return partida; }, get tramo() { return tramo; }, get camara() { return camara; }, pinta, pasa(teclas, n = 1) { for (let i = 0; i < n && !partida.acabado; i++) paso(typeof teclas === 'function' ? teclas(partida, camara) : teclas); }, ajusta,
-    fuera() { vivo = false; cancelAnimationFrame(pide); removeEventListener('resize', ajusta); mando?.fuera(); marcador?.fuera(); sonido?.para?.(); corta.abort(); m?.fuera(); } };
+  // Pausa: P, el botón o cambiar de pestaña. La imagen se queda quieta y nítida, la música callada, y al volver cuenta tres
+  let parada = 0, cuenta = 0;      // parada: fotogramas que faltan para dejar de pintar, y luego -1
+  const sigueYa = () => { if (!parada) return; parada = 0; clearInterval(cuenta); cuenta = 0; ultimo = 0; marcador?.pausa(null); sonido?.pausa?.(false); };
+  function pausa(si = !parada || !!cuenta) {
+    if (si) { if (parada && !cuenta) return; clearInterval(cuenta); cuenta = 0; parada ||= 24; marcador?.pausa('⏸'); sonido?.pausa?.(true); return; }
+    if (!parada || cuenta) return; let n = 3; marcador?.pausa(n); cuenta = setInterval(() => { if (--n) marcador?.pausa(n); else sigueYa(); }, 700);
+  }
+  const otroRitmo = () => { ritmo = ritmo < 1 ? 1 : lento; marcador?.ritmo(ritmo); }, lento = ritmo < 1 ? ritmo : 0.5, alOcultar = () => { if (document.hidden) pausa(true); }; marcador?.ritmo(ritmo);
+  const api = { juego, pausa, get ritmo() { return ritmo; }, set ritmo(x) { ritmo = x; marcador?.ritmo(x); }, get m() { return m; }, get partida() { return partida; }, get tramo() { return tramo; }, get camara() { return camara; }, pinta, pasa(teclas, n = 1) { for (let i = 0; i < n && !partida.acabado; i++) paso(typeof teclas === 'function' ? teclas(partida, camara) : teclas); }, ajusta,
+    fuera() { vivo = false; cancelAnimationFrame(pide); removeEventListener('resize', ajusta); document.removeEventListener('visibilitychange', alOcultar); clearInterval(cuenta); mando?.fuera(); marcador?.fuera(); sonido?.para?.(); corta.abort(); m?.fuera(); } };
   if (manual) return api;
-  ajusta(); addEventListener('resize', ajusta); const toca = compas();
+  ajusta(); addEventListener('resize', ajusta); document.addEventListener('visibilitychange', alOcultar); const toca = compas();
   const bucle = (ahora) => {
     if (!vivo) return; pide = requestAnimationFrame(bucle); if (!toca(ahora)) return; const dt = Math.min(0.1, (ahora - (ultimo || ahora)) / 1000); ultimo = ahora;
-    if (!cambiando || repite || partida.acabado) { resto += dt; for (let i = 0; i < 5 && resto >= PASO; i++) { paso(mando.lee()); resto -= PASO; } if (resto >= PASO) resto = 0; }
+    if (parada) { if (parada > 0) { pinta(1e-4); if (!--parada) parada = -1; } return; }
+    if (!cambiando || repite || partida.acabado) { resto += dt * ritmo; for (let i = 0; i < 5 && resto >= PASO; i++) { paso(mando.lee()); resto -= PASO; } if (resto >= PASO) resto = 0; }
     pinta(dt || PASO);
   }; pide = requestAnimationFrame(bucle);
   return api;

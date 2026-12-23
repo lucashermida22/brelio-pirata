@@ -233,11 +233,12 @@ export function creaSonido(juego, { ac = null, destino = null } = {}) {
   }
 
   // ---------- encender y apagar ----------
-  const vista = () => { if (!propio || !empezado || fuera) return; if (document.hidden) ac.suspend(); else ac.resume(); };
+  const vista = () => { if (!propio || !empezado || fuera) return; if (document.hidden || enPausa) ac.suspend(); else ac.resume(); }; let enPausa = false;
   if (propio) { document.addEventListener('visibilitychange', vista); quita.push(() => document.removeEventListener('visibilitychange', vista)); }
   return {
     carga, get listo() { return listo; }, get motor() { return M; }, get ac() { return ac; },
-    arranca() { empezado = true; if (propio) ac.resume(); return carga; },
+    pausa(si) { enPausa = si; if (empezado && !fuera) (si ? ac.suspend() : ac.resume()).catch(() => {}); },
+    arranca() { empezado = true; if (propio && !enPausa) ac.resume(); return carga; },
     cuadro,
     /** Compás y fracción de la música que se está oyendo, contando lo que tardan los altavoces: para mover algo a tiempo */
     pulso() { if (!sec) return null; const x = (ahora() - (ac.outputLatency || ac.baseLatency || 0) - sec.en) / COMPAS; return x < 0 ? null : { compas: Math.floor(x), fase: x % 1, corchea: Math.floor((x % 1) * 12), tramo: sec.tramo }; },
