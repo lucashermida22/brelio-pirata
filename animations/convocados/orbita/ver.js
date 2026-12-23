@@ -3,6 +3,8 @@ import { crea } from './escena-three.js';
 import * as A from './acto.js';
 const $ = (i) => document.getElementById(i), Q = new URLSearchParams(location.search), fps = 60;
 let s = +(Q.get('s') ?? 0), corre = !Q.has('s'), ant = 0, sobra = 0;
+for (const k in A.RITMO) if (Q.has(k)) A.ritmo({ [k]: +Q.get(k) });      // ?casco=2.5&lee=4 estira esos planos
+$('s').max = A.DURA;
 try {
   const M = await crea({ canvas: $('c'), avisa: (t) => { $('aviso').textContent = t; } });
   const tam = () => M.tam(innerWidth, innerHeight, Math.min(devicePixelRatio || 1, Math.sqrt(3.7e6 / (innerWidth * innerHeight)))); // el mismo tope de puntos que la película

@@ -35,8 +35,8 @@ export async function crea({ canvas, avisa = () => {} }) {
   const cinta = creaCinta(gC.scene); E.add(cinta.malla); 
   // Lucas: su clip empieza en el mismo segundo 0; el rollo de cinta cuelga de su mano izquierda
   const luc = gL.scene, mez = new T.AnimationMixer(luc); mez.clipAction(gL.animations[0]).play(); mez.setTime(0); E.add(luc); const palma = luc.getObjectByName('palma_L'), pp = new T.Vector3(), pq = new T.Quaternion();
-  luc.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; const m = o.material, cr = m.name === 'cristal'; o.castShadow = !cr; o.receiveShadow = !cr; if (cr) { m.depthWrite = false; m.color.set(.05, .04, .03); m.roughness = .04; m.metalness = 0; m.opacity = .1; o.renderOrder = 5; } if (m.name === 'careta') { m.emissive = new T.Color(1, 1, 1); m.emissiveMap = m.map; m.emissiveIntensity = .55; } });
-  const hueso = {}; luc.traverse((o) => { if (o.isBone || o.name) hueso[o.name] ??= o; }); const v1 = new T.Vector3(), v2 = new T.Vector3(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), YO = new T.Quaternion(), ARR = new T.Vector3(0, 1, 0), LADO = new T.Vector3(1, 0, 0);
+  luc.traverse((o) => { if (!o.isMesh) return; o.frustumCulled = false; const m = o.material, cr = m.name === 'cristal'; if (m.name === 'piel' || m.name === 'pelo') { o.visible = false; return; } /* la cara es la foto; la cabeza de debajo asomaba por la barbilla */ o.castShadow = !cr; o.receiveShadow = !cr; if (cr) { L.cristal = m; m.depthWrite = false; m.color.set(.05, .04, .03); m.roughness = .04; m.metalness = 0; m.opacity = .1; o.renderOrder = 5; } if (m.name === 'careta') { L.cara = m; m.emissive = new T.Color(1, 1, 1); m.emissiveMap = m.map; m.emissiveIntensity = .55; } });
+  const hueso = {}; luc.traverse((o) => { if (o.isBone || o.name) hueso[o.name] ??= o; }); const v1 = new T.Vector3(), v2 = new T.Vector3(), q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), YO = new T.Quaternion(), ARR = new T.Vector3(0, 1, 0), LADO = new T.Vector3(1, 0, 0), FREN = new T.Vector3(0, 0, 1);
   // el reproductor no vuelve a escribir un hueso si su valor no cambia: se guarda cómo lo dejó y se deshace la postura antes de cada fotograma
   const limpio = ['Spine1', 'Spine2', 'Neck', 'Head', ...V.lucas(0).huesos.map((h) => h[0])].map((k) => [hueso[k], hueso[k].quaternion.clone()]);
   // gira un hueso con un giro dado en los ejes de Lucas (luc está sin mover mientras se le pone la postura)
@@ -46,12 +46,15 @@ export async function crea({ canvas, avisa = () => {} }) {
     luc.position.set(0, 0, 0); luc.quaternion.identity(); for (const [h, q] of limpio) h.quaternion.copy(q); mez.setTime(l.clip); for (const [h, q] of limpio) q.copy(h.quaternion); luc.updateMatrixWorld(true);
     if (l.tronco) for (const k of ['Spine1', 'Spine2']) gira(hueso[k], q1.setFromAxisAngle(ARR, l.tronco / 2));
     if (l.cabeza) { gira(hueso.Neck, q1.setFromAxisAngle(ARR, l.cabeza * .4)); gira(hueso.Head, q1.setFromAxisAngle(ARR, l.cabeza * .6)); }
+    if (l.ladea) gira(hueso.Head, q1.setFromAxisAngle(FREN, l.ladea));
     if (l.alza) { gira(hueso.Neck, q1.setFromAxisAngle(LADO, -l.alza * .5)); gira(hueso.Head, q1.setFromAxisAngle(LADO, -l.alza * .5)); }
     for (const [h, c, d, k] of l.huesos) apunta(hueso[h], hueso[c], d, k);
     luc.position.set(...l.cuerpo.p); luc.quaternion.set(...l.cuerpo.q); luc.updateMatrixWorld(true);
   };
-  // dónde estaba la mano al soltar el rollo: se mira una vez, así se puede saltar a cualquier segundo
-  postura(V.lucas(A.MARCA.suelta)); palma.getWorldPosition(pp); const SUELTA = pp.toArray();
+  // el cuello: un fuelle de goma del aro del traje al casco, para que no se vea la piel. Sigue a los dos en cualquier postura
+  mez.setTime(0); luc.updateMatrixWorld(true); const cuello = creaFuelle(hueso.Spine2, hueso.Head); E.add(cuello.malla);
+  // dónde estaba la mano al soltar el rollo: se mira una vez por ritmo, así se puede saltar a cualquier segundo
+  let SUELTA, cuando; const suelta = () => { if (cuando !== A.MARCA.suelta) { cuando = A.MARCA.suelta; postura(V.lucas(cuando)); SUELTA = palma.getWorldPosition(pp).toArray(); } };
   const P = new (T.RenderPipeline || T.PostProcessing)(R), pa = pass(E, cam, { samples: 4 }), im = pa.getTextureNode(); const suma = im.rgb.add(bloom(im, .24, .7, 1.4).rgb), gris = S.luminance(suma); P.outputNode = vec4(S.mix(vec3(gris), suma, 1.28).max(0).div(.18).pow(1.14).mul(.18), 1); // un punto más de color y de contraste
   let alto = 720, asp = 16 / 9;
   const M = {
@@ -60,13 +63,25 @@ export async function crea({ canvas, avisa = () => {} }) {
     pinta(s) {
       const c = A.camara(s, asp); cam.position.set(...c.pos); cam.lookAt(...c.mira); cam.fov = c.fov; cam.updateProjectionMatrix(); U.px.value = cam.fov * Math.PI / 180 / alto; cie.position.copy(cam.position);
       U.s.value = s; U.pal.value.set(A.escrito(s), A.brillo(s), 0, 0); for (const [k, { p, q }] of Object.entries(V.nodos(s))) { nodo[k].position.set(...p); nodo[k].quaternion.set(...q); }
-      postura(V.lucas(s)); if (s < A.MARCA.suelta) { palma.getWorldPosition(pp); palma.getWorldQuaternion(pq); nodo.Rollo.position.copy(pp); nodo.Rollo.quaternion.copy(pq); } else { const r = V.rollo(s, SUELTA); pp.set(...r.p); nodo.Rollo.position.copy(pp); nodo.Rollo.quaternion.set(...r.q); }
-      const l = V.luces(s); foco.intensity = 22 * l.foco; L.vidrio.emissiveIntensity = 30 * l.foco; oro.intensity = 2.6 * l.oro; cinta.pon(V.cinta(s, pp.toArray())); P.render(); },
+      suelta(); postura(V.lucas(s)); if (s < A.MARCA.suelta) { palma.getWorldPosition(pp); palma.getWorldQuaternion(pq); nodo.Rollo.position.copy(pp); nodo.Rollo.quaternion.copy(pq); } else { const r = V.rollo(s, SUELTA); pp.set(...r.p); nodo.Rollo.position.copy(pp); nodo.Rollo.quaternion.set(...r.q); }
+      cuello.pon(); const l = V.luces(s); foco.intensity = 22 * l.foco * (1 + 1.3 * l.queda); foco.target.position.set(.1, .05, .1).lerp(nodo.Deposito.position, l.queda); foco.position.set(-.72, 1.0, .92 + 1.1 * l.queda); L.vidrio.emissiveIntensity = 30 * l.foco; oro.intensity = 2.6 * l.oro; L.cara.emissiveIntensity = .55 + .5 * l.cara; L.cristal.opacity = .1 - .07 * l.cara; cinta.pon(V.cinta(s, pp.toArray())); P.render(); },
     async cuadro(s) { M.pinta(s); await R.backend.device.queue.onSubmittedWorkDone(); },
-    async calienta() { for (const s of [0, 1.6, 2.6, 3.2, 4.8]) await M.cuadro(s); },
+    async calienta() { const m = A.MARCA; for (const s of [0, m.escrito, m.cara + .3, m.carta, m.salta + .1, A.DURA - .05]) await M.cuadro(s); },
     fuera() { E.traverse((o) => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [o.material].flat()) { for (const t of Object.values(m)) if (t?.isTexture) t.dispose(); m.dispose(); } }); for (const t of [tD, tL, tP]) t.dispose(); amb.dispose(); gen.dispose(); P.dispose(); R.dispose(); },
   };
   return M;
+}
+
+// Fuelle entre dos huesos: cada punta se mide con el muñeco quieto (centro y radio en metros) y luego va con su hueso
+function creaFuelle(abajo, arriba) {
+  const N = 21, K = 40, G = new T.BufferGeometry(), P = new Float32Array(N * K * 3), I = [], puntas = [[abajo, [.024, .158, .165], .120, .108], [arriba, [.002, .282, .196], .108, .100]].map(([h, [x, y, z], rx, rz]) => { const inv = h.matrixWorld.clone().invert(); return [h, Array.from({ length: K }, (_, i) => { const a = i / K * Math.PI * 2; return new T.Vector3(x + rx * Math.cos(a), y, z + rz * Math.sin(a)).applyMatrix4(inv); })]; });
+  for (let j = 1; j < N; j++) for (let i = 0; i < K; i++) { const a = (j - 1) * K + i, b = (j - 1) * K + (i + 1) % K; I.push(a, a + K, b, b, a + K, b + K); }
+  G.setAttribute('position', new T.BufferAttribute(P, 3)); G.setIndex(I); const malla = new T.Mesh(G, new T.MeshStandardMaterial({ color: new T.Color(.075, .078, .085), roughness: .5, side: T.DoubleSide })); malla.frustumCulled = false; malla.castShadow = malla.receiveShadow = true;
+  const A = Array.from({ length: K }, () => new T.Vector3()), B = Array.from({ length: K }, () => new T.Vector3()), ca = new T.Vector3(), cb = new T.Vector3(), c = new T.Vector3(), v = new T.Vector3();
+  return { malla, pon() {
+    [[A, ca, puntas[0]], [B, cb, puntas[1]]].forEach(([L, m, [h, pts]]) => { m.set(0, 0, 0); L.forEach((w, i) => m.add(w.copy(pts[i]).applyMatrix4(h.matrixWorld))); m.multiplyScalar(1 / K); });
+    for (let j = 0; j < N; j++) { const k = j / (N - 1), r = 1 + .05 * Math.cos(k * Math.PI * 10) + .04 * Math.sin(k * Math.PI); c.lerpVectors(ca, cb, k); for (let i = 0; i < K; i++) { v.lerpVectors(A[i], B[i], k).sub(c).multiplyScalar(r).add(c); P.set([v.x, v.y, v.z], (j * K + i) * 3); } }
+    G.attributes.position.needsUpdate = true; G.computeVertexNormals(); } };
 }
 
 // Tira de cinta suelta entre dos sitios: V.cinta(s) da el eje, los anchos y la opacidad

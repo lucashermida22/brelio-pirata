@@ -16,7 +16,7 @@ const FRENTE = norma([0, 0, -1].map((v, i) => v - punto([0, 0, -1], ARRIBA) * AR
 const gira = (az) => mas(FRENTE, Math.cos(az * G), DERECHA, Math.sin(az * G), ARRIBA, 0);
 /** Hacia el sol, en los ejes de la escena. */
 export const SOL = (() => { const a = (V.solAlto - HOR) * G; return norma(mas(gira(V.sol - V.acimut), Math.cos(a), ARRIBA, Math.sin(a), ARRIBA, 0)); })();
-// rumbo de la nave: hacia la derecha y un poco adelante, a 7,66 km/s
+// rumbo de la nave: hacia la derecha y un poco adelante, a 7,66 km/s; en la escena va a un tercio, para que la palabra no se escape del encuadre
 const EJE = cruz(ARRIBA, norma(mas(DERECHA, .93, FRENTE, .36, ARRIBA, 0))), VEL = 7.66 / (V.radio + V.alto);
 
 export const COMUN = /* wgsl */`
@@ -59,7 +59,7 @@ export const FONDO = /* wgsl */`fn orbitaFondo(d0: vec3f, s: f32, px: f32, tDia:
     }
   }
   if (!toca) { return col * tr + luz; }
-  let hit = (ro + d * (-b - sqrt(max(disc, 0.)))) / oR; let v = oGiro(hit, s * ${VEL.toFixed(8)}); // la nave avanza, así que el suelo se va
+  let hit = (ro + d * (-b - sqrt(max(disc, 0.)))) / oR; let v = oGiro(hit, s * ${(VEL * .35).toFixed(8)}); // la nave avanza, así que el suelo se va
   let cg = dot(v, oUP); let ga = acos(clamp(cg, -1., 1.)); let az = atan2(dot(v, oDE), dot(v, oFR)) + ${((V.acimut - 280) * G).toFixed(6)};
   let de = atan2(oR + oH - oR * cg, oR * sin(ga)); let uv = vec2f(az / ${(100 * G).toFixed(6)} + .5, clamp((de - oHOR) / (${(59 * G).toFixed(6)} - oHOR), .001, .999)); let uvm = vec2f(1. - abs(1. - abs(uv.x)), uv.y);
   let lod = max(0., log2(px / .000325) - .35);
