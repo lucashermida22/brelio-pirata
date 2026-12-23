@@ -32,15 +32,15 @@ fn detalla(o: vec3f, p: vec3f, c: ptr<function, vec3f>, N: ptr<function, vec3f>,
 `;
 
 // Gotas de verdad: el rayo entra en el agua, rebota dentro las veces que haga falta y sale hacia la foto o hacia el dragón, un color cada vez porque el agua no los dobla igual.
-// G[i]: a = centro y tamaño; b = ovalada, forma (0 gota, 1 cubo), giro, puntiaguda; c = azar, avance. Las tres últimas son el bulto del dragón: extremos (a, b) y grosor.
+// G[i]: a = centro y tamaño; b = ovalada, forma (de 0, gota, a 1, cubo), giro, puntiaguda; c = azar, avance. Las tres últimas son el bulto del dragón: extremos (a, b) y grosor.
 export const GOTAS = PINTADO + /* wgsl */`
 struct Go { a: vec4f, b: vec4f, c: vec4f }; @group(2) @binding(0) var<storage, read> G: array<Go>;
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) @interpolate(flat) i: u32 };
 @vertex fn vs(@builtin(vertex_index) i: u32, @builtin(instance_index) k: u32) -> V { let q = vec2f(f32(i & 1u), f32(i >> 1u)) * 2. - 1.; let g = G[k]; let p = g.a.xyz + (normalize(M.r.xyz) * q.x + normalize(M.u.xyz) * q.y) * g.a.w * 1.7; return V(M.vp * vec4f(p, 1.), p, k); }
 fn rot(p: vec3f, g: f32) -> vec3f { let c = cos(g); let s = sin(g); let q = vec3f(c * p.x + s * p.z, p.y, c * p.z - s * p.x); let c2 = cos(g * .7 + .5); let s2 = sin(g * .7 + .5); return vec3f(q.x, c2 * q.y - s2 * q.z, s2 * q.y + c2 * q.z); }
 fn sdf(p: vec3f, g: Go) -> f32 {
-  if (g.b.y > .5) { let r = rot(p, g.b.z); let t = g.b.z * 5.; let q = abs(r) - (.60 + .035 * vec3f(sin(t), sin(t + 2.1), sin(t + 4.2))); return length(max(q, vec3f(0.))) + min(max(q.x, max(q.y, q.z)), 0.) - .17 - .010 * (sin(r.x * 5. + t) + sin(r.y * 6. - t * 1.3) + sin(r.z * 5.5 + t * .8)); }      // un cubo de agua: cantos redondos y las caras que tiemblan
-  let r = length(p); let c = p.y / max(r, .001); let e = g.c.x; return (r - 1. - g.b.x * (1.5 * c * c - .5) - g.b.w * (2.5 * c * c * c - 1.5 * c) - .012 * sin(p.x * 4. + e * 7.) * sin(p.y * 5. + e * 3.)) * .72;
+  let k = g.b.y; var cubo = 0.; if (k > .001) { let r = rot(p, g.b.z); let t = g.b.z * 5.; let q = abs(r) - (.60 + .035 * vec3f(sin(t), sin(t + 2.1), sin(t + 4.2))); cubo = length(max(q, vec3f(0.))) + min(max(q.x, max(q.y, q.z)), 0.) - .17 - .010 * (sin(r.x * 5. + t) + sin(r.y * 6. - t * 1.3) + sin(r.z * 5.5 + t * .8)); if (abs(k - 1.) < .001) { return cubo; } }      // un cubo de agua: cantos redondos y las caras que tiemblan
+  let r = length(p); let c = p.y / max(r, .001); let e = g.c.x; let gota = (r - 1. - g.b.x * (1.5 * c * c - .5) - g.b.w * (2.5 * c * c * c - 1.5 * c) - .012 * sin(p.x * 4. + e * 7.) * sin(p.y * 5. + e * 3.)) * .72; return mix(gota, cubo, k) * select(1., .85, k > 1.);
 }
 fn norm(p: vec3f, g: Go) -> vec3f { let e = vec2f(.004, -.004); return normalize(e.xyy * sdf(p + e.xyy, g) + e.yyx * sdf(p + e.yyx, g) + e.yxy * sdf(p + e.yxy, g) + e.xxx * sdf(p + e.xxx, g)); }
 fn bulto(o: vec3f, d: vec3f) -> f32 {      // cuánto tapa el dragón mirando desde o hacia d
