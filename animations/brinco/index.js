@@ -6,10 +6,13 @@ import { compas } from '../../motor/webgpu/compas.js';
 import { creaPartida, PASO } from './partida.js';
 import { creaMando } from './mando.js';
 import { creaCamara } from './camara.js';
+import { creaPiezas, conPiezas } from './piezas.js';
+import { creaMarcador } from './marcador.js';
+import { creaMarca } from './marca.js';
 
 // Cada hilo deja su carpeta; el tramo que aún no está se salta.
-const TRAMOS = import.meta.glob(['./prado/{forma,zona}.js', './tunel/{forma,zona}.js', './casa/{forma,zona}.js']), OTROS = import.meta.glob(['./brinco/index.js', './sonido/index.js']);
-const ORDEN = ['prado', 'tunel', 'casa'], FUNDE = 0.45;
+const TRAMOS = import.meta.glob(['./prado/{forma,zona}.js', './tunel/{forma,zona}.js', './torre/{forma,zona}.js', './nether/{forma,zona}.js', './casa/{forma,zona}.js']), OTROS = import.meta.glob(['./brinco/index.js', './sonido/index.js']);
+const ORDEN = ['prado', 'tunel', 'torre', 'nether', 'casa'], CUBOS = new Set(['torre', 'nether', 'casa']), FUNDE = 0.45;
 // En el túnel a Brinco lo alumbra la nebulosa, con un reflejo rosa de la pista
 const ALLI = `fn ambienteB(p: vec3f, N: vec3f) -> vec3f { return cielo(N, 6.) * .9 + vec3f(.34, .30, .42) + vec3f(.55, .22, .40) * sat(-N.y * .6 + .3) + vec3f(.5, .8, 1.) * .8 * pow(1. - abs(dot(N, M.f.xyz)), 3.); }\n`;
 
@@ -19,34 +22,42 @@ export async function creaBrincoJuego({ canvas, avisa = () => {}, oye, alSalir =
   const ajusta = () => m.tam(canvas.clientWidth, canvas.clientHeight, Math.min(2, devicePixelRatio || 1));
   const citas = new Set(), espera = (s) => new Promise((r) => { citas.add({ s, r }); });      // segundos pintados, no de pared: si va lento, no se come nada
   let partida, camara, tramo, m, vivo = true, reloj = 0, resto = 0, ultimo = 0, funde = { k: 1, a: 0, color: [0, 0, 0] }, cambiando = false, posAnt = null, giroAnt = 0, corte = true, pide = 0, sonido = null, despeja = null, final = null;
-  const juego = { ve: null, oye(fn) { oidos.add(fn); return () => oidos.delete(fn); }, cogida: (i) => partida.cogida[i] };
+  const juego = { ve: null, oye(fn) { oidos.add(fn); return () => oidos.delete(fn); }, cogida: (i) => partida.cogida[i], gastada: (i) => partida.gastada[i] };
+  const marca = creaMarca(), marcador = manual || !canvas.parentElement ? null : creaMarcador(canvas.parentElement); let repite = null; if (marcador) oidos.add(marcador.oye);
   // cada zona recibe el juego con el Brinco que le toca, porque se prepara mientras aún se juega la anterior
-  const para = (t) => Object.assign(Object.create(juego), { brinco: (k, mas) => modelo.creaBrinco(k, juego, { aspecto: t === 'casa' ? 'cubos' : 'lana', ambiente: t === 'tunel' ? ALLI : undefined, ...mas }) });
+  const para = (t) => Object.assign(Object.create(juego), { async brinco(k, mas) {
+    const { forma } = await trae(t), b = await modelo.creaBrinco(k, juego, { aspecto: CUBOS.has(t) ? 'cubos' : 'lana', ambiente: t === 'tunel' ? ALLI : undefined, ...mas });
+    return forma.curva ? conPiezas(b, await creaPiezas(k, juego, forma)) : b;
+  } });
   const dice = (ev) => { if (ev.que === 'cae') camara?.golpe(ev.fuerza); if (ev.que === 'puerta') sigue().catch((e) => avisa(e.message)); if (ev.que === 'estilo' && !partida.forma.estilo) m?.estilo({ ...ev.cambio }); for (const f of oidos) f(ev); };
-  const mira = () => { juego.ve = { ...partida.estado(resto / PASO) }; juego.ve.posAnt = posAnt || [...juego.ve.pos]; juego.ve.giroAnt = posAnt ? giroAnt : juego.ve.giro; };
+  const mira = () => { juego.ve = { ...partida.estado(resto / PASO) }; juego.ve.posAnt = posAnt || [...juego.ve.pos]; juego.ve.giroAnt = posAnt ? giroAnt : juego.ve.giro; juego.ve.fantasma = marca.fantasma(tramo, juego.ve.s); };
   let calienta = false; const hechos = new Map(), trae = (t) => { if (!hechos.has(t)) { const p = Promise.all([TRAMOS[`./${t}/forma.js`](), TRAMOS[`./${t}/zona.js`]()]).then(([f, z]) => ({ forma: f.forma, creaDespeja: f.creaDespeja, zona: z.zona(para(t), new URL(`./${t}/`, import.meta.url).href) })); hechos.set(t, p); p.catch(() => hechos.delete(t)); } return hechos.get(t); };
   async function abre(t, con) {
     const { forma, zona, creaDespeja } = await trae(t); if (m) await m.prepara(zona); if (!vivo) return;
     tramo = t; partida = creaPartida(forma, { ...con, avisa: dice }); camara = creaCamara(partida); despeja = creaDespeja?.(); final = null; posAnt = null; corte = true; resto = reloj = 0; mira();
     if (!m) m = await crea({ canvas, zona, avisa, ajustes, escala, senal: corta.signal });
     else if (m.zona !== zona) { m.entra(zona); m.estilo(null); }
-    if (!calienta) dice({ que: 'entra', t: 0, tramo: t, pos: [...juego.ve.pos], total: partida.e.total, de: partida.e.de });
+    if (!calienta) dice({ que: 'entra', t: 0, tramo: t, corre: !!forma.curva, pos: [...juego.ve.pos], total: partida.e.total, de: partida.e.de });
   }
+  // medallas: la suma de cada tramo a buen paso
+  const metas = async () => { const f = await Promise.all(hay.map((t) => trae(t).then((x) => x.forma))), s = f.reduce((a, x) => a + (x.curva ? x.largo / (x.punta || 24) : 15), 0); return { oro: s * 0.74, plata: s * 0.86, bronce: s }; };
+  // otra vez desde el prado: con R en cualquier momento, o con ESPACIO al final
+  async function otraVez() { if (repite) { const f = repite; repite = null; return f(); } if (cambiando) return; cambiando = true; funde = { ...funde, a: 1, color: [0, 0, 0] }; await espera(FUNDE); if (!vivo) return; marca.empieza(); await abre(hay[0]); funde.a = 0; cambiando = false; }
   async function sigue() {
-    if (cambiando) return; cambiando = true; const i = hay.indexOf(tramo), otra = hay[i + 1], { madejas } = partida.e;
-    if (tramo === 'casa') await espera(5);      // Ana acaba la frase de las llaves
-    funde = { ...funde, a: 1, color: tramo === 'prado' ? [1.4, 0.7, 0.2] : [1, 1, 1] }; await espera(FUNDE * 1.2); if (!vivo) return;
-    if (!otra) dice({ que: 'fin', t: partida.e.s, pos: [...partida.e.pos], total: partida.e.total, de: partida.e.de });
-    await abre(otra || hay[0], otra ? { madejas, de: partida.e.de } : undefined); funde.a = 0; cambiando = false;
+    if (cambiando) return; cambiando = true; const i = hay.indexOf(tramo), otra = hay[i + 1], { madejas, reloj: van, total, de } = partida.e, dif = marca.parcial(tramo, van); if (dif !== null && otra) dice({ que: 'parcial', dif });
+    if (!otra) { const x = marca.acaba({ reloj: van, total, metas: await metas() }); await espera(partida.forma.final ? 2.4 : 0.6); if (!vivo) return; dice({ que: 'meta', t: van, pos: [...partida.e.pos], ...x }); await new Promise((r) => { repite = r; }); marca.empieza(); }
+    funde = { ...funde, a: 1, color: !otra ? [0, 0, 0] : tramo === 'prado' ? [1.4, 0.7, 0.2] : tramo === 'tunel' ? [1, 1, 1] : [0.5, 0.12, 0.9] }; await espera(FUNDE * (otra ? 0.9 : 1.1)); if (!vivo) return;
+    if (!otra) dice({ que: 'fin', t: van, pos: [...partida.e.pos], total, de });
+    await abre(otra || hay[0], otra ? { madejas, de, reloj: van } : undefined); funde.a = 0; cambiando = false;
   }
   // todo se prepara antes de dar el mando, y cada tramo pinta un fotograma: así no hay tirones jugando, ni al volver a empezar
   if (!hay.includes(desde)) desde = hay[0];
   if (manual) await abre(desde);
-  else { calienta = true; for (const t of [...hay.filter((x) => x !== desde), desde]) { avisa(`Tejiendo: ${t === 'tunel' ? 'túnel' : t}`); await abre(t); if (!vivo) break; ajusta(); for (let i = 0; i < 2; i++) { pinta(); await m.espera(); } } calienta = false; if (vivo) { funde.k = 1; posAnt = null; corte = true; dice({ que: 'entra', t: 0, tramo, pos: [...juego.ve.pos], total: 0, de: partida.e.de }); } }
+  else { calienta = true; for (const t of [...hay.filter((x) => x !== desde), desde]) { avisa(`Tejiendo: ${t === 'tunel' ? 'túnel' : t}`); await abre(t); if (!vivo) break; ajusta(); for (let i = 0; i < 2; i++) { pinta(); await m.espera(); } } calienta = false; if (vivo) { funde.k = 1; posAnt = null; corte = true; dice({ que: 'entra', t: 0, tramo, corre: !!partida.forma.curva, pos: [...juego.ve.pos], total: 0, de: partida.e.de }); } }
   if (!vivo || corta.signal.aborted) { m?.fuera(); return null; }
   sonido = !manual && OTROS['./sonido/index.js'] ? await OTROS['./sonido/index.js']().then((x) => x.creaSonido(juego)).catch((e) => { console.error(e); return null; }) : null;
-  const mando = manual ? null : creaMando(canvas, { alPrimero: () => sonido?.arranca(), alSalir });
-  const paso = (teclas) => { partida.paso(teclas, camara.rumbo); camara.paso(); };
+  const mando = manual ? null : creaMando(canvas, { alPrimero: () => sonido?.arranca(), alSalir, alRepetir: () => otraVez().catch((e) => avisa(e.message)) }); let tecla = false;
+  const paso = (teclas) => { if (repite && teclas.salta && !tecla) otraVez(); tecla = teclas.salta; partida.paso(teclas, camara.rumbo); camara.paso(); marca.apunta(partida.e); };
   // lo que cada tramo añade a la cámara: que no la tapen las paredes y, al llegar a la puerta, un encuadre fijo para verla abrirse
   function encuadra(c, dt) {
     const p = juego.ve.pos, q = despeja ? { ...c, pos: despeja([p[0], p[1] + 1.6, p[2]], c.pos, dt) } : c, F = partida.forma.final; if (!F || !partida.acabado) return q;
@@ -54,20 +65,20 @@ export async function creaBrincoJuego({ canvas, avisa = () => {}, oye, alSalir =
   }
   function pinta(dt = PASO) {
     funde.k += Math.sign(funde.a - funde.k) * Math.min(Math.abs(funde.a - funde.k), dt / FUNDE); mira();
-    const c = { ...encuadra(camara.vista(juego.ve, resto / PASO, canvas.width / canvas.height), dt), corte, velo: [...funde.color, funde.k * funde.k * (3 - 2 * funde.k)] };
+    const vista = camara.vista(juego.ve, resto / PASO, canvas.width / canvas.height), c = { ...encuadra(vista, dt), corte: corte || !!vista.corte, velo: [...funde.color, funde.k * funde.k * (3 - 2 * funde.k)] };
     if (m.zona.id === tramo) partida.forma.estilo?.(m, juego.ve.d);
     if (manual && !partida.acabado) reloj = partida.e.s - dt;      // en las pruebas el reloj es el de la partida
     reloj += dt; if (m.cuadro(reloj, dt, c) === false) { reloj -= dt; return false; }
     for (const x of [...citas]) if ((x.s -= dt) <= 0) { citas.delete(x); x.r(); }
-    posAnt = [...juego.ve.pos]; giroAnt = juego.ve.giro; corte = false; sonido?.cuadro?.(dt, c); return true;
+    posAnt = [...juego.ve.pos]; giroAnt = juego.ve.giro; corte = false; marcador?.cuadro(juego.ve); sonido?.cuadro?.(dt, c); return true;
   }
   const api = { juego, get m() { return m; }, get partida() { return partida; }, get tramo() { return tramo; }, get camara() { return camara; }, pinta, pasa(teclas, n = 1) { for (let i = 0; i < n && !partida.acabado; i++) paso(typeof teclas === 'function' ? teclas(partida, camara) : teclas); }, ajusta,
-    fuera() { vivo = false; cancelAnimationFrame(pide); removeEventListener('resize', ajusta); mando?.fuera(); sonido?.para?.(); corta.abort(); m?.fuera(); } };
+    fuera() { vivo = false; cancelAnimationFrame(pide); removeEventListener('resize', ajusta); mando?.fuera(); marcador?.fuera(); sonido?.para?.(); corta.abort(); m?.fuera(); } };
   if (manual) return api;
   ajusta(); addEventListener('resize', ajusta); const toca = compas();
   const bucle = (ahora) => {
     if (!vivo) return; pide = requestAnimationFrame(bucle); if (!toca(ahora)) return; const dt = Math.min(0.1, (ahora - (ultimo || ahora)) / 1000); ultimo = ahora;
-    if (!cambiando) { resto += dt; for (let i = 0; i < 5 && resto >= PASO; i++) { paso(mando.lee()); resto -= PASO; } if (resto >= PASO) resto = 0; }
+    if (!cambiando || repite || partida.acabado) { resto += dt; for (let i = 0; i < 5 && resto >= PASO; i++) { paso(mando.lee()); resto -= PASO; } if (resto >= PASO) resto = 0; }
     pinta(dt || PASO);
   }; pide = requestAnimationFrame(bucle);
   return api;

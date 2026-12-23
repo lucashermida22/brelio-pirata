@@ -23,7 +23,7 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) n: v
   let q = select(v.p.xz * 3.4, vec2f(v.p.x + v.p.z, v.p.y * 1.3) * 2.6, N0.y < .55); let fw = max(length(fwidth(q)), .0001); let k = smoothstep(.7, .18, fw); let u = punto(q); let hebra = fract(sin(dot(floor(q), vec2f(12.99, 78.2))) * 43758.5);
   let verde = mix(vec3f(.075, .20, .025), vec3f(.20, .31, .04), smoothstep(.35, .65, r1.b)); let ocre = vec3f(.42, .29, .07);
   var c = mix(verde, ocre, smoothstep(.55, .72, r2.b) * .55); c = mix(c, vec3f(.05, .11, .035), smoothstep(.5, .7, r2.a) * .5);
-  let senda = smoothstep(2.7, 1.5, v.l + (r2.b - .5) * 2.6 + (r3.b - .5)) * step(-20., v.p.y) * step(v.p.z, 346.); c = mix(c, vec3f(.50, .35, .19), senda);
+  let senda = smoothstep(6.5, 4.6, v.l + (r2.b - .5) * 2.6 + (r3.b - .5)) * step(v.p.z, 596.); c = mix(c, vec3f(.50, .35, .19), senda);
   let roca = smoothstep(.72, .5, N0.y + (r3.b - .5) * .2); c = mix(c, mix(vec3f(.17, .15, .14), vec3f(.34, .29, .24), r3.a), roca);
   c *= mix(1., .72 + hebra * .56, k) * mix(1., .38 + .85 * u.z, k); var N = normalize(N0 + vec3f(u.x, 0., u.y) * -.55 * k + (vec3f(r3.b, r3.a, r2.a) - .5) * .35);
   let so = solPared(v.p, N0, .0004, grano(v.s.xy)) * solDragon1(v.p + N0 * .05); let dif = sat((dot(N, M.sol.xyz) + .25) / 1.25);
@@ -59,7 +59,7 @@ function malla() {
 
 function adornos() {
   const l = [], r = azar(7), pon = (que, m, color, tipo = 'lana', lejos) => l.push({ que: que === 'bola' ? 'guija' : que, m, color, tipo, lejos }), varia = (c, k = 0.3) => { const f = 1 - k / 2 + r() * k; return c.map((x) => x * f); };
-  const libre = (x, z, m) => forma.cajas.every((c) => x < c.min[0] - m || x > c.max[0] + m || z < c.min[2] - m || z > c.max[2] + m);
+  const libre = (x, z, m) => Math.abs(x - camino(z)) > 9 + m * 0.3 && forma.cajas.every((c) => x < c.min[0] - m || x > c.max[0] + m || z < c.min[2] - m || z > c.max[2] + m);
   // muros: piedras sueltas, una a una
   for (const { pos: [x, y, z], tam: [a, h, b] } of partes.muros) { const largo = a > b, n = 4, filas = Math.max(2, Math.round(h / 0.36)); for (let j = 0; j < filas; j++) for (let i = 0; i < n; i++) for (const s of h > 2 ? [-1, 1] : [-0.5, 0.5]) { const u = ((i + 0.5 + (j % 2) * 0.35) / n - 0.5) * Math.max(a, b), w = s * 0.24, t = 0.42 + r() * 0.2; pon('bola', tumba([x + (largo ? u : w), y + (j + 0.45) * (h / filas), z + (largo ? w : u)], eje(v.norma([r(), r(), r()]), r() * 0.7), [(largo ? 1.75 : 1.35) * t, 1.05 * h / filas + 0.12, (largo ? 1.35 : 1.75) * t]), varia([0.30, 0.27, 0.24], 0.6), 'piedra'); } if (h < 2) for (let i = 0; i < 3; i++) pon('bola', pone([x + (r() - 0.5) * a * 0.8, y + h - 0.03, z + (r() - 0.5) * b * 0.8], [0.5, 0.12, 0.45]), varia([0.12, 0.22, 0.04])); }
   for (const { pos: [x, y, z], tam: [a, h, b] } of partes.casetas) {
@@ -71,9 +71,9 @@ function adornos() {
   // pinos de fieltro: copas de conos torcidos y alguna bola de nieve de lana
   for (let i = 0, n = 0; n < 520 && i < 9000; i++) { const z = -45 + r() * (LARGO + 110), la = (r() < 0.5 ? -1 : 1) * (11 + r() ** 1.6 * 85), x = camino(z) + la; if (Math.abs(la) < 14 && r() < 0.6 || z > BARRANCO[0] - 4 && z < BARRANCO[1] + 4 || !libre(x, z, 3) || Math.abs(x) < 13 && z > 322) continue; n++; const y = alto(x, z) - 0.3, h = 4.5 + r() * 6, c = varia(r() < 0.12 ? [0.42, 0.24, 0.03] : [0.035, 0.105, 0.042], 0.7); pon('cilindro', pone([x, y, z], [0.5, h * 0.3, 0.5]), [0.12, 0.055, 0.025]); const P = Math.abs(la) < 45 ? 6 : 4; for (let j = 0; j < P; j++) { const k = j / P, w = h * 0.46 * (1 - k * 0.8); pon('cono', tumba([x, y + h * (0.16 + k * 0.72), z], eje([r() - 0.5, 0, r() - 0.5], 0.25), [w, h * 0.32, w]), c.map((q) => q * (0.75 + k * 0.6))); } }
   // matas de hebra y flores: tupidas junto a la senda
-  for (let i = 0; i < 30000; i++) { const z = -12 + r() * (LARGO + 30), la = (r() < 0.5 ? -1 : 1) * (2 + r() ** 1.7 * 24), x = camino(z) + la; if (z > BARRANCO[0] - 1.2 && z < BARRANCO[1] + 1.2) continue; const y = alto(x, z), h = 0.14 + r() * 0.3 + Math.min(0.2, Math.abs(la) * 0.02), t = eje(v.norma([r() - 0.5, 0, r() - 0.5]), 0.1 + r() * 0.5); pon('brizna', tumba([x, y - 0.03, z], t, [0.045, h, 0.045]), varia(r() < 0.2 ? [0.40, 0.30, 0.06] : [0.13, 0.27, 0.04], 0.7), 'lana', 55); }
+  for (let i = 0; i < 30000; i++) { const z = -12 + r() * (LARGO + 30), la = (r() < 0.5 ? -1 : 1) * (6.6 + r() ** 1.7 * 24), x = camino(z) + la; if (z > BARRANCO[0] - 1.2 && z < BARRANCO[1] + 1.2) continue; const y = alto(x, z), h = 0.14 + r() * 0.3 + Math.min(0.2, Math.abs(la) * 0.02), t = eje(v.norma([r() - 0.5, 0, r() - 0.5]), 0.1 + r() * 0.5); pon('brizna', tumba([x, y - 0.03, z], t, [0.045, h, 0.045]), varia(r() < 0.2 ? [0.40, 0.30, 0.06] : [0.13, 0.27, 0.04], 0.7), 'lana', 55); }
   const F = [[0.85, 0.82, 0.74], [0.36, 0.13, 0.62], [0.88, 0.50, 0.03], [0.80, 0.16, 0.30], [0.10, 0.20, 0.75]];
-  for (let i = 0; i < 420; i++) { const z = -8 + r() * (LARGO + 20), la = (r() < 0.5 ? -1 : 1) * (2.4 + r() ** 1.5 * 18), c = F[(r() * F.length) | 0], cx = camino(z) + la; if (z > BARRANCO[0] - 3 && z < BARRANCO[1] + 3) continue; for (let j = 0; j < 7; j++) { const x = cx + (r() - 0.5) * 1.8, w = z + (r() - 0.5) * 1.8, y = alto(x, w), h = 0.2 + r() * 0.25, d = 0.12 + r() * 0.09; pon('bola', pone([x, y + h, w], [d, d * 0.6, d]), varia(c), 'lana', 110); pon('bola', pone([x, y + h + d * 0.25, w], [d * 0.4, d * 0.4, d * 0.4]), [0.9, 0.55, 0.05], 'lana', 40); } }
+  for (let i = 0; i < 420; i++) { const z = -8 + r() * (LARGO + 20), la = (r() < 0.5 ? -1 : 1) * (6.8 + r() ** 1.5 * 18), c = F[(r() * F.length) | 0], cx = camino(z) + la; if (z > BARRANCO[0] - 3 && z < BARRANCO[1] + 3) continue; for (let j = 0; j < 7; j++) { const x = cx + (r() - 0.5) * 1.8, w = z + (r() - 0.5) * 1.8, y = alto(x, w), h = 0.2 + r() * 0.25, d = 0.12 + r() * 0.09; pon('bola', pone([x, y + h, w], [d, d * 0.6, d]), varia(c), 'lana', 110); pon('bola', pone([x, y + h + d * 0.25, w], [d * 0.4, d * 0.4, d * 0.4]), [0.9, 0.55, 0.05], 'lana', 40); } }
   for (let i = 0; i < 260; i++) { const z = -10 + r() * (LARGO + 40), la = (r() < 0.5 ? -1 : 1) * (4 + r() * 40), x = camino(z) + la, t = 0.3 + r() * r() * 2.2; if (Math.abs(la) < 5 + t && t > 0.6 || !libre(x, z, 1)) continue; const y = alto(x, z); pon('bola', tumba([x, y + t * 0.1, z], eje(v.norma([r(), r(), r()]), r()), [t * 1.3, t * 0.8, t]), varia([0.28, 0.26, 0.24], 0.5), 'piedra'); pon('bola', pone([x, y + t * 0.38, z], [t * 0.8, t * 0.25, t * 0.7]), varia([0.14, 0.24, 0.04])); }
   return l;
 }
@@ -93,8 +93,8 @@ function creaMadejas(k, juego, f) {
 export const zona = (juego, base) => ({
   id: 'prado', base,
   async carga() {
-    const lados = [X, Y, L].map((e) => { const p = [-85, 85].flatMap((x) => [-50, LARGO + 45].flatMap((z) => [-34, 50].map((y) => v.punto(e, [x, y, z])))); return [Math.min(...p), Math.max(...p)]; });
-    return { plano: QUIETA, solar: { X, Y, L, x: lados[0], y: lados[1], z: lados[2] }, esol: SOL, lejos: 700, diafragma: [[0, EXPO], [1, EXPO]], densidad: 'fn densidad(p: vec3f) -> f32 { return .0009 + .006 * exp(-max(p.y + 12., 0.) / 7.); }' };
+    const lados = [X, Y, L].map((e) => { const p = [-85, 85].flatMap((x) => [-50, LARGO + 45].flatMap((z) => [-105, 50].map((y) => v.punto(e, [x, y, z])))); return [Math.min(...p), Math.max(...p)]; });
+    return { plano: QUIETA, solar: { X, Y, L, x: lados[0], y: lados[1], z: lados[2] }, esol: SOL, lejos: 700, diafragma: [[0, EXPO], [1, EXPO]], densidad: 'fn densidad(p: vec3f) -> f32 { return .0009 + .006 * exp(-max(p.y + 100., 0.) / 9.); }' };
   },
   async monta(k) {
     const { G, HDR } = k, T = GPUTextureUsage, U = GPUBufferUsage, cw = 1024, t = k.tex(cw, cw / 2, HDR, T.TEXTURE_BINDING | T.STORAGE_BINDING | T.RENDER_ATTACHMENT, { niveles: 9 }), s = G.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', addressModeW: 'repeat', magFilter: 'linear', minFilter: 'linear' });
@@ -104,7 +104,7 @@ export const zona = (juego, base) => ({
     k.niveles(t, HDR, 9); k.pon('cielo', t);
     const dibuja = (q, p) => { q.setPipeline(p); q.setVertexBuffer(0, bV); q.setIndexBuffer(bI, 'uint32'); q.drawIndexed(I.length); };
     { const e = G.createCommandEncoder(); for (const x of k.sombras) { const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: x.vista, depthLoadOp: 'load', depthStoreOp: 'store' } }); q.setBindGroup(0, x.g0); dibuja(q, pSol); q.end(); } G.queue.submit([e.finish()]); }
-    const [ad, ma, bicho, cen] = await Promise.all([creaFormas(k, { fijas: adornos() }), creaFormas(k, { tope: forma.madejas.length * 5 }), juego.brinco(k), creaCencerro(k, { pos: [cencerro.pos[0], cencerro.pos[1] + 2.6, 332], radio: 5 })]);
+    const [ad, ma, bicho, cen] = await Promise.all([creaFormas(k, { fijas: adornos() }), creaFormas(k, { tope: forma.madejas.length * 5 }), juego.brinco(k), creaCencerro(k, { pos: [cencerro.pos[0], cencerro.pos[1] + 2.6, cencerro.pos[2] - 2], radio: 5 })]);
     return [bicho, creaMadejas(k, juego, ma), ad, cen, { opaco(q, f) { dibuja(q, pSue); f.cuenta(I.length / 3); q.setPipeline(pFon); q.setBindGroup(0, f.gBase); q.draw(3); } }];
   },
 });
