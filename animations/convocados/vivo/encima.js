@@ -4,7 +4,7 @@ import * as MATI from '../mati/acto.js';
 import { TRAMOS, cual, escena } from './tramos.js';
 import { crea, pinza } from './util.js';
 
-const GO = [[7, 12, 1], [84, 9, 1.25], [90, 42, 0.8], [3, 50, 0.75], [80, 68, 0.65]];
+const GO = [[6, 24, 1], [84, 9, 1.25], [90, 42, 0.8], [3, 50, 0.75], [80, 68, 0.65]];
 // azar fijo: el humo sale igual todas las veces
 const dado = (n) => { let s = n; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; };
 
@@ -22,7 +22,7 @@ function cubos(lienzo, foto) {
     if (s < 9) { if (fo.complete && fo.naturalWidth) g.drawImage(fo, 640 - 160 - 60, 360 - 160 - 90, 320, 320); return; }
     const e = s - 16.5;
     if (e >= 0) {
-      for (const [a, v, t, c] of trozos) { const x = CX + Math.cos(a) * v * e, y = CY + Math.sin(a) * v * e + 620 * e * e, q = t * (1 - 0.3 * Math.min(1, e)); if (y < 640) { caja(`rgb(${c})`, x, y, q, q); caja(`rgb(${c.map((k) => k * 0.72)})`, x, y + q * 0.7, q, q * 0.3); } }
+      const queda = pinza((1.4 - e) / 0.5); if (queda) for (const [a, v, t, c] of trozos) { const x = CX + Math.cos(a) * v * e, y = CY + Math.sin(a) * v * e + 620 * e * e, q = t * (1 - 0.3 * Math.min(1, e)) * queda; if (y < 640) { caja(`rgb(${c})`, x, y, q, q); caja(`rgb(${c.map((k) => k * 0.72)})`, x, y + q * 0.7, q, q * 0.3); } }
       const k = 1 - Math.exp(-e * 9), va = pinza((1.45 - e) / 0.8); for (const [a, b, t, c] of humo) { if (!va) break; const L = (52 + 60 * t) * (0.75 + 0.25 * k) * va, x = CX + a * (62 + 34 * e) * (0.85 + 0.15 * k), y = CY + 8 + b * 52 * (0.85 + 0.15 * k) - 26 * e * t; caja(`rgb(${c},${c - 6},${c - 18})`, ocho(x - L / 2), ocho(y - L / 2), ocho(L) + 8, ocho(L) + 8); }
     }
     if (e >= 0 && e < 0.1) caja(`rgba(255,244,214,${0.82 * (1 - e / 0.1)})`, 0, 0, 1280, 720);

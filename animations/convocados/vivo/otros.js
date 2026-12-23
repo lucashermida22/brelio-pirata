@@ -3,11 +3,11 @@
 // Desde la película se usan con aparte(nombre): lo mismo, pero en otro hilo (otros.obrero.js), para que prepararlas no pare la imagen
 const PUNTOS = 3.7e6;      // más puntos que estos no se notan en la tele y ahogan la gráfica
 const justa = (w, h, dpr) => Math.min(dpr, Math.sqrt(PUNTOS / (w * h)));
-const FIGURAS = '/media/convocados/figuras/';      // los amigos no van al repo: si faltan, la escena sale en vídeo
+const FIGURAS = '/media/convocados/figuras/';      // los amigos no van al repo: si faltan, la escena sale en negro
 
 async function alvaro(lienzo, { ancho, alto, dpr }) {
   const { crea } = await import('../alvaro/three/escena.js'), e = await crea({ canvas: lienzo, webgpu: true });
-  const tam = (w, h, d) => e.tam(w, h, justa(w, h, d)); tam(ancho, alto, dpr); await e.calienta();
+  const tam = (w, h, d) => e.tam(w, h, justa(w, h, d)); tam(ancho, alto, dpr); await e.calienta([0, 2.9, 4.6, 6.5, 8.5]);      // 2,9: en plena arena del dragón
   return { tam, pinta: (s, dt, cam) => e.pinta(Math.min(s, 8.99), cam), fuera: () => e.fuera(), espera: () => e.Rr.backend.device?.queue.onSubmittedWorkDone() };
 }
 
@@ -22,7 +22,7 @@ async function todos(lienzo, { ancho, alto, dpr }) {
 async function lucas(lienzo, { ancho, alto, dpr }) {
   const { crea } = await import('../orbita/escena-three.js'), e = await crea({ canvas: lienzo });
   const tam = (w, h, d) => e.tam(w, h, justa(w, h, d)); tam(ancho, alto, dpr); await e.calienta();
-  return { tam, pinta: (s) => e.pinta(Math.min(s, 4.99)), fuera: () => e.fuera() };
+  return { tam, pinta: (s) => e.pinta(Math.min(s, 16.39)), fuera: () => e.fuera() };
 }
 
 export const ESCENAS = { alvaro, todos, lucas };
