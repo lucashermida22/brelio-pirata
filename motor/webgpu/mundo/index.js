@@ -6,8 +6,8 @@
 // El relieve sale de una fórmula calculada en la gráfica o, si la zona trae `mapa`, de un sitio real medido (ver zonas/yosemite.js y tools/yosemite.py). Fotos, árboles y memoria de trabajo se comparten entre zonas.
 import { ALTURA, MEDIDA, JUNTA, COPAS, NORMAL, MITAD, SOMBRA, LUZ, TOPES } from './relieve.wgsl.js';
 import { TERRENO, AGUA, MONTE } from './terreno.wgsl.js';
-import { ELIGE, MALLA, LEJANA, RETRATO, LADO, HUECOS } from './siembra.wgsl.js';
-import { modelos, hojas } from './modelos.js';
+import { ELIGE, MALLA, REAL, LEJANA, RETRATO, LADO, HUECOS } from './siembra.wgsl.js';
+import { modelos, hojas, arbolesReales } from './modelos.js';
 import { FOTOS } from './fotos.js';
 
 const F32 = (...a) => new Float32Array(a), FINO = 8192, LEJOS = 32768, PARCELAS = FINO / LADO;
@@ -24,8 +24,8 @@ async function compartido(k, A) {
   const bufer = (size, usage) => G.createBuffer({ size, usage });
 
   const [tC, tN] = await Promise.all(['c', 'n'].map(async (q) => k.pila(await Promise.all(FOTOS[q].map((u) => k.foto(u))), q === 'c' ? 'rgba8unorm-srgb' : 'rgba8unorm')));
-  const tHo = k.pila(hojas(), 'rgba8unorm-srgb'), MO = modelos(), nombres = Object.keys(MO);
-  const mallas = nombres.map((n) => MO[n].map((m) => ({ vb: k.bufer(m.vb, B.VERTEX), ib: k.bufer(m.ib, B.INDEX), n: m.n })));
+  const tHo = k.pila(hojas(), 'rgba8unorm-srgb'), MO = modelos(await arbolesReales(k, k.deTodas)), nombres = Object.keys(MO), reales = nombres.flatMap((n, i) => (MO[n][0].real ? [i] : []));
+  const mallas = nombres.map((n) => MO[n].map((m) => ({ vb: k.bufer(m.vb, B.VERTEX), ib: k.bufer(m.ib, B.INDEX), n: m.n, real: m.real, cada: m.ib.BYTES_PER_ELEMENT === 4 ? 'uint32' : 'uint16' })));
   const VM = [{ arrayStride: 24, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'snorm8x4' }, { shaderLocation: 2, offset: 16, format: 'unorm16x2' }, { shaderLocation: 3, offset: 20, format: 'uint8x4' }] }];
   const sSuave = G.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: 4 });
 
@@ -43,8 +43,8 @@ async function compartido(k, A) {
     const z = tex(G, A.foto, 'depth32float', X.RENDER_ATTACHMENT), e = G.createCommandEncoder(), v = (t, i) => t.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1, mipLevelCount: 1 });
     nombres.forEach((n, i) => {
       const f = MO[n][0], q = e.beginRenderPass({ colorAttachments: [{ view: v(tFo, i), loadOp: 'clear', storeOp: 'store', clearValue: [0, 0, 0, 0] }, { view: v(tFn, i), loadOp: 'clear', storeOp: 'store', clearValue: [0.5, 0.8, 0.5, 0.7] }], depthStencilAttachment: { view: z.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'discard' } });
-      q.setPipeline(p); q.setBindGroup(0, G.createBindGroup({ layout: p.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: k.bufer(F32(0.62, i, 0, 0), B.UNIFORM) } }, { binding: 1, resource: tHo.createView() }, { binding: 2, resource: sSuave }] }));
-      q.setVertexBuffer(0, mallas[i][0].vb); q.setIndexBuffer(mallas[i][0].ib, 'uint16'); q.drawIndexed(f.n, 64); q.end(); mitades(G, cMitad, e, tFo, nR, i); mitades(G, cMitad, e, tFn, nR, i);
+      q.setPipeline(p); q.setBindGroup(0, G.createBindGroup({ layout: p.getBindGroupLayout(0), entries: [{ binding: 0, resource: { buffer: k.bufer(F32(0.62, i, f.real ? 1 : 0, f.real?.corteza ?? 0), B.UNIFORM) } }, { binding: 1, resource: (f.real?.color ?? tHo).createView({ dimension: '2d-array' }) }, { binding: 2, resource: sSuave }, { binding: 3, resource: (f.real?.relieve ?? tHo).createView({ dimension: '2d-array' }) }] }));
+      q.setVertexBuffer(0, mallas[i][0].vb); q.setIndexBuffer(mallas[i][0].ib, mallas[i][0].cada); q.drawIndexed(f.n, 64); q.end(); mitades(G, cMitad, e, tFo, nR, i); mitades(G, cMitad, e, tFn, nR, i);
     });
     G.queue.submit([e.finish()]); G.queue.onSubmittedWorkDone().then(() => z.destroy());
   }
@@ -53,25 +53,25 @@ async function compartido(k, A) {
   // malla de una parcela: 64 x 64 cuadros
   const ind = new Uint16Array(64 * 64 * 6); { let o = 0; for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const a = y * 65 + x; ind.set((x + y) & 1 ? [a, a + 65, a + 1, a + 1, a + 65, a + 66] : [a, a + 65, a + 66, a, a + 66, a + 1], o); o += 6; } }
   const bInd = k.bufer(ind, B.INDEX), bNod = bufer(16 * 1024, B.VERTEX | B.COPY_DST), dNod = new Float32Array(4 * 1024);
-  return { tC, tN, tHo, tFo, tFn, MO, nombres, mallas, VM, topes, cero, bSa, bAr, bPa, dPa, cMitad, tCerca, tNada, uE, ind, bInd, bNod, dNod };
+  return { tC, tN, tHo, tFo, tFn, MO, nombres, reales, mallas, VM, topes, cero, bSa, bAr, bPa, dPa, cMitad, tCerca, tNada, uE, ind, bInd, bNod, dNod };
 }
 
 export async function creaMundo(k, { zona, ajustes = {} }) {
   const A = { ...AJUSTES, ...k.ajustes.mundo, ...ajustes }, { G, Lbase } = k, B = GPUBufferUsage, X = GPUTextureUsage, bufer = (size, usage) => G.createBuffer({ size, usage });
-  const { tC, tN, tHo, tFo, tFn, MO, nombres, mallas, VM, topes, cero, bSa, bAr, bPa, dPa, cMitad, tCerca, tNada, uE, ind, bInd, bNod, dNod } = await comunes(k, A);
+  const { tC, tN, tHo, tFo, tFn, MO, nombres, reales, mallas, VM, topes, cero, bSa, bAr, bPa, dPa, cMitad, tCerca, tNada, uE, ind, bInd, bNod, dNod } = await comunes(k, A);
 
   // ---------- formas ----------
   const VF = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, C = GPUShaderStage.COMPUTE;
   const L1 = k.forma('b z z t t t t p a', VF | C), L2t = k.forma('a a', GPUShaderStage.FRAGMENT), L2a = k.forma('t p', GPUShaderStage.FRAGMENT), L2m = k.forma('r b a a', VF);
   const alm = (type, binding) => ({ binding, visibility: C, buffer: { type } }), L2e = G.createBindGroupLayout({ entries: [alm('read-only-storage', 0), alm('storage', 1), alm('storage', 2)] });
   const NOD = [{ arrayStride: 16, stepMode: 'instance', attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x4' }] }];
-  const dE = new Float32Array(uE.size / 4), mSol = k.modulo(k.comun + MALLA, 'planta sombra');
-  const [pMalla, pLejana, pSol, pAgua, pMonte] = await Promise.all([
-    k.pinta(MALLA, k.capa(Lbase, L1, L2m), { n: 'planta', buffers: VM, pro: 'si' }), k.pinta(LEJANA, k.capa(Lbase, L1, L2m), { n: 'planta lejana', tira: 1, pro: 'si' }),
-    G.createRenderPipelineAsync({ label: 'planta sombra', layout: k.capa(Lbase, L1, L2m), vertex: { module: mSol, entryPoint: 'vsSol', buffers: VM }, fragment: { module: mSol, entryPoint: 'fsSol', targets: [] }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater', depthBias: -2, depthBiasSlopeScale: -1.5 } }),
+  const dE = new Float32Array(uE.size / 4), mSol = [MALLA, REAL].map((c) => k.modulo(k.comun + c, 'planta sombra'));
+  const [pMalla, pReal, pLejana, pSol, pSolReal, pAgua, pMonte] = await Promise.all([
+    k.pinta(MALLA, k.capa(Lbase, L1, L2m), { n: 'planta', buffers: VM, pro: 'si' }), k.pinta(REAL, k.capa(Lbase, L1, L2m), { n: 'árbol', buffers: VM, pro: 'si' }), k.pinta(LEJANA(reales), k.capa(Lbase, L1, L2m), { n: 'planta lejana', tira: 1, pro: 'si' }),
+    ...mSol.map((m) => G.createRenderPipelineAsync({ label: 'planta sombra', layout: k.capa(Lbase, L1, L2m), vertex: { module: m, entryPoint: 'vsSol', buffers: VM }, fragment: { module: m, entryPoint: 'fsSol', targets: [] }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater', depthBias: -2, depthBiasSlopeScale: -1.5 } })),
     k.pinta(AGUA, k.capa(Lbase, L1, L2a), { n: 'agua del mundo', tira: 1, mezcla: 1 }), G.createRenderPipelineAsync({ label: 'sombra del monte', layout: 'auto', vertex: { module: k.modulo(MONTE, 'monte'), buffers: NOD }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' } })]);
   const gTer = k.grupo(L2t, [tC, tN]), gEli = k.grupo(L2e, [bPa, bSa, bAr]);
-  const gCubo = topes.map((t) => k.grupo(L2m, [bSa, k.bufer(new Uint32Array([t.base, 0, 0, 0]), B.UNIFORM), ...(t.lejos ? [tFo, tFn] : [tHo.createView({ dimension: '2d-array' }), tC])]));
+  const gCubo = topes.map((t) => k.grupo(L2m, [bSa, k.bufer(new Uint32Array([t.base, mallas[t.m]?.[0].real?.corteza ?? 0, 0, 0]), B.UNIFORM), ...(t.lejos ? [tFo, tFn] : mallas[t.m][0].real ? [mallas[t.m][0].real.color, mallas[t.m][0].real.relieve].map((x) => x.createView({ dimension: '2d-array' })) : [tHo.createView({ dimension: '2d-array' }), tC])]));
 
   // ---------- fabricar una zona ----------
   // de uno en uno y esperando a que acabe: quien esté pintando otra zona se cuela entre medias
@@ -83,7 +83,7 @@ export async function creaMundo(k, { zona, ajustes = {} }) {
   async function fabrica(z) {
     const sol = z.sol.dir, sh = Math.hypot(sol[0], sol[2]), dir = [sol[0] / sh, sol[2] / sh], cae = sol[1] / sh, U = X.TEXTURE_BINDING | X.STORAGE_BINDING;
     const compu = (code, entryPoint = 'main', n = '') => G.createComputePipelineAsync({ layout: 'auto', compute: { module: k.modulo(code, n), entryPoint } });
-    const [cAlt, cNor, cSom, cLuz, cA, cB, pTer, cEli, cCie] = await Promise.all([z.mapa ? null : compu(ALTURA(z), 'main', `altura ${z.id}`), compu(NORMAL), compu(SOMBRA), compu(LUZ(z), 'main', `luz ${z.id}`), compu(TOPES, 'alturas'), compu(TOPES, 'cajas'), k.pinta(TERRENO(z), k.capa(Lbase, L1, L2t), { n: `terreno ${z.id}`, buffers: NOD, pro: 'si', cara: 'back' }), k.calcula(ELIGE(z, topes), k.capa(Lbase, L1, L2e), 'elige', `elige ${z.id}`), k.calcula(ELIGE(z, topes), k.capa(Lbase, L1, L2e), 'cierra')]);
+    const [cAlt, cNor, cSom, cLuz, cA, cB, pTer, cEli, cCie] = await Promise.all([z.mapa ? null : compu(ALTURA(z), 'main', `altura ${z.id}`), compu(NORMAL), compu(SOMBRA), compu(LUZ(z), 'main', `luz ${z.id}`), compu(TOPES, 'alturas'), compu(TOPES, 'cajas'), k.pinta(TERRENO(z), k.capa(Lbase, L1, L2t), { n: `terreno ${z.id}`, buffers: NOD, pro: 'si', cara: 'back' }), k.calcula(ELIGE(z, topes, reales), k.capa(Lbase, L1, L2e), 'elige', `elige ${z.id}`), k.calcula(ELIGE(z, topes, reales), k.capa(Lbase, L1, L2e), 'cierra')]);
     // sitio medido: fotos con el relieve, el color y los árboles
     const sSu = G.createSampler({ magFilter: 'linear', minFilter: 'linear' }), nM = z.mapa ? 2048 : 8, tMapa = tex(G, nM, 'rgba8unorm', U, 2, Math.log2(nM) - 2), med = z.mapa && await (async () => {
       const [cMed, cJun, cCop, ...f] = await Promise.all([compu(MEDIDA), compu(JUNTA), compu(COPAS), ...['alto', 'fino', 'copa', 'suelo', 'lejos', 'sueloL'].map((q) => k.foto(z.mapa[q]))]), [alto, fino, copa, suelo, lejos, sueloL] = f.map((i) => { const t = G.createTexture({ size: [i.width, i.height], format: 'rgba8unorm', usage: X.TEXTURE_BINDING | X.COPY_DST | X.RENDER_ATTACHMENT }); G.queue.copyExternalImageToTexture({ source: i }, { texture: t }, [i.width, i.height]); return t; }), nada = tex(G, 1, 'rgba8unorm', U);
@@ -125,7 +125,7 @@ export async function creaMundo(k, { zona, ajustes = {} }) {
     lista.length = 0; const [px, py, pz] = c.pos;
     const va = (x, y, s) => { const [a, b] = topesDe(x, y, s), dx = Math.max(x - px, 0, px - x - s), dz = Math.max(y - pz, 0, pz - y - s), dy = Math.max(a - py, 0, py - b), d = Math.hypot(dx, dy, dz); if (!seVe(c, x, a, y, x + s, b, y + s)) return; if (s > 32 && d < s * A.detalle) { const h = s / 2; va(x, y, h); va(x + h, y, h); va(x, y + h, h); va(x + h, y + h, h); } else if (d > 300 && s <= 512 && tapado(c, x, y, b) && tapado(c, x + s, y, b) && tapado(c, x, y + s, b) && tapado(c, x + s, y + s, b) && tapado(c, x + s / 2, y + s / 2, b)) return; else lista.push([x, y, s, s * A.detalle * 2, d]); };
     va(-LEJOS / 2, -LEJOS / 2, LEJOS); lista.sort((a, b) => a[4] - b[4]); nNod = Math.min(1024, lista.length); for (let i = 0; i < nNod; i++) { dNod[i * 4] = lista[i][0]; dNod[i * 4 + 1] = lista[i][1]; dNod[i * 4 + 2] = lista[i][2]; dNod[i * 4 + 3] = lista[i][3]; } G.queue.writeBuffer(bNod, 0, dNod, 0, nNod * 4);
-    nPar = 0; const R = A.vista, S = A.radio, i0 = Math.floor((px - R) / LADO), i1 = Math.floor((px + R) / LADO), j0 = Math.floor((pz - R) / LADO), j1 = Math.floor((pz + R) / LADO), lim = FINO / 2 - LADO * 2;
+    nPar = 0; const R = A.vista, S = A.radio, i0 = Math.floor((px - R) / LADO), i1 = Math.floor((px + R) / LADO), j0 = Math.floor((pz - R) / LADO), j1 = Math.floor((pz + R) / LADO), lim = LEJOS / 2 - LADO * 2;      // también fuera del cuadro fino: si se siembra solo dentro, el monte se queda pelado en su borde
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const x = i * LADO, y = j * LADO; if (Math.abs(x) > lim || Math.abs(y) > lim) continue; const d = Math.hypot(x + LADO / 2 - px, y + LADO / 2 - pz); if (d > R + LADO) continue; const [a, b] = topesDe(x, y, LADO); if (!(Math.hypot(x + 32 - cen[0], y + 32 - cen[2]) < S * 1.5) && !seVe(c, x - 8, a, y - 8, x + LADO + 8, b + 36, y + LADO + 8)) continue; if (d > 420 && tapado(c, x, y, b + 30) && tapado(c, x + LADO, y + LADO, b + 30)) continue; if (nPar < 8192) { dPa[nPar * 4] = x; dPa[nPar * 4 + 1] = y; nPar++; } }
     if (nPar) G.queue.writeBuffer(bPa, 0, dPa, 0, nPar * 4);
   }
@@ -144,10 +144,10 @@ export async function creaMundo(k, { zona, ajustes = {} }) {
       const c = f.cam; c.planos ??= planosDe(c); ponE(c.pos, cerca(zona.sol.dir, c));
       elige(c); G.queue.writeBuffer(bAr, 0, cero);
       if (nPar) { const q = e.beginComputePass(); q.setBindGroup(0, f.gBase); q.setBindGroup(1, viva.gS); q.setBindGroup(2, gEli); q.setPipeline(viva.cEli); q.dispatchWorkgroups(nPar); q.setPipeline(viva.cCie); q.dispatchWorkgroups(1); q.end(); }
-      const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tCerca.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' }, ...f.mide('previo') }); q.setBindGroup(0, f.gBase); q.setBindGroup(1, viva.gS); q.setPipeline(pSol); topes.forEach((t, i) => { if (!t.sombra) return; const m = mallas[t.m][t.l]; q.setBindGroup(2, gCubo[i]); q.setVertexBuffer(0, m.vb); q.setIndexBuffer(m.ib, 'uint16'); q.drawIndexedIndirect(bAr, i * 20); }); q.end();
+      const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tCerca.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' }, ...f.mide('previo') }); q.setBindGroup(0, f.gBase); q.setBindGroup(1, viva.gS); topes.forEach((t, i) => { if (!t.sombra) return; const m = mallas[t.m][t.l]; q.setPipeline(m.real ? pSolReal : pSol); q.setBindGroup(2, gCubo[i]); q.setVertexBuffer(0, m.vb); q.setIndexBuffer(m.ib, m.cada); q.drawIndexedIndirect(bAr, i * 20); }); q.end();
     },
     opaco(q, f) {
-      f.cuenta(nNod * 8192); q.setBindGroup(0, f.gBase); q.setBindGroup(1, viva.g1); q.setPipeline(pMalla); topes.forEach((t, i) => { if (t.sombra || t.lejos) return; const m = mallas[t.m][t.l]; q.setBindGroup(2, gCubo[i]); q.setVertexBuffer(0, m.vb); q.setIndexBuffer(m.ib, 'uint16'); q.drawIndexedIndirect(bAr, i * 20); });
+      f.cuenta(nNod * 8192); q.setBindGroup(0, f.gBase); q.setBindGroup(1, viva.g1); topes.forEach((t, i) => { if (t.sombra || t.lejos) return; const m = mallas[t.m][t.l]; q.setPipeline(m.real ? pReal : pMalla); q.setBindGroup(2, gCubo[i]); q.setVertexBuffer(0, m.vb); q.setIndexBuffer(m.ib, m.cada); q.drawIndexedIndirect(bAr, i * 20); });
       q.setPipeline(viva.pTer); q.setBindGroup(2, gTer); q.setVertexBuffer(0, bNod); q.setIndexBuffer(bInd, 'uint16'); if (nNod) q.drawIndexed(ind.length, nNod);
       const i = topes.findIndex((t) => t.lejos); q.setPipeline(pLejana); q.setBindGroup(2, gCubo[i]); q.drawIndirect(bAr, i * 20);
     },

@@ -43,7 +43,7 @@ ${zona.materia}
 }
 
 struct Foto { c: vec3f, n: vec2f, h: f32 };
-fn foto(k: i32, uv: vec2f, dx: vec2f, dy: vec2f) -> Foto { let c = textureSampleGrad(tC, sRep, uv, k, dx, dy).rgb; let n = textureSampleGrad(tN, sRep, uv, k, dx, dy).rgb; return Foto(mix(c, vec3f(dot(c, vec3f(.3, .6, .1))), E.mapa.x * .6), n.rg * 2. - 1., n.b); }      // en un sitio medido el color lo pone el mapa; la foto, solo el dibujo
+fn foto(k: i32, uv: vec2f, dx: vec2f, dy: vec2f) -> Foto { let c = textureSampleGrad(tC, sRep, uv, k, dx, dy).rgb; let n = textureSampleGrad(tN, sRep, uv, k, dx, dy).rgb; return Foto(mix(c, vec3f(dot(c, vec3f(.3, .6, .1))), E.mapa.x * .94), n.rg * 2. - 1., n.b); }      // en un sitio medido el color lo pone el mapa; la foto, solo el dibujo
 // El detalle crece con la distancia: a cada doble de lejos, la foto mide el doble, así que siempre se ve del mismo tamaño y nunca es un grano repetido.
 fn escalas(d: f32) -> vec2f { let n = clamp(log2(max(d, 1.) / 55.), 0., 5.); return vec2f(exp2(floor(n)), smoothstep(.25, .75, fract(n))); }
 fn capa(k: i32, uv: vec2f, dx: vec2f, dy: vec2f, e: vec2f) -> Foto {
@@ -66,14 +66,14 @@ fn capa(k: i32, uv: vec2f, dx: vec2f, dy: vec2f, e: vec2f) -> Foto {
     // vetas grandes: por capas de altura y chorretones
     let ve = textureSampleLevel(tRui, sRep, vec3f(v.p.x / 900., (v.p.y + ru.a * 40.) / 97., v.p.z / 900.), 0.).b; let ch = textureSampleLevel(tRui, sRep, vec3f(v.p.x / 43., v.p.y / 420., v.p.z / 43.), 0.).b; rc *= m.tR * mix(.8, 1.18, smoothstep(.38, .62, ve)) * mix(1., .42, smoothstep(.5, .6, ch) * sat(1.3 - N0.y * 1.5)) * mix(vec3f(1.), vec3f(1.18, .98, .76), smoothstep(.55, .68, ru.b * .5 + ch * .5) * .7);
     // la misma pared siete veces mayor y siempre del mismo tamaño: grietas y bloques grandes, que son los que se ven de lejos
-    { let e7 = e * 6.7; var f = Foto(vec3f(0.), vec2f(0.), 0.); if (w.x > w.z) { f = capa(m.roca, v.p.zy / e7 + .37, dx.zy / e7, dy.zy / e7, vec2f(1., 0.)); rn += vec3f(0., f.n.y, f.n.x) * .8; } else { f = capa(m.roca, v.p.xy / e7 + .37, dx.xy / e7, dy.xy / e7, vec2f(1., 0.)); rn += vec3f(f.n.x, f.n.y, 0.) * .8; } let ma = dot(f.c, vec3f(.3, .6, .1)) / .18; let pared = 1. - w.y; rc *= mix(1., clamp(ma * ma, .2, 1.9), pared * .85); rh = mix(rh, rh * (.4 + f.h), pared); }
+    { let e7 = e * 6.7; var f = Foto(vec3f(0.), vec2f(0.), 0.); if (w.x > w.z) { f = capa(m.roca, v.p.zy / e7 + .37, dx.zy / e7, dy.zy / e7, vec2f(1., 0.)); rn += vec3f(0., f.n.y, f.n.x) * .8; } else { f = capa(m.roca, v.p.xy / e7 + .37, dx.xy / e7, dy.xy / e7, vec2f(1., 0.)); rn += vec3f(f.n.x, f.n.y, 0.) * .8; } let ma = dot(f.c, vec3f(.3, .6, .1)) / .18; let pared = 1. - w.y; rc *= mix(1., clamp(pow(ma, 2. + E.mapa.x), .16, 1.9), pared * mix(.85, 1., E.mapa.x)); rh = mix(rh, rh * (.4 + f.h), pared); }
     let k = select(smoothstep(.3, .7, m.kR + (rh - hs) * .45), 1., m.kR >= .98); c = mix(c, rc, k); n = mix(n, rn * mix(1.25, 1.7, E.mapa.x), k); h = mix(hs, rh, k); m.rug = mix(m.rug, .82, k);
   } else { h = hs; }
   c *= mix(.72, 1.25, ru2.a) * mix(.86, 1.12, ru.a);
   // orilla y barrancos mojados
   let moj = max(smoothstep(2.2, -.3, v.p.y - nivel(v.p.x) + (h - .5) * 1.4) * E.agua.y, smoothstep(.75, 1., q.z) * .35); c *= mix(1., .5, moj); var rg = mix(m.rug, .3, moj);
   // bosque: tapa el suelo debajo y, cuando ya no quedan árboles que pintar, lo hace de color
-  let bo = bosq * smoothstep(.55, .75, N0.y); let lej = smoothstep(E.agua.z * .75, E.agua.z, dist); c = mix(c * mix(1., .55, bo), m.copa * mix(.55, 1.35, ru2.a), bo * lej); n *= 1. - .6 * bo * lej;
+  let bo = bosq * smoothstep(.55 - .2 * E.mapa.x, .75 - .2 * E.mapa.x, N0.y); let lej = smoothstep(E.agua.z * .75, E.agua.z, dist); c = mix(c * mix(1., .55, bo), m.copa * mix(.55, 1.35, ru2.a), bo * lej); n *= 1. - .6 * bo * lej;
   if (E.mapa.x > .5 && lej > 0. && bo > 0.) { let e = max(4., dist * .0012); let q0 = mapa(v.p.xz + vec2f(e, 0.), 0.).a - cop; let q1 = mapa(v.p.xz + vec2f(0., e), 0.).a - cop; n -= vec3f(q0, 0., q1) / e * bo * lej * .5; }      // copas de lejos
   let N = normalize(N0 + n * .9); let vx = dpdx(N); let vy = dpdy(N); rg = sqrt(sqrt(min(1., rg * rg * rg * rg + min(.35, (dot(vx, vx) + dot(vy, vy)) * .5)))); let oc = sat(h * .9 + .4) * mix(1., .72, bo * (1. - lej)) * mix(.62, 1., smoothstep(.2, .5, q.w));
   let ndl = dot(N, M.sol.xyz); var so = 0.; if (ndl > 0.) { so = solMundo(v.p + N0 * .4, luz, g) * solDragon(v.p, .008, g, .0005) * mix(1., .55, bo * smoothstep(200., 500., dist) * (1. - lej) * (1. - E.mapa.x)); }

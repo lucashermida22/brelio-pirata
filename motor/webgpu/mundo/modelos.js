@@ -1,5 +1,8 @@
-// Árboles, matas y piedras hechos aquí mismo, sin ficheros: hojas pintadas en un lienzo y mallas por fórmula.
+// Árboles, matas y piedras hechos aquí mismo, sin ficheros: hojas pintadas en un lienzo y mallas por fórmula. Los abetos no: son árboles escaneados.
 // Vértice de 24 bytes: posición (3 f32, en alturas del modelo), normal (snorm8x4), uv (unorm16x2), extra (unorm8x4: foto, cuánto se mece, tono, luz que le llega).
+import JABETO from '../arboles/assets/abeto.json';
+import JJOVEN from '../arboles/assets/abeto-joven.json';
+import { abreFotos } from '../arboles/fotos.js';
 const azar = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 export const FOTOS = ['rama', 'hojas', 'seca', 'corteza'];
 
@@ -34,12 +37,6 @@ class Malla {
     for (let k = 0; k <= lados; k++) { const a = (k / lados) * Math.PI * 2, x = Math.cos(a), z = Math.sin(a); this.punto([x * radio * 1.5, y0 - 0.02, z * radio * 1.5], [x, 0.1, z], k / lados, 0, foto, 0, 0.5, 0.45); this.punto([x * radio * 0.12, alto, z * radio * 0.12], [x, 0.1, z], k / lados, 1, foto, 0.6, 0.5, 0.8); }
     const o = this.n - (lados + 1) * 2; for (let k = 0; k < lados; k++) { const q = o + k * 2; this.cara(q, q + 1, q + 2); this.cara(q + 1, q + 3, q + 2); }
   }
-  // rama en tejadillo: dos láminas que caen a los lados de un nervio, dobladas hacia abajo
-  rama(y, a, l, ancho, cae, sube, tr, tono) {
-    const d = [Math.cos(a), 0, Math.sin(a)], s = [-d[2], 0, d[0]], o = this.n;
-    for (let k = 0; k <= tr; k++) { const t = k / tr, r = l * t, h = y + sube * l * t - cae * l * t * t, w = ancho * (1 - 0.15 * t); for (const q of [-1, 0, 1]) { const p = [d[0] * r + s[0] * w * q * 0.5, h - Math.abs(q) * w * 0.27, d[2] * r + s[2] * w * q * 0.5]; this.punto(p, [d[0] * (0.35 + 0.5 * t) + s[0] * q * 0.55, 0.62, d[2] * (0.35 + 0.5 * t) + s[2] * q * 0.55], 0.5 + q * 0.5, 1 - t, 0, Math.min(1, y * 0.5 + 0.5 * t), tono, 0.28 + 0.72 * Math.pow(t, 0.8)); } }
-    for (let k = 0; k < tr; k++) for (const c of [0, 1]) { const q = o + k * 3 + c; this.cara(q, q + 3, q + 1); this.cara(q + 1, q + 3, q + 4); }
-  }
   lamina(c, nx, ny, w, h, foto, nor, tono, luz, mece) { const o = this.n; for (const [i, j] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) this.punto([0, 1, 2].map((k) => c[k] + nx[k] * w * i * 0.5 + ny[k] * h * j * 0.5), nor([0, 1, 2].map((k) => c[k] + nx[k] * w * i * 0.5 + ny[k] * h * j * 0.5)), i * 0.5 + 0.5, 0.5 - j * 0.5, foto, mece, tono, luz); this.cara(o, o + 2, o + 1); this.cara(o + 1, o + 2, o + 3); }
   sale() {
     const n = this.v.length, b = new ArrayBuffer(n * 24), f = new Float32Array(b), s = new Int8Array(b), u = new Uint16Array(b), y = new Uint8Array(b); let r = 0, mx = 0;
@@ -48,11 +45,6 @@ class Malla {
   }
 }
 
-function abeto(ancho, pisos, ramas, tr, gordo) {
-  const m = new Malla(), r = azar(77); m.tronco(0.97, 0.011, tr > 1 ? 7 : 4);
-  for (let k = 0; k < pisos; k++) { const t = k / (pisos - 1), y = 0.09 + 0.87 * Math.pow(t, 0.92), l = ancho * Math.pow(1 - t, 0.82) * (0.82 + 0.3 * r()) + 0.018, n = Math.max(3, Math.round(ramas * (1 - t * 0.35))); for (let i = 0; i < n; i++) { const a = ((i + (k % 2) * 0.5 + r() * 0.5) / n) * 6.283; m.rama(y + (r() - 0.5) * 0.05, a, l * (0.6 + r() * 0.6), l * gordo * (0.8 + 0.35 * r()), 0.32 + 0.25 * r(), 0.12 + 0.5 * t - 0.2 * (1 - t), tr, r()); } }
-  return m.sale();
-}
 function bola(foto, n, radio, alto, y, lam, tronco) {      // copa hecha de varios grumos de hojas, cada uno a su altura
   const m = new Malla(), r = azar(31), g = Array.from({ length: tronco ? 9 : 4 }, (_, i) => { const a = i * 2.4 + r(), q = i ? 0.62 * Math.sqrt(r() * 0.6 + 0.4) : 0; return [Math.cos(a) * radio * q, y + alto * (i ? r() * 1.3 - 0.75 : 0.55), Math.sin(a) * radio * q, 0.36 + 0.26 * r()]; }); if (tronco) m.tronco(y, 0.022, 6, 0);
   for (let i = 0; i < n; i++) { const [gx, gy, gz, gr] = g[i % g.length], a = i * 2.39996, h = 1 - (2 * (i + 0.5)) / n, q = Math.sqrt(1 - h * h), k = 0.7 + 0.3 * r(), R = radio * gr * 1.15, c = [gx + Math.cos(a) * q * R * k, gy + h * R * k, gz + Math.sin(a) * q * R * k], t = r() * 6.28, e = r() * 1.2 - 0.6, x = [Math.cos(t), 0, Math.sin(t)], z = [-Math.sin(t) * Math.sin(e), Math.cos(e), Math.cos(t) * Math.sin(e)]; if (!tronco && c[1] < 0.05) c[1] = 0.05 + r() * 0.1; const nor = (p) => [(p[0] - gx) / R + p[0] / radio * 0.6, (p[1] - gy) / R + 0.3, (p[2] - gz) / R + p[2] / radio * 0.6], bajo = Math.max(0, Math.min(1, (c[1] - y + alto) / (2 * alto))); m.lamina(c, x, z, lam * 0.8, lam * 0.8, foto, nor, r(), (0.35 + 0.65 * bajo) * (0.7 + 0.3 * h), 0.7); }
@@ -69,12 +61,29 @@ function piedra(cortes, sem) {      // esfera de puntos con golpes planos, como 
   Q.forEach((p, i) => m.punto(p, N[i], 0, 0, 4, 0, 0.5, 0.45 + 0.55 * Math.min(1, Math.max(0, p[1] * 2)))); F.forEach((f) => m.cara(...f)); return m.sale();
 }
 
+// Árboles escaneados: los prepara motor/webgpu/arboles, con el mismo vértice
+const REALES = {
+  abeto: { ...JABETO, color: new URL('../arboles/assets/abeto-color.webp', import.meta.url).href, relieve: new URL('../arboles/assets/abeto-relieve.webp', import.meta.url).href, bin: { 'abeto-1': new URL('../arboles/assets/abeto-1.bin', import.meta.url).href, 'abeto-2': new URL('../arboles/assets/abeto-2.bin', import.meta.url).href } },
+  'abeto-joven': { ...JJOVEN, color: new URL('../arboles/assets/abeto-joven-color.webp', import.meta.url).href, relieve: new URL('../arboles/assets/abeto-joven-relieve.webp', import.meta.url).href, bin: { 'abeto-joven-1': new URL('../arboles/assets/abeto-joven-1.bin', import.meta.url).href, 'abeto-joven-2': new URL('../arboles/assets/abeto-joven-2.bin', import.meta.url).href } },
+};
+/** Baja las fotos de hoja de cada especie y las mallas de cada ejemplar: { nombre del ejemplar: [cerca, media] } */
+export async function arbolesReales(k, comun) {
+  const sale = {};
+  await Promise.all(Object.entries(REALES).map(async ([esp, J]) => {
+    const [fo, ...bin] = await Promise.all([abreFotos({ ...k, ...comun, url: (f) => (f.includes('-color') ? J.color : J.relieve) }, '', esp, J), ...Object.values(J.bin).map((u) => k.baja(u))]);
+    Object.keys(J.bin).forEach((nom, i) => { const a = J.arboles.find((x) => x.nombre === nom), b = new Uint8Array(bin[i]); sale[nom] = a.mallas.map((m) => ({ vb: b.slice(m.v[0], m.v[0] + m.v[1] * 24), ib: new Uint32Array(b.slice(m.i[0], m.i[0] + m.i[1] * 4).buffer), n: m.i[1], real: { ...fo, corteza: J.corteza } })); });
+  }));
+  return sale;
+}
+
 /** Modelos con su versión de cerca y su versión ligera. La lejana es una foto por ángulo que se saca al arrancar. */
-export const modelos = () => ({
-  abeto: [abeto(0.17, 28, 7, 2, 0.62), abeto(0.18, 15, 5, 1, 0.95)],
-  esbelto: [abeto(0.105, 28, 6, 2, 0.8), abeto(0.11, 15, 5, 1, 1.15)],
+export const modelos = (reales) => ({
+  abeto: reales['abeto-1'],
+  esbelto: reales['abeto-2'],
   frondoso: [bola(1, 180, 0.42, 0.36, 0.6, 0.27, true), bola(1, 45, 0.4, 0.35, 0.6, 0.44, true)],
   mata: [bola(1, 26, 0.55, 0.5, 0.42, 0.62, false), bola(1, 9, 0.45, 0.4, 0.42, 0.95, false)],
   piedra: [piedra(3, 41), piedra(1, 41)],
   seco: [seco(), seco()],
+  joven: reales['abeto-joven-1'],
+  joven2: reales['abeto-joven-2'],
 });

@@ -47,7 +47,9 @@ fn d(i: vec2i) -> f32 { let e = (textureLoad(tF, clamp(i, vec2i(0), vec2i(textur
 // Color del suelo y altura de los árboles, juntos en una foto
 export const JUNTA = /* wgsl */`
 @group(0) @binding(0) var tS: texture_2d<f32>; @group(0) @binding(1) var tC: texture_2d<f32>; @group(0) @binding(2) var s: sampler; @group(0) @binding(3) var sale: texture_storage_2d<rgba8unorm, write>;
-@compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) { let u = (vec2f(g.xy) + .5) / vec2f(textureDimensions(sale)); textureStore(sale, g.xy, vec4f(textureSampleLevel(tS, s, u, 0.).rgb, textureSampleLevel(tC, s, u, 0.).r)); }`;
+@compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) { let u = (vec2f(g.xy) + .5) / vec2f(textureDimensions(sale)); let c = textureSampleLevel(tS, s, u, 0.).rgb; var a = textureSampleLevel(tC, s, u, 0.).r;
+  if (textureDimensions(tC).x == 1u) { let v = c * c; a = max(clamp((.243 - dot(v, vec3f(.3, .6, .1))) / .09, 0., 1.) * 13., clamp((v.g / max(v.r, .01) - .96) * 9., 0., 1.) * 9.) / 51.; }      // fuera del cuadro medido no hay altura de árboles: se saca de lo oscuro o lo verde que es el suelo, calibrado con lo de dentro
+  textureStore(sale, g.xy, vec4f(c, a)); }`;
 // El suelo con los árboles puestos encima, para que la sombra del bosque llegue a cualquier distancia
 export const COPAS = /* wgsl */`
 @group(0) @binding(0) var H: texture_2d<f32>; @group(0) @binding(1) var tM: texture_2d<f32>; @group(0) @binding(2) var s: sampler; @group(0) @binding(3) var sale: texture_storage_2d<r32float, write>;
