@@ -4,6 +4,7 @@ import { valle, sombra, dragon } from './carga.js';
 import { CASCADA, CIELO, SOMBRA0 } from './comun.wgsl.js';
 import { ROCA, FONDO, PINTADO, LAGO } from './escena.wgsl.js';
 import { DENSIDAD, CORTINA } from './agua.wgsl.js';
+import { LAMINITAS, COLS, FILAS, CAPAS } from './caidas.wgsl.js';
 import { creaDragon } from './dragon.js';
 import { PIEZAS } from './piezas.js';
 import { FICHEROS } from '../ficheros.js';
@@ -70,7 +71,10 @@ export const cascada = (base, { id = 'cascada', carpeta = '', propios, prepara =
         if (z < -r || x > z * c.tx + r * Math.hypot(1, c.tx) || y > z * c.ty + r * Math.hypot(1, c.ty)) continue; if (o.m !== puesto) usa(q, puesto = o.m); q.drawIndexed(o.n, 1, o.i); f.cuenta(o.n / 3); }
     } };
     const fondo = { opaco(q) { q.setPipeline(pFon); q.setBindGroup(1, gFon); q.draw(3); } };
-    const uno = A.cortinaPuntos === false ? 0 : 1, agua = { prepara(f) { f.boca = [...ag.centro, ag.radio(f.t)]; }, agua(q) { q.setPipeline(pLago); q.draw(6); q.setPipeline(pCor); q.draw(36, 5 - uno, 0, uno); } };      // la grande va por puntos
+    // cascadas pequeñas: láminas con la textura de hilos
+    const foto = await k.foto(k.url('hilos.webp')), tHi = tex(foto.width, foto.height, 'rgba8unorm', X.TEXTURE_BINDING | X.COPY_DST | X.RENDER_ATTACHMENT, { niveles: 9 }); G.queue.copyExternalImageToTexture({ source: foto }, { texture: tHi }, [foto.width, foto.height]); foto.close(); niveles(tHi, 'rgba8unorm', 9);
+    const Lhi = forma('t', 2), gHi = grupo(Lhi, [tHi]), pCai = await pinta(PINTADO + LAMINITAS, capa(L0, Lpin, Lhi), { n: 'cascadas pequeñas', mezcla: 1 });
+    const uno = A.cortinaPuntos === false ? 0 : 1, agua = { prepara(f) { f.boca = [...ag.centro, ag.radio(f.t)]; }, agua(q) { q.setPipeline(pLago); q.draw(6); if (!uno) { q.setPipeline(pCor); q.draw(36, 1); } q.setPipeline(pCai); q.setBindGroup(2, gHi); q.draw(COLS * FILAS * 6, 4 * CAPAS); } };      // la grande la hace ../agua
     const mas = await Promise.all(piezas.map(async (abre) => { try { return await (await abre()).crea({ ...k, url: (f) => k.url(f === 'plantas.pack' ? de(f) : f), dr, va, Lpose: criatura.Lpose, gPose: criatura.gPose }); } catch (e) { console.error(e); k.avisa(`Falta una pieza: ${e.message}`); return null; } }));
     const aire = k.plano.ambiente ? await creaAire(k, { estela: (t) => k.enT(k.plano.dragon.pos, t) }) : null;      // sus nubes tapan el lago y quedan detrás de las gotas
     return [oculto ? { prepara: criatura.prepara } : criatura, roca, agua, aire, ...mas, fondo];      // el fondo, al final: solo se pinta donde no hay nada
