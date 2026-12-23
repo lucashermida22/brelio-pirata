@@ -38,10 +38,10 @@ export function imprime(cv, foto, emoji, fondo = '#ffd23f') {
   g.fillStyle = fondo; g.fillRect(0, 0, S, S); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(S / 2, S / 2, S * .47, 0, 7); g.fill(); g.font = `${Math.round(S * .68)}px "Noto Color Emoji","Apple Color Emoji","Segoe UI Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#222'; g.fillText(emoji, S / 2, S * .54);
 }
 
-export async function buildGente(E, comun, { foto = null, emoji = '😎' } = {}) {
+export async function buildGente(E, comun, { foto = null, emoji = '😎', quien = QUIEN } = {}) {      // quien: solo parte del grupo, para otras escenas
   const root = E.group(), G = {}, lienzos = {};
   const cosa = E.mat({ name: 'abalorios', glsl: GLSL, uniforms: comun, surf: COSA });
-  await Promise.all(QUIEN.map(async (k) => {
+  await Promise.all(quien.map(async (k) => {
     const [P, c, n] = await Promise.all([E.pack(URL_[k].p), bmp(URL_[k].c), bmp(URL_[k].n)]), m = k.startsWith('chi'), ojo = OJO[m ? 'm' : 'h'], J = P.skel.index;
     const moja = [-.05, 1, 0], mat = E.mat({ name: 'gente ' + k, side: 'double', alphaTest: .45, map: E.tex(c, { wrap: 'clamp' }), normalMap: E.tex(n, { srgb: false, wrap: 'clamp' }), glsl: GLSL, uniforms: { ...comun, uMoja: moja }, surf: PIEL }), meshes = [{ geo: 'cuerpo', mat }];
     const FL = [['#ff3d8b', '#ffd6ec'], ['#ffb12e', '#fff1c4'], ['#ff5a36', '#ffd23a'], ['#c44bff', '#ffd6f5'], ['#ffffff', '#ffe27a']][QUIEN.indexOf(k)];
@@ -52,5 +52,5 @@ export async function buildGente(E, comun, { foto = null, emoji = '😎' } = {})
       const tx = E.tex(cv, { wrap: 'clamp' }); meshes.push({ geo: E.geo(pegar(careta(ojo[0] - .022, ojo[2] + .016, ...(k === 'alex' ? [.166, .206] : [])), J.Head)), mat: E.mat({ name: 'careta ' + k, glsl: GLSL, uniforms: { ...comun, uTx: tx }, surf: `void surf(inout Surface s){ s.ao=1.; if(vCol.r>.75){ s.albedo=texture(uTx,vUV).rgb*.92; s.rough=.38; s.clear=.25; } else { float n=noise(vWP*90.); s.albedo=vec3(.36,.24,.14)*(.85+.3*n); s.rough=.9; } s.emissive+=s.albedo*bola(vWP,s.normal)*.5; }` }) }); }
     const crew = E.crew(P, { count: 1, meshes }); root.add(crew.root || crew); G[k] = { crew, mat, moja, clips: P.clips, info: P.extras.clips }; crew.set(0, { pos: [0, 0, 0], yaw: 0, clip: 'idle', t: 0, visible: false }); crew.flush(); }));
   const tmp = m4();
-  return { root, G, lienzos, set(k, o) { G[k].crew.set(0, o); }, flush() { for (const k of QUIEN) G[k].crew.flush(); }, joint(k, j, out = [0, 0, 0]) { G[k].crew.joint(0, j, tmp); out[0] = tmp[12]; out[1] = tmp[13]; out[2] = tmp[14]; return out; }, mat4(k, j, o) { return G[k].crew.joint(0, j, o); } };
+  return { root, G, lienzos, set(k, o) { G[k].crew.set(0, o); }, flush() { for (const k of quien) G[k].crew.flush(); }, joint(k, j, out = [0, 0, 0]) { G[k].crew.joint(0, j, tmp); out[0] = tmp[12]; out[1] = tmp[13]; out[2] = tmp[14]; return out; }, mat4(k, j, o) { return G[k].crew.joint(0, j, o); } };
 }
