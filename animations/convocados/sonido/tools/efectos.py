@@ -98,6 +98,8 @@ def monta(T, FD):
     E('moto', 'moto', trozo('moto', 1.2, 8.8), a - .1, -18, curva=[[a - .1, .2], [a + 1.2, 1], [d, .8], [d + .15, .12], [v, .12], [v + .1, .4], [z - .003, .4], [z, 0]], ent=.05)
     t = T['coge']; E('alvaro', 'llega', soplo(.6, 3800, 700, .85), t, -20, golpe=.5); E('alvaro', 'atrapa', naipe(5) + np.pad(bloque(420, 6, .1), (n(.09), n(.24) - n(.09) - n(.1))) * .7, t, -15.5, golpe=.1); E('alvaro', 'oro-E5', None, t + .02, -16.5, eco=.6)
     E('alvaro', 'dedos', tin(1250, .9, .9) + pa(golpe(0, .1, .5, 65, .9), 300)[:, 0] * .5, d, -17, eco=.8, sal=.3); E('publico', 'traga', inverso(v - d - .06, 700), d + .05, -17, sal=.004); E('publico', 'estalla', golpe(0, .8, 1.5, 44, 2.), v, -12, sal=.8); E('publico', 'publico', trozo('publico_rave', .3, 4.55), v + .05, -20, ent=.1, sal=.004)
+    # la moto despega al cambiar la calle y cae sobre un bombo
+    t = T['cae']; E('moto', 'despega', trozo('moto', 6., 1.1), v + .05, -17, vel=1.3, sal=.35); E('moto', 'cae', golpe(0, .35, 1.3, 71, .9), t, -13, eco=.6, sal=.3); E('moto', 'muelle', bloque(150, 46, .3) + tin(900, .3, .5) * .35, t, -16, eco=.5); E('moto', 'chirria', trozo('derrape', .1, .7), t + .06, -23, sal=.3)
     # 5 · Mati
     a, k, s, l, z = T['anime'], T['careta'], T['stand'], T['tarde'], T['rompe']; E('letras', 'anime', soplo(.6, 5500, 300, .1), a - .05, -24, sal=.2); t = T['caza']; E('mati', 'llega', None, t, -20, golpe=.5, vel=1.2); E('mati', 'caza', naipe(7) + np.pad(tin(3100, .14, 1.) * .4, (n(.1), 0))[:n(.24)], t, -14, golpe=.1); E('mati', 'oro-A5', None, t + .02, -16.5, eco=.6)
     for i, q in enumerate((t, k, s)): E('letras', f'letra{i + 1}', Q.metal((196, 165, 110)[i]), q + (.5, .6, .0)[i], -20, sal=.4)

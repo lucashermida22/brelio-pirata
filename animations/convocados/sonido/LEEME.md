@@ -16,7 +16,7 @@ const son = await creaSonidoConvocados({ volumen: trackGain, reloj: { latencia, 
 
 Todos los segundos están en `tiempos.json`. Se cambia allí y se lanza `python3 tools/convocados.py --salida /tmp/conv --fuentes` (unos 40 s): saca una mezcla para escuchar y rehace `assets/`. La música es un trozo por escena.
 
-No estaban en el guion y son una propuesta: `marco`, `tejados`, `bloque`, `pared`, `picos`, `mordiscos`, `galletas`, `puerta`, `hombros`, `cinta`, `visera`, `voytarde`, `corta`, `zoom` y `aparta`. Quien anime esas escenas manda. `paraque` empieza 0,1 s antes que en el guion.
+No estaban en el guion y son una propuesta: `marco`, `tejados`, `bloque`, `pared`, `picos`, `mordiscos`, `galletas`, `puerta`, `hombros`, `cinta`, `visera`, `voytarde`, `corta`, `zoom` y `aparta`. Quien anime esas escenas manda. `rave` va en 34,95 para que un bombo caiga justo con la moto (`cae`, 36,2): la animación de la escena 4 lleva ese mismo compás. `paraque` empieza 0,1 s antes que en el guion.
 
 ## Ficheros
 
