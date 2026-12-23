@@ -57,7 +57,7 @@ def main():
     FD['rugido2'] = B.toma('rugido2'); P.DRAGON['musica'] = leer('musica'); solo = A.solo.split(',') if A.solo else list(P.TROZOS)
     for k in ('agua', 'presencia', 'estallido', 'alas', 'rugido', 'paso'): x, h = sf.read(os.path.join(A.proyecto, 'lerelio-trailer/sonido/pistas', k + '.flac'), always_2d=True); assert h == SR; FD['cascada-' + k] = x * 2      # la cascada, con las pistas de su plano (vienen a −6 dB) y sin la del balón
     with ThreadPoolExecutor(4) as ex: mus = {k: P.toca(k, T, ex) for k in solo}
-    FD['rebobina'] = rebobina(mus); X.monta(T, FD); X.pasos(T, FD)
+    FD['rebobina'] = rebobina(mus); X.monta(T, FD); X.pasos(T, FD); X.remate(T)
     G = {g: np.zeros((N, 2)) for g in ('ambiente', 'efectos', 'criatura', 'voz', 'tinta')}; ecos = {z: np.zeros((N, 2)) for z in X.ZONAS}
     for ev in X.EVENTOS: pinta(ev, G, ecos, zona_en(ev['t']))
     eco = np.zeros((N, 2))
@@ -99,13 +99,14 @@ def sueltas(mus, m_, m2, f, resto, eco, mz):
 
 def exporta(mus):
     """las tomas secas, en mono si tienen sitio, y el guion con lo que hay que tocar"""
-    D = os.path.join(CASA, 'assets'); os.makedirs(D, exist_ok=True); [os.remove(os.path.join(D, f)) for f in os.listdir(D) if f.endswith('.mp3')]
+    D = os.path.join(CASA, 'assets'); os.makedirs(D, exist_ok=True); [os.remove(os.path.join(D, f)) for f in os.listdir(D) if f.endswith('.mp3') and f != 'arranque.mp3']
     def graba(k, x, kb): subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ac', str(1 if x.ndim == 1 else 2), '-ar', str(SR), '-i', '-', '-c:a', 'libmp3lame', '-b:a', kb, os.path.join(D, k + '.mp3')], input=x.astype(np.float32).tobytes(), check=True)
     guarda, musica = {}, []
     def una(k): x = X.TOMAS[k]; g = min(1, .89 / np.abs(x).max()); graba(k, x * g, '96k' if x.ndim == 1 else '128k'); return k, round(-20 + 20 * float(np.log10(g)), 2)
     with ThreadPoolExecutor(4) as ex: niv = dict(ex.map(una, X.TOMAS))
     for k, (a, x) in mus.items(): g = min(1, .89 / np.abs(x).max()); graba('musica-' + k, x * g, '192k'); musica.append(dict(t=round(a, 3), toma='musica-' + k, vol=round(-20 * float(np.log10(g)), 2)))
-    json.dump(dict(dur=DUR, tiempos=T, silencios=X.silencios(T), zonas=[[a, z] for a, z in X.zonas(T)], ecos={k: dict(dura=a, primero=b, brillo=c) for k, (a, b, c) in X.ZONAS.items()}, fuentes={k: dict(grupo=g, ref=r, camino=c) for k, (g, r, c) in X.FUENTES.items()},
+    arr = dict(arranque=dict(dur=json.load(open(os.path.join(CASA, 'arranque.json')))['dur'], vol=0)) if os.path.exists(os.path.join(D, 'arranque.mp3')) else {}
+    json.dump(dict(dur=DUR, **arr, tiempos=T, silencios=X.silencios(T), zonas=[[a, z] for a, z in X.zonas(T)], ecos={k: dict(dura=a, primero=b, brillo=c) for k, (a, b, c) in X.ZONAS.items()}, fuentes={k: dict(grupo=g, ref=r, camino=c) for k, (g, r, c) in X.FUENTES.items()},
                    toques=[{k: v for k, v in dict(t=round(e['t'], 3), fuente=e['fuente'], toma=e['toma'], vol=round(e['nivel'] - niv[e['toma']], 2), golpe=round(e['golpe'], 3), vel=round(e['vel'], 4), curva=e['curva'], eco=e['eco']).items() if v not in (None,) and not (k == 'golpe' and v == 0) and not (k == 'vel' and v == 1)} for e in X.EVENTOS], segundos={k: round(len(x) / SR, 2) for k, x in X.TOMAS.items()}, musica=musica), open(os.path.join(D, 'guion.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
     print('fuentes', len(niv), '· música', len(musica), '·', sum(os.path.getsize(os.path.join(D, f)) for f in os.listdir(D)) // 1024, 'KB')
 if __name__ == '__main__': main()
