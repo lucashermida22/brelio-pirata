@@ -54,7 +54,7 @@ const CAMARAS = [
   // el tirón echa la cámara un poco atrás, y se queda en la cara
   [[0, -.32, 1.52, 1.62, .06, 1.70, 0, 27, .06], [.4, -.30, 1.53, 1.58, .06, 1.70, 0, 27, .06], [.95, -.40, 1.50, 2.05, .08, 1.68, 0, 27, .03], [2, -.36, 1.52, 1.90, .07, 1.70, 0, 26, .02]],
   // el Stand desde abajo; al final empuja la cámara hacia el cielo, mirando a Mati, que se hace pequeño
-  [[0, .95, .16, 2.7, .0, 1.45, 0, 56, -.08], [1.6, .70, .11, 3.05, .04, 2.50, -3, 63, -.04], [4, .62, .10, 3.18, .05, 2.75, -3.6, 64, -.03], [4.3, .62, .10, 3.2, .05, 2.8, -3.6, 64, -.03], [4.55, .75, 2.6, 5.2, .05, 2.2, -2.6, 64, -.03], [4.8, .9, 11, 8.6, .05, 1.2, -1.6, 62, -.05], [5.15, 1.2, 40, 14, .0, 0, -1.2, 60, -.09], [5.7, 1.8, 150, 26, .0, 0, -1, 58, -.16]],
+  [[0, .95, .16, 2.7, .0, 1.45, 0, 56, -.08], [1.6, .70, .11, 3.05, .04, 2.50, -3, 63, -.04], [4, .62, .10, 3.18, .05, 2.75, -3.6, 64, -.03], [4.3, .62, .10, 3.2, .05, 2.8, -3.6, 64, -.03], [4.55, .78, 3.4, 6.6, .05, 1.9, -2.8, 62, -.03], [4.8, .85, 14, 17, .05, 1, -2.2, 56, -.04], [5.15, .6, 46, 41, .0, -.5, -2, 47, -.05], [5.7, .3, 91, 76, .0, -2, -2.5, 37, -.05]],
 ].map((p) => p[0].slice(1).map((_, i) => curva(p.map((x) => x[0]), p.map((x) => x[i + 1]))));
 // t, segundos de pantalla
 export function camara(t) {
@@ -84,6 +84,9 @@ const AMBIENTE = {
   stand: { pinta: 'vortice', gira: [.0, .10], sigue: .92, ancho: 1.18, mueve: [3, .535, .30, .10, .28], sol: [-.46, .74, .50], contra: [.15, .72, -.68, .66], filo: '#ffb057', aire: ['#7a2a44', .30], luz: [1.14, .94, .86], sombra: [.86, .56, .84], humo: '#ff9468', brasa: ['#ff7a28', 180] },
 };
 export const ambiente = (s) => { const p = plano(s); return AMBIENTE[p === 'careta' && s < MARCA.arranca + .04 ? 'noche' : p]; };
+// Desde dónde está pintada la ciudad de abajo (assets/ciudad-alto.webp): sitio, hacia dónde mira, su arriba, medio lado (tangente) y en cuántos cuadros se parte. La cámara acaba casi ahí; si acaba lejos, la pintura se estira
+const cae = 50 * Math.PI / 180;
+export const PROYECTOR = { pos: [0, 127 * Math.sin(cae), 127 * Math.cos(cae) - 1], f: [0, -Math.sin(cae), -Math.cos(cae)], u: [0, Math.cos(cae), -Math.sin(cae)], abre: .65, lado: 420 };
 export const FONDOS = ['ciudad', 'fuego', 'vortice'];
 // Líneas de velocidad y su centro (mundo)
 export const cielo = (s) => { const p = plano(s); return { giro: s * .10, centro: p === 'stand' ? [0, 3.2, -3.6] : [0, 1.7, 0], lineas: Math.max(golpe(s, MARCA.caza, 6) * .6, golpe(s, MARCA.arranca, 4) * .9, p === 'stand' ? .45 * (1 - suave(5.9, 6.5, s)) : 0, golpe(s, MARCA.empuja, 2.2) * .9) }; };
