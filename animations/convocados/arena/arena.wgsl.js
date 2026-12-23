@@ -41,7 +41,7 @@ struct E { @location(0) p: vec3f, @location(1) n: vec4f, @location(2) uv: vec2f,
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec3f, @location(2) n: vec3f, @location(3) uv: vec2f, @location(4) @interpolate(flat) m: vec3f, @location(5) ao: f32, @location(6) c: vec4f };
 fn tela(e: E, t: f32) -> vec3f { let k = e.uv.y; let f = e.m.z * 40.; let o = sin(t * 1.7 + f - k * 5.) * .6 + sin(t * 2.9 + f * 1.7 - k * 8. + e.uv.x * 2.) * .4; return e.p + e.n.xyz * o * .16 * k; }
 fn donde(e: E, t: f32) -> vec3f { if (i32(e.m.x * 255. + .5) == 3) { return tela(e, t); } return e.p; }
-@vertex fn vs(e: E) -> V { var v: V; v.p = donde(e, M.t.x); v.q = donde(e, M.t.z); v.n = e.n.xyz; v.uv = e.uv; v.m = vec3f(e.m.x * 255., e.m.z, 0.); v.ao = e.m.y; v.c = vec4f(e.c) / 1000.; v.s = M.vp * vec4f(v.p, 1.); return v; }
+@vertex fn vs(e: E) -> V { var v: V; v.p = donde(e, M.t.x); v.q = donde(e, M.t.x - M.t.z); v.n = e.n.xyz; v.uv = e.uv; v.m = vec3f(e.m.x * 255., e.m.z, 0.); v.ao = e.m.y; v.c = vec4f(e.c) / 1000.; v.s = M.vp * vec4f(v.p, 1.); return v; }
 @vertex fn vsSol(e: E) -> @builtin(position) vec4f { return M.solVP * vec4f(donde(e, 0.), 1.); }
 fn fwidthSeguro(d: f32) -> f32 { return d * .00022; }
 fn rui(p: vec3f) -> vec4f { return textureSampleLevel(tRui, sRep, p, 0.); }

@@ -22,9 +22,10 @@ const PUESTO = AMBIENTE + PARTIDA + /* wgsl */`
 @group(1) @binding(0) var pF: texture_2d_array<f32>; @group(1) @binding(1) var<uniform> Pq: array<vec4f, 34>;      // sitio y talla; giro, eje del pincho; materiales: color y tipo
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec3f, @location(2) n: vec3f, @location(3) uv: vec2f, @location(4) @interpolate(flat) m: u32, @location(5) o: vec3f };
 fn da(v: vec3f, a: f32) -> vec3f { return vec3f(v.x * cos(a) + v.z * sin(a), v.y, v.z * cos(a) - v.x * sin(a)); }
-fn en(p: vec3f, c: bool, t: f32) -> vec3f { return Pq[0].xyz + da(select(p, da(p, t * .5) + Pq[1].yzw, c), Pq[1].x) * Pq[0].w; }
+fn vuelta(t: f32) -> f32 { return 12.67 + .65 * t; }      // el segundo 0 de la zona es el tajo: ahí el pincho realista lleva este ángulo y esta velocidad
+fn en(p: vec3f, c: bool, t: f32) -> vec3f { return Pq[0].xyz + da(select(p, da(p, vuelta(t)) + Pq[1].yzw, c), Pq[1].x) * Pq[0].w; }
 fn carne(m: u32) -> bool { return Pq[2u + m].w == 10.; }
-@vertex fn vs(@location(0) p: vec3f, @location(1) n: vec3f, @location(2) u: vec3f) -> V { let m = u32(u.z + .5); let c = carne(m); var v: V; v.p = en(p, c, M.t.x); v.q = en(p, c, M.t.z); v.n = da(select(n, da(n, M.t.x * .5), c), Pq[1].x); v.uv = u.xy; v.m = m; v.o = p; v.s = M.vp * vec4f(v.p, 1.); return v; }
+@vertex fn vs(@location(0) p: vec3f, @location(1) n: vec3f, @location(2) u: vec3f) -> V { let m = u32(u.z + .5); let c = carne(m); var v: V; v.p = en(p, c, M.t.x); v.q = en(p, c, M.t.x - M.t.z); v.n = da(select(n, da(n, vuelta(M.t.x)), c), Pq[1].x); v.uv = u.xy; v.m = m; v.o = p; v.s = M.vp * vec4f(v.p, 1.); return v; }
 @vertex fn vsSol(@location(0) p: vec3f, @location(1) n: vec3f, @location(2) u: vec3f) -> @builtin(position) vec4f { return M.draVP * vec4f(en(p, carne(u32(u.z + .5)), M.t.x), 1.); }
 @fragment fn fs(v: V) -> Sale {
   let k = Pq[2u + v.m]; let foto = textureSampleBias(pF, sRep, v.uv, i32(max(k.w - 10., 0.)), M.jit.z); let mov = vec4f(vel(v.p, v.q), 0., 1.); let V0 = normalize(M.cam.xyz - v.p); var N = normalize(v.n); if (dot(N, V0) < 0.) { N = -N; } let g = grano(v.s.xy); let br = brocha(v.o * 2.);
