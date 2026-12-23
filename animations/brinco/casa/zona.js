@@ -1,5 +1,6 @@
 // Los tres tramos de cubos: la torre de Pol, el pasillo del Nether y la vuelta a casa. creaZona hace cualquiera de los tres; zona es el último, la casa de Ana y Joan.
 //   import { zona } from './casa/zona.js';   crea({ zona: zona(juego, base) })      Pruebas: ver.html?tramo=torre|nether|casa
+// Si está en esta máquina el relieve de su servidor (relieve.js), el terreno es el de verdad; si no, una fórmula.
 // No descarga nada: el terreno, los dibujos y las construcciones salen de números de estas carpetas. Los bloques son los de su servidor; los dibujos, nuestros.
 import { v } from '../../../motor/webgpu/mates.js';
 import { PINTADO } from '../../../motor/webgpu/comun.wgsl.js';
@@ -19,7 +20,7 @@ export const creaZona = ({ id, forma, obrero, hora, sol: caja, puesto = 'return 
     async carga() {
       const mundo = await levanta(obrero()), L = v.norma(h.sol), X = v.norma(v.cruz([0, 1, 0], L)), Y = v.cruz(L, X), { c, R, H = 190 } = caja, en = [X, Y].map((e) => v.punto(e, c));
       const plano = { fps: 1 / 3600, dur: 3600, camara: { pos: [0, 1].map(() => [-14, 9, -30]), target: [0, 1].map(() => [0, 6, 0]), fov: [55, 55] } };
-      return { plano, mundo, solar: { X, Y, L, x: [en[0] - R, en[0] + R], y: [en[1] - R, en[1] + R], z: [v.punto(L, c) - H, v.punto(L, c) + H] }, esol: h.luz, lejos: 1300, comun: COMUN(h, 1280, boca, HEBRAS, mundo.capas.punto, puesto, adornos.boca), densidad: DENSIDAD(h), diafragma: [[0, h.exposicion], [1, h.exposicion]] };
+      return { plano, mundo, solar: { X, Y, L, x: [en[0] - R, en[0] + R], y: [en[1] - R, en[1] + R], z: [v.punto(L, c) - H, v.punto(L, c) + H] }, esol: h.luz, lejos: mundo.lejos + 20, comun: COMUN(h, mundo.lejos, boca, HEBRAS, mundo.capas.punto, puesto, adornos.boca), densidad: DENSIDAD(h), diafragma: [[0, h.exposicion], [1, h.exposicion]] };
     },
     async monta(k) {
       const { L0, HDR, tex, capa, pinta, una, niveles, datos: { mundo } } = k, U = GPUTextureUsage; k.pintado = PINTADO; k.ambiente = AMBIENTE;
