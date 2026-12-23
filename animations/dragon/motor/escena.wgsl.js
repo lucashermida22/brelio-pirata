@@ -113,7 +113,11 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
     var li = D[0].rgb; if (D[1].y > .5) { li *= textureSampleLevel(dC, sRep, v.uv, 3.).rgb; } let Nl = normalize(mix(normalize(v.n) * select(1., -1., ala && !cara), N, .35)); let nl = dot(Nl, L);
     var s1 = select(sat(nl) * so, max(sat(nl), sat(-nl) * .8) * (.4 + .6 * so), ala); let K = normalize(normalize(M.r.xyz) * .5 + normalize(M.u.xyz) * .85 - M.f.xyz * .45); s1 = max(s1, (dot(Nl, K) - .32) * .6 * max(1. - solMontana(v.p, .004, g), sat(dot(M.f.xyz, L) * 2.)));      // a la sombra de la montaña o a contraluz, la luz la pone el dibujante
     fin = mix(fin, cel(li, s1, 1. - sat(dot(Nl, V0)), oc, smoothstep(.93, .95, sat(dot(Nl, normalize(V0 + L)))) * so), .9); }
-  if (REMATA) { let Ng = normalize(v.n) * select(1., -1., ala && !cara); fin = remata(v.p, normalize(mix(Ng, N, .30)), Ng, V0, pinceladas(v.o, c * vec3f(1.25, 1.12, .80)), so, oc, 0.); }
+  if (REMATA) {      // pintado a mano: tres tonos planos que salen de lo clara que es su foto, escamas gordas a pincel, filo de luz y contorno de tinta
+    let Ng = normalize(v.n) * select(1., -1., ala && !cara); let l = pow(lum(piel(D[0].rgb * textureSampleLevel(dC, sRep, v.uv, 4.5).rgb, v.o, Ng, ala)), 1. / 2.2); let e = escama(v.uv * vec2f(26., 38.)); let ve = sat(dot(Ng, V0)); let w = fwidth(ve) + .02;
+    var pl = mix(vec3f(.050, .105, .040), vec3f(.150, .230, .060), smoothstep(.27, .30, l)); pl = mix(pl, vec3f(.62, .40, .13), smoothstep(.41, .45, l)); if (ala) { pl = mix(vec3f(.30, .050, .030), vec3f(.60, .16, .055), smoothstep(.22, .42, l)); }
+    else { pl *= mix(1., mix(.70, 1.06, e.x) * mix(.94, 1.08, e.z), smoothstep(.9, .3, fwidth(v.uv.y) * 38.)); }
+    fin = remata(v.p, normalize(mix(Ng, N, .12)), Ng, V0, pinceladas(v.o * .55, pl), so, oc, 0.); fin += pl * 2.2 * smoothstep(.55, .40, ve) * smoothstep(-.05, .35, dot(Ng, L)) * mix(.35, 1., so); fin *= mix(.10, 1., smoothstep(.20 - w, .20 + w, ve)); }
   return Sale(vec4f(fin, 1.), vec4f(vel(v.p, v.q), CAPA, 1.));      // CAPA la pone creaDragon: 1, la criatura; 10 a 17, un personaje
 }`;
 

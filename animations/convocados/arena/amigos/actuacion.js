@@ -47,7 +47,7 @@ const ruta = (i, propia) => { const s = CIRCULOS[i], g0 = GIROS[i], t = caidas[i
 const cubre = (de, a) => [[FUEGO + .5, ...de], [FUEGO + 1.3, ...a], [DING, ...a], [DING + .3, 0, 0, 0]];
 const agacha = (t, k, dura, mas = []) => [[t - .03, 0], [t + .07, k], [t + dura, 0], ...mas, [RODEA - .04, 0], [RODEA, .3], [38, .42], [41, .36], [44, .44], [FUEGO + .4, .4], [FUEGO + 1.2, .95], [DING, .95], [DING + .35, 0]];
 
-const persona = (i, d) => { const m = miradas(i, d.mira || [[0, 0, 0]]); const cubo = /cubos/.test(d.glb); return { ...d, talla: (d.talla || 1) * (cubo ? CUBOS : GENTE), cabezon: cubo ? 1 : 1.25, alza: alza.map(([t, k]) => [t, k * (cubo ? .72 : .5)]), ruta: ruta(i, d.ruta || []), agacha: agacha(caidas[i], d.cae || .5, d.levanta || .5, d.agacha), mira: m.mira, huesos: { tronco: m.tronco, ...d.huesos } }; };
+const persona = (i, d) => { const m = miradas(i, d.mira || [[0, 0, 0]]); const cubo = /cubos/.test(d.glb); return { ...d, talla: (d.talla || 1) * (cubo ? CUBOS : GENTE), cabezon: d.cabezon || (cubo ? 1 : 1.8), alza: alza.map(([t, k]) => [t, k * (cubo ? .72 : .5)]), ruta: ruta(i, d.ruta || []), agacha: agacha(caidas[i], d.cae || .5, d.levanta || .5, d.agacha), mira: m.mira, huesos: { tronco: m.tronco, ...d.huesos } }; };
 const brazos = (l, r, antes = {}) => ({ brazo_L: [...(antes.L || [[0, 0, 0, 0]]), [RODEA - .04, 0, 0, 0], [RODEA, ...l], [42, l[0] + .12, l[1], l[2]], ...cubre(l, [-2.5, 0, -.35])], brazo_R: [...(antes.R || [[0, 0, 0, 0]]), [RODEA - .04, 0, 0, 0], [RODEA, ...r], [42, r[0] - .1, r[1], r[2]], ...cubre(r, [-2.5, 0, .35])] });
 
 export const AMIGOS = [
@@ -63,7 +63,7 @@ export const AMIGOS = [
     hora: [[0, .2], [11.6, 1.3], [13, 3.4], [18, 5.5], [27, 5.6], [DUR, 6.8]], huesos: brazos([-1.25, 0, -.15], [-1.45, 0, .15], { L: [[0, -1.15, 0, .1], [11.3, -1.15, 0, .1], [11.8, 0, 0, 0]], R: [[0, -1.15, 0, -.1], [11.3, -1.15, 0, -.1], [11.8, 0, 0, 0]] }) }),
   persona(5, { quien: 'mati', glb: 'mati.glb', clip: 'escena5', lleva: (n) => /^Mati (cuerpo|ropa|lentes)$/.test(n.name), talla: 1.05, cae: .5, levanta: .6,      // aterriza ya posando
     hora: [[0, 5.7], [10.5, 5.75], [DUR, 7.5]] }),
-  persona(6, { quien: 'lucas', glb: 'lucas-orbita.glb', clip: 'escena', flota: true, cae: 1.0, levanta: 1.0,      // el último y el más fuerte. Se levanta y ve que a su lado no hay nadie
+  persona(6, { quien: 'lucas', glb: 'lucas-orbita.glb', clip: 'escena', flota: true, cabezon: 2, cae: 1.0, levanta: 1.0,      // el último y el más fuerte. Se levanta y ve que a su lado no hay nadie
     hora: [[0, .3], [11.9, 1.4], [15, 3], [DUR, 3]], mira: [[0, 0, 0], [12, 0, .4], [12.7, 0, .1], [13.5, 0, 0], [13.8, 1.15, .12], [16.4, 1.15, .12], [16.9, 0, 0]],
     ruta: [[PUESTO - .05, ...CIRCULOS[6], GIROS[6]], [PUESTO + .3, 4.75, 0, CIRCULOS[6][2] + .2, .35, 'salto', .35]], huesos: brazos([-1.3, 0, .35], [-1.3, 0, -.35]) }),
 ];
