@@ -36,7 +36,7 @@ const LLAMA = `float cresta(vec2 p){ float n=noise(p)*2.-1.; return 1.-sqrt(abs(
 void surf(inout Surface s){ gDir=1.; float t=floor(uTime*15.)/15.; vec2 p=vec2(vUV.x*2.-1.,1.-vUV.y); float y=p.y,sx=p.x+.10*y*(noise(vec2(y*3.-t*2.6,1.))-.5),x=abs(sx);
  float w=.52*pow(max(0.,sin(3.14159*clamp(y*.72+.20,0.,1.))),.6)*(1.-.30*y);
  float a=cresta(vec2(sx*3.4+4.,y*1.5-t*2.4)),b=cresta(vec2(sx*7.5+9.,y*2.8-t*4.3)),n=a*.62+b*.38;      // lenguas en punta, estiradas hacia arriba
- float d=(w-x)*.85+(n-.40)*(.10+.52*y)-smoothstep(.50,1.02,y)*.62; d*=smoothstep(0.,.05,y+.015); d-=(1.-uPoder)*.9; float e=fwidth(d)+.002;
+ float d=(w-x)*.85+(n-.40)*(.10+.52*y)-smoothstep(.50,1.02,y)*.62; d=min(d,(y-.012-.30*x*x+.05*(b-.5))*1.5); d-=(1.-uPoder)*.9; float e=fwidth(d)+.002;
  vec3 c=uTinta; c=mix(c,uC1,smoothstep(.016-e,.016+e,d)); c=mix(c,uC2,smoothstep(.085-e,.085+e,d)); c=mix(c,uC3,smoothstep(.19-e,.19+e,d)); s.albedo=c*uBrillo; s.alpha=smoothstep(-e,e,d)*mix(.97,.86,smoothstep(.1,.3,d)); }`;
 
 export function anima(E, M, { stand = false } = {}) {

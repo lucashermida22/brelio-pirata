@@ -18,7 +18,7 @@ import { m4, mulM, invert, clamp, norm, sub, cross, dot, len, lerp } from '../en
 import { cylinder, sphere, merge, transform } from '../engine/shapes.js';
 import { trs } from '../engine/math.js';
 import { POSES } from './mati3d-poses.js';
-import { TELA, telas } from './mati3d-telas.js';
+import { TELA, ropa } from './mati3d-telas.js';
 import { anima } from './mati3d-stand.js';
 import { maskGeo } from '../people/players.js';
 import { posador, apoyo, qrot, qmul } from '../memes/cuerpos.js';
@@ -71,10 +71,11 @@ const at = (g, p, r = [0, 0, 0], s = 1) => transform(g, trs(m4(), p, r, s));
 export async function creaMati(E, { pack = null, stand = false } = {}) {
   const [PK, J, iC] = await Promise.all([E.pack(U.pack), pack || E.pack(U.jug), fetch(U.cara).then((r) => r.blob()).then((b) => createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }))]), root = E.group(), [cl, os] = plana(stand ? 'oro' : 'normal'), sol = norm([-.5, .75, .6]);
   const com = { uClaro: cl, uOscuro: os, uBrillo: 1 };
-  const MP = E.mat({ name: 'mati3d', unlit: true, side: 'double', glsl: GL + TELA, surf: SURF, uniforms: { ...com, ...telas(E), uSol: sol, uCara: E.tex(iC, { srgb: false, wrap: 'clamp' }), uOjos: 0, uTrama: 1, uPaso: 95, uLuzOro: stand ? 1 : 0 } });
+  const MP = E.mat({ name: 'mati3d', unlit: true, side: 'double', glsl: GL + TELA, surf: SURF, uniforms: { ...com, uSol: sol, uCara: E.tex(iC, { srgb: false, wrap: 'clamp' }), uOjos: 0, uTrama: 1, uPaso: 95, uLuzOro: stand ? 1 : 0 } });
   const MB = E.mat({ name: 'mati3d-tinta', unlit: true, side: 'back', cast: false, vert: BORDE, surf: BORDE_S, uniforms: { ...com, uGrueso: .003 } });
   const ML = E.mat({ name: 'mati3d-lentes', unlit: true, blend: 'alpha', side: 'double', cast: false, surf: LENTE, uniforms: { ...com, uGafas: 0 } });
-  const crew = E.crew(PK, { count: 1, live: true, meshes: [{ geo: 'mati', mat: MP }, { geo: 'mati', mat: MB }, { geo: 'lentes', mat: ML }] }); root.add(crew);
+  const RO = await ropa(E, { com, sol, stand, tinta: BORDE_S });      // la ropa: mati3d-telas.js
+  const crew = E.crew(PK, { count: 1, live: true, meshes: [{ geo: 'mati', mat: MP }, { geo: 'mati', mat: MB }, ...RO.meshes, { geo: 'lentes', mat: ML }] }); root.add(crew);
   // clips de los jugadores en su cuerpo: mismos giros, sus propias medidas
   const X = crew.pose(0), P = posador(PK, X), nb = PK.skel.names.length, tmp = new Float32Array(nb * 8), PJ = posador(J, tmp), B = PK.skel.bind, BJ = J.skel.bind, I = PK.skel.index, IJ = J.skel.index, talla = B[13] / BJ[13], c0 = (M, j) => [M[j * 16 + 12], M[j * 16 + 13], M[j * 16 + 14]];
   const padre = (n) => { const S = n.slice(0, 2), k = n.slice(2); return { Pelvis: null, Spine: 'Pelvis', Spine1: 'Spine', Spine2: 'Spine1', Neck: 'Spine2', Head: 'Neck' }[n] ?? ({ Clavicle: 'Spine2', UpperArm: S + 'Clavicle', Forearm: S + 'UpperArm', Hand: S + 'Forearm', Thigh: 'Pelvis', Calf: S + 'Thigh', Foot: S + 'Calf', Toe0: S + 'Foot' }[k] || (k.length === 8 ? n.slice(0, -1) : k.startsWith('Finger') ? S + 'Hand' : null)); }, PA = PK.skel.names.map((n) => { const p = padre(n); return p ? I[p] : -1; });
@@ -104,14 +105,14 @@ export async function creaMati(E, { pack = null, stand = false } = {}) {
   const car = E.group(), carG = E.geo(gm), carB = [0, 0, -.1, .3]; car.visible = false; root.add(car);
   const MC = E.mat({ name: 'mati3d-careta', unlit: true, side: 'double', uniforms: { uFoto: E.tex(cf, { srgb: true, wrap: 'clamp' }), uBrillo: 1 }, surf: CARETA }), MCB = E.mat({ name: 'mati3d-careta-tinta', unlit: true, side: 'back', cast: false, vert: `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ P+=N*uGrueso*.8*step(.25,aCol.r); }`, surf: BORDE_S, uniforms: { ...com, uGrueso: .003 } });
   car.add(E.obj({ geo: carG, bounds: carB, mat: MC }), E.obj({ geo: carG, bounds: carB, mat: MCB })); let carEst = 0; const SOBRE = mulM(m4(), invert(m4(), PK.skel.bind.subarray(PK.skel.index.Head * 16, PK.skel.index.Head * 16 + 16)), trs(m4(), [0, 1.822, .196], [-.04, 0, 0], 1.04));
-  const mats = [MP, MB, ML, MC, MCB, ...mu.children.map((o) => o.mat)]; let esc = 1, muEst = null, grosor = 1; const ult = new Float32Array(X.length);
+  const mats = [MP, MB, ML, ...RO.mats, MC, MCB, ...mu.children.map((o) => o.mat)]; let esc = 1, muEst = null, grosor = 1; const ult = new Float32Array(X.length);
   const M = {
     root, P, crew, PK, talla, mu, mats,
     set(o) { if (o.matrix) esc = Math.hypot(o.matrix[0], o.matrix[1], o.matrix[2]); else if (o.scale !== undefined) esc = typeof o.scale === 'number' ? o.scale : o.scale[1]; crew.set(0, { ...o, matrix: o.matrix || null }); root.visible = crew.state[0].visible; return M; },
     pose(n, k = 1, t = 0) { const p = POSES[n]; if (!p) throw new Error('mati3d: no hay pose ' + n); if (k < 1) ult.set(X); const e = { mul: p.mul }; p.f(P, t, e); if (k < 1) mezcla(ult, k); if (k > .5) muEst = p.mul ? { mano: 'L', dir: e.mul, suelo: p.suelo } : null; return M; },
     paleta(n) { const [a, b, k] = Array.isArray(n) ? n : [n, n, 0], A = plana(a), C = plana(b); for (let i = 0; i < cl.length; i++) cl[i] = lerp(A[0][i], C[0][i], k); for (let i = 0; i < os.length; i++) os[i] = lerp(A[1][i], C[1][i], k); return M; },
     luz(d, b) { if (d) sol.splice(0, 3, ...norm(d)); if (b !== undefined) for (const m of mats) m.u.uBrillo = b; return M; },
-    look(o) { if (o.gafas !== undefined) ML.u.uGafas = o.gafas; if (o.ojos !== undefined) MP.u.uOjos = o.ojos; if (o.trama !== undefined) MP.u.uTrama = o.trama; if (o.trazo !== undefined) grosor = o.trazo; return M; },
+    look(o) { if (o.gafas !== undefined) ML.u.uGafas = o.gafas; if (o.ojos !== undefined) MP.u.uOjos = o.ojos; if (o.trama !== undefined) MP.u.uTrama = RO.mat.u.uTrama = o.trama; if (o.trazo !== undefined) grosor = o.trazo; return M; },
     muleta(o) { muEst = o; return M; },
     careta(o) { carEst = o; return M; },
     caretaPuesta: () => mulM(m4(), M.hueso('Head'), SOBRE),
@@ -120,7 +121,7 @@ export async function creaMati(E, { pack = null, stand = false } = {}) {
     pinza(S) { const a = M.hueso(`${S} Finger11`), b = M.hueso(`${S} Finger01`), w = M.hueso(`${S} Hand`), m = [0, 1, 2].map((i) => (a[12 + i] + b[12 + i]) / 2), d = norm([0, 1, 2].map((i) => m[i] - w[12 + i])); return m.map((v, i) => v + d[i] * .035 * esc); },
     palma(S, r = 0) { const f = (n) => { const m = M.hueso(`${S} ${n}`); return [m[12], m[13], m[14]]; }, w = f('Hand'), a = f('Finger2'), n = norm(cross(norm(sub(a, w)), sub(f('Finger1'), f('Finger4')))).map((v) => v * (S === 'L' ? 1 : -1)); return [0, 1, 2].map((i) => w[i] * .25 + a[i] * .75 + n[i] * (.02 * esc + r)); },
     flush(cam = E.cam) {
-      crew.flush(); car.visible = !!carEst; if (carEst) car.matrix = carEst.matrix || M.caretaPuesta();
+      RO.actualiza(X, I); crew.flush(); car.visible = !!carEst; if (carEst) car.matrix = carEst.matrix || M.caretaPuesta();
       mu.visible = !!muEst && (muEst.mano || muEst.pos);
       if (mu.visible) { const [p, e] = muEst.mano ? hueco(muEst.mano) : [null, [0, 1, 0]]; let d = muEst.dir; if (d) { const w = crew.state[0]; if (!w.matrix && w.yaw) { const c = Math.cos(w.yaw), s = Math.sin(w.yaw); d = [c * d[0] + s * d[2], d[1], c * d[2] - s * d[0]]; } } d = norm(d || e.map((v) => v * (muEst.vuelta ? -1 : 1))); const o = muEst.pos || p; mu.matrix = apoyo(o, d, [0, 0, 1], esc);
         if (muEst.suelo && d[1] > .3) { const w = crew.state[0], y0 = w.matrix ? w.matrix[13] : w.pos[1], k = clamp((o[1] - y0) / d[1] / (1.055 * esc), .85, 1.12); for (let i = 4; i < 7; i++) mu.matrix[i] *= k; } }     // la caña telescópica se ajusta para tocar el suelo

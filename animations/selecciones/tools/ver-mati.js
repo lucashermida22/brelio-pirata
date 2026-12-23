@@ -1,4 +1,4 @@
-// Página para girar a Mati en 3D: /animations/selecciones/tools/ver-mati.html. Arrastrar gira, la rueda acerca, un botón por pose y por juego de colores.
+// Página para girar a Mati en 3D: /animations/selecciones/tools/ver-mati.html. Arrastrar gira, la rueda acerca, y con cada clic en «Pose» o «Colores» pasa a lo siguiente.
 import { createEngine } from '../engine/index.js';
 import { creaMati } from '../sagrada/mati3d.js';
 import { REVEAL } from '../sagrada/mati3d-stand.js';
@@ -19,7 +19,7 @@ const fondo = E.mat({ name: 'rayos', unlit: true, side: 'double', cast: false, u
 const suelo = E.mat({ name: 'suelo', unlit: true, blend: 'alpha', cast: false, side: 'double', uniforms: { uB: [0, 0, 0], uPie: [0, 0, 0, 0] }, surf: `void surf(inout Surface s){ vec2 p=vWP.xz; float r=length(p); vec2 u=p-uPie.xy,v=p-uPie.zw; float m=1.-smoothstep(.10,.34,min(length(u),length(v))); float anillo=smoothstep(.02,.0,abs(r-1.32)-.012); s.albedo=mix(uB*.42,uB*.10,max(m,anillo)); s.alpha=max((1.-smoothstep(1.30,1.34,r))*.55,max(m*.9,anillo)); }` });
 
 const boton = (caja, txt, fn, extra = '') => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.className = extra; b.onclick = fn; caja.append(b); return b; }, fila = () => { const d = document.createElement('div'); $('nav').append(d); return d; };
-const marca = () => { bPose.forEach((b, i) => pulsa(b, S.show < 0 && POSE[i][0] === S.pose)); bColor.forEach((b, i) => pulsa(b, !S.stand && i === S.color)); pulsa(bStand, S.stand); pulsa(bCara, V.cara > 0); pulsa(bCareta, !!S.careta); pulsa(bShow, S.show >= 0); }, pulsa = (b, ya) => { b.classList.toggle('ya', ya); b.setAttribute('aria-pressed', ya); };
+const marca = () => { bPose.textContent = 'Pose: ' + (POSE.find((p) => p[0] === S.pose)?.[1] ?? 'El gigante') + ' ›'; bColor.textContent = 'Colores: ' + COLOR[S.color][1] + ' ›'; pulsa(bStand, S.stand); pulsa(bCara, V.cara > 0); pulsa(bCareta, !!S.careta); pulsa(bShow, S.show >= 0); }, pulsa = (b, ya) => { b.classList.toggle('ya', ya); b.setAttribute('aria-pressed', ya); };
 const pon = (p) => { S.show = -1; S.ant = S.pose; S.tAnt = t - S.t0; S.pose = p; S.t0 = t; marca(); };
 let bPose, bColor, bStand, bCara, bCareta, bShow, G, O;
 
@@ -64,11 +64,13 @@ try {
   const disco = E.obj({ geo: E.geo({ position: new Float32Array([-1.5, 0, -1.5, 1.5, 0, -1.5, -1.5, 0, 1.5, 1.5, 0, 1.5]), normal: new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), uv: new Float32Array(8), index: new Uint32Array([0, 2, 1, 1, 2, 3]) }), mat: suelo, order: -5 });
   E.scene.add(E.obj({ geo: E.geo(sphere(60, 32, 20)), cull: false, mat: fondo }), disco, G.root, O.root, bola);
   E.lights = []; E.points = []; E.halos = []; E.fog.density = 0; Object.assign(E.post, { exposure: 1, bloom: .02, streak: 0, vignette: .1, grain: 0, ca: 0, shutter: 0 });
-  const f0 = fila(), f1 = fila(), f2 = fila(), f3 = fila(); bPose = POSE.map(([p, n]) => boton(f1, n, () => pon(p))); bColor = COLOR.map(([, n], i) => boton(f2, n, () => { S.color = i; if (S.stand || S.show >= 0) { S.stand = false; pon('planta'); } marca(); }));
+  const f0 = fila(), f3 = fila();
   bShow = boton(f0, '¡Que se quite la careta!', () => { S.stand = false; S.show = 0; S.careta = 0; V.cara = 0; V.solo = false; V.yaw = Math.round(V.yaw / TAU) * TAU + .12; V.alt = -.02; V.dist = 5.2; marca(); }, 'gordo'); for (const [x, y, k] of GO) { const g = document.createElement('span'); g.textContent = 'ゴ'; g.style.cssText = `left:${x}%;top:${y}%;font-size:clamp(${40 * k}px,${9 * k}vw,${130 * k}px)`; $('go').append(g); }
+  bPose = boton(f3, '', () => pon(POSE[S.show >= 0 ? 0 : (POSE.findIndex((p) => p[0] === S.pose) + 1) % POSE.length][0]));
+  bColor = boton(f3, '', () => { if (S.stand || S.show >= 0) { S.stand = false; pon('planta'); } else S.color = (S.color + 1) % COLOR.length; marca(); });
   bStand = boton(f3, 'Su Stand dorado', () => { S.stand = !S.stand; pon(S.stand ? 'gigante' : 'planta'); }); bCara = boton(f3, 'Ver la cara', () => { V.cara = V.cara ? 0 : 1; V.solo = false; if (V.cara) { V.yaw = Math.round(V.yaw / (2 * Math.PI)) * 2 * Math.PI + .2; V.alt = .02; V.dist = 5.2; } marca(); });
   bCareta = boton(f3, 'Careta', () => { S.careta = S.careta ? 0 : 1; if (S.show >= 0) pon('planta'); marca(); });
-  boton(f3, 'Que gire solo', () => { V.solo = !V.solo; });
+
   marca(); pinta(0); await E.calienta(E.scene, { tope: 20000 }); window.VER = { E, S, V, G, O, pon, foto: (o, n = 4) => { Object.assign(V, o); vYaw = V.yaw; vAlt = V.alt; vDist = V.dist; vCara = V.cara; pinta(o.dt ?? 0); E.still(t, n); } };
   aviso.hidden = true; if (!new URLSearchParams(location.search).has('quieto')) { antes = performance.now(); requestAnimationFrame(cuadro); }
 } catch (e) { aviso.textContent = 'No ha podido arrancar: ' + e.message; console.error(e); }
