@@ -111,7 +111,7 @@ function normales(d) {
   const P = d.position, I = d.index, n = P.length / 3, N = new Float32Array(n * 3);
   for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, x1 = P[b] - P[a], y1 = P[b + 1] - P[a + 1], z1 = P[b + 2] - P[a + 2], x2 = P[c] - P[a], y2 = P[c + 1] - P[a + 1], z2 = P[c + 2] - P[a + 2], x = y1 * z2 - z1 * y2, y = z1 * x2 - x1 * z2, z = x1 * y2 - y1 * x2; for (const k of [a, b, c]) { N[k] += x; N[k + 1] += y; N[k + 2] += z; } }
   for (let i = 0; i < n * 3; i += 3) { const l = Math.hypot(N[i], N[i + 1], N[i + 2]) || 1; N[i] /= l; N[i + 1] /= l; N[i + 2] /= l; }
-  const H = new Map(), S = new Float32Array(N); for (let i = 0; i < n; i++) { const k = `${Math.round(P[i * 3] * 8e3)},${Math.round(P[i * 3 + 1] * 8e3)},${Math.round(P[i * 3 + 2] * 8e3)}`, l = H.get(k); if (l) l.push(i); else H.set(k, [i]); }
+  const H = new Map(), S = new Float32Array(N); for (let i = 0; i < n; i++) { const k = ((Math.round(P[i * 3] * 8e3) + 65536) * 131072 + Math.round(P[i * 3 + 1] * 8e3) + 65536) * 131072 + Math.round(P[i * 3 + 2] * 8e3) + 65536, l = H.get(k); if (l) l.push(i); else H.set(k, [i]); }
   for (const l of H.values()) if (l.length > 1) for (const i of l) { let x = 0, y = 0, z = 0; for (const j of l) if (N[i * 3] * N[j * 3] + N[i * 3 + 1] * N[j * 3 + 1] + N[i * 3 + 2] * N[j * 3 + 2] > .6) { x += N[j * 3]; y += N[j * 3 + 1]; z += N[j * 3 + 2]; } const m = Math.hypot(x, y, z) || 1; S[i * 3] = x / m; S[i * 3 + 1] = y / m; S[i * 3 + 2] = z / m; }
   return S;
 }

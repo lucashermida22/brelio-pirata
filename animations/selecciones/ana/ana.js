@@ -142,7 +142,7 @@ foso: ['jaca', (u, v) => { N.calma(v); Jc.ciervo.set({ cabeza: .3 * smooth(1.8, 
       let i = 0; const ult = corto ? 1 : PLANOS.length - 1; while (i < ult && u >= PLANOS[i + 1].t) i++; const { id, t: t0, mundo: n, hace, cortes } = PLANOS[i], v = u - t0, g = Cam.guion(u), z = cortes.reduce((a, c) => a + (u >= c), 0), nuevo = i !== plano; if ((nuevo && !SEGUIDO.has(id)) || (!nuevo && z !== trozo)) E.cut(); plano = i; trozo = z;
       ve(n); if (nuevo) { gO.visible = B.root.visible = Te.root.visible = false; rey.visible = (n === 'monte' && id !== 'castillo' && id !== 'aerea') || n === 'pilar'; N.root.visible = n === 'jaca'; if (n !== 'jaca') N.fuera(); J.nino(id === 'nino'); if (id !== 'flecha') for (let k = 0; k < 3; k++) P.spots.primer.pos[k] = bPri[k]; if (n === 'monte') E.setEnv('ana-monte'); else if (n === 'pilar') E.setEnv('ana-pilar'); if (id !== 'pez') Ma.pez(0); }
       if (n === 'sala') A.update(u); if (n === 'mapa') Ma.update(u); if (n === 'jaca') Jc.update(u);
-      ojo = L.paso(g, hace(u, v, g)); if (L.corte !== loco) { loco = L.corte; E.cut(); } if (n === 'monte') P.update(u, dt, S); else if (n === 'sala') Object.assign(E.post, A.look.post);
+      ojo = L.paso(g, hace(u, v, g)); if (n === 'jaca') Jc.revela(ojo); if (L.corte !== loco) { loco = L.corte; E.cut(); } if (n === 'monte') P.update(u, dt, S); else if (n === 'sala') Object.assign(E.post, A.look.post);
       const F = E.post.flash, pam = (t, k, r) => (u > t ? k * Math.exp(-(u - t) * r) : 0); F[0] = 1; F[1] = .95; F[2] = .85; F[3] = Math.max(pam(DE.hierba.fuerte - .05, .75, 9), pam(DE.cresta.fuerte, .35, 9), pam(DE.corona.fuerte, .35, 8)); E.post.shutter = dt > 0 ? clamp(.0095 / dt, .04, .6) : .5; R.paso(g, corto ? Math.min(u, 9.5) : u);
     },
     camara() { return ojo; },
