@@ -30,7 +30,7 @@ export function creaEstilo({ G, L0, HDR, fin, modulo, forma, grupo, capa }) {
   const D = new Float32Array(96), u = G.createBuffer({ size: D.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
   const X = GPUTextureUsage, tLet = G.createTexture({ size: [256, 256], format: 'rgba8unorm', usage: X.TEXTURE_BINDING | X.COPY_DST | X.RENDER_ATTACHMENT });
   G.queue.copyExternalImageToTexture({ source: letra() }, { texture: tLet }, [256, 256]);
-  const Ltin = forma('t p t', 2), Lrev = forma('b t t t s p t', 2), tubo = (code, l, format) => { const m = modulo(COMUN + ESTILO + code, 'estilo'); return G.createRenderPipelineAsync({ layout: capa(L0, l), vertex: { module: m }, fragment: { module: m, entryPoint: 'fs', targets: [{ format }] } }); };
+  const Ltin = forma('t p t', 2), Lrev = forma('b t t t s p t t', 2), tubo = (code, l, format) => { const m = modulo(COMUN + ESTILO + code, 'estilo'); return G.createRenderPipelineAsync({ layout: capa(L0, l), vertex: { module: m }, fragment: { module: m, entryPoint: 'fs', targets: [{ format }] } }); };
   let pTin, pPin, pRev, gTin, gPin, gRev; const lista = Promise.all([tubo(TINTA, Ltin, HDR), tubo(PINCEL, Ltin, HDR), tubo(BASE_REVELA.replaceAll('@group(0)', '@group(1)') + REVELA_E, Lrev, fin)]).then((p) => { [pTin, pPin, pRev] = p; });
   lista.catch(() => {});      // quien espera a lista ya se entera
 
@@ -42,7 +42,7 @@ export function creaEstilo({ G, L0, HDR, fin, modulo, forma, grupo, capa }) {
     u, lista, dibujo: 0, pincel: false, linea,      // pincel: si la pasada de pinceladas tiene algo que pintar
     pon(k) { if (!k) { mano = null; return; } const de = mano ? (mano.p >= 0.5 ? mano.a : mano.de) : actual; mano = { de: k.de ? sigue(FOTO, k.de) : de, a: sigue({ ...de, zona: null, franjas: null }, k), k, x: 0, p: 0 }; },
     mueve(p) { if (mano) mano.k = { ...mano.k, avance: p }; },
-    ata({ col, tin, mov, pro, his, bri, uR, s }) { gTin = grupo(Ltin, [col, pro, mov]); gPin = grupo(Ltin, [tin, pro, mov]); gRev = his.map((h) => grupo(Lrev, [uR, h, mov, bri, s, pro, tLet])); },
+    ata({ col, tin, mov, pro, his, bri, uR, s, rap }) { gTin = grupo(Ltin, [col, pro, mov]); gPin = grupo(Ltin, [tin, pro, mov]); gRev = his.map((h) => grupo(Lrev, [uR, h, mov, bri, s, pro, rap, tLet])); },
     // f: el fotograma, con f.foco (la criatura) y f.luz ya puestos. Devuelve si hay algo que dibujar
     prepara(f) {
       const { t, dt, cam } = f, expo = f.luz.exposicion, asp = f.W / f.H, criatura = f.foco.pos;
