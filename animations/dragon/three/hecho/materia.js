@@ -8,7 +8,8 @@ export function mundo(D, F, n, ruidoT) {
   const m = 1024, h = new Float32Array(m * m); for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) h[j * m + i] = D.alto(D.x0 + (i + .5) * D.L / m, D.z0 + (j + .5) * D.L / m); const a = new T.DataTexture(medios(h), m, m, T.RedFormat, T.HalfFloatType); a.minFilter = a.magFilter = T.LinearFilter; a.needsUpdate = true;
   const W = { D, uSol: uniform(new T.Vector3(...D.sol).normalize()), cSol: uniform(new T.Color(1, .74, .46).multiplyScalar(21)), cCielo: uniform(new T.Color(.46, .60, .80)), t: uniform(0), ta: uniform(0), ritmo: uniform(1), nube: uniform(new T.Vector4(0, 0, 0, 0)), ruidoT };
   W.st = (xz) => xz.sub(vec2(D.x0, D.z0)).div(D.L); W.campo = (xz) => texture(c, W.st(xz)).level(0); W.alto = (xz) => texture(a, W.st(xz)).level(0).r;
-  W.da = (p, f = W.campo(p.xz)) => smoothstep(-2.2, 2.2, p.y.sub(f.r)); W.ruido = (q) => texture(ruidoT, q); W.sd = null;
+  W.da = (p, f, a = 2.2) => smoothstep(-a, a, p.y.sub((f || W.campo(p.xz)).r));   // `a`: metros de penumbra; en el agua, mucha: la luz se reparte entre las gotas y la sombra no hace borde
+   W.ruido = (q) => texture(ruidoT, q); W.sd = null;
   W.sombra = (v) => Fn(([x]) => (W.sd ? x.mul(v).mul(W.sd(positionWorld)) : x.mul(v)));   // sombra fina (fija) × relieve × dragón
   return W;
 }

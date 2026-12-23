@@ -6,7 +6,7 @@ import { suelo } from './materia.js';
 const { Fn, Loop, vec2, vec3, vec4, float, texture, attribute, positionWorld, positionLocal, cameraPosition, mix, smoothstep, clamp, normalize, dot, cross, max, pow, abs, sin, exp, sqrt, fract, uv, screenCoordinate, uniform, reflector, interleavedGradientNoise } = S;
 const fase = (c, g) => float((1 - g * g) / (4 * Math.PI)).div(pow(float(1 + g * g).sub(c.mul(2 * g)).max(1e-3), 1.5));
 // blanco del agua rota: difusa por delante y muy brillante a contraluz
-const blanco = (W, p) => { const V = normalize(p.sub(cameraPosition)), c = dot(V, W.uSol), v = W.da(p); return W.cSol.mul(v).mul(fase(c, .72).mul(1.1).min(.15).add(.06)).add(W.cCielo.mul(.6)); };
+const blanco = (W, p) => { const V = normalize(p.sub(cameraPosition)), c = dot(V, W.uSol), v = W.da(p, null, 34); return W.cSol.mul(v).mul(fase(c, .72).mul(1.1).min(.15).add(.06)).add(W.cCielo.mul(.6)); };
 export function lago(W, X, escala) {
   const g = new T.PlaneGeometry(W.D.L * 1, W.D.L * 1), m = new T.MeshBasicNodeMaterial(), p = positionWorld, xz = p.xz, t = W.t, D = W.D;
   const r = reflector({ resolutionScale: escala, bounces: false }); r.target.rotateX(-Math.PI / 2); r.target.position.y = D.lago;
@@ -48,7 +48,7 @@ export function cascadas(W, C, B, fina = 0) {
     const alas = smoothstep(-.9, .3, ala).mul(smoothstep(cuerda.add(.9), cuerda.sub(.3), ala)).mul(smoothstep(12.9, 11.6, ax)), cuerpo = smoothstep(1.4, .7, vec2(s.x.div(1.9), s.y.div(3.4)).length()), cuello = smoothstep(1.5, .5, ax).mul(smoothstep(8, 6.5, s.y)).mul(S.step(0, s.y)), cola = smoothstep(1.5, .3, ax.sub(s.y.add(3).mul(.1))).mul(smoothstep(-13, -11, s.y)).mul(S.step(s.y, 0));
     sombra = max(max(alas, cuerpo), max(cuello, cola)).mul(B.som.w).mul(aT.y).mul(.88).oneMinus();
   }
-  m.opacityNode = al; const grue = clamp(den.sub(lim).mul(2.6), 0, 1), v = W.da(p), V = normalize(p.sub(cameraPosition)), c = dot(V, W.uSol), luz = W.cSol.mul(v).mul(fase(c, .62).mul(1.7).min(.13).add(.08)).mul(mix(float(1.25), float(.38), grue.mul(grue))).add(W.cCielo.mul(mix(float(.30), float(.62), grue)));
+  m.opacityNode = al; const grue = clamp(den.sub(lim).mul(2.6), 0, 1), v = W.da(p, null, 34), V = normalize(p.sub(cameraPosition)), c = dot(V, W.uSol), luz = W.cSol.mul(v).mul(fase(c, .62).mul(1.7).min(.13).add(.08)).mul(mix(float(1.25), float(.38), grue.mul(grue))).add(W.cCielo.mul(mix(float(.30), float(.62), grue)));
   m.colorNode = luz.mul(mix(vec3(.80, .93, .97), vec3(.97), k.max(canto))).mul(canto.mul(.5).add(1)).mul(sombra).mul(.93); const M = new T.Mesh(g, m); M.frustumCulled = false; M.renderOrder = 2; return M;
 }
 const cuadrado = (A, n) => { const g = new T.InstancedBufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setAttribute('uv', new T.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const [k, v] of Object.entries(A)) g.setAttribute(k, new T.InstancedBufferAttribute(new Float32Array(v), 4)); g.instanceCount = n; return g; };

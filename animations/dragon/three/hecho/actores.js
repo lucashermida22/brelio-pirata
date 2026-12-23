@@ -1,7 +1,8 @@
 // Los amigos dentro del valle: cada GLB con su clip, bajo la misma luz, sombra y niebla que la roca y el dragón.
-//   plano.actores = [{ url, clip, pos: [x, y, z], giro, talla, quita: ['Stand'] }], en coordenadas del valle; `y` es la altura sobre el suelo
+//   plano.actores = [{ url, clip, pos: [x, y, z], giro, talla, quita: ['Stand'], mira: [[t, giro, inclina]] }], en coordenadas del valle; `y` es la altura sobre el suelo
 import * as T from 'three/webgpu';
 import * as S from 'three/tsl';
+import { gesto } from './gesto.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 const { uniform, vec4, vec3, float, texture, attribute, positionWorld, mrt, output } = S;
 // relleno: la luz del suelo soleado que devuelve hacia las caras cuando el sol queda detrás
@@ -20,7 +21,7 @@ export async function actores(E, W, U, lista, { relleno = .3, nitidez = 0 } = {}
       M.receivedShadowNode = W.sombra(v); M.envMap = E.environment; M.envMapIntensity = 1;
       const MA = uniform(new T.Matrix4()), an = U.VPa.mul(MA).mul(vec4(S.positionPrevious, 1)); matriz.push([m, MA]); M.mrtNode = mrt({ output, velocity: act.xy.div(act.w).sub(an.xy.div(an.w)) }); m.material = M;
     });
-    const mez = new T.AnimationMixer(o); mez.clipAction(clip).play(); E.add(o); L.push({ o, mez });
+    const mez = new T.AnimationMixer(o); mez.clipAction(clip).play(); E.add(o); L.push({ o, mez, cabeza: gesto(o, a.mira || []) });
   }));
-  return { matriz, pon(t) { for (const a of L) { a.mez.setTime(t); a.o.updateMatrixWorld(true); } } };
+  return { matriz, pon(t) { for (const a of L) { a.cabeza.quita(); a.mez.setTime(t); a.o.updateMatrixWorld(true); a.cabeza.pon(t); a.o.updateMatrixWorld(true); } } };
 }
