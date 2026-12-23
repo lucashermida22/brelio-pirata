@@ -35,8 +35,8 @@ export async function sombra(url, cuenta) {
 
 const N = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }, T = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
 
-/** Dragón: vértices empaquetados, texturas si las trae, y su pose en cada fotograma del plano ya en el mundo. */
-export async function dragon(url, plano, cuenta) {
+/** Dragón: vértices empaquetados, texturas si las trae, y su pose en cada fotograma del plano ya en el mundo. piel: otro GLB del que sacar las texturas, si este solo trae el movimiento. */
+export async function dragon(url, plano, cuenta, piel) {
   const b = (await baja(url, cuenta)).buffer, dv = new DataView(b);
   if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('El dragón no es un GLB');
   const nj = dv.getUint32(12, true), g = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, nj))), bin = 28 + nj;
@@ -67,10 +67,12 @@ export async function dragon(url, plano, cuenta) {
     partes.push({ i: i0, n: I.length, v: v0, nv: n, ala: /ala|wing/i.test(m.name || ''), nombre: m.name, mat: m });
     v0 += n; i0 += I.length;
   }
+  let gt = g, bt = b, bint = bin;
+  if (piel) { bt = (await baja(piel, cuenta)).buffer; const n = new DataView(bt).getUint32(12, true); gt = JSON.parse(new TextDecoder().decode(new Uint8Array(bt, 20, n))); bint = 28 + n; for (const p of partes) p.mat = gt.materials.find((m) => m.name === p.nombre) || p.mat; }
   const foto = async (r) => {
     if (!r) return null;
-    const x = g.textures[r.index], im = g.images[x.extensions?.EXT_texture_webp?.source ?? x.source], w = g.bufferViews[im.bufferView];
-    return createImageBitmap(new Blob([new Uint8Array(b, bin + (w.byteOffset || 0), w.byteLength)], { type: im.mimeType }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    const x = gt.textures[r.index], im = gt.images[x.extensions?.EXT_texture_webp?.source ?? x.source], w = gt.bufferViews[im.bufferView];
+    return createImageBitmap(new Blob([new Uint8Array(bt, bint + (w.byteOffset || 0), w.byteLength)], { type: im.mimeType }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   };
   for (const p of partes) { const m = p.mat, r = m.pbrMetallicRoughness || {}; p.fotos = { color: await foto(r.baseColorTexture), normal: await foto(m.normalTexture), orm: await foto(r.metallicRoughnessTexture) }; p.color = r.baseColorFactor || [1, 1, 1, 1]; }
 

@@ -34,11 +34,13 @@ Por zona: 40 MB de descarga, 25 MB por fichero (límite de Cloudflare) y 700 MB 
 
 El motor cambia de foto a dibujo en vivo, entero o por partes. Se prueba en `/animations/dragon/estilos.html` (`?t=6.2&estilo=jojo&a=dragon` para en un segundo).
 
+El plano «Caída y tinta» los usa de verdad: el dragón cae, el tiempo se para y una esfera de tinta lo dibuja todo (`?plano=caida`, en `animations/dragon/motor/caida.js`). Su cámara, su roca y sus plantas están en `assets/caida/`; con otra cámara hay que repetir `tools/recorta.py` y `tools/siembra.py`.
+
 Hay siete: `foto`, `anime`, `jojo`, `manga`, `grabado` (estampa japonesa), `cubos` y `neon`. El código está en `motor/webgpu/estilo/` y vale para cualquier zona. El plano lleva los cambios escritos y salen del segundo `t`:
 
 ```js
 plano.estilos = [
-  { t: 1.2, todo: 'jojo', frente: 'onda', centro: 'dragon', radio: 60, dura: 1.5, rayas: 0.9, letras: 1 },
+  { t: 1.2, todo: 'jojo', frente: 'onda', centro: [-30, 183, -319], radio: 60, dura: 1.5, rayas: 0.9, letras: 1 },
   { t: 5.8, todo: 'foto' },                                   // sin frente: de golpe, en un fotograma
 ];
 ```

@@ -1,4 +1,4 @@
-// Página para probar el cambio de estilo en vivo.  /animations/dragon/estilos.html?t=6.2&estilo=jojo&a=dragon
+// Página para probar el cambio de estilo en vivo.  /animations/dragon/estilos.html?t=6.2&estilo=jojo&a=dragon    con plano=caida, el plano que ya lleva los cambios escritos
 import { crea } from './motor/index.js';
 import { compas } from '../../motor/webgpu/compas.js';
 const toca = compas();
@@ -12,6 +12,7 @@ const DEMO = [
   { t: 10.8, todo: 'foto', frente: 'onda', radio: 60, dura: 0.9 },
 ];
 let m = null, t = +(q.get('t') || 0), corre = !q.has('t'), antes = 0, salto = true, fps = 0, quieto = 0, estilo = q.get('estilo') || 'demo', a = q.get('a') || 'todo', paso = 'Cargando', x = 0.5, paleta = 0;
+const caida = q.get('plano') === 'caida', dur = caida ? 7 : 12; if (caida) $('#c').textContent = 'Cascada';
 const lienzo = document.createElement('canvas'), di = (s) => { $('#d').textContent = s; }, desde = performance.now(); document.body.prepend(lienzo);
 const falla = (e) => { m = null; document.body.classList.remove('solo'); di(`No arranca: ${e?.message || e}`); };
 addEventListener('error', (e) => falla(e.error || e.message)); addEventListener('unhandledrejection', (e) => falla(e.reason));
@@ -28,8 +29,8 @@ function mide() { const w = Math.min(innerWidth, innerHeight * 2.39), h = w / 2.
 function va(ahora) {
   requestAnimationFrame(va); if (!toca(ahora)) return; const dt = Math.min(0.1, (ahora - (antes || ahora)) / 1000), otro = Math.floor(ahora / 500) !== Math.floor(antes / 500); antes = ahora; if (!m) { return; }
   if (dt) fps = fps ? fps * 0.95 + 0.05 / dt : 1 / dt;
-  if (corre) { t += dt; if (t >= 12) { t = 0; salto = true; } }
-  if (m.cuadro(t, dt || 1 / 60, { ...m.cam(t), corte: salto }) !== false) salto = false;
+  if (corre) { t += dt; if (t >= dur) { t = 0; salto = true; } }
+  if (m.cuadro(t, dt || 1 / 60, { ...m.cam(t), corte: salto, velo: caida && t > 5.98 ? [0, 0, 0, 1] : null }) !== false) salto = false;
   if (otro) { const g = m.detalle().gpu; di(`${t.toFixed(1)} s · ${fps.toFixed(0)} fps · ${m.datos()}${g ? `\nestilo ${(g.estilo || 0).toFixed(1)} · revelado ${(g.revelado || 0).toFixed(1)} ms` : ''}`); }
   document.body.classList.toggle('solo', corre && ahora - quieto > 2500);
 }
@@ -40,4 +41,5 @@ addEventListener('pointermove', (e) => { quieto = performance.now(); if (a !== '
 addEventListener('pointerdown', () => { quieto = performance.now(); }); addEventListener('resize', mide);
 aplica(); requestAnimationFrame(va);
 const espera = setInterval(() => di(`${paso} · ${Math.round((performance.now() - desde) / 1000)} s`), 500);
-crea({ canvas: lienzo, base, avisa: (s) => { paso = s; }, escala: +(q.get('escala') || 0) }).then((n) => { clearInterval(espera); m = n; m.linea(DEMO); mide(); aplica(true); }, (e) => { clearInterval(espera); falla(e); });
+$('#c').addEventListener('click', () => { location.search = caida ? '' : '?plano=caida'; });
+crea({ canvas: lienzo, base, desde: caida ? 12.1 : 0, avisa: (s) => { paso = s; }, escala: +(q.get('escala') || 0) }).then((n) => { clearInterval(espera); m = n; if (!caida) m.linea(DEMO); mide(); aplica(true); }, (e) => { clearInterval(espera); falla(e); });

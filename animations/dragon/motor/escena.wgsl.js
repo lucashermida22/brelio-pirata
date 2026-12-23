@@ -89,7 +89,8 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
   let z = dot(v.p - M.cam.xyz, M.f.xyz); let uvp = v.s.xy * M.tam.zw; var fin = conBruma(c1, uvp, z);
   let es = estiloDe(1., v.p, uvp).e; if (es != 0 && es != 5) {      // dibujado: color liso y luz por escalones
     var li = D[0].rgb; if (D[1].y > .5) { li *= textureSampleLevel(dC, sRep, v.uv, 3.).rgb; } let Nl = normalize(mix(normalize(v.n) * select(1., -1., ala && !cara), N, .35)); let nl = dot(Nl, L);
-    let s1 = select(sat(nl) * so, max(sat(nl), sat(-nl) * .8) * (.4 + .6 * so), ala); fin = mix(fin, cel(li, s1, 1. - sat(dot(Nl, V0)), oc, smoothstep(.93, .95, sat(dot(Nl, normalize(V0 + L)))) * so), .9); }
+    var s1 = select(sat(nl) * so, max(sat(nl), sat(-nl) * .8) * (.4 + .6 * so), ala); let K = normalize(normalize(M.r.xyz) * .5 + normalize(M.u.xyz) * .85 - M.f.xyz * .45); s1 = max(s1, (dot(Nl, K) - .32) * .6 * max(1. - solMontana(v.p, .004, g), sat(dot(M.f.xyz, L) * 2.)));      // a la sombra de la montaña o a contraluz, la luz la pone el dibujante
+    fin = mix(fin, cel(li, s1, 1. - sat(dot(Nl, V0)), oc, smoothstep(.93, .95, sat(dot(Nl, normalize(V0 + L)))) * so), .9); }
   return Sale(vec4f(fin, 1.), vec4f(vel(v.p, v.q), 1., 1.));      // el primer 1: capa de la criatura
 }`;
 
@@ -100,7 +101,9 @@ struct V { @builtin(position) s: vec4f, @location(0) q: vec2f };
 @fragment fn fs(v: V) -> Sale {
   let d = normalize(M.f.xyz + M.r.xyz * v.q.x * M.r.w + M.u.xyz * v.q.y * M.u.w); let p = M.cam.xyz + d * 3000.; let a = atan2(d.z, d.x); let e = degrees(asin(clamp(d.y, -1., 1.))); let mu = sat(dot(d, M.sol.xyz));
   let q = textureSampleLevel(foto, sRep, vec2f(a / 6.2831853 + .5, clamp(1. - e / 90., .001, .998)), 0.).rgb; var c = q * q * 6. + vec3f(5., 3.6, 2.2) * pow(mu, 60.) + vec3f(60., 44., 28.) * pow(mu, 1400.);
-  let m = vec2f(fract((degrees(a) - 105.) / 360.) * 2.25, clamp((21. - e) / 25., 0., .995)); let r = textureSampleLevel(monte, sFij, m, 0.); if (m.x > 0. && m.x < 1. && m.y > 0.) { c = mix(c, r.rgb * r.rgb * 4., r.a); }
+  var az = fract((degrees(a) - 105.) / 360.) * 2.25; if (az > 1.) { az = 1. - (az - 1.) / 1.25; }      // la sierra cocida da 160 grados; el resto es ella misma, vuelta del revés
+  let m = vec2f(clamp(az, .0005, .9995), clamp((21. - e) / 25., 0., .995)); let r = textureSampleLevel(monte, sFij, m, 0.); if (m.y > 0.) { c = mix(c, r.rgb * r.rgb * 4., r.a); }
+  if (e < -1.) { var t = vec3f(0.); for (var i = 0; i < 6; i++) { let x = textureSampleLevel(monte, sFij, vec2f((f32(i) + .5) / 6., .9), 0.).rgb; t += x * x * 4. / 6.; } c = mix(c, t, smoothstep(-1., -4., e)); }      // por debajo de lo cocido, el llano se pierde en el aire
   let b = bruma(v.s.xy * M.tam.zw, 700.); return Sale(vec4f(c * b.a + b.rgb, 1.), vec4f(vel(p, p), 0., 1.));      // la foto ya trae su propio aire
 }`;
 
