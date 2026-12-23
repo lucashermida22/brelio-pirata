@@ -4,13 +4,14 @@ struct V { @builtin(position) p: vec4f, @location(0) uv: vec2f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u)); return V(vec4f(q * vec2f(2., -2.) + vec2f(-1., 1.), 0., 1.), q); }
 `;
 export const MEMORIA = TRI + /* wgsl */`
-struct P { tam: vec4f, sal: vec4f, jit: vec4f };      // entrada, salida, temblor (en puntos) y si hay pasado
+struct P { tam: vec4f, sal: vec4f, jit: vec4f };      // entrada, salida, temblor (en puntos), si hay pasado y cuánto pesa esta muestra en la media (0: suavizado normal)
 @group(0) @binding(0) var<uniform> U: P; @group(0) @binding(1) var tC: texture_2d<f32>; @group(0) @binding(2) var tV: texture_2d<f32>; @group(0) @binding(3) var tH: texture_2d<f32>; @group(0) @binding(4) var s: sampler; @group(0) @binding(5) var tP: texture_depth_2d;
 fn a(c: vec3f) -> vec3f { let q = c / (1. + max(c.r, max(c.g, c.b))); return vec3f(dot(q, vec3f(.25, .5, .25)), q.r - q.b, dot(q, vec3f(-.25, .5, -.25))); }
 fn de(y: vec3f) -> vec3f { let c = vec3f(y.x + y.y * .5 - y.z, y.x + y.z, y.x - y.y * .5 - y.z); return max(c, vec3f(0.)) / max(1. - max(c.r, max(c.g, c.b)), .002); }
 @fragment fn fs(v: V) -> @location(0) vec4f {
   let q = v.uv * U.tam.xy; let c0 = floor(q); let m = vec2i(U.tam.xy) - 1; var s0 = vec3f(0.); var w0 = 0.; var m1 = vec3f(0.); var m2 = vec3f(0.); var ce = -1.; var pv = vec2i(c0); var mn = vec3f(9.); var mx = vec3f(-9.);
   for (var y = -1; y <= 1; y++) { for (var x = -1; x <= 1; x++) { let i = clamp(vec2i(c0) + vec2i(x, y), vec2i(0), m); let c = a(min(textureLoad(tC, i, 0).rgb, vec3f(400.))); let d = vec2f(i) + .5 - U.jit.xy - q; let w = exp(-dot(d, d) * 2.3); s0 += c * w; w0 += w; m1 += c; m2 += c * c; mn = min(mn, c); mx = max(mx, c); let z = textureLoad(tP, i, 0); if (z > ce) { ce = z; pv = i; } } }
+  if (U.jit.w > 0.) { let c = a(min(textureLoad(tC, vec2i(c0), 0).rgb, vec3f(400.))); let H = a(textureLoad(tH, vec2i(v.p.xy), 0).rgb); return vec4f(de(mix(H, c, U.jit.w)), 1.); }
   let c = s0 / w0; m1 /= 9.; let sd = sqrt(max(m2 / 9. - m1 * m1, vec3f(0.))); let ve = textureLoad(tV, pv, 0).xy; let h = v.uv - ve; if (U.jit.z < .5 || any(h < vec2f(0.)) || any(h > vec2f(1.))) { return vec4f(de(c), 1.); }
   // pasado con filtro nítido
   let ps = h * U.sal.xy - .5; let f = fract(ps); let b = floor(ps) + .5; let w1 = f * (-.5 + f * (1. - .5 * f)); let w2 = 1. + f * f * (-2.5 + 1.5 * f); let w3 = f * (.5 + f * (2. - 1.5 * f)); let w4 = f * f * (-.5 + .5 * f); let w23 = w2 + w3; let t0 = (b - 1.) * U.sal.zw; let t3 = (b + 2.) * U.sal.zw; let t12 = (b + w3 / w23) * U.sal.zw;
