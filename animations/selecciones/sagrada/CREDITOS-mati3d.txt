@@ -1,0 +1,9 @@
+Mati 3D (assets/mati3d.pack, assets/mati3d-cara.webp, sagrada/mati3d.js)
+
+- Cuerpo desnudo de partida: malla base y «targets» (formas) de MakeHuman, licencia CC0 1.0.
+  © 2001-2020 www.makehumancommunity.org, liberados como CC0 por sus autores.
+  https://static.makehumancommunity.org/oldsite/faq/what_changed_regarding_the_license_in_2020.html
+  De MakeHuman no se usa nada más: los pesos del esqueleto se calculan en tools/mati3d_cuerpo.py.
+- Movimientos: los clips de los jugadores (assets/players.pack), con los créditos de assets/CREDITS.md.
+- Cara, pelo, barba, gafas, traje, muleta, tinta, colores y poses: diseño y código propios de este repositorio.
+  Es un homenaje al dibujo de las series de poses imposibles: no contiene personajes, modelos ni logotipos de ninguna.
