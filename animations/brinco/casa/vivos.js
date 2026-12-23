@@ -24,7 +24,7 @@ export async function creaMonton(k, { T, s }, tope = TOPE) {
 
 export async function creaVivos(k, juego, suelo, C) {
   const m = await creaMonton(k, suelo), UNO = [1, 1, 1], RECTO = [0, 0, 0, 1]; let zAnt = null, abierta = null;
-  juego.oye?.((a) => { if (a.que === 'puerta' && a.tramo === 'casa') abierta = juego.ve.s; if (a.que === 'entra') abierta = null; });
+  juego.oye?.((a) => { if (a.que === 'puerta' && a.tramo === 'casa') abierta = -1; if (a.que === 'entra') abierta = null; });
   // un bloque de la carretera con Brinco en z = b: dónde está, cómo está girado y cuánto abulta
   const loseta = (i, z, zB, caido) => {
     const [cx, y] = camino(z + 0.5), a = azar(i, z), llega = suave(34 + a * 7, 20 + a * 7, z - zB), va = Math.max(0, (zB - z - 5 - a * 3) * 0.13, caido - a * 0.5 - (FIN - z) * 0.012), k1 = 1 - llega, e = eje(a - 0.5, azar(i, z, 1) - 0.5, azar(i, z, 2) - 0.5);
@@ -46,7 +46,7 @@ export async function creaVivos(k, juego, suelo, C) {
       if (ido < 1.4) for (let j = 0; j < 7; j++) for (let i = 0, nn = 6 + j * 6; i < nn; i++) { const w = (i / nn) * 6.2832 - f.t * 0.9 + j * 0.5, r = 0.6 + j, e = 1 - suave(0.3, 1.3, ido + azar(i, j, 9) * 0.4), p = [BOCA[0] + Math.cos(w) * r, BOCA[1] + Math.sin(w) * r, BOCA[2] - 5 - (7 - j) * 0.9]; m.pon(p, giro([0, 0, 1], w), p, [1.02 * e, 1.02 * e, 1.02 * e], HEBRAS[(i * 6 / nn + j) % 6 | 0], 1, C.punto, C.punto, { luz: 1.6 }); }
       m.yaCerca();
       // la puerta, con la luz de dentro
-      const t = abierta === null ? 0 : Math.max(0, ve.s - abierta), ab = suave(0.25, 1.2, t) * 1.75 + 0.05 * Math.sin(t * 7) * Math.exp(-t * 1.5) * (t > 1.2 ? 1 : 0), listo = suave(2.6, 2.9, f.t);
+      if (abierta === -1) abierta = f.t; const t = abierta === null ? 0 : Math.max(0, f.t - abierta), ab = suave(0.25, 1.2, t) * 1.75 + 0.05 * Math.sin(t * 7) * Math.exp(-t * 1.5) * (t > 1.2 ? 1 : 0), listo = suave(2.6, 2.9, f.t);
       if (listo) for (let y = 0; y < 2; y++) { const q = giro([0, 1, 0], ab), c = Math.cos(ab), s1 = Math.sin(ab), p = [4 + 0.5 * c + 0.094 * s1, y + 0.5, 0.094 * c - 0.5 * s1 + (1 - c) * 0]; m.pon(p, q, p, [listo, 1, 0.1875], HEBRAS[1], 0, C['puerta-' + (y ? 'arriba' : 'abajo')], C['puerta-' + (y ? 'arriba' : 'abajo')]); }
       if (ab > 0.02) { const l = suave(0, 0.6, ab); m.pon([4.5, 1, 0.9], RECTO, [4.5, 1, 0.9], [1, 2, 0.05], HEBRAS[1], 0, C.calcita, C.calcita, { luz: 7 * l, tinte: [1, 0.72, 0.36] }); }
       m.sube();

@@ -8,6 +8,7 @@ import { creaMundo, levanta, mapaDeNubes } from './mundo.js';
 import { creaVivos } from './vivos.js';
 import { creaCubea } from './cubea.js';
 import { BOCA } from './camino.js';
+import { forma } from './forma.js';
 import { HEBRAS } from './hebras.js';
 
 export const zona = (juego, base = './') => ({
@@ -23,6 +24,8 @@ export const zona = (juego, base = './') => ({
     const [suelo, pFon] = await Promise.all([creaMundo(k, mundo, h.sol), pinta(FONDO, capa(L0), { n: 'cielo de la casa', pro: 'mira' })]);
     mundo.caras = mundo.vuelan = null;
     const [vivos, brinco] = await Promise.all([creaVivos(k, juego, suelo, mundo.capas), juego.brinco?.(k)]), cubitos = brinco?.malla && await creaCubea(k, juego, suelo, mundo.capas, brinco);
-    return [brinco, cubitos, vivos, suelo, { opaco(q) { q.setPipeline(pFon); q.draw(3); } }];
+    // cuánto se ha vuelto de cubos sale de por dónde va
+    const [c0, c1] = forma.cubos, cubos = { prepara() { juego.ve.cubos = Math.min(1, Math.max(0, (juego.ve.pos[2] - c0) / (c1 - c0))); } };
+    return [cubos, brinco, cubitos, vivos, suelo, { opaco(q) { q.setPipeline(pFon); q.draw(3); } }];
   },
 });
