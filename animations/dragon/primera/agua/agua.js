@@ -1,6 +1,6 @@
 // Agua de la cascada: cortina, estallido al paso del dragón, gotas, bruma del choque y agua de las alas.
 // WebGPU puro y sin dependencias. No guarda estado entre fotogramas: cada punto sale de una fórmula del
-// segundo pedido, así que se puede saltar a cualquier momento. Cómo se usa y cómo funciona, en LEEME.md.
+// segundo pedido, así que se puede saltar a cualquier momento. Cómo se usa y cómo funciona, en ../../agua/LEEME.md.
 const COMUN = /* wgsl */`
 struct F {
   vp: mat4x4f,
