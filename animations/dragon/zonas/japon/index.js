@@ -6,14 +6,15 @@ import { dragon } from '../../motor/carga.js';
 import { creaDragon } from '../../motor/dragon.js';
 import { abre, creaPueblo } from './pueblo.js';
 import { COMUN, DENSIDAD, AMBIENTE, FONDO, CIELO } from './pueblo.wgsl.js';
-import { balon } from './plano.js';
+import { creaPoza, salpica } from './agua.js';
 
+const POZA = { x: 0, z: -515, r: 8, y: 61.68 };
 const PETALOS = [{ tipo: 'petalos', n: 9000, color: [0.34, 0.20, 0.17], color2: [0.40, 0.27, 0.23], luz: 0.4 }];
 
 export const japon = (base = new URL('./assets/', import.meta.url).href, { plano } = {}) => ({
   id: 'japon', base,
   async carga({ url, baja, foto }) {
-    plano ??= await fetch(url('plano.json')).then((r) => r.json()).then((p) => ({ balon: balon(p), ...p }));
+    plano ??= await fetch(url('plano.json')).then((r) => r.json());
     const [pack, dr, ...fotos] = await Promise.all([baja(url('japon.pack')).then(abre), dragon(url('../../../assets/dragon.glb'), plano, baja.cuenta), ...['japon-c', 'japon-n', 'hojas-c', 'hojas-n'].map((f) => foto(url(`${f}.webp`)))]);
     // el aire es la receta de la hora azul, con el cielo y la luz de aquí; la niebla que baja por la escalera va en DENSIDAD
     plano.ambiente ??= { de: 'hora-azul', sol: null, esol: null, exposicion: 1, cielo: 0, indirecta: [0.62, 0.92, 1.35], aire: 0.00022, niebla: 0.005, techo: 60.6, deshace: 4 };
@@ -25,8 +26,8 @@ export const japon = (base = new URL('./assets/', import.meta.url).href, { plano
     const { G, L0, HDR, PRO, tex, capa, pinta, una, niveles, datos: { dr } } = k, X = GPUTextureUsage;
     { const e = G.createCommandEncoder(); e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: k.tSol.createView(), depthClearValue: 1, depthLoadOp: 'clear', depthStoreOp: 'store' } }).end(); G.queue.submit([e.finish()]); }
     const tCie = tex(512, 256, HDR, X.TEXTURE_BINDING | X.STORAGE_BINDING | X.RENDER_ATTACHMENT, { niveles: 7 }); una(CIELO, [tCie.createView({ mipLevelCount: 1 })], 64, 32); niveles(tCie, HDR, 7); k.pon('cielo', tCie);
-    const [pueblo, aire, criatura, pFon] = await Promise.all([creaPueblo(k), creaAire(k, { estela: (t) => k.enT(plano.dragon.pos, t), suelo: 61 }), creaDragon(k, dr, { ambiente: AMBIENTE }), pinta(FONDO, capa(L0), { n: 'cielo del pueblo', pro: 'mira' })]);
-    const particulas = await import('../../motor/particulas.js').then((m) => { m.mezcla(k.ajustes.sinPetalos ? [] : [...PETALOS, ...m.estelaBalon(plano)], { base: [0.7, -0.05, 0.4], turbulencia: 0.8 }); return m.crea({ ...k, dr, va: {} }); });
-    return [criatura, pueblo, aire, particulas, { opaco(q) { q.setPipeline(pFon); q.draw(3); }, fuera: () => tCie.destroy() }];
+    const [pueblo, poza, aire, criatura, pFon] = await Promise.all([creaPueblo(k), creaPoza(k, POZA, plano.corte?.desde), creaAire(k, { estela: (t) => k.enT(plano.dragon.pos, t), suelo: 61 }), creaDragon(k, dr, { ambiente: AMBIENTE }), pinta(FONDO, capa(L0), { n: 'cielo del pueblo', pro: 'mira' })]);
+    const particulas = await import('../../motor/particulas.js').then((m) => { m.mezcla(k.ajustes.sinPetalos ? [] : [...PETALOS, ...(plano.corte ? salpica(POZA, plano.corte.desde) : []), ...m.estelaBalon(plano)], { base: [0.7, -0.05, 0.4], turbulencia: 0.8 }); return m.crea({ ...k, dr, va: {} }); });
+    return [criatura, pueblo, poza, aire, particulas, { opaco(q) { q.setPipeline(pFon); q.draw(3); }, fuera: () => tCie.destroy() }];
   },
 });

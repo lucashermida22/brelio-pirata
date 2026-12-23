@@ -1,0 +1,41 @@
+# Zona japonesa
+
+Pueblo de templos en una ladera, a la hora azul. Plano 2 del viaje del dragón (12 a 19 s). Diseño propio; las fotos y el helecho, en [`CREDITOS.md`](../../CREDITOS.md).
+
+```js
+import { japon } from './zonas/japon/index.js';
+motor({ zona: japon() });                       // con assets/plano.json
+motor({ zona: japon(base, { plano }) });        // con otro plano del mismo formato
+```
+
+Si el plano trae `balon`, sale su estela. Si trae `corte.desde`, la poza salpica en ese segundo.
+
+| Fichero | Qué hace |
+|---|---|
+| `index.js` | la zona: carga, aire, dragón, pétalos y poza |
+| `pueblo.js`, `pueblo.wgsl.js` | lee `japon.pack` y pinta terreno, casas, plantas, farolillos y telas |
+| `agua.js` | agua de la poza y salpicadura |
+| `assets/plano.json` | cámara y dragón; lo hace el tráiler |
+
+## Sitio
+
+Metros, `y` hacia arriba, todo en `tools/sitio.py`. La escalera sube de (0, 60, -540) a (0, 120, -640). La poza está en (0, -515), con 8 m de radio y el agua a 61,68.
+
+## Luz
+
+No hay sol. `cuece.py` calcula con rayos y tres rebotes cuánto cielo y cuánta luz de farolillos llega a cada vértice, y a un volumen (hueco 11) para lo que se mueve. El color de la hora lo ponen `deCielo` y `SUELTA` en `pueblo.wgsl.js`: cambiarlo no obliga a cocer de nuevo.
+
+## Rehacer
+
+Desde `tools/`, por este orden. Hacen falta `numpy`, `scipy`, `pillow` y `embreex`; `meshoptimizer` es opcional.
+
+```sh
+python3 terreno.py T.npz
+python3 pueblo.py P.pkl
+python3 texturas.py …                            # solo si cambian los materiales; ver su cabecera
+python3 arboles.py A.pkl ../assets FERN_02       # carpeta del modelo de Poly Haven, con textures/alpha.png
+python3 cuece.py T.npz P.pkl L.npz --rayos 96    # 45 s
+python3 empaca.py T.npz P.pkl A.pkl L.npz ../assets/japon.pack
+```
+
+Las caras de atrás no se pintan: un suelo del revés no da error, desaparece. Tras tocar `pueblo.py`, comprueba que `suelo` y `adoquin` miran hacia arriba.
