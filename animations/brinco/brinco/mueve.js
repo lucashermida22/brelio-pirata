@@ -19,7 +19,7 @@ export function creaMueve(huesos) {
   const s = {      // lo que tiene memoria
     fase: 0, zAnt: null, velAnt: null, corre: muelle(1.6, 1), rap: muelle(2, 1), ladea: muelle(2.2, 0.6), bota: muelle(3.4, 0.28), empuja: muelle(2.4, 0.4), carga: muelle(3.4, 0.66), cuerno: muelle(5, 0.3), largo: muelle(7, 0.16), aplasta: muelle(3.6, 0.24), aire: muelle(4, 0.8), sube: muelle(2.5, 0.7),
     oreja: [muelle(3.2, 0.2), muelle(3.5, 0.2)], orejaZ: [muelle(2.8, 0.22), muelle(3, 0.22)], trenza: [0, 1, 2].map((i) => [muelle(2.6 - i * 0.4, 0.16), muelle(2.4 - i * 0.4, 0.16)]), ana: muelle(3, 0.3), anaZ: muelle(2.2, 0.35), mochila: muelle(4, 0.2), testa: muelle(2.6, 0.4), bufanda: muelle(3, 0.2),
-    mareo: 0, giros: 0, estado: '', antes: '', brazo: muelle(3, 0.5), susto: muelle(4, 0.7), risa: muelle(4, 0.7), enfado: muelle(3, 0.8), boca: muelle(5, 0.7), viento: [0, 0, 0], cola: null, mira: [0, 0], queja: 0, cuando: 0,
+    mareo: 0, giros: 0, estado: '', antes: '', brazo: muelle(3, 0.5), susto: muelle(4, 0.7), risa: muelle(4, 0.7), enfado: muelle(3, 0.8), boca: muelle(5, 0.7), viento: [0, 0, 0], cola: null, mira: [0, 0], planta: [0, 0, 0, 0], queja: 0, cuando: 0,
   };
   const gesto = { ojos: [0, 0, 1, 0], ojosAna: [0, 0, 1, 0], viento: [0, 0, 0], carga: 0, mareo: 0 };      // hacia dónde miran (x, y), tamaño de la pupila, cuánto son espirales
   let tiempo = 0;
@@ -65,8 +65,8 @@ export function creaMueve(huesos) {
 
     // ---- patas ----
     for (let i = 0; i < 4; i++) {
-      const del = i < 2, g = i % 2 ? -1 : 1, p = vuelve(F - mez(PASEO[i], PISA[i], co)), apoya = mez(0.62, 0.36, co), amp = mez(17, 40, co) * (0.55 + 0.45 * suave(0, 5, rap));
-      let ang, sube; if (p < apoya) { ang = mez(-1, 1, p / apoya); sube = 0; } else { const u = (p - apoya) / (1 - apoya); ang = Math.cos(u * Math.PI); sube = Math.sin(u * Math.PI); }
+      const del = i < 2, g = i % 2 ? -1 : 1, p = vuelve(F - mez(PASEO[i], PISA[i], co)), apoya = mez(0.62, 0.36, co), amp = mez(17, 36, co) * (0.55 + 0.45 * suave(0, 5, rap));
+      s.planta[i] = suave(0, 0.07, p) * suave(apoya + 0.05, apoya - 0.02, p) * w; let ang, sube; if (p < apoya) { ang = mez(-1, 1, p / apoya); sube = 0; } else { const u = (p - apoya) / (1 - apoya); ang = Math.cos(u * Math.PI); sube = Math.sin(u * Math.PI); }
       const lento = seno(t * 0.33 + i * 0.25), aireA = del ? -34 - 9 * Math.sin(t * 9 + i) : 32 + 9 * Math.sin(t * 9 + i * 2), patalea = 26 * Math.sin(t * 15 + i * 1.7) * cg, pa = H(`pata${i}`), ca = H(`cana${i}`);
       pa.r = [ang * amp * w + aireA * A * (1 - tum * 0.4) + cg * (del ? -20 : 20) + patalea, 0, g * (4 * A + cg * 12 + tum * 8) + lad * 9 * w]; const enc = sube * w * mez(0.09, 0.2, co);
       pa.t = [0, enc * 0.9 - Math.min(0, est2) * 0.12 - bote * 0.55 * enSuelo - (est2 * 0.42) * enSuelo * 0.85, 0]; pa.e = [1, 1 + Math.min(0, est2) * 0.35 * enSuelo - enc * 0.6 + A * 0.05, 1];
@@ -104,6 +104,11 @@ export function creaMueve(huesos) {
     for (let i = 0; i < nh; i++) {
       const p = padre[i], a = sitio[i]; if (p >= 0) { const q = sitio[p], h = R[i]; por(mundo[p], de([a[0] - q[0] + h.t[0], a[1] - q[1] + h.t[1], a[2] - q[2] + h.t[2]], h.r, h.e, loc), mundo[i]); }
       const m = mundo[i]; quita.set(m); for (let j = 0; j < 12; j += 4) quita[j + 3] = m[j + 3] - (m[j] * a[0] + m[j + 1] * a[1] + m[j + 2] * a[2]); mat.set(quita, i * 12);
+    }
+    // la pata que apoya llega al suelo aunque el cuerpo bote, y ninguna lo atraviesa
+    if (w > 0.01) for (let i = 0; i < 4; i++) {
+      const p = I[`pata${i}`], c = I[`cana${i}`], alto = punto(mundo[c], [0, -sitio[c][1], 0]).reduce((z, x, j) => z + (x - ve.pos[j]) * ar[j], 0), q = alto < 0 ? -alto * w : -alto * s.planta[i];
+      for (const [h, k] of [[p, 0.45], [c, 1]]) for (let j = 0; j < 3; j++) { mundo[h][j * 4 + 3] += ar[j] * q * k; mat[h * 12 + j * 4 + 3] += ar[j] * q * k; }
     }
     // sobre los muelles: la base de los cuernos queda justo a LM del suelo, tenga la cabeza como la tenga
     if (est === 'carga') { const c0 = sitio[I.cabeza], b = punto(mundo[I.cabeza], [-c0[0], 1.75 - c0[1], 0.75 - c0[2]]), alto = b.reduce((z, x, j) => z + (x - ve.pos[j]) * ar[j], 0), k = suave(0.55, 0.98, cg); s.apoyo = (LM - alto) * k; } else s.apoyo = Math.abs(s.apoyo || 0) < 1e-3 ? 0 : s.apoyo * Math.exp(-dt * 14);
