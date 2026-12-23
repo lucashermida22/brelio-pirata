@@ -1,12 +1,13 @@
 // Página para mirar el plano del dragón y comparar los dos motores.  /animations/dragon/ver.html?t=4&motor=propio&escala=0.5
 const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), base = import.meta.url.replace(/[^/]*$/, 'assets/');
 import { compas } from '../../motor/webgpu/compas.js';
+import { avanza, latencia, freno, sonando, vigilaPestana } from '../selecciones/reloj.js';
 const toca = compas();
 const abre = {
-  propio: async (o) => (await import('./motor/index.js')).crea({ ...o, escala: +(q.get('escala') || 0), ajustes: { ...(q.has('puntos') && { cortinaPuntos: q.get('puntos') !== '0' }), ...(q.has('agua') && { agua: +q.get('agua') }) } }),
+  propio: async (o) => (await import('./motor/index.js')).crea({ ...o, desde: t, escala: +(q.get('escala') || 0), ajustes: { ...(q.has('puntos') && { cortinaPuntos: q.get('puntos') !== '0' }), ...(q.has('agua') && { agua: +q.get('agua') }) } }),
   hecho: async (o) => { const n = await (await import('./three/hecho.js')).crea({ canvas: o.canvas, avisa: o.avisa, plano, dragon: `${base}dragon.glb` }); n.tam(960, 402, 1); await n.calienta?.(); return n; },
 };
-let m = null, lienzo = null, plano = null, t = +(q.get('t') || 0), corre = !q.has('t'), antes = 0, turno = 0, salto = true, fps = 0, quieto = 0;
+let son = null, suena = false, m = null, lienzo = null, plano = null, t = +(q.get('t') || 0), corre = !q.has('t'), antes = 0, turno = 0, salto = true, fps = 0, vistos = 0, hechos = 0, cuando = 0, quieto = 0;
 const di = (s) => { $('#d').textContent = s; };
 // mientras carga, siempre se ve por dónde va; si algo falla, se ve qué
 let paso = '', desde = 0, cargando = false, corta = null;
@@ -29,24 +30,31 @@ async function pon(cual) {
   try {
     plano ??= await (await fetch(`${base}plano.json`)).json();
     const n = await abre[cual]({ canvas: lienzo, base, avisa, senal: corta.signal }); if (yo !== turno) return n.fuera();
-    m = n; cargando = false; mide(); salto = true; antes = 0; if (corre) t = 0;
+    m = n; cargando = false; $('#b').max = m.dur || plano.dur; mide(); salto = true; antes = 0; if (corre) t = 0;
   } catch (e) { console.error(e); if (yo === turno) falla(e); }
 }
 const en = (l, x) => { const i = Math.min(l.length - 2, Math.floor(x)), k = x - i; return typeof l[i] === 'number' ? l[i] + (l[i + 1] - l[i]) * k : l[i].map((a, j) => a + (l[i + 1][j] - a) * k); };
 function va(ahora) {
   requestAnimationFrame(va); if (!m) { antes = ahora; return; } if (!toca(ahora)) return;
-  const dt = Math.min(0.1, (ahora - (antes || ahora)) / 1000); antes = ahora; if (dt) fps = fps ? fps * 0.95 + 0.05 / dt : 1 / dt;
-  if (corre) { t += dt; if (t >= plano.dur) { t = 0; salto = true; } $('#b').value = t; }
+  const real = Math.min(0.1, (ahora - (antes || ahora)) / 1000), oye = suena && corre, marcha = oye ? avanza(real, t, son.oye()) : { dt: real }, dt = marcha.dt; antes = ahora; if (marcha.vuelve) son.ve(t); vistos++; if (ahora - cuando > 1000) { const k = m.pintados ?? vistos; fps = Math.max(0, k - hechos) * 1000 / (ahora - cuando); hechos = k; cuando = ahora; }
+  if (corre) { t += dt; if (t >= (m.dur || plano.dur)) { t = 0; salto = true; if (oye) son.entra(); } if (oye) son.paso(t); $('#b').value = t; }
   const c = plano.camara, x = Math.min(t * plano.fps, c.pos.length - 1.001);
-  m.cuadro(t, dt || 1 / 60, { pos: en(c.pos, x), target: en(c.target, x), fov: en(c.fov, x), near: 0.3, far: 3000, corte: salto }, false); salto = false;
+  if (m.pasa) t = m.pasa(t, dt || 1 / 60, salto); else m.cuadro(t, dt || 1 / 60, { pos: en(c.pos, x), target: en(c.target, x), fov: en(c.fov, x), near: 0.3, far: 3000, corte: salto }, false);
+  salto = false;
   if (Math.floor(ahora / 500) !== Math.floor((ahora - dt * 1000) / 500)) di(`${t.toFixed(1)} s · ${fps.toFixed(0)} fps · ${m.datos()}\n${detalle(m.detalle?.())}`);
   document.body.classList.toggle('solo', m && corre && ahora - quieto > 2500);
 }
 document.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => pon(b.dataset.m)));
-const pausa = () => { corre = !corre; $('#p').textContent = corre ? 'Pausa' : 'Seguir'; };
+const pausa = () => { corre = !corre; $('#p').textContent = corre ? 'Pausa' : 'Seguir'; if (suena) { if (corre) { son.ve(t); son.entra(); } else son.sal(); } };
 $('#p').addEventListener('click', pausa);
 $('#b').addEventListener('input', (e) => { if (corre) pausa(); t = +e.target.value; salto = true; });
+// el navegador solo deja sonar después de pulsar
+$('#s').addEventListener('click', async () => {
+  if (!son) { $('#s').disabled = true; try { son = await (await import('./sonido/index.js')).creaSonidoDragon({ volumen: (await import('../../app/volume.js')).trackGain, reloj: { latencia, freno, sonando } }); } finally { $('#s').disabled = false; } }
+  suena = !suena; $('#s').textContent = suena ? 'Sin sonido' : 'Con sonido'; if (!suena) return son.sal();
+  t = 0; salto = true; if (!corre) pausa(); else son.entra();
+});
 $('#f').addEventListener('click', () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()));
-addEventListener('pointermove', () => { quieto = performance.now(); }); addEventListener('resize', mide);
+vigilaPestana(() => { antes = 0; if (suena && corre) son.ve(t); }); addEventListener('pointermove', () => { quieto = performance.now(); }); addEventListener('resize', mide);
 if (!corre) $('#p').textContent = 'Seguir';
 pon(q.get('motor') || 'propio'); requestAnimationFrame(va);

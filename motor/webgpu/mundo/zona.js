@@ -1,6 +1,6 @@
 // Una zona completa del motor hecha con el mundo grande: relieve, bosque, cielo, aire y sombra del monte.
 //   const sierra = zonaMundo(describe, { plano, mas });      y luego m.prepara(sierra), m.cambia(sierra)
-//     describe  objeto de zonas/ (yosemite.js, dunas.js);  plano: cámara y ritmo, si hay recorrido
+//     describe  objeto de zonas/ (yosemite.js);  plano: cámara y ritmo, si hay recorrido
 //     mas       async (k, mundo) → piezas que viven en ella (dragón, edificios, partículas)
 import { v } from '../mates.js';
 import { creaMundo } from './index.js';

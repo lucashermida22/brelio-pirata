@@ -36,11 +36,11 @@ export async function creaMesa(E, G) {
   return {
     falta,       // a cuánto se queda cada palma de su sitio (Mati, tú), para las pruebas
     esconde() { mesa.visible = false; Tu.set({ visible: false }); },
-    // j: { x (de −.2 a 1: cuánto llevas ganado), golpe, gana, tf }
+    // j: { x (de −1, perdido, a 1, ganado), golpe, gana, tf, bis (la revancha) }
     cuadro(t, dt, j) {
       mesa.visible = true; ang = lerp(ang, (j.gana ? 1 : j.x * .86) * 1.28, 1 - Math.exp(-dt * (j.gana ? 26 : 16)));
       const a = ang + .012 * Math.sin(t * 47), u = [-Math.sin(a), Math.cos(a), 0], s = [Math.cos(a), Math.sin(a), 0], C = [u[0] * LARGO, ALTO + .03 + u[1] * LARGO, 0], junto = (k) => C.map((c, i) => c + s[i] * .012 * k);
-      cuerpo(G, false, junto(-1), u, s, t); G.careta(0); G.poder(.35); G.look({ ojos: 0 }); cuerpo(Tu, true, junto(1), u, s, t + 9);
+      cuerpo(G, false, junto(-1), u, s, t); G.careta(0); G.poder(j.bis ? .85 : .35); G.look({ ojos: 0 }); cuerpo(Tu, true, junto(1), u, s, t + 9);
       // cámara: tus ojos, con el peso cargado hacia donde va el brazo
       const c = E.cam, alto = innerWidth < innerHeight, g = j.golpe * .010; c.fov = alto ? 84 : 74; c.near = .04; c.pos = [.02 - .05 * a + g * Math.sin(t * 91), 1.76 + g * Math.sin(t * 77), D - .16]; c.target = [C[0] * (alto ? .8 : .35) + .04, 1.60 - .10 * Math.abs(s[1]) + g, -.35];
       madera.u.uRota = j.gana ? smooth(.03, .14, j.tf) : 0; Tu.flush(c); return { roll: a * .05 };
