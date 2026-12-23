@@ -1,0 +1,19 @@
+{
+  "nota": "Segundos de «No vendemos galletas» (teclas ana, nana y jaca). Un solo reloj para imagen, rótulos y sonido: si se cambia aquí, hay que volver a mezclar el sonido (tools/galletas_sonido.py).",
+  "fin": 131.15, "finJaca": 27,
+  "escenas": {
+    "pregunta": [0, 6], "ana": [6, 13], "regala": [13, 20], "seLaLlevan": [20, 27], "presentan": [27, 40.6], "persecucion": [40.6, 45.8],
+    "tablero": [45.8, 76.6], "campamento": [76.6, 81], "insignias": [81, 86.15], "mochila": [86.15, 93.75], "hilos": [93.75, 99.75], "ronda": [99.75, 115.85],
+    "decima": [115.85, 121.85], "traca": [121.85, 126.05], "fin": [126.05, 131.15]
+  },
+  "golpes": {
+    "aviso": 2.4, "habla": 3.2, "salta": 6.15, "grito": 6.9, "frase": 8.4, "contador": 10.2, "muerde1": 15.6, "crece1": 16.2, "avisos": 18.2,
+    "estampida": 20.4, "vuela": 21.6, "jaca": 23.6, "ultimaHora": 24.6, "pam": 42.2, "galletaaas": 43.0, "congela": 50.9, "compra": [52.6, 53.5, 54.3, 55.0, 55.6], "sinergia": 57.2,
+    "listos": 59.2, "cobra": 77.5, "puntadas": [81.469, 81.937, 82.405, 82.874, 83.343, 83.811, 84.28], "agarra": 84.935, "tapa": 85.498, "lata": 86.35, "saca": [86.65, 87.55, 88.45, 89.35, 90.25, 91.15], "luz": 93.95, "abre": 95.95,
+    "hilos": 96.75, "nooo": 97.55, "clonc": 116.1, "atras": [116.4, 116.65], "decima": 118.25, "hipo": 119.85, "alivio": 120.35, "pum": 121.85, "vuelan": 123.35,
+    "aterriza": 127.45, "faltan": 127.85, "cierre": 129.15, "comidas": [102.25, 103.65, 105.53, 107.4, 109.27, 111.15, 112.55, 113.49, 118.25], "toc": 130.4
+  },
+  "entrada": {"huellas": 46.0, "pisadas": [46.0, 46.2, 46.4, 46.6, 46.8, 47.0, 47.2], "mira": 47.2, "linea": 47.4, "lineaFin": 49.2, "rey": 48.2, "frena": 48.8, "sola": 49.2, "cruza": 50.5},
+  "partida": {"transforma": 51.1, "combate": 60.6, "choque": 62.0, "farol": 62.9, "carga": 64.2, "rayo": 65.6, "pisoton": 67.2, "bocado": 68.4, "plegado": 69.0, "mazazo": 70.1, "ulti": 71.2, "victoria": 72.8, "vuelve": 74.4},
+  "cancion": {"entra": 99.9, "compas": 100.84, "dura": 0.937, "compases": 16, "sale": 115.83}
+}

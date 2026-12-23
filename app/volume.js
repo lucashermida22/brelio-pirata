@@ -23,5 +23,8 @@ export function setVolume(v) {
   for (const r of live) { const el = r.deref(); if (!el) { live.delete(r); continue; } desc.set.call(el, Math.min(1, Math.max(0, (el._rv ?? 1) * G))); }
   ctxs.forEach((g) => { try { g.gain.value = g._base * G; } catch (e) { ctxs.delete(g); } });
 }
+// un solo contexto de Web Audio para las animaciones que lo pidan, creado y despertado dentro del toque
+let comun = null;
+export function contextoComun() { try { comun = comun && comun.state !== 'closed' ? comun : new (window.AudioContext || window.webkitAudioContext)(); if (comun.state !== 'running') comun.resume().catch(() => {}); } catch (e) { comun = null; } return comun; }
 // para el sonido sintetizado: registra su ganancia maestra
 export function trackGain(g, base) { g._base = base; g.gain.value = base * G; ctxs.add(g); return g; }

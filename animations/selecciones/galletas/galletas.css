@@ -1,0 +1,48 @@
+/* Rótulos de «No vendemos galletas» (rotulos.js los mueve con el reloj de la escena). --u: 1 % de un 16:9 que quepa, algo mayor en móvil vertical */
+/* La página lleva la clase `gl` en la capa del versus: la raíz se llama gl-todo para que nada de aquí caiga sobre los demás marcadores */
+.gl-todo{--u:max(min(1cqw,1.7778cqh),min(1.75cqw,.9cqh));--tinta:#160d08;--oro:#ffd84a;--pan:#c6102e;position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden;contain:strict;container-type:size;color:#fff;font-family:"Anton",Impact,"Arial Narrow",sans-serif;line-height:1;-webkit-font-smoothing:antialiased}
+.gl-todo [hidden],.gl-todo[hidden]{display:none!important}
+.gl-todo *{box-sizing:border-box;margin:0;padding:0}
+.gl-todo svg{display:block;width:100%;height:100%;overflow:visible}
+.gl-todo b,.gl-todo em,.gl-todo small,.gl-todo i,.gl-todo p{display:block;font-weight:400;font-style:normal}
+/* gritos */
+.gl-g{position:absolute;left:0;right:0;text-align:center;will-change:transform,opacity}
+.gl-g b{font-style:italic;paint-order:stroke fill;color:var(--oro);font-size:calc(var(--u)*12);-webkit-text-stroke:calc(var(--u)*1.1) var(--tinta);text-shadow:calc(var(--u)*.55) calc(var(--u)*.55) 0 var(--tinta);transform:skewX(-9deg)}
+.gl-g small{font-style:italic;paint-order:stroke fill;font-size:calc(var(--u)*3.6);letter-spacing:.05em;-webkit-text-stroke:calc(var(--u)*.6) var(--tinta);margin-top:.35em;transform:skewX(-9deg)}
+.gl-g.medio b{font-size:calc(var(--u)*7.6);-webkit-text-stroke-width:calc(var(--u)*.85);color:#fff}
+.gl-g.chico b{font-size:calc(var(--u)*4.7);-webkit-text-stroke-width:calc(var(--u)*.65);color:#fff;text-shadow:calc(var(--u)*.3) calc(var(--u)*.3) 0 var(--tinta)}
+.gl-g.rojo b{color:#ff3d2a}.gl-g em{color:var(--oro);display:inline}
+.gl-g.titulo b{font-size:calc(var(--u)*17);letter-spacing:.04em;color:#fff;-webkit-text-stroke-width:calc(var(--u)*1.3)}
+.gl-g.titulo.rojo b{color:#ff3d2a}
+/* contador */
+.gl-n{position:absolute;right:5cqw;top:12cqh;text-align:right;will-change:transform,opacity}
+.gl-n small{font-size:calc(var(--u)*2.1);letter-spacing:.08em;paint-order:stroke fill;-webkit-text-stroke:calc(var(--u)*.4) var(--tinta)}
+.gl-n b{font-style:italic;font-size:calc(var(--u)*7.4);font-variant-numeric:tabular-nums;color:var(--oro);paint-order:stroke fill;-webkit-text-stroke:calc(var(--u)*.85) var(--tinta)}
+/* avisos sobre las cabezas, corazones y estrellas: van pegados a un punto del mundo */
+.gl-p{position:absolute;left:0;top:0;width:calc(var(--u)*5);height:calc(var(--u)*6.2);margin:calc(var(--u)*-6.2) 0 0 calc(var(--u)*-2.5);will-change:transform,opacity;transform-origin:50% 100%}
+.gl-p.cor{width:calc(var(--u)*4);height:calc(var(--u)*3.7);margin:calc(var(--u)*-1.8) 0 0 calc(var(--u)*-2)}
+.gl-p.est{width:calc(var(--u)*13);height:calc(var(--u)*4.6);margin:calc(var(--u)*-4.6) 0 0 calc(var(--u)*-6.5)}
+.gl-p.mas{width:auto;height:auto;margin:calc(var(--u)*-4) 0 0 calc(var(--u)*-3);font-style:italic;font-size:calc(var(--u)*4.4);color:#8dff6a;paint-order:stroke fill;-webkit-text-stroke:calc(var(--u)*.6) var(--tinta)}
+/* barra de galletas */
+.gl-b{position:absolute;left:50%;top:7.5cqh;width:calc(var(--u)*46);margin-left:calc(var(--u)*-23);will-change:transform,opacity}
+.gl-b p{display:flex;justify-content:space-between;align-items:baseline;font-size:calc(var(--u)*2.7);letter-spacing:.05em;paint-order:stroke fill;-webkit-text-stroke:calc(var(--u)*.5) var(--tinta);margin-bottom:calc(var(--u)*.7)}
+.gl-b p b{font-size:1.35em;color:var(--oro);font-variant-numeric:tabular-nums}
+.gl-b div{display:flex;gap:calc(var(--u)*.45);height:calc(var(--u)*2.5);padding:calc(var(--u)*.4);background:var(--tinta);border-radius:calc(var(--u)*.7);box-shadow:0 0 0 calc(var(--u)*.22) #e7d6a8}
+.gl-b div i{flex:1;border-radius:calc(var(--u)*.3);background:#3b2c22;transition:none}.gl-b div i.si{background:linear-gradient(#ffd98a,#d98d2c)}.gl-b.lleno div i{background:linear-gradient(#ff9a7a,#e0241a)}
+/* última hora */
+.gl-u{position:absolute;left:4cqw;right:4cqw;bottom:7cqh;will-change:transform}
+.gl-u small{display:inline-block;background:var(--pan);font-size:calc(var(--u)*2.7);padding:.32em .8em .36em;letter-spacing:.06em}
+.gl-u b{background:#fff;color:var(--tinta);font-size:calc(var(--u)*5.6);padding:.2em .42em .26em;white-space:nowrap}
+.gl-u p{background:var(--tinta);color:#ffe9b0;font:600 calc(var(--u)*2.1)/1.2 "Plus Jakarta Sans",system-ui,sans-serif;padding:.55em 1.1em .6em;white-space:nowrap;overflow:hidden}
+/* la misma noticia, de boca en boca: se le van cayendo palabras */
+.gl-u.va{right:auto;transform-origin:0 100%}.gl-u.va b{display:flex;overflow:hidden}.gl-u.va b span{display:block;padding-right:.24em;will-change:transform}.gl-u.va b span:last-child{padding:0}
+/* quién es cada uno */
+.gl-c{position:absolute;left:4cqw;top:9cqh;padding-left:calc(var(--u)*1.5);border-left:calc(var(--u)*.55) solid var(--oro);will-change:transform,opacity}
+.gl-c b{font-size:calc(var(--u)*5.2);text-transform:uppercase;letter-spacing:.01em;paint-order:stroke fill;-webkit-text-stroke:calc(var(--u)*.7) var(--tinta)}
+.gl-c p{position:relative;white-space:pre-line;font:700 calc(var(--u)*2.3)/1.25 "Plus Jakarta Sans",system-ui,sans-serif;margin-top:.45em;paint-order:stroke fill;-webkit-text-stroke:calc(var(--u)*.55) var(--tinta)}
+.gl-c em{position:absolute;left:0;top:1.3em;color:var(--oro);opacity:0}.gl-c p.no{text-decoration:line-through;text-decoration-color:#ff3d2a;text-decoration-thickness:.14em}.gl-c p.no em{opacity:1;display:inline-block}
+/* bocadillos */
+.gl-d{position:absolute;left:50%;bottom:8cqh;width:max-content;max-width:min(88cqw,calc(var(--u)*62));padding:calc(var(--u)*3) calc(var(--u)*4.4) calc(var(--u)*2.8);background:#fff6df;color:#5a3b22;border:calc(var(--u)*.45) solid #5a3b22;border-radius:calc(var(--u)*4.2);transform-origin:50% 100%;will-change:transform}
+.gl-d small{position:absolute;left:calc(var(--u)*3);top:calc(var(--u)*-2.3);padding:.42em 1em .5em;background:#7cb518;color:#fff;border:calc(var(--u)*.4) solid #5a3b22;border-radius:9em;font:800 calc(var(--u)*2.2)/1 "Plus Jakarta Sans",system-ui,sans-serif;transform:rotate(-3deg)}
+.gl-d p{font:800 calc(var(--u)*3.5)/1.28 "Plus Jakarta Sans",system-ui,sans-serif}.gl-d p span{display:inline;white-space:pre-wrap}
+@media (prefers-reduced-motion:reduce){.gl-g{transform:none!important}}
