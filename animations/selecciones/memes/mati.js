@@ -20,10 +20,10 @@ export const mati = [{
   async monta(K) {
     const { E, au } = K, [A, Mu, T, Al, Mo, Tz, Tc, Po, Pc, On, Le] = await Promise.all([K.amigos(), K.muleta(), K.tiburon(), K.aleta(), K.montana(), K.trozos('tierra', { n: 230, origen: [0, .2, CEN[2]], radio: 7.5, vel: [6, 17], abre: 6, tam: [.07, .5], dura: .7 }), K.trozos('cumbre', { n: 170, origen: [0, 5, CEN[2]], radio: 2, vel: [3, 15], abre: 9, tam: [.12, .85], color: [.16, .14, .125], cesped: 0, dura: .15, suelo: .1, seed: 12 }), K.polvo('montana', { r: 8.5, alto: 3 }), K.polvo('cumbre', { n: 34, r: 3.4, alto: 3, tint: [.55, .52, .5], seed: 8 }), K.onda('tierra'),
       K.letras('montana', [[-5.4, 5.6, 1, 2.5, .12], [-7.4, 3.4, 1.4, 2, .05], [-4.3, 7.6, .4, 1.6, .2], [5.2, 6.9, .8, 2.2, -.08], [7.2, 5, 1.2, 2.5, .06], [6.0, 2.9, 1.6, 1.7, -.03], [8.4, 7.4, 0, 1.5, .1]].map(([x, y, z, h, g], i) => ({ pos: [x, y, z + ZM], h, giro: g, t: i * .13 })))]);
-    const es = K.F.createNube(E, 34), R = rng(8), ee = Array.from({ length: 34 }, () => [R(), R(), R()]); K.pieza('estela', () => es); let poderEl, gritoEl, musica;
+    const es = K.F.createNube(E, 34), R = rng(8), ee = Array.from({ length: 34 }, () => [R(), R(), R()]); K.pieza('estela', () => es); let poderEl, gritoEl;
     const sube = (t) => { const k = clamp((t - 3.3) / 1.25); return lerp(-6.8, 0, 1 - Math.pow(1 - k, 2.6)) + (k >= 1 ? .1 * Math.exp(-(t - 4.55) * 5) * Math.sin((t - 4.55) * 22) : 0); };
     return {
-      entra() { musica = K.banda('tema_montana'); au.play('latido', { gain: 1.2 }); au.play('publico_uh', { delay: .6 }); poderEl = gritoEl = null; },
+      entra() { K.banda('tema_montana'); au.play('latido', { gain: 1.2 }); au.play('publico_uh', { delay: .6 }); poderEl = gritoEl = null; },
       paso(u, dt) {
         const f = ruta(u), g = ruta(u + .05), hunde = smooth(2.25, 2.75, u), my = sube(u), tb = clamp((u - 7.55) / .75), ty = lerp(-6.5, RELLANO - .42, 1 - Math.pow(1 - tb, 3)) + .25 * Math.sin(clamp((u - 8.2) * 2.2) * Math.PI);
         // la aleta y su estela de césped
@@ -45,7 +45,7 @@ export const mati = [{
         E.shadowFocus.c = u < 3.2 ? [f[0], .5, f[2]] : [0, 3, ZM - 1]; E.shadowFocus.r = u < 3.2 ? 5 : u < 5.3 ? 13 : 7;
         E.post.flash[3] = .55 * Math.exp(-Math.abs(u - 7.6) * 14); E.post.exposure = 1.02;
         // sonido y rótulos
-        K.sigue(musica, u); if (cruza(u, dt, .8) || cruza(u, dt, 1.5) || cruza(u, dt, 2.05)) au.play('latido', { gain: 1.4 }); if (cruza(u, dt, 3.15)) { K.suena('montana'); au.play('publico_uh', { gain: 1.2 }); }
+        if (cruza(u, dt, .8) || cruza(u, dt, 1.5) || cruza(u, dt, 2.05)) au.play('latido', { gain: 1.4 }); if (cruza(u, dt, 3.15)) { K.suena('montana'); au.play('publico_uh', { gain: 1.2 }); }
         if (cruza(u, dt, 5.55)) { poderEl = K.rotulo('poder', 'NIVEL DE PODER', '9.000'); au.play('brillo'); } if (poderEl && u < 7.5) poder(K, poderEl, u - 5.55); if (cruza(u, dt, 7.5)) { K.quita(poderEl); K.suena('explosion', { gain: .9 }); au.play('petardo3'); }
         if (cruza(u, dt, 8.1)) K.suena('rugido', { gain: 1 }); if (cruza(u, dt, 8.3)) { gritoEl = K.rotulo('grito rojo abajo tiembla', '¡ROAAAAR!'); au.play('publico_gol', { gain: .8 }); } if (cruza(u, dt, 9.75)) K.quita(gritoEl); if (cruza(u, dt, 10.35)) { K.rotulo('stand', '「 Stand: EL TIBURÓN 」'); au.play('grafico3'); }
         if (cruza(u, dt, 12.15)) { document.querySelector('.mm .stand')?.remove(); K.rotulo('sepia'); K.rotulo('continuara', 'CONTINUARÁ'); au.play('bocina', { gain: .5 }); }
@@ -128,9 +128,9 @@ export const mati = [{
 {
   id: 'copa', dur: 10.4, win: true,
   async monta(K) {
-    const { E, X, au } = K, [A, Mu, T, Tz, Po] = await Promise.all([K.amigos(), K.muleta(), K.tiburon(), K.trozos('copa', { n: 170, origen: [0, .1, -3.9], radio: 2.4, vel: [5, 14], abre: 4, tam: [.05, .4], dura: .3, seed: 31 }), K.polvo('copa', { n: 40, r: 4.2, alto: 2 })]), h = X.podio?.h ?? .6; let car, musica;
+    const { E, X, au } = K, [A, Mu, T, Tz, Po] = await Promise.all([K.amigos(), K.muleta(), K.tiburon(), K.trozos('copa', { n: 170, origen: [0, .1, -3.9], radio: 2.4, vel: [5, 14], abre: 4, tam: [.05, .4], dura: .3, seed: 31 }), K.polvo('copa', { n: 40, r: 4.2, alto: 2 })]), h = X.podio?.h ?? .6; let car;
     return {
-      entra() { car = null; musica = K.banda('tema_copa'); if (X.copa) X.copa.cup.visible = true; au.play('latido', { gain: 1.3 }); },
+      entra() { car = null; K.banda('tema_copa'); if (X.copa) X.copa.cup.visible = true; au.play('latido', { gain: 1.3 }); },
       paso(u, dt) {
         const s = clamp((u - 1.6) / .8), y = lerp(-6.6, h - .55, 1 - Math.pow(1 - s, 3)), muerde = smooth(3.15, 3.6, u), cierra = smooth(3.55, 3.68, u), sube = smooth(3.9, 4.8, u), rug = smooth(1.9, 2.2, u) * (1 - smooth(2.7, 3.0, u)), er = smooth(7.7, 7.85, u) * (1 - smooth(8.3, 8.6, u));
         K.ve(T, u > 1.55); T.root.pos = [0, y + .25 * sube, -3.7 + .85 * muerde * (1 - sube)]; T.root.rot = [.06 + (.36 * muerde) * (1 - sube) + .1 * er, 0, 0]; T.root.dirty = true; T.set({ boca: .10 + .62 * rug + .66 * smooth(2.9, 3.2, u) * (1 - cierra) + .08 * (.5 + .5 * Math.sin(u * 13)) * smooth(4.6, 4.9, u) * (1 - smooth(6.4, 6.8, u)) + .5 * er, giro: .22 * Math.sin(u * 1.4) * sube, onda: .05, brasa: .2 + .7 * rug });
@@ -139,7 +139,7 @@ export const mati = [{
         // Mati, delante, ni se inmuta
         plantado(A, u); A.set(MM, { pos: [2.55, 0, 3.4], yaw: -.35, visible: u > 4.55 }); A.set(1, { visible: false }); A.flush(); K.ve(A, true); K.ve(Mu, u > 4.55); muletaEnMano(K, A, Mu);
         K.luces([{ pos: [0, 4.6, 2.4], color: [15, 11, 6].map((v) => v * smooth(1.6, 2.4, u)), radius: 11 }]); E.shadowFocus.c = [0, 2.2, -1]; E.shadowFocus.r = 7; E.post.flash[3] = .35 * Math.exp(-Math.abs(u - 1.62) * 12);
-        K.sigue(musica, u); if (cruza(u, dt, .35)) { car = K.rotulo('cartela', '…¿o no?'); au.play('bajon', { gain: .7 }); } if (cruza(u, dt, 1.45)) { K.quita(car); K.suena('montana', { gain: .9 }); } if (cruza(u, dt, 1.9)) K.suena('rugido'); if (cruza(u, dt, 3.6)) { au.play('tropezon'); au.play('publico_ooh'); } if (cruza(u, dt, 5.1)) { car = K.rotulo('grito', 'EL TIBURÓN'); const p = document.createElement('b'); p.textContent = 'El verdadero ganador es…'; car.prepend(p); car.classList.add('ganador'); au.play('publico_gol'); au.play('bocina', { gain: .7 }); } if (cruza(u, dt, 7.7)) { K.suena('rugido', { gain: .8 }); au.play('publico_risa', { delay: .8 }); K.rotulo('stand', '¡BUUURP!'); }
+        if (cruza(u, dt, .35)) { car = K.rotulo('cartela', '…¿o no?'); au.play('bajon', { gain: .7 }); } if (cruza(u, dt, 1.45)) { K.quita(car); K.suena('montana', { gain: .9 }); } if (cruza(u, dt, 1.9)) K.suena('rugido'); if (cruza(u, dt, 3.6)) { au.play('tropezon'); au.play('publico_ooh'); } if (cruza(u, dt, 5.1)) { car = K.rotulo('grito', 'EL TIBURÓN'); const p = document.createElement('b'); p.textContent = 'El verdadero ganador es…'; car.prepend(p); car.classList.add('ganador'); au.play('publico_gol'); au.play('bocina', { gain: .7 }); } if (cruza(u, dt, 7.7)) { K.suena('rugido', { gain: .8 }); au.play('publico_risa', { delay: .8 }); K.rotulo('stand', '¡BUUURP!'); }
       },
       camara(u) { if (u < 1.55) return K.toma(seg(u, 0, 1.6), { pos: [0, 1.5 + h, 9.2], target: [0, 1.7 + h, 0], fov: 32 }, { pos: [0, 1.4 + h, 8.4], target: [0, 1.75 + h, 0], fov: 32 }); if (u < 4.5) return K.tiembla(K.toma(seg(u, 1.55, 2.9), { pos: [2.6, 1.0, 10.6], target: [0, 3.0, -1], fov: 40 }, { pos: [2.0, 1.1, 8.8], target: [0, 3.0, 0], fov: 38 }), u, 2 * Math.exp(-(u - 1.6) * 1.8) + 1.4 * Math.exp(-Math.abs(u - 3.65) * 6)); return K.toma(seg(u, 4.5, 5.6), { pos: [-1.4, .7, 10.2], target: [.4, 2.65, 0], fov: 42 }, { pos: [-.6, .75, 9.4], target: [.4, 2.7, 0], fov: 41 }); },
       sal() { if (X.copa) X.copa.cup.visible = true; },

@@ -18,6 +18,9 @@ au.start(); au.volume(.8);             // reintentar tras un gesto del usuario �
 au.stopAll(.15); au.close();           // dispose() es lo mismo que close()
 ```
 
+La imagen va detrás de lo que se oye (`reloj.js`; la regla, en `docs/MOTOR-SELECCIONES.md`): `au.oye()` da el segundo de la película que está sonando, `au.recoloca()` devuelve el sonido a donde está la imagen, y lo que devuelve
+`au.music()` lleva `oye()` y `ve(segundo)` para lo mismo. Una escena con su propia pista usa `pista.js`.
+
 `at()` y `win()` se recolocan solos si el tiempo salta, y llevan himno, ambientes, túnel, pirotecnia y narrador.
 Lo que **no** ponen: el helicóptero y el golpe de cada ficha de jugador (`au.play('carta')`).
 Huevo «dep»: dejar de llamar a `at()` y hacer `au.stopAll(.15); au.play('focos_off'); au.music('dep')`; la caída está en 3,810 s y luego se repite sola.
