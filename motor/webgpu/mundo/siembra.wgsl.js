@@ -1,7 +1,7 @@
 // Lo sembrado: no se guarda ninguna lista. Cada parcela tiene sus huecos, y en cada fotograma la gráfica decide qué hay en cada uno, si se ve y con cuánto detalle.
 import { MUNDO } from './terreno.wgsl.js';
 import { RUIDOS } from './relieve.wgsl.js';
-export const LADO = 64, HUECOS = 12;      // parcela en metros, y huecos por lado
+export const LADO = 64, HUECOS = 14;      // parcela en metros, y huecos por lado
 
 const PLANTA = /* wgsl */`struct Planta { p: vec3f, h: f32, giro: f32, clase: u32, tono: f32, f: f32 };`;      // f: 0..1 entra por trama; -1..0 sale
 
@@ -13,13 +13,13 @@ fn pon(q: u32, x: Planta) { let i = atomicAdd(&Ar[q * 5u + 1u], 1u); if (i < TOP
   let ce = Pa[w.x]; let hu = ce.xy / ${LADO}. * ${HUECOS}. + vec2f(l.xy); let id = vec2i(round(hu)); let a = h2(id, 5) * .5 + .5; let b = h2(id, 9) * .5 + .5;
   // de lejos hay menos y algo más anchos
   let p2 = (hu + .1 + .8 * a) * ${LADO}. / ${HUECOS}.; let d0 = distance(p2, M.cam.xz); let ralo = mix(1., .3, smoothstep(700., E.agua.z, d0)); if (fract(b.x * 7.31 + a.y) > ralo + .04) { return; }
-  let q = norm(p2, 0.); let N = abreN(q.xy); let h = alto(p2); let pr = siembra(p2, h, N, q.z, q.w); var t = b.y; var c = 4u; for (var i = 0u; i < 4u; i++) { if (t < pr[i]) { c = i; break; } t -= pr[i]; } if (c == 4u) { return; }
-  let e = E.esp[c * 2u]; let tm = mix(e.x, e.y, a.x * a.x) * mix(1.25, 1., ralo); let d = distance(vec3f(p2.x, h, p2.y), M.cam.xyz); let ve = E.esp[c * 2u + 1u].w; if (d > ve) { return; }
+  let q = norm(p2, 0.); let N = abreN(q.xy); let h = alto(p2); let pr = siembra(p2, h, N, q.z, q.w); var t = b.y; var c = 9u; for (var i = 0u; i < 8u; i++) { if (t < pr[i]) { c = i; break; } t -= pr[i]; } if (c == 9u) { return; }
+  let e = E.esp[c * 2u]; let tm = mix(e.x, e.y, sat(a.x * a.x * .8 + .55 * rug(p2 / 63., 91).x + .12)) * mix(1.25, 1., ralo); let d = distance(vec3f(p2.x, h, p2.y), M.cam.xyz); let ve = E.esp[c * 2u + 1u].w; if (d > ve) { return; }
   var x = Planta(vec3f(p2.x, h - tm * .02 - (1. - N.y) * tm * .05, p2.y), tm, b.x * 6.2831853, u32(e.z) | (c << 8u), a.y, 1.); let m = u32(e.z); let r = tm * .62;
   let ctr = x.p + vec3f(0., tm * .5, 0.); let sq = (E.cerca * vec4f(ctr, 1.)).xy; if (all(abs(sq) < vec2f(1. + tm / 200.)) && distance(p2, centroCerca()) < E.mira.w * 1.2) { pon(${topes.length - 1}u - ${topes.filter((t) => t.sombra).length - 1}u + m, x); }
   let D = ctr - M.cam.xyz; let z = dot(D, M.f.xyz); if (z < -r || abs(dot(D, M.r.xyz)) > z * M.r.w + r * sqrt(1. + M.r.w * M.r.w) || abs(dot(D, M.u.xyz)) > z * M.u.w + r * sqrt(1. + M.u.w * M.u.w)) { return; }
   let k = d / tm;      // cuántas veces su altura está de lejos
-  x.f = 1. - smoothstep(ve * .85, ve, d); let c1 = 4.; let c2 = 11.;
+  x.f = 1. - smoothstep(ve * .85, ve, d); let c1 = 5.5; let c2 = 15.;
   if (k < c1) { pon(m * 2u, x); } else if (k < c2 * 1.12) { var y = x; if (k > c2) { y.f = 1. - (k - c2) / (c2 * .12); } pon(m * 2u + 1u, y); }
   if (k >= c2) { if (k < c2 * 1.12) { x.f = -(k - c2) / (c2 * .12); } pon(${topes.findIndex((t) => t.lejos)}u, x); }
 }
@@ -33,9 +33,9 @@ fn sopla(p: vec3f, h: f32, t: f32) -> vec3f { let r = textureSampleLevel(tRui, s
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec3f, @location(2) n: vec3f, @location(3) uv: vec2f, @location(4) @interpolate(flat) k: vec4f, @location(5) l: vec2f, @location(6) @interpolate(flat) t: vec3f };      // k: foto, tono, trama, clase
 // luz de una hoja o un tronco en el mundo
 fn pintaPlanta(c0: vec3f, N: vec3f, p: vec3f, q: vec3f, hoja: f32, oc: f32, s: vec4f, sombra: f32) -> Sale {
-  let g = grano(s.xy); let luz = luzEn(p.xz); let V0 = normalize(M.cam.xyz - p); var so = smoothstep(-3., 5., p.y - luz.x) * solDragon(p, .008, g, .001); if (sombra > .5) { so *= solCerca(p + M.sol.xyz * .5, g); }
-  let ndl = dot(N, M.sol.xyz); let am = cielo(normalize(N + vec3f(0., .7, 0.)), 6.) * luz.y * 1.4; let atras = pow(sat(dot(-V0, M.sol.xyz)), 4.); var L = c0 * oc * (am + ESOL * .08 + ESOL * so * mix(sat(ndl), sat(ndl * .7 + .3), hoja * .6));
-  L += c0 * vec3f(1.15, 1.1, .45) * ESOL * so * hoja * oc * (sat(-ndl) * .25 + atras * .42); L += min(brillo(N, V0, M.sol.xyz, .62, vec3f(.03)) * PI, vec3f(.08)) * ESOL * so * oc;
+  let g = grano(s.xy); let luz = luzEn(p.xz); let V0 = normalize(M.cam.xyz - p); var so = smoothstep(-3., 5., p.y - luz.x) * solDragon(p, .008, g, .001) * solNubes(p); if (sombra > .5) { so *= solCerca(p + M.sol.xyz * .5, g); }
+  let ndl = dot(N, M.sol.xyz); let am = cielo(normalize(N + vec3f(0., .7, 0.)), 6.) * luz.y * 1.4; let atras = pow(sat(dot(-V0, M.sol.xyz)), 4.); var L = c0 * oc * (am + ESOL * .08 + ESOL * so * mix(sat(ndl), sat(ndl * .7 + .3), hoja * .6) + ESOL * luz.w * .3);
+  L += c0 * vec3f(1.05, 1.1, .5) * ESOL * so * hoja * oc * (sat(-ndl) * .25 + atras * .42); L += min(brillo(N, V0, M.sol.xyz, .62, vec3f(.03)) * PI, vec3f(.08)) * ESOL * so * oc;
   let z = dot(p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conAire(L, s.xy * M.tam.zw, z), 1.), vec4f(vel(p, q), 0., 1.));
 }
 fn trama(f: f32, s: vec4f) -> bool { let g = grano(s.xy); return select(g > f, g <= 1. + f, f < 0.) ; }`;

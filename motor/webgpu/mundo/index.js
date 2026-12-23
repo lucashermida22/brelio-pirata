@@ -13,7 +13,7 @@ import { FOTOS } from './fotos.js';
 const F32 = (...a) => new Float32Array(a), FINO = 8192, LEJOS = 32768, PARCELAS = FINO / LADO;
 const punto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
-const AJUSTES = { n: 4096, luz: 2048, sombra: 2048, radio: 230, vista: 3400, detalle: 1.7, foto: 1024, cerca: 700, media: 5000, lejos: 90000 };
+const AJUSTES = { n: 4096, luz: 2048, sombra: 2048, radio: 230, vista: 3400, detalle: 1.7, foto: 1024, cerca: 1500, media: 9000, lejos: 130000 };
 const tex = (G, w, format, usage, capas = 1, niveles = 1) => G.createTexture({ size: [w, w, capas], format, usage, mipLevelCount: niveles });
 const mitades = (G, p, e, t, n, capa = 0) => { const q = e.beginComputePass(); q.setPipeline(p); for (let i = 1; i < n; i++) { const v = (l) => t.createView({ dimension: '2d', baseMipLevel: l, mipLevelCount: 1, baseArrayLayer: capa, arrayLayerCount: 1 }), w = Math.ceil((t.width >> i) / 8); q.setBindGroup(0, G.createBindGroup({ layout: p.getBindGroupLayout(0), entries: [{ binding: 0, resource: v(i - 1) }, { binding: 1, resource: v(i) }] })); q.dispatchWorkgroups(w, w); } q.end(); };
 
@@ -31,7 +31,7 @@ async function compartido(k, A) {
 
   // cuentas de lo que se pinta: por modelo cerca y media, todas las lejanas juntas, y por modelo su sombra
   const topes = []; let base = 0; const cubo = (n, m) => { topes.push({ n, base, ...m }); base += n; };
-  nombres.forEach((_, m) => { cubo(A.cerca, { m, l: 0 }); cubo(A.media, { m, l: 1 }); }); cubo(A.lejos, { lejos: true }); nombres.forEach((_, m) => cubo(6000, { m, l: 1, sombra: true }));
+  nombres.forEach((_, m) => { cubo(A.cerca, { m, l: 0 }); cubo(A.media, { m, l: 1 }); }); cubo(A.lejos, { lejos: true }); nombres.forEach((_, m) => cubo(9000, { m, l: 1, sombra: true }));
   const bSa = bufer(base * 32, B.STORAGE), bAr = bufer(topes.length * 20, B.STORAGE | B.INDIRECT | B.COPY_DST | B.COPY_SRC), bPa = bufer(16 * 8192, B.STORAGE | B.COPY_DST), dPa = new Float32Array(4 * 8192);
   const cero = new Uint32Array(topes.length * 5); topes.forEach((t, i) => { cero[i * 5] = t.lejos ? 4 : mallas[t.m][t.l].n; });
 

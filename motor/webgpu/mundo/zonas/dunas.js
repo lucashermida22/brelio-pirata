@@ -13,7 +13,7 @@ fn altura(p: vec2f) -> f32 {
   let t = sua(-12., 18., h.x - a * .3); return mix(a, max(h.x + a * .3, a * .6), t);
 }`,
   siembra: /* wgsl */`
-fn siembra(p: vec2f, h: f32, N: vec3f, hum: f32, hue: f32) -> vec4f { let m = rug(p / 160., 80).x; let pie = sua(.06, .3, hum) * sua(.8, .95, N.y); return vec4f(0., pie * .02 * sua(-.1, .3, m), pie * .10 * sua(-.3, .3, m), sua(.62, .72, N.y) * sua(.93, .80, N.y) * .035 + pie * .02); }`,
+fn siembra(p: vec2f, h: f32, N: vec3f, hum: f32, hue: f32) -> array<f32, 8> { let m = rug(p / 160., 80).x; let pie = sua(.06, .3, hum) * sua(.8, .95, N.y); return array<f32, 8>(0., pie * .02 * sua(-.1, .3, m), pie * .10 * sua(-.3, .3, m), sua(.62, .72, N.y) * sua(.93, .80, N.y) * .035 + pie * .02, 0., 0., 0., 0.); }`,
   especies: [{ modelo: 'frondoso', alto: [5, 9], tinte: [0.10, 0.075, 0.03] }, { modelo: 'seco', alto: [4, 8], tinte: [0.1, 0.09, 0.07], vista: 900 }, { modelo: 'mata', alto: [0.7, 1.8], tinte: [0.21, 0.115, 0.055], vista: 600 }, { modelo: 'piedra', alto: [1, 8], tinte: [0.26, 0.13, 0.07], vista: 1300 }],
   materia: /* wgsl */`
 fn materia(p: vec3f, N: vec3f, hum: f32, hue: f32, ru: f32, bo: f32) -> Mat {

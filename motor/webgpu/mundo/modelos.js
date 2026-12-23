@@ -50,7 +50,7 @@ class Malla {
 
 function abeto(ancho, pisos, ramas, tr, gordo) {
   const m = new Malla(), r = azar(77); m.tronco(0.97, 0.011, tr > 1 ? 7 : 4);
-  for (let k = 0; k < pisos; k++) { const t = k / (pisos - 1), y = 0.09 + 0.87 * Math.pow(t, 0.92), l = ancho * Math.pow(1 - t, 0.82) * (0.82 + 0.3 * r()) + 0.018, n = Math.max(3, Math.round(ramas * (1 - t * 0.35))); for (let i = 0; i < n; i++) { const a = ((i + (k % 2) * 0.5 + r() * 0.5) / n) * 6.283; m.rama(y + (r() - 0.5) * 0.02, a, l * (0.72 + r() * 0.42), l * gordo * (0.8 + 0.35 * r()), 0.32 + 0.25 * r(), 0.12 + 0.5 * t - 0.2 * (1 - t), tr, r()); } }
+  for (let k = 0; k < pisos; k++) { const t = k / (pisos - 1), y = 0.09 + 0.87 * Math.pow(t, 0.92), l = ancho * Math.pow(1 - t, 0.82) * (0.82 + 0.3 * r()) + 0.018, n = Math.max(3, Math.round(ramas * (1 - t * 0.35))); for (let i = 0; i < n; i++) { const a = ((i + (k % 2) * 0.5 + r() * 0.5) / n) * 6.283; m.rama(y + (r() - 0.5) * 0.05, a, l * (0.6 + r() * 0.6), l * gordo * (0.8 + 0.35 * r()), 0.32 + 0.25 * r(), 0.12 + 0.5 * t - 0.2 * (1 - t), tr, r()); } }
   return m.sale();
 }
 function bola(foto, n, radio, alto, y, lam, tronco) {      // copa redonda de láminas de hojas
@@ -71,8 +71,8 @@ function piedra(cortes, sem) {      // esfera de puntos con golpes planos, como 
 
 /** Modelos con su versión de cerca y su versión ligera. La lejana es una foto por ángulo que se saca al arrancar. */
 export const modelos = () => ({
-  abeto: [abeto(0.2, 24, 7, 2, 0.62), abeto(0.21, 13, 5, 1, 0.95)],
-  esbelto: [abeto(0.115, 24, 6, 2, 0.8), abeto(0.12, 13, 5, 1, 1.15)],
+  abeto: [abeto(0.17, 28, 7, 2, 0.62), abeto(0.18, 15, 5, 1, 0.95)],
+  esbelto: [abeto(0.105, 28, 6, 2, 0.8), abeto(0.11, 15, 5, 1, 1.15)],
   frondoso: [bola(1, 95, 0.36, 0.34, 0.62, 0.3, true), bola(1, 34, 0.33, 0.31, 0.62, 0.46, true)],
   mata: [bola(1, 26, 0.55, 0.5, 0.42, 0.62, false), bola(1, 9, 0.45, 0.4, 0.42, 0.95, false)],
   piedra: [piedra(3, 41), piedra(1, 41)],

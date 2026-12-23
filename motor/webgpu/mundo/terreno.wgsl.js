@@ -14,12 +14,13 @@ fn alto(p: vec2f) -> f32 { let q = uvA(p); let k = dentro(q); var h = 0.; if (k 
 fn norm(p: vec2f, niv: f32) -> vec4f { let q = uvA(p); let k = dentro(q); return mix(textureSampleLevel(tNorL, sFij, uvB(p), max(niv - 4., 0.)), textureSampleLevel(tNor, sFij, q, niv), k); }
 fn luzEn(p: vec2f) -> vec4f { let q = uvA(p); return mix(textureSampleLevel(tLuzL, sFij, uvB(p), 0.), textureSampleLevel(tLuz, sFij, q, 0.), dentro(q)); }
 fn abreN(q: vec2f) -> vec3f { let a = q * 2. - 1.; return vec3f(a.x, sqrt(max(0., 1. - dot(a, a))), a.y); }
+fn solNubes(p: vec3f) -> f32 { let q = p.xz + M.sol.xz / max(M.sol.y, .15) * (1500. - p.y); let v = textureSampleLevel(tRui, sRep, vec3f(q / 6100. + vec2f(.0011, .0004) * M.t.y, .37), 0.).b; return mix(.2, 1., smoothstep(.565, .475, v)); }      // sombra de las nubes, que pasa por encima
 fn centroCerca() -> vec2f { return E.mira.xz + normalize(M.f.xz + vec2f(1e-5)) * E.mira.w * .7; }
 fn solCerca(p: vec3f, g: f32) -> f32 {      // sombra de árboles y rocas alrededor de la cámara
   let q = enSombra(E.cerca, p); let b = max(abs(q.x - .5), abs(q.y - .5)); if (b > .495) { return 1.; } var s = 0.;
   for (var i = 0; i < 6; i++) { let a = (f32(i) + g) * 2.39996; s += textureSampleCompareLevel(tCerca, sCmp, q.xy + sqrt((f32(i) + .5) / 6.) * .0011 * vec2f(cos(a), sin(a)), q.z + .0012); } return mix(s / 6., 1., max(smoothstep(.42, .495, b), smoothstep(.88, 1.08, distance(p.xz, centroCerca()) / E.mira.w)));
 }
-fn solMundo(p: vec3f, l: vec4f, g: f32) -> f32 { return smoothstep(-3., 5., p.y - l.x + (g - .5) * 2.) * solCerca(p, g); }
+fn solMundo(p: vec3f, l: vec4f, g: f32) -> f32 { return smoothstep(-3., 5., p.y - l.x + (g - .5) * 2.) * solCerca(p, g) * solNubes(p); }
 `;
 
 export const TERRENO = (zona) => MUNDO + /* wgsl */`
@@ -42,6 +43,14 @@ fn escalas(d: f32) -> vec2f { let n = clamp(log2(max(d, 1.) / 55.), 0., 5.); ret
 fn capa(k: i32, uv: vec2f, dx: vec2f, dy: vec2f, e: vec2f) -> Foto {
   let a = foto(k, uv / e.x, dx / e.x, dy / e.x); if (e.y < .01) { return a; } let r = mat2x2f(.8, .6, -.6, .8); let s = .5 / e.x; let b = foto(k, r * uv * s, r * dx * s, r * dy * s); if (e.y > .99) { return Foto(b.c, b.n * r, b.h); } return Foto(mix(a.c, b.c, e.y), mix(a.n, b.n * r, e.y), mix(a.h, b.h, e.y));
 }
+// Grietas, repisas y bloques de la roca, a tres tamaños. Cada uno se apaga cuando ya no cabe en un punto de la imagen. Devuelve metros de saliente y cuánto hueco hay.
+fn pena(p: vec3f, px: f32) -> vec2f {
+  var h = 0.; var o = 1.; var e = 34.; let w = (textureSampleLevel(tRui, sRep, p / 210., 0.).b - .5) * 60.;
+  for (var i = 0; i < 3; i++) { let k = 1. - smoothstep(.02, .07, px / e); if (k > 0.) {
+    let q = p + vec3f(w, w * .5, -w) * .3; let a = textureSampleLevel(tRui, sRep, q / vec3f(e, e * 5.5, e) / 1.6 + f32(i) * .37, 0.); let c = textureSampleLevel(tRui, sRep, (q + vec3f(0., q.x * .12, 0.)) / vec3f(e * 7., e, e * 7.) / 1.5 + f32(i) * .21, 0.);
+    let g1 = smoothstep(0., .055, abs(a.b - .5)); let g2 = smoothstep(0., .05, abs(c.b - .47)); h += k * e * (.05 * g1 + .035 * g2 + .16 * (a.b - .5) + .07 * c.a); o *= mix(1., (.35 + .65 * g1) * (.5 + .5 * g2), k * .85); } e *= .29; }
+  return vec2f(h, o);
+}
 @fragment fn fs(v: V) -> Sale {
   let dx = dpdx(v.p); let dy = dpdy(v.p); let V1 = M.cam.xyz - v.p; let dist = length(V1); let V0 = V1 / dist; let g = grano(v.s.xy); let luz = luzEn(v.p.xz);
   let niv = max(0., log2(max(length(dx.xz), length(dy.xz)) * E.a.w / E.a.z)); let q = norm(v.p.xz, niv); let N0 = abreN(q.xy); let ru = textureSampleLevel(tRui, sRep, v.p.xzy / 510., 0.); let ru2 = textureSampleLevel(tRui, sRep, v.p.xzy / 67., 0.);
@@ -56,7 +65,8 @@ fn capa(k: i32, uv: vec2f, dx: vec2f, dy: vec2f, e: vec2f) -> Foto {
     if (w.y > .02) { let f = capa(m.roca, v.p.xz / e, dx.xz / e, dy.xz / e, es); rc += f.c * w.y; rn += vec3f(f.n.x, 0., -f.n.y) * w.y; rh += f.h * w.y; }
     if (w.z > .02) { let f = capa(m.roca, v.p.xy / e, dx.xy / e, dy.xy / e, es); rc += f.c * w.z; rn += vec3f(f.n.x, f.n.y, 0.) * w.z; rh += f.h * w.z; }
     // vetas grandes: por capas de altura y chorretones
-    let ve = textureSampleLevel(tRui, sRep, vec3f(v.p.x / 900., (v.p.y + ru.a * 40.) / 97., v.p.z / 900.), 0.).b; let ch = textureSampleLevel(tRui, sRep, vec3f(v.p.x / 43., v.p.y / 420., v.p.z / 43.), 0.).b; rc *= m.tR * mix(.68, 1.3, smoothstep(.38, .62, ve)) * mix(1., .6, smoothstep(.5, .66, ch) * sat(1.3 - N0.y * 1.5));
+    let ve = textureSampleLevel(tRui, sRep, vec3f(v.p.x / 900., (v.p.y + ru.a * 40.) / 97., v.p.z / 900.), 0.).b; let ch = textureSampleLevel(tRui, sRep, vec3f(v.p.x / 43., v.p.y / 420., v.p.z / 43.), 0.).b; rc *= m.tR * mix(.8, 1.18, smoothstep(.38, .62, ve)) * mix(1., .42, smoothstep(.5, .6, ch) * sat(1.3 - N0.y * 1.5)) * mix(vec3f(1.), vec3f(1.22, .98, .72), smoothstep(.52, .66, ru.b * .5 + ch * .5) * .8);
+    let px = max(length(dx), length(dy)) * .8; let T = normalize(cross(N0, vec3f(.13, .3, .94))); let Bt = cross(N0, T); let ep = max(px, .12); let h0 = pena(v.p, px); let hT = pena(v.p + T * ep, px).x; let hB = pena(v.p + Bt * ep, px).x; rn += clamp(-(T * (hT - h0.x) + Bt * (hB - h0.x)) / ep, vec3f(-1.6), vec3f(1.6)) * 1.1; rc *= mix(.55, 1.08, h0.y); rh *= mix(.25, 1., h0.y);
     let k = select(smoothstep(.3, .7, m.kR + (rh - hs) * .45), 1., m.kR >= .98); c = mix(c, rc, k); n = mix(n, rn * 1.25, k); h = mix(hs, rh, k); m.rug = mix(m.rug, .82, k);
   } else { h = hs; }
   c *= mix(.72, 1.25, ru2.a) * mix(.86, 1.12, ru.a);
@@ -66,7 +76,7 @@ fn capa(k: i32, uv: vec2f, dx: vec2f, dy: vec2f, e: vec2f) -> Foto {
   let bo = luz.z * smoothstep(.55, .75, N0.y); let lej = smoothstep(E.agua.z * .75, E.agua.z, dist); c = mix(c * mix(1., .55, bo), m.copa * mix(.55, 1.35, ru2.a), bo * lej); n *= 1. - .6 * bo * lej;
   let N = normalize(N0 + n * .9); let vx = dpdx(N); let vy = dpdy(N); rg = sqrt(sqrt(min(1., rg * rg * rg * rg + min(.35, (dot(vx, vx) + dot(vy, vy)) * .5)))); let oc = sat(h * .9 + .4) * mix(1., .72, bo * (1. - lej)) * mix(.62, 1., smoothstep(.2, .5, q.w));
   let ndl = dot(N, M.sol.xyz); var so = 0.; if (ndl > 0.) { so = solMundo(v.p + N0 * .4, luz, g) * solDragon(v.p, .008, g, .0005) * mix(1., .55, bo * smoothstep(200., 500., dist) * (1. - lej)); }
-  let am = cielo(normalize(N + vec3f(0., .6, 0.)), 6.) * luz.y * 1.4 + c * ESOL * .3 * (1. - luz.y * .6);      // cielo que se ve y lo que devuelve la ladera de enfrente
+  let am = cielo(normalize(N + vec3f(0., .6, 0.)), 6.) * luz.y * 1.4 + ESOL * vec3f(1., .95, .86) * luz.w * .34;      // cielo que se ve y lo que devuelve la ladera de enfrente
   var L = c * (am * oc + ESOL * sat(ndl) * so); let F0 = vec3f(.03); L += min(brillo(N, V0, M.sol.xyz, rg, F0) * PI, vec3f(1.5)) * ESOL * so; let F = fresnel(F0, sat(dot(N, V0))) * pow(1. - rg, 1.6); L += cielo(reflect(-V0, N), 1. + rg * 6.) * F * oc * luz.y;
   let z = dot(v.p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conAire(L, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.p), 0., 1.));
 }`;
@@ -88,7 +98,7 @@ fn olas(p: vec2f, d: f32) -> vec2f { let T = M.t.y; let a = textureSampleLevel(t
   let z = dot(v.p - M.cam.xyz, M.f.xyz); let ze = zEscena(v.s.xy); if (ze < z || z < .1) { discard; } let V1 = M.cam.xyz - v.p; let d = length(V1); let V0 = V1 / d; let g = grano(v.s.xy); let luz = luzEn(v.p.xz); let uv = v.s.xy * M.tam.zw;
   let viento = textureSampleLevel(tRui, sRep, vec3f(v.p.xz / 700., M.t.y * .004), 0.).b; let o = olas(v.p.xz, d) * mix(.35, 1.3, smoothstep(.35, .65, viento)); let N = normalize(vec3f(-o.x, 1., -o.y)); let co = sat(dot(N, V0)); let fr = .02 + .98 * pow(1. - co, 5.);
   let duv = N.xz * vec2f(.05, -.05) * 24. / max(d, 24.) * sat((ze - z) * .3); let zr = zEscena(clamp((uv + duv) * M.tam.xy, vec2f(0.), M.tam.xy - 1.)); let k = select(vec2f(0.), duv, zr > z); let esp = max(select(ze, zr, zr > z) - z, 0.) * d / max(z, .1);
-  let so = solMundo(v.p, luz, g) * solDragon(v.p, .008, g, .001); let ci = cielo(vec3f(0., 1., 0.), 6.); let ab = exp(-esp * vec3f(.26, .07, .055)); let den = vec3f(.018, .062, .06) * (ci * luz.y * 1.2 + ESOL * so * .35); var a = textureSampleLevel(tCol, sFij, uv + k, 0.).rgb * ab + den * (1. - ab);
+  let so = solMundo(v.p, luz, g) * solDragon(v.p, .008, g, .001); let ci = cielo(vec3f(0., 1., 0.), 6.); let ab = exp(-esp * vec3f(.34, .13, .12)); let den = vec3f(.010, .030, .026) * (ci * luz.y * 1.2 + ESOL * so * .35); var a = textureSampleLevel(tCol, sFij, uv + k, 0.).rgb * ab + den * (1. - ab);
   // reflejo: se busca en la imagen; si no está, monte o cielo
   let R0 = reflect(-V0, N); let R = normalize(vec3f(R0.x, abs(R0.y) + .01, R0.z)); var re = cielo(R, 1.); var s = 3. + 5. * g; var ok = 0.;
   for (var i = 0; i < 22; i++) { let q = v.p + R * s; let c = M.vpN * vec4f(q, 1.); if (c.w < .1) { break; } let e = c.xy / c.w; if (any(abs(e) > vec2f(1.))) { break; } let u = e * vec2f(.5, -.5) + .5; let zz = lejos(textureLoad(tPro, vec2i(u * M.tam.xy), 0)); if (zz < c.w && zz > c.w - s * .4 - 3.) { re = mix(re, textureSampleLevel(tCol, sFij, u, 0.).rgb, smoothstep(1., .85, max(abs(e.x), abs(e.y)))); ok = 1.; break; } s *= 1.36; }

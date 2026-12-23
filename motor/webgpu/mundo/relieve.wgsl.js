@@ -23,6 +23,7 @@ fn erosiona(h0: vec3f, p: vec2f, l0: f32, o: i32, k: f32, s: i32) -> vec3f {
   for (var i = 0; i < o; i++) { let g = h.yz; let m = length(g); if (m > 1e-4) { let r = franjas(p / l, vec2f(-g.y, g.x) / m, s + i * 13); let A = l * k * a * sua(.05, .75, m); h += vec3f((r.x - .35 * a) * A, r.yz * A / l); } l *= .5; a *= .92; }
   return h;
 }
+fn cresta(p: vec2f, s: i32) -> f32 { return 1. - 2. * abs(rug(p, s).x); }      // filos y canales
 fn escalones(h: f32, paso: f32, k: f32) -> f32 { let x = h / paso; let f = fract(x); return (floor(x) + mix(f, sua(.25, .75, f), k)) * paso; }
 `;
 
@@ -58,14 +59,15 @@ fn lee(q: vec2f) -> f32 { let n = vec2f(textureDimensions(H)); if (any(q < vec2f
   let n = vec2f(textureDimensions(sale)); let k = vec2f(textureDimensions(H)) / n; let p = vec2f(g.xy) + .5; let q = p * k; let d = C.sol.xy * T.x * n.x / C.lado * k;
   textureStore(sale, g.xy, vec4f(max(select(lee(q), -1e4, T.y > .5), lee(q + d) - C.sol.z * T.x), 0., 0., 1.)); }`;
 
-// Junta sombra, cielo que se ve desde el suelo, árboles que hay y altura media
+// Junta sombra, cielo que se ve desde el suelo, árboles que hay y luz que devuelven las laderas de alrededor cuando les da el sol
 export const LUZ = (zona) => RUIDOS + CAJA + zona.siembra + /* wgsl */`
 @group(0) @binding(0) var<uniform> C: Caja; @group(0) @binding(1) var H: texture_2d<f32>; @group(0) @binding(2) var S: texture_2d<f32>; @group(0) @binding(3) var N: texture_2d<f32>; @group(0) @binding(4) var sale: texture_storage_2d<rgba16float, write>;
 @compute @workgroup_size(8, 8) fn main(@builtin(global_invocation_id) g: vec3u) {
-  let nh = i32(C.n); let ns = f32(textureDimensions(sale).x); let k = C.n / ns; let i = vec2i((vec2f(g.xy) + .5) * k); let h = textureLoad(H, i, 0).r; let m = C.lado / C.n; var v = 0.;
-  for (var a = 0; a < 8; a++) { let an = (f32(a) + .5) * .7853982; let d = vec2f(cos(an), sin(an)); var t = 0.; var r = 14.; for (var j = 0; j < 7; j++) { let q = i + vec2i(d * r / m); if (all(q >= vec2i(0)) && all(q < vec2i(nh))) { t = max(t, (textureLoad(H, q, 0).r - h) / r); } r *= 2.1; } v += 1. - t / sqrt(1. + t * t); }
+  let nh = i32(C.n); let ns = f32(textureDimensions(sale).x); let k = C.n / ns; let i = vec2i((vec2f(g.xy) + .5) * k); let h = textureLoad(H, i, 0).r; let m = C.lado / C.n; var v = 0.; var bo = 0.; let L = normalize(vec3f(C.sol.x, C.sol.z, C.sol.y));
+  for (var a = 0; a < 8; a++) { let an = (f32(a) + .5) * .7853982; let d = vec2f(cos(an), sin(an)); var t = 0.; var r = 14.; var qm = i; for (var j = 0; j < 7; j++) { let q = i + vec2i(d * r / m); if (all(q >= vec2i(0)) && all(q < vec2i(nh))) { let u = (textureLoad(H, q, 0).r - h) / r; if (u > t) { t = u; qm = q; } } r *= 2.1; } v += 1. - t / sqrt(1. + t * t);
+    if (t > .05) { let a2 = textureLoad(N, qm, 0).xy * 2. - 1.; let n2 = vec3f(a2.x, sqrt(max(0., 1. - dot(a2, a2))), a2.y); let da = smoothstep(-6., 10., textureLoad(H, qm, 0).r - textureLoad(S, vec2i(vec2f(qm) / k), 0).r); bo += max(dot(n2, L), 0.) * da * t / sqrt(1. + t * t); } }
   let q = textureLoad(N, i, 0); let nx = q.xy * 2. - 1.; let nn = vec3f(nx.x, sqrt(max(0., 1. - dot(nx, nx))), nx.y); let e = siembra(C.o + (vec2f(g.xy) + .5) * C.lado / ns, h, nn, q.z, q.w);
-  textureStore(sale, g.xy, vec4f(textureLoad(S, g.xy, 0).r, v / 8., clamp(e.x + e.y, 0., 1.), h));
+  textureStore(sale, g.xy, vec4f(textureLoad(S, g.xy, 0).r, v / 8., clamp(e[0] + e[1] + e[4], 0., 1.), bo / 8.));
 }`;
 
 // Lo que baja al procesador: alturas para no chocar, y la más baja y la más alta de cada parcela
