@@ -32,16 +32,16 @@ float nubSom(vec3 p){if(nether>.5)return 1.;vec3 w=p+ojo;float t=(236.-w.y)/max(
 
 const V = `out vec2 uv;void main(){uv=vec2(gl_VertexID&1,gl_VertexID>>1)*2.;gl_Position=vec4(uv*2.-1.,0.,1.);}`
 
-const MUNDO_V = c => c + `layout(location=8)in float aH;uniform mat4 M;uniform float viento;out vec3 vT,vW;out vec2 vQ;flat out vec3 vK,vN,vH;flat out vec4 vL,vA;flat out int vF;out float vPie;
+const MUNDO_V = c => c + `uniform mat4 M;uniform float viento;out vec3 vT,vW;out vec2 vQ;flat out vec3 vK,vN,vH;flat out vec4 vL,vA;flat out int vF;out float vPie;
 vec3 rafaga(vec3 p,vec3 w,int fl,float pie){float g=.35+.65*pow(.5+.5*sin(w.x*.045+w.z*.03-seg*.9),2.);if((fl&8)!=0)p.xz+=pie*viento*g*vec2(.13*sin(seg*2.1+w.x*.7+w.z*.4)+.06,.09*cos(seg*1.7+w.x*.4+w.z*.8));else if((fl&16)!=0)p+=viento*g*.045*vec3(sin(seg*1.9+w.y*1.3+w.z),.6*sin(seg*1.5+w.x*1.1),cos(seg*1.7+w.y+w.x));return p;}
-void main(){int fl=int(aK.w);vec2 q=e();vec3 p=(aP+aU*q.x+aV*q.y)/64.+base;vPie=(fl&8)!=0?1.-q.y:1.;p=rafaga(p,p+ojo,fl,vPie);
+void main(){lee();int fl=int(aK.w);vec2 q=e();vec3 p=(aP+aU*q.x+aV*q.y)/64.+base;vPie=(fl&8)!=0?1.-q.y:1.;p=rafaga(p,p+ojo,fl,vPie);
  if((fl&4)!=0&&aV.y>-.5&&aU.y==0.){vec3 w=p+ojo;p.y+=.035*(sin(w.x*.9+seg*1.3)+sin(w.z*1.1+seg*1.1+w.x*.5))-.03;}
  vT=vec3(tex(q),aC);vQ=q;vK=pow(aK.rgb/255.,vec3(2.2));vN=normalize(cross(aV,aU));vL=aL;vA=aA;vF=fl;vW=p;int h=int(aH);vH=pow(vec3(h>>11,(h>>5)&63,h&31)/vec3(31.,63.,31.),vec3(2.2));gl_Position=M*vec4(p,1.);}`
 const MUNDO_IN = `in vec3 vT,vW;in vec2 vQ;flat in vec3 vK,vN,vH;flat in vec4 vL,vA;flat in int vF;in float vPie;uniform sampler2DArray T;uniform float lampara,blando;
 float bil(vec4 c){return mix(mix(c.x,c.y,vQ.x),mix(c.z,c.w,vQ.x),vQ.y);}
 float sombra(vec3 p,vec3 n,float d){if(nether>.5)return 0.;p+=n*(.05+d*.0008);float a=ign(gl_FragCoord.xy)*6.2832,s=0.,r=(.055+d*.0011)*blando;vec3 x=normalize(cross(sol,vec3(.3,.9,.2))),y=cross(x,sol);for(int i=0;i<6;i++){float k=sqrt((float(i)+.5)/6.),b=a+float(i)*2.39996;s+=una(p+(x*cos(b)+y*sin(b))*k*r);}return s/6.;}`
-const MUNDO_F = COMUN + SOM + MUNDO_IN + `layout(location=0)out vec4 o;layout(location=1)out vec4 oN;
-void main(){vec4 t=texture(T,vT);if((vF&32)!=0){vec2 q=vT.xy*16.;float lod=.5*log2(max(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))),1.));if(t.a*(1.+lod*.25)<.35+.25*ign(gl_FragCoord.xy+7.))discard;}
+const MUNDO_F = COMUN + SOM + MUNDO_IN + `layout(location=0)out vec4 o;layout(location=1)out vec4 oN;layout(location=2)out vec4 oM;
+void main(){oM=vec4(0.);vec4 t=texture(T,vT);if((vF&32)!=0){vec2 q=vT.xy*16.;float lod=.5*log2(max(max(dot(dFdx(q),dFdx(q)),dot(dFdy(q),dFdy(q))),1.));if(t.a*(1.+lod*.25)<.35+.25*ign(gl_FragCoord.xy+7.))discard;}
  vec3 al=t.rgb*vK,n=vN;vec4 ci=floor(vL/16.),la=vL-ci*16.;float c=bil(ci)/15.,l=bil(la)/15.,ao=bil(vA)/255.;ao=mix(ao*ao,ao,.55);float d=length(vW);vec3 dir=vW/d;bool pl=(vF&8)!=0,ho=(vF&16)!=0;
  float cc=c*c*(.35+.65*c),nl=max(dot(n,sol),0.);if(pl)nl=.60+.25*sol.y;else if(ho)nl=mix(nl,.6,.5);
  float sh=nl>0.?sombra(vW,pl?vec3(0,1,0)*.4:n,d)*nubSom(vW)*smoothstep(0.,.25,c):0.;
@@ -71,9 +71,9 @@ void main(){vec4 t=texture(T,vT);vec4 ci=floor(vL/16.),la=vL-ci*16.;float c=bil(
   float sp=pow(max(dot(r,sol),0.),700.)*60.+pow(max(dot(r,sol),0.),90.)*1.2;sp*=1.-.8*step(.5,estrellas);vec3 col=mix(dentro,re,F)+luz*sh*sp*(F+.05);float es=(1.-smoothstep(0.,.45,hz))*smoothstep(.35,.9,.5+.5*ond(w.xz*2.6)+.3*t.r)*step(.5,abs(vN.y));col=mix(col,(amb*cc+luz*sh*.4+L)*.75,es*.45);o=vec4(min(col,vec3(60.)),1.);return;}
  float a=max(t.a,.10);vec3 E=(amb*.8+borde*.3)*cc+luz*sh*(.35+.65*max(dot(n,sol),0.))+L;if(nether>.5)E+=vec3(.3,.13,.1);vec3 r=reflect(dir,n);float F=.04+.8*pow(1.-max(dot(-dir,n),0.),5.);vec3 col=t.rgb*vK*E*a+(cielo(r)*cc*F*.7+luz*sh*pow(max(dot(r,sol),0.),300.)*3.);if((vF&2)!=0)col+=t.rgb*vK*2.*a;o=vec4(col,min(a+F*.5,1.));}`
 
-const CIELO_F = COMUN + `uniform vec3 F,R,U;uniform float nube,lejos;in vec2 uv;layout(location=0)out vec4 o;layout(location=1)out vec4 oN;
+const CIELO_F = COMUN + `uniform vec3 F,R,U;uniform float nube,lejos;in vec2 uv;layout(location=0)out vec4 o;layout(location=1)out vec4 oN;layout(location=2)out vec4 oM;
 float den(vec3 p){vec2 q=(p.xz+vec2(seg*1.1,0.))/12./256.;float dur=textureLod(nubes,(floor(q*256.)+.5)/256.,0.).r,bl=textureLod(nubes,q,1.2).r;float v=(p.y-228.)/16.;if(v<0.||v>1.)return 0.;return mix(step(.5,dur)*step(v,.62),smoothstep(.36+.30*abs(v-.4),.80,bl),nube);}
-void main(){vec2 v=uv*2.-1.;vec3 d=normalize(F+R*v.x+U*v.y);vec3 c=cielo(d);if(nether<.5){
+void main(){oM=vec4(0.);vec2 v=uv*2.-1.;vec3 d=normalize(F+R*v.x+U*v.y);vec3 c=cielo(d);if(nether<.5){
  if(estrellas>.01&&d.y>0.){vec3 a=abs(d);vec2 q=(a.y>max(a.x,a.z)?d.xz/a.y:a.x>a.z?d.yz/a.x+9.:d.xy/a.z+19.)*90.;vec2 g=floor(q);float h=az2(g);vec2 f=abs(fract(q)-.5);c+=step(.972,h)*step(max(f.x,f.y),.13+.12*fract(h*77.))*vec3(.8,.9,1.2)*estrellas*(.25+.75*fract(h*313.))*smoothstep(0.,.25,d.y)*.55;float vl=dot(d,normalize(vec3(.5,.35,.8)));c+=vec3(.020,.024,.045)*exp(-vl*vl*14.)*estrellas*smoothstep(0.,.3,d.y);}
  vec3 sx=normalize(cross(sol,vec3(0,1,0))),sy=cross(sx,sol);vec2 q=vec2(dot(d,sx),dot(d,sy))/max(dot(d,sol),.001);if(dot(d,sol)>0.){float m=max(abs(q.x),abs(q.y));if(estrellas>.5){float k=step(m,.050);vec2 g=floor((q/.05*.5+.5)*8.);c=mix(c,vec3(1.5,1.7,2.1)*(.75+.35*az2(g+3.)),k);}else c+=step(m,.050)*vec3(34.,24.,12.)*(.6+.4*normalize(luz).gbb.x);}
  float lo=228.,hi=244.,s=sign(d.y),t0=(ojo.y<lo?lo-ojo.y:ojo.y>hi?hi-ojo.y:0.)/d.y,t1=((s>0.?hi:lo)-ojo.y)/d.y;if(t1>0.&&t0>=0.&&t0<3400.){t1=min(t1,t0+420.);float pa=(t1-t0)/14.,t=t0+pa*ign(gl_FragCoord.xy),T=1.;vec3 L=vec3(0);float co=dot(d,sol),fa=hg(co,.55)*1.5+.32;
@@ -101,10 +101,10 @@ void main(){vec3 c=texture(tC,uv).rgb;float z=texture(tZ,uv).r;vec3 p=pos(uv,z);
 
 const APLICA_F = COMUN + `uniform sampler2D tC,tE;in vec2 uv;out vec4 o;uniform sampler2D tN;void main(){vec4 c=texture(tC,uv);vec4 e=texture(tE,uv);float oc=mix(1.,pow(e.a,1.5),.85);vec3 b=c.rgb*mix(1.,oc,c.a);o=vec4(b+e.rgb*c.rgb/(c.rgb+.35)*.9,1.);}`
 
-const TAA_F = REC + `uniform sampler2D tC,tZ,tH;uniform mat4 MA;uniform vec2 px,jit;uniform float mezcla;in vec2 uv;out vec4 o;
+const TAA_F = REC + `uniform sampler2D tC,tZ,tH,tM;uniform mat4 MA;uniform vec2 px,jit;uniform float mezcla;in vec2 uv;out vec4 o;
 vec3 a(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}vec3 b(vec3 c){return c/max(1.-max(c.r,max(c.g,c.b)),.004);}
 void main(){vec3 c=a(texture(tC,uv).rgb),m=c,s=c*c;float zm=texture(tZ,uv).r;for(int i=0;i<8;i++){int k=i<4?i:i+1;vec2 u=uv+vec2(k%3-1,k/3-1)*px;vec3 q=a(textureLod(tC,u,0.).rgb);m+=q;s+=q*q;zm=min(zm,textureLod(tZ,u,0.).r);}m/=9.;s=sqrt(max(s/9.-m*m,0.));
- vec4 h=MA*vec4(pos(uv,zm),1.);vec2 u=h.xy/h.w*.5+.5;if(mezcla>=1.||h.w<=0.||u!=clamp(u,0.,1.)){o=vec4(b(c),1.);return;}
+ vec4 h=MA*vec4(pos(uv,zm),1.);vec2 u=h.xy/h.w*.5+.5;vec4 mv=texture(tM,uv);if(mv.z>.5)u=uv-mv.xy;if(mezcla>=1.||h.w<=0.||u!=clamp(u,0.,1.)){o=vec4(b(c),1.);return;}
  vec2 q=u/px,f=fract(q-.5),e=floor(q-.5)+.5;vec2 w0=f*(-.5+f*(1.-.5*f)),w1=1.+f*f*(-2.5+1.5*f),w2=f*(.5+f*(2.-1.5*f)),w3=f*f*(-.5+.5*f),w12=w1+w2,t0=(e-1.)*px,t3=(e+2.)*px,t12=(e+w2/w12)*px;
  vec3 H=texture(tH,vec2(t12.x,t0.y)).rgb*w12.x*w0.y+texture(tH,vec2(t0.x,t12.y)).rgb*w0.x*w12.y+texture(tH,t12).rgb*w12.x*w12.y+texture(tH,vec2(t3.x,t12.y)).rgb*w3.x*w12.y+texture(tH,vec2(t12.x,t3.y)).rgb*w12.x*w3.y;float W=w12.x*w0.y+w0.x*w12.y+w12.x*w12.y+w3.x*w12.y+w12.x*w3.y;H=a(max(H/W,vec3(0.)));H=clamp(H,m-s*1.4,m+s*1.4);o=vec4(b(mix(H,c,mezcla)),1.);}`
 
@@ -116,7 +116,7 @@ void main(){vec3 c=texture(tC,uv).rgb;vec3 v=(texture(tC,uv+vec2(px.x,0)).rgb+te
 
 export class Sombreado {
   constructor(x) {
-    Object.assign(this, x); const { gl, programa, CARA } = this; if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw Error('sin color en coma flotante')
+    Object.assign(this, x); this.trozos = { COMUN, SOM }; this.dragon = null; const { gl, programa, CARA } = this; if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) throw Error('sin color en coma flotante')
     this.P = { mundo: programa(MUNDO_V(CARA), MUNDO_F), agua: programa(MUNDO_V(CARA), AGUA_F), cielo: programa(V.replace(',0.,1.)', ',.999999,1.)'), CIELO_F), rebote: programa(V, REBOTE_F), blur: programa(V, BLUR_F), aire: programa(V, AIRE_F), finAire: programa(V, FIN_AIRE), aplica: programa(V, APLICA_F), taa: programa(V, TAA_F), baja: programa(V, BAJA_F), sube: programa(V, SUBE_F), tono: programa(V, TONO_F) }
     this.va = gl.createVertexArray(); this.cas = [42, 130, 420].map(r => { const LS = 2048, t = this.tex(LS, LS, gl.DEPTH_COMPONENT24, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); return { r, LS, t, f: this.fbo([], t), c: null } })
     // mapa de nubes: manchas de cuadros
@@ -129,11 +129,11 @@ export class Sombreado {
   medida(w, h) {
     if (w === this.W && h === this.H) return; const { gl } = this; for (const o of this.cosas || []) o.t ? gl.deleteTexture(o.t) : gl.deleteFramebuffer(o.f); this.cosas = []; this.W = w; this.H = h; this.pas = null
     const H = gl.RGBA16F, t = (a, b, f = H, q = gl.LINEAR) => { const v = this.tex(a, b, f, q); this.cosas.push({ t: v }); return v }, f = (c, z) => { const v = this.fbo(c, z); this.cosas.push({ f: v }); return v }, hw = w + 1 >> 1, hh = h + 1 >> 1
-    const b = { c: t(w, h), n: t(w, h, gl.RGBA8, gl.NEAREST), z: t(w, h, gl.DEPTH_COMPONENT24, gl.NEAREST), c2: t(w, h), z2: t(w, h, gl.DEPTH_COMPONENT24, gl.NEAREST), c3: t(w, h), e: t(hw, hh), e2: t(hw, hh), a: t(hw, hh), h: [t(w, h), t(w, h)] }
-    Object.assign(b, { hw, hh, fA: f([b.c, b.n], b.z), fB: f([b.c2], b.z2), fB0: f([b.c2]), f3: f([b.c3]), fe: f([b.e]), fe2: f([b.e2]), fa: f([b.a]), fh: b.h.map(q => f([q])), bl: [] }); let x = hw, y = hh; for (let i = 0; i < 6 && x > 4 && y > 4; i++) { const q = t(x, y); b.bl.push({ t: q, f: f([q]), x, y }); x = x + 1 >> 1; y = y + 1 >> 1 } this.b = b
+    const b = { c: t(w, h), n: t(w, h, gl.RGBA8, gl.NEAREST), m: t(w, h, H, gl.NEAREST), z: t(w, h, gl.DEPTH_COMPONENT24, gl.NEAREST), c2: t(w, h), z2: t(w, h, gl.DEPTH_COMPONENT24, gl.NEAREST), c3: t(w, h), e: t(hw, hh), e2: t(hw, hh), a: t(hw, hh), h: [t(w, h), t(w, h)] }
+    Object.assign(b, { hw, hh, fA: f([b.c, b.n, b.m], b.z), fB: f([b.c2], b.z2), fB0: f([b.c2]), f3: f([b.c3]), fe: f([b.e]), fe2: f([b.e2]), fa: f([b.a]), fh: b.h.map(q => f([q])), bl: [] }); let x = hw, y = hh; for (let i = 0; i < 6 && x > 4 && y > 4; i++) { const q = t(x, y); b.bl.push({ t: q, f: f([q]), x, y }); x = x + 1 >> 1; y = y + 1 >> 1 } this.b = b
   }
   usa(n, tx = {}, un = {}) {
-    const { gl } = this, { p, u } = this.P[n], e = this.e; gl.useProgram(p); let k = 0; const pon = (nom, t, tipo = gl.TEXTURE_2D) => { if (!u[nom]) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(tipo, t); gl.uniform1i(u[nom], k++) }
+    const { gl } = this, { p, u } = typeof n === 'string' ? this.P[n] : n, e = this.e; gl.useProgram(p); let k = 0; const pon = (nom, t, tipo = gl.TEXTURE_2D) => { if (!u[nom]) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(tipo, t); gl.uniform1i(u[nom], k++) }
     pon('T', this.T, gl.TEXTURE_2D_ARRAY); this.cas.forEach((c, i) => pon('S' + i, c.t)); pon('nubes', this.nubes); for (const q in tx) pon(q, tx[q])
     for (const q in e) if (u[q]) this.pone(u[q], e[q]); for (const q in un) if (u[q]) this.pone(u[q], un[q]); if (u.MS) gl.uniformMatrix4fv(u.MS, false, this.MS); return u
   }
@@ -145,27 +145,27 @@ export class Sombreado {
     const M = mul(Pj, V), MI = inversa(M), clave = [aspecto, hora, nether].join(), salto = this.clave !== clave || !this.pas || Math.hypot(...o.map((v, i) => v - this.pas.o[i])) > 30; if (this.clave !== clave) this.cas.forEach(c => { c.c = null }); this.clave = clave
     this.e = { sol, luz: nether ? [0, 0, 0] : dd(K.luz, X.luz), amb: nether ? [0, 0, 0] : dd(K.amb, X.amb), arriba: K.arriba, borde: nether ? [.16, .030, .018] : dd(K.borde, X.amb), halo: dd(K.halo, X.luz), seg, nether: nether ? 1 : 0, estrellas: K.estrellas, ruido: n % 64, ojo: o, M, MI, px: [1 / W, 1 / H], pm: [1 / b.hw, 1 / b.hh], viento: X.ola, olas: X.ola, lampara: X.lampara * (nether ? 1.15 : 1), blando: X.blando, VER, aire: K.aire * X.aire, rayos: K.rayos * X.rayos, nube: X.nube }
     gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(true); gl.enable(gl.CULL_FACE); gl.frontFace(gl.CW); gl.disable(gl.BLEND); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE)
-    const dibuja = (u, g, v, k) => { gl.uniform3f(u.base, g.x - o[0], -o[1], g.z - o[2]); gl.bindVertexArray(v); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, k) }, lejos = g => Math.hypot(Math.max(g.x - o[0], 0, o[0] - g.x - 32), Math.max(g.z - o[2], 0, o[2] - g.z - 32))
+    const dibuja = (u, g, d, k) => this.caja(u, g, o, d, k), lejos = g => Math.hypot(Math.max(g.x - o[0], 0, o[0] - g.x - 32), Math.max(g.z - o[2], 0, o[2] - g.z - 32))
     // sombras: la de cerca siempre, las otras cuando hace falta
     if (!nether) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.4, 2); const { p, u } = this.SOMBRA; gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.T); gl.uniform1i(u.T, 0); gl.uniform1f(u.seg, seg); gl.uniform3fv(u.ojo, o)
-      this.cas.forEach((s, k) => { const c = [0, 1, 2].map(i => o[i] + f[i] * s.r * .66), pas = s.c ? Math.hypot(...c.map((v, i) => v - s.c[i])) : 1e9; if (k && pas < s.r * .07 && s.n === cuenta && !(k === 1 && n % 3 === 0 && !quieta)) return
+      this.cas.forEach((s, k) => { const c = [0, 1, 2].map(i => o[i] + f[i] * s.r * .66), pas = s.c ? Math.hypot(...c.map((v, i) => v - s.c[i])) : 1e9; const cr = this.dragon?.vivo && k < 2; if (k && pas < s.r * .07 && s.n === cuenta && !cr) return
         const haciaSol = 64 | (sol[1] < 0 ? 1 : 2) | (sol[2] < 0 ? 4 : 8) | (sol[0] < 0 ? 16 : 32), L = sol.map(v => -v), VS = this.vista(L), [r, up] = this.ejes(L), t = 2 * s.r / s.LS, a = Math.round(pro(c, r) / t) * t, e = Math.round(pro(c, up) / t) * t, d = pro(c, L); s.c = c; s.n = cuenta; s.q = [0, 1, 2].map(i => r[i] * a + up[i] * e + L[i] * d); s.B = mul(this.orto(s.r, -700, 700), VS)
-        const m = this.mover(s.B, o, s.q); gl.bindFramebuffer(gl.FRAMEBUFFER, s.f); gl.viewport(0, 0, s.LS, s.LS); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(u.M, false, m); for (const g of this.visibles(m, o)) { if (g.n) for (const [v, q] of this.tramos(g, haciaSol | (k === 2 ? 0 : 128))) dibuja(u, g, v, q) } }); gl.disable(gl.POLYGON_OFFSET_FILL) }
+        const m = this.mover(s.B, o, s.q); gl.bindFramebuffer(gl.FRAMEBUFFER, s.f); gl.viewport(0, 0, s.LS, s.LS); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(u.M, false, m); this.empieza(u); for (const g of this.visibles(m, o)) { if (g.n) for (const [v, q] of this.tramos(g, haciaSol | (k === 2 ? 0 : 128))) dibuja(u, g, v, q) } if (cr) { this.dragon.sombra(m, o); gl.useProgram(p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.T) } }); gl.disable(gl.POLYGON_OFFSET_FILL) }
     this.MS = Float32Array.from(this.cas.flatMap(s => [...(s.B ? this.mover(s.B, o, s.q) : M)]))
     // mundo
     const vs = [...this.visibles(M0, o)]; for (const g of vs) g.d = Math.hypot(g.x + 16 - o[0], (g.y0 + g.y1) / 2 - o[1], g.z + 16 - o[2]); vs.sort((a, c) => a.d - c.d)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, b.fA); gl.viewport(0, 0, W, H); gl.clear(gl.DEPTH_BUFFER_BIT); let u = this.usa('mundo'); for (const g of vs) if (g.n) for (const [v, q] of this.tramos(g, 64 | (lejos(g) > 170 ? 0 : 128) | (o[1] < g.y1 ? 1 : 0) | (o[1] > g.y0 ? 2 : 0) | (o[2] < g.z + 32 ? 4 : 0) | (o[2] > g.z ? 8 : 0) | (o[0] < g.x + 32 ? 16 : 0) | (o[0] > g.x ? 32 : 0))) dibuja(u, g, v, q)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, b.fA); gl.viewport(0, 0, W, H); gl.clear(gl.DEPTH_BUFFER_BIT); if (this.dragon?.vivo) this.dragon.opaco(o, M0, salto ? null : this.pas); let u = this.usa('mundo'); this.empieza(u); for (const g of vs) if (g.n) for (const [v, q] of this.tramos(g, 64 | (lejos(g) > 170 ? 0 : 128) | (o[1] < g.y1 ? 1 : 0) | (o[1] > g.y0 ? 2 : 0) | (o[2] < g.z + 32 ? 4 : 0) | (o[2] > g.z ? 8 : 0) | (o[0] < g.x + 32 ? 16 : 0) | (o[0] > g.x ? 32 : 0))) dibuja(u, g, v, q)
     const tf = Math.tan(C.f * Math.PI / 360), jj = f.map((v, i) => v + R[i] * tf * W / H * jx * 2 / W + U[i] * tf * jy * 2 / H); gl.disable(gl.CULL_FACE); gl.depthMask(false); this.usa('cielo', {}, { F: jj, R: R.map(q => q * tf * W / H), U: U.map(q => q * tf) }); this.pasa(b.fA, W, H); gl.depthMask(true)
     // oclusión y rebote
     gl.disable(gl.DEPTH_TEST); this.usa('rebote', { tC: b.c, tN: b.n, tZ: b.z }); this.pasa(b.fe, b.hw, b.hh); this.usa('blur', { tE: b.e, tN: b.n, tZ: b.z }, { paso: [1 / b.hw, 0] }); this.pasa(b.fe2, b.hw, b.hh); this.usa('blur', { tE: b.e2, tN: b.n, tZ: b.z }, { paso: [0, 1 / b.hh] }); this.pasa(b.fe, b.hw, b.hh)
     this.usa('aplica', { tC: b.c, tE: b.e }); this.pasa(b.f3, W, H); this.pasa(b.fB0, W, H)
     // agua y cristales, sobre una copia
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, b.fA); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, b.fB); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.DEPTH_BUFFER_BIT, gl.NEAREST); gl.bindFramebuffer(gl.FRAMEBUFFER, b.fB); gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-    u = this.usa('agua', { tC: b.c3, tZ: b.z }); for (let i = vs.length - 1; i >= 0; i--) if (vs[i].nt) dibuja(u, vs[i], vs[i].w, vs[i].nt)
+    u = this.usa('agua', { tC: b.c3, tZ: b.z }); this.empieza(u); for (let i = vs.length - 1; i >= 0; i--) if (vs[i].nt) dibuja(u, vs[i], vs[i].n, vs[i].nt)
     gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST)
     this.usa('aire', { tZ: b.z2 }); this.pasa(b.fa, b.hw, b.hh); this.usa('finAire', { tC: b.c2, tZ: b.z2, tA: b.a }); this.pasa(b.f3, W, H)
     // antialias en el tiempo
-    const q = n & 1, dm = this.pas ? this.mover(this.pas.M, o, this.pas.o) : M0; if (salto) this.nq = 0; this.nq++; this.usa('taa', { tC: b.c3, tZ: b.z2, tH: b.h[1 - q] }, { MA: dm, mezcla: salto ? 1 : Math.max(quieta ? .05 : .1, 1 / this.nq) }); this.pasa(b.fh[q], W, H); this.pas = { M: M0, o: [...o] }
+    const q = n & 1, dm = this.pas ? this.mover(this.pas.M, o, this.pas.o) : M0; if (salto) this.nq = 0; this.nq++; this.usa('taa', { tC: b.c3, tZ: b.z2, tH: b.h[1 - q], tM: b.m }, { MA: dm, mezcla: salto ? 1 : Math.max(quieta ? .05 : .1, 1 / this.nq) }); this.pasa(b.fh[q], W, H); this.pas = { M: M0, o: [...o] }
     // resplandor
     let an = b.h[q], ax = W, ay = H; b.bl.forEach((l, i) => { this.usa('baja', { tC: an }, { px: [1 / ax, 1 / ay], corte: i ? 0 : 1 }); this.pasa(l.f, l.x, l.y); an = l.t; ax = l.x; ay = l.y }); gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.blendColor(0, 0, 0, .55); for (let i = b.bl.length - 1; i > 0; i--) { const l = b.bl[i], k = b.bl[i - 1]; this.usa('sube', { tC: l.t }, { px: [1 / l.x, 1 / l.y] }); this.pasa(k.f, k.x, k.y) } gl.disable(gl.BLEND)
     this.usa('tono', { tC: b.h[q], tB: b.bl[0].t }, { expo: nether ? 1.25 : K.expo, sat: X.sat, contraste: X.contraste, resplandor: X.resplandor * (hora === 'noche' || nether ? 1.7 : 1), vin: X.vin, tinte: X.tinte, nitidez: .35 }); this.pasa(null, W, H)
