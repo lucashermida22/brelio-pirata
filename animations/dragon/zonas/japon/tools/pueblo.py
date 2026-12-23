@@ -125,11 +125,16 @@ def escalera(m):
             q = np.linspace(0, 1, 12); w = np.linspace(a + .55, 15.1, 5); U, W = np.meshgrid(q, w, indexing='ij'); G = np.stack([g * W, y0 + .12 + U * SUBE + .28 * np.sin(U * 9 + W * 2 + k) * np.sin((W - a - .5) / 6.4 * np.pi), z0 - U * 9.5], 2); m.rejilla(G, 'suelo', dentro=g < 0)
             m.une(linterna(1.05), (g * (a + .2), y0 + SUBE + 1.1, zf + .1))
 
-def pedrusco(m, c, t, r, capa='roca'):
-    """Canto rodado: una esfera aplastada con bultos y alguna cara plana."""
-    a, b = np.meshgrid(np.linspace(0, 2 * np.pi, 25), np.linspace(.02, np.pi - .02, 13), indexing='ij'); d = np.stack([np.cos(a) * np.sin(b), np.cos(b), np.sin(a) * np.sin(b)], 2); q = np.ones(a.shape)
-    for f in (1.3, 2.4, 4.7): w = r.normal(0, f, (3, 3)); q += .20 / f ** 1.1 * np.sin(d @ w[0] + r.uniform(0, 6)) * np.cos(d @ w[1] + r.uniform(0, 6)) * 1.6
-    for _ in range(5): n = r.normal(size=3); n /= np.linalg.norm(n); q = np.minimum(q, r.uniform(.78, .95) / np.maximum(d @ n, .05))      # tajos
+def pedrusco(m, c, t, r, capa='roca', fina=False):
+    """Canto rodado: una esfera aplastada con bultos y alguna cara plana. fina: para verla de cerca, con nueve veces más malla, lomo redondo y tajos sin arista."""
+    na, nb = (73, 37) if fina else (25, 13); a, b = np.meshgrid(np.linspace(0, 2 * np.pi, na), np.linspace(.02, np.pi - .02, nb), indexing='ij'); d = np.stack([np.cos(a) * np.sin(b), np.cos(b), np.sin(a) * np.sin(b)], 2); q = np.ones(a.shape)
+    for f in (1.3, 2.4, 4.7): w = r.normal(0, f, (3, 3)); q += .20 / f ** 1.1 * np.sin(d @ w[0] + r.uniform(0, 6)) * np.cos(d @ w[1] + r.uniform(0, 6)) * (.55 if fina else 1.6)
+    for _ in range(5):      # tajos
+        n = r.normal(size=3); n /= np.linalg.norm(n); k = r.uniform(.78, .95) / np.maximum(d @ n, .05); q = -np.log(np.exp(-q * 14) + np.exp(-np.minimum(k, 4) * 14)) / 14 if fina else np.minimum(q, k)
+    if fina:      # grietas y desconchados pequeños, con dados aparte para no mover el resto del pueblo
+        h = np.random.default_rng(int(abs(c[0]) * 1e4) + 7)
+        for f in (7, 12, 20): w = h.normal(0, f, (3, 3)); q += .085 / f * (1 - 2 * np.abs(np.sin(d @ w[0] + h.uniform(0, 6)) * np.cos(d @ w[1] + h.uniform(0, 6)))) * 1.6
+        q[-1] = q[0]
     P = d * q[..., None] * np.asarray(t); g = r.uniform(0, 6.28); P = P @ giro(g).T + np.asarray(c); L = np.linalg.norm(t); m.rejilla(P, capa, np.stack([a / 6.2832 * L * 1.6, b / np.pi * L * .8], 2) / 2.6 + r.random(2), dentro=True, tono=r.uniform(.7, 1.05))
 
 def termal(m):
@@ -137,9 +142,9 @@ def termal(m):
     x, z, R, y = TERMAL; r = np.random.default_rng(41); a = np.linspace(0, 2 * np.pi, 41); q = np.linspace(0, 1, 9); U, W = np.meshgrid(a, q, indexing='ij'); m.rejilla(np.stack([x + np.cos(U) * (R + .5) * W, y - 1.0 + 1.0 * W ** 4 + .05 * np.sin(U * 5) * W, z + np.sin(U) * (R + .5) * W], 2), 'losa', dentro=True, tono=.7)
     n = 21
     for i in range(n):
-        g = i / n * 6.2832 + r.normal(0, .06); atras = max(0., -np.sin(g)); e = r.uniform(.50, .72) * (1 + .55 * atras); k = R + .25 + e * .35; pedrusco(m, (x + np.cos(g) * k, y - .12 + .16 * atras, z + np.sin(g) * k), (e * r.uniform(.95, 1.25), e * r.uniform(.55, .8), e), r)
-        if r.random() < .7: e *= .5; k += .75; pedrusco(m, (x + np.cos(g + .13) * k, 61.42, z + np.sin(g + .13) * k), (e, e * .7, e), r)
-    pedrusco(m, (x - 2.7, y + .55, z - 4.3), (1.5, 1.35, 1.1), r); pedrusco(m, (x + 3.3, y + .35, z - 3.9), (1.2, 1.0, 1.0), r)
+        g = i / n * 6.2832 + r.normal(0, .06); atras = max(0., -np.sin(g)); e = r.uniform(.50, .72) * (1 + .55 * atras); k = R + .25 + e * .35; pedrusco(m, (x + np.cos(g) * k, y - .12 + .16 * atras, z + np.sin(g) * k), (e * r.uniform(.95, 1.25), e * r.uniform(.55, .8), e), r, fina=True)
+        if r.random() < .7: e *= .5; k += .75; pedrusco(m, (x + np.cos(g + .13) * k, 61.42, z + np.sin(g + .13) * k), (e, e * .7, e), r, fina=True)
+    pedrusco(m, (x - 2.7, y + .55, z - 4.3), (1.5, 1.35, 1.1), r, fina=True); pedrusco(m, (x + 3.3, y + .35, z - 3.9), (1.2, 1.0, 1.0), r, fina=True)
     for dx, dz, e in ((-4.6, -2.6, 1.), (1.1, -5.2, 1.15), (5.2, -1.4, .95), (-4.7, 1.9, .8), (4.5, 2.6, .8)): m.une(linterna(e), (x + dx, 61.4, z + dz))
     for dx, g in ((-7.5, 1), (7.2, -1)): farol_de_calle(m, (x + dx, 61.4, z - 6.5), g)
 
