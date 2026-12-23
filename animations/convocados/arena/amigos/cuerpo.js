@@ -22,7 +22,7 @@ export function camino(ruta) {
 }
 
 /** f: { ruta, mira: [[t, giro, inclina, ladea]], agacha: [[t, cuánto]], ladea: [[t, x, y, z]] (todo el cuerpo), huesos: { brazo_L: [[t, x, y, z]] }, zancada (metros por paso doble), flota: su clip no pisa el suelo,
- *  alza: [[t, cuánto levanta la cara]], cabezon: lo que se agranda la cabeza } */
+ *  alza: [[t, cuánto levanta la cara]], cabezon: lo que se agranda la cabeza, fijo o [[t, cuánto]] } */
 export function cuerpo(f) {
   const via = camino(f.ruta); let N = null;
   const busca = (c) => { N = {}; for (const [n, l] of Object.entries(NOMBRES)) { const i = c.nodos.findIndex((x) => l.includes(x.name)); if (i >= 0) N[n] = i; } };
@@ -41,7 +41,7 @@ export function cuerpo(f) {
     for (const [n, K] of Object.entries(f.huesos || {})) gira(n, ...[1, 2, 3].map((e) => clave(K, t, e)));
     const baja = suela() - antes; if (Math.abs(baja) > 1e-4) { const i = N.pelvis, d = gir(inv(padre[i] < 0 ? [0, 0, 0, 1] : mundo(padre[i])), [0, -baja, 0]); loc[i].translation = Array.from(loc[i].translation, (x, e) => x + d[e]); }
     if (f.mira) { const [g, i0, l] = [1, 2, 3].map((e) => clave(f.mira, t, e)), i = i0 - (f.alza ? clave(f.alza, t) : 0), k = N.cuello === undefined ? 0 : .35; if (k) gira('cuello', i * k, g * k, l * k); gira('cabeza', i * (1 - k), g * (1 - k), l * (1 - k)); }
-    if (f.cabezon) loc[N.cabeza].scale = loc[N.cabeza].scale.map((x) => x * f.cabezon);
+    if (f.cabezon) { const k = Array.isArray(f.cabezon) ? clave(f.cabezon, t) : f.cabezon; loc[N.cabeza].scale = Array.from(loc[N.cabeza].scale, (x) => x * k); }
     f.mas?.(c, t, { gira, N, por, mundo });
   } };
 }

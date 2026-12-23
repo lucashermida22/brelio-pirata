@@ -8,7 +8,7 @@ export const alza = (a) => { const g = Math.abs(a) * 180 / Math.PI; return g < 4
 export const GRADA = { r0: R + 2.1, fondo: 1.15, sube: 0.62, filas: 9 };
 export const pieGrada = (a) => Math.min(alza(a), 4.2) - 0.5;
 
-export function recinto() {
+export function recinto(conPuesto = false) {
   let n = 0, cap = 1 << 16, F = new Float32Array(cap * 9), B = new Uint8Array(F.buffer), H = new Uint16Array(F.buffer); const idx = [];
   let mueve = null;      // lo que se dibuja a su tamaño y luego se coloca
   const cara = (P, m, { ao = 0.95, r = 0, cantos = 1, uv } = {}) => {
@@ -53,14 +53,17 @@ export function recinto() {
   for (const [x, z] of BRASEROS) { torno([x, 0, z], [[1.0, 0], [1.0, 0.4], [0.72, 0.5], [0.58, 1.5], [0.8, 1.7], [0.8, 1.95], [0, 1.95]], 8, 1, azar(x)); torno([x, 0, z], [[0.4, 1.95], [0.95, 2.35], [1.02, 2.6], [0.84, 2.6], [0.74, 2.35], [0, 2.35]], 12, (i) => (i > 3 ? 2 : 5), 0.5); }
   // ---- el puesto de kebab, abierto por arriba y por delante para que se vea a Jordi
   { const { pos, giro, talla } = KEBAB, co = Math.cos(giro) * talla, si = Math.sin(giro) * talla; mueve = ([x, y, z]) => [pos[0] + x * co + z * si, pos[1] + y * talla, pos[2] + z * co - x * si];
+    const cx = conPuesto ? 0.35 : 0, alza = conPuesto ? 2.95 : 2.35; caja(-1.75, 2.45, -0.18, 0, -0.95, 1.65, 1, 0.3); for (const s of [-1.42, 1.32]) caja(cx + s, cx + s + 0.1, 0, alza, -0.9, -0.74, 5, 0.4);
+    if (!conPuesto) {      // el de verdad lo pone puesto.js
     caja(-1.35, 1.35, 0, 0.9, 0.62, 1.0, 10, 0.2); for (const s of [-1.35, 1.17]) caja(s, s + 0.18, 0, 0.9, -0.7, 0.62, 10, 0.5); caja(-1.45, 1.45, 0.9, 0.98, 0.52, 1.12, 5, 0.3); for (const s of [-1.45, 1.07]) caja(s, s + 0.38, 0.9, 0.98, -0.75, 0.52, 5, 0.6); caja(-1.4, 1.4, 0, 0.1, 1.0, 1.06, 1, 0.4);
-    caja(-1.4, 1.4, 0, 2.3, -0.86, -0.78, 12, 0.3); for (const s of [-1.42, 1.32]) caja(s, s + 0.1, 0, 2.34, -0.9, -0.74, 5, 0.4);
+    caja(-1.4, 1.4, 0, 2.3, -0.86, -0.78, 12, 0.3);
     // asador: base, resistencia, varilla y el cono de carne
-    caja(-1.06, -0.36, 0.98, 1.05, 0.55, 1.05, 4, 0.2); caja(-1.14, -1.06, 1.05, 2.1, 0.5, 1.06, 11, 0.5); caja(-1.14, -0.4, 2.1, 2.16, 0.62, 1.0, 5, 0.7); torno([-0.7, 1.05, 0.82], [[0.0, 0], [0.26, 0], [0.26, 0.03], [0.13, 0.05], [0.19, 0.12], [0.25, 0.34], [0.30, 0.62], [0.32, 0.82], [0.25, 0.94], [0, 0.97]], 36, 9, 0.4); caja(-0.5, 0.5, 0, 0.18, -0.6, 0.5, 1, 0.3);
+    caja(-1.06, -0.36, 0.98, 1.05, 0.55, 1.05, 4, 0.2); caja(-1.14, -1.06, 1.05, 2.1, 0.5, 1.06, 11, 0.5); caja(-1.14, -0.4, 2.1, 2.16, 0.62, 1.0, 5, 0.7); torno([-0.7, 1.05, 0.82], [[0.0, 0], [0.26, 0], [0.26, 0.03], [0.13, 0.05], [0.19, 0.12], [0.25, 0.34], [0.30, 0.62], [0.32, 0.82], [0.25, 0.94], [0, 0.97]], 36, 9, 0.4);
     // lo del mostrador: panes, lechuga, tomate, salsas y platos
     for (let i = 0; i < 4; i++) torno([-0.18 + i * 0.05, 0.98 + i * 0.045, 0.84], [[0.0, 0], [0.17, 0.005], [0.17, 0.04], [0, 0.055]], 9, 5, 0.3); [[0.28, 14], [0.56, 15], [0.84, 16]].forEach(([x, m]) => { caja(x - 0.12, x + 0.12, 0.98, 1.05, 0.68, 1.0, 1, 0.4); torno([x, 1.03, 0.84], [[0.13, 0], [0.11, 0.07], [0.05, 0.11], [0, 0.12]], 7, m, 0.5); }); [[1.12, 15], [1.26, 5], [1.19, 14]].forEach(([x, m], i) => torno([x, 0.98, 0.76 + (i === 2) * 0.14], [[0.05, 0], [0.05, 0.19], [0.015, 0.23], [0.01, 0.3], [0, 0.3]], 7, m, 0.5));
+    }
     // cartel echado hacia atrás, con las letras de bulto, y el toldo por detrás
-    const antes = mueve, echa = ([x, y, z]) => antes([x, 2.35 + y * 0.8, -0.72 - y * 0.6 + z]); mueve = echa; caja(-1.55, 1.55, 0, 0.92, -0.08, 0, 12, 0.5); for (const [a, b, c, d] of [[-1.6, 1.6, -0.05, 0.03], [-1.6, 1.6, 0.89, 0.97], [-1.6, -1.52, 0, 0.92], [1.52, 1.6, 0, 0.92]]) caja(a, b, c, d, -0.1, 0.06, 5, 0.4);
+    const antes = mueve, echa = ([x, y, z]) => antes([cx + x, alza + y * 0.8, -0.72 - y * 0.6 + z]); mueve = echa; caja(-1.55, 1.55, 0, 0.92, -0.08, 0, 12, 0.5); for (const [a, b, c, d] of [[-1.6, 1.6, -0.05, 0.03], [-1.6, 1.6, 0.89, 0.97], [-1.6, -1.52, 0, 0.92], [1.52, 1.6, 0, 0.92]]) caja(a, b, c, d, -0.1, 0.06, 5, 0.4);
     const L = { K: '1001101011001010' + '1001', E: '1110100011001000' + '1110', B: '1110100111101001' + '1110', A: '0110100111111001' + '1001' }, u = 0.128; let x0 = -1.44; for (const l of 'KEBAB') { [...L[l]].forEach((c, k) => { if (c === '1') { const x = x0 + (k % 4) * u, y = 0.78 - (k >> 2) * u; caja(x, x + u, y - u * 0.9, y + u * 0.1, 0, 0.09, 13, 0.5); } }); x0 += (l === 'E' ? 4 : 5) * u; } mueve = null; }
   return { vb: F.slice(0, n * 9), ib: new Uint32Array(idx), nv: n };
 }

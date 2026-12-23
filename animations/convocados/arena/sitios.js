@@ -18,8 +18,11 @@ export const ANGULO = [-100, -140, 140, 100, -60, -20, 20, 60].map((a) => a * G)
 const pareja = (c, lado, r = 13.2, sep = 1.4) => { const a = ANGULO[c]; return [Math.sin(a) * r + Math.cos(a) * sep * lado, 0, Math.cos(a) * r - Math.sin(a) * sep * lado]; };
 /** Dónde va cada uno, en el orden de QUIEN. giro: mirando al centro. El último es el hueco de Jordi, junto a Lucas */
 export const PUESTOS = QUIEN.map((quien, i) => { const c = i >> 1, pos = pareja(c, (i & 1 ? 1 : -1) * (c < 2 ? -1 : 1) * (c === 3 ? -1 : 1)); return { quien, pos, giro: Math.atan2(-pos[0], -pos[2]) }; });
-/** El puesto de kebab, con Jordi dentro mirando a +z (media/convocados/jordi/jordi.glb, en jordi: subido a una tarima, para que asome). talla: lo que crecen él y el puesto. mostrador, ya en metros de la arena: de -x a x, de detras a delante, y a qué altura queda la tabla */
-export const KEBAB = { pos: [0, -PLANTA.hondo, -0.2], giro: 0, talla: 2.05, jordi: [0, 0.18 * 2.05 - PLANTA.hondo, 0], mostrador: { x: 2.97, detras: -1.74, delante: 2.1, alto: 1.29 } };
+/** El puesto de kebab, sobre su tarima, con Jordi dentro mirando a +z: los dos GLB comparten origen, que es pos. talla: lo que crecen.
+ *  mostrador, en metros de la arena: de izq a der, de detras a delante, y a qué altura queda la tabla */
+export const KEBAB = { pos: [-0.72, 0.37 - PLANTA.hondo, -0.75], giro: 0, talla: 2.05, mostrador: { izq: -3.69, der: 3.69, detras: -2.02, delante: 2.02, alto: 1.54 } };
+/** Un punto medido junto al puesto de verdad, llevado a la arena: con él una cámara encuadra igual los dos y el corte casa */
+export const desdeKebab = ([x, y, z]) => [x, y, z].map((v, i) => v * KEBAB.talla + KEBAB.pos[i]);
 /** Altura del suelo: baja por los peldaños hasta el centro */
 export const altura = (x, z) => { const { centro, borde, hondo, peldanos } = PLANTA, r = Math.hypot(x, z); return r >= borde ? 0 : r <= centro ? -hondo : -hondo * (1 - Math.floor(((r - centro) / (borde - centro)) * peldanos) / peldanos) + 0; };
 export const CRISTALES = [0, 40, 80, 120, -40, -80, -120].map((a) => a * G);
