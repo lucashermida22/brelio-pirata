@@ -4,11 +4,11 @@ fn materia(p0: vec3f, dx: vec3f, dy: vec3f, N: vec3f, Ng: vec3f, base: vec3f, ve
   var m: Mat; m.bulto = vec3f(0.); m.hueco = 0.; let ny = mix(N.y, Ng.y, .5); let br = dot(base, vec3f(.3, .55, .15)); let nieve = smoothstep(.34, .55, br) * smoothstep(.45, .7, ny);
   let man = rui(p0, vec3f(330., 500., 330.), h); let p = p0 + vec3f(5., 2., 4.) * rui(p0 + 9., vec3f(70.), h); let alta = smoothstep(.74, .50, ny) * (1. - .55 * smoothstep(.3, .6, verde) * smoothstep(.45, .7, ny));
   let bosque = smoothstep(.22, .46, verde) * smoothstep(.17, .10, br) * (1. - alta) * (1. - nieve);
-  let seco = smoothstep(.12, .4, verde) * (1. - nieve); var al = mix(base, dot(base, vec3f(.3, .59, .11)) * vec3f(1.0, .98, .62), seco * .6) * mix(1., .72, seco);      // encinas y pinos bajos: verde oliva, no de prado
+  let seco = smoothstep(.12, .4, verde) * (1. - nieve); var al = mix(base, dot(base, vec3f(.3, .59, .11)) * vec3f(1.0, .98, .62), seco * .7) * mix(1., .58, seco);      // encinas y pinos bajos: verde oliva, no de prado
   // losas y canchal: la foto de satélite manda y la roca fotografiada pone el grano
   let suelo = (1. - bosque) * (1. - alta); if (suelo > .01) {
     let d1 = det(3, p.xz, dx.xz, dy.xz, vec2f(260.)); let d2 = det(2, p.zx + 40., dx.zx, dy.zx, vec2f(90.)); let k = suelo * (1. - nieve * .8); let gr = dot(al, vec3f(.3, .59, .11)); al = mix(al, gr * vec3f(.92, .90, .85), k * .6);
-    let ja = smoothstep(.25, .8, rui(p0 + 31., vec3f(9., 9., 9.), h) + .7 * rui(p0 + 63., vec3f(31.), h) + verde * 2.2 + .1) * k * smoothstep(.5, .7, ny); al = mix(al, vec3f(.042, .048, .026), ja * .8); m.hueco = ja * .3;      // matorral en las grietas y repisas
+    let ja = smoothstep(.25, .8, rui(p0 + 31., vec3f(9., 9., 9.), h) + .7 * rui(p0 + 63., vec3f(31.), h) + verde * 2.2 + .1) * k * smoothstep(.5, .7, ny); al = mix(al, vec3f(.036, .042, .023), ja * .9); m.hueco = ja * .3;      // matorral en las grietas y repisas
     al *= mix(1., mix(.6, 1.25, sat(d1.z * .5)) * mix(.62, 1.25, sat(d2.z * .5)), k); m.bulto += vec3f(d1.x + d2.x, 0., -(d1.y + d2.y)) * .8 * k; }
   // bosque a lo lejos, donde un pino ya no llega a un punto: copas claras por arriba y casi negras entre medias. Los de cerca son árboles sueltos (matas)
   if (bosque > .01) {
@@ -27,6 +27,6 @@ fn materia(p0: vec3f, dx: vec3f, dy: vec3f, N: vec3f, Ng: vec3f, base: vec3f, ve
 }`;
 
 export const matas = {
-  lamina: 'pino', ancho: .40, clases: [[7, 140, 1.3, 4.0, 3.1, 60], [13, 240, 2.2, 5.6, 2.7, 900], [15, 470, 2.6, 6.2, 2.7, 2700]], cual: 'm.r.x * 97. % 8.', viveza: .55, tono: 'vec3f(.52, .50, .46)',
-  hay: /* wgsl */`fn hayMata(p: vec2f, i: u32) -> f32 { let q = enDatos(p); let j = select(1u, 0u, pesoNivel(q, 0u) > .5); let v = textureSampleLevel(tVer, sRep, q / (NL * Lu.niv[j].x) + .5, j, 1.); return smoothstep(.12, .42, v.g) * .92 * smoothstep(.32, .56, v.b); }`,
+  lamina: 'pino', ancho: .40, clases: [[7, 140, 1.3, 4.0, 3.1, 60], [12, 260, 2.8, 5.8, 2.6, 900], [13, 540, 3.6, 6.6, 2.5, 1700]], cual: 'm.r.x * 97. % 8.', viveza: .55, tono: 'vec3f(.52, .50, .46)',
+  hay: /* wgsl */`fn hayMata(p: vec2f, i: u32) -> f32 { let q = enDatos(p); let j = select(1u, 0u, pesoNivel(q, 0u) > .5); let v = textureSampleLevel(tVer, sRep, q / (NL * Lu.niv[j].x) + .5, j, 1.); return smoothstep(.12, .42, v.g) * .92 * smoothstep(.22, .46, v.b); }`,
 };

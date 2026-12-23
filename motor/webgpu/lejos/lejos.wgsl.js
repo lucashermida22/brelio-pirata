@@ -60,7 +60,7 @@ fn mata(c: vec2f, i: u32) -> Mata {
   return Mata(p, mix(K.z, K.w, r.w * r.w) * smoothstep(far, far * .8, ds) * smoothstep(CLASE2[i].y * .85, CLASE2[i].y, ds), r);
 }
 // Sombra que dejan en el suelo, para que no floten
-fn bajoMatas(p: vec2f) -> f32 { var o = 1.; let sh = M.sol.xz / max(M.sol.y, .25); for (var i = 0u; i < NC; i++) { let K = CLASE[i]; if (length(p - M.cam.xz) > K.x * K.y) { continue; }
+fn bajoMatas(p: vec2f) -> f32 { var o = 1.; let sh = M.sol.xz / max(M.sol.y, .25); for (var i = 0u; i < min(NC, 2u); i++) { let K = CLASE[i]; if (length(p - M.cam.xz) > K.x * K.y) { continue; }
   let m = mata(floor((p + sh * K.w * .35) / K.x), i); if (m.ra <= 0.) { continue; } let v = m.p - p; let t = clamp(dot(v, sh) / max(dot(sh, sh), 1e-3), 0., m.ra * 1.3); let d = length(v - sh * t) / m.ra; o *= mix(.34, 1., smoothstep(.55, 1.15, d)); } return o; }
 `;
 export const PINTA = (materia, mt) => relieve(1, 0) + color(1, 2) + V + '@group(1) @binding(5) var tVer: texture_2d_array<f32>;' + (mt ? PLANTA(mt) : 'fn bajoMatas(p: vec2f) -> f32 { return 1.; }') + /* wgsl */`
@@ -94,10 +94,10 @@ ${materia}
   let L = M.sol.xyz; let cu = max(dot(l.N, L), .06); let ab = sat(l.dir / cu); let suave_ = max(dot(Nd, L), 0.) * ab; var dir = mix(max(l.dir + (dot(Nd, L) - dot(N, L)) * ab, 0.), suave_, pared); dir *= smoothstep(-.12, .1, dot(Ng, L)) * (1. - m.hueco * .55) * bajoMatas(v.p.xz);
   let nube = nubeSol(v.p); let sol = ESOL * dir * nube;
   // indirecta: cielo que ve y suelo alumbrado de alrededor
-  let q = enDatos(v.p.xz); let le = NL * Lu.niv[1].x; let suelo = textureSampleLevel(tCol, sRep, clamp(q / le, vec2f(-.48), vec2f(.48)) + .5, 1, 6.5).rgb;
+  let q = enDatos(v.p.xz); let le = NL * Lu.niv[1].x; let ul = clamp(q / le, vec2f(-.48), vec2f(.48)) + .5; let suelo = textureSampleLevel(tCol, sRep, ul, 1, 6.5).rgb; let solea = textureSampleLevel(tLuz, sRep, ul, 1, 5.5).r;      // color de alrededor y cuánto sol le da de media: en un valle a la sombra, poco
   let alto = cielo(vec3f(.35, .87, .35), 6.); let nh = length(Nd.xz) + 1e-4; let lado = mix(alto, cielo(normalize(vec3f(Nd.x / nh, .8, Nd.z / nh)), 6.), smoothstep(0., .7, nh));      // nunca cerca del cenit: ahí la panorámica cambia de columna de golpe
   let ci = mix(alto, lado, .6); let ve = l.cielo * mix(1., .5 + .5 * sat(Nd.y), pared) ;
-  let ind = ci * ve + suelo * (ESOL * L.y * mix(.55, .9, nube) + alto) * (1. - ve) * .85 * mix(.35, 1., ve);      // en un valle cerrado lo de alrededor también está a la sombra
+  let ind = ci * ve + suelo * (ESOL * solea * mix(.55, .9, nube) + alto * .7) * (1. - ve) * .85;
   // arena y roca a contraluz devuelven algo más de luz rasante (Oren y Nayar 1994)
   let c = m.alb * (sol + ind * (1. - m.hueco)); let uv = v.s.xy * M.tam.zw; let zc = dot(d, M.f.xyz);
   return Sale(vec4f(conBruma(lejania(c, d), uv, min(zc, LEJOS)), 1.), vec4f(vel(v.p, v.p), 0., 1.));

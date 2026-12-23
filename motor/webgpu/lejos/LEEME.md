@@ -34,7 +34,7 @@ El fondo de la cascada del dragón (`animations/dragon/assets/sierra.webp`) es u
 
 ## Comparar con una foto real
 
-La vista «foto» de cada sitio pone la cámara donde se hizo una foto real. La de Yosemite es «Bridalveil Fall», del USGS, dominio público (https://www.usgs.gov/media/images/bridalveil-fall); su luz sale con `?lugar=yosemite&vista=foto&cielo=tarde&sol=174&altura=42&turbio=8&luzfoto=1.05`. La de Monument Valley es «Monument Valley 2.jpg» de Wikimedia, de Huebi, CC BY 2.0 DE. Las fotos no van en el repositorio.
+La vista «foto» de cada sitio pone la cámara donde se hizo una foto real. La de Yosemite es «Bridalveil Fall», del USGS, dominio público (https://www.usgs.gov/media/images/bridalveil-fall); su luz sale con `?lugar=yosemite&vista=foto&cielo=tarde&sol=168&altura=40&turbio=5&luzfoto=1.05`. La de Monument Valley es «Monument Valley 2.jpg» de Wikimedia, de Huebi, CC BY 2.0 DE. Las fotos no van en el repositorio.
 
 ## Medir
 
