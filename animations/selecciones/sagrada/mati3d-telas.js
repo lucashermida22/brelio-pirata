@@ -39,7 +39,8 @@ float pespunte(float l,float d){ float w=max(.0009,px*.6); return smoothstep(w,w
 `;
 const VERT = (b) => `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ if(aUV2.x>=1.&&aUV2.x<1.9) P+=N*pliegue(aPos); ${b ? 'P+=N*uGrueso*aCol.a*1.275;' : ''} }`;
 const SURF = `void surf(inout Surface s){ gDir=1.; int z=int(vCol.r*255./16.+.5),g=int(vUV2.x+.001); float borde=(vUV2.x-float(g))*.5; vec3 N=normalize(vN),V=normalize(uCam-vWP); bool dentro=!gl_FrontFacing; if(dentro) N=-N;
- vec3 li=uClaro[z].rgb,os=uOscuro[z].rgb,tin=uClaro[10].rgb,c; vec2 uv=vUV; px=max(length(fwidth(vOP))*.7,1e-6); float ao=vCol.g,val=(vCol.b-.5)*2.;
+ // entre: con las piernas abiertas, la sombra guardada en reposo (piernas juntas) parecería una mancha en la entrepierna
+ vec3 li=uClaro[z].rgb,os=uOscuro[z].rgb,tin=uClaro[10].rgb,c; vec2 uv=vUV; px=max(length(fwidth(vOP))*.7,1e-6); float entre=z==2?smoothstep(.16,.07,abs(vOP.x))*smoothstep(.62,.80,vOP.y)*smoothstep(1.06,.99,vOP.y):0.,ao=mix(vCol.g,1.,entre),val=(vCol.b-.5)*2.;
  if(g==1){ float h=pliegue(vOP),hx=pliegue(vOP+dFdx(vOP)),hy=pliegue(vOP+dFdy(vOP)); N=relieve(N,vec2(hx-h,hy-h)); val+=smoothstep(.004,.0,h)*0.; }
  // tejido: hilo (−..+) y mancha larga de hilos gruesos
  float hilo=0.,veta=0.; vec2 q=uv;
@@ -49,7 +50,7 @@ const SURF = `void surf(inout Surface s){ gDir=1.; int z=int(vCol.r*255./16.+.5)
  else if(g==8){ hilo=.5*sin(6.2832*uv.x/max(.0032,px*3.))*(1.-smoothstep(.0011,.0026,px)); }
  else if(g==2) { hilo=(noise(uv*vec2(900.,60.))-.5)*.5*(1.-smoothstep(.0006,.0016,px)); }
  else if(g==7) { hilo=(noise(vOP*900.)-.5)*(1.-smoothstep(.0004,.0014,px)); }
- float d=dot(N,uSol)*.5+.5,nv=max(dot(N,V),0.),r=dot(reflect(-V,N),normalize(uSol+vec3(0.,.4,0.))); float hu=smoothstep(.10,.85,ao);
+ float d=dot(N,uSol)*.5+.5+.22*entre,nv=max(dot(N,V),0.),r=dot(reflect(-V,N),normalize(uSol+vec3(0.,.4,0.))); float hu=smoothstep(.10,.85,ao);
  float m=d*mix(.52,1.,hu)-(g==1?.34:.16)*max(val,0.)+.05*max(-val,0.);
  if(g==1){       // lino: tres tonos lavados, borde de sombra que se deshilacha con el hilo, y tinta en el fondo de los pliegues
   float mm=m+hilo*.045+veta*.045,e=max(fwidth(m),.006)+.012; vec3 me=mix(os,li,.62); c=mix(os,me,smoothstep(.46-e,.46+e,mm)); c=mix(c,li,smoothstep(.625-e*1.6,.625+e*1.6,mm)); c=mix(c,vec3(1.)*max(li.r,max(li.g,li.b)),smoothstep(.86,.90,mm)*.55);
