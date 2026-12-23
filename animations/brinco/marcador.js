@@ -1,0 +1,33 @@
+// Lo que se lee encima del juego: reloj, madejas, turbo, avisos grandes, la gigante que se acerca y el final.
+//   const m = creaMarcador(caja);  m.cuadro(ve);  m.oye(aviso);  m.fuera()
+import { enTiempo } from './marca.js';
+const CSS = `.br{position:absolute;inset:0;pointer-events:none;overflow:hidden;color:#fff;font:800 clamp(18px,2.4vw,34px)/1.1 ui-rounded,system-ui;text-shadow:0 3px 0 #0005,0 2px 14px #0008;font-variant-numeric:tabular-nums}
+.br>*{position:absolute}.br .n{left:26px;top:20px}.br .r{right:26px;top:20px;font-size:1.35em}.br .p{right:26px;top:4.2em;font-size:.8em;transition:opacity .4s}
+.br .g{left:0;right:0;top:20%;text-align:center;font-size:clamp(40px,7.5vw,112px);font-weight:900;letter-spacing:-.02em}.br .g.va{animation:br .95s cubic-bezier(.2,1.5,.4,1) both}@keyframes br{0%{transform:scale(.3) rotate(-7deg);opacity:0}22%{transform:scale(1.06) rotate(-3deg);opacity:1}70%{transform:scale(1) rotate(-3deg);opacity:1}100%{transform:scale(1.12) rotate(-3deg);opacity:0}}
+.br .t{left:50%;bottom:26px;width:min(420px,46vw);height:16px;margin-left:calc(min(420px,46vw)/-2);border-radius:9px;background:#0005;overflow:hidden}.br .t i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,#ff2d78,#ffb52e)}
+.br .v{inset:-20%;opacity:0;background:repeating-conic-gradient(#fff0 0 2.2deg,#fff9 2.5deg 2.8deg,#fff0 3.1deg 5.3deg);-webkit-mask:radial-gradient(closest-side,#0000 58%,#000);mask:radial-gradient(closest-side,#0000 58%,#000)}
+.br .b{left:50%;bottom:0;width:46vw;height:46vw;margin-left:-23vw;border-radius:50%;background:repeating-linear-gradient(28deg,#b3122c 0 14px,#8a0b20 14px 20px,#d2324a 20px 30px);box-shadow:inset 0 0 90px #3a0010;transform:translateY(110%)}
+.br .a{left:0;right:0;bottom:64px;text-align:center;font-size:.8em;transition:opacity .5s}.br kbd{font:inherit;display:inline-block;min-width:1.1em;padding:.25em .45em;margin:0 3px;border-radius:9px;background:#fff6e2;color:#2a2030;text-shadow:none;box-shadow:0 3px 0 #b9a98a}
+.br .f{inset:0;display:none;place-items:center;align-content:center;gap:.35em;text-align:center;background:radial-gradient(closest-side,#1a1026cc,#1a102655)}.br .f.va{display:grid}.br .f b{font-size:4em;line-height:1}.br .f small{font-size:.75em;font-weight:700}`;
+const TRUCO = ['', '¡Vuelta!', '¡¡Doble!!', '¡¡¡TRIPLE!!!', '¡¡¡¡CUÁDRUPLE!!!!', '¡¡PERO QUÉ!!'], MEDALLA = { oro: '🥇', plata: '🥈', bronce: '🥉' };
+export function creaMarcador(caja) {
+  const est = document.createElement('style'), el = document.createElement('div'); est.textContent = CSS; el.className = 'br'; el.innerHTML = '<div class="v"></div><div class="b"></div><div class="n"></div><div class="r"></div><div class="p"></div><div class="g"></div><div class="t"><i></i></div><div class="a"></div><div class="f"></div>'; caja.append(est, el);
+  const $ = (q) => el.querySelector(q), v = $('.v'), b = $('.b'), n = $('.n'), r = $('.r'), p = $('.p'), g = $('.g'), t = $('.t i'), a = $('.a'), f = $('.f'); let quita = 0, quitaP = 0, sabe = false, corre = true, hizo = 0;
+  const grita = (x) => { g.textContent = x; g.classList.remove('va'); void g.offsetWidth; g.classList.add('va'); };
+  const ayuda = (html, ms = 5000) => { a.innerHTML = html; a.style.opacity = 1; clearTimeout(quita); quita = setTimeout(() => { a.style.opacity = 0; }, ms); };
+  const DICE = {
+    entra: (x) => { f.classList.remove('va'); corre = x.corre; if (!corre) ayuda('<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> llega a la puerta', 12000); else if (x.tramo === 'prado') { hizo = 0; if (!sabe) ayuda('<kbd>A</kbd><kbd>D</kbd> esquiva &nbsp; <kbd>Espacio</kbd> salta', 3200); else a.style.opacity = 0; } },
+    salta: (x) => { if (!sabe && corre && x.fuerza === 1) ayuda('¡Mantén <kbd>Espacio</kbd> en el aire y suelta antes de caer!', 2600); },
+    truco: (x) => { sabe = ++hizo > 0; grita(TRUCO[Math.min(x.vueltas, 5)]); }, tortazo: () => grita('¡Tortazo!'), rompe: () => grita('¡PUM!'), lia: () => grita('¡Te lio!'), vuelve: () => grita('¡Aaaah!'), aro: () => grita('¡Aro!'),
+    parcial: (x) => { p.textContent = `${x.dif > 0 ? '+' : '−'}${Math.abs(x.dif).toFixed(1)}`; p.style.color = x.dif > 0 ? '#ff8f8f' : '#9dff9d'; p.style.opacity = 1; clearTimeout(quitaP); quitaP = setTimeout(() => { p.style.opacity = 0; }, 3500); },
+    meta: (x) => { f.innerHTML = `<div>${x.medalla ? MEDALLA[x.medalla] : '🧶'} ${x.record ? '¡Récord!' : 'Has llegado'}</div><b>${enTiempo(x.tiempo)}</b><small>${enTiempo(x.reloj)} menos ${(x.total * 0.1).toFixed(1)} s por ${x.total} madejas${x.antes ? ` · tu mejor: ${enTiempo(Math.min(x.antes, x.tiempo))}` : ''}</small><div><kbd>Espacio</kbd> otra vez</div>`; a.style.opacity = 0; f.classList.add('va'); },
+  };
+  return {
+    oye(x) { DICE[x.que]?.(x); },
+    cuadro(ve) {
+      n.textContent = `🧶 ${ve.total}`; r.textContent = enTiempo(ve.reloj || 0); t.style.width = `${Math.min(100, (ve.turbo || 0) * 20)}%`; v.style.opacity = ve.turbo > 0 ? Math.min(0.75, ve.turbo) : 0; v.style.transform = `rotate(${(Math.floor(ve.s * 20) * 47) % 360}deg)`;
+      const c = ve.caza, k = c && ve.estado !== 'liado' ? Math.min(1, Math.max(0, (13 - c.lejos) / 13)) : 0; b.style.transform = `translate(${k ? Math.sin(ve.s * 50) * 5 * k : 0}px, ${110 - k * 34}%)`; b.style.backgroundPositionY = `${c ? (c.giro * 160).toFixed(0) : 0}px`;
+    },
+    fuera() { clearTimeout(quita); clearTimeout(quitaP); est.remove(); el.remove(); },
+  };
+}
