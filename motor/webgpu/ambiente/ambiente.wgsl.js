@@ -129,7 +129,7 @@ struct S2 { @location(0) c: vec4f, @location(1) z: vec4f };
     let lu = textureSampleLevel(tLuz, sFij, vec3f(px * M.tam.zw, hondo(t / ln)), 0.); let ta = densNube(nube(p + sol * (4. + 6. * g2), 0.)) * 12. + lu.r;
     let so = solDragon1(p); let polvo = 1. - .75 * exp(-(ta + de * 14.) * 1.6) * (1. - sat(mu)); let di = (f0 * exp(-ta) + f1 * .6 * exp(-ta * .4) + f2 * .15 * exp(-ta * .2)) * polvo;
     let hon = select(sat((p.y - Am.nub.y) / (Am.nub.z - Am.nub.y)), sat(1. - (Am.nub.z + 10. - p.y) / (Am.nub.w * 2.2)), Am.nub2.x > .5); let ab = mix(.2, 1., hon) * lu.g * (1. - .35 * sat(d * .7));
-    var S = ESOL * PI * di * so * 2.3 + (arriba * .92 + lado * .08) * ab * 1.7; if (Am.ray.w > 0.) { let r = p - Am.ray.xyz; S += vec3f(.62, .74, 1.) * Am.ray.w * 26. * exp(-length(r * vec3f(1., .7, 1.)) / 170.); }
+    var S = ESOL * PI * di * so * 2.3 + (arriba * .92 + lado * .08) * ab * 1.7; if (Am.ray.w > 0.) { let r = p - Am.ray.xyz; S += vec3f(.62, .74, 1.) * Am.ray.w * 34. * exp(-length(r * vec3f(1., .7, 1.)) / 105.) * (.25 + .75 * exp(-ta * .35)); }
     L += tr * S * alb * (1. - e); zm += tr * (1. - e) * t; pm += tr * (1. - e); tr *= e; t += mn;
   }
   if (Am.nub2.x > .5 && R.y < 0. && t1 < ze * .999 && t1 < 8999. && tr > .012) { L += tr * alb * (arriba * .30 + lado * .06); zm += tr * t1; pm += tr; tr = 0.; }      // bajo el mar de nubes hay más nube, no un vacío
@@ -192,14 +192,14 @@ export const CAE = /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) c: vec4f, @location(2) z: f32, @location(3) @interpolate(flat) m: vec2f };
 @vertex fn vs(@builtin(vertex_index) iv: u32, @builtin(instance_index) n: u32) -> V {
   var o: V; o.s = vec4f(0., 0., -1., 1.); let h = azar(n * 2u + 11u); let h2 = azar(n * 2u + 12u); let T = Am.nie2.w; let copo = NIEVE == 1; let cu = select(Am.llu.x, Am.llu.y, copo); if (h2.w > cu) { return o; }
-  let caja = select(vec3f(38., 26., 38.), vec3f(26., 18., 26.), copo); let v = Am.vie.xyz * mix(.75, 1.05, h2.x) + vec3f(0., select(-9.5 - 2.5 * h2.y, -1.1 - .9 * h2.y, copo), 0.);
+  let lejos = select(1., 3., copo && h2.z > .5); let caja = select(vec3f(38., 26., 38.), vec3f(26., 18., 26.) * lejos, copo); let v = Am.vie.xyz * mix(.75, 1.05, h2.x) + vec3f(0., select(-9.5 - 2.5 * h2.y, -1.1 - .9 * h2.y, copo), 0.);
   let lio = select(vec3f(0.), vec3f(sin(T * (1.3 + h2.x) + h2.y * 40.), .4 * sin(T * 1.9 + h2.z * 30.), cos(T * (1.1 + h2.z) + h2.x * 40.)) * .45, copo); let c0 = M.cam.xyz + M.f.xyz * caja.x * .42;
   let q = h.xyz * caja + v * T + lio; let p = c0 + (fract((q - c0) / caja) - .5) * caja; let z = dot(p - M.cam.xyz, M.f.xyz); if (z < .5) { return o; }
-  o.m = vel(p, p - v * Am.hay.z); let ex = 1. / 100.; let A = M.vp * vec4f(p, 1.); let B = M.vp * vec4f(p - v * ex, 1.); let as2 = M.tam.xy; let r = select(.0021, mix(.009, .024, h.w * h.w), copo); let px = r / z / M.u.w * as2.y * .5; let an = max(px, .55);
+  o.m = vel(p, p - v * Am.hay.z); let ex = 1. / 100.; let A = M.vp * vec4f(p, 1.); let B = M.vp * vec4f(p - v * ex, 1.); let as2 = M.tam.xy; let r = select(.0021, mix(.009, .024, h.w * h.w) * mix(1., lejos, .6), copo); let px = r / z / M.u.w * as2.y * .5; let an = max(px, .55);
   let d = (A.xy / A.w - B.xy / B.w) * as2 * .5; let l = min(length(d), 260.); let di = select(vec2f(0., 1.), d / max(length(d), 1e-4), l > .01); let pe = vec2f(-di.y, di.x); let co = vec2f(f32(iv & 1u), f32(iv >> 1u)) * 2. - 1.;
   let des = pe * co.x * an + di * (co.y * (an + l * .5) - l * .5); o.s = vec4f(A.xy + des * 2. * M.tam.zw * A.w, A.zw); o.uv = co; o.z = z; let V0 = normalize(p - M.cam.xyz); let mu = dot(V0, M.sol.xyz);
   let am = cielo(normalize(vec3f(-V0.x, .5, -V0.z)), 5.); let lu = select(am * .55 + cielo(normalize(V0 + vec3f(0., .4, 0.)), 4.) * .6 + ESOL * PI * fase(mu, .8) * .35, am * 1.5 + ESOL * (.4 + PI * fase(mu, .6) * .6), copo) + vec3f(.7, .8, 1.) * Am.llu.z * 3.;
-  let a = select(.8, .95, copo) * min(px / an, 1.) * select(1., 2. * an / (2. * an + l) * 1.5, copo) * select(3., 1., copo) * smoothstep(.5, 1.6, z) * smoothstep(caja.x * .92, caja.x * .6, z); let bb = bruma(o.s.xy / o.s.w * vec2f(.5, -.5) + .5, z); o.c = vec4f(lu * bb.a + bb.rgb, sat(a)); return o;
+  let a = select(.8, .95, copo) * min(px / an, 1.) * select(1., 2. * an / (2. * an + l) * 1.5, copo) * select(3., 1., copo) * smoothstep(.5, 1.6, z / lejos) * smoothstep(caja.x * .92, caja.x * .6, z); let bb = bruma(o.s.xy / o.s.w * vec2f(.5, -.5) + .5, z); o.c = vec4f(lu * bb.a + bb.rgb, sat(a)); return o;
 }
 @fragment fn fs(v: V) -> Sale { let r2 = v.uv.x * v.uv.x + select(v.uv.y * v.uv.y * .3, v.uv.y * v.uv.y, NIEVE == 1); if (r2 > 1. || zEscena(v.s.xy) < v.z) { discard; } let a = v.c.a * (1. - r2); return Sale(vec4f(v.c.rgb * a, a), vec4f(v.m, 0., step(.1, a))); }`;      // con su movimiento: si no, el suavizado la borra
 

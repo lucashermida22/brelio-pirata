@@ -93,7 +93,7 @@ export async function crea(k, { estela = null, suelo = 0 } = {}) {
       if (nHal) { q.setPipeline(pHal); q.setBindGroup(2, gHal); q.draw(4, nHal); }
       if (r.rayos > 0 && dA[35] > 0.001) { q.setPipeline(pRay); q.draw(194, 3); }
       if (hay && S) { q.setPipeline(pPon); q.setBindGroup(2, S.g[turno]); q.draw(3); }
-      if (r.lluvia > 0.001) { q.setPipeline(pLlu); q.draw(4, 14000); } if (r.nieve > 0.001) { q.setPipeline(pNie); q.draw(4, 16000); }
+      if (r.lluvia > 0.001) { q.setPipeline(pLlu); q.draw(4, 14000); } if (r.nieve > 0.001) { q.setPipeline(pNie); q.draw(4, 24000); }
     },
     fuera() { S?.todo.forEach((x) => x.destroy()); S = null; tCie.destroy(); tEst.destroy(); tLuz.destroy(); uAm.destroy(); },
   };

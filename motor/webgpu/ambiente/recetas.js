@@ -27,6 +27,11 @@ export const RECETAS = {
   // el mismo mar con otra hora
   'mar-de-dia': { de: 'mar-de-nubes', sol: [-0.45, 0.6, -0.66], esol: [10.5, 9.7, 8.6], exposicion: 0.42, cenit: [0.8, 1, 1.25], horizonte: [1, 1, 1.05], turbio: 0.6, velo: 0.25, indirecta: [1.1, 1.2, 1.4] },
   'mar-de-noche': { de: 'mar-de-nubes', sol: [-0.5, 0.42, -0.757], luna: [-0.5, 0.42, -0.757], esol: [0.42, 0.52, 0.7], exposicion: 2.6, noche: 1, cenit: [0.5, 0.62, 1], horizonte: [0.55, 0.65, 1], intensidad: 0.018, turbio: 0.6, velo: 0.15, indirecta: [0.035, 0.05, 0.085] },
+  // tormenta vista desde encima: torres oscuras que los rayos encienden por dentro, y una franja clara al fondo
+  'mar-de-tormenta': {
+    de: 'mar-de-nubes', sol: [-0.5, 0.2, -0.843], esol: [3.6, 2.8, 2.2], exposicion: 1.15, aire: 0.00022, viento: [17, 0, 7], relieve: 92, tamNubes: 1500, nubes: 0.16, colorNubes: [0.6, 0.66, 0.76],
+    lluvia: 0.75, rayos: 1, mojado: 1, cubierto: 1, cenit: [0.2, 0.25, 0.35], horizonte: [1.15, 1.02, 0.88], intensidad: 0.26, velo: 1, indirecta: [0.4, 0.45, 0.55],
+  },
   'hora-azul': {
     sol: [-0.55, 0.25, -0.8], esol: [0.1, 0.13, 0.26], exposicion: 2.4, aire: 0.0002, cascada: 0, viento: [1.2, 0, 0.6],
     niebla: 0.012, techo: 1.5, deshace: 5, jirones: 0.95, tamJirones: 34, cielo: 1, cenit: [0.45, 0.6, 1.2], horizonte: [0.75, 0.6, 0.85], intensidad: 0.11, turbio: 0.8, velo: 0.25, noche: 0.25, indirecta: [0.09, 0.13, 0.24],
@@ -41,8 +46,8 @@ export const RECETAS = {
     lluvia: 1, rayos: 1, mojado: 1, cielo: 1, cubierto: 1, cenit: [0.5, 0.58, 0.7], horizonte: [0.75, 0.85, 0.95], intensidad: 0.2, velo: 1, indirecta: [0.42, 0.48, 0.58],
   },
   ventisca: {
-    sol: [-0.6, 0.35, -0.72], esol: [3.4, 3.5, 3.8], exposicion: 0.62, aire: 0.0022, cascada: 0, viento: [19, -1, 8],
-    niebla: 0.0035, techo: 25, deshace: 60, jirones: 0.9, tamJirones: 110, nieve: 1, nevado: 1, cielo: 1, cubierto: 1, cenit: [0.62, 0.7, 0.8], horizonte: [1.05, 1.1, 1.18], intensidad: 0.95, velo: 1, indirecta: [0.85, 0.95, 1.15],
+    sol: [-0.6, 0.35, -0.72], esol: [3.4, 3.5, 3.8], exposicion: 0.8, aire: 0.0022, cascada: 0, viento: [19, -1, 8],
+    niebla: 0.0035, techo: 25, deshace: 60, jirones: 0.9, tamJirones: 110, nieve: 1, nevado: 1, cielo: 1, cubierto: 1, cenit: [0.56, 0.7, 0.9], horizonte: [1.0, 1.12, 1.28], intensidad: 0.95, velo: 1, indirecta: [0.85, 0.95, 1.15],
   },
   arena: {
     sol: [-0.6, 0.3, -0.74], esol: [7, 4.2, 2], exposicion: 0.6, aire: 0.0016, cascada: 0, viento: [17, 0.5, 6],
