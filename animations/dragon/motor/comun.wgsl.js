@@ -65,7 +65,7 @@ fn brillo(n: vec3f, v: vec3f, l: vec3f, r: f32, f0: vec3f) -> vec3f {
 fn vel(p: vec3f, q: vec3f) -> vec2f {   // cuánto se ha movido en la imagen
   let a = M.vpN * vec4f(p, 1.); let b = M.vpP * vec4f(q, 1.); return (a.xy / a.w - b.xy / b.w) * vec2f(.5, -.5);
 }
-struct Sale { @location(0) c: vec4f, @location(1) v: vec4f };
+struct Sale { @location(0) c: vec4f, @location(1) v: vec4f };   // v: movimiento en la imagen (xy) y capa para los estilos (z: 0 mundo, 1 dragón, -1 lago)
 
 // Caída del agua: con rozamiento, tarda t(d) segundos en bajar d metros.
 const VT = 34.; const G = 9.81;
