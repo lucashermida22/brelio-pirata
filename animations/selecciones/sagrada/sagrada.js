@@ -14,7 +14,7 @@ import { createDep } from '../dep/dep.js';
 import { buildSarrios } from '../sarrios/sarrio.js';
 import { buildCaballo } from '../ana/caballo.js';
 import { createOtras } from '../supremo/otras.js';
-import { crearSonido } from '../supremo/sonido.js';
+import { crearPista } from '../audio/pista.js';
 import { buildFuera } from './fuera.js';
 import { buildDentro } from './dentro.js';
 import { buildRezo } from './rezo.js';
@@ -36,7 +36,7 @@ async function porTurnos(ff) { const r = []; let i = 0; const foto = () => new P
 const copia = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Array.isArray(v) || ArrayBuffer.isView(v) ? Array.from(v) : v]));
 
 export async function crear(o) {
-  const { E, M, S, X, ctx } = o, son = crearSonido({ ctx, pista: 'sagrada' }), K = createKit({ ...o, au: MUDO }), root = K.root; K.win = false; K.base = [];
+  const { E, M, S, X, ctx } = o, son = crearPista({ ctx, pista: 'sagrada' }), K = createKit({ ...o, au: MUDO }), root = K.root; K.win = false; K.base = [];
   await Promise.race([document.fonts?.load('400 104px Anton'), new Promise((r) => setTimeout(r, 1200))]).catch(() => {});
   const low = E.quality === 'low', q = low ? .45 : 1, NS = low ? 8 : 16;
   const [Fu, De, Ge, A, Mu, Mo, Ti, Lu, An, Al, C, SR, Dp, Ot, Bo, Ba, Bg, Co, Pp, Pm, Hu, Tp, Re] = await porTurnos([
@@ -315,7 +315,7 @@ export async function crear(o) {
   E.calienta([...luego, ...root.children.filter((n) => !ya.includes(n) && !luego.includes(n))], { visto, tope: 30000 }).then((c) => dice_('resto', c)).catch((e) => console.warn('[selecciones] sagrada: resto', e));
 
   return {
-    root, dur: T.dur, sinFondo: true, corte: ['ruido', 'corte'], T,
+    root, dur: T.dur, sinFondo: true, corte: ['ruido', 'corte'], T, oye: son.oye, ve: son.ve,
     entra(t) {
       if (import.meta.env.DEV) window.__meme = 'sagrada';
       t0 = t; plano = zona = ''; ant = -1; cap = puntos = null; for (const p of piezas) p.entra?.(); hechas = -1; antes = { env: E.env, apagon: S.apagon, cut: S.cut, near: E.cam.near, far: E.cam.far, envSpec: E.envSpec, envDiff: E.envDiff, clear: E.clear, sf: E.shadowFocus, post: copia(E.post), fog: copia(E.fog), gags: X.gags?.root?.visible }; K.apaga(); K.tele(false); o.hud?.clear?.(); Fu.crac(0); Fu.luz(.8); De.abre(0); De.calma(0); De.feria(0); son.entra();

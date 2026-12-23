@@ -17,7 +17,7 @@ import { buildJinete } from '../ana/jinete.js';
 import { T, RELOJ, CORTES } from './tiempos.js';
 import { createOtras } from './otras.js';
 import { createPantalla, celda } from './pantalla.js';
-import { crearSonido } from './sonido.js';
+import { crearPista } from '../audio/pista.js';
 
 const MM = 0, AA = 1, PI = Math.PI, DER = PI / 2, VACIO = [], G = 9.8, ZB = 11.6, ZS = -1.5;
 const az = (i, k) => { const s = Math.sin(i * 12.9 + k * 78.2) * 43758.5; return s - Math.floor(s); };
@@ -28,7 +28,7 @@ const MUDO = new Proxy({}, { get: () => () => ({ stop() {}, gain() {} }) });
 async function porTurnos(ff) { const r = []; let i = 0; const foto = () => new Promise((f) => { const id = setTimeout(f, 50); requestAnimationFrame(() => { clearTimeout(id); f(); }); }); await Promise.all([0, 1, 2].map(async () => { while (i < ff.length) { const k = i++; r[k] = await ff[k](); await foto(); } })); return r; }
 
 export async function crear(o) {
-  const { E, M, S, X, ctx } = o, son = crearSonido({ ctx }), K = createKit({ ...o, au: MUDO }), root = K.root; K.win = false; K.base = [];
+  const { E, M, S, X, ctx } = o, son = crearPista({ ctx, pista: 'supremo' }), K = createKit({ ...o, au: MUDO }), root = K.root; K.win = false; K.base = [];
   await Promise.race([document.fonts?.load('400 104px Anton'), new Promise((r) => setTimeout(r, 1200))]).catch(() => {});
   const low = E.quality === 'low', SC = X.est?.screens?.[0], NS = low ? 26 : 44;
   const [A, Gi, Bo, Mo, Mi, Si, Es, Pa, Mu, Ti, Mn, Pl, Lx, Ba, Bg, Tz, Pm, On, Ex, Pp, Cr, Dp, SR, C, J, Pn, Ot] = await porTurnos([
@@ -234,7 +234,7 @@ export async function crear(o) {
   // estreno sin parón: todo se dibuja una vez, en un píxel, con el partido aún en pantalla
   if (E.calienta) { root.visible = false; E.scene.add(root); const c = await E.calienta(root); root.remove(); root.visible = true; if (c) console.debug('[selecciones] supremo: ensayo', JSON.stringify(c)); }
   return {
-    root, dur: T.dur, sinFondo: true, corte: ['ruido', 'corte'], T,
+    root, dur: T.dur, sinFondo: true, corte: ['ruido', 'corte'], T, oye: son.oye, ve: son.ve,
     entra(t) {
       if (import.meta.env.DEV) window.__meme = 'supremo';
       t0 = t; plano = zona = ''; ant = -1; cap = reloj = tumba = frente = guante = null; antes = { apagon: S.apagon, cut: S.cut, near: E.cam.near, far: E.cam.far, envSpec: E.envSpec, envDiff: E.envDiff, shutter: E.post.shutter, gags: X.gags?.root?.visible, copa: X.copa?.root?.visible }; K.apaga(); K.tele(false); o.hud?.clear?.(); (ctx.fx || document.body).append(Vp.e, Vk.e); Vp.v.currentTime = Vk.v.currentTime = 0; Pn.anda(); son.entra();

@@ -76,7 +76,7 @@ export async function crear({ E, S, X, ctx, au, url, solo = null }) {
       N.foto(); Pr.foto(); Pe.foto();
       if (!para && !pista && u < (corto ? FIN_JACA : FIN) - 2) pista = au?.music?.(corto ? 'galletas-jaca' : 'galletas', { at: u }) || null;      // la imagen manda: si el fichero llega tarde, entra ya por su segundo
       let i = ORDEN.length - 1; while (i > 0 && u < ES[ORDEN[i]][0]) i--; while (!PIEZA[ORDEN[i]]) i = (i + 1) % ORDEN.length; const id = ORDEN[i], [n, Z] = PIEZA[id]; if (mundo !== n) refleja(n); ve(n); if (i !== trozo) { for (const k in PIEZA) PIEZA[k][1].limpia(); trozo = i; }
-      if (n !== 'monte') Jc.update(u); if (n === 'campamento') K.pon(u); Z.limpia(); R.empieza(); ojo = Z.escenas[id](u, u - ES[id][0], R); if (!corto) juego?.mira(u); if (para) ojo = juego.paso(dt);
+      if (n !== 'monte') Jc.update(u); if (n === 'campamento') K.pon(u); Z.limpia(); R.empieza(); ojo = Z.escenas[id](u, u - ES[id][0], R); if (!corto) juego?.mira(u); if (para) ojo = juego.paso(Math.min(dt, .1));
       // un salto de cámara grande es un corte: se tira la historia del suavizado
       const s = Math.hypot(ojo.pos[0] - p0[0], ojo.pos[1] - p0[1], ojo.pos[2] - p0[2]), d = [0, 1, 2].map((k) => ojo.target[k] - ojo.pos[k]), l = Math.hypot(...d), g = (d[0] * t0[0] + d[1] * t0[1] + d[2] * t0[2]) / l; if (g < .97 || s > 3 + 60 * dt) E.cut(); for (let k = 0; k < 3; k++) { p0[k] = ojo.pos[k]; t0[k] = d[k] / l; }
       if (n === 'jaca') { Jc.revela(ojo); E.post.exposure *= F.expo; E.post.contrast *= F.duro; }
@@ -84,7 +84,7 @@ export async function crear({ E, S, X, ctx, au, url, solo = null }) {
       const [cn, cv] = comidas(u), barra = (u >= G.muerde1 && u < 17.5) || (u >= G.comidas[0] - .5 && u < G.pum + .1) ? { n: cn, v: cv } : null; R.paso(corto ? Math.min(u, FIN_JACA) : u, { barra });
     },
     camara() { return ojo; },
-    encima2d(dt) { if (para) juego.despues(dt); },
+    encima2d(dt) { if (para) juego.despues(Math.min(dt, .1)); },
     sal() { juego?.limpia(); para = false; for (const k in PIEZA) PIEZA[k][1].limpia(); R.paso(0, { limpio: true }); mundo = ''; for (const k in MUNDO) for (const o of MUNDO[k].root) o.visible = false; repon(); E.post.flash[3] = 0; },
     dispose() { cerrada = true; juego?.quita(); R.fuera(); R.quita(); },
   };
