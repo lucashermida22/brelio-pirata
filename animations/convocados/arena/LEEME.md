@@ -8,3 +8,11 @@ Anfiteatro en ruinas al atardecer, con ocho marcas de oro de dos en dos. Es una 
 - `tools/fotos.py` prepara `assets/` a partir de lo bajado de Poly Haven.
 
 Fotos de Poly Haven, CC0: piedra [medieval_blocks_03](https://polyhaven.com/a/medieval_blocks_03) y [sandstone_blocks_04](https://polyhaven.com/a/sandstone_blocks_04), arena [aerial_sand](https://polyhaven.com/a/aerial_sand), de Rob Tuytel; cielo [belfast_sunset_puresky](https://polyhaven.com/a/belfast_sunset_puresky).
+
+## Como una partida
+
+`zonaArena({ estilo: 'partida', ... })` pinta la misma arena a mano: colores vivos, sombras moradas, contorno de tinta, losas con dibujo, braseros y ruinas. Página de prueba, `partida.html`.
+
+- **Personas y dragón:** su ambiente lleva detrás `PARTIDA` (`partida.wgsl.js`), que trae `remata()`. Con los amigos: `reparto({ remata: PARTIDA })`. La foto de la cara (material `careta`) sale tal cual.
+- **Color:** en `partida.wgsl.js` se escribe el color que se ve en pantalla; `pantalla()` deshace el revelado. Por eso esa zona va con la exposición y la cámara neutras.
+- **Interfaz:** `interfaz/interfaz.js` da retratos, barras, mapa, aviso y frases sueltos, para que los mueva quien monta la escena. Todo es dibujo propio.

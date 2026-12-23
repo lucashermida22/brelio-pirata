@@ -9,14 +9,14 @@ const GIRAN = 18.8, PUESTO = 27.5, RODEA = 35.8, BAJA = 38.8, FUEGO = 45.8, DING
 export const CORTES = [18, 20.5, 27, 31, RODEA, 48.3];      // cambios de plano: aquí nadie se desliza de un sitio a otro
 
 // vistos desde arriba: más grandes, con la cabeza gorda y la cara levantada hacia la cámara
-const GRANDE = 1.3, alza = [[0, 1], [BAJA, 1], [BAJA + 3.5, 0]];
+const CUBOS = 1.5, GENTE = 1.85, alza = [[0, 1], [BAJA, 1], [BAJA + 3.5, 0]];
 // sentado a la izquierda, a la altura de la fila. Baja el cuello para mirarlos de cerca. cuello: [segundo, cuánto se agacha, cuánto vuelve a levantar la cara]
 // Cae del cielo dando vueltas y se estampa de panza; se sienta, se sacude y abre la garra con las cartas. Luego baja el cuello para mirarlos de cerca.
 //   alto: [segundo, metros sin agrandar del origen del clip al suelo]: 3,45 sentado, 1,3 de panza.  vuelta: [segundo, cabeceo, alabeo].  cuello: [segundo, cuánto se agacha, cuánto vuelve a levantar la cara, a los lados]
 //   en tramos, ritmo: [segundos desde que empieza, segundo del clip]
 export const DRAGON = {
-  talla: 1.5,
-  sitios: [[0, [-18, 0, 7.5], 1.6], [RODEA, [-5, 0, -6], .75]],
+  talla: 1,
+  sitios: [[0, [-7.4, 0, -2.6], .55], [RODEA, [19, 0, -3], -.9]],
   cielo: [CAE - .95, CAE, 46],      // sale, toca, metros
   alto: [[0, 1.3], [CAE, 1.3], [CAE + .14, 1.75], [CAE + .3, 1.3], [5.6, 1.3], [6.15, 3.45]],
   vuelta: [[0, .5, -12.566], [CAE - .95, .5, -12.566], [CAE, 0, 0], [6.0, 0, 0], [6.1, 0, .1], [6.2, 0, -.12], [6.3, 0, .1], [6.4, 0, -.05], [6.5, 0, 0]],
@@ -24,7 +24,7 @@ export const DRAGON = {
   tramos: [{ clip: 'planea', desde: 0 }, { clip: 'sentado', desde: 5.6 }, { clip: 'garra', desde: 6.2, ritmo: [[0, 0], [.9, 1.3], [5.6, 1.75], [6.8, 3]] }, { clip: 'sentado', desde: 13 }, { clip: 'sentado', desde: 18.5 }, { clip: 'sentado', desde: 24 }, { clip: 'hombros', desde: 28.6 }, { clip: 'sentado', desde: 31.6 }, { clip: 'ruge', desde: 39.4 }, { clip: 'sentado', desde: 44.4 }],
 };
 const caidas = [7.9, 7.9, 9.2, 9.2, 10.5, 10.5, 11.9];      // cuándo pisa cada uno
-export const GOLPES = caidas.map((t, i) => ({ t, x: CIRCULOS[i][0], z: CIRCULOS[i][2], fuerza: [.8, .7, .8, .6, .9, 1.2, 1.8][i] })).concat({ t: CAE, x: DRAGON.sitios[0][1][0] + 2, z: DRAGON.sitios[0][1][2], fuerza: 4 });
+export const GOLPES = caidas.map((t, i) => ({ t, x: CIRCULOS[i][0], z: CIRCULOS[i][2], fuerza: [.8, .7, .8, .6, .9, 1.2, 1.8][i] })).concat({ t: CAE, x: DRAGON.sitios[0][1][0] + 1, z: DRAGON.sitios[0][1][2] + 1.6, fuerza: 4 });
 // las cartas: salen de la garra, vuelan a su círculo y de cada una sale su amigo. El color, el de su carta en el guion
 export const CARTAS = [['ALEX', 'plata'], ['POL', 'oro'], ['JOAN', 'plata'], ['ANA', 'oro'], ['ÁLVARO', 'oro'], ['MATI', 'prisma'], ['LUCAS', 'oro']].map(([nombre, color], i) => ({ nombre, color, abre: ABRE + i * .04, sale: caidas[i] - 1.15 - (i % 2) * .08, llega: caidas[i] - .5, a: CIRCULOS[i] }));
 // lo que luce cada círculo: flojo al principio, fuerte cuando sale alguien; el de Jordi late
@@ -34,20 +34,20 @@ const hacia = ([x, , z], [a, , b], giro = 0) => { let g = Math.atan2(a - x, b - 
 const tope = (g, m) => Math.max(-m, Math.min(m, g));
 // cabeza y tronco de cada uno a lo largo de la escena: propias, sus miradas de antes de que gire todo el grupo
 const miradas = (i, propias) => {
-  const yo = CIRCULOS[i], dr = tope(hacia(yo, [-10, 0, 11]), 1.02), jo = hacia(yo, JORDI), c = tope(dr, .84), r = tope(dr - c, .3), d = i * .012;      // casi a la vez: unas centésimas de diferencia, o parecerían máquinas
+  const yo = CIRCULOS[i], dr = tope(hacia(yo, [-8, 0, 7]), 1.02), jo = hacia(yo, JORDI), c = tope(dr, .84), r = tope(dr - c, .3), d = i * .012;      // casi a la vez: unas centésimas de diferencia, o parecerían máquinas
   return {
     mira: [...propias, [17.95, ...propias.at(-1).slice(1)], [18, jo * .8, .06], [GIRAN + d, jo * .8, .06], [GIRAN + .24 + d, c, -.16], [20.4, c, -.16], [23, c, -.1], [27, c * .4, 0], [PUESTO + .05, c * .4, 0], [PUESTO + .3, jo * .6, .3], [PUESTO + .9, jo * .8, .1], [28.6 + d * 3, jo * .85, 0], [RODEA - .04, jo * .85, 0], [RODEA, 0, 0], [40, .35, 0], [43, -.3, 0], [FUEGO, 0, 0], [FUEGO + .9, 0, .6], [DING, 0, .6], [DING + .35, 0, -.15]],
     tronco: [[0, 0, 0, 0], [GIRAN + d, 0, 0, 0], [GIRAN + .3 + d, 0, r, 0], [23, 0, r, 0], [27, 0, 0, 0]],
   };
 };
 // en el anillo cubren el puesto, en guardia. [ángulo desde donde acaba la cámara, metros a Jordi]: los pequeños delante, los demás abiertos, y nadie tapa a nadie ni a Jordi
-const FINAL = .75, guardia = [[-.5, 3.2], [1.05, 4.2], [-1.05, 4.2], [-1.5, 5.4], [.5, 3.2], [1.5, 5.4], [1.72, 7]];
+const FINAL = -.9, guardia = [[-.5, 3.8], [1.05, 5], [-1.05, 5], [-1.5, 6.6], [.5, 3.8], [1.5, 6.6], [1.7, 8.6]];
 const anillo = (i) => { const [a, r] = guardia[i], g = FINAL + a; return [JORDI[0] + Math.sin(g) * r, 0, JORDI[2] + Math.cos(g) * r, FINAL + a * .5]; };
-const ruta = (i, propia) => { const s = CIRCULOS[i], t = caidas[i], [x, y, z, g] = anillo(i), u = propia.at(-1); return [[0, s[0], -9, s[2], 0], [t - .5, s[0], -9, s[2], 0], [t - .48, s[0], -3, s[2], 0], [t - .24, s[0], 1.3, s[2], 0, 'sube'], [t, ...s, 0, 'cae'], ...propia, [RODEA - .034, ...(u ? u.slice(1, 5) : [...s, 0])], [RODEA, x, y, z, g]]; };
+const ruta = (i, propia) => { const s = CIRCULOS[i], t = caidas[i], [x, y, z, g] = anillo(i), u = propia.at(-1); return [[0, s[0], -14, s[2], 0], [t - .5, s[0], -14, s[2], 0], [t - .48, s[0], -4.4, s[2], 0], [t - .24, s[0], 1.4, s[2], 0, 'sube'], [t, ...s, 0, 'cae'], ...propia, [RODEA - .034, ...(u ? u.slice(1, 5) : [...s, 0])], [RODEA, x, y, z, g]]; };
 const cubre = (de, a) => [[FUEGO + .5, ...de], [FUEGO + 1.3, ...a], [DING, ...a], [DING + .3, 0, 0, 0]];
 const agacha = (t, k, dura, mas = []) => [[t - .03, 0], [t + .07, k], [t + dura, 0], ...mas, [RODEA - .04, 0], [RODEA, .3], [38, .42], [41, .36], [44, .44], [FUEGO + .4, .4], [FUEGO + 1.2, .95], [DING, .95], [DING + .35, 0]];
 
-const persona = (i, d) => { const m = miradas(i, d.mira || [[0, 0, 0]]); return { ...d, talla: (d.talla || 1) * GRANDE, cabezon: d.clip === 'fila' || d.clip === 'señala' ? 1 : 1.32, alza: alza.map(([t, k]) => [t, k * (d.clip === 'fila' || d.clip === 'señala' ? .5 : .28)]), ruta: ruta(i, d.ruta || []), agacha: agacha(caidas[i], d.cae || .5, d.levanta || .5, d.agacha), mira: m.mira, huesos: { tronco: m.tronco, ...d.huesos } }; };
+const persona = (i, d) => { const m = miradas(i, d.mira || [[0, 0, 0]]); const cubo = /cubos/.test(d.glb); return { ...d, talla: (d.talla || 1) * (cubo ? CUBOS : GENTE), cabezon: cubo ? 1 : 1.25, alza: alza.map(([t, k]) => [t, k * (cubo ? .72 : .5)]), ruta: ruta(i, d.ruta || []), agacha: agacha(caidas[i], d.cae || .5, d.levanta || .5, d.agacha), mira: m.mira, huesos: { tronco: m.tronco, ...d.huesos } }; };
 const brazos = (l, r, antes = {}) => ({ brazo_L: [...(antes.L || [[0, 0, 0, 0]]), [RODEA - .04, 0, 0, 0], [RODEA, ...l], [42, l[0] + .12, l[1], l[2]], ...cubre(l, [-2.5, 0, -.35])], brazo_R: [...(antes.R || [[0, 0, 0, 0]]), [RODEA - .04, 0, 0, 0], [RODEA, ...r], [42, r[0] - .1, r[1], r[2]], ...cubre(r, [-2.5, 0, .35])] });
 
 export const AMIGOS = [
@@ -70,8 +70,8 @@ export const AMIGOS = [
 
 // la cámara, como en una partida: desde arriba, en diagonal y siempre hacia el mismo lado. [segundo, a dónde mira (x, y, z), a cuántos metros, picado en grados, campo de visión, rumbo en radianes]
 export const PLANOS = [
-  { toma: 'partida', de: 0, claves: [[0, -3.2, .9, 6.8, 27, 44, 30]] },
-  { toma: 'giran', de: 18, claves: [[18, -2.8, 1.5, 7, 24, 36, 31]] },
-  { toma: 'miran', de: 27, claves: [[27, .4, .8, 7.4, 22, 44, 30]] },
-  { toma: 'anillo', de: RODEA, claves: [[RODEA, JORDI[0], .9, JORDI[2] - .2, 24, 46, 30, -.55], [BAJA, JORDI[0], .9, JORDI[2] - .2, 24, 46, 30, -.55], [FUEGO, JORDI[0], 2.5, JORDI[2], 13, 5, 36, FINAL]] },
+  { toma: 'partida', de: 0, claves: [[0, .9, 0, 2.3, 30, 50, 30]] },
+  { toma: 'giran', de: 18, claves: [[18, -1, 1, 4, 26, 42, 30]] },
+  { toma: 'miran', de: 27, claves: [[27, .9, .6, 5.6, 25, 48, 30]] },
+  { toma: 'anillo', de: RODEA, claves: [[RODEA, JORDI[0], .9, JORDI[2] - .2, 28, 48, 30, .5], [BAJA, JORDI[0], .9, JORDI[2] - .2, 28, 48, 30, .5], [FUEGO, JORDI[0], 2.9, JORDI[2], 16.5, 6, 36, FINAL]] },
 ];
