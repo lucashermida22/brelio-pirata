@@ -43,4 +43,6 @@ Ninguna foto ni textura de arena: todo lo menor de dos metros es fórmula.
 
 ## Arena que levanta algo que pasa
 
-`estela.js`: bocanadas de arena detrás de lo que vuela rasante, con cualquier recorrido (`ruta(t)`). Se ve en `/pruebas/desierto/plano.html`, el plano del desierto de «Convocados».
+`estela.js`: bocanadas de arena detrás de lo que vuela rasante, con cualquier recorrido (`ruta(t)`). Se ve en `/pruebas/desierto/plano.html`, el plano del desierto de «Convocados». El vuelo está en `pruebas/desierto/vuelo-zona.js` (`creaVuelo()`): 10,5 s sin cortes, más dos por cada lado para las transiciones.
+
+`centro: [x, z]` en la zona hace exactas las sombras de las dunas a menos de 700 m de ese sitio: ahí se recorre el rayo hasta el sol en vez de fiarse del mapa, que dejaba el borde en sierra.

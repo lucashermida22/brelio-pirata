@@ -15,8 +15,8 @@ export const AVANCE = (orilla) => GRUPO(orilla) + MARCHA + /* wgsl */`
 }`;
 
 // fondo: el WGSL que da fondoAlto y fondoColor (grupo 3), para que la arena muera sobre el terreno con su mismo color
-// surcos: hay algo escrito en la arena (surcos.js)
-export const ARENA = (orilla, fondo, surcos) => GRUPO(orilla) + VUELVE(surcos?.centro) + MARCHA + (fondo || '') + (surcos ? SURCOS : '') + /* wgsl */`
+// surcos: hay algo escrito en la arena (surcos.js);  centro: sitio alrededor del que las sombras de las dunas son exactas
+export const ARENA = (orilla, fondo, surcos, centro) => GRUPO(orilla) + VUELVE(centro) + MARCHA + (fondo || '') + (surcos ? SURCOS : '') + /* wgsl */`
 @group(2) @binding(0) var tAva: texture_2d<f32>;
 struct V { @builtin(position) s: vec4f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { return V(vec4f(vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1., 0., 1.)); }
@@ -45,12 +45,21 @@ fn hapke(A: vec3f, mu0: f32, mu: f32, cg: f32) -> vec3f {
 // Sol en un punto: el mapa dice a qué distancia está la cresta que tapa; ahí se mira la cresta de verdad y la penumbra sale del tamaño del sol.
 fn sol(p: vec3f, a: f32) -> f32 {
   // el mapa dice hasta qué altura llega la sombra y dónde está la cresta que la da. Pegado a la cresta manda el punto de sombra más alta; más lejos, la mezcla suave de los cuatro.
-  let u = p.xz / VUELTA * 2048. - .5; let i0 = vec2i(floor(u)); var s = vec2f(-1e9, 0.); var ba = 1e9; for (var k = 0; k < 4; k++) { let e = textureLoad(tSom, (i0 + vec2i(k & 1, k >> 1)) & vec2i(2047), 0).rg; if (e.x > s.x) { s = e; } ba = min(ba, e.x); }
-  let sua = textureSampleLevel(tSom, sRep, p.xz / VUELTA, 0.).rg; let le = ${surcos ? 'smoothstep(4., 10., sua.y)' : 'smoothstep(8., 30., s.y)'}; s = mix(s, sua, le);
-  let L = M.sol.xyz; let hl = length(L.xz); let y = p.y - onda(p.xz + L.xz / hl * s.y)${surcos ? ' + onda(suya(p.xz) + L.xz / hl * s.y)' : ''}; let dy = y - s.x; let mar = .8 + s.y * .02; if (dy > mar) { return 1.; } if (y < mix(ba, s.x, le) - mar) { return 0.; }
+  let u = p.xz / VUELTA * 2048. - .5; let i0 = vec2i(floor(u)); var s = vec2f(-1e9, 0.); var ba = 1e9; var ce0 = 1e9; var ce1 = 0.; for (var k = 0; k < 4; k++) { let e = textureLoad(tSom, (i0 + vec2i(k & 1, k >> 1)) & vec2i(2047), 0).rg; if (e.x > s.x) { s = e; } ba = min(ba, e.x); ce0 = min(ce0, e.y); ce1 = max(ce1, e.y); }
+  let sua = textureSampleLevel(tSom, sRep, p.xz / VUELTA, 0.).rg; let le = ${centro ? 'smoothstep(4., 10., sua.y)' : 'smoothstep(8., 30., s.y)'}; s = mix(s, sua, le);
+  let L = M.sol.xyz; let hl = length(L.xz);
+  // los cuatro puntos hablan de crestas distintas: mezclarlos deja el borde en sierra. Con centro, además, el mapa se equivoca en varios puntos seguidos y su entorno se recorre siempre. Aquí se recorre el rayo de verdad, primero a pasos largos y luego fino donde más cerca pasa de la arena
+  let y1 = p.y - onda(p.xz + L.xz / hl * ce1)${centro ? ' + onda(suya(p.xz) + L.xz / hl * ce1)' : ''}; let ma = ${centro ? '3. + ce1 * .03' : '1. + ce1 * .02'};
+  if (${centro ? 'length(p.xz - vec2f(' + centro[0] + ', ' + centro[1] + ')) < 700.' : '(ce1 - ce0 > 4. || s.x - ba > .6) && ce1 < 600. && y1 < s.x + ma && y1 > ba - ma'}) {
+    let fin = ${centro ? 'max(ce1 * 1.08 + 5., 260.)' : '(ce1 * 1.08 + 5.)'} / hl; var m = 1e3; var tm = 0.; for (var i = 0; i < 24; i++) { let t = fin * pow((f32(i) + .5) / 24., 1.4); let q = p + L * t; let e = q.y - losa(q.xz, 0) - onda(q.xz) + .3 * exp(-t * .6); if (e < m) { m = e; tm = t; } }
+    if (m > 7.) { return 1.; } if (m < -3.) { return 0.; }      // ya está claro: lo caro, la curva suave, solo junto al borde
+    let pa = fin * .058 * pow(max(tm / fin, .01), .286) / 4.; let t0 = tm; m = 1e3; for (var i = -4; i <= 4; i++) { let t = max(t0 + f32(i) * pa, .3); let q = p + L * t; let b = liso(q.xz, 0).h; let e = q.y - min(b.x, b.y) - onda(q.xz) + .3 * exp(-t * .6); if (e < m) { m = e; tm = t; } }      // con la curva suave: la malla recta hace dientes en la cresta
+    return smoothstep(-1., 1., m / (tm * hl * .0065 + .12 + a * .5));
+  }
+  let y = p.y - onda(p.xz + L.xz / hl * s.y)${centro ? ' + onda(suya(p.xz) + L.xz / hl * s.y)' : ''}; let dy = y - s.x; let mar = .8 + s.y * .02; if (dy > mar) { return 1.; } if (y < mix(ba, s.x, le) - mar) { return 0.; }
   // borde nítido: se busca la cresta de verdad alrededor de ese sitio, sin dejar que contradiga al mapa más de lo que el mapa puede fallar
   var c = 1e3; if (s.y < 80.) { let ce = max(s.y, 5.) / hl; for (var i = 0; i < 11; i++) { let t = max(ce + (f32(i) - 5.) * 1.25, .5 + f32(i) * .4); let q = p + L * t; c = min(c, q.y - losa(q.xz, 0) - onda(q.xz) + .3 * exp(-t * .6)); } }      // junto al filo la malla recta asoma por encima de la curva suave: ese margen evita que la arena se haga sombra sola
-  let tol = mix(8., .35, le); let an = s.y * .0065 + mix(.03, .12, le) + a * .5${surcos ? ' + .5 * smoothstep(16., 4., s.y)' : ''}; let v = smoothstep(-1., 1., mix(clamp(c, dy - tol, dy + tol), dy, smoothstep(35., 80., s.y)) / an);
+  let tol = mix(8., .35, le); let an = s.y * .0065 + mix(.03, .12, le) + a * .5${centro ? ' + .5 * smoothstep(16., 4., s.y)' : ''}; let v = smoothstep(-1., 1., mix(clamp(c, dy - tol, dy + tol), dy, smoothstep(35., 80., s.y)) / an);
   return mix(v, 1., smoothstep(.35, 1., dy / mar)) * smoothstep(1., .35, (mix(ba, s.x, le) - y) / mar);      // cerca de donde el mapa ya lo da por seguro se funden los dos: con un corte quedan trozos de sombra sueltos
 }
 
