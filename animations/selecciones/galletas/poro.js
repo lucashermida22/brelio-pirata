@@ -3,7 +3,7 @@
 //   data = [tono, hinchado, cabezón, estado]    hinchado: 0 normal, 1 globo · cabezón: 0 normal, 1 cría de poro · estado: 0 pelo suyo, 1 de oro
 //   const C = await buildPoros(E)               una vez por escena
 //   const G = C.gloton()                        el del primer plano, con hueso a hueso: G.pon({ pos, yaw, escala, hincha, cabezon, clip, t, mastica, baja, lengua, oro, panuelo, sube, gira })  G.boca() [x, y, z]
-//   const M = C.manada(n, { macho, panuelo })   n ciervos por clips: M.set(i, { pos, yaw, scale, clip, t, … }, { tono, hincha, cabezon, oro }) y M.sube()
+//   const M = C.manada(n, { macho, panuelo, largo })   n ciervos por clips (largo: capas de pelo, que son casi todos los triángulos; a la carrera bastan 3): M.set(i, { pos, yaw, scale, clip, t, … }, { tono, hincha, cabezon, oro }) y M.sube()
 //   const L = C.lluvia(n)                       los que salen volando: L.pon(v, { boca, suelo(x, z), radio })   v: segundos desde el ¡PUM!
 //   buildGalleta(E)                             { root, muerde(k) } galleta con pepitas · buildCoronita(E) el dulce de Santa Orosia
 import { PELAJE, PACK } from '../ana/ciervo.js';
@@ -89,9 +89,20 @@ export async function buildPoros(E) {
     };
   }
 
-  function manada(n, { macho = 1, panuelo = false, pelos = true, lejos = false } = {}) {
-    const root = E.group(), g = macho ? 'macho' : 'hembra', { C, Z } = doble([{ geo: lejos ? g + 'l' : g, mat: piel(macho) }, ...(pelos && !lejos ? [{ geo: capas(g, macho ? 7 : 6), mat: pelo(macho), cast: false }] : [])], n, false, panuelo ? [{ geo: cuello(g), mat: pano }] : null); root.add(C); if (Z) root.add(Z); const d = [0, 0, 0, 0], e = [0, 1, 0, 0];
-    return { root, crew: C, n, set(i, s, { tono = ((i * .618) % 1) * 2 - 1, hincha = 0, cabezon = 0, oro = 0, panuelo: p = 1 } = {}) { d[0] = tono; d[1] = hincha; d[2] = cabezon; d[3] = oro; C.set(i, { ...s, data: d }); if (Z) { e[1] = p; Z.set(i, { ...s, data: e, visible: s.visible !== false && p > 0 }); } }, sube() { C.flush(); Z?.flush(); } };
+  // Un macho son 31.000 triángulos por capa de pelo, y la manada se come la tarjeta si se dibuja entera. Cada fotograma se reparte: de cerca, piel buena y pelo; de lejos, el modelo ligero sin pelo;
+  // y el pelo de los que no salen en cámara no se dibuja (la piel sí, que su sombra puede asomar). «De cerca» es por el tamaño en pantalla, así que un gigante o un teleobjetivo cuentan como cerca.
+  const PELO_HASTA = 7.5, PIEL_HASTA = 11;
+  function manada(n, { macho = 1, panuelo = false, pelos = true, lejos = false, largo = macho ? 7 : 6 } = {}) {
+    const root = E.group(), g = macho ? 'macho' : 'hembra', d = [0, 0, 0, 0], e = [0, 1, 0, 0], tropel = (geo, mat, o) => { const c = E.crew(P, { count: n, meshes: [{ geo, mat, ...o }] }); root.add(c); return c; };
+    const C = tropel(lejos ? g + 'l' : g, piel(macho)), Z = panuelo ? tropel(cuello(g), pano) : null, L = pelos && !lejos ? tropel(g + 'l', piel(macho)) : null, F = L && tropel(capas(g, largo), pelo(macho), { cast: false }), Q = L && C.state.map((s) => ({ ...s, pos: [0, 0, 0], data: [0, 0, 0, 0] })), v = [0, 0, 0], k = [0, 0, 0];
+    const cierra = (c, j) => { for (let i = j; i < n; i++) if (c.state[i].visible) c.set(i, { visible: false }); c.objs[0].count = j; c.flush(); };
+    function reparte() {
+      const c = E.cam, w = E.gl.canvas, tv = Math.tan(c.fov * Math.PI / 360), th = tv * Math.max(1, w.width / w.height), ab = Math.atan(Math.hypot(tv, th)) * 1.12; let a = 0, b = 0, f = 0, m = 0; for (let j = 0; j < 3; j++) m += (k[j] = c.target[j] - c.pos[j]) ** 2; m = Math.sqrt(m) || 1;
+      for (const s of Q) { if (!s.visible) continue; const t = typeof s.scale === 'number' ? s.scale : s.scale[1]; let D = 0, h = 0; for (let j = 0; j < 3; j++) { v[j] = s.pos[j] + (j === 1 ? .9 * t : 0) - c.pos[j]; D += v[j] * v[j]; h += v[j] * k[j] / m; } D = Math.sqrt(D); const q = D * tv / t, r = 2 * t;
+        if (q > PIEL_HASTA) { L.set(b++, s); continue; } C.set(a++, s); if (q < PELO_HASTA && (D < r || Math.acos(clamp(h / D, -1, 1)) < ab + Math.asin(Math.min(1, r / D)))) F.set(f++, s); }
+      cierra(C, a); cierra(L, b); cierra(F, f);
+    }
+    return { root, crew: C, n, set(i, s, { tono = ((i * .618) % 1) * 2 - 1, hincha = 0, cabezon = 0, oro = 0, panuelo: p = 1 } = {}) { d[0] = tono; d[1] = hincha; d[2] = cabezon; d[3] = oro; if (Q) { const q = Q[i]; for (const x in s) if (s[x] !== undefined && x !== 'pos') q[x] = s[x]; if (s.pos) for (let j = 0; j < 3; j++) q.pos[j] = s.pos[j]; for (let j = 0; j < 4; j++) q.data[j] = d[j]; } else C.set(i, { ...s, data: d }); if (Z) { e[1] = p; Z.set(i, { ...s, data: e, visible: s.visible !== false && p > 0 }); } }, sube() { if (Q) reparte(); else C.flush(); Z?.flush(); } };
   }
 
   // los pequeños: salen del centro en todas direcciones, dan vueltas, botan dos veces y se quedan mirando

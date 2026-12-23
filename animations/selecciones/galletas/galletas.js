@@ -29,7 +29,7 @@ export async function crear({ E, S, X, ctx, au, url, solo = null }) {
 
   // ---- mundos: cada uno con su luz, su niebla, su revelado y sus reflejos ----
   const MUNDO = { jaca: { root: [Jc.root, F.root], look: Jc.look, env: 'galletas-foso', toma() { Jc.update(0); return [Jc.sitio.pos[0], Jc.sitio.pos[1] + 2, Jc.sitio.pos[2]]; } }, campamento: { root: [Jc.root, K.root], look: { ...K.look, points: [...Jc.look.points, ...K.luces, ...A.luces] }, env: 'galletas-campamento', toma() { Jc.update(0); K.camara(G.portada); K.pon(G.portada); K.root.visible = false; return K.mundo([0, 2.2, 5.5]); } }, monte: { root: [P.root], look: P.look, env: 'galletas-prado', toma() { P.cams.cresta(0, 0); return P.look.capture; } } }, PIEZA = { pregunta: ['jaca', F], ana: ['jaca', F], regala: ['jaca', F], seLaLlevan: ['jaca', F], persecucion: ['monte', Pe], tablero: ['monte', tablero()], campamento: ['campamento', A], mochila: ['campamento', A], hilos: ['campamento', A], ronda: ['campamento', A], decima: ['jaca', F], coronita: ['jaca', F] };
-  let base = null, mundo = '', reflejos = false;
+  let base = null, mundo = ''; const tomadas = new Set();
   // el tablero ya trae sus cámaras y sus marcadores: aquí solo se colocan Ana y el ciervo en sus casillas
   function tablero() {
     const g = C.gloton(), pose = (a, u) => { if (u < G.sinergia) N.pose('juega', u, { x: Math.sin(u * 2.3), k: 1 }); else N.pose('saludo', u, { k: clamp((u - G.sinergia - .5) / .3) }); N.pon(a.pos, a.yaw, { escala: a.escala * .92, visible: a.escala > 0 }); }; P.root.add(g.root);
@@ -40,25 +40,26 @@ export async function crear({ E, S, X, ctx, au, url, solo = null }) {
   function guarda() { base = { ...Object.fromEntries([...LUZ, 'env'].map((k) => [k, E[k]])), fog: copia(E.fog), post: copia(E.post), near: E.cam.near, far: E.cam.far }; }
   function repon() { for (const k of [...LUZ, 'env']) E[k] = base[k]; Object.assign(E.fog, copia(base.fog)); Object.assign(E.post, copia(base.post)); E.cam.near = base.near; E.cam.far = base.far; }
   function ve(n) { if (n === mundo) return; mundo = n; for (const k in MUNDO) for (const o of MUNDO[k].root) o.visible = false; for (const o of MUNDO[n].root) o.visible = true; const l = MUNDO[n].look; for (const k of LUZ) E[k] = l[k]; Object.assign(E.fog, copia(l.fog)); Object.assign(E.post, copia(base.post), NEUTRO, l.post); E.post.flash[3] = 0; E.setEnv(MUNDO[n].env); }
-  const TOMAS = Object.keys(MUNDO).map((n) => () => { ve(n); E.setEnv('studio'); E.captureEnv(MUNDO[n].toma(), MUNDO[n].env); });
-  function toma(f) { const v = [N.root, F.root, rey, A.root].map((o) => [o, o.visible]); for (const [o] of v) o.visible = false; f(); for (const [o, x] of v) o.visible = x; mundo = ''; }
-  function refleja() { if (reflejos) return; reflejos = true; TOMAS.forEach(toma); }
-  // ensayo con el partido aún en pantalla: se estrena todo en la tarjeta y se toman los reflejos, uno por fotograma, para que al levantar la cortina no haya parón
+  // reflejos de un mundo: se toman una vez, justo antes de entrar en él, con todo lo demás escondido. Cae en un corte, así que el fotograma largo no se ve
+  function refleja(n) {
+    if (tomadas.has(n)) return; tomadas.add(n); const b = base, dentro = E.scene.children.includes(root), v = [...new Set([...E.scene.children, ...Object.values(X), ...Object.values(X.fx || {}), root, N.root, F.root, rey, A.root].map((o) => o?.root || o).filter((o) => o && 'visible' in o))].map((o) => [o, o.visible]);
+    if (!dentro) E.scene.add(root); guarda(); for (const o of E.scene.children) o.visible = o === root; for (const o of [N.root, F.root, rey, A.root]) o.visible = false; ve(n); E.setEnv('studio'); E.captureEnv(MUNDO[n].toma(), MUNDO[n].env); repon(); mundo = ''; base = b; if (!dentro) root.remove(); for (const [o, x] of v) o.visible = x;
+  }
+  // Ensayo por orden de aparición. Con el partido aún en pantalla se estrena en la tarjeta solo el foso, que llena los primeros 27 s; el monte y el campamento, con la escena ya en marcha y mucho antes de que salgan
   async function ensaya() {
-    const sigue = () => !ctx.isOpen || ctx.isOpen(), foto = () => new Promise((r) => { const id = setTimeout(r, 50); requestAnimationFrame(() => { clearTimeout(id); r(); }); });
-    root.visible = false; E.scene.add(root); const c = await E.calienta(root, { tope: 12000 }); if (c) console.debug('[selecciones] galletas: ensayo', JSON.stringify(c));
-    for (const f of TOMAS) { await foto(); if (!sigue()) return; const v = [...new Set([...E.scene.children, ...Object.values(X), ...Object.values(X.fx || {})].map((o) => o?.root || o).filter((o) => o && 'visible' in o))].map((o) => [o, o.visible]); guarda(); for (const o of E.scene.children) o.visible = o === root; toma(f); repon(); for (const [o, x] of v) o.visible = x; }
-    reflejos = true;
+    const visto = new Map(), dice = (n, c) => c && console.debug(`[selecciones] galletas: ${n}`, JSON.stringify(c)); root.visible = false;
+    dice('ensayo', await E.calienta([Jc.root, N.root], { visto, tope: 12000 })); if (!ctx.isOpen || ctx.isOpen()) refleja('jaca');
+    E.calienta([P.root, rey, K.root, A.root], { visto, tope: 40000 }).then((c) => dice('resto', c)).catch((e) => console.warn('[selecciones] galletas: resto', e));
   }
 
   const ORDEN = Object.keys(ES); let trozo = -1, corto = false, pista = null, ojo = null; const p0 = [0, 0, 0], t0 = [0, 0, 0];
-  if (!solo) { await Promise.all([Promise.race([son, new Promise((r) => setTimeout(r, 4000))]), ensaya()]); root.remove(); } root.visible = true;
+  if (!solo) { await Promise.all([Promise.race([son, new Promise((r) => setTimeout(r, 4000))]), ensaya()]); } root.visible = true;
   return {
     root, get dur() { return corto ? FIN_JACA : FIN; }, sinFondo: true, aparte: true, corte: ['ruido', 'tele'],
-    entra(t, k) { corto = k === 'jaca'; guarda(); trozo = -1; pista = null; mundo = ''; ojo = null; refleja(); repon(); },
+    entra(t, k) { corto = k === 'jaca'; guarda(); trozo = -1; pista = null; mundo = ''; ojo = null; refleja('jaca'); },
     paso(u, dt) {
       if (!pista && u < (corto ? FIN_JACA : FIN) - 2) pista = au?.music?.(corto ? 'galletas-jaca' : 'galletas', { at: u }) || null;      // la imagen manda: si el fichero llega tarde, entra ya por su segundo
-      let i = ORDEN.length - 1; while (i > 0 && u < ES[ORDEN[i]][0]) i--; while (!PIEZA[ORDEN[i]]) i = (i + 1) % ORDEN.length; const id = ORDEN[i], [n, Z] = PIEZA[id]; ve(n); if (i !== trozo) { for (const k in PIEZA) PIEZA[k][1].limpia(); trozo = i; }
+      let i = ORDEN.length - 1; while (i > 0 && u < ES[ORDEN[i]][0]) i--; while (!PIEZA[ORDEN[i]]) i = (i + 1) % ORDEN.length; const id = ORDEN[i], [n, Z] = PIEZA[id]; if (mundo !== n) refleja(n); ve(n); if (i !== trozo) { for (const k in PIEZA) PIEZA[k][1].limpia(); trozo = i; }
       if (n !== 'monte') Jc.update(u); if (n === 'campamento') K.pon(u); Z.limpia(); R.empieza(); ojo = Z.escenas[id](u, u - ES[id][0], R);
       // un salto de cámara grande es un corte: se tira la historia del suavizado
       const s = Math.hypot(ojo.pos[0] - p0[0], ojo.pos[1] - p0[1], ojo.pos[2] - p0[2]), d = [0, 1, 2].map((k) => ojo.target[k] - ojo.pos[k]), l = Math.hypot(...d), g = (d[0] * t0[0] + d[1] * t0[1] + d[2] * t0[2]) / l; if (g < .97 || s > 3 + 60 * dt) E.cut(); for (let k = 0; k < 3; k++) { p0[k] = ojo.pos[k]; t0[k] = d[k] / l; }

@@ -14,7 +14,7 @@ import { G, ES, rebota, muelle, golpe, entre, comidas } from './reloj.js';
 const PI = Math.PI, A = ES.decima[0], Z = ES.coronita[0], DIEZ = G.comidas[8], TIENDA_POS = [2.35, 0, -1.7], MESETA = .72;      // altura de la lona sobre los lomos
 export function buildFoso(E, { Jc, N, C, T }) {
   let destello = 0, expo = 1, duro = 1;      // expo: a favor del sol el foso se quema y hay que cerrar el diafragma
-  const root = E.group(), { pos: S0, yaw: Y0 } = Jc.sitio, sY = Math.sin(Y0), cY = Math.cos(Y0), luz = luzFoso(E, Jc), g1 = C.gloton(), M = C.manada(22, { macho: 1 }), H = C.manada(10, { macho: 0 }), P = C.manada(9, { macho: 1, panuelo: true }), L = C.lluvia(320), L2 = C.lluvia(70, { semilla: 9 });
+  const root = E.group(), { pos: S0, yaw: Y0 } = Jc.sitio, sY = Math.sin(Y0), cY = Math.cos(Y0), luz = luzFoso(E, Jc), g1 = C.gloton(), M = C.manada(22, { macho: 1, largo: 4 }), H = C.manada(10, { macho: 0, largo: 4 }), P = C.manada(9, { macho: 1, panuelo: true, largo: 5 }), L = C.lluvia(320), L2 = C.lluvia(70, { semilla: 9 });
   const tienda = buildTienda(E), gal = buildGalleta(E), cor = buildCoronita(E), base = buildBase(E), mano = E.group(), dulce = E.group(); mano.add(dulce); dulce.add(gal.root, cor.root); root.add(luz.root, g1.root, M.root, H.root, P.root, L.root, L2.root, tienda.root, mano, base.root);
   // de metros de Ana al mundo
   const W = (x, y, z, o = [0, 0, 0]) => { o[0] = S0[0] + x * cY + z * sY; o[1] = S0[1] + y; o[2] = S0[2] - x * sY + z * cY; return o; }, suelo = (x, z) => { const q = W(x, 0, z, sq); return Jc.piso(q[0], q[2]) - S0[1]; }, sq = [0, 0, 0], q1 = [0, 0, 0], q2 = [0, 0, 0], q3 = [0, 0, 0];

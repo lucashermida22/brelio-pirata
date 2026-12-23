@@ -11,7 +11,7 @@ const PI = Math.PI, VEL = 12, DELANTE = -15, NS = 26, CLARO = 46, SALTO = [-1, 3
 const busca = (g, n) => { let r = null; const ve = (o) => { if (r) return; if (o.mat?.name === n) r = o; else o.children.forEach(ve); }; ve(g); return r; };
 
 export function buildPersecucion(E, { P, C, J, L, Tb, N, poros }) {
-  const root = E.group(), [CX, YB, CZ] = Tb.centro, M = poros.manada(16, { macho: 1 }), H = poros.manada(8, { macho: 0 }), tienda = buildTienda(E); root.add(M.root, H.root, tienda.root); P.root.add(root);
+  const root = E.group(), [CX, YB, CZ] = Tb.centro, M = poros.manada(16, { macho: 1, largo: 3 }), H = poros.manada(8, { macho: 0, largo: 3 }), tienda = buildTienda(E); root.add(M.root, H.root, tienda.root); P.root.add(root);
   // metros de la huida: van hacia −z, que aquí es −x del mundo
   const W = (x, y, z, o = [0, 0, 0]) => { o[0] = CX + z; o[2] = CZ - x; o[1] = P.height(o[0], o[2]) + y; return o; }, huye = buildHuida(E, { N, M, H, tienda, W, yaw: PI / 2, R: rng(31) }), xAna = (u) => DELANTE + VEL * (G.congela - u);
   // el resto de las sillas: un hato entero detrás del rey
