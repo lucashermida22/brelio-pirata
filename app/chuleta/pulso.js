@@ -38,7 +38,7 @@ export function empieza(d, S, asalto, buf, alGanar) {
 
   const di = (s, seg = 1.6) => { dice.textContent = s; dice.classList.toggle('si', !!s); charla = seg; };
   const grita = (s, clase = '') => { grito.textContent = s; grito.className = 'pu-grito ' + clase; if (s) { void grito.offsetWidth; grito.classList.add('si'); } };
-  function cuenta() { P = pulso(asalto, { flojo }); fase = 'cuenta'; tf = 0; fin.hidden = true; mando.hidden = false; diana.hidden = true; c.classList.remove('para', 'gana', 'pierde'); if (filtro) filtro.frequency.value = 20000; di(asalto === 2 ? 'Ahora sin el freno de mano' : flojo ? 'Venga, va, que hoy tengo tiempo' : 'Si me ganas, te la doy', 1.4); grita('Preparados…'); voz('ya'); musica(); d.focus({ preventScroll: true }); }
+  function cuenta() { P = pulso(asalto, { flojo }); fase = 'cuenta'; tf = 0; fin.hidden = true; mando.hidden = false; mando.classList.remove('ya', 'no'); diana.hidden = true; c.classList.remove('para', 'gana', 'pierde'); if (filtro) filtro.frequency.value = 20000; di(asalto === 2 ? 'Ahora sin el freno de mano' : flojo ? 'Venga, va, que hoy tengo tiempo' : 'Si me ganas, te la doy', 1.4); grita('Preparados…'); voz('ya'); musica(); d.focus({ preventScroll: true }); }
 
   const QUE = {
     pica: () => { const [k, s] = azar(MANIAS); voz(k); di(s, 1.7); grita('¡Quieto!', 'rojo'); },
@@ -66,7 +66,7 @@ export function empieza(d, S, asalto, buf, alGanar) {
       for (const q of P.paso(Math.min(dt, .05))) QUE[q](); const m = P.momento;
       if (m?.tipo === 'clava') aro.style.transform = `scale(${Math.max(.2, 1 + 2.6 * (1 - m.t / ((DIANA[0] + DIANA[1]) / 2)))})`; else if (!diana.hidden && fase === 'pelea') { diana.hidden = true; }
       if (!charla && !m && Math.random() < dt * .22) di(azar(P.x < 0 ? PICA : SUFRE));
-      mando.classList.toggle('no', m?.tipo === 'quieto');
+      mando.classList.toggle('no', m?.tipo === 'quieto'); mando.classList.toggle('ya', P.t > 3.5);
     }
     if (fase === 'fin') { if (P.fin === 'gana' && tf > 1.9) sigue(); else if (P.fin === 'pierde' && fin.hidden && tf > .9) { fin.hidden = false; $('.pu-pena', c).hidden = flojo < 2; } }
     barra.style.transform = `scaleX(${clamp((P.x + 1) / 2)})`;

@@ -100,7 +100,7 @@ export async function crea(canvas, { mob, alMesa, alLanzar, alAcabar }) {
     salta() { if (pelea) return; if (conPulso) { t = Q.baraja - .001; return; } if (t < Q.fin) { t = Q.fin; plano = 2; E.cut(); } },
     tono(n) { if (n === tono[1]) return; tono = [tk > .5 ? tono[1] : tono[0], n]; tk = 0; },
     foto(s) { cancelAnimationFrame(raf); vivo = true; plano = -1; t = s; coloca(0); E.still(t, 6); if (rt) pinta(0); },      // para las pruebas
-    paso(dt) { coloca(dt); }, foto2() { cancelAnimationFrame(raf); E.still(t, 4); },      // para las pruebas
+    paso(dt) { coloca(dt); }, falta: mesa.falta, foto2() { cancelAnimationFrame(raf); E.still(t, 4); },      // para las pruebas
     dispose: parar,
   };
 }

@@ -69,3 +69,4 @@
 
 ## Chuleta de atajos (`media/chuleta/entrada.mp3`)
 - Música, voz sintética (no imita a nadie) y sonido de cartas generados para este proyecto con ElevenLabs, mezclados con `tools/chuleta_sonido.py`.
+- Pulso contra Mati (`media/chuleta/pulso-musica.mp3` y `pulso-voces.mp3`): música y voz sintética generadas para este proyecto con ElevenLabs. Los golpes se hacen al vuelo en `app/chuleta/pulso.js`.
