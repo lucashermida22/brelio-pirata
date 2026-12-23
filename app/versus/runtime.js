@@ -2,7 +2,8 @@
 // escenario, la música, la limpieza al cerrar, Esc y los huevos de pascua.
 // Cada animación solo cuenta su historia a través del `ctx` (ver docs/ARQUITECTURA.md).
 import { $, rand, toast, webglOK } from '../util.js';
-import { loadAudio, loadImage, loadMedia, urlOf } from '../media.js';
+import { loadAudio, loadImage, loadMedia, urlOf, abreAudio, suenaCancion } from '../media.js';
+import { contextoComun } from '../volume.js';
 import { vs } from './state.js';
 import * as kit from './kit.js';
 import { dom } from './dom.js';
@@ -79,6 +80,11 @@ function stopSounds(fade) {
 function clearTimers() { vs.timers.forEach((t) => { clearTimeout(t); clearInterval(t); }); vs.timers = []; }
 function runTeardown() { const fns = vs.teardown; vs.teardown = []; vs.types = []; vs.holdClosing = null; fns.forEach((f) => { try { f(); } catch (e) { console.error(e); } }); }
 
+// el navegador ha bloqueado la canción: un botón para darle permiso sin cerrar la escena, y entra por donde va
+function pideSonido(layer, da) {
+  layer.querySelector('.vs-suena')?.remove(); const b = document.createElement('button'); b.className = 'vs-suena'; b.textContent = '🔇 Toca para oír la canción'; b.onclick = (e) => { e.stopPropagation(); contextoComun(); da().then((si) => { if (si) b.remove(); }); };
+  layer.appendChild(b); vs.teardown.push(() => b.remove());
+}
 let runId = 0;
 let closing = null;   // { timer, finish } mientras dura el fundido de cierre
 function flushClosing() { if (!closing) return; const c = closing; closing = null; clearTimeout(c.timer); c.finish(); }
@@ -96,6 +102,7 @@ export async function play(teams, onDone, opts = {}) {
   const A = registry[id], win = !!opts.win;
   const key = A.key || id, variant = A.variant || '';
   const run = ++runId;
+  if (!reduced) { if (A.song) abreAudio(A.song); if (A.webAudio) contextoComun(); }      // aquí seguimos dentro del toque del usuario
   vs.onReady = null;
   vs.open = true; vs.pending = onDone; vs.anim = id; vs.hold = false; vs.keyBuf = ''; vs.done = false; vs.run = run;
 
@@ -143,7 +150,7 @@ export async function play(teams, onDone, opts = {}) {
     song.volume = 1; song.playbackRate = 1;
     try { song.currentTime = at; } catch (e) { /* aún sin metadatos */ }
     if (song.readyState < 1) song.addEventListener('loadedmetadata', () => { try { song.currentTime = at; } catch (e) { /* nada */ } }, { once: true });
-    startSong = () => { if (vs.open && vs.run === run) { try { song.currentTime = at; } catch (e) { /* nada */ } song.play().catch(() => {}); } };
+    startSong = () => { if (vs.open && vs.run === run) { const t0 = performance.now(); suenaCancion(song, at).then((si) => { if (!si && vs.open && vs.run === run) pideSonido(layer, () => suenaCancion(song, at + (performance.now() - t0) / 1000)); }); } };
     if (ready) startSong();
   }
 

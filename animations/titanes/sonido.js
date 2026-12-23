@@ -2,21 +2,21 @@
 // bucles y bajada breve de la canción en los golpes grandes. Sin voces.
 //   au.fx('choque', { gain, rate, pan, delay })  → { stop(f) } o null     ('tajo', 'pasada' y 'acero' eligen toma al azar)
 //   au.loop('viento', gain, fade)                → gain 0 lo apaga
-import { trackGain } from '../../app/volume.js';
+import { trackGain, contextoComun } from '../../app/volume.js';
 import { MAPA, MARCA } from './mapa-sonido.js';
 
 const VARIAS = { tajo: 3, pasada: 3, acero: 3 }, MAX = 40, prev = {};
 const toma = (k) => { if (!VARIAS[k]) return k; let i; do i = 1 + (Math.random() * VARIAS[k] | 0); while (i === prev[k]); prev[k] = i; return k + i; };
 
 export function makeSound(X) {
-  let ctx = null, seco, eco, buf = null, off = 0, dead = false; const live = new Set(), camas = {};
+  let ctx = null, salida = null, seco, eco, buf = null, off = 0, dead = false; const live = new Set(), camas = {};
   const nodo = (v, a) => { const g = ctx.createGain(); g.gain.value = v; g.connect(a); return g; };
 
   // ---- salida: seco + eco (patio de piedra: rebotes de la muralla y cola) → limitador → volumen de la app ----
   try {
-    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    ctx = contextoComun(); if (!ctx) throw 0;
     const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -5; lim.knee.value = 4; lim.ratio.value = 14; lim.attack.value = .002; lim.release.value = .14;
-    lim.connect(trackGain(ctx.createGain(), .82)).connect(ctx.destination); seco = nodo(1, lim);
+    salida = trackGain(ctx.createGain(), .82); lim.connect(salida).connect(ctx.destination); seco = nodo(1, lim);
     const s = ctx.sampleRate, n = s * 2.3 | 0, ir = ctx.createBuffer(2, n, s);
     for (let c = 0; c < 2; c++) {
       const d = ir.getChannelData(c); let l = 0, h = 0;
@@ -83,6 +83,6 @@ export function makeSound(X) {
   }
   function loop(k, gain = 1, fade = .4) { if (dead || !ctx || (!camas[k] && gain <= 0)) return; const c = camas[k] || (camas[k] = {}); c.v = gain; c.f = fade; if (buf) cama(k); else if (gain <= 0) delete camas[k]; }
 
-  X.onClose(() => { dead = true; clearInterval(iv); GES.forEach((e) => removeEventListener(e, gesto, true)); if (ctx) ctx.close().catch(() => {}); });
+  X.onClose(() => { dead = true; clearInterval(iv); GES.forEach((e) => removeEventListener(e, gesto, true)); live.forEach((h) => h.stop(.15)); for (const k in camas) { try { camas[k].s && camas[k].s.stop(); } catch (e) { /* parado */ } } setTimeout(() => { try { salida && salida.disconnect(); } catch (e) { /* nada */ } }, 500); });
   return { fx, loop };
 }
