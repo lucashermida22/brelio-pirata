@@ -173,10 +173,10 @@ struct T { i0: u32, tipo: u32, n: u32, paso: u32 };
   let fase = min(.42+.30*(1.-ga*ga)/pow(1.+ga*ga-2.*ga*mu, 1.5), 1.5);
   let ls = solAgua(q.p)*(exp(-l.x)*fase*.8+exp(-l.x*.22)*.16);
   let la = .22+.78*exp(-l.y*.42);
-  let pxm = f.fis.w/c0.w; let ab = select(0., select(.05+.34*(1.-exp(-1.6*q.b)), .02+.05*q.b, t.tipo == 2u), q.c > 0u)*pxm; // lo que cruza por delante de las alas no las vela
+  let pxm = f.fis.w/c0.w; let ab = select(.045*smoothstep(26., 18., c0.w), select(.05+.34*(1.-exp(-1.6*q.b)), .02+.05*q.b, t.tipo == 2u), q.c > 0u)*pxm; // lo que cruza por delante de las alas no las vela
   if (t.tipo < 2u && q.c > 0u && f.cab.w > .5) { let zd = textureLoad(prof, vec2i(clamp(n0*vec2f(.5, -.5)+.5, vec2f(0.), vec2f(.9999))*vec2f(textureDimensions(prof))), 0); if (tapado(f.tor.w, zd)) { q.o *= .22; } }
   let tau = min(q.o*pxm*pxm, 14.)*select(smoothstep(1.5, 9., c0.w), .5*smoothstep(12., 32., c0.w), t.tipo == 2u);           // de m² a opacidad en un píxel
-  let lejos = u32(c0.w > f.cielo.w); let cer = smoothstep(1.2, 5., ab);
+  let lejos = u32(c0.w > f.cielo.w); let cer = select(0., smoothstep(1.2, 5., ab), q.c > 0u);
   let c1 = f.vp*vec4f(q.p-q.v*f.sol.w, 1.); let n1 = c1.xy/max(c1.w, .4);
   let largo = length((n1-n0)*f.tam.xy*.5); var ns = clamp(u32(largo/1.3)+1u, 1u, 5u); if (ab > .7) { ns = max(ns, select(3u, 5u, ab > 2.)); }
   let dp = vec2f(textureDimensions(prof)); let tope = mix(3., .14, smoothstep(.7, 3., ab));      // un punto suelto no puede brillar como una mancha
@@ -376,18 +376,18 @@ export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, esc
     const w = agua(t), corre = Math.max(.05, (agua(t + .02) - agua(t - .02)) / .04), d = sol.dir, dl = Math.hypot(...d), s = d.map((x) => x / dl);
     let a = [s[2], 0, -s[0]]; const l = Math.hypot(...a); a = a.map((x) => x / l); const b = [s[1] * a[2] - s[2] * a[1], s[2] * a[0] - s[0] * a[2], s[0] * a[1] - s[1] * a[0]];
     // qué trozo de cortina se ve: se prueban alturas contra la cámara
-    let ya = 1e9, yb = -1e9; for (let y = 1; y <= C.labio[1] + 1; y += 3) for (const x of [-13, -7, 0, 7, 13]) { const p = [C.labio[0] + x, y, z74, 1], c = [0, 1, 3].map((i) => vp[i] * p[0] + vp[4 + i] * p[1] + vp[8 + i] * p[2] + vp[12 + i]); if (c[2] > 0 && Math.abs(c[0]) < c[2] * 1.05 && Math.abs(c[1]) < c[2] * 1.05) { ya = Math.min(ya, y); yb = Math.max(yb, y); } }
+    let ya = 1e9, yb = -1e9; for (let y = 1; y <= C.labio[1] + 1; y += 1) for (const x of [-13, -7, 0, 7, 13]) { const p = [C.labio[0] + x, y, z74, 1], c = [0, 1, 3].map((i) => vp[i] * p[0] + vp[4 + i] * p[1] + vp[8 + i] * p[2] + vp[12 + i]); if (c[2] > 0 && Math.abs(c[0]) < c[2] * 1.05 && Math.abs(c[1]) < c[2] * 1.05) { ya = Math.min(ya, y); yb = Math.max(yb, y); } }
     const mira = yb > ya - 1, fv = Math.hypot(vp[1], vp[5], vp[9]), pxm = fv * S.h * .5;
     // la franja que tiñe de sombra es algo mayor que la que se ve
-    const s0 = mira ? w - tau(C.labio[1] - Math.max(0, ya - 4)) : 0, s1 = mira ? w - tau(Math.max(.5, C.labio[1] - yb - 7)) + (yb > C.labio[1] - 9 ? 1.6 : .1) : 0, dur = Math.max(.2, s1 - s0), rC = 4e5 * calidad, nC = mira && cortina ? Math.min(2e6 * calidad, dur * rC) : 0, dw = w - wr;
+    const s0 = mira ? w - tau(C.labio[1] - Math.max(0, ya - 11)) : 0, s1 = mira ? w - tau(Math.max(.5, C.labio[1] - yb - 10)) + (yb > C.labio[1] - 9 ? 1.6 : .1) : 0, dur = Math.max(.2, s1 - s0), rC = 9e5 * calidad, nC = mira && cortina ? Math.min(6e6 * calidad, dur * rC) : 0, dw = w - wr;
     // del estallido, solo las celdas ya golpeadas y que aún se ven
     const vive = 1.3 - .8 * Math.min(1, Math.max(0, (dw - .7) / .7)), e0 = van(w - vive), nE = w > C.w[0] ? Math.floor((van(w) - e0) * POR * Math.min(1, calidad / .7)) : 0, nH = w > C.w[0] && dw < 7 ? 1.6e5 * calidad : 0;
-    const area = C.ancho * 30 * 1.0, cerca = 32;
+    const area = C.ancho * 30 * 1.0, cerca = 17;
     const cd = Math.hypot(ojo[0] - C.labio[0], ojo[1] - 74, ojo[2] - z74), ba = 400000; // etiquetas positivas
     F.set(vp, 0); F.set([...ojo, w], 16); F.set([...s, obturador / fps * corre], 20); F.set([...sol.color, invertida ? 1 : 0], 24); F.set([...cielo, cd - 2.6], 28); F.set([S.w, S.h, S.bw, S.bh], 32);
     F.set([...C.labio, C.ancho], 36); F.set([C.g, K, C.vz, pxm], 40); F.set([C.s[0], C.s[1], C.w[0], C.w[1]], 44); F.set([C.x[0], C.x[1], C.w[0] + .06, 36], 48); F.set([-17, 72, -418, C.hilos_ala], 52); F.set([...a, 0], 56); F.set([...b, 0], 60);
     F.set([s0, rC, 1.75 * area / Math.max(rC, 1), 0], 64); F.set([C.s[0], 0, 2000 / (NS * NX * POR), 0], 68); F.set([w - 2.6, 1.6e5 * calidad / 2.6, 420 / (1.6e5 * calidad), H.n], 72); F.set([C.hilos_t[0], C.hilos_t[1], H.m, wf], 76); F.set([...C.origen, wf + 2], 80); F.set([...C.sol_lo, 0], 84); F.set([...C.sol_hi, 0], 88);
-    const quedan = Math.round(1024 * Math.min(1, Math.max(.3, (cerca / cd) ** 1.5))), n = [Math.floor(nC / 1024) * quedan, nE | 0, nH | 0];
+    const quedan = Math.round(1024 * Math.min(1, Math.max(.12, (cerca / cd) ** 1.7))), n = [Math.floor(nC / 1024) * quedan, nE | 0, nH | 0];
     F.set([quedan, 1024 / quedan, 1, vive], 100);
     const i0 = [Math.max(0, Math.floor((s0 + 20) * rC / 1024) * 1024), e0 * POR, Math.max(0, Math.floor((w - 2.6 + 20) * 1.6e5 * calidad / 2.6))];
     n.forEach((x, i) => dev.queue.writeBuffer(tandas[i], 0, new Uint32Array([i0[i], i, x, 8])));
