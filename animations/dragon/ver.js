@@ -1,5 +1,5 @@
 // Página para mirar el plano del dragón y comparar los dos motores.  /animations/dragon/ver.html?t=4&motor=propio&escala=0.67
-const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), base = new URL('./assets/', import.meta.url).href;
+const $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search), base = import.meta.url.replace(/[^/]*$/, 'assets/');
 const abre = {
   propio: async (o) => (await import('./motor/index.js')).crea({ ...o, escala: +(q.get('escala') || 0.67) }),
   hecho: async (o) => { const n = await (await import('../selecciones/tools/motores/hecho.js')).crea({ canvas: o.canvas, avisa: o.avisa, plano }); n.tam(960, 402, 1); await n.calienta?.(); return n; },

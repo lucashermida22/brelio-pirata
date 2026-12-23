@@ -1,11 +1,18 @@
 // Motor propio sobre WebGPU, sin librerías. Dibuja el plano del dragón y la cascada.
 //   const m = await crea({ canvas, base, avisa }); m.tam(w, h); m.cuadro(t, dt, cam); m.datos(); m.fuera();
 // Todo sale del segundo t: se puede saltar a cualquier instante.
+//
+// Piezas: ficheros aparte que pintan algo dentro del mismo fotograma (piezas.js los lista). Cada una exporta
+//   async crea(k) → { antes?(encoder, f), sombra?(pase, f), opaco?(pase, f), agua?(pase, f), fuera?() }
+// k trae G (GPUDevice), L0, Lpin y Lpose con su grupo gPose, plano, rit, enT, dr, va, url y los útiles bufer, tex, pila, forma, grupo, modulo, pinta y calcula.
+// f = { t, dt, ta (segundo del agua), cam, corte }. Al entrar, el grupo 0 (comun.wgsl.js) ya está puesto; en agua(), también el 1 (PINTADO: color y fondo ya pintados).
+// Profundidad al revés (1 cerca, 0 lejos), matrices por columnas, luz lineal: color = albedo · (indirecta + ESOL · coseno · sol).
 import { camara, plana, v } from './mates.js';
 import { valle, sombra, dragon } from './carga.js';
 import { COMUN, RUIDO, OLAS, CIELO, REDUCE, SOMBRA0 } from './comun.wgsl.js';
 import { ROCA, POSE, DRAGON, FONDO, PINTADO, LAGO } from './escena.wgsl.js';
 import { BRUMA, CORTINA, GOTAS } from './agua.wgsl.js';
+import { PIEZAS } from './piezas.js';
 import { MEMORIA, BAJA, SUBE, REVELA } from './acabado.wgsl.js';
 
 const HDR = 'rgba16float', MOV = 'rg16float', PRO = 'depth32float';
@@ -124,6 +131,9 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0.67, ajus
     q.setPipeline(pRocaS); q.setBindGroup(0, gSS); q.setBindGroup(1, gRoca); q.setVertexBuffer(0, bRV); q.setIndexBuffer(bRI, 'uint32'); q.drawIndexed(va.ni); q.end(); G.queue.submit([e.finish()]);
   }
 
+  const calcula = (code, layout, entryPoint = 'main', n = '') => G.createComputePipelineAsync({ layout, compute: { module: modulo(comun + code, n), entryPoint } });
+  const piezas = (await Promise.all(PIEZAS.map(async (abre) => { try { return await (await abre()).crea({ G, L0, Lpin, Lpose, gPose, plano, rit, enT, dr, va, url, ajustes: A, bufer, tex, pila, forma, grupo, modulo, pinta, calcula, capa }); } catch (e) { console.error(e); avisa(`Falta una pieza: ${e.message}`); return null; } }))).filter(Boolean);
+
   // ---------- tamaños ----------
   let W = 0, H = 0, w = 0, h = 0, S = null, esc = escala;
   function tam(cw, ch, dpr = 1) {
@@ -153,8 +163,8 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0.67, ajus
     dM.set(c.vp, 0); dM.set(c.vpN, 16); dM.set(p.vpN, 32); dM.set(solVP, 48); dM.set(draVP, 64); o = 80;
     pon(...c.pos, cam.near, ...c.f, cam.far, ...c.r, c.tx, ...c.u, c.ty, ...p.pos, 0, ...p.f, 0, ...p.r, p.tx, ...p.u, p.ty, ...sol, n, w, h, 1 / w, 1 / h, t, ta, Math.max(ta - tb, 0), enT(plano.ritmo, t) / 48, fr, fb, dr.nh, nf, centro[0], centro[1], centro[2], radio(t), ...nie, S.hay ? 0.9 : 0, j[0], j[1], 0, 0);
     G.queue.writeBuffer(uM, 0, dM); G.queue.writeBuffer(S.uP, 0, new Float32Array([w, h, 1 / w, 1 / h, W, H, 1 / W, 1 / H, j[0], j[1], S.hay ? 1 : 0, 0])); G.queue.writeBuffer(S.uR, 0, new Float32Array([W, H, 1 / W, 1 / H, A.exposicion, t, Math.min(1, 1 / 48 / Math.max(dt || 1 / 60, 1 / 240)) * (S.hay ? 0.8 : 0), 0.055]));
-    const i = S.turno, e = G.createCommandEncoder(), lapso = med && med.libre;
-    { const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tDra.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' }, ...(lapso ? { timestampWrites: { querySet: med.q, beginningOfPassWriteIndex: 0 } } : {}) }); q.setPipeline(pDraS); q.setBindGroup(0, gSS); q.setBindGroup(1, gPose); q.setIndexBuffer(bDI, 'uint32'); for (const d of dr.partes) { q.setBindGroup(2, d.g); q.drawIndexed(d.n, 1, d.i); } q.end(); }
+    const i = S.turno, e = G.createCommandEncoder(), lapso = med && med.libre, F = { t, dt, ta, cam: c, corte }; for (const x of piezas) x.antes?.(e, F);
+    { const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tDra.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' }, ...(lapso ? { timestampWrites: { querySet: med.q, beginningOfPassWriteIndex: 0 } } : {}) }); q.setPipeline(pDraS); q.setBindGroup(0, gSS); q.setBindGroup(1, gPose); q.setIndexBuffer(bDI, 'uint32'); for (const d of dr.partes) { q.setBindGroup(2, d.g); q.drawIndexed(d.n, 1, d.i); } for (const x of piezas) { q.setBindGroup(0, gSS); x.sombra?.(q, F); } q.end(); }
     { const q = e.beginComputePass(); q.setBindGroup(0, S.gC); q.setPipeline(cIny); q.setBindGroup(1, S.gIny[i]); q.dispatchWorkgroups(...nie.map((x) => Math.ceil(x / 4))); q.setPipeline(cInt); q.setBindGroup(1, S.gInt[i]); q.dispatchWorkgroups(Math.ceil(nie[0] / 8), Math.ceil(nie[1] / 8)); q.end(); }
     { const q = e.beginRenderPass({ colorAttachments: [{ view: S.col.createView(), loadOp: 'clear', storeOp: 'store' }, { view: S.mov.createView(), loadOp: 'clear', storeOp: 'store' }], depthStencilAttachment: { view: S.pro.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } });
       q.setBindGroup(0, S.gE); q.setPipeline(pDra); q.setBindGroup(1, gPose); q.setIndexBuffer(bDI, 'uint32'); for (const d of dr.partes) { q.setBindGroup(2, d.g); q.drawIndexed(d.n, 1, d.i); }
@@ -162,11 +172,12 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0.67, ajus
       for (const k of va.trozos) { // solo los trozos que caen en la imagen
         const m = [0, 1, 2].map((a) => (k.lo[a] + k.hi[a]) / 2), r = Math.hypot(...[0, 1, 2].map((a) => k.hi[a] - k.lo[a])) / 2, d = v.menos(m, c.pos), z = v.punto(d, c.f), x = Math.abs(v.punto(d, c.r)), y = Math.abs(v.punto(d, c.u));
         if (z < -r || x > z * c.tx + r * Math.hypot(1, c.tx) || y > z * c.ty + r * Math.hypot(1, c.ty)) continue; q.drawIndexed(k.n, 1, k.i); trz += k.n / 3; }
+      for (const x of piezas) { q.setBindGroup(0, S.gE); x.opaco?.(q, F); } q.setBindGroup(0, S.gE);
       q.setPipeline(pFon); q.draw(3); q.end(); }
     e.copyTextureToTexture({ texture: S.col }, { texture: S.copia }, [w, h]);
     { const q = e.beginRenderPass({ colorAttachments: [{ view: S.col.createView(), loadOp: 'load', storeOp: 'store' }, { view: S.mov.createView(), loadOp: 'load', storeOp: 'store' }] });
       q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); q.setPipeline(pLago); q.draw(6); q.setPipeline(pCor); q.draw(36, 5);
-      q.setBindGroup(2, gSal); q.setBindGroup(3, gPose); if (t > plano.agua.sombra[0]) { q.setPipeline(pG1); q.draw(4, A.nubes); q.setPipeline(pG0); q.draw(4, A.gotas); q.setPipeline(pG2); q.draw(4, A.escurre); } q.end(); }
+      q.setBindGroup(2, gSal); q.setBindGroup(3, gPose); if (t > plano.agua.sombra[0]) { q.setPipeline(pG1); q.draw(4, A.nubes); q.setPipeline(pG0); q.draw(4, A.gotas); q.setPipeline(pG2); q.draw(4, A.escurre); } for (const x of piezas) { q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); x.agua?.(q, F); } q.end(); }
     const pasa = (view, p2, gr, carga = 'clear', mas = {}) => { const q = e.beginRenderPass({ colorAttachments: [{ view, loadOp: carga, storeOp: 'store' }], ...mas }); q.setPipeline(p2); q.setBindGroup(0, gr); q.draw(3); q.end(); };
     pasa(S.his[i].createView(), pMem, S.gMem[i]); S.bri.forEach((b, k) => pasa(b.createView(), pBaj, S.gBaj[i][k])); for (let k = S.bri.length - 2; k >= 0; k--) pasa(S.bri[k].createView(), pSub, S.gSub[k], 'load');
     pasa(ctx.getCurrentTexture().createView(), pRev, S.gRev[i], 'clear', lapso ? { timestampWrites: { querySet: med.q, endOfPassWriteIndex: 1 } } : {});
@@ -180,6 +191,6 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0.67, ajus
     cam: (t) => ({ pos: enT(plano.camara.pos, t), target: enT(plano.camara.target, t), fov: enT(plano.camara.fov, t), near: 0.3, far: 3000 }),
     datos: () => `${w}×${h} ampliado a ${W}×${H} · ${(trz / 1e6).toFixed(2)} M de triángulos${med?.ms ? ` · GPU ${med.ms.toFixed(1)} ms` : ''}`,
     escala: (x) => { esc = x; const a = W, b = H; W = 0; tam(a, b); }, espera: () => G.queue.onSubmittedWorkDone(),
-    fuera: () => { vivo = false; G.destroy(); },
+    fuera: () => { vivo = false; for (const x of piezas) x.fuera?.(); G.destroy(); },
   };
 }
