@@ -27,31 +27,31 @@ export async function buildAcampada(E, { K, L, Ca, Ji, N, poros, url, T }) {
     s.ciervos.forEach((q, i) => ciervo(i, q.pos, q.yaw, u + i * 1.7, { clip: 'pace' })); s.pequenos.forEach((q, i) => { const b = Math.max(0, Math.sin((w - i * .09) * 9)) * .22 * (w > i * .09 && w < 1.6 ? 1 : 0); ciervo(2 + i, [q.pos[0], q.pos[1] + b, q.pos[2]], q.yaw, u + i * 2.3, { talla: .46, dato: { cabezon: 1, hincha: .32 } }); }); M.root.visible = true; M.sube();
     rey(K.mundo([-5.6, K.suelo(-5.6, 3.9), 3.9]), s.rey.yaw + .3, 'quieto', u); return K.camara(u);
   }
-  const REY_M = K.mundo([MOCHILA[0] - 1.9, K.suelo(MOCHILA[0] - 1.9, MOCHILA[1] - 1.5), MOCHILA[1] - 1.5]);
+  const REY_M = [[-1.9, -1.5], [3.1, -2.6]].map(([x, z]) => K.mundo([MOCHILA[0] + x, K.suelo(MOCHILA[0] + x, MOCHILA[1] + z), MOCHILA[1] + z]));      // en el último plano se aparta, que ahí cae el dolmen
   function mochila(u, v) {
     const s = K.sitios.mochila, q = G.saca, i = q.filter((t) => u >= t).length, d = i ? u - q[i - 1] : 9, a = s.ana, tira = clamp(1 - d / .55);
     // mete los brazos, tira, y se aparta de lo que sale
     if (u < q[0] - .1) N.pose('rebusca', u, { k: smooth(0, .3, v), hondo: .52 }); else if (tira > 0) N.pose('tira', u, { k: clamp(d / .55) }); else if (i < q.length) N.pose('rebusca', u, { k: smooth(.55, .8, d), hondo: .52 }); else N.pose('susto', u, { k: 1 - .7 * smooth(1.2, 2, d) });
-    N.pon(a.pos, a.yaw, { mochila: false }); const salto = Math.max(0, Math.sin(clamp(d / .5) * PI)); rey(REY_M, s.rey.yaw, 'quieto', u, { cabeceo: -.10 * salto, bota: .12 * salto * (i > 0) }); return K.camara(u);
+    N.pon(a.pos, a.yaw, { mochila: false }); const salto = Math.max(0, Math.sin(clamp(d / .5) * PI)); rey(REY_M[u < q[5] - .06 ? 0 : 1], u < q[5] - .06 ? s.rey.yaw : a.yaw - .5, 'quieto', u, { cabeceo: -.10 * salto, bota: .12 * salto * (i > 0) }); return K.camara(u);
   }
 
   // ---- todos alrededor del fuego ---- en los hilos, los amigos se asoman por detrás de ella (k: cuánto se inclinan); en la ronda, a los lados y agarrados por los hombros
-  const AMI = [[132, 2.75], [116, 2.72], [66, 2.72], [50, 2.70], [34, 2.80]].map(([g, r]) => ang(g, r)), DETRAS = [[-1.08, -3.12], [-.46, -3.30], [.24, -3.34], [.80, -3.16], [1.42, -2.92]], REY = ang(150, 4.0), GNO = ang(17, 3.0), CAB = [2.1, -6.0], CAS = [-3.2, -11.5], ANA = [0, -2.35];
+  const AMI = [[132, 2.75], [116, 2.72], [66, 2.72], [50, 2.70], [34, 2.80]].map(([g, r]) => ang(g, r)), DETRAS = [[-1.08, -3.12], [-.46, -3.30], [.24, -3.34], [.80, -3.16], [1.42, -2.92]], REY = ang(150, 4.0), GNO = ang(17, 3.0), CAB = [2.6, -7.2], CAS = [-3.2, -11.5], ANA = [0, -2.35];
   const compas = (u) => (u - CANCION.compas) / CANCION.dura;
   function corro(u, modo, k = 0) {
     const b = compas(u), baila = modo === 'ronda' ? 1 : 0, s = Math.sin(b * PI), bote = Math.abs(s), no = modo === 'no' ? u - G.nooo : -1;
     (baila ? AMI : DETRAS).forEach(([x, z], i) => {
       const p = W(x, 0, z), cae = no >= 0 ? muelle(no - 1.15 - i * .07, 9, 5) : 0, yaw = YAW + .55 * Math.atan2(ANA[0] - x, ANA[1] + .5 - z), brazos = i < 2 ? ['armsL', 'armsR'][i] : ['armsL', 'arms', 'armsR'][i - 2];
-      if (baila) Am.set(i, { pos: p, yaw: i < 2 ? YAW + .42 : YAW - .50, clip: brazos, t: u, ladeo: -.10 * s, bota: .05 * bote }); else Am.set(i, { pos: p, yaw, clip: no >= 0 ? 'cheer4' : 'idle' + ['', '2', '3', '', '2'][i], t: u + i * 1.3, cabeceo: (.30 + .04 * (i % 3)) * k - 1.50 * clamp(cae, 0, 1.03) * (cae > 0), bota: cae > 0 ? .10 * clamp(cae) : 0 });
+      if (baila) Am.set(i, { pos: p, yaw: i < 2 ? YAW + .42 : YAW - .50, clip: brazos, t: u, ladeo: -.10 * s, bota: .05 * bote }); else Am.set(i, { pos: p, yaw, clip: no >= 0 ? 'cheer4' : ['idle', 'idle3', 'idle', 'idle3', 'crossed'][i], t: u + i * 1.3, cabeceo: (.30 + .04 * (i % 3)) * k - 1.50 * clamp(cae, 0, 1.03) * (cae > 0), bota: cae > 0 ? .10 * clamp(cae) : 0 });
     });
     Am.flush(); Am.root.visible = true;
     { const [x, z] = REY, p = W(x, 0, z), y = YAW + (baila ? .55 : .85); if (no >= 0) rey(p, y, 'encabritado', Math.min(.6 + no * 1.1, 3.1)); else rey(p, y, 'quieto', u, { cabeceo: .05 * k, ladeo: .035 * s * baila, bota: .06 * bote * baila }); }
     { const [x, z] = GNO, y = baila ? YAW - .75 : cara(x, z - ANA[1] * .5); pon(gno, W(x, 0, z), y + (baila ? .35 * s : 0), 3.3, { ladeo: baila ? -.13 * s : no >= 0 ? .10 * Math.sin(no * 40) * Math.exp(-no * 3) : 0, cabeceo: .16 * k, bota: baila * .10 * bote, aplasta: baila * .06 * (1 - bote) }); }
-    { const [x, z] = CAB; pon(cab, W(x, -.2, z), YAW - .22 + (baila ? .10 * s : 0), 4.4, { cabeceo: .20 * k, ladeo: baila * .09 * Math.sin(b * PI + .5), bota: baila * .12 * Math.abs(Math.sin(b * PI + .5)) }); }
+    { const [x, z] = CAB; pon(cab, W(x, -.3, z), YAW - .22 + (baila ? .10 * s : 0), 9, { cabeceo: .20 * k, ladeo: baila * .09 * Math.sin(b * PI + .5), bota: baila * .12 * Math.abs(Math.sin(b * PI + .5)) }); }
     Ct.g.visible = true; Ct.pon({ pos: W(CAS[0], 0, CAS[1]), yaw: YAW + .25, talla: .13, fase: baila ? b : null, ladeo: baila * .05 * s });
     // las sillas: quietas y atentas; en la ronda, dando vueltas al corro al trote
     for (let i = 0; i < NS; i++) { if (i === NS - 1) continue; const a = baila ? i / (NS - 1) * 360 + b * 26 : 158 + i * 12 + (i > 2 ? -190 : 0), r = baila ? 5.0 : 4.7, [x, z] = ang(a, r), f = u * 15 + i; Si.set(i, { pos: W(x, baila * Math.abs(Math.sin(b * PI + i)) * .28, z), yaw: baila ? YAW + Math.atan2(x, z) + PI / 2 : cara(x, z), talla: 1.05, fase: f, vivo: baila * .8, cabeceo: .14 * k + baila * .14 * Math.cos(b * TAU2 + i) }); }
-    (baila ? [[97, 4.7, .98], [81, 4.5, .92], [62, 5.2, .95], [176, 5.6, .96]] : [[112, 4.6, .98], [58, 4.5, .92], [166, 2.5, .95], [40, 5.4, .96]]).forEach(([g, r, t], i) => { const [x, z] = ang(g, r); ciervo(i, W(x, baila * .10 * Math.abs(Math.sin(b * PI + i)), z), cara(x, z), u + i * 1.9, { talla: t }); }); M.set(NC - 1, { visible: false }); M.sube(); M.root.visible = true;
+    (baila ? [[97, 4.7, .98], [81, 4.5, .92], [62, 5.2, .95], [176, 5.6, .96]] : [[112, 4.6, .98], [58, 4.5, .92], [75, 5.6, .95], [40, 5.4, .96]]).forEach(([g, r, t], i) => { const [x, z] = ang(g, r); ciervo(i, W(x, baila * .10 * Math.abs(Math.sin(b * PI + i)), z), cara(x, z), u + i * 1.9, { talla: t }); }); M.set(NC - 1, { visible: false }); M.sube(); M.root.visible = true;
   }
   const TAU2 = PI * 2;
   // Ana, sentada en una silla de las que la perseguían, con la lata en el regazo
@@ -69,7 +69,7 @@ export async function buildAcampada(E, { K, L, Ca, Ji, N, poros, url, T }) {
     if (no < .48) { const [x, z] = REY; return cam([x + 2.1, 1.35, z + 2.6 - no], [x + .1, 2.45, z], 44, { roll: .10, u, mano: 3 }); }
     if (no < .86) { const [x, z] = CAB, q = no - .48; return cam([x - .3, 1.9, z + 4.6 - q * 4.2], [x, 2.75, z], 46, { roll: -.08, u, mano: 3 }); }
     if (no < 1.18) { const [x, z] = GNO, q = no - .86; return cam([x - 1.35 + q, .75, z + 1.5 - q], [x, 1.35, z], 44, { roll: .12, u, mano: 3 }); }
-    return cam([-.55, 1.45, 1.55 - .15 * (no - 1.18)], [.12, .95, az], 46, { u, foco: [ax, 1.1, az], ap: .003 });      // los amigos se caen redondos
+    return cam([-1.75, 1.35, .75 - .15 * (no - 1.18)], [.18, .90, az - .3], 48, { u, foco: [ax, 1.1, az], ap: .003 });      // los amigos se caen redondos
   }
   function ronda(u, v) {
     const b = compas(u), t0 = ES.ronda[0], en = (n) => CANCION.compas + n * CANCION.dura; for (let i = 0; i < 3; i++) luz.color[i] = 0; corro(u, 'ronda'); Si.sube(NS - 1); K.apunta(FUEGO[0], FUEGO[1] - 1.8, 9);
