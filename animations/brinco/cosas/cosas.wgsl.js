@@ -20,7 +20,7 @@ fn apl(m: mat3x4f, p: vec4f) -> vec3f { return vec3f(dot(m[0], p), dot(m[1], p),
 fn viento(p: vec3f, t: f32, az: f32) -> vec3f { let r = sin(t * .9 - p.x * .10 - p.z * .07) * .5 + .5; let a = sin(t * 2.1 + az * 6.28 + p.z * .2) * .5 + sin(t * 3.7 + az * 11.) * .2; return vec3f(.75, 0., .35) * (r * .7 + a * .5); }
 fn talla(x: Co) -> f32 { return length(vec3f(x.a[0].x, x.a[1].x, x.a[2].x)); }
 fn solDe(x: Co) -> vec3f { return normalize(M.sol.x * x.a[0].xyz + M.sol.y * x.a[1].xyz + M.sol.z * x.a[2].xyz); }
-const HILO_CABO = 11.; const HILO_TUBO = 4.;
+const HILO_CABO = 11.; const HILO_PUNTO = 16.; const HILO_TUBO = 6.;
 fn cerca(p: vec3f, r: f32, tope: f32) -> f32 { return sat((r * M.tam.y / (M.u.w * max(distance(p, M.cam.xyz), .05)) - tope) / (tope * .5)); }
 `;
 // Sombra de la madeja gigante, con cuentas y no con mapa: f.boca lleva su centro y su radio. La usan también el suelo y quien quiera
@@ -40,7 +40,7 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: v
   let solo = nc < .5; let h = select((nc - k) / max(nc, 1.), .6, solo); let es = length(vec3f(x.a[0].x, x.a[1].x, x.a[2].x)); let l = max(e.n.w, 0.) * mo.largo * es;
   let n = normalize(apl(x.a, vec4f(e.n.xyz, 0.))); let t = normalize(apl(x.a, vec4f(e.t.xyz, 0.)) + vec3f(1e-5)); let base = vec3f(x.a[0].w, x.a[1].w, x.a[2].w); let am = mo.viento * f32(e.m.z) / 255. * .16 * es * max(mo.alto * .2, .5);
   let vi = viento(base, M.t.x, x.c.w); let tum = t * .42 + vec3f(0., -.10, 0.) + vi * .10 * mo.viento; let d = (n * h + (tum - n * dot(tum, n) * .6) * h * h) * l;
-  var ep = e.p; if (x.d.w > 0.) { let c = cerca(apl(x.a, vec4f(e.p, 1.)), x.d.w * es, select(HILO_CABO, HILO_TUBO, e.m.x == 12u)); if (e.m.x == 12u) { ep *= 1. - .16 * c; } else if (e.m.x >= 20u) { ep -= e.n.xyz * x.d.w * .8 * c; } }
+  var ep = e.p; if (x.d.w > 0.) { let c = cerca(apl(x.a, vec4f(e.p, 1.)), x.d.w * es, select(HILO_PUNTO, HILO_TUBO, e.m.x == 12u)); if (e.m.x == 12u) { ep *= 1. - .16 * c; } else if (e.m.x >= 20u) { ep -= e.n.xyz * x.d.w * .8 * c; } }
   v.p = apl(x.a, vec4f(ep, 1.)) + d + vi * am; v.q = apl(x.b, vec4f(ep, 1.)) + d + viento(base, M.t.x - M.t.z, x.c.w) * am; v.n = n; v.t = t; v.r = e.p; v.rn = e.n.xyz; let b = pow(e.c.rgb, vec3f(2.2)); v.c = vec4f(b * mix(vec3f(1.), x.c.rgb, f32(e.m.y) / 255.), e.c.a); v.h = vec4f(h, l, mo.trama, es); v.i = vec3u(e.m.x, i, select(0u, 1u, solo)); v.uv = e.uv;
   v.s = M.vp * vec4f(v.p, 1.); if (!solo) { let liso = M.vp * vec4f(v.p - d + n * l * (.40 + .12 * h), 1.); v.s.z = liso.z / liso.w * v.s.w; } return v;
 }

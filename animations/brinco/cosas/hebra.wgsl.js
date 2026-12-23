@@ -30,7 +30,7 @@ fn solOvillo(p: vec3f, L: vec3f, g: f32) -> f32 { var s = 1.; var t = .012 + .01
 
 export const HEBRAS = /* wgsl */`
 struct Pu { x: f32, y: f32, z: f32, n: u32, s: f32, c: u32, a0: u32, a1: u32 };      // PUNTO de tools/madeja.py
-struct Hu { cosa: u32, de: u32, trozos: u32, bola: u32, r: f32, viento: f32, u: vec2f };      // a quién se le pintan los hilos, qué trozos son y su grueso
+struct Hu { cosa: u32, de: u32, pelos: u32, bola: u32, r: f32, viento: f32, u: vec2f };      // a quién se le pintan los hilos, dónde empieza su lista de trozos a la vista, cuántos pelos lleva cada uno y su grueso
 @group(1) @binding(0) var<storage, read> P: array<Pu>; @group(1) @binding(1) var<storage, read> Vi: array<u32>; @group(1) @binding(2) var<storage, read> C: array<Co>; @group(1) @binding(3) var<storage, read> Hs: array<Hu>; @group(1) @binding(4) var tOvi: texture_2d_array<f32>;
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec3f, @location(2) n: vec3f, @location(3) t: vec3f, @location(4) l: vec3f, @location(5) u: vec4f, @location(6) @interpolate(flat) i: vec3u, @location(7) f: vec2f, @location(8) c: vec3f, @location(9) @interpolate(flat) S: vec3f };
 fn si(k: u32) -> vec3f { return vec3f(P[k].x, P[k].y, P[k].z); }
@@ -45,16 +45,17 @@ fn lleva(x: Co, h: Hu, i: u32, l: vec3f) -> Li { let base = vec3f(x.a[0].w, x.a[
 fn sobra(x: Co, i: u32, r: f32, tope: f32) -> bool { let p = apl(x.a, vec4f(si(i), 1.)); let n = normalize(apl(x.a, vec4f(unpack4x8snorm(P[i].n).xyz, 0.))); return cerca(p, r, tope) <= 0. || dot(n, normalize(M.cam.xyz - p)) < -.42; }
 
 // muy cerca: cada cabo, un tubo que da vueltas a los otros dos. Vértice: cabo, corte y cara. Instancia: hueco << 16 | trozo
-@vertex fn vsCabo(@builtin(vertex_index) k: u32, @builtin(instance_index) j: u32) -> V {
-  let h = Hs[j >> 16u]; let x = C[h.cosa]; let i = Vi[h.de + (j & 65535u)]; var v: V; let r = h.r * talla(x); if (sobra(x, i, r, HILO_CABO)) { return v; }
-  let ca = k / 28u; let fi = (k % 28u) / 7u; let c = curva(i, f32(fi) / 3., h.r); let ph = f32(k % 7u) / 6. * 2. * PI; let a = f32(ca) * 2. * PI / 3. + c.s * TORCIDO; let bi = cross(c.t, c.n); let d = c.n * cos(a) + bi * sin(a); let e = cross(c.t, d); let T = normalize(c.t + e * RC * TORCIDO); let e2 = normalize(e - T * dot(e, T));
-  let g = 1. + .06 * sin(c.s * .83 + f32(ca) * 2.1) + .05 * sin(c.s * 2.2 + f32(ca) * 4.); let n = d * cos(ph) + e2 * sin(ph); let w = d * (RC + RP * g * cos(ph)) + e2 * RP * g * sin(ph); var l = c.p + w * c.r; let m = cerca(apl(x.a, vec4f(l, 1.)), r, HILO_CABO); if (h.bola == 0u) { l = c.p + (w * sqrt(m) - c.n * (1. - m)) * c.r; } let z = lleva(x, h, i, l); v.p = z.p; v.q = z.q; v.n = apl(x.a, vec4f(n, 0.)); v.t = apl(x.a, vec4f(T, 0.)); v.l = l; v.c = tinte(i, x.c.rgb);
-  v.u = vec4f(ph, c.s, cielo8(select(i, i + 1u, fi > 1u), atan2(dot(w, bi), dot(w, c.n))), sat((length(w) - .60) / .42)); v.i = vec3u(ca, 0u, h.bola); v.f = vec2f(select(1.01, m, h.bola == 1u), c.r); v.S = select(normalize(apl(x.a, vec4f(c.n, 0.))), solDe(x), h.bola == 1u); v.s = M.vp * vec4f(v.p, 1.); return v;
+@vertex fn vsCabo(@builtin(vertex_index) k0: u32, @builtin(instance_index) j: u32) -> V {
+  let h = Hs[j >> 16u]; let x = C[h.cosa]; let i = Vi[h.de + (j & 65535u)]; var v: V; let r = h.r * talla(x); let tope = select(HILO_PUNTO, HILO_CABO, h.bola == 1u); if (sobra(x, i, r, tope)) { return v; }
+  let me = k0 >= 100u; let k = k0 % 100u; let la = select(5u, 4u, me); let co = select(4u, 3u, me);      // de cada cabo, solo lo que asoma: el resto queda dentro de los otros dos
+  let ca = k / (la * co); let fi = (k / la) % co; let u = f32(fi) / f32(co - 1u); let c = curva(i, u, h.r); let ph = (f32(k % la) / f32(la - 1u) * 2. - 1.) * 1.92; let a = f32(ca) * 2. * PI / 3. + c.s * TORCIDO; let bi = cross(c.t, c.n); let d = c.n * cos(a) + bi * sin(a); let e = cross(c.t, d); let T = normalize(c.t + e * RC * TORCIDO); let e2 = normalize(e - T * dot(e, T));
+  let g = 1. + .06 * sin(c.s * .83 + f32(ca) * 2.1) + .05 * sin(c.s * 2.2 + f32(ca) * 4.); let n = d * cos(ph) + e2 * sin(ph); let w = d * (RC + RP * g * cos(ph)) + e2 * RP * g * sin(ph); var l = c.p + w * c.r; let m = cerca(apl(x.a, vec4f(l, 1.)), r, tope); if (h.bola == 0u) { l = c.p + (w * sqrt(m) - c.n * (1. - m)) * c.r; } let z = lleva(x, h, i, l); v.p = z.p; v.q = z.q; v.n = apl(x.a, vec4f(n, 0.)); v.t = apl(x.a, vec4f(T, 0.)); v.l = l; v.c = tinte(i, x.c.rgb);
+  v.u = vec4f(ph, c.s, cielo8(select(i, i + 1u, u > .6), atan2(dot(w, bi), dot(w, c.n))), sat((length(w) - .60) / .42)); v.i = vec3u(ca, 0u, h.bola); v.f = vec2f(select(1.01, m, h.bola == 1u), c.r); v.S = select(normalize(apl(x.a, vec4f(c.n, 0.))), solDe(x), h.bola == 1u); v.s = M.vp * vec4f(v.p, 1.); return v;
 }
 // a unos metros, solo en los ovillos: el hilo entero es un tubo, y los cabos van en el relieve
 @vertex fn vsTubo(@builtin(vertex_index) k: u32, @builtin(instance_index) j: u32) -> V {
   let h = Hs[j >> 16u]; let x = C[h.cosa]; let i = Vi[h.de + (j & 65535u)]; var v: V; let r = h.r * talla(x); if (sobra(x, i, r, HILO_TUBO)) { return v; }
-  let fi = k / 9u; let c = curva(i, f32(fi), h.r); let an = f32(k % 9u) / 8. * 2. * PI; let n = c.n * cos(an) + cross(c.t, c.n) * sin(an); let l = c.p + n * c.r * .98; let z = lleva(x, h, i, l); v.p = z.p; v.q = z.q; v.n = apl(x.a, vec4f(n, 0.)); v.t = apl(x.a, vec4f(c.t, 0.)); v.l = l; v.c = tinte(i, x.c.rgb);
+  let fi = k / 6u; let c = curva(i, f32(fi), h.r); let an = (f32(k % 6u) / 5. * 2. - 1.) * 2.05; let n = c.n * cos(an) + cross(c.t, c.n) * sin(an); let l = c.p + n * c.r * .98; let z = lleva(x, h, i, l); v.p = z.p; v.q = z.q; v.n = apl(x.a, vec4f(n, 0.)); v.t = apl(x.a, vec4f(c.t, 0.)); v.l = l; v.c = tinte(i, x.c.rgb);
   let m = cerca(z.p, r, HILO_CABO); v.u = vec4f(an, c.s, cielo8(i + fi, an), 1.); v.i = vec3u(0u, 1u, h.bola); v.f = vec2f(select(cerca(z.p, r, HILO_TUBO), -m, m > 0.), c.r); v.S = solDe(x); v.s = M.vp * vec4f(v.p, 1.); return v;
 }
 // En un ovillo, cada nivel se queda con los puntos que deja el otro; en lo demás, los hilos engordan y asoman de la malla. Así el cambio no se ve
@@ -68,13 +69,13 @@ fn deja(f: f32, g: f32) -> bool { if (f > 0.) { return (g < f); } return (g >= -
 }
 // Pelusa: fibras sueltas que salen del hilo. Unas vuelven a entrar (rizos) y otras acaban en el aire. Cinta de cara a la cámara, nunca más fina que un punto: lo que falta de ancho se quita de opacidad
 struct W { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec3f, @location(2) n: vec3f, @location(3) t: vec3f, @location(4) c: vec3f, @location(5) a: vec3f };
-@vertex fn vsPelo(@builtin(vertex_index) k: u32, @builtin(instance_index) j: u32) -> W {
-  let h = Hs[j >> 16u]; let x = C[h.cosa]; let y = j & 65535u; let a = azar(y * 3u + 1u); let b = azar(y * 3u + 2u); let e = azar(y * 3u + 3u); let i = Vi[h.de + min(u32(a.x * f32(h.trozos)), h.trozos - 1u)]; var w: W; let es = talla(x); if (sobra(x, i, h.r * es, HILO_CABO)) { return w; }
+@vertex fn vsPelo(@builtin(vertex_index) k0: u32, @builtin(instance_index) j: u32) -> W {
+  let h = Hs[j >> 16u]; let x = C[h.cosa]; let i = Vi[h.de + (j & 65535u) / h.pelos]; let y = i * 8u + (j & 65535u) % h.pelos; let k = k0 % 100u; let a = azar(y * 3u + 1u); let b = azar(y * 3u + 2u); let e = azar(y * 3u + 3u); var w: W; let es = talla(x); let tope = select(HILO_PUNTO, HILO_CABO, h.bola == 1u); if (sobra(x, i, h.r * es, tope)) { return w; }
   let c = curva(i, a.y, h.r); let RH = c.r; let an = (a.z * 2. - 1.) * 2.1; let bi = cross(c.t, c.n); let n = c.n * cos(an) + bi * sin(an); let et = cross(c.t, n); let ci = cielo8(i, an); if (ci < .06) { return w; }
-  let rizo = b.x < .42; let L = RH * select(mix(1.2, 3.4, b.y * b.y) + step(.97, b.w) * 2.4, mix(1.4, 3.2, b.y), rizo); let di = normalize(c.t * sign(a.w - .5) + et * (b.z * 2. - 1.) * .75 - et * .25 * sign(a.w - .5)); let al = L * select(mix(.04, .60, e.x * e.x * e.x), mix(.05, .22, e.x * e.x), rizo); let u = f32(k >> 1u) / 9.; let la = f32(k & 1u) * 2. - 1.; let on = cross(di, n);
+  let rizo = b.x < .42; let L = RH * select(mix(1.2, 3.4, b.y * b.y) + step(.97, b.w) * 2.4, mix(1.4, 3.2, b.y), rizo); let di = normalize(c.t * sign(a.w - .5) + et * (b.z * 2. - 1.) * .75 - et * .25 * sign(a.w - .5)); let al = L * select(mix(.04, .60, e.x * e.x * e.x), mix(.05, .22, e.x * e.x), rizo); let u = f32(k >> 1u) / select(9., 4., k0 >= 100u); let la = f32(k & 1u) * 2. - 1.; let on = cross(di, n);
   let U = array<f32, 2>(u, u + .02); var z2: array<vec3f, 2>; for (var q = 0; q < 2; q++) { let z = U[q]; let sube = select(pow(z, 1.5) * (1. - .25 * z), 4. * z * (1. - z), rizo); z2[q] = c.p + n * (RH * .93 + al * sube) + di * L * z + on * L * (.10 * sin(z * (2.5 + 2.5 * e.y) + e.z * 6.) - .10 * sin(e.z * 6.)); }
   let o = lleva(x, h, i, z2[0]); let p = o.p; let t = normalize(apl(x.a, vec4f(z2[1] - z2[0], 0.))); let z = max(dot(p - M.cam.xyz, M.f.xyz), .05); let punto = 2. * z * M.u.w * M.tam.w; let fino = RH * es * .013 * (1. - .6 * u * select(1., 0., rizo)) * (.7 + .6 * e.w); let g = max(fino, punto * .62);
-  let V0 = normalize(M.cam.xyz - p); let s = normalize(cross(t, V0)); w.p = p + s * g * la; w.q = o.q + s * g * la; w.n = normalize(apl(x.a, vec4f(n, 0.))); w.t = t; w.c = tinte(i, x.c.rgb) * (.80 + .35 * e.w); w.a = vec3f(sat(fino / g) * smoothstep(1., .75, u + select(0., -.3, rizo)) * cerca(p, h.r * es, HILO_CABO), sat(ci * 1.6), la); w.s = M.vp * vec4f(w.p, 1.); return w;
+  let V0 = normalize(M.cam.xyz - p); let s = normalize(cross(t, V0)); w.p = p + s * g * la; w.q = o.q + s * g * la; w.n = normalize(apl(x.a, vec4f(n, 0.))); w.t = t; w.c = tinte(i, x.c.rgb) * (.80 + .35 * e.w); w.a = vec3f(sat(fino / g) * smoothstep(1., .75, u + select(0., -.3, rizo)) * cerca(p, h.r * es, tope), sat(ci * 1.6), la); w.s = M.vp * vec4f(w.p, 1.); return w;
 }
 @fragment fn fsPelo(v: W) -> Sale {
   let g = grano(v.s.xy); if (fract(g * 7.31 + v.a.z * .01) > v.a.x * 1.15) { discard; } let V0 = normalize(M.cam.xyz - v.p); let N = normalize(v.n + cross(normalize(v.t), V0) * v.a.z * .4); return cierra(luzHebra(N, N, V0, normalize(v.t), v.c, max(v.a.y, .7), mix(solC2(v.p, N, g), 1., .25), .3), v.p, v.q, v.s, 1.);
