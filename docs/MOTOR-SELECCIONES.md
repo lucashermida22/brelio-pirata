@@ -9,6 +9,7 @@ motor común de three.js, explicado en [`MOTOR-3D.md`](MOTOR-3D.md). Blender y P
 |---|---|
 | `index.js` | ficha de la animación para el selector (título, nombres de país) |
 | `play.js` | lo que toca la página: reloj, rótulos, sonido, videomarcadores, teclas secretas, calidad |
+| `reloj.js` | que lo que se ve y lo que se oye vayan juntos: la imagen sigue al sonido (ver «Sonido e imagen a la vez») |
 | `pelicula.js` | monta todas las piezas y dibuja el instante `t`; aquí están los ajustes de luz por zona (`LOOK`) |
 | `camaras.js` | planos, recorrido del helicóptero y reparto de tiempos, en función de `t` |
 | `rig.js` | las cuatro torres de focos con sombra, la niebla base y los halos |
@@ -196,3 +197,13 @@ El volumen se iguala solo. `efectos.mp3` y `ambientes.mp3` no se cambian a mano:
 y los rehace `tools/sonido.py`. La lista de sonidos está en [`audio/README.md`](../animations/selecciones/audio/README.md).
 
 Las licencias de modelos, texturas y tipografías están en [`assets/CREDITS.md`](../animations/selecciones/assets/CREDITS.md).
+
+### Sonido e imagen a la vez
+
+Manda el sonido, que nunca se para, y la imagen va detrás de lo que se está oyendo (`reloj.js`). Un tirón se salta; si dura más de 1,2 s, es el sonido el que vuelve a donde está la imagen. Con la pestaña tapada se duermen los dos.
+
+- Una escena con música no tiene que hacer nada si la pone con `au.music(nombre, { at: u })` o, en los memes, con `K.banda` o `K.cancion`: el reloj la sigue solo.
+- Si trae su propia pista mezclada, `crearPista` de `audio/pista.js`, y en lo que devuelve la escena `oye: son.oye, ve: son.ve`.
+- En `paso(u, dt)`, saca todo de `u`. `dt` puede valer 0 (principio de la escena, mientras se calienta) o más de un segundo (tras un tirón): no lo uses para sumar sin ponerle un tope.
+- No abras un `AudioContext` ni un `new Audio` por tu cuenta: el reloj no lo vería y se iría separando.
+- Para medirlo con tirones provocados: `node animations/selecciones/tools/desfase.mjs --keys corona` (`--tirones 300 --cada 1500`, `--fijo 40`, `--tapa 1`).
