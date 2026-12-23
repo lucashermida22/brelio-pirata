@@ -43,11 +43,5 @@ export const aparte = (nombre) => (lienzo, { ancho, alto, dpr }) => new Promise(
   const fuera = lienzo.transferControlToOffscreen(); fuera.width = ancho; fuera.height = alto; o.postMessage({ monta: nombre, lienzo: fuera, ancho, alto, dpr }, [fuera]);
 });
 
-// Estas dos van en el hilo de la página: el grupo es un dibujo, y el juego cutre necesita al lado la cascada del motor común, que se la presta el director
-export const grupo = async (lienzo, m) => (await import('./grupo.js')).grupo(lienzo, m);
-// Es la misma escena para el principio y para el final («se ha desconectado»): sus segundos, desde FINAL
-export const FINAL = 100;
-export const cutre = async (lienzo, m) => {
-  const { crea } = await import('../cambio/cambio.js'); let toca = 'arenita'; const e = await crea({ canvas: lienzo, ancho: m.ancho, alto: m.alto, dpr: m.dpr, guion: toca, real: m.presta('cascada') });
-  return { tam: e.tam, fuera: e.fuera, pinta(s, dt) { const va = s < FINAL ? 'arenita' : 'desconectado'; if (va !== toca) { toca = va; e.guion(va); } e.pinta(s < FINAL ? s : s - FINAL, dt); } };
-};
+// Este va en el hilo de la página: es un dibujo
+export const grupo = async (lienzo, m) => (await import('../grupo/grupo.js')).grupo(lienzo, m);

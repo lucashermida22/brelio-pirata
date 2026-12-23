@@ -14,9 +14,8 @@ from partitura import lata
 
 # fuente: grupo, metros a los que suena a su nivel, sitio [x, y, z] o camino [s, x, y, z]… con los segundos de su escena.  Sin sitio: plana, llena todo
 FUENTES = dict(
-    chat=('efectos', 0, None), consola=('efectos', 0, None), paso=('efectos', 0, None), marcador=('efectos', 0, None), letras=('efectos', 0, None), aire=('ambiente', 0, None), carta=('efectos', 0, None),
-    pasa=('criatura', 9, [[2.5, 0, 5, -40], [4.1, 0, 2, -5], [5.5, 6, 8, 14]]), estela=('efectos', 4, [[6.6, 14, 8, -30], [7.4, 6, 2, -8], [8, 0, 0, -2]]),
-    garra=('criatura', 5, [[0, .6, -1, -4]]), surco=('efectos', 5, [[0, .6, -1, -4], [5, 0, -1, -5], [8, 0, -9, -14], [9.6, 6, -14, -20]]), sube=('criatura', 14, [[0, 0, 3, -9], [5, 0, 4, -10], [8, 2, -6, -26], [11.5, 5, -2, -14], [13.9, 2, 1, -8], [16, 10, 14, -40]]),
+    chat=('efectos', 0, None), vater=('efectos', 1.6, [[0, .3, -.2, -1.6]]), agua_real=('ambiente', 0, None), valle_eco=('efectos', 0, None), estallido=('efectos', 0, None), bestia=('criatura', 0, None), paso=('efectos', 0, None), marcador=('efectos', 0, None), letras=('efectos', 0, None), aire=('ambiente', 0, None), carta=('efectos', 0, None),
+    nubes=('criatura', 12, [[0, -8, -6, -18], [1.4, -3, 0, -9], [5.5, 1, 1, -9], [7.5, 0, -6, -26]]), rasante=('criatura', 12, [[0, -14, 9, -46], [2.6, -3, 4, -14], [5.2, 0, 1, -9], [7.5, 9, 6, -30]]), cresta=('efectos', 7, [[0, 0, -1, -9]]),
     noche=('ambiente', 0, None), farolillos=('efectos', 8, [[0, -3, 3, -7.5]]), grano=('efectos', 3, [[0, 0, .4, -2.4], [1.8, 1.4, .8, -3.4], [3.6, -1.2, .4, -4], [5.5, .3, -.6, -6]]), planea=('criatura', 12, [[2.6, -10, 9, -34], [3.6, -3, 5, -14], [5.5, 3, 2, -12], [7.5, 0, -1, -9]]),
     termas=('ambiente', 0, None), portatil=('efectos', 2.4, [[0, .4, 0, -2.4]]), taza=('efectos', 1.4, [[0, .1, -.3, -1.4]]), alex=('efectos', 2, [[0, -.3, .2, -2]]), remojo=('criatura', 5, [[0, 1.6, -.1, -4.6]]), gota=('efectos', 0, None),
     bloques=('ambiente', 0, None), poza=('efectos', 14, [[0, 0, -1, -14]]), dragon=('criatura', 12, [[0, 1, 4, -12]]), miragarra=('criatura', 5, [[0, .4, 0, -5]]), vuela=('criatura', 16, [[7.1, -12, 4, -22], [8.6, 2, 3, -14], [11.6, 12, 6, -30]]), pol=('efectos', 4, [[0, .6, 0, -4]]), torre=('efectos', 16, [[7.5, 0, 14, -20], [9.4, 0, 0, -16], [11, 0, -1, -12]]),
@@ -31,11 +30,11 @@ FUENTES = dict(
     tierra=('efectos', 0, None), fuego=('ambiente', 0, None), horno=('efectos', 2.4, [[0, .4, -.2, -2.4]]), ojo=('criatura', 0, None), cueva=('ambiente', 0, None))
 # sitio: cuánto dura el eco, cuándo llega el primer rebote y cuánto brillo tiene
 ZONAS = dict(cuarto=(.35, .004, .4), valle=(3.2, .08, .4), termas=(1.7, .03, .4), bloques=(.9, .03, .6), nether=(3.2, .03, .25), ciudad=(1.7, .02, .6), anime=(2.4, .02, .5), orbita=(.35, .004, .3), kebab=(.45, .005, .6), arena=(4., .09, .45), cueva=(2.6, .02, .3))
-ESTA = dict(grupo='cuarto', cutre='cuarto', cascada='valle', desierto='valle', pueblo='termas', alex='termas', cubos='bloques', pol='bloques', joan='nether', ana='bloques', alvaro='ciudad', mati='anime', lucas='orbita', jordi='kebab', arena='arena', contodo='kebab', ocho='arena', anillo='arena', desconectado='cuarto', negro='cuarto', ojo='cueva')
+ESTA = dict(grupo='cuarto', cascada='valle', nubes='valle', desierto='valle', pueblo='termas', alex='termas', cubos='bloques', pol='bloques', joan='nether', ana='bloques', alvaro='ciudad', mati='anime', lucas='orbita', jordi='kebab', arena='arena', contodo='kebab', ocho='arena', anillo='arena', desconectado='arena', plegado='cuarto', negro='cuarto', ojo='cueva')
 def silencios(T):
-    """[escena, de, escena, a]: ahí no suena nada, ni las colas. Al colgarse el juego y en el falso final, cuando se para el tiempo, antes del «pum», al acabar la rave, al llegar al espacio y al kebab, cuando Jordi deja de cortar, antes del 8/8, cuando se apaga el fuego y desde que se apaga la tele hasta el latido"""
-    g = T['golpes']; return [['cutre', g['cutre']['cuelga'] + .02, 'cutre', g['cutre']['rugidos'][0]], ['cutre', g['cutre']['nada'] + .55, 'cutre', g['cutre']['rugidos'][3]], ['alex', g['alex']['para'], 'alex', g['alex']['abre']], ['pol', g['pol']['cae'] - .25, 'pol', g['pol']['cae']], ['ana', g['ana']['nada'], 'ana', g['ana']['pum']], ['mati', .22, 'mati', .9], ['lucas', 0, 'lucas', .5], ['jordi', 0, 'jordi', .03],
-        ['contodo', g['contodo']['para'], 'contodo', g['contodo']['mira']], ['ocho', g['ocho']['topan'] - .06, 'ocho', g['ocho']['topan']], ['ocho', g['ocho']['sello'] - .4, 'ocho', g['ocho']['sello']], ['anillo', g['anillo']['calla'], 'anillo', g['anillo']['calla'] + .45], ['desconectado', g['desconectado']['paf'] - .1, 'desconectado', g['desconectado']['paf']], ['desconectado', 8.2, 'ojo', g['ojo']['latido']], ['ojo', g['ojo']['golpe'] - .3, 'ojo', g['ojo']['golpe']]]
+    """[escena, de, escena, a]: ahí no suena nada, ni las colas. Cuando se para el tiempo, antes del «pum», al acabar la rave, al llegar al espacio y al kebab, cuando Jordi deja de cortar, antes del 8/8, cuando se apaga el fuego, con la persiana ya echada, y desde que se bloquea el móvil hasta el latido"""
+    g = T['golpes']; return [['alex', g['alex']['para'], 'alex', g['alex']['abre']], ['pol', g['pol']['cae'] - .25, 'pol', g['pol']['cae']], ['ana', g['ana']['nada'], 'ana', g['ana']['pum']], ['mati', .22, 'mati', .9], ['lucas', 0, 'lucas', .5], ['jordi', 0, 'jordi', .03],
+        ['contodo', g['contodo']['para'], 'contodo', g['contodo']['mira']], ['ocho', g['ocho']['topan'] - .06, 'ocho', g['ocho']['topan']], ['ocho', g['ocho']['sello'] - .4, 'ocho', g['ocho']['sello']], ['anillo', g['anillo']['calla'], 'anillo', g['anillo']['calla'] + .45], ['desconectado', g['desconectado']['persiana'] + 1.3, 'plegado', 0], ['plegado', g['plegado']['clic'] + .25, 'ojo', g['ojo']['latido']], ['ojo', g['ojo']['golpe'] - .3, 'ojo', g['ojo']['golpe']]]
 FEINA = (.1, 2.35)      # de dónde a dónde está la frase en su toma
 EVENTOS, TOMAS, ESCENA = [], {}, [None]
 def escena(k): ESCENA[0] = k
@@ -65,20 +64,13 @@ def derrumbe(k, seg, sem=3):
     for i, u in enumerate(np.sort(r.beta(1.3, 2, k)) * seg): b = bloque(r.uniform(95, 260), 50 + i) * r.uniform(.35, 1); j = n(u); y[j:j + len(b)] += b[:len(y) - j]
     return y
 def cubica(x, paso=9, bits=14): x = est(x); i = (np.arange(len(x)) // paso) * paso; q = x[i] / np.abs(x).max(); return pa(np.round(q * bits) / bits, 9000)
-def cric(seg, f=4300, sem=1):
-    r = np.random.default_rng(sem); y = np.zeros(n(seg)); t = .05; x = tt(.016)
-    while t < seg - .25:
-        for k in range(3): i = n(t + k * .034); y[i:i + len(x)] += np.sin(2 * np.pi * f * x) * np.sin(np.pi * x / .016) ** 2 * (.7 + .3 * k)
-        t += r.uniform(.42, .62)
-    return y
 def arenilla(seg, sem=1):
     """un puñado de arena que cae: granos sueltos sobre un siseo"""
     r = np.random.default_rng(sem); x = tt(seg); e = np.interp(x, [0, seg * .12, seg * .5, seg], [0, 1, .5, 0]); y = pbanda(r.standard_normal(len(x)), 2400, 9000) * e * .5; k = tt(.006)
     for t in seg * r.beta(1.4, 2.2, int(260 * seg)): i = n(min(t, seg - .01)); y[i:i + len(k)] += (r.standard_normal(len(k)) * np.exp(-k / .0012) * r.uniform(.2, 1.4))[:len(y) - i]
     return y
 def sello(f=150): x = tt(.5); return pa(barrido(f * 1.6, f * .5, .5, .03), 900) * np.exp(-x / .09) * 1.3 + np.pad(bloque(f * 1.9, 71), (0, n(.5) - n(.22))) + tin(f * 9, .5, .5) * .12
-def radio(x): x = np.tanh(pbanda(mono(x), 420, 2900, 3) * 6) * .5; r = np.random.default_rng(8); y = np.concatenate([np.zeros(n(.09)), x, np.zeros(n(.12))]); y += pbanda(r.standard_normal(len(y)), 900, 3200) * .012; b = np.sin(2 * np.pi * 2100 * tt(.05)) * .16; y[:len(b)] += b; y[-len(b):] += b * .8; return y
-def pato(ruido): u = tt(.42); f = np.interp(u, [0, .07, .3, .42], [300, 430, 330, 210]) * (1 + .09 * signal.square(2 * np.pi * 27 * u)); x = signal.sawtooth(2 * np.pi * np.cumsum(f) / SR) * np.interp(u, [0, .02, .3, .42], [0, 1, .8, 0]) + ruido * .25 * np.interp(u, [0, .05, .42], [0, 1, 0]); return est(lata(np.round(x * 6) / 6, 3))      # el rugido del dragón de plástico
+
 def deprisa(x, k): return Q.deprisa(mono(x), k)
 
 def encima(y, x, a):
@@ -106,17 +98,33 @@ def monta(T, FD):
     ala = lambda f, k, s, niv, vel=1., eco=.5: E(f, f'aletazo-{k}', FD[f'ala{k}'], s, niv, golpe=.4, vel=vel, eco=eco)
     pasa = lambda f, s, niv, vel=1.: E(f, 'dragon-pasa', FD['paso_golpe'], s, niv, golpe=1.2, vel=vel, eco=.5, sal=.4)
     # el grupo: un mensaje, y nadie contesta. El botón, y el tono de llamada son las notas del tema
-    escena('grupo'); q = g['grupo']; cama('aire', 'cuarto', pa(w(10.2), 300) + pbanda(w(10.2), 90, 180) * .8, 0, 10, -45, 1.2, .1, eco=0)
+    escena('grupo'); q = g['grupo']; Z = L('grupo'); cama('aire', 'cuarto', pa(w(Z + .2), 300) + pbanda(w(Z + .2), 90, 180) * .8, 0, Z, -45, 1.2, .1, eco=0)
     y = junta(.9, [(u, tin(f, .5, .15) * v) for u, f, v in ((0, 1174.7, 1.), (.09, 1760, .8))]); E('chat', 'mensaje', y + pa(np.pad(bloque(240, 11, .12), (0, n(.9) - n(.12))), 1500) * .5, q['mensaje'], -20, eco=.3)
+    # «va», «va», «va»: el mismo aviso, un escalón más arriba cada vez y a compás, con un golpecito de nudillo debajo. El quinto se queda pidiendo la tónica, y lo que llega es la foto de Álvaro; la tónica es su «voy»
+    def globo(f, k): return junta(.55, [(0, tin(f, .4, .15)), (.05, tin(f * 1.4983, .4, .15) * .7)]) + np.pad(bloque(170 + 20 * k, 12 + k, .14), (0, n(.55) - n(.14))) * (.7 + .15 * k)
+    for i, t in enumerate(q['vas']): E('chat', f'va{i + 1}', globo((587.3, 659.3, 740., 880., 987.8)[i % 5], i), t, -21 + .7 * i, eco=.3)
+    y = junta(.7, [(0, tin(622.3, .4, .3)), (.05, tin(880., .5, .3) * .8)]) + np.pad(bloque(120, 17, .2), (0, n(.7) - n(.2))); E('chat', 'foto', y, q['foto'], -20, eco=.3)      # un tritono: algo no va bien
+    t = q['abre']; E('chat', 'obturador', junta(.3, [(0, bloque(900, 18, .05) * .8), (.075, bloque(620, 19, .07))]), t, -19, eco=.2); E('vater', 'azulejos', pbanda(w(q['cierra'] - t), 110, 420), t + .02, -36, eco=.6, ent=.02, sal=.02)
+    u = tt(.34); v = pa(signal.sawtooth(2 * np.pi * np.cumsum(np.interp(u, [0, .1, .34], [118, 96, 71]) * (1 + .12 * np.sin(2 * np.pi * 27 * u))) / SR), 900) * np.interp(u, [0, .02, .25, .34], [0, 1, .8, 0]); E('vater', 'apuro', v, t + .45, -21, eco=.9); y = junta(1., [(0, mono(plop())[:n(.16)] * 1.2), (.05, mono(FD['gota2'])[:n(.5)] * .8), (.21, mono(FD['gota4'])[:n(.5)] * .5)]); E('vater', 'chof', y, t + 1.05, -17, eco=1.)
+    E('chat', 'una-vez', junta(.35, [(0, soplo(.22, 3200, 500, .3)), (.2, bloque(420, 20, .1) * .5)]), q['cierra'], -23, eco=.2); E('chat', 'voy', globo(1174.7, 3), q['voy'], -18, eco=.3)
+    # Jordi escribe… y lo deja. Salta el reloj y no ha venido nadie: dos tictacs secos
+    for a in np.arange(q['escribe'], q['deja'] - .1, .42): E('chat', 'escribe', bloque(1100, 21, .04) * .6, a, -34, eco=.1)
+    E('chat', 'deja-de-escribir', pa(tin(392, .3, .2), 1200), q['deja'], -30, eco=.2); y = junta(.6, [(0, bloque(1500, 22, .04)), (.16, bloque(1150, 23, .04) * .9), (.16, tin(2100, .3, .1) * .2)]); E('chat', 'reloj', y, q['reloj'], -22, eco=.4)
     E('chat', 'boton', bloque(520, 12, .12) * .7 + pa(bloque(130, 13, .12), 600), q['pulsa'], -19, eco=.3); y = np.zeros(n(1.1))
     for u, k, d in ((0, 74, .2), (.24, 69, .1), (.36, 74, .16), (.54, 78, .16), (.72, 76, .22), (.96, 81, .12)): x = tt(d); i = n(u); z = (np.sin(2 * np.pi * 440 * 2 ** ((k - 69) / 12) * x) + np.sin(2 * np.pi * 440 * 2 ** ((k - 57) / 12) * x) * .5) * np.interp(x, [0, .006, d * .6, d], [0, 1, .7, 0]); y[i:i + len(z)] += z[:len(y) - i]
-    E('chat', 'llamada', est(lata(y, 1.5)), q['pulsa'] + .12, -20, eco=.3); E('paso', 'entra-pantalla', soplo(1., 200, 3800, .9), q['pulsa'] + .2, -24, eco=.1, sal=.01)
-    # la cascada: el dragón oye el tono del principio, arranca, y la cámara da la vuelta de campana con él
-    escena('cascada'); q = g['cascada']; E('chat', 'llamada', None, q['tono'], -17, eco=.5); ala('pasa', 2, q['arranca'] + .3, -16); pasa('pasa', q['vuelta'], -12); E('paso', 'campana', soplo(1.3, 180, 900, .5) * 1.2 + soplo(1.3, 500, 4200, .55) * .6, L('cascada') - .1, -16, golpe=.7, eco=.2, sal=.2)
-    # el desierto: la garra abre el surco; desde arriba se lee
-    escena('desierto'); q = g['desierto']; ras = pb(w(9.8), 1800) * (.55 + .45 * np.abs(pa(w(9.8), 14) / .02).clip(0, 1.6)) + pbanda(w(9.8), 90, 500) * 1.4; E('surco', 'surco', ras, 0, -19, curva=[[0, .15], [2.8, 1], [5, .9], [7.8, .45], [9.4, .3], [9.7, 0]], eco=.3, sal=.2)
-    E('garra', 'garra-real', FD['garra1'], q['garra'], -18, golpe=.012, eco=.4); E('garra', 'jadea', lento(FD['rugido'], 1.9), q['garra'] + .7, -22, golpe=.1, eco=.5, sal=.3); ala('sube', 3, q['sube'], -13, .85); ala('sube', 1, q['sube'] + 1.3, -18); cama('aire', 'aire-arena', viento(18.1, .3, 6) + pb(np.stack([w(18.1)] * 2, 1), 5000) * .012, 0, 18, -29, .5, 1.5); E('garra', 'cierra-garra', junta(1.3, [(0, arenilla(.9, 71)), (.02, pa(goma(.4), 900) * .5), (.45, arenilla(.8, 72) * .35)]), q['cierra'], -17, eco=.4, sal=.4); ala('sube', 3, q['despega'], -14, .9); ala('sube', 1, q['despega'] + 1., -18); E('paso', 'al-grano', soplo(3., 220, 2600, .85) + silbido(3., 700, 1760) * .25, q['baja'], -24, eco=.3, sal=.3)      # bajamos hasta un grano; sin golpes: es todo una misma caída
-    E('letras', 'golpazo', golpe(0, .25, 1.6, 82, 2.4), q['lee'], -15, eco=.5, sal=.9)
+    t = q['pulsa'] + .12; E('chat', 'llamada', est(lata(y, 1.5)), t, -20, eco=.3, curva=[[t, 1], [Z - .01, 1], [Z, 0]]); E('paso', 'entra-pantalla', soplo(1., 200, 3800, .9), Z - 1., -22, eco=.1, sal=.01)
+    # la cascada, épica desde el primer segundo: las pistas del plano del dragón, tal cual y sin balón
+    escena('cascada'); Z = L('cascada'); E('valle_eco', 'llamada-lejos', pa(est(lata(y, 1.5)), 2400), g['cascada']['tono'], -24, eco=1.6, sal=.2)
+    for f, k in (('agua_real', 'agua'), ('bestia', 'presencia'), ('estallido', 'estallido'), ('bestia', 'alas'), ('bestia', 'rugido'), ('bestia', 'paso')): x = FD['cascada-' + k]; E(f, 'cascada-' + k, x, 0, momento(x), curva=[[0, 1], [Z - .3, 1], [Z, 0]] if k == 'agua' else None, eco=0, sal=.01)
+    E('paso', 'campana', soplo(1.3, 180, 900, .5) * 1.2 + soplo(1.3, 500, 4200, .55) * .6, Z - .1, -16, golpe=.7, eco=.2, sal=.2)
+    # las nubes: aire grande y alas; al hundirse, todo se vuelve algodón
+    escena('nubes'); q = g['nubes']; Z = L('nubes'); cama('aire', 'aire-nubes', viento(Z + .1, .4, 7) + pb(np.stack([w(Z + .1)] * 2, 1), 2600) * .014, 0, Z, -27, .8, .1); [ala('nubes', k, t, niv) for k, t, niv in ((2, .9, -15), (3, 2.3, -16), (2, 3.7, -16), (4, 5., -15))]
+    for i, t in enumerate((1.5, 3.1, 4.5)): E('nubes', 'abre-nube', pb(soplo(1.2, 260, 2400, .4), 3200) if i == 0 else None, t, -23, golpe=.45, vel=1 + .08 * i, eco=.5, sal=.3)
+    E('paso', 'se-hunde', pa(soplo(2.2, 1500, 240, .3) * 1.2 + w(2.2) * .05, 1800), q['hunde'], -18, golpe=.5, eco=.3, sal=.5)
+    # el desierto, a ras: revienta la cresta de una duna, y de la arena que suelta baja un grano
+    escena('desierto'); q = g['desierto']; Z = L('desierto'); cama('aire', 'aire-arena', viento(Z + .1, .3, 6) + pb(np.stack([w(Z + .1)] * 2, 1), 5000) * .012, 0, Z, -28, .4, 1.5); [ala('rasante', k, t, niv) for k, t, niv in ((3, 1., -17), (2, 2.4, -14), (4, 3.8, -13), (3, 6.2, -16))]; pasa('rasante', q['cresta'] + .1, -13)
+    y = arenilla(2.4, 71) * np.interp(tt(2.4), [0, .5, 2.4], [1, .6, 0]); E('cresta', 'revienta', encima(est(mono(golpe(0, .35, 1.1, 72, 2.4))), est(y) * 1.2, .01), q['cresta'], -11, eco=.5, sal=.5); E('cresta', 'salpica', arenilla(1.5, 73), q['cresta'] + .75, -24, eco=.2, sal=.6)
+    E('paso', 'al-grano', soplo(3., 220, 2600, .85) + silbido(3., 700, 1760) * .25, q['baja'], -24, eco=.3, sal=.3)      # bajamos hasta un grano; sin golpes: es todo una misma caída
     # el pueblo de noche: un grano de oro que silba y baja a la poza
     escena('pueblo'); q = g['pueblo']; cama('noche', 'pueblo', largo(FD['pueblo'], 8.6), 0, 8.5, -29, 1.5, .3); pasa('planea', q['pasa'], -17, .9); ala('planea', 4, q['pasa'] + 1.6, -20, .92); E('planea', 'zambullida', FD['zambullida'], q['zambulle'], -11, golpe=.1, eco=.6, sal=.2); E('tierra', 'chapuzon', pa(golpe(0, .2, .9, 141, 1.2), 500), q['zambulle'], -16, eco=.4, sal=.4); E('farolillos', 'farolillos', FD['farolillos'], q['pasa'] + .3, -24, golpe=.93, eco=.4); E('farolillos', 'farolillos', None, q['zambulle'] + .9, -23, golpe=.93, eco=.4)
     u = tt(5.6); f = np.interp(u, [0, 1.4, 2.6, 3.9, 5.5], [1760, 2350, 1760, 2093, 1175]); y = np.sin(2 * np.pi * np.cumsum(f * (1 + .006 * np.sin(2 * np.pi * 6 * u))) / SR) * .16
@@ -138,7 +146,7 @@ def monta(T, FD):
         if t < M + .8: v = q3.uniform(.6, 1.9); S.mete(y, paneo(np.interp(np.arange(0, len(gota) - 1, v), np.arange(len(gota)), gota), q3.uniform(-.9, .9)), t, q3.uniform(.25, 1) * (.6 + .5 * min(1, t / M)))
     S.mete(y, est(derrumbe(30, M, 36)) * .8, 0); agua = y      # el agua sigue parada, hecha bloques, hasta que arranca el tiempo en la escena siguiente
     # cubos: sale del agua, se mira la garra (silencio) y vuela sobre lo que habéis construido
-    escena('cubos'); q = g['cubos']; a, k = q['tiempo'], q['garra']; E('gota', 'gotas-cubo', agua, a, -13, eco=0, sal=.3); cama('bloques', 'bloques', largo(FD['cubos'], 11.8), 0, 11.6, -34, .3, .1); E('poza', 'salida-agua', None, a + .02, -13, golpe=.35, eco=.5, sal=.5); E('dragon', 'jadea', None, a + 1., -18, golpe=.1, eco=.5); pix = junta(.42, [(i * .05, signal.square(2 * np.pi * (330 * 2 ** (i * 5 / 12 % 2)) * tt(.045)) * .3 + bloque(170 + 30 * i, 60 + i, .05)[:n(.045)]) for i in range(8)]); E('miragarra', 'se-pixela', pix, k - .95, -16, eco=.3)
+    escena('cubos'); q = g['cubos']; a, k = q['tiempo'], q['garra']; E('gota', 'gotas-cubo', agua, a, -13, eco=0, sal=.3); cama('bloques', 'bloques', largo(FD['cubos'], 11.8), 0, 11.6, -34, .3, .1); E('poza', 'salida-agua', None, a + .02, -13, golpe=.35, eco=.5, sal=.5); E('dragon', 'jadea', lento(FD['rugido'], 1.9), a + 1., -18, golpe=.1, eco=.5); pix = junta(.42, [(i * .05, signal.square(2 * np.pi * (330 * 2 ** (i * 5 / 12 % 2)) * tt(.045)) * .3 + bloque(170 + 30 * i, 60 + i, .05)[:n(.045)]) for i in range(8)]); E('miragarra', 'se-pixela', pix, k - .95, -16, eco=.3)
     u = tt(.38); f = 105 * (1 + .75 * np.clip((u - .14) / .2, 0, 1) ** 1.4); eh = pa(signal.sawtooth(2 * np.pi * np.cumsum(f * (1 + .05 * np.sin(2 * np.pi * 27 * u))) / SR), 900) * np.interp(u, [0, .03, .12, .15, .19, .32, .38], [0, 1, .8, .1, 1, .9, 0]) + mono(cubica(trozo('bufido', 0, .38), 12, 10))[:len(u)] * np.exp(-u / .12) * .5; E('miragarra', 'eh', eh, k - .38, -15, eco=.4)      # «¿eh?», en dragón, y ya no suena nada más hasta que arranca a volar
     a = q['vuela']; cubos = cubica(cinta(FD['aletazo'], .85), 22, 7); [E('vuela', 'ala-cubos', cubos, a + t, niv, golpe=.36, eco=.5) for t, niv in ((.1, -15), (1.3, -17), (2.5, -18), (3.7, -20))]; cama('aire', 'viento', soplo(4.8, 500, 900, .5) + pbanda(w(4.8), 250, 1500) * .22, a, 11.6, -26, .3, .4)
     # Pol: clac. Nada. Y la torre
@@ -217,10 +225,11 @@ def monta(T, FD):
     E('tierra', 'se-giran', encima(golpe(0, .3, .8, 161, 1.2), est(soplo(.4, 300, 2600, .4)) * .6, 0.), q['giran'], -13, eco=.5, sal=.4); E('letras', 'titulo', golpe(0, .8, 2.2, 68, 2.8), q['titulo'], -10, sal=1.)
     E('paso', 'encima', soplo(z - q['encima'], 240, 5600, .97), q['encima'], -14, eco=0, sal=.006); x = tt(1.9); E('horno', 'ding', sum(v * np.sin(2 * np.pi * 1174.66 * h * x) * np.exp(-x / k_) for h, v, k_ in ((1, 1, .6), (2.76, .4, .25), (5.4, .2, .1))) * np.minimum(1, x / .001), q['ding'], -16, eco=.35, sal=.5); u = tt(1.4); E('horno', 'humo', pb(w(1.4), 3500) * np.interp(u, [0, .1, 1.4], [0, 1, 0]) ** 2, z + .47, -34, eco=.2, sal=.3)
     L = z - q['encima']; m_ = [L * (1 - (1 - i / 26) ** 1.6) for i in range(26)]; E('marcador', 'barras-bajan', toques([(a_, 86 - i, .5 + i / 50) for i, a_ in enumerate(m_)], .16)[:n(L)], q['encima'], -21, eco=0, sal=.005); E('marcador', 'barras-llenan', toques([(i * .045, k, .6 + .05 * i) for i, k in enumerate((62, 66, 69, 74, 78, 81, 86, 90))], .5), q['ding'] + .02, -21, eco=.4, sal=.2)      # las ocho barras: casi a cero, y se llenan con el «ding»
-    # se ha desconectado: el dragón malo se la pega y la tele vieja se apaga
-    escena('desconectado'); q = g['desconectado']; t = q['paf']; E('consola', 'tortazo', est(np.pad(bloque(120, 116, .3) * 1.4, (0, n(.6) - n(.3))) + bloque(300, 117, .6) * .6 + tin(620, .6, .8) * .35), t, -10, eco=.4, sal=.1); E('consola', 'pato-aplastado', cinta(pato(w(.42)), 1.35), t + .03, -15, eco=.2); x = tt(.6); E('consola', 'muelle-cutre', est(lata(np.sin(2 * np.pi * np.cumsum(190 + 90 * np.exp(-x / .2) * np.sin(2 * np.pi * 13 * x)) / SR * 2) * np.exp(-x / .2), 2)), t + .16, -22, eco=.2)
-    y = np.zeros((n(1.1), 2)); [S.mete(y, signal.square(2 * np.pi * 440 * 2 ** ((k - 69) / 12) * tt(d)) * np.interp(tt(d), [0, .004, d * .7, d], [0, 1, .7, 0]), u) for u, k, d in ((0, 69, .13), (.15, 65, .13), (.3, 62, .13), (.45, 57, .5))]; E('consola', 'desconectado', est(lata(y, 1.4)), q['cartel'], -19, eco=.15); cama('aire', 'zumbido', np.sin(2 * np.pi * 100 * tt(4)) + np.sin(2 * np.pi * 300 * tt(4)) * .3 + pb(w(4), 6000) * .2, t + .5, q['clic'], -42, .3, .01, eco=0)
-    u = tt(.4); E('consola', 'apaga', np.pad(bloque(330, 121, .28), (0, n(.4) - n(.28))) * .9 + np.sin(2 * np.pi * np.cumsum(np.interp(u, [0, .4], [7200, 60])) / SR) * np.exp(-u / .1) * .3 + pb(r.standard_normal(len(u)), 5000) * np.exp(-u / .04) * .15, q['clic'], -17, eco=0, sal=.05)
+    # Jordi echa la persiana y se desconecta: el mismo dibujo que al conectarse, hacia abajo, y nada más
+    escena('desconectado'); t = g['desconectado']['persiana']; y = junta(1.1, [(a, bloque(420 + 60 * (i % 3), 116 + i, .06) * (.35 + .08 * i)) for i, a in enumerate(np.linspace(0, .27, 8))] + [(.3, bloque(95, 125, .3) * 2.2), (.3, tin(310, .7, .6) * .8), (.31, tin(473, .5, .7) * .5), (.36, bloque(260, 126, .1) * .7)]); E('puesto', 'persiana', est(y), t, -11, golpe=.3, eco=.4, sal=.15)
+    E('marcador', 'desconectado', toques([(0, 74, .8), (.13, 69, .8), (.26, 66, .85), (.39, 57, 1.)], .6), t + .15, -20, eco=.3, sal=.2)
+    # otra vez el grupo. Escribe Jordi, y nadie contesta
+    escena('plegado'); q = g['plegado']; cama('aire', 'cuarto', None, 0, q['clic'] + .2, -45, .02, .1, eco=0); E('chat', 'mensaje', None, q['mensaje'], -19, eco=.3); E('chat', 'bloquea', junta(.16, [(0, bloque(700, 127, .05)), (.035, bloque(1300, 128, .04) * .6)]), q['clic'], -20, eco=.3)
     # el ojo: un latido, se abre, nos ve. Un parpadeo, y un solo golpe
     escena('ojo'); q = g['ojo']; E('ojo', 'latido', corazon(), q['latido'], -19, eco=.5); u = tt(2.4); E('ojo', 'se-abre', pa(goma(2.4), 700) * .6 + pa(w(2.4), 240) * np.sin(np.pi * u / 2.4) ** 2 * 1.4, q['abre'], -26, eco=.8, sal=.4); cama('cueva', 'respira-dragon', pa(lento(trozo('bufido', 0, .8), .3), 700), 1.3, 3.2, -28, .6, .6, eco=.6)
     E('ojo', 'pupila', pa(pbanda(w(.3), 200, 2200) * np.sin(np.pi * tt(.3) / .3) ** 2 + goma(.3) * .4, 1500), q['pupila'], -20, golpe=.08, eco=.8); E('ojo', 'parpado', pa(pbanda(w(.22), 200, 2600) * np.sin(np.pi * tt(.22) / .22) ** 2 + goma(.22) * .25, 1800), q['golpe'], -22, golpe=.05, eco=.8)
