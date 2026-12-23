@@ -43,7 +43,7 @@ struct V { @builtin(position) p: vec4f, @location(0) uv: vec2f, @location(1) k: 
   let q = (t.yz*2.-1.)*vec2f(v.eje.z, 1.); let e = v.eje.xy; let xy = (vec2f(-e.y, e.x)*q.x+e*q.y)*1.; let n = normalize(vec3f(xy, .7));
   let gr = smoothstep(u, u+.45, t.x);      // lo grueso es espuma blanca; lo fino, agua casi transparente
   let s = v.sol.xyz; let fr = max((dot(n, s)+.45)/1.45, 0.); let ga = .6; let tr = .3*(1.-ga*ga)/pow(1.+ga*ga-2.*ga*v.sol.w, 1.5); let br = pow(max(dot(n, normalize(s+vec3f(0., 0., 1.0001))), 0.), 70.);
-  let c = f.solc.rgb*v.l.x*(fr*mix(.35, .95, gr)+tr*mix(1.5, .75, gr)+br*2.5) + f.cielo.rgb*v.l.y*(.8+.35*n.y)*mix(.45, 1.5, gr*mix(.6, 1., t.x));
+  let c = f.solc.rgb*v.l.x*(fr*mix(.35, .95, gr)+tr*mix(1.5, .75, gr)+br*2.5) + f.cielo.rgb*v.l.y*(.85+.35*n.y)*mix(.5, 2.5, gr*mix(.6, 1., t.x));
   let al = a*mix(.35, .9, gr)*v.c.y; return saleM(vec4f(c*al, al), v.p.xy/vec2f(textureDimensions(prof)), v.c.z, v.sitio, v.vel);
 }`;
 

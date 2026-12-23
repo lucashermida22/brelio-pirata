@@ -92,6 +92,9 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
   let de = max(select(v.lb, v.la, cara || !ala), vec4f(0.)); let ds = max(select(v.la, v.lb, cara || !ala), vec4f(0.)); let ao = min(de.a, 1.); let reb = de.rgb * de.rgb;
   let am = (ambiente(v.p, N) * ao + reb) * mix(.7, 1., oc); var c1 = c * (am + ESOL * sat(ndl) * so); let F0 = vec3f(.045);
   let Rr = reflect(-V0, N); let F = entorno(F0, rug, sat(dot(N, V0))); c1 += brillo(N, V0, L, max(rug, .16), F0) * ESOL * PI * so; let ps = sat(pow(sat(dot(N, V0)) + ao * oc, exp2(-16. * rug - 1.)) - 1. + ao * oc); c1 += mix(reb, reflejo(v.p, Rr, rug, dT[24].x), ps) * F * oc;
+  // película de agua sobre la piel: un segundo brillo, más liso que la escama, que corre en regueros y refleja el agua blanca de delante
+  if (moj > .01) { let rg = textureSampleLevel(tRui, sRep, v.o * vec3f(.9, .9, .35) + vec3f(0., 0., M.t.y * .12), 0.); let agua_ = moj * smoothstep(.35, .62, rg.b) * select(1., .45, ala); let Na = normalize(mix(N, normalize(v.n) * select(1., -1., ala && !cara), .45)); let Ra = reflect(-V0, Na); let Fa = .02 + .98 * pow(1. - sat(dot(Na, V0)), 5.);
+    let caja = normalize(V0 + M.u.xyz * .75 + M.r.xyz * .35); let bl = smoothstep(.80, .97, dot(Ra, caja)); c1 += agua_ * oc * (Fa * reflejo(v.p, Ra, .12, dT[24].x) + bl * (ambiente(v.p, caja) * 3. + ESOL * .22 * M.cria.y) * (.045 + Fa) + brillo(Na, V0, L, .16, vec3f(.02)) * ESOL * PI * so); }
   // relleno: el agua blanca que estalla alrededor también alumbra
   let est = M.cria.y; c1 += c * vec3f(1., .86, .68) * est * dT[24].z * oc * (sat(dot(N, V0)) * .7 + sat(-N.y) * .5 + .15);
   // a contraluz, como en un rodaje: una pantalla clara junto a la cámara, un poco alta y a la derecha

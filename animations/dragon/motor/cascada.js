@@ -1,4 +1,5 @@
 // Zona: el valle de la gran cascada. Roca, lago, cascadas pequeñas y cielo; las plantas y el agua que revienta llegan por piezas.js.
+import { alarga } from './cola.js';
 import { v } from '../../../motor/webgpu/mates.js';
 import { valle, sombra, dragon } from './carga.js';
 import { CASCADA, CIELO, SOMBRA0 } from './comun.wgsl.js';
@@ -14,7 +15,7 @@ import { guion } from './caida.js';
 
 const sube = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
 // Casi fija, como la de una cámara de verdad: solo baja un pelo al mirar al sol. [segundo, exposición]
-const DIAFRAGMA = [[0, 1], [5.2, 1], [7, 0.66], [12, 0.66]];
+const DIAFRAGMA = [[0, 1], [3.4, 1], [4.2, 1.22], [5.4, 1.22], [7, 0.7], [12, 0.66]];
 const VERTICE = [{ arrayStride: 20, attributes: [{ shaderLocation: 0, offset: 0, format: 'unorm16x4' }, { shaderLocation: 1, offset: 8, format: 'snorm16x2' }, { shaderLocation: 2, offset: 12, format: 'unorm8x4' }, { shaderLocation: 3, offset: 16, format: 'unorm8x4' }] }];
 
 // Radio del agujero que abre el dragón en la cortina, según el segundo del agua (100 por segundo).
@@ -33,11 +34,12 @@ export const cascada = (base, { id = 'cascada', carpeta = '', propios, prepara =
   id, base: base || import.meta.url.replace(/motor\/[^/]*$/, 'assets/'), ficheros: base ? null : FICHEROS,
   async carga({ url, baja, foto, ajustes }) {
     const plano = JSON.parse(new TextDecoder().decode(await baja(url(de('plano.json'))))), cuenta = baja.cuenta, lado = ajustes.textura < 2048 ? { resizeWidth: ajustes.textura, resizeHeight: ajustes.textura } : {};
+    if (ajustes.cola) { if (!plano.tramos) plano.sigue = 262 / 30; alarga(plano, ajustes.cola); }
     const [lu, va, ac, so, dr, rocas, cielo] = await Promise.all([luz(url, cuenta), valle(url(de('valle.pack')), cuenta), ajustes.escaneos === false || (carpeta && !propios) ? null : valle(url(de('acantilados.pack')), cuenta), sombra(url('sombra.pack'), cuenta), dragon(url(de('dragon.glb')), plano, cuenta, de('dragon.glb') !== 'dragon.glb' && url('dragon.glb')), Promise.all(['c', 'n'].flatMap((q) => [0, 1, 2, 3].map((i) => foto(url(`roca${i}-${q}.webp`), lado)))), Promise.all(['cielo.webp', 'sierra.webp'].map((f) => foto(url(f))))]);
     if (carpeta) prepara?.(plano, dr);
     const ag = plano.agua ? agujero(plano) : { radio: () => 0, rompe: 1e4, centro: [0, 0, 0], datos: new Float32Array(4) };
     const ambiente = ajustes.ambiente ?? plano.ambiente; if (ambiente) plano.ambiente = ambiente;      // sin receta no hay pieza de aire ni gasta nada
-    return { plano, lu, va, ac, so, dr, rocas, cielo, ag, solar: so, cerca: 75, esol: [10, 7, 4.2], lejos: 1100, camara: { blanco: [1, 1.02, 0.99], auto: 0.7 }, comun: `${CASCADA}${LUZ(lu)}const ROMPE = ${ag.rompe.toFixed(4)};\n`, densidad: DENSIDAD, datos: ag.datos, diafragma };
+    return { plano, lu, va, ac, so, dr, rocas, cielo, ag, solar: so, cerca: 75, esol: [10, 7, 4.2], lejos: 1100, camara: { blanco: [1, 1.02, 0.99], auto: 0.15, sombras: 0 }, comun: `${CASCADA}${LUZ(lu)}const ROMPE = ${ag.rompe.toFixed(4)};\n`, densidad: DENSIDAD, datos: ag.datos, diafragma };
   },
   async monta(k) {
     const { G, L0, Lpin, HDR, PRO, ajustes: A, tex, bufer, forma, grupo, capa, pinta, modulo, una, niveles, pila, sombras } = k, { lu, va, ac, so, dr, rocas, cielo, ag } = k.datos, B = GPUBufferUsage, X = GPUTextureUsage;
