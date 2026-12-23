@@ -184,6 +184,20 @@ def jordi_kebab(c, t):
                          mi=np.array([.075, .985, .36]) + [vivo(t, 1.2, .003), .004 * s_(t * 2 * np.pi * 4.2 + 1) * corta * .4, 0])
 
 
+# ---- Jordi de frente, en Mallorca: 2,5 s en bucle, sin parar de cortar. Hacia dónde mira lo pone la escena girando el hueso Head
+def jordi_mallorca(c, t):
+    p = t % 1.25
+    alto = pista((0, 1.47), (.80, 1.17), (.90, 1.17), (1.25, 1.47))(p)
+    corta = pista((0, 0), (.07, 1), (.80, 1), (.90, 0), (1.25, 0))(p)
+    sierra = .030 * corta * s_(p * 2 * np.pi * 4.8)
+    toca = np.array([-.268, alto, .500]) + np.array([.055, 0, -.036]) * (1 - corta)
+    baja = 1.35 - alto
+    w = 2 * np.pi / 2.5                                           # todo lo que respira cierra en 2,5 s
+    ca = gy(3 + .8 * s_(w * t)) @ gx(3 + 3 * baja + .6 * s_(w * t + 1)) @ gz(-4 + .8 * s_(w * t + 2))
+    return Q.jordi_kebab(c, mango=toca - HOJA * (.225 - sierra), hoja=HOJA, cabeza=ca, resp=-6 + 4 * baja + .6 * s_(w * t), giro=-4 + 1.6 * sierra / .03, ladeo=-3 * baja,
+                         mi=np.array([.150, 1.085, .37]) + [.003 * s_(w * t), .004 * s_(p * 2 * np.pi * 4.8 + 1) * corta * .4, 0])
+
+
 MEDIA_VUELTA = {'jordi-kebab'}          # se actúa mirando a +Z y se entrega de espaldas a la cámara
 
 
@@ -191,5 +205,5 @@ ESCENAS = {     # nombre del archivo: (quién, función, duración, segundo con 
     'alex-poza': ('alex', alex_poza, 8., 0.), 'alex-pie': ('alex', alex_pie, 7., 0.),
     'alvaro-moto': ('alvaro', alvaro_moto, 9., 3.0), 'alvaro-pie': ('alvaro', alvaro_pie, 7., 0.),
     'lucas-orbita': ('lucas', lucas_orbita, 5., 0.),
-    'jordi-kebab': ('jordi', jordi_kebab, 2.5, 0.),
+    'jordi-kebab': ('jordi', jordi_kebab, 2.5, 0.), 'jordi-mallorca': ('jordi', jordi_mallorca, 2.5, 0.),
 }

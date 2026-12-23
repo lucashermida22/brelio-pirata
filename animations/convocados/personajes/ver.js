@@ -15,6 +15,7 @@ const ESCENAS = {
   'alex-pie': { titulo: 'Alex, de pie', cam: [.35, 1.25, 3.6], mira: [0, .92, 0], mm: 40, sol: ['#ffc58a', 4.2, [-2.5, 2, 2]], amb: .40, cielo: '#2a2622', contra: ['#8fb0ff', 2, [2, 2, -2]], suelo: true },
   'alvaro-pie': { titulo: 'Álvaro, de pie', cam: [-.35, 1.25, 3.7], mira: [0, .95, 0], mm: 40, sol: ['#ffc58a', 4.2, [-2.5, 2, 2]], amb: .40, cielo: '#2a2622', contra: ['#8fb0ff', 2, [2, 2, -2]], suelo: true },
   'jordi-kebab': { titulo: 'Kebab', cam: [.95, 1.5, 1.45], mira: [.3, 1.32, -.6], mm: 35, sol: ['#ffe3b8', 4.2, [2.6, 2.6, 1.6]], amb: .45, cielo: '#8fb9cc', contra: ['#cfe6ff', 2, [-2, 2, -2]], kebab: true, suelo: true },
+  'jordi-mallorca': { titulo: 'Kebab, de frente', cam: [.25, 1.5, 2.6], mira: [-.12, 1.4, 0], mm: 38, sol: ['#ffc98a', 4.2, [-1.6, 2.4, 2.2]], amb: .4, cielo: '#1a120c', contra: ['#ffb066', 3, [2, 2, -2]], suelo: true },
   // Los de cubos: cada entrada junta varios GLB, [archivo, clip, x, z, giro en grados]
   'cubos-fila': { titulo: 'Cubos: en fila', cam: [.5, 1.5, 5.2], mira: [0, .98, 0], mm: 42, ...DIA, gente: [['pol-cubos', 'fila', -1.24, 0, 0], ['ana-cubos', 'fila', 0, .1, 0], ['joan-cubos', 'fila', 1.24, 0, 0]] },
   'cubos-pol': { titulo: 'Pol, el último bloque', cam: [3.6, 1.9, 2.6], mira: [0, .95, .55], mm: 36, ...DIA, gente: [['pol-cubos', 'pone', 0, 0, 0]] },

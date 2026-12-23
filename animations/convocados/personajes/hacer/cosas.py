@@ -10,7 +10,7 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 # (foto del repo, recorte cuadrado: x, y, lado). Los mismos recortes que usan las otras escenas
 FOTOS = {'alex': ('media/jugadores/p1.jpg', None), 'alvaro': ('media/alvaro/alvaro.jpg', (118, 48, 202)),
          'lucas': ('media/jugadores/p2.jpg', None),
-         'jordi': None}               # sin foto todavía: careta en blanco. Al tenerla, (ruta, recorte o None)
+         'jordi': ('/mnt/project-files/lerelio-trailer/convocados/jordi/foto.png', (362, 352, 405))}   # no está en el repo: su GLB, con la cara dentro, tampoco
 MEDIDA = {'alex': (.146, .184), 'alvaro': (.146, .184), 'lucas': (.112, .141), 'jordi': (.146, .184)}
 E = 2 / 2.35
 
@@ -23,10 +23,11 @@ def ovalo(n, a, b):
 
 def imprime(quien, S=1024, q=.90):
     """La foto, entera y sin retocar, impresa en el cartón con su borde blanco."""
-    if FOTOS[quien] is None:
-        return Image.new('RGB', (S, S), (244, 241, 234))
     ruta, r = FOTOS[quien]
-    f = Image.open(f'{REPO}/{ruta}').convert('RGB')
+    ruta = os.path.join(REPO, ruta)
+    if not os.path.exists(ruta):         # sin la foto, careta en blanco
+        return Image.new('RGB', (S, S), (244, 241, 234))
+    f = Image.open(ruta).convert('RGB')
     if r:
         f = f.crop((r[0], r[1], r[0] + r[2], r[1] + r[2]))
     a, b = MEDIDA[quien]
@@ -195,3 +196,34 @@ def bandejita():
     if normales(q, F)[1 * n:2 * n, 1].mean() > 0:                # por debajo mira hacia abajo
         p['F'] = F[:, ::-1]
     return [p]
+
+
+def pita():
+    """Pan de pita doblado y a medio llenar. Origen debajo del doblez; la boca mira hacia arriba y el largo va en X."""
+    w = peso(Pelvis=1)
+    g = np.random.default_rng(12)
+    r, a = np.linspace(0, 1, 14), np.linspace(0, 2 * np.pi, 56)
+    q = np.stack([np.outer(r, np.cos(a)) * .112, np.outer(r, np.sin(a)) * .100], -1).reshape(-1, 2)
+
+    def dobla(q, d):
+        x, z = q.T
+        ab = .036 + .010 * (x / .11) ** 2                         # radio del doblez, más abierto en las puntas
+        an = z / ab * .72
+        y = ab * (1 - np.cos(an)) + .010 * np.sin(x * 48 + 1) * (np.abs(z) / .1) ** 2 + .05 * x ** 2 / .11
+        return np.stack([x, y + d * np.cos(an), ab * np.sin(an) * 1.25 - d * np.sin(an)], 1)
+    n = len(a)
+    F = np.array([[j * n + i, (j + 1) * n + i, (j + 1) * n + (i + 1) % n, j * n + (i + 1) % n] for j in range(len(r) - 1) for i in range(n)])
+    grano = .0012 * np.sin(q[:, 0] * 160) * np.sin(q[:, 1] * 140)
+    L = [dict(X=dobla(q, k) + [0, 0, 0] + np.outer(grano, [0, 1, 0]), F=F if k else F[:, ::-1], W=np.tile(w, (len(q), 1)), uv=q.copy(), mat='pan', doble=True) for k in (0, .007)]
+    for mat, m, la, an in (('carne', 46, .045, .0085), ('lechuga', 26, .04, .006), ('lombarda', 18, .035, .003), ('tomate', 9, .022, .009)):
+        for _ in range(m):
+            x, z = g.uniform(-.082, .082), g.uniform(-.026, .026)
+            y = .026 + .030 * g.random() + (.012 if mat == 'carne' else .018)
+            t = np.linspace(-.5, .5, 6)[:, None]
+            d = nrm(np.array([g.normal(), g.normal(0, .35), g.normal(0, .6)]))
+            C = np.array([x, y, z]) + t * d * la * g.uniform(.6, 1.2) + np.array([0, 1, 0]) * (.25 - t ** 2) * la * g.uniform(-.4, .6)
+            u = nrm(np.cross(d, g.normal(size=3))) * an * g.uniform(.6, 1.2)
+            k = np.array([.55, 1, .9, 1, .85, .5])[:, None]
+            X = np.concatenate([C - u * k, C + u * k])
+            L.append(dict(X=X, F=np.array([[i, i + 1, 7 + i, 6 + i] for i in range(5)]), W=np.tile(w, (12, 1)), uv=np.zeros((12, 2)) + g.random(2), mat=mat, doble=True))
+    return L
