@@ -22,9 +22,3 @@ export async function tablero(E, o = {}) {
   const M = await monta(E, o); window.TB = M; const still = E.still; E.still = (t, n) => { M.pon(t); if (o.pos) { const c = M.Tb.centro; Object.assign(E.cam, { pos: o.pos.map((v, i) => v + c[i]), target: o.mira.map((v, i) => v + c[i]), fov: o.fov || 34, focus: 0, aperture: 0 }); } still(t, n); };
   return { root: M.root, update() {} };
 }
-// las fotos de las cinco cartas de la tienda: --fn cartas --t 0,1,2,3,4 --size 640x400
-const FOTO = [[1.6, 1.9, 5.2, -.35, 1.55, 0, 33], [1.0, 1.35, 4.2, -.30, 1.15, 0, 29], [1.7, 2.3, 4.6, -.35, 2.0, .3, 25], [.6, 1.3, 3.5, -.30, 1.25, 0, 32], [1.6, 1.5, 3.2, -.25, .92, 0, 33]];
-export async function cartas(E) {
-  const M = await monta(E), still = E.still; E.still = (i, n) => { const u = 42.4; M.pon(u); for (const n of M.Tb.nudos) n.o.visible = false; M.Tb.F.forEach((f, j) => { if (j !== i) f.g.visible = false; }); M.C.root.visible = M.J.root.visible = i === 2; M.gN.visible = M.ci.visible = false; if (i !== 4) M.Tb.sillas.visible = false; const o = M.Tb.st[i], c = M.Tb.centro, f = FOTO[i]; Object.assign(E.cam, { pos: [c[0] + o.x + f[0], c[1] + o.y + f[1], c[2] + o.z + f[2]], target: [c[0] + o.x + f[3], c[1] + o.y + f[4], c[2] + o.z + f[5]], fov: f[6], focus: Math.hypot(f[0], f[1] - f[4], f[2]), aperture: .02, roll: 0 }); E.post.vignette = 0; E.post.exposure *= 1.25; still(u, n); };
-  return { root: M.root, update() {} };
-}

@@ -33,7 +33,8 @@ export async function crear({ E, S, X, ctx, au, url, solo = null }) {
   // el tablero ya trae sus cámaras y sus marcadores: aquí solo se colocan Ana y el ciervo en sus casillas
   function tablero() {
     const g = C.gloton(), pose = (a, u) => { if (u < G.sinergia) N.pose('juega', u, { x: Math.sin(u * 2.3), k: 1 }); else N.pose('saludo', u, { k: clamp((u - G.sinergia - .5) / .3) }); N.pon(a.pos, a.yaw, { escala: a.escala * .92, visible: a.escala > 0 }); }; P.root.add(g.root);
-    return { limpia() { Pe.limpia(); g.root.visible = false; N.root.visible = false; }, escenas: { tablero(u, v, R) { if (u < G.congela) return Pe.escenas.persecucion(u, v, R); const c = Tb.paso(u), d = Tb.ciervo; pose(Tb.ana, u); g.root.visible = d.escala > 0; g.pon({ pos: d.pos, yaw: d.yaw, escala: Math.max(d.escala, .01) * .86, hincha: .13, t: u, panuelo: u > G.sinergia ? 1 : 0, saca: .5 + .5 * Math.sin(u * 2) }); Tb.rotula(u); return c; } } };
+    return { limpia() { Pe.limpia(); g.root.visible = false; N.root.visible = false; }, escenas: { tablero(u) { const c = Tb.juego(u, { Pe, N, real }); Tb.rotula(u); return c; } } };
+    function real(u) { const c = Tb.paso(u), d = Tb.ciervo; pose(Tb.ana, u); g.root.visible = d.escala > 0; g.pon({ pos: d.pos, yaw: d.yaw, escala: Math.max(d.escala, .01) * .86, hincha: .13, t: u, panuelo: u > G.sinergia ? 1 : 0, saca: .5 + .5 * Math.sin(u * 2) }); return c; }
   }
   const copia = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, Array.isArray(v) ? [...v] : v])), LUZ = ['lights', 'points', 'halos', 'ambient', 'envSpec', 'envDiff', 'clear', 'shadowFocus'];
   const NEUTRO = { exposure: 1, bloom: .05, streak: .1, vignette: .3, contrast: .16, sat: 1, tint: [1, 1, 1], lift: [0, 0, 0], grain: .015, black: 0, ao: 1, aoRadius: .5 };
@@ -64,7 +65,7 @@ export async function crear({ E, S, X, ctx, au, url, solo = null }) {
       // un salto de cámara grande es un corte: se tira la historia del suavizado
       const s = Math.hypot(ojo.pos[0] - p0[0], ojo.pos[1] - p0[1], ojo.pos[2] - p0[2]), d = [0, 1, 2].map((k) => ojo.target[k] - ojo.pos[k]), l = Math.hypot(...d), g = (d[0] * t0[0] + d[1] * t0[1] + d[2] * t0[2]) / l; if (g < .97 || s > 3 + 60 * dt) E.cut(); for (let k = 0; k < 3; k++) { p0[k] = ojo.pos[k]; t0[k] = d[k] / l; }
       if (n === 'jaca') { Jc.revela(ojo); E.post.exposure *= F.expo; E.post.contrast *= F.duro; }
-      const f = E.post.flash, pam = (t, k, r) => (u > t ? k * Math.exp(-(u - t) * r) : 0); f[0] = 1; f[1] = .95; f[2] = .85; f[3] = clamp(Math.max(pam(G.salta + .2, .25, 9), pam(G.pam, .6, 8), pam(G.pum, 1, 5), pam(G.base + 1.3, .9, 3), n === 'jaca' ? F.destello : 0)); E.post.shutter = dt > 0 ? clamp(.0095 / dt, .04, .6) : .5;
+      const f = E.post.flash, pam = (t, k, r) => (u > t ? k * Math.exp(-(u - t) * r) : 0); f[0] = 1; f[1] = .95; f[2] = .85; f[3] = clamp(Math.max(pam(G.salta + .2, .25, 9), pam(G.pam, .6, 8), pam(G.pum, 1, 5), pam(G.base + 1.3, .9, 3), n === 'jaca' ? F.destello : Tb.destello)); E.post.shutter = dt > 0 ? clamp(.0095 / dt, .04, .6) : .5;
       const [cn, cv] = comidas(u), barra = (u >= G.muerde1 && u < 17.5) || (u >= ES.decima[0] && u < G.pum + .1) ? { n: cn, v: cv } : null; R.paso(corto ? Math.min(u, FIN_JACA) : u, { barra });
     },
     camara() { return ojo; },

@@ -2,14 +2,16 @@
 //   const Tb = await buildTablero(E, { P, C, J, L, capa })     P: paisaje · C, J: caballo y rey · L: locuras (de ahí salen el castillo, la cabeza, el gnomo y las sillas) · capa: dónde van los marcadores (ctx.fx)
 //   Tb.entra() una vez al empezar · Tb.paso(u) en cada fotograma, devuelve la cámara · Tb.sal() al acabar: lo deja todo como estaba
 //   Tb.ana, Tb.ciervo: { pos, yaw, escala, salto } en el mundo, puestos al día en cada paso(). escala es 0 hasta que les toca salir
-// Nada guarda estado: se puede saltar a cualquier segundo. Los dibujos de las cartas: tools/prueba-tablero.js, función cartas.
+// Nada guarda estado: se puede saltar a cualquier segundo. De 32,2 a 63 s manda juego(u, …): la entrada, la partida dibujada y la vuelta (partida-paso.js); paso(u) solo se ve de verdad en la foto del final.
 import { clamp, lerp, smooth, easeOut, easeIn, easeInOut, m4, trs, mulM, rng, wobble } from '../engine/math.js';
 import { cylinder, grid, lathe, merge, paint, sweep, torus, transform, tube } from '../engine/shapes.js';
 import { PANOLETA } from './scout.js';
 import { creaMarcador } from './tablero-hud.js';
+import { buildPartida } from './partida.js';
+import { creaPaso } from './partida-paso.js';
 import T from './tiempos.json';
 
-const G = T.golpes, [T0, T1] = T.escenas.tablero, HIELO = G.congela, TAU = Math.PI * 2;
+const G = T.golpes, [V0, T1] = T.escenas.tablero, HIELO = G.congela, T0 = HIELO - .3, TAU = Math.PI * 2;
 // ── medidas: casillas con la punta arriba, cuatro filas de siete; la fila 0 es la de delante ──
 const RH = 1.5, AN = Math.sqrt(3) * RH, FILA = RH * 1.5, HONDO = 2.6, BANCO = 1.5 * FILA + RH + 1.2;
 const casilla = (f, c) => [(c - 3) * AN + (f % 2 ? .25 : -.25) * AN, (1.5 - f) * FILA], asiento = (i) => [(i - 4) * 2.1, BANCO];
@@ -179,10 +181,10 @@ export async function buildTablero(E, { P, C, J, L, capa = null, sitio = [-20, 4
   // revelado: al congelarse, un golpe de frío; después, el prado se queda en penumbra y el tablero manda
   const casa = {}; function revelado(u) { const p = E.post, a = smooth(HIELO, HIELO + .08, u) * (1 - smooth(HIELO + .5, HIELO + 1.3, u)), b = smooth(HIELO + .4, HIELO + 1.5, u), c = smooth(G.listos - .1, G.listos + .9, u), w = u - G.sinergia; p.exposure *= lerp(1, 1.02, b * (1 - c)) * (1 + .05 * a); p.sat = casa.sat * lerp(1, .45, a) * lerp(1, 1.06, b); p.vignette = lerp(casa.vignette, .52, b * (1 - c * .5)); for (let j = 0; j < 3; j++) p.tint[j] = casa.tint[j] * lerp(1, [.80, 1, 1.22][j], a) * lerp(1, [.95, 1.0, 1.05][j], b * (1 - c)); const f = Math.max(u > HIELO ? .55 * Math.exp(-(u - HIELO) * 10) : 0, w > 0 ? .55 * Math.exp(-w * 7) : 0), o = w > 0; p.flash[0] = o ? 1 : .82; p.flash[1] = o ? .86 : .95; p.flash[2] = o ? .5 : 1; p.flash[3] = f; }
 
-  const marca = capa ? creaMarcador(capa, { PIEZAS, G, T0, T1, HIELO, BOTE, CAE, ANUDA, oroEn }) : null, pun = [0, 0, 0];
+  const marca = capa ? creaMarcador(capa, { PIEZAS, G, PA: T.partida, EN: T.entrada, V0, T0, T1, HIELO, BOTE, CAE, ANUDA, oroEn }) : null, pun = [0, 0, 0];
   // dónde cae en pantalla la barra de vida de cada pieza (0–4 las compradas, 5 Ana, 6 el ciervo)
   function sitioBarra(i, w, h) { const o = i < 5 ? st[i] : i === 5 ? mira.ana : mira.ciervo; pun[0] = CX + o.x; pun[1] = YB + o.y + (i < 5 ? PIEZAS[i].alto : i === 5 ? 2.5 : 2.85); pun[2] = CZ + o.z; return E.project(pun, w, h); }
-  let antes = null;
+  const Pa = await buildPartida(E, { G, P: T.partida, PIEZAS }); P.root.add(Pa.root); let antes = null;
   const api = {
     root, nudos: NU, sillas, ana: mira.ana, ciervo: mira.ciervo, PIEZAS, st, F, marca, centro: [CX, YB, CZ],
     entra() { if (antes) return; antes = { points: E.points, C: C.root.visible, J: J.root.visible, flash: [...E.post.flash], tint: [...E.post.tint], sat: E.post.sat, vignette: E.post.vignette }; casa.sat = E.post.sat; casa.vignette = E.post.vignette; casa.tint = [...E.post.tint]; puntos = [...(E.points || []).slice(0, 7), luz]; E.points = puntos; root.visible = true; },
@@ -191,8 +193,12 @@ export async function buildTablero(E, { P, C, J, L, capa = null, sitio = [-20, 4
       const x = c.pos[0] - c.target[0], y = c.pos[1] - c.target[1], z = c.pos[2] - c.target[2], l = Math.hypot(x, y, z), h = Math.hypot(x, z); uX[0] = z / h; uX[2] = -x / h; uY[0] = -x * y / (l * h); uY[1] = h / l; uY[2] = -z * y / (l * h); motas.mat.u.uU = polvo.mat.u.uU = u; return c;
     },
     /** marcadores: después de E.frame (usan la cámara ya puesta) */
-    rotula(u) { marca?.paso(u, sitioBarra); },
-    sal() { root.visible = false; marca?.fuera(); if (!antes) return; E.points = antes.points; C.root.visible = antes.C; J.root.visible = antes.J; E.post.sat = antes.sat; E.post.vignette = antes.vignette; for (let j = 0; j < 3; j++) E.post.tint[j] = antes.tint[j]; for (let j = 0; j < 4; j++) E.post.flash[j] = antes.flash[j]; antes = null; },
+    rotula(u) { marca?.paso(u, u < T.partida.vuelve ? Pa.barra : sitioBarra); },
+    /** dónde va cada pieza durante la compra, sin mover los modelos: lo usan los dibujos */
+    coloca(u) { invitado(mira.ana, CASA.ana, u, T0 + 1.05, .12); invitado(mira.ciervo, CASA.ciervo, u, T0 + 1.15, -.35); for (let i = 0; i < 5; i++) pieza(i, u); return st; },
+    /** el tramo entero, de la carrera a la foto: ver partida-paso.js */
+    juego: (u, o) => Pso.juego(u, o), get destello() { return Pso.destello; },
+    sal() { Pso.sal(); root.visible = false; marca?.fuera(); if (!antes) return; E.points = antes.points; C.root.visible = antes.C; J.root.visible = antes.J; E.post.sat = antes.sat; E.post.vignette = antes.vignette; for (let j = 0; j < 3; j++) E.post.tint[j] = antes.tint[j]; for (let j = 0; j < 4; j++) E.post.flash[j] = antes.flash[j]; antes = null; },
   };
-  return api;
+  await marca?.prepara(); const Pso = creaPaso(E, { G, EN: T.entrada, PA: T.partida, J: Pa, P, C, Ji: J, Tb: api }); return api;
 }

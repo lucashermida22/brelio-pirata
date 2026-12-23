@@ -2,7 +2,8 @@
 //   const m = creaMarcador(ctx.fx, datos); m.paso(u, sitioBarra) después de cada E.frame; m.fuera() al acabar
 // El reparto (cinco huecos, probabilidades de nivel 7, tres iguales suben de estrella, el rasgo cuenta piezas distintas) es el del juego; el dibujo es todo nuestro.
 import './tablero.css';
-const CARTAS = new URL('../assets/galletas-cartas.webp', import.meta.url).href;
+import { HABILIDAD } from './partida-combate.js';
+const SPLASH = { ana: new URL('../assets/splash-ana.webp', import.meta.url).href, castillo: new URL('../assets/splash-castillo.webp', import.meta.url).href, cabezon: new URL('../assets/splash-cabezon.webp', import.meta.url).href, rey: new URL('../assets/splash-rey.webp', import.meta.url).href, gnomo: new URL('../assets/splash-gnomo.webp', import.meta.url).href, silla: new URL('../assets/splash-silla.webp', import.meta.url).href, ciervo: new URL('../assets/splash-ciervo.webp', import.meta.url).href };
 
 const lim = (x) => (x < 0 ? 0 : x > 1 ? 1 : x), sale = (x) => 1 - (1 - lim(x)) ** 3, entra = (x) => lim(x) ** 3, suave = (x) => (x = lim(x)) * x * (3 - 2 * x), rebota = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.7 * (x - 1) ** 3 + 1.7 * (x - 1) ** 2), f2 = (x) => x.toFixed(2);
 const h = (cls, ...hijos) => { const [tag, c = ''] = cls.split('.'), e = document.createElement(tag || 'div'); if (c) e.className = c; e.append(...hijos); return e; };
@@ -20,28 +21,34 @@ const RASGO = { scout: ['Scout', [2, 4, 6]], aragon: ['Aragón', [2, 4]], hambre
 const hexa = (r, cls = '') => h('span.tb-hex' + (cls && ' ' + cls), svg('tb-ic', ICONO[r])), moneda = () => h('i.tb-mon'), estrella = '<path d="M12 1.500l3.200 6.900 7.500.9-5.500 5.200 1.400 7.400L12 18.200l-6.600 3.700 1.400-7.400L1.300 9.300l7.500-.9z"/>';
 const PROB = [[1, 19], [2, 30], [3, 40], [4, 10], [5, 1]], MESA = [['Ana', 100], ['Mati', 71], ['Lucas', 58], ['Álvaro', 44], ['Alex', 27], ['Pol', 12], ['Joan', 1]];
 
-export function creaMarcador(capa, { PIEZAS, G, T0, T1, HIELO, BOTE, ANUDA, CAE, oroEn }) {
+export function creaMarcador(capa, { PIEZAS, G, PA, EN, V0, T0, HIELO, BOTE, ANUDA, CAE, oroEn }) {
   const raiz = h('.tb'); raiz.setAttribute('aria-hidden', 'true'); raiz.hidden = true;
   // ---- barras de vida: las cinco, Ana y el ciervo ----
   const barras = [...PIEZAS.map((p, i) => ({ t: G.compra[i] + BOTE[1], est: p.est, vida: 1 })), { t: T0 + 1.45, est: 3, suya: true }, { t: T0 + 1.55, est: 1 }].map((b) => { const es = h('p.tb-es e' + b.est, ...Array.from({ length: b.est }, () => svg('tb-e', estrella))), e = h('.tb-b' + (b.suya ? ' tb-suya' : ''), es, h('.tb-v', h('i'), h('b'))); raiz.append(e); return { ...b, e, es, m: e.querySelector('b') }; });
   // ---- fase, rasgos y mesa ----
-  const seg = h('b'), tira = h('i'), fase = h('.tb-f', h('span.tb-r', '3-2'), h('p', h('span', 'Planificación'), h('.tb-ti', tira)), seg); raiz.append(fase);
+  const plan = h('span', 'Planificación'), seg = h('b'), tira = h('i'), fase = h('.tb-f', h('span.tb-r', '3-2'), h('p', plan, h('.tb-ti', tira)), seg); raiz.append(fase);
   const filas = Object.keys(RASGO).map((r) => { const n = h('b'), x = hexa(r), c = h('small', ...RASGO[r][1].flatMap((v, i) => [...(i ? ['›'] : []), h('span', String(v))])), e = h('.tb-ra', x, n, h('p', h('span', RASGO[r][0]), c)); return { r, n, x, e, pasos: [...c.children] }; }), rasgos = h('.tb-rs', ...filas.map((f) => f.e)); raiz.append(rasgos);
   const mesa = h('ol.tb-m', ...MESA.map(([n, v]) => { const a = h('i'); a.style.setProperty('--v', v); return h('li' + (n === 'Ana' ? '.tb-yo' : ''), h('span', n), a, h('b', String(v))); })); raiz.append(mesa);
   // ---- tienda ----
-  const oro = h('b'), oroC = h('.tb-o', moneda(), oro), cartas = PIEZAS.map((p, i) => { const f = h('.tb-fo'); f.style.backgroundImage = `url(${CARTAS})`; f.style.backgroundPosition = i * 25 + '% 0'; const c = h(`.tb-c c${p.coste}`, f, h('.tb-cr', ...p.rasgos.map((r) => h('p', hexa(r), RASGO[r][0]))), h('.tb-n', h('span', p.nombre), moneda(), h('b', String(p.coste)))); if (p.copias) c.append(h('p.tb-su', svg('tb-e', estrella), svg('tb-e', estrella))); return { p, c, hueco: h('.tb-hu', c) }; });
+  const oro = h('b'), oroC = h('.tb-o', moneda(), oro), cartas = PIEZAS.map((p, i) => { const f = h('.tb-fo'); f.style.backgroundImage = `url(${SPLASH[p.id]})`; void i; const c = h(`.tb-c c${p.coste}`, f, h('.tb-cr', ...p.rasgos.map((r) => h('p', hexa(r), RASGO[r][0]))), h('.tb-n', h('span', p.nombre), moneda(), h('b', String(p.coste)))); if (p.copias) c.append(h('p.tb-su', svg('tb-e', estrella), svg('tb-e', estrella))); return { p, c, hueco: h('.tb-hu', c) }; });
   const tienda = h('.tb-t', h('.tb-ca', h('p.tb-ni', 'Nivel ', h('b', '7'), h('i')), h('p.tb-pr', ...PROB.map(([c, v]) => h(`span.c${c}`, v + '%'))), oroC, svg('tb-ll', '<path d="M12 2a5 5 0 0 0-5 5v3H5v12h14V10h-2V7a5 5 0 0 0-5-5zm-3 8V7a3 3 0 0 1 6 0v3z"/>')), h('.tb-cu', h('.tb-bo', h('p.tb-ex', h('span', 'Comprar EXP'), h('b', moneda(), '4')), h('p.tb-ac', h('span', 'Actualizar'), h('b', moneda(), '2'))), ...cartas.map((c) => c.hueco))); raiz.append(tienda);
   const dedo = svg('tb-de', '<path d="M3 1.500 20.500 13l-7.600 1.300 4.400 7.300-3.300 1.900-4.300-7.400L4.500 21z"/>'), pulso = h('i.tb-pu'); raiz.append(pulso, dedo);
   // ---- letreros ----
   const letras = (t) => [...t].map((c) => h('span', c === ' ' ? '\u00a0' : c)), LS = letras('SCOUT 6'), si = h('.tb-si', hexa('scout', 'oro'), h('h2', ...LS), h('p', 'Todos con pañoleta. Nadie vende galletas.')), LL = h('h2.tb-li', '¡LISTOS!'); raiz.append(si, LL);
+  // ---- lo que piensa Ana al entrar, las habilidades con su ilustración, el grito y la victoria ----
+  const NOMBRE = { ...Object.fromEntries(PIEZAS.map((p) => [p.id, p.nombre])), ciervo: 'Ciervo', ana: 'Ana' }, DICE = [[EN.linea + .4, EN.sola - .35, 'Un momento…'], [EN.sola + .15, EN.cruza - .05, 'Esto me lo sé.']].map(([a, b, t]) => { const e = h('p.tb-di', t); raiz.append(e); return [a, b, e]; });
+  const cartel = (id, texto, cls) => { const f = h('i.tb-hf'); f.style.backgroundImage = `url(${SPLASH[id]})`; const e = h('.' + cls, h('.tb-hm', f), h('p', h('small', NOMBRE[id]), h('b', texto))); raiz.append(e); return { e, f }; };
+  const HAB = HABILIDAD.filter(([id]) => id !== 'ana').map(([id, k, t], i, L) => ({ ...cartel(id, t, 'tb-ha'), a: PA[k] - .42, b: Math.min(PA[k] + 1.0, i < L.length - 1 ? PA[L[i + 1][1]] - .42 : 1e9) })), GR = cartel('ana', 'Aviso final', 'tb-ug'), NV = h('h2.tb-nv', ...'¡NO VENDEMOS GALLETAS!'.split(' ').map((p) => h('span', p))), VI = h('.tb-vi', h('h2', 'VICTORIA'), h('p', 'Galletas vendidas: 0')); raiz.append(NV, VI);
 
-  let puesto = false, ancho = 0, alto = 0; const huecos = [0, 0, 0, 0, 0].map(() => [0, 0]), mide = () => { const R = raiz.getBoundingClientRect(); ancho = R.width; alto = R.height; const t = tienda._c?.transform; tienda.style.transform = 'translateX(-50%)'; cartas.forEach((c, i) => { const r = c.hueco.getBoundingClientRect(); huecos[i] = [r.left - R.left + r.width * .58, r.top - R.top + r.height * .55]; }); tienda.style.transform = t || ''; };
+  capa.append(raiz);      // puesto y oculto desde el principio, con las ilustraciones ya descifradas: abrir la tienda no cuesta un fotograma
+  const listas = Object.values(SPLASH).map((u) => { const i = new Image(); i.src = u; return i; }), prepara = () => Promise.all(listas.map((i) => i.decode().catch(() => null)));
+  let ancho = 0, alto = 0; const huecos = [0, 0, 0, 0, 0].map(() => [0, 0]), mide = () => { const R = raiz.getBoundingClientRect(); ancho = R.width; alto = R.height; const t = tienda._c?.transform; tienda.style.transform = 'translateX(-50%)'; cartas.forEach((c, i) => { const r = c.hueco.getBoundingClientRect(); huecos[i] = [r.left - R.left + r.width * .58, r.top - R.top + r.height * .55]; }); tienda.style.transform = t || ''; };
   const SC = [G.compra.map((t) => t + ANUDA + .22)][0];
   function paso(u, sitio) {
-    if (!puesto) { capa.append(raiz); puesto = true; } const ve = u >= T0 && u < T1; if (raiz.hidden === ve) raiz.hidden = !ve; if (!ve) return; if (raiz.clientWidth !== Math.round(ancho) || raiz.clientHeight !== Math.round(alto)) mide();
-    const fin = 1 - suave((u - G.listos + .42) / .32), a = sale((u - HIELO - .85) / .45), en = Math.min(a, fin), w = u - G.sinergia;
-    mueve(tienda, `translateX(-50%) translateY(${f2((1 - en) * 115)}%)`); op(tienda, en > 0 ? 1 : 0); op(fase, en); mueve(fase, `translateX(-50%) translateY(${f2((en - 1) * 120)}%)`); op(rasgos, en); mueve(rasgos, `translateX(${f2((en - 1) * 60)}%)`); op(mesa, en); mueve(mesa, `translateX(${f2((1 - en) * 60)}%)`);
-    const quedan = Math.max(0, G.listos - u); texto(seg, String(Math.ceil(quedan))); mueve(tira, `scaleX(${f2(quedan / (G.listos - HIELO))})`);
+    if (!raiz.isConnected) capa.append(raiz); const ve = u >= V0 && u < PA.vuelve + .3; if (raiz.hidden === ve) raiz.hidden = !ve; if (!ve) return; if (raiz.clientWidth !== Math.round(ancho) || raiz.clientHeight !== Math.round(alto)) mide();
+    const fin = 1 - suave((u - G.listos + .42) / .32), a = sale((u - HIELO - .85) / .45), en = Math.min(a, fin), lu = Math.min(a, 1 - suave((u - PA.ulti + 1.05) / .2)), w = u - G.sinergia, pelea = u > PA.combate - .9;
+    mueve(tienda, `translateX(-50%) translateY(${f2((1 - en) * 115)}%)`); op(tienda, en > 0 ? 1 : 0); op(fase, lu); mueve(fase, `translateX(-50%) translateY(${f2((lu - 1) * 120)}%)`); op(rasgos, lu); mueve(rasgos, `translateX(${f2((lu - 1) * 60)}%)`); op(mesa, lu); mueve(mesa, `translateX(${f2((1 - lu) * 60)}%)`);
+    const quedan = Math.max(0, (pelea ? PA.victoria : G.listos) - u); texto(plan, pelea ? 'Combate' : 'Planificación'); clase(fase, 'tb-pe', pelea); texto(seg, String(Math.ceil(quedan))); mueve(tira, `scaleX(${f2(Math.min(1, quedan / (pelea ? PA.victoria - PA.combate : G.listos - HIELO)))})`);
     // oro: baja de uno en uno
     let k = 50; for (let i = 0; i < 5; i++) { const v = u - G.compra[i] - .04; if (v > 0) k -= Math.min(PIEZAS[i].coste, Math.ceil(v / .22 * PIEZAS[i].coste)); } texto(oro, String(k)); { let z = 1; for (const t of G.compra) { const v = u - t; if (v > 0 && v < .3) z = 1 + .28 * Math.sin(v / .3 * Math.PI); } mueve(oroC, `scale(${f2(z)})`); } void oroEn;
     // cartas: se dan la vuelta al llegar; al comprarlas, salen disparadas hacia arriba
@@ -56,7 +63,13 @@ export function creaMarcador(capa, { PIEZAS, G, T0, T1, HIELO, BOTE, ANUDA, CAE,
     // SCOUT 6 y ¡LISTOS!
     { const o = Math.min(lim(w / .06), 1 - suave((w - 1.45) / .28)); op(si, o); if (o > 0) { mueve(si, `translate(-50%,-50%) scale(${f2(1 + 1.1 * (1 - sale(w / .24)) + .03 * w)})`); LS.forEach((e, i) => mueve(e, `translateY(${f2(-.10 * Math.sin(lim((w - .16 - i * .035) / .3) * Math.PI))}em)`)); op(si.lastChild, suave((w - .30) / .2)); } }
     { const v = u - G.listos, o = Math.min(lim(v / .05), 1 - suave((v - 1.5) / .35)); op(LL, o); if (o > 0) mueve(LL, `translate(-50%,-50%) rotate(-4deg) scale(${f2(1 + 1.3 * (1 - sale(v / .20)) + .025 * v)})`); }
+    for (const [a, b, e] of DICE) { const v = u - a, o = Math.min(lim(v / .08), 1 - suave((u - b) / .15)); op(e, o); if (o > 0) mueve(e, `translate(-50%,-50%) scale(${f2(.7 + .3 * rebota(v / .28))})`); }
+    for (const { e, f, a, b } of HAB) { const v = u - a, o = Math.min(lim(v / .06), 1 - suave((u - b + .12) / .12)); op(e, o); if (o > 0) { mueve(e, `translateX(${f2(-60 * (1 - sale(v / .2)) - 25 * entra((u - b + .12) / .12))}%)`); mueve(f, `scale(${f2(1.22 - .10 * v)}) translateX(${f2(3 - 3 * v)}%)`); } }
+    // el de Ana cruza la pantalla de lado a lado, y luego el grito, palabra a palabra
+    { const v = u - PA.ulti + .95, o = Math.min(lim(v / .05), 1 - suave((v - .84) / .12)); op(GR.e, o); if (o > 0) { mueve(GR.e, `translateY(-50%) scaleY(${f2(sale(v / .14) * (1 - .9 * entra((v - .84) / .12)))})`); mueve(GR.f, `scale(${f2(1.18 - .10 * v)}) translateX(${f2(2 - 3 * v)}%)`); mueve(GR.e.lastChild, `translateX(${f2(40 * (1 - sale((v - .05) / .25)) - 4 * v)}%)`); } }
+    { const v = u - PA.ulti, o = Math.min(lim(v / .04), 1 - suave((v - 1.25) / .25)); op(NV, o); if (o > 0) { [...NV.children].forEach((e, i) => { const q = v - i * .13; mueve(e, `scale(${f2(1 + 1.5 * (1 - sale(q / .16)))}) rotate(${f2(-3 + .8 * Math.sin(u * 50 + i) * Math.exp(-v * 2.5))}deg)`); op(e, lim(q / .05)); }); } }
+    { const v = u - PA.victoria - .25, o = Math.min(lim(v / .08), 1 - suave((u - PA.vuelve + .22) / .2)); op(VI, o); if (o > 0) { mueve(VI, `translate(-50%,-50%) scale(${f2(1 + .9 * (1 - sale(v / .26)) + .02 * v)})`); op(VI.lastChild, suave((v - .35) / .2)); } }
     void CAE;
   }
-  return { raiz, paso, mide() { ancho = 0; }, fuera() { raiz.remove(); raiz.hidden = true; puesto = false; } };
+  return { raiz, paso, prepara, mide() { ancho = 0; }, fuera() { raiz.hidden = true; } };
 }
