@@ -1,5 +1,6 @@
 // La escena 4 montada con three.js (WebGPU, o WebGL2 si no hay). Sirve para verla y como ejemplo de cómo se unen las piezas.
 //   const e = await crea({ canvas, webgpu }); e.tam(w, h, dpr); e.pinta(s, cam?, obturador?)   s: 0 a 9
+import { abreFoto } from './fotos.js';
 import { T, S, u, aire, borde, cielo, neon, ruido, calle, luces, VIOLETA } from './luz.js';
 import { materias } from './materias.js';
 import { creaPublico } from './publico.js';
@@ -16,7 +17,7 @@ const { Fn, vec2, vec3, vec4, float, uniform, attribute, texture, positionWorld:
 
 export async function crea({ canvas, webgpu = false, reflejo = .5, conMoto = true }) {
   const Rr = new T.WebGPURenderer({ canvas, antialias: false, forceWebGL: !webgpu, powerPreference: 'high-performance' }); await Rr.init(); Rr.toneMapping = T.NoToneMapping; Rr.outputColorSpace = T.SRGBColorSpace;
-  const tl = new T.TextureLoader(), foto = async (f, srgb) => { const t = await tl.loadAsync(f); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
+  const foto = async (f, srgb) => { const t = await abreFoto(f); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
   const [gco, fuC, fuN, fuR, gd, ga, gk, kC, kN, kO, gm, gc, hdr, let_, ...F] = await Promise.all([new GLTFLoader().loadAsync(cochesU), foto(fC, true), foto(fN), foto(fR), new GLTFLoader().loadAsync(draU), new GLTFLoader().loadAsync(alvU), new GLTFLoader().loadAsync(carU), foto(ccU, true), foto(cnU), foto(coU), new GLTFLoader().loadAsync(motoU), new GLTFLoader().loadAsync(calleU), new HDRLoader().loadAsync(nocheU), foto(letU, true), foto(pC, true), foto(pN), foto(aC, true), foto(aN), foto(cC, true), foto(cN)]); let_.flipY = false; let_.needsUpdate = true; for (const t of [fuC, fuN, fuR]) { t.flipY = false; t.needsUpdate = true; }
   const E = new T.Scene(), cam = new T.PerspectiveCamera(39.8, 16 / 9, .1, 900), camE = new T.PerspectiveCamera(); hdr.mapping = T.EquirectangularReflectionMapping; E.environment = hdr; E.environmentIntensity = .35;
   // ---- espejo del suelo: la escena vista desde debajo ----

@@ -8,7 +8,7 @@ import { CALIENTA } from '../mati/acto.js';
 import { desierto } from './desierto.js';
 import { sierra } from './sierra.js';
 import { CUBOS } from './tramos.js';
-import { alvaro, todos } from './otros.js';
+import { aparte } from './otros.js';
 
 const DATOS = '/media/convocados/cubos/';      // el mundo de cubos no va al repo: si falta, ese trozo sale en vídeo
 export const zonas = () => ({
@@ -19,6 +19,6 @@ export const zonas = () => ({
   poza: { zona: pozaDeAlex(), peso: 0.6 },
   ...Object.fromEntries(CUBOS.map((tramo, i) => [`cubos${i}`, { zona: cubos(DATOS, { tramo }), peso: 0.2 }])),
   mati: { zona: mati(), peso: 0.2, calienta: CALIENTA },
-  alvaro: { otro: alvaro, peso: 1 },
-  todos: { otro: todos, peso: 1 },
+  alvaro: { otro: aparte('alvaro'), peso: 1 },
+  todos: { otro: aparte('todos'), peso: 1 },
 });

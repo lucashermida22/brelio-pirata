@@ -150,7 +150,10 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     const mCon = modulo(comun + CONTACTO, 'contacto'), mRep = modulo(comun + REPOSA, 'contacto en reposo');
     const [pCon, pRep, piezas, cIny, cInt] = await Promise.all([G.createRenderPipelineAsync({ layout: capa(L0, Lpin), vertex: { module: mCon }, fragment: { module: mCon, targets: [{ format: 'rgba8unorm' }] } }), G.createRenderPipelineAsync({ layout: capa(L0, Lpin), vertex: { module: mRep }, fragment: { module: mRep, constants: { VECINOS: A.reposo ? 2 : 0 }, targets: [{ format: HDR, blend: { color: { srcFactor: 'one', dstFactor: 'src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } } }] } }), z.monta(k), ...['inyecta', 'integra'].map((e) => calcula(D.densidad + BRUMA, capa(L0, Lbru), e, 'bruma'))]);
     await tope(G.queue.onSubmittedWorkDone(), 60, 'La gráfica tarda demasiado en preparar la escena', senal); fase('sombreadores y piezas');
-    return { z, D, plano, so, nf, ritmo, rit, enT, solVP, solC, vSol, g0, gSS, piezas: piezas.filter(Boolean), cIny, cInt, pCon, pRep, sol: v.norma(so.L), fuera() { for (const x of this.piezas) x.fuera?.(); for (const x of suyo) x.destroy(); mSol.destroy(); bDat.destroy(); } };
+    return { z, D, plano, so, nf, ritmo, rit, enT, solVP, solC, vSol, g0, gSS, piezas: piezas.filter(Boolean), cIny, cInt, pCon, pRep, sol: v.norma(so.L), 
+      // soltarlo todo de golpe se nota como un tirón: con otra zona en pantalla, unas pocas cosas por fotograma
+      async poco() { for (const x of this.piezas) x.fuera?.(); const L = [...suyo, mSol, bDat]; while (L.length) { for (const x of L.splice(-4)) x.destroy(); await new Promise((r) => setTimeout(r, 16)); } },
+      fuera() { for (const x of this.piezas) x.fuera?.(); for (const x of suyo) x.destroy(); mSol.destroy(); bDat.destroy(); } };
   }
   let cargando = 0, frenada = false;      // preparar una zona ocupa la gráfica: lo que se mide entonces no dice si la escena cabe
   const listas = new Map(), hechas = new Map(), prepara = (z) => { if (!listas.has(z)) { const p = abre(z), acaba = () => { cargando--; frenada = true; }; cargando++; p.then(acaba, acaba); p.catch(() => listas.delete(z)); listas.set(z, p); p.then((x) => { if (listas.get(z) === p) hechas.set(z, x); }, () => {}); } return listas.get(z); };
@@ -240,7 +243,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   const api = {
     retrato, get plano() { return Z.plano; }, get zona() { return Z.z; }, get pintados() { return n; }, pieza: (nombre) => Z.piezas.find((x) => x.nombre === nombre), tam, cuadro, estilo: est.pon, frente: est.mueve, linea: est.linea, prepara: async (z) => { await prepara(z); },
     lista: (z) => hechas.has(z), entra, cambia: async (z) => { await prepara(z); entra(z); },
-    suelta: async (z) => { const p = listas.get(z); if (!p) return; const x = await p; if (x === Z) throw new Error('Esa zona se está viendo'); if (listas.get(z) !== p) return; listas.delete(z); hechas.delete(z); await G.queue.onSubmittedWorkDone(); x.fuera(); },
+    suelta: async (z) => { const p = listas.get(z); if (!p) return; const x = await p; if (x === Z) throw new Error('Esa zona se está viendo'); if (listas.get(z) !== p) return; listas.delete(z); hechas.delete(z); await G.queue.onSubmittedWorkDone(); await x.poco(); },
     cam: (t) => { if (typeof Z.D.camara === 'function') return Z.D.camara(t, W && H ? W / H : 16 / 9); const c = Z.plano.camara; return { pos: Z.enT(c.pos, t), target: Z.enT(c.target, t), fov: Z.enT(c.fov, t), near: c.near ?? 0.3, far: c.far ?? 3000 }; },
     datos: () => `${w}×${h} ampliado a ${W}×${H} · ${(tri / 1e6).toFixed(2)} M de triángulos${med?.ms ? ` · GPU ${med.ms.toFixed(1)} ms` : ''} · procesador ${cpu.toFixed(1)} ms`,
     detalle: () => ({ cpu, gpu: med ? Object.fromEntries(PASES.map((k, q) => [k, med.de[q]]).filter((x) => x[1])) : null, carga: fases }),
