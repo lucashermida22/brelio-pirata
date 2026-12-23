@@ -17,6 +17,7 @@ const T = 128, MG = 16, GR = 32, CARA = 32      // losa, margen para la luz, gru
 // clima de cada bioma (temperatura, humedad) para el color de la hierba; o los colores puestos a mano
 const CLIMA = { plains: [.8, .4], sunflower_plains: [.8, .4], beach: [.8, .4], snowy_plains: [0, .5], ice_spikes: [0, .5], desert: [2, 0], forest: [.7, .8], flower_forest: [.7, .8], birch_forest: [.6, .6], old_growth_birch_forest: [.6, .6], dark_forest: [.7, .8], pale_garden: [.7, .8], taiga: [.25, .8], snowy_taiga: [-.5, .4], old_growth_pine_taiga: [.3, .8], old_growth_spruce_taiga: [.25, .8], savanna: [2, 0], savanna_plateau: [2, 0], windswept_savanna: [2, 0], windswept_hills: [.2, .3], windswept_gravelly_hills: [.2, .3], windswept_forest: [.2, .3], jungle: [.95, .9], sparse_jungle: [.95, .8], bamboo_jungle: [.95, .9], meadow: [.5, .8], cherry_grove: [.5, .8], grove: [-.2, .8], snowy_slopes: [-.3, .9], frozen_peaks: [-.7, .9], jagged_peaks: [-.7, .9], stony_peaks: [1, .3], mushroom_fields: [.9, 1], badlands: [2, 0], wooded_badlands: [2, 0], eroded_badlands: [2, 0], swamp: [.8, .9], mangrove_swamp: [.8, .9], stony_shore: [.2, .3], lush_caves: [.5, .5] }
 const FIJA = { swamp: ['6a7039', '6a7039', '617b64'], mangrove_swamp: ['6a7039', '8db127', '3a7a6a'], cherry_grove: ['b6db61', 'b6db61', '5db7ef'], badlands: ['90814d', '9e814d'], wooded_badlands: ['90814d', '9e814d'], eroded_badlands: ['90814d', '9e814d'], pale_garden: ['778272', '878d76', '76889d'], meadow: [, , '0e4ecf'], warm_ocean: [, , '43d5ee'], lukewarm_ocean: [, , '45adf2'], cold_ocean: [, , '3d57d6'], frozen_ocean: [, , '3938c9'], frozen_river: [, , '3938c9'] }
+const TINTADAS = /^(grass_block|short_grass|tall_grass|grass|fern|large_fern|potted_fern|bush|sugar_cane|vine|water|bubble_column|water_cauldron|pink_petals|wildflowers|(oak|jungle|acacia|dark_oak|mangrove)_leaves)$/
 const hex = h => [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)), az3 = (x, y, z) => { let h = Math.imul(x, 374761393) ^ Math.imul(y, 668265263) ^ Math.imul(z, 2147483647 - 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296 }
 
 class Mallador {
@@ -44,6 +45,7 @@ class Mallador {
     if (idx < 0) return [255, 255, 255]
     const { n } = s; if (n === 'spruce_leaves') return hex('619961'); if (n === 'birch_leaves') return hex('80a755'); if (n === 'lily_pad') return hex('208030'); if (n === 'redstone_wire') return hex('b00000'); if (/stem$/.test(n)) return hex('a0c020'); if (n === 'orange_poplar_leaves') return hex('e08a30'); if (/poplar_leaves/.test(n)) return hex('d8b23a'); if (n === 'leaf_litter') return hex('a5744a')
     if (/pink_petals|wildflowers/.test(n) && idx === 0) return [255, 255, 255]
+    if (!TINTADAS.test(n)) return [255, 255, 255]      // cerezo, roble pálido, azalea…: el modelo lo pide, pero el juego no las tiñe
     return this.media(/leaves$|^vine$/.test(n) ? 1 : /water|cauldron/.test(n) ? 2 : 0, x, y, z)
   }
   media(que, x, y, z) { const r = [0, 0, 0]; for (const [a, b] of [[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]]) { const c = this.color(this.bioma(x + a, y, z + b), que); for (let i = 0; i < 3; i++) r[i] += c[i] / 5 } return r }
