@@ -11,7 +11,7 @@ const FIN = POSES._fin = { mul: [.04, 1, .05], suelo: true, f() {} };      // hu
 export const REVEAL = { coge: [.12, .46], tira: [.62, .76], suelta: .77, poder: [.80, 1.12], sube: [.74, 1.35], fin: 1.6 };
 const at = (g, p, r = [0, 0, 0], s = 1) => transform(g, trs(m4(), p, r, s)), TAU = Math.PI * 2;
 
-// una pieza dibujada como él: dos tonos, brillo y contorno de tinta. z: zona de la paleta (2 blanco, 3 oro, 4 goma, 8 rojo)
+// una pieza dibujada como él: dos tonos, brillo y contorno de tinta. z: zona de la paleta
 function pieza(E, M, geo, z, bounds, grueso = .8) {
   const b = M.mats[0].u, u = { uClaro: b.uClaro, uOscuro: b.uOscuro, uSol: b.uSol, uBrillo: 1, uZ: z, uGrueso: .003 }, g = E.geo(geo), sin = { uClaro: b.uClaro, uOscuro: b.uOscuro, uBrillo: 1, uGrueso: .003 };
   const A = E.mat({ name: 'stand pieza', unlit: true, side: 'double', uniforms: u, surf: `void surf(inout Surface s){ gDir=1.; vec3 N=normalize(vN),V=normalize(uCam-vWP); if(!gl_FrontFacing) N=-N; int z=int(uZ+.5); float d=dot(N,uSol)*.5+.5; vec3 c=mix(uOscuro[z].rgb,uClaro[z].rgb,step(.48,d)); c=mix(c,vec3(1.,.98,.86),step(.80,dot(reflect(-V,N),uSol))); s.albedo=c*uBrillo; }` });
@@ -28,14 +28,16 @@ function corona() {
 // grúa torre que hace de muleta: mástil y brazo de celosía, cabina, contrapeso, cable y gancho. Origen en el puño, la base hacia -Y
 function grua() {
   const L = [], C = [], v = (a, b, r = .0042) => L.push(tube([a, b], r, 5)), celosia = (a, b, w, n, eje) => { const e = eje === 'y' ? [[1, 0, 0], [0, 0, 1]] : [[0, 1, 0], [0, 0, 1]], q = (k, s, t) => [0, 1, 2].map((i) => lerp(a[i], b[i], k) + (e[0][i] * s + e[1][i] * t) * w); for (const [s, t] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) v(q(0, s, t), q(1, s, t), .0055); for (let i = 0; i < n; i++) { const k = i / n, l = (i + 1) / n, z = i % 2 ? 1 : -1; for (const s of [1, -1]) { v(q(k, z, s), q(l, -z, s), .0034); v(q(k, s, z), q(l, s, -z), .0034); } } };
-  celosia([0, -1.0, 0], [0, .62, 0], .021, 20, 'y'); celosia([-.34, .66, 0], [.86, .66, 0], .019, 16, 'x'); L.push(at(box(.13, .035, .13), [0, -1.035, 0]), at(box(.008, .008, .05), [0, .86, 0]));
-  v([0, .64, 0], [0, .87, 0], .007); v([0, .87, 0], [.78, .68, 0], .003); v([0, .87, 0], [-.32, .68, 0], .003); v([.60, .64, 0], [.60, .36, 0], .0028); L.push(at(torus(.024, .007, 18, 6), [.60, .335, 0], [Math.PI / 2, 0, 0]));
-  C.push(at(box(.09, .11, .07), [-.30, .60, 0]), at(box(.066, .075, .066), [.045, .60, .035]), at(box(.05, .035, .05), [.60, .63, 0]), at(cylinder(.027, .027, .17, 12), [0, 0, 0])); return [merge(L), merge(C)];
+  celosia([0, -1.0, 0], [0, .62, 0], .021, 20, 'y'); celosia([-.24, .66, 0], [.86, .66, 0], .019, 16, 'x'); L.push(at(box(.13, .035, .13), [0, -1.035, 0]), at(box(.008, .008, .05), [0, .86, 0]));
+  v([0, .64, 0], [0, .87, 0], .007); v([0, .87, 0], [.78, .68, 0], .003); v([0, .87, 0], [-.22, .68, 0], .003); v([.60, .64, 0], [.60, .36, 0], .0028); L.push(at(torus(.024, .007, 18, 6), [.60, .335, 0], [Math.PI / 2, 0, 0]));
+  C.push(at(box(.09, .11, .07), [-.20, .60, 0]), at(box(.066, .075, .066), [.045, .60, .035]), at(box(.05, .035, .05), [.60, .63, 0]), at(cylinder(.027, .027, .17, 12), [0, 0, 0])); return [merge(L), merge(C)];
 }
-const LLAMA = `void surf(inout Surface s){ gDir=1.; float t=floor(uTime*14.)/14.; vec2 p=vec2(vUV.x*2.-1.,1.-vUV.y); float y=p.y,x=abs(p.x);
- float w=.50*pow(max(0.,sin(3.14159*clamp(y*.80+.17,0.,1.))),.55)*(1.-.35*y); float n=noise(vec2(p.x*5.+7.,y*3.2-t*3.4))*.65+noise(vec2(p.x*11.,y*6.5-t*6.1))*.35; float pt=noise(vec2(p.x*7.+3.,t*2.3));
- float d=(w-x)+(n-.52)*(.16+.55*y)-smoothstep(.62+.36*pt,1.,y)*.7; d*=smoothstep(0.,.05,y+.02); d-=(1.-uPoder)*.9; float e=fwidth(d)+.002;
- vec3 c=uTinta; c=mix(c,uC1,smoothstep(.022-e,.022+e,d)); c=mix(c,uC2,smoothstep(.095-e,.095+e,d)); c=mix(c,uC3,smoothstep(.20-e,.20+e,d)); s.albedo=c*uBrillo; s.alpha=smoothstep(-e,e,d)*mix(.96,.80,smoothstep(.1,.3,d)); }`;
+const LLAMA = `float cresta(vec2 p){ float n=noise(p)*2.-1.; return 1.-sqrt(abs(n)); }
+void surf(inout Surface s){ gDir=1.; float t=floor(uTime*15.)/15.; vec2 p=vec2(vUV.x*2.-1.,1.-vUV.y); float y=p.y,sx=p.x+.10*y*(noise(vec2(y*3.-t*2.6,1.))-.5),x=abs(sx);
+ float w=.52*pow(max(0.,sin(3.14159*clamp(y*.72+.20,0.,1.))),.6)*(1.-.30*y);
+ float a=cresta(vec2(sx*3.4+4.,y*1.5-t*2.4)),b=cresta(vec2(sx*7.5+9.,y*2.8-t*4.3)),n=a*.62+b*.38;      // lenguas en punta, estiradas hacia arriba
+ float d=(w-x)*.85+(n-.40)*(.10+.52*y)-smoothstep(.50,1.02,y)*.62; d*=smoothstep(0.,.05,y+.015); d-=(1.-uPoder)*.9; float e=fwidth(d)+.002;
+ vec3 c=uTinta; c=mix(c,uC1,smoothstep(.016-e,.016+e,d)); c=mix(c,uC2,smoothstep(.085-e,.085+e,d)); c=mix(c,uC3,smoothstep(.19-e,.19+e,d)); s.albedo=c*uBrillo; s.alpha=smoothstep(-e,e,d)*mix(.97,.86,smoothstep(.1,.3,d)); }`;
 
 export function anima(E, M, { stand = false } = {}) {
   const PK = M.PK, X = M.crew.pose(0), I = PK.skel.index, B = PK.skel.bind, root = M.root, base = M.pose, sube = M.flush, bind = (n) => B.slice(I[n] * 16, I[n] * 16 + 16), inv = {};
@@ -46,12 +48,12 @@ export function anima(E, M, { stand = false } = {}) {
 
   // aura: una tarjeta detrás de él que siempre mira a la cámara
   const u = { uPoder: 0, uBrillo: 1, uTinta: stand ? [.16, .01, .22] : [.05, .0, .10], uC1: stand ? [.72, .05, .42] : [.30, .03, .62], uC2: stand ? [1., .36, .04] : [.92, .10, .42], uC3: stand ? [1., .80, .22] : [1., .74, .12] };
-  const aura = E.obj({ geo: E.geo(at(card(3.3, 3.3), [0, 1.50, 0])), order: -1, bounds: [0, 1.5, 0, 2.4], mat: E.mat({ name: 'aura de Mati', unlit: true, blend: 'alpha', side: 'double', cast: false, uniforms: u, surf: LLAMA }) }); aura.visible = false; root.add(aura); M.mats.push(aura.mat);
+  const aura = E.obj({ geo: E.geo(at(card(3.5, 3.9), [0, 1.80, 0])), order: -1, bounds: [0, 1.8, 0, 2.7], mat: E.mat({ name: 'aura de Mati', unlit: true, blend: 'alpha', side: 'double', cast: false, uniforms: u, surf: LLAMA }) }); aura.visible = false; root.add(aura); M.mats.push(aura.mat);
 
   let cor = null, nace = 1; const uNace = [0, 1, 1, 0]; M.nace = (k) => { nace = clamp(k); return M; };
   if (stand) {
     for (const o of [...M.mu.children]) { const i = M.mats.indexOf(o.mat); if (i >= 0) M.mats.splice(i, 1); o.remove(); }
-    const [ce, ma] = grua(); M.mu.add(...pieza(E, M, ce, 3, [.2, -.1, 0, 1.3], .55), ...pieza(E, M, ma, 8, [.2, -.1, 0, 1.3])); cor = E.group(); cor.add(...pieza(E, M, corona(), 3, [0, .1, 0, .5])); root.add(cor);
+    const [ce, ma] = grua(); M.mu.add(...pieza(E, M, ce, 0, [.2, -.1, 0, 1.3], .55), ...pieza(E, M, ma, 4, [.2, -.1, 0, 1.3])); cor = E.group(); cor.add(...pieza(E, M, corona(), 0, [0, .1, 0, .5])); root.add(cor);
     // nace de los pies a la cabeza, y por dentro le corren venas de luz
     for (const m of M.mats) { if (m === aura.mat) continue; m.u.uNace = uNace; m.src.f = m.src.f.replace('void surf(inout Surface s)', 'uniform vec4 uNace;\nvoid surfDe(inout Surface s)').replace('Surface makeSurface(){', `void surf(inout Surface s){ vec3 q=vWP/uNace.y; float h=q.y-uNace.x/uNace.y,k=uNace.z*2.75-.15+.16*(noise(q.xz*9.+uTime*2.)-.5); if(uNace.z<.999&&h>k) discard; surfDe(s);${/^mati3d$/.test(m.name) ? ' float v=noise(vOP*vec3(8.,3.6,8.)-vec3(0.,uTime*.9,0.)),l=smoothstep(.030,.012,abs(v-.5)); s.albedo=mix(s.albedo,vec3(1.,.96,.66)*uBrillo*1.35,l*.75);' : ''} if(uNace.z<.999) s.albedo=mix(s.albedo,vec3(1.,.93,.6)*uBrillo*1.7,smoothstep(.16,.03,k-h)); }\nSurface makeSurface(){`); }
   }
@@ -75,7 +77,7 @@ export function anima(E, M, { stand = false } = {}) {
     sube(cam); const w = cuerpo(), e = Math.hypot(w[4], w[5], w[6]); aura.visible = poder > .01 && nace > .02;
     if (aura.visible) { const f = norm([cam.pos[0] - w[12], 0, cam.pos[2] - w[14]]), r = [f[2], 0, -f[0]], g = aura._m || m4(), q = e * lerp(.8, 1, poder); g.set([r[0] * q, r[1] * q, r[2] * q, 0, 0, q, 0, 0, f[0] * q, 0, f[2] * q, 0, w[12] - f[0] * e * .75, w[13] - .06 * e, w[14] - f[2] * e * .75, 1]); aura.matrix = g; u.uPoder = aura.mat.u.uPoder = poder * nace; }
     if (auto || stand) M.look({ ojos: stand ? 1 : smooth(.15, .7, poder) });
-    if (stand) { uNace[0] = w[13]; uNace[1] = e; uNace[2] = nace; cor.matrix = mulM(m4(), M.piel('Head'), trs(m4(), [0, ojos[1] + .125, ojos[2] - .085], [-.10, 0, 0], 1)); }
+    if (stand) { uNace[0] = w[13]; uNace[1] = e; uNace[2] = nace; cor.matrix = mulM(m4(), M.piel('Head'), trs(m4(), [0, ojos[1] + .108, ojos[2] - .085], [-.10, 0, 0], 1)); }
   };
   return M;
 }
