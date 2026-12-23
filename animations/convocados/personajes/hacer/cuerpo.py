@@ -20,6 +20,9 @@ RECETAS = {
         'macrodetails/caucasian-male-young': 1., 'macrodetails/universal-male-young-averagemuscle-averageweight': .6,
         'macrodetails/universal-male-young-maxmuscle-averageweight': .4,
         'macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions': .8}),
+    'jordi': dict(alto=1.78, formas={
+        'macrodetails/caucasian-male-young': 1., 'macrodetails/universal-male-young-averagemuscle-averageweight': 1.,
+        'macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions': .3}),
     'lucas': dict(alto=1.80, formas={
         'macrodetails/caucasian-male-young': 1., 'macrodetails/universal-male-young-averagemuscle-averageweight': 1.,
         'macrodetails/proportions/male-young-averagemuscle-averageweight-idealproportions': .6}),

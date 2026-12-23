@@ -1,7 +1,7 @@
 """Las posturas de partida y el movimiento de cada personaje, en segundos de su escena."""
 import numpy as np
 from cuerpo import nrm
-from pose import Pose, eje, gx, gy, gz
+from pose import Pose, eje, gx, gy, gz, marco
 
 SUELTA = ((14, 18, 10), (18, 22, 12), (22, 24, 14), (26, 26, 14))
 PUNO = ((40, 64, 33), (71, 60, 40), (73, 52, 28), (58, 50, 19))         # ajustado a un puño de moto de 34 mm
@@ -88,4 +88,31 @@ def lucas_orbita(c, **k):
     p.dedos('R', (8, -26, -12, 6), (8, -26, -11, 1), (12, -28, -13, -5), (9, -24, -13, -10), pulgar=(16, -4, -18, -12))
     p.brazo('L', k.get('mi', [.52, .03, .34]), [.6, -1, -.4], k.get('di', [.45, .55, .65]), k.get('li', [-.2, .75, -.5]))
     p.dedos('L', (40, 45, 25), (42, 48, 26), (45, 50, 28), (50, 52, 28), pulgar=(40, 5, 10, 15))
+    return p
+
+
+def agarra(d, dedos):
+    """Giro de la mano derecha para que el mango que lleva en el puño apunte hacia d, con los dedos lo más cerca de `dedos`,
+    y lo que hay de la muñeca al centro del mango. Sale del mismo puño que el de la moto."""
+    H = marco([.122, -.313, 1.004], [.145, -.956, -.436])       # mano derecha en el manillar, en ejes (dedos, palma, lado)
+    mango = H.T @ nrm(np.array([1, 0, np.tan(np.radians(12))]))
+    hueco = H.T @ (np.array([-.37, 1.03, .30]) - [-.370, 1.078, .224])
+    R = marco(d, dedos) @ marco(mango, [1, 0, 0]).T                     # de ejes de la mano a ejes de la escena
+    return R, R @ hueco
+
+
+def jordi_kebab(c, **k):
+    """De pie ante el mostrador, mirando a +Z; el GLB sale girado media vuelta para que dé la espalda a la cámara."""
+    p = Pose(c)
+    p.pelvis = c['P']['Pelvis'] + [0, -.012, -.02]
+    p.R['Pelvis'] = gy(-10) @ gx(3)
+    p.columna(cabeceo=13 + k.get('resp', 0), giro=k.get('giro', -8), ladeo=k.get('ladeo', 0))
+    p.cabeza(k.get('cabeza', gy(-30) @ gx(14)))
+    for S, g in (('L', 1), ('R', -1)):
+        p.pierna(S, [g * .14 - .01, c['P'][f'Foot_{S}'][1], .05 if S == 'L' else -.06], [g * .2, 0, 1], gy(g * 12 - 6))
+    R, h = agarra(k.get('hoja', [.52, .28, .81]), [-.6, -.7, .3])
+    p.brazo('R', np.array(k.get('mango', [-.384, 1.3, .32])) - h, [-1, -.55, -.5], R[:, 0], R[:, 1])
+    p.dedos('R', *PUNO, pulgar=PUNO_P)
+    p.brazo('L', k.get('mi', [.075, .985, .36]), [1, -.5, -.5], [-.93, .02, .30], [0, 1, 0])
+    p.dedos('L', (-6, -10, -6, 4), (-6, -10, -6, 0), (-6, -10, -6, -4), (-6, -8, -5, -8), pulgar=(30, 0, 0, 0))
     return p

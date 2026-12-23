@@ -110,7 +110,8 @@ def al_frente(X, F, xy, z=1.):
     return np.array([list(q) for q in L if q is not None])
 
 
-def camisa(c, final, *, bajo=.955, manga=1.93, pasos=20, remangada=False):
+def camisa(c, final, *, bajo=.955, manga=1.93, pasos=20, camiseta=False):
+    """Camisa metida en el pantalón; con camiseta, de manga corta y sin botones."""
     P = c['P']
     cue = P['Neck']
     esc = cue[1] / 1.5
@@ -133,11 +134,12 @@ def camisa(c, final, *, bajo=.955, manga=1.93, pasos=20, remangada=False):
         t, e = brazo_t(c, X, S)
         m = (np.sign(X[:, 0]) == (1 if S == 'L' else -1)) * sm(.20, .30, np.abs(X[:, 0]))
         d = nrm(P[f'Hand_{S}'] - P[f'UpperArm_{S}'])
-        R = R + (m * sm(.1, .6, t))[:, None] * ((X - e) * .15 + d * (t * .018)[:, None])
+        R = R + (m * sm(.1, .6, t))[:, None] * ((X - e) * (.30 if camiseta else .15) + d * (t * .018)[:, None])
     pin = np.zeros(len(X))
     L = bordes(F)
-    for b in L:
-        pin[b] = 1                      # cuello, puños y bajo (va metida en el pantalón)
+    for b in L:                         # cuello, bajo (va metida en el pantalón) y, si es larga, puños
+        if not camiseta or np.abs(X[b, 0]).max() < .3:
+            pin[b] = 1
     Q = simula(c, X, F, W, camino(c, final, pasos), corte=R, pin=pin, rigidez=.8, hueco=.005)
     M = final.matrices()
     Q = repasa(Q, F, c, M, .005, 4)
@@ -147,7 +149,15 @@ def camisa(c, final, *, bajo=.955, manga=1.93, pasos=20, remangada=False):
     N = normales(Q, F)
     Q0 = Q - N * (.034 * sm(1.075, 1.03, X[:, 1]))[:, None]
     Fv, *v = compacta(V, Q0, W, X)
-    out = [dict(X=v[0], F=Fv, W=v[1], reposo=v[2], mat='camisa', doble=True)]
+    out = [dict(X=v[0], F=Fv, W=v[1], reposo=v[2], mat='camiseta' if camiseta else 'camisa', doble=True)]
+    if camiseta:
+        b = next(b for b in L if X[b, 1].min() > cue[1] - .16 and np.abs(X[b, 0]).max() < .2)
+        C = remuestra(np.c_[Q[b], W[b]], 120)
+        C0, w = suave(C[:, :3], 8), C[:, 3:] / C[:, 3:].sum(1, keepdims=True)
+        sube, q = M[IX['Spine2'], :3, :3] @ nrm(np.array([0, 1, .5])), C0.mean(0)
+        n = nrm((C0 - q) - np.outer((C0 - q) @ sube, sube))
+        tira = banda(C0, n, sube, [(-.004, -.012), (.0025, -.012), (.0035, -.008), (.0030, .008), (.001, .011), (-.003, .009)], w, 'camiseta', cierra=True)
+        return out + [orienta(tira, q)]
     for b in L:                         # puños
         if np.abs(X[b, 0]).min() > .3:
             S = 'L' if X[b, 0].mean() > 0 else 'R'
@@ -199,6 +209,58 @@ def camisa(c, final, *, bajo=.955, manga=1.93, pasos=20, remangada=False):
     return out
 
 
+def delantal(c, final, puesto, *, pasos=20, cin=1.075):
+    """Delantal con peto: por detrás solo se ven la cinta del cuello y el lazo. puesto: (puntos, normales) de la ropa de debajo."""
+    P, M = c['P'], final.matrices()
+    nu, nv = 64, 72
+    y = np.linspace(1.30, .50, nv)
+    an = np.radians(np.interp(y, [1.06, 1.12, 1.30], [82, 62, 36]))
+    a = np.interp(y, [.5, .85, .95, 1.075, 1.3], [.27, .235, .225, .185, .205]) + .012
+    b = np.interp(y, [.5, .85, .95, 1.075, 1.3], [.17, .165, .160, .145, .160]) + .012
+    th = an[:, None] * np.linspace(-1, 1, nu)[None]
+    X = np.stack([a[:, None] * np.sin(th), np.repeat(y[:, None], nu, 1), b[:, None] * np.cos(th)], -1).reshape(-1, 3)
+    I = np.arange(nu * nv).reshape(nv, nu)
+    F = np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 4)
+    W = copia_pesos(c, X, 12, 20, F, SIN_MANOS + ('Foot',))
+    pin = np.zeros(len(X))
+    pin[I[0]] = 1
+    pin[I[np.abs(y - cin).argmin()]] = 1
+    Q = simula(c, X, F, W, camino(c, final, pasos), corte=X, pin=pin, rigidez=2., hueco=.009, encima=puesto)
+    p = dict(X=Q, F=F, W=W, uv=X[:, :2].copy(), mat='delantal', doble=True)
+    if (normales(X, F) * (X * [1, 0, 1])).sum() < 0:
+        p['F'] = F[:, ::-1]
+    out = [p]
+    plano = lambda h: [(-.001, -h), (.0015, -h), (.002, 0), (.0015, h), (-.001, h)]
+    # cinta del cuello
+    cue = P['Neck']
+    Fl, Xl = compacta(c['G']['helper-tights'], c['V'])
+    Wl = copia_pesos(c, Xl, 6, 4, Fl, SIN_MANOS)
+    lado = lambda g: al_frente(Xl, Fl, remuestra(np.array([(g * .118, 1.29), (g * .108, 1.36), (g * .095, 1.43)]), 14, False))
+    nuca = np.array([[np.sin(t) * .088, cue[1] + .004 - .3 * (cue[2] - np.cos(t) * .080 - cue[2]) * 0, cue[2] - np.cos(t) * .080] for t in np.radians(np.linspace(-85, 85, 13))])
+    A = remuestra(suave(np.concatenate([lado(-1), nuca, lado(1)[::-1]]), 5, False), 110, False)
+    pts, nor, ww = pega(Xl, Fl, aplica(c, Xl, Wl, M), Wl, A)
+    pts, nor, ww = suave(pts, 8, False), nrm(suave(nor, 14, False)), suave(ww, 8, False)
+    ci = banda(pts + nor * .020, nor, nrm(np.cross(nor, nrm(np.gradient(pts, axis=0)))), plano(.011), ww, 'delantal')
+    out.append(orienta(ci, ci['X'] - np.tile(nor, (5, 1))))
+    # cinta de la cintura y lazo
+    C, n, w, sube, q = contorno(c, M, np.concatenate([puesto[0], Q[np.abs(X[:, 1] - cin) < .05]]), cin, .03)
+    out.append(orienta(banda(C, n, sube, plano(.013), w, 'delantal', cierra=True), q))
+    i = int(np.argmin((n @ M[IX['Spine'], :3, :3])[:, 2]))
+    o, d, k = C[i] + n[i] * .006, n[i], w[i]
+    u = np.cross(sube, d)
+    for g, l, cae in ((1, .092, .026), (-1, .084, .034)):
+        t = np.linspace(0, 2 * np.pi, 40)
+        r = (1 - np.cos(t)) / 2
+        L = o + np.outer(r * l * g, u) + np.outer(.016 * np.sin(t) + .010 * r, d) - np.outer(cae * r ** 1.5 + .012 * np.sin(t) * r, sube)
+        T = np.gradient(L, axis=0)
+        out.append(banda(L, nrm(np.cross(T, sube)), np.tile(nrm(sube + u * .15 * g), (40, 1)), plano(.013), np.tile(k, (40, 1)), 'delantal'))
+        s = np.linspace(0, 1, 30)
+        L = o + np.outer(g * (.010 + .050 * s ** .7), u) + np.outer(.010 + .016 * s + .008 * np.sin(s * 5 + g) * s, d) - np.outer(s * (.25 if g > 0 else .21), sube)
+        out.append(banda(L, np.tile(d, (30, 1)), nrm(np.tile(u, (30, 1)) + np.outer(.3 * np.sin(s * 4 + g), d)), plano(.012), np.tile(peso(Pelvis=1), (30, 1)), 'delantal'))
+    out.append(cojin(o + d * .008, u * .015, sube * .016, d * .012, k, 'delantal'))
+    return out
+
+
 def boton(p, n, t, w, r=.0055, mat='boton'):
     b = np.cross(n, t)
     a = np.arange(14) / 14 * 2 * np.pi
@@ -236,7 +298,7 @@ def anillo(X, F, Q, W, y, n=120, z=0.):
     """Vuelta horizontal a la prenda a la altura y (en reposo): (puntos, normales, pesos) en la postura."""
     a = np.arange(n) / n * 2 * np.pi
     T = BVHTree.FromPolygons(X.tolist(), F.tolist())
-    L = [T.ray_cast((.6 * np.sin(t), y, z + .6 * np.cos(t)), (-np.sin(t), 0, -np.cos(t)))[0] for t in a]
+    L = [T.ray_cast((.3 * np.sin(t), y, z + .3 * np.cos(t)), (-np.sin(t), 0, -np.cos(t)))[0] for t in a]
     return pega(X, F, Q, W, [list(q) for q in L if q is not None])
 
 
@@ -260,6 +322,24 @@ def cubo(p, a, b, c, w, mat):
     F = np.array([[0, 1, 3, 2], [4, 6, 7, 5], [0, 4, 5, 1], [2, 3, 7, 6], [0, 2, 6, 4], [1, 5, 7, 3]])
     F = np.concatenate([np.arange(4) + 4 * i for i in range(6)]).reshape(6, 4), F
     return orienta(dict(X=X[F[1].ravel()], F=F[0], W=np.tile(w, (24, 1)), uv=np.zeros((24, 2)), mat=mat), p)
+
+
+def contorno(c, M, todo, y, alto):
+    """Vuelta a la cintura por fuera de la ropa ya puesta (todo: sus puntos): (curva, normales, pesos, hacia arriba, centro)."""
+    Fl, Xl = compacta(c['G']['helper-tights'], c['V'])
+    Wl = copia_pesos(c, Xl, 6, 4, Fl, SIN_MANOS)
+    C0, _, w0 = pega(Xl, Fl, aplica(c, Xl, Wl, M), Wl, anillo(Xl, Fl, Xl, Wl, y, 140)[0])
+    sube = nrm(M[IX['Spine'], :3, :3] @ np.array([0, 1., 0]))
+    q = C0.mean(0)
+    rad = lambda Z: np.linalg.norm((Z - q) - np.outer((Z - q) @ sube, sube), axis=1)
+    n = nrm((C0 - q) - np.outer((C0 - q) @ sube, sube))
+    ang = lambda Z: np.arctan2((Z - q) @ np.cross(sube, n[0]), (Z - q) @ n[0])
+    d = np.abs((todo - q) @ sube) < alto
+    ta, tr, ca = ang(todo[d]), rad(todo[d]), ang(C0)
+    r0 = np.array([np.percentile(tr[np.abs((ta - t + np.pi) % (2 * np.pi) - np.pi) < .12], 97) for t in ca])
+    for _ in range(12):
+        r0 = np.maximum(r0, (np.roll(r0, 1) + np.roll(r0, -1)) / 2)
+    return suave(q + n * (r0 + .002)[:, None], 10), n, w0, sube, q
 
 
 def bata(c, final, *, pasos=20):
@@ -298,7 +378,7 @@ def bata(c, final, *, pasos=20):
     cam = camino(c, final, pasos)
     Q = simula(c, ini, F, W, cam, corte=R, pin=pin, rigidez=1.6, hueco=.006)
     M = final.matrices()
-    Q = repasa(Q, F, c, M, .006)
+    Q = repasa(Q, F, c, M, .006, 5)
     out = [dict(X=Q, F=F, W=W, reposo=X, mat='bata', doble=True)]
 
     # falda: una tela que da vuelta y pico; u = 0 es el borde de fuera, sobre su muslo derecho
@@ -348,19 +428,7 @@ def bata(c, final, *, pasos=20):
     out.append(orienta(cu, cu['X'] - np.tile(nor, (7, 1))))
 
     # obi: por fuera de todo, con un nudo plano detrás
-    todo = np.concatenate([Q[np.abs(X[:, 0]) < .19], Qf[:nu * 6]])
-    C0, n0, w0 = pega(Xl, Fl, aplica(c, Xl, Wl, M), Wl, anillo(Xl, Fl, Xl, Wl, cin, 140)[0])
-    sube = nrm(M[IX['Spine'], :3, :3] @ np.array([0, 1., 0]))
-    q = C0.mean(0)
-    rad = lambda Z: np.linalg.norm((Z - q) - np.outer((Z - q) @ sube, sube), axis=1)
-    n = nrm((C0 - q) - np.outer((C0 - q) @ sube, sube))
-    ang = lambda Z: np.arctan2((Z - q) @ np.cross(sube, n[0]), (Z - q) @ n[0])
-    d = np.abs((todo - q) @ sube) < .05
-    ta, tr, ca = ang(todo[d]), rad(todo[d]), ang(C0)
-    r0 = np.array([np.percentile(tr[np.abs((ta - t + np.pi) % (2 * np.pi) - np.pi) < .12], 97) for t in ca])
-    for _ in range(12):
-        r0 = np.maximum(r0, (np.roll(r0, 1) + np.roll(r0, -1)) / 2)
-    C0 = suave(q + n * (r0 + .002)[:, None], 10)
+    C0, n, w0, sube, q = contorno(c, M, np.concatenate([Q[np.abs(X[:, 0]) < .19], Qf[:nu * 6]]), cin, .05)
     ob = orienta(banda(C0, n, sube, [(-.012, -.048), (.001, -.048), (.004, -.045), (.0055, -.02), (.0055, .02), (.004, .045), (.001, .048), (-.012, .048)], w0, 'obi', cierra=True), q)
     out.append(ob)
     i = 70
@@ -453,7 +521,7 @@ def _horma(c, S, alto, hueco):
         m = q.mean(0)
         t = np.arange(n) / n * 2 * np.pi
         D = np.stack([np.sin(t), np.cos(t)], 1)
-        h = np.array([(q - m) @ d for d in D]).max(1)
+        h = np.array([(q - m) @ d for d in D]).max(1) - hueco * .7 * sm(.085, .12, y)       # la caña, ceñida: va por dentro del pantalón
         return np.stack([m[0] + D[:, 0] * (h + hueco), np.full(n, y), m[1] + D[:, 1] * (h + hueco)], 1)
     ys = np.linspace(.055, alto + .02, 12)
     cana = [cerco(V[(abs(V[:, 1] - y) < .035) & (V[:, 2] < a[2] + .085)], y) for y in ys]

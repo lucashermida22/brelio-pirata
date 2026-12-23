@@ -1,6 +1,6 @@
 """Hace los GLB de los personajes de «Convocados».
 
-uso: python hacer.py <salida> [alex-poza alex-pie alvaro-moto alvaro-pie lucas-orbita]
+uso: python hacer.py <salida> [alex-poza alex-pie alvaro-moto alvaro-pie lucas-orbita jordi-kebab]
 Necesita bpy 5.3.1, numpy, scipy, numba y pillow, y las fuentes de MakeHuman (ver cuerpo.py). Un minuto por personaje.
 Cada GLB: un solo esqueleto, un clip «escena» que empieza con su escena, y puntos vacíos para colgar cosas.
 """
@@ -16,6 +16,7 @@ from mathutils.bvhtree import BVHTree
 import cosas
 import materiales
 import movimiento as mov
+import posturas
 import ropa
 
 FPS = 30
@@ -156,6 +157,26 @@ def viste(nombre, c, final, t0):
         if nombre == 'alex-poza':
             b, t = cosas.portatil()
             O += [('Bandeja', None, cosas.bandeja(), lambda t, M: mov.bandeja(t)), ('Portatil', 'Bandeja', b, lambda t, M: mov.portatil(t)), ('Tapa', 'Portatil', t, lambda t, M: mov.tapa_m(t))]
+    if q == 'jordi':
+        cam = ropa.camisa(c, final, manga=.72, camiseta=True)
+        pan = ropa.pantalon(c, final)
+        L += pan + cam + ropa.delantal(c, final, tuple(np.concatenate([f(cam[0])[np.abs(cam[0]['reposo'][:, 0]) < .19], f(pan[0])]) for f in (lambda p: p['X'], lambda p: normales(p['X'], p['F'])))) + ropa.botas(c, M, .24, 'bota')
+        t = lambda X: np.maximum(ropa.brazo_t(c, X, 'L')[0], ropa.brazo_t(c, X, 'R')[0])
+        L.append(cosas.piel(c, M, lambda X: ((X[:, 1] > cue[1] - .06) & (np.abs(X[:, 0]) < .13)) | ((np.abs(X[:, 0]) > .22) & (X[:, 1] > .8) & (t(X) > .38))))
+        L += cosas.pelo(c, M, .030, 1500, 5) + cosas.careta(c, q, M)
+        # el cuchillo, en el puño; el filo hacia abajo
+        h, d = M[IX['Hand_R']], mov.HOJA
+        K = np.eye(4)
+        e = nrm(np.array([0, 1, 0]) - d * d[1])
+        K[:3, :3] = h[:3, :3].T @ np.stack([d, e, np.cross(d, e)], 1)
+        K[:3, 3] = h[:3, :3].T @ posturas.agarra(d, [-.6, -.7, .3])[1]
+        O.append(('Cuchillo', 'Hand_R', cosas.cuchillo(), lambda t, M: M[IX['Hand_R']] @ K))
+        g = M[IX['Hand_L']]
+        T = np.eye(4)
+        T[:3, :3] = np.stack([[.95, 0, -.31], [0, 1, 0], [.31, 0, .95]], 1)
+        T[:3, 3] = g[:3, 3] + [-.200, .036, .055]
+        B = np.linalg.inv(g) @ T
+        O.append(('Recoge', 'Hand_L', cosas.bandejita(), lambda t, M: M[IX['Hand_L']] @ B))
     return L, O
 
 
@@ -182,6 +203,9 @@ def puntos(nombre, c):
         f, p = mun['L']
         x = np.cross(f, p)
         D['palma_L'] = m(np.stack([x, np.cross(p, x), p], 1), palma(c, 'L', .045, .8), 'Hand_L')
+    if q == 'jordi':
+        A = np.eye(4); A[:3, 3] = [.408, .002, 0]
+        D['punta'] = ('Cuchillo', A)
     if q == 'alex':
         A = np.eye(4); A[:3, 3] = [0, .079, 0]
         D['cafe'] = ('Taza', A)
@@ -199,13 +223,16 @@ def hace(nombre, salida):
     nh = len(H)
     ts = np.arange(int(round(dur * FPS)) + 1) / FPS
 
+    gira = np.diag([-1., 1, -1, 1]) if nombre in mov.MEDIA_VUELTA else np.eye(4)
+
     def mundo(t):
         M = fun(c, t).matrices()
-        return np.concatenate([M, *[f(t, M)[None] for *_, f in O]]) if O else M
+        return gira @ (np.concatenate([M, *[f(t, M)[None] for *_, f in O]]) if O else M)
     B0 = mundo(t0)
     todo = []                           # (X, F, W, N, uv, material)
     for p in L:
         X, F, W, N, uv = esquinas(c, p)
+        X, N = X @ gira[:3, :3].T, N @ gira[:3, :3].T
         todo.append((X, F, np.c_[W, np.zeros((len(X), nh - len(HUESOS)))], N, uv, p['mat'], p.get('doble', False)))
     for n, _, ps, _ in O:
         A = B0[H.index(n)]
