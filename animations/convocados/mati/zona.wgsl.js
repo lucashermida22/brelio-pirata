@@ -167,26 +167,6 @@ fn pretil(w: vec3f) -> f32 { return A.med.x * step(-.7, max(abs(w.x) - 9.5, max(
   let fr = pow(1. - max(vi.y, 0.), 4.); let a = mix(mix(.86, .42, fr), mix(.34, .05, fr), ch) * mix(1., 1.18, (1. - so) * A.sol.w); let ne = A.aire.w * smoothstep(5., 22., lejos) * (1. - A.med.x); if (fuera(v.w)) { discard; } let si = dibujado(v.w, uvDe(v.s)); let al = max(mix(min(a, 1.), 1., ne), pretil(v.w)); c = mix(mix(c, A.aire.rgb, ne), vec3f(.17, .10, .19), pretil(v.w));
   return Sale(vec4f(select(c * vec3f(.24, .21, .34), c / Es.mas.y, si) * al, al), vec4f(vel(v.w, v.w), 2., al)); }
 
-// ---------- la ciudad desde arriba ----------
-// tejados, calles y ventanas a un lado y a otro de cada una; de lejos solo quedan las luces, y al fondo, el mar
-const HONDO = -34.;
-@vertex fn vsCiudad(@builtin(vertex_index) i: u32) -> S { let w = vec3f(mix(-2600., 2600., f32(i & 1u)), HONDO, mix(-2600., 2600., f32(i >> 1u))); return S(M.vp * vec4f(w, 1.), w); }
-fn dos(p: vec2f) -> vec2f { return fract(sin(vec2f(dot(p, vec2f(127.1, 311.7)), dot(p, vec2f(269.5, 183.3)))) * 43758.5453); }
-@fragment fn fsCiudad(v: S) -> Sale {
-  let p0 = v.w.xz; let q0 = mat2x2f(.94, .34, -.34, .94) * p0 + 30. * vec2f(mR2(p0 * .006), mR2(p0 * .006 + 40.)); let px = max(length(fwidth(p0)), .01); let e = px * .7; let li = 1. - smoothstep(.35, 2.2, px);
-  let g = vec2f(47., 33.); var q = q0 / g; q.x += .37 * floor(q.y); let id = floor(q); let f = (q - id) * g; let h = dos(id); let gran = f32(i32(id.y) % 4 == 0); let ca = 1.5 + 1.6 * gran; let bo = min(min(f.x, g.x - f.x), min(f.y, g.y - f.y)) - ca;      // más de 0, manzana; menos, calle
-  // cada manzana, partida en casas de distinto alto y color, con su patio
-  let c1 = vec2f(3. + floor(h.y * 3.), 2.); let u1 = f / g * c1; let k1 = floor(u1); let tu = (u1 - k1) * g / c1; let hc = dos(id * 7. + k1); let cb = min(min(tu.x, g.x / c1.x - tu.x), min(tu.y, g.y / c1.y - tu.y));
-  var tej = mix(vec3f(.030, .024, .075), vec3f(.15, .075, .12), hc.x * hc.x) * mix(.72, 1.15, step(tu.x / g.x * c1.x, .5)); let caja = step(max(abs(tu.x - g.x / c1.x * (.3 + .4 * hc.y)) - 1.1, abs(tu.y - g.y / c1.y * (.35 + .3 * hc.x)) - .8), 0.); tej = mix(tej, vec3f(.26, .17, .25), caja * li); let patio = step(.80, hc.y) * step(3., cb); tej = mix(tej, vec3f(.02, .012, .04), patio); tej = mix(tej, vec3f(.010, .005, .025), (1. - smoothstep(.12, .22 + e, cb)) * li);
-  let barrio = smoothstep(.36, .60, ruido2(p0 * .006 + 2.)); let lejos = length(p0); let mar = smoothstep(-12., 12., dot(p0, vec2f(-.55, -.83)) - 330. - 120. * (mR2(p0 * .006) - .5)); let luz = mix(vec3f(1., .56, .18), vec3f(1., .22, .62), step(.90, hc.x));
-  var c = mix(vec3f(.030, .018, .050) + luz * (.035 + .16 * gran), tej, smoothstep(-e, e, bo));
-  // ventanas encendidas a trozos en la fachada que da a la calle
-  let en = select(f.x, f.y, min(f.x, g.x - f.x) < min(f.y, g.y - f.y)); let hv = dos(id * 3. + vec2f(floor(en / 1.3), f32(bo > 0.))).x; let fa = smoothstep(.1, .25, bo) * smoothstep(1.35, 1.1, bo); let ve = fa * step(.35, fract(en / 1.3)) * step(.86 - .22 * barrio, hv); c = mix(c, mix(vec3f(1.5, .95, .36), vec3f(.65, .95, 1.5), step(.965, hv)), ve * li);
-  // farolas: de lejos, un punto que no baja de un píxel; en las avenidas, más
-  let pa = 11. / (1. + 1.2 * gran); let nf = floor(en / pa); let d = length(vec2f((fract(en / pa) - .5) * pa, bo + ca * .75)); let ra = max(.34, px * .62); let hf = dos(id + nf * 1.7).y; c += luz * step(.30 - .3 * gran, hf) * (exp(-d * d / (ra * ra)) * 2.2 * clamp(.9 / px, .22, 1.) + .13 / (1. + d * d * .8)) * (.45 + .55 * max(barrio, gran));
-  c = mix(c, vec3f(.010, .016, .050), mar); c = mix(c, vec3f(.022, .018, .065), smoothstep(200., 1400., lejos) * .8); c = mix(c, A.aire.rgb * .4, .30 * (1. - smoothstep(6., 45., M.cam.y)));
-  let a = A.med.x; return Sale(vec4f(c / Es.mas.y * a, a), vec4f(vel(v.w, v.w), 2., a)); }
-
 // ---------- lluvia quieta ----------
 // cada gota es una lente: enseña el fondo del revés, con su filo oscuro y su brillo. Cuando sale el Stand huyen de él y se estiran
 struct G { @builtin(position) s: vec4f, @location(0) u: vec2f, @location(1) w: vec3f, @location(2) wP: vec3f, @location(3) @interpolate(flat) h: f32 };
@@ -219,6 +199,35 @@ struct B { @builtin(position) s: vec4f, @location(0) u: vec2f, @location(1) @int
   let a = azar(n * 3u + 5u); let b = azar(n * 7u + 77u); let t = A.viento.w; let ve = vec3f((b.x - .5) * .7, .5 + 1.5 * b.y, (b.z - .5) * .5) + normalize(A.viento.xyz + vec3f(0., .0001, 0.)) * length(A.viento.xyz) * 14.; let f = fract(a.w + t * (.22 + .25 * b.w)); let c = vec3f((a.x - .5) * 7., a.y * 2.6 - .6, (a.z - .72) * 6.5) + ve * f * 1.8 + vec3f(sin(t * 5. + a.x * 40.), cos(t * 4. + a.y * 40.), 0.) * .05;
   let q = vec2f(f32(i & 1u), f32(i >> 1u)) * 2. - 1.; let di = normalize(ve); let la = normalize(cross(di, M.cam.xyz - c)); let ta = (.004 + .009 * b.w * b.w); let w = c + la * q.x * ta + di * q.y * ta * (2. + 3. * length(ve)); let z = distance(c, M.cam.xyz); return B(select(vec4f(0., 0., -1., 1.), M.vp * vec4f(w, 1.), z > .5 && f32(n) < A.brasa.w), q, sin(f * 3.1416) * smoothstep(.5, 1.1, z)); }
 @fragment fn fsBrasa(v: B) -> Sale { let d = max(0., 1. - length(v.u)); return Sale(vec4f(A.brasa.rgb * d * (1. + 2. * d) * v.k / Es.mas.y, 0.), vec4f(0.)); }
+`;
+// ---------- la ciudad desde arriba ----------
+// Es una pintura con relieve: cada punto de tUrb se lleva a su sitio desde el proyector, a la altura que dice tRel (1 = 34 m sobre la calle), así que al subir los edificios se mueven unos delante de otros.
+// El edificio de Mati es una caja con su fachada y su azotea pintadas. PROYECTOR, en acto.js, es donde acaba la cámara.
+export const URBE = (P) => ACTO + /* wgsl */`
+@group(2) @binding(0) var tUrb: texture_2d<f32>; @group(2) @binding(1) var tRel: texture_2d<f32>; @group(2) @binding(2) var tTec: texture_2d<f32>; @group(2) @binding(3) var tFac: texture_2d<f32>;
+const HONDO = -34.; const PRO = vec3f(${P.pos.map((x) => x.toFixed(4))}); const FRE = vec3f(${P.f.map((x) => x.toFixed(5))}); const ARR = vec3f(${P.u.map((x) => x.toFixed(5))}); const ABRE = ${P.abre.toFixed(4)}; const LADO = ${P.lado}u;
+struct U { @builtin(position) s: vec4f, @location(0) w: vec3f, @location(1) u: vec2f, @location(2) @interpolate(flat) k: u32 };
+fn alto(u: vec2f) -> f32 { let n = vec2f(textureDimensions(tRel)); return textureLoad(tRel, vec2i(clamp(u * n, vec2f(0.), n - 1.)), 0).r * 34.; }
+@vertex fn vsUrbe(@builtin(vertex_index) i: u32, @builtin(instance_index) n: u32) -> U {
+  let u = vec2f(f32(i >> 1u), f32(n + (i & 1u))) / f32(LADO); let r = FRE + (u.x * 2. - 1.) * ABRE * vec3f(1., 0., 0.) + (1. - u.y * 2.) * ABRE * ARR; let h = min(alto(u), 29.); let w = PRO + r * ((HONDO + h - PRO.y) / r.y); return U(M.vp * vec4f(w, 1.), w, u, 0u); }
+// lo que queda más allá de la pintura
+@vertex fn vsLejos(@builtin(vertex_index) i: u32) -> U { let w = vec3f(mix(-2600., 2600., f32(i & 1u)), HONDO, mix(-2600., 2600., f32(i >> 1u))); return U(M.vp * vec4f(w, 1.), w, vec2f(0.), 9u); }
+// la casa: 0 azotea, 1 fachada, 2 y 3 los lados
+@vertex fn vsCasa(@builtin(vertex_index) i: u32, @builtin(instance_index) n: u32) -> U { let a = f32(i & 1u); let b = f32(i >> 1u); var w = vec3f(mix(-9.5, 9.5, a), 0., mix(-9., 7., b)); if (n == 1u) { w = vec3f(mix(-9.5, 9.5, a), HONDO * b, 7.); } if (n > 1u) { w = vec3f(select(-9.5, 9.5, n == 2u), HONDO * b, mix(7., -9., a)); } return U(M.vp * vec4f(w, 1.), w, vec2f(a, b), n); }
+const NOCHE = vec3f(.016, .019, .062);
+fn entre(c: vec3f, w: vec3f) -> vec3f { let d = distance(w, M.cam.xyz); let q = w.xz * .021 + vec2f(A.viento.w * .05, 2.); let ba = smoothstep(17., 1., w.y - HONDO) * smoothstep(.44, .72, ruido2(q)); var o = mix(c, vec3f(.075, .085, .19) + c * .35, ba * .62);
+  // de cerca, y lejos de donde está pintada, los tejados se estiran: ahí la cámara sube entre bruma
+  let le = smoothstep(14., 80., distance(M.cam.xyz, PRO)); let ni = .55 + .75 * ruido2(w.xz * .045 + vec2f(A.viento.w * .4, 0.)); o = mix(o, vec3f(.055, .050, .125) * ni + c * vec3f(.42, .30, .34), le * .88 * smoothstep(8., 26., length(w.xz + vec2f(0., 1.)))); return mix(o, NOCHE * 1.5, smoothstep(230., 520., d) * .85); }
+fn sale(c: vec3f, w: vec3f, a: f32) -> Sale { return Sale(vec4f(c / Es.mas.y * a, a), vec4f(vel(w, w), 2., a)); }
+@fragment fn fsLejos(v: U) -> Sale { let d = length(v.w.xz); let c = mix(NOCHE * (1. + .5 * ruido2(v.w.xz * .01)), A.aire.rgb * .22, smoothstep(500., 2300., d) * .7); return sale(c, v.w, A.med.x); }
+@fragment fn fsUrbe(v: U) -> Sale {
+  let t = textureSample(tUrb, sFij, v.u).rgb; var c = pow(t, vec3f(1.12)) * 1.12; let luz = smoothstep(.16, .55, t.r - t.b * .6); c += t * luz * (1.1 + .25 * sin(A.viento.w * 3. + mH21(floor(v.u * 260.)) * 40.));
+  let bo = min(min(v.u.x, 1. - v.u.x), min(v.u.y * .6, 1. - v.u.y)); return sale(entre(c, v.w), v.w, A.med.x * smoothstep(0., .05, bo)); }
+@fragment fn fsCasa(v: U) -> Sale {
+  let te = textureSample(tTec, sFij, v.u).rgb; let fa = textureSample(tFac, sFij, vec2f(select(v.u.x, .08 + v.u.x * .84, v.k > 1u), v.u.y)).rgb; if (v.k == 0u) {
+    // la luz del Stand cae en la azotea, y Mati y él dan sombra
+    let q = v.w.xz - vec2f(A.foco.x, A.foco.z); let so = arrojada(v.w, vec3f(0., 1., 0.)); let ce = exp(-dot(q, q) * .022); return sale(te * mix(vec3f(1.25), vec3f(2.7, 1.9, 1.15), ce) * mix(.45, 1., so) + vec3f(.10, .045, .01) * ce * so, v.w, A.med.x); }
+  let luz = smoothstep(.16, .55, fa.r - fa.b * .6); return sale(entre((fa * 1.35 + fa * luz) * select(.55, 1., v.k == 1u), v.w), v.w, A.med.x); }
 `;
 export const CARTA = ACTO + /* wgsl */`
 // la carta: vértices ya en el mundo
