@@ -52,12 +52,12 @@ WebGPU no está en todos los navegadores: la animación que lo use debe decir qu
 
 ## Dónde está hoy y adónde va
 
-Lo nuevo va directo a su sitio. Lo ya publicado se mueve después, en PR pequeñas que no cambien nada de lo que se ve, por este orden y cuando las PR 14 y 17 estén resueltas. **Mientras una fila siga aquí, el fichero está en la columna «Hoy»**; quien la mueva, la borra.
+Lo nuevo va directo a su sitio. Lo ya publicado se mueve después, en PR pequeñas que no cambien nada de lo que se ve, por este orden y cuando la PR 20, que toca los mismos ficheros, esté resuelta. **Mientras una fila siga aquí, el fichero está en la columna «Hoy»**; quien la mueva, la borra.
 
 | Orden | Hoy | Va a |
 |---|---|---|
 | 1 | `animations/selecciones/engine/` | `motor/webgl/` |
-| 1 | `animations/selecciones/{reloj,calidad}.js`, `app/versus/ritmo.js`, `animations/perf.js` | `motor/comun/` |
+| 1 | `animations/selecciones/{reloj,calidad}.js`, `app/versus/ritmo.js`, `app/versus/cadencia.js` (llega con la PR 20), `animations/perf.js` | `motor/comun/` |
 | 2 | `app/volume.js`, `animations/selecciones/audio/pista.js` | `motor/sonido/` |
 | 3 | `app/versus/gl.js` | `motor/three/` |
 | 4 | `animations/selecciones/sagrada/mati3d*.js` y sus `assets/mati3d*` (los usa la chuleta), `animations/ring/boxer.js` | `piezas/` |
