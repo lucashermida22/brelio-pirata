@@ -25,6 +25,8 @@ No estaban en el guion y son una propuesta: `sombra`, `parpado`, `calla`, `caen`
 - **La rave.** `rave` va en 57,95 para que un bombo caiga justo con la moto (`cae`, 59,2).
 - **La cascada** (9 a 21) son las pistas del plano del dragón, ya mezcladas y sin el balón. Para tenerla con cada cosa en su sitio está `animations/dragon/sonido`.
 
+- **El arranque cutre.** `python3 tools/arranque.py --salida /tmp/arr` saca los 8,9 s del juego malo que se vuelve la película, con los segundos de `arranque.json`. Todavía va aparte del resto.
+
 ## Ficheros
 
 | | |
