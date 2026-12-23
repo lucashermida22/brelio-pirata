@@ -8,7 +8,7 @@ import { montaje } from '../../../motor/sonido/montaje.js';
 const U = (f) => f.href;
 export const TOMAS = {
   agua1: U(new URL('./assets/agua-1.mp3', import.meta.url)), agua2: U(new URL('./assets/agua-2.mp3', import.meta.url)), agua3: U(new URL('./assets/agua-3.mp3', import.meta.url)),
-  rugido: U(new URL('./assets/rugido.mp3', import.meta.url)), presencia: U(new URL('./assets/presencia.mp3', import.meta.url)), estallido: U(new URL('./assets/estallido.mp3', import.meta.url)), paso: U(new URL('./assets/paso.mp3', import.meta.url)), rafaga: U(new URL('./assets/paso-golpe.mp3', import.meta.url)), musica: U(new URL('./assets/musica.mp3', import.meta.url)),
+  rugido: U(new URL('./assets/rugido.mp3', import.meta.url)), presencia: U(new URL('./assets/presencia.mp3', import.meta.url)), estallido: U(new URL('./assets/estallido.mp3', import.meta.url)), paso: U(new URL('./assets/paso.mp3', import.meta.url)), rafaga: U(new URL('./assets/paso-golpe.mp3', import.meta.url)), musica: U(new URL('./assets/musica.mp3', import.meta.url)), balonAire: U(new URL('./assets/balon-aire.mp3', import.meta.url)), balonLente: U(new URL('./assets/balon-lente.mp3', import.meta.url)),
   ala: [U(new URL('./assets/aletazo-1.mp3', import.meta.url)), U(new URL('./assets/aletazo-2.mp3', import.meta.url)), U(new URL('./assets/aletazo-3.mp3', import.meta.url)), U(new URL('./assets/aletazo-4.mp3', import.meta.url))],
   gota: [U(new URL('./assets/gota-1.mp3', import.meta.url)), U(new URL('./assets/gota-2.mp3', import.meta.url)), U(new URL('./assets/gota-3.mp3', import.meta.url)), U(new URL('./assets/gota-4.mp3', import.meta.url))],
 };
@@ -27,7 +27,8 @@ export function guion(R, D) {
   const donde = (t) => {
     const pos = en(R.camara.pos, t), s = { camara: { pos, target: en(R.camara.target, t) } };
     for (const k in R.sitios) { const p = en(R.sitios[k], t); s[k] = { pos: p, tapa: .85 * (1 - suave(Z - 5, Z + 2, p[2])) }; }      // detrás de la cortina todo llega por el agua: primero sale la cabeza y luego el resto
-    s.rugido = s.cabeza; s.presencia = s.aire = s.cuerpo; s.rafaga = s.cola;
+    s.rugido = s.cabeza; s.presencia = s.cuerpo; s.aire = { ...s.cuerpo, vol: 1 + .9 * suave(10.4, 11.6, t) };      // al final viene de cara y empuja el aire hacia la cámara
+    s.rafaga = s.cola;
     for (const k in AGUAS) { const [x, y, z] = AGUAS[k]; s[k] = { pos: [x, y ?? pos[1] - 4, z] }; }
     s.golpe = { pos: centro.map((c, i) => (typeof c === 'number' ? c : [X, 74, Z][i])) }; const c = en(R.camara.pos, rompe + 1);
     gotas.forEach((g, i) => { s[`gota${i}`] = { pos: [c[0] + g.x, c[1] + 2 - 2.5 * Math.max(0, t - g.t), c[2] + g.z] }; }); return s;
@@ -40,7 +41,9 @@ export function guion(R, D) {
     rugido: { grupo: 'criatura', ref: D.rugido.distancia, caida: .8, ancho: 1.4, eco: 1, vol: niv('rugido') },
     alaI: { ...ala, vol: niv('aletazo') - 2 }, alaD: { ...ala, vol: niv('aletazo') - 2 },
     aire: { grupo: 'criatura', ref: D.paso.distancia, caida: 1.3, ancho: 5, eco: .3, vol: niv('paso') - 2 }, rafaga: { grupo: 'criatura', ref: D.paso_golpe.distancia, caida: 1, ancho: 5, eco: .5, vol: niv('paso_golpe') + 5 },
-    golpe: { grupo: 'efectos', ref: 40, caida: .9, ancho: 14, eco: .8, vol: niv('estallido') + 3 }, musica: { grupo: 'musica', plana: true, vol: niv('musica') },
+    golpe: { grupo: 'efectos', ref: 40, caida: .9, ancho: 14, eco: .8, vol: niv('estallido') + 3 }, musica: { grupo: 'musica', plana: true, vol: niv('musica') + 2, cola: 1.8 },
+    // la toma del balón que se acerca ya trae la distancia dentro, y el golpe es contra el cristal: ninguno de los dos lleva sitio
+    balon: { grupo: 'efectos', plana: true, vol: niv('balon_aire') }, lente: { grupo: 'efectos', plana: true, vol: niv('balon_lente'), cola: .7 },
     ...Object.fromEntries(gotas.map((_, i) => [`gota${i}`, { grupo: 'efectos', ref: 4, caida: 1, eco: .5, vol: niv('gotas') - 4 }])),
   };
   // el agua contiene la respiración justo antes del golpe, y a cámara lenta suena lenta
@@ -53,9 +56,10 @@ export function guion(R, D) {
     { t: rompe, fuente: 'golpe', toma: 'estallido', golpe: gol('estallido'), clavado: true }, { t: rompe + .06, fuente: 'golpe', toma: 'estallido', vel: .4, vol: -11, dura: 4 },
     { t: D.rugido.variantes[0].en, fuente: 'rugido', toma: 'rugido', clavado: true },
     { t: rompe - .1, fuente: 'aire', toma: 'paso', bucle: bucle('paso'), curva: vuela }, { t: R.pasa.cuerpo + .08, fuente: 'rafaga', toma: 'rafaga', golpe: gol('paso_golpe'), clavado: true },
-    ...R.aletazos.flatMap(([t, v]) => ['alaI', 'alaD'].map((fuente, i) => ({ t: t + i * .012, fuente, toma: 'ala', golpe: gol('aletazo'), vol: 20 * Math.log10(pinza(v / 17, .2, 1)), azar: .35 }))),
+    ...R.aletazos.flatMap(([t, v]) => ['alaI', 'alaD'].map((fuente, i) => ({ t: t + i * .012, fuente, toma: 'ala', golpe: gol('aletazo'), vol: 20 * Math.log10(pinza(v / 17, .2, 1)) + (t > 11 ? 3 : 0), azar: .35 }))),
     ...['alaI', 'alaD'].map((fuente, i) => ({ t: rompe + 1 + i * .05, fuente, toma: 'ala', golpe: gol('aletazo'), vel: .4, vol: -6, azar: .3 })),      // las alas se despliegan
     ...gotas.map((g, i) => ({ t: g.t, fuente: `gota${i}`, toma: 'gota', azar: 1 })), ...gotas.map((g, i) => ({ t: g.t + .55, fuente: `gota${i}`, toma: 'gota', azar: 1, vol: -4 })),
+    { t: D.balon_aire.variantes[0].en, fuente: 'balon', toma: 'balonAire', sale: .005 }, { t: D.balon_lente.variantes[0].en, fuente: 'lente', toma: 'balonLente', entra: .001 },
     { t: 0, fuente: 'musica', toma: 'musica' },
   ];
   return { dur, fuentes, donde, toques };
