@@ -66,3 +66,6 @@
 
 ## Mujer que reza (`sagrada-rezo*`)
 - Es una persona inventada. La malla base del cuerpo y sus formas son de [MakeHuman](https://github.com/makehumancommunity/makehuman) (malla y formas con licencia CC0). La postura, la ropa, el pelo, las texturas y el movimiento son propios: `tools/sagrada_rezo.py` y `tools/rezo_*.py`. El pelo usa el atlas propio `ana-jinete-pelo.webp`.
+
+## Chuleta de atajos (`media/chuleta/entrada.mp3`)
+- Música, voz sintética (no imita a nadie) y sonido de cartas generados para este proyecto con ElevenLabs, mezclados con `tools/chuleta_sonido.py`.
