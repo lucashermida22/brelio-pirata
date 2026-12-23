@@ -37,7 +37,7 @@ import { baja as descarga } from './baja.js';
 import { creaPrensa } from './aprieta.js';
 import { COMUN, RUIDO, OLAS, REDUCE } from './comun.wgsl.js';
 import { BRUMA } from './bruma.wgsl.js';
-import { CONTACTO } from './contacto.wgsl.js';
+import { CONTACTO, REPOSA } from './contacto.wgsl.js';
 import { MEMORIA, BAJA, SUBE, REVELA, RAPIDO, VECINAS, BALDOSA } from './acabado.wgsl.js';
 import { ESTILO } from './estilo/estilo.wgsl.js';
 import { creaEstilo } from './estilo/index.js';
@@ -56,7 +56,7 @@ const tope = (p, s, que, senal) => { let r, para; return Promise.race([p, new Pr
 })]).finally(() => { clearTimeout(r); senal?.removeEventListener('abort', para); }); };
 
 export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes = {}, senal }) {
-  const A = { sombra: 4096, sombraCriatura: 1536, ruido: 128, bruma: [176, 96], textura: 2048, exposicion: 1, contacto: true, ...ajustes };
+  const A = { sombra: 4096, sombraCriatura: 1536, ruido: 128, bruma: [176, 96], textura: 2048, exposicion: 1, contacto: true, reposo: true, cerca: true, ...ajustes };
   if (!navigator.gpu) throw Object.assign(new Error('Este navegador no tiene WebGPU'), { sinGrafica: true });
   const ad = await tope(navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }), 15, SIN, senal);
   if (!ad) throw Object.assign(new Error('WebGPU no encuentra tarjeta gráfica'), { sinGrafica: true });
@@ -127,7 +127,8 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     const { plano, solar: so } = D, nf = plano.camara.pos.length, ritmo = plano.ritmo || Array(nf).fill(1), rit = new Float32Array(nf); for (let i = 1; i < nf; i++) rit[i] = rit[i - 1] + (ritmo[i - 1] + ritmo[i]) / 2 / plano.fps;
     const enT = (l, t) => { const x = Math.min(nf - 1.001, Math.max(0, t * plano.fps)), i = Math.floor(x), k = x - i; return typeof l[i] === 'number' ? l[i] + (l[i + 1] - l[i]) * k : v.mezcla(l[i], l[i + 1], k); };
     const suyo = [], mio = (f) => (...a) => { const x = f(...a); suyo.push(x); return x; };      // lo que crea la zona con k se libera con ella
-    const comun = COMUN + ESTILO + D.comun, solVP = plana(so.X, so.Y, so.L, so.x, so.y, so.z), mSol = tex(A.sombra, A.sombra, SOM, RT, { capas: D.cerca ? 2 : 1 }), capaSol = (i) => mSol.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1 }), tSol = { createView: () => capaSol(0) }, vSol = mSol.createView({ dimension: '2d-array' }), bDat = bufer(D.datos || new Float32Array(4), B.STORAGE);
+    const cerca = A.cerca && D.cerca, lado = cerca ? A.sombra * 0.75 : A.sombra;      // con mapa fino, los dos a tres cuartos: casi la misma memoria que uno solo entero
+    const comun = COMUN + ESTILO + D.comun, solVP = plana(so.X, so.Y, so.L, so.x, so.y, so.z), mSol = tex(lado, lado, SOM, RT, { capas: cerca ? 2 : 1 }), capaSol = (i) => mSol.createView({ dimension: '2d', baseArrayLayer: i, arrayLayerCount: 1 }), tSol = { createView: () => capaSol(0) }, vSol = mSol.createView({ dimension: '2d-array' }), bDat = bufer(D.datos || new Float32Array(4), B.STORAGE);
     const pinta = (code, layout, o = {}) => { const m = modulo(comun + code, o.n); return G.createRenderPipelineAsync({ label: o.n, layout, vertex: { module: m, entryPoint: o.vs || 'vs', buffers: o.buffers || [] }, fragment: o.sin ? undefined : { module: m, entryPoint: o.fs || 'fs', targets: [{ format: HDR, blend: o.mezcla && PRE }, { format: MOV, blend: o.mezcla && PREV }] }, primitive: { topology: o.tira ? 'triangle-strip' : 'triangle-list', cullMode: o.cara || 'none' }, depthStencil: o.pro ? { format: o.sin ? SOM : PRO, depthWriteEnabled: o.pro !== 'mira', depthCompare: o.pro === 'mira' ? 'greater-equal' : 'greater', ...(o.sin ? { depthBias: -2, depthBiasSlopeScale: -1.5 } : {}) } : undefined }); };
     const calcula = (code, layout, entryPoint = 'main', n = '') => G.createComputePipelineAsync({ layout, compute: { module: modulo(comun + code, n), entryPoint } });
     const mas = { cielo: cNada, 11: vNada, 12: vNada, 13: vNada, 14: cNada, 15: bNada, 16: est.u };
@@ -135,18 +136,18 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     const gSS = g0(vNada, vNadaS, tNada);     // para pintar sombras
     dM.set(solVP, 48); dM.set(v.norma(so.L), 112); dM.set([...D.esol, D.lejos], 148); dM.fill(0, 156, 172);
     const sombras = [{ vista: capaSol(0), g0: gSS, de: [0, 0, 1, 1] }];
-    if (D.cerca) {      // el mapa fino: los mismos ejes, solo lo que rodea a la cámara
-      const e = [so.X, so.Y].map((q) => plano.camara.pos.map((p) => v.punto(q, p))).map((l) => (Math.min(...l) + Math.max(...l)) / 2), [cx, cy] = e.map((x) => [x - D.cerca, x + D.cerca]), VP = plana(so.X, so.Y, so.L, cx, cy, so.z), uC = bufer(dM, B.UNIFORM); suyo.push(uC); G.queue.writeBuffer(uC, 16 * 4 * 3, VP);
-      dM.set(VP, 156); dM[159] = 0.5 / D.cerca; dM[163] = so.z[1] - so.z[0]; dM[171] = 1;      // la fila de abajo de la matriz no se usa: ahí van cuánto mapa es un metro, el fondo en metros y si hay
-      sombras.push({ vista: capaSol(1), g0: g0(vNada, vNadaS, tNada, largo, uC), de: [(cx[0] - so.x[0]) / (so.x[1] - so.x[0]), (cy[0] - so.y[0]) / (so.y[1] - so.y[0]), (2 * D.cerca) / (so.x[1] - so.x[0]), (2 * D.cerca) / (so.y[1] - so.y[0])] });
+    if (cerca) {      // el mapa fino: los mismos ejes, solo lo que rodea a la cámara
+      const e = [so.X, so.Y].map((q) => plano.camara.pos.map((p) => v.punto(q, p))).map((l) => (Math.min(...l) + Math.max(...l)) / 2), [cx, cy] = e.map((x) => [x - cerca, x + cerca]), VP = plana(so.X, so.Y, so.L, cx, cy, so.z), uC = bufer(dM, B.UNIFORM); suyo.push(uC); G.queue.writeBuffer(uC, 16 * 4 * 3, VP);
+      dM.set(VP, 156); dM[159] = 0.5 / cerca; dM[163] = so.z[1] - so.z[0]; dM[171] = 1;      // la fila de abajo de la matriz no se usa: ahí van cuánto mapa es un metro, el fondo en metros y si hay
+      sombras.push({ vista: capaSol(1), g0: g0(vNada, vNadaS, tNada, largo, uC), de: [(cx[0] - so.x[0]) / (so.x[1] - so.x[0]), (cy[0] - so.y[0]) / (so.y[1] - so.y[0]), (2 * cerca) / (so.x[1] - so.x[0]), (2 * cerca) / (so.y[1] - so.y[0])] });
     }
     const solC = dM.slice(156, 172); G.queue.writeBuffer(uM, 0, dM);
     { const e = G.createCommandEncoder(); for (const x of sombras) e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: x.vista, depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' } }).end(); G.queue.submit([e.finish()]); }
-    const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, sombras, gSS, solVP, comun, ruido: tRui, HDR, MOV, PRO, SOM, PRE, PREV, aprieta: mio(aprieta), pon: (n, r) => { mas[n] = r; }, da: (n) => mas[n], tRui, sRep, sFij, bufer: mio(bufer), tex: mio(tex), pila: mio(pila), deTodas: { bufer, tex, pila }, niveles, forma, grupo, modulo, pinta, calcula, una, capa };
-    const mCon = modulo(comun + CONTACTO, 'contacto');
-    const [pCon, piezas, cIny, cInt] = await Promise.all([G.createRenderPipelineAsync({ layout: capa(L0, Lpin), vertex: { module: mCon }, fragment: { module: mCon, targets: [{ format: HDR, blend: { color: { srcFactor: 'one', dstFactor: 'src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } } }] } }), z.monta(k), ...['inyecta', 'integra'].map((e) => calcula(D.densidad + BRUMA, capa(L0, Lbru), e, 'bruma'))]);
+    const k = { G, L0, Lbase, Lpin, plano, datos: D, rit, enT, url, baja, foto, avisa, ajustes: A, tSol, ladoSol: lado, sombras, gSS, solVP, comun, ruido: tRui, HDR, MOV, PRO, SOM, PRE, PREV, aprieta: mio(aprieta), pon: (n, r) => { mas[n] = r; }, da: (n) => mas[n], tRui, sRep, sFij, bufer: mio(bufer), tex: mio(tex), pila: mio(pila), deTodas: { bufer, tex, pila }, niveles, forma, grupo, modulo, pinta, calcula, una, capa };
+    const mCon = modulo(comun + CONTACTO, 'contacto'), mRep = modulo(comun + REPOSA, 'contacto en reposo');
+    const [pCon, pRep, piezas, cIny, cInt] = await Promise.all([G.createRenderPipelineAsync({ layout: capa(L0, Lpin), vertex: { module: mCon }, fragment: { module: mCon, targets: [{ format: 'rgba8unorm' }] } }), G.createRenderPipelineAsync({ layout: capa(L0, Lpin), vertex: { module: mRep }, fragment: { module: mRep, constants: { VECINOS: A.reposo ? 2 : 0 }, targets: [{ format: HDR, blend: { color: { srcFactor: 'one', dstFactor: 'src-alpha' }, alpha: { srcFactor: 'zero', dstFactor: 'one' } } }] } }), z.monta(k), ...['inyecta', 'integra'].map((e) => calcula(D.densidad + BRUMA, capa(L0, Lbru), e, 'bruma'))]);
     await tope(G.queue.onSubmittedWorkDone(), 60, 'La gráfica tarda demasiado en preparar la escena', senal); fase('sombreadores y piezas');
-    return { z, D, plano, so, nf, ritmo, rit, enT, solVP, solC, vSol, g0, gSS, piezas: piezas.filter(Boolean), cIny, cInt, pCon, sol: v.norma(so.L), fuera() { for (const x of this.piezas) x.fuera?.(); for (const x of suyo) x.destroy(); mSol.destroy(); bDat.destroy(); } };
+    return { z, D, plano, so, nf, ritmo, rit, enT, solVP, solC, vSol, g0, gSS, piezas: piezas.filter(Boolean), cIny, cInt, pCon, pRep, sol: v.norma(so.L), fuera() { for (const x of this.piezas) x.fuera?.(); for (const x of suyo) x.destroy(); mSol.destroy(); bDat.destroy(); } };
   }
   const listas = new Map(), hechas = new Map(), prepara = (z) => { if (!listas.has(z)) { const p = abre(z); p.catch(() => listas.delete(z)); listas.set(z, p); p.then((x) => { if (listas.get(z) === p) hechas.set(z, x); }, () => {}); } return listas.get(z); };
   let Z = await tope(prepara(zona), 600, SIN, senal); est.linea(Z.plano.estilos);
@@ -162,13 +163,13 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     const V = mismo ? S : null; if (S) for (const t of S.todo) if (!V || !V.dura.includes(t)) t.destroy();
     const todo = [], T = (...a2) => { const t = tex(...a2); todo.push(t); return t; };
     nie[1] = Math.max(8, Math.round((nie[0] * H) / W));
-    const col = T(w, h, HDR, RT | X.COPY_SRC | X.COPY_DST), copia = T(w, h, HDR, X.TEXTURE_BINDING | X.COPY_DST), tin = T(w, h, HDR, RT), pin = T(w, h, HDR, RT), mov = T(w, h, MOV, RT | X.COPY_SRC), pro = T(w, h, PRO, RT), his = V ? V.his : [T(W, H, HDR, RT), T(W, H, HDR, RT)], mem = V ? V.mem : [T(W, H, CUENTA, RT), T(W, H, CUENTA, RT)], rap = [0, 1].map(() => T(Math.ceil(w / BALDOSA), Math.ceil(h / BALDOSA), HDR, RT)), br = V ? V.br : [0, 1, 2].map(() => T(nie[0], nie[1], HDR, uvw, { capas: nie[2], dim: '3d' }));
+    const col = T(w, h, HDR, RT | X.COPY_SRC | X.COPY_DST), copia = T(w, h, HDR, X.TEXTURE_BINDING | X.COPY_DST), tin = T(w, h, HDR, RT), pin = T(w, h, HDR, RT), mov = T(w, h, MOV, RT | X.COPY_SRC), con = T(w, h, 'rgba8unorm', RT), pro = T(w, h, PRO, RT), his = V ? V.his : [T(W, H, HDR, RT), T(W, H, HDR, RT)], mem = V ? V.mem : [T(W, H, CUENTA, RT), T(W, H, CUENTA, RT)], rap = [0, 1].map(() => T(Math.ceil(w / BALDOSA), Math.ceil(h / BALDOSA), HDR, RT)), br = V ? V.br : [0, 1, 2].map(() => T(nie[0], nie[1], HDR, uvw, { capas: nie[2], dim: '3d' }));
     const bri = V ? V.bri : []; for (let i = 0, a2 = W >> 1, b2 = H >> 1; !V && i < 6; i++, a2 >>= 1, b2 >>= 1) bri.push(T(Math.max(1, a2), Math.max(1, b2), HDR, RT));
     const uP = G.createBuffer({ size: 80, usage: B.UNIFORM | B.COPY_DST }), uR = G.createBuffer({ size: 64, usage: B.UNIFORM | B.COPY_DST }); todo.push(uP, uR);
     const dura = [...his, ...mem, ...br, ...bri]; if (V) todo.push(...dura);
     const PG = (p, r) => grupo(p.getBindGroupLayout(0), r);
-    S = { todo, dura, W, H, col, copia, mov, pro, his, mem, rap, br, bri, uP, uR, turno: V ? V.turno : 0, hay: !!V && V.hay,
-      gPin: grupo(Lpin, [copia, pro]), gIny: [0, 1].map((i) => grupo(Lbru, [br[i], br[1 - i]])), gInt: [0, 1].map((i) => grupo(Lbru, [br[2], br[i]])),
+    S = { todo, dura, W, H, col, copia, mov, con, pro, his, mem, rap, br, bri, uP, uR, turno: V ? V.turno : 0, hay: !!V && V.hay,
+      gPin: grupo(Lpin, [copia, pro]), gCon: grupo(Lpin, [con, pro]), gIny: [0, 1].map((i) => grupo(Lbru, [br[i], br[1 - i]])), gInt: [0, 1].map((i) => grupo(Lbru, [br[2], br[i]])),
       tin, pin, gMem: [col, tin, pin].map((de) => [0, 1].map((i) => PG(pMem, [uP, de, mov, his[1 - i], sFij, pro, mem[1 - i]]))), gBaj: [0, 1].map((i) => bri.map((_, k) => PG(pBaj, [k ? bri[k - 1] : his[i], sFij]))), gSub: bri.slice(1).map((b2) => PG(pSub, [b2, sFij])), gRev: [0, 1].map((i) => PG(pRev, [uR, his[i], mov, bri[0], sFij, pro, rap[1]])), gRap: PG(pRap, [mov]), gVec: PG(pVec, [mov, rap[0]]) };
     est.ata({ col, tin, mov, pro, his, bri: bri[0], uR, s: sFij, rap: rap[1] }); ata();
   }
@@ -206,7 +207,7 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     { const q = e.beginComputePass(reloj(lapso, 'bruma')); q.setBindGroup(0, S.gC); q.setPipeline(Z.cIny); q.setBindGroup(1, S.gIny[i]); q.dispatchWorkgroups(...nie.map((x) => Math.ceil(x / 4))); q.setPipeline(Z.cInt); q.setBindGroup(1, S.gInt[i]); q.dispatchWorkgroups(Math.ceil(nie[0] / 8), Math.ceil(nie[1] / 8)); q.end(); }
     const mira = (loadOp) => [S.col, S.mov].map((x) => ({ view: x.createView(), loadOp, storeOp: 'store' }));
     { const q = e.beginRenderPass({ colorAttachments: mira('clear'), depthStencilAttachment: { view: S.pro.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' }, ...reloj(lapso, 'escena') }); for (const x of piezas) { q.setBindGroup(0, S.gE); x.opaco?.(q, F); } q.end(); }
-    if (A.contacto && !est.dibujo) { const q = e.beginRenderPass({ colorAttachments: [{ view: S.col.createView(), loadOp: 'load', storeOp: 'store' }], ...reloj(lapso, 'contacto') }); q.setPipeline(Z.pCon); q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); q.draw(3); q.end(); }
+    if (A.contacto && !est.dibujo) { [[S.con, Z.pCon, S.gPin, 'clear', 1], [S.col, Z.pRep, S.gCon, 'load', 2]].forEach(([d, p2, gr, loadOp, cual]) => { const q = e.beginRenderPass({ colorAttachments: [{ view: d.createView(), clearValue: [1, 1, 0, 1], loadOp, storeOp: 'store' }], ...reloj(lapso, 'contacto', cual) }); q.setPipeline(p2); q.setBindGroup(0, S.gE); q.setBindGroup(1, gr); q.draw(3); q.end(); }); }
     e.copyTextureToTexture({ texture: S.col }, { texture: S.copia }, [w, h]);
     for (const x of piezas) x.medio?.(e, F);
     { const q = e.beginRenderPass({ colorAttachments: mira('load'), ...reloj(lapso, 'agua') }); for (const x of piezas) { q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); x.agua?.(q, F); } q.end(); }

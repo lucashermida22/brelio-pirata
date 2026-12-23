@@ -6,7 +6,7 @@ import { FICHEROS } from './ficheros.js';
 import { avanza, latencia, freno, sonando, vigilaPestana } from '../selecciones/reloj.js';
 const toca = compas();
 const abre = {
-  propio: async (o) => (await import('./motor/index.js')).crea({ ...o, desde: t, fina: q.has('foto'), escala: +(q.get('escala') || 0), ajustes: { ...(q.has('puntos') && { cortinaPuntos: q.get('puntos') !== '0' }), ...(q.has('agua') && { agua: +q.get('agua') }) } }),
+  propio: async (o) => (await import('./motor/index.js')).crea({ ...o, desde: t, fina: q.has('foto'), escala: +(q.get('escala') || 0), ajustes: { ...(q.has('puntos') && { cortinaPuntos: q.get('puntos') !== '0' }), ...(q.has('agua') && { agua: +q.get('agua') }), ...Object.fromEntries((q.get('sin') || '').split(',').filter(Boolean).map((x) => [x, false])) } }),
   hecho: async (o) => { const n = await (await import('./three/hecho.js')).crea({ canvas: o.canvas, avisa: o.avisa, plano, dragon: FICHEROS['dragon.glb'] }); n.tam(960, 402, 1); await n.calienta?.(); return n; },
 };
 let son = null, suena = false, m = null, lienzo = null, plano = null, t = +(q.get('t') || 0), corre = !q.has('t'), antes = 0, turno = 0, salto = true, fps = 0, vistos = 0, hechos = 0, cuando = 0, quieto = 0;
