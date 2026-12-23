@@ -45,7 +45,11 @@ function comun(datos, tipo) {
   return abiertas.get(llave);
 }
 
-/** Dragón: vértices empaquetados, texturas si las trae, y su pose en cada fotograma del plano ya en el mundo. piel: otro GLB del que sacar las texturas, si este solo trae el movimiento. */
+/** Fotograma de la pose. cortes: segundos en que cambia de sitio de golpe; ahí no se mezcla el de antes con el de después. */
+export const enCorte = (x, { cortes, fps }) => (cortes?.some((c) => Math.floor(x) === Math.round(c * fps) - 1) ? Math.floor(x) : x);
+
+/** Dragón: vértices empaquetados, texturas si las trae, y su pose en cada fotograma del plano ya en el mundo. piel: otro GLB del que sacar las texturas, si este solo trae el movimiento.
+ *  Para dirigir a quien sea sin tocar su clip, el plano puede traer hora(t) → segundo del clip, gesto(huesos, t), que retoca los huesos ya puestos (gesto.js), dragon.talla y lleva(nodo) → false para lo que no se pinta. */
 export async function dragon(url, plano, cuenta, piel) {
   const b = (await baja(url, cuenta)).buffer, dv = new DataView(b);
   if (dv.getUint32(0, true) !== 0x46546c67) throw new Error('El dragón no es un GLB');
@@ -57,7 +61,7 @@ export async function dragon(url, plano, cuenta, piel) {
     for (let k = 0; k < a.count; k++) s.set(new C(b.slice(o + k * paso, o + k * paso + n * C.BYTES_PER_ELEMENT)), k * n);
     return s;
   };
-  const prims = g.nodes.flatMap((n) => (n.mesh !== undefined && n.skin !== undefined ? g.meshes[n.mesh].primitives : []));
+  const prims = g.nodes.flatMap((n) => (n.mesh !== undefined && n.skin !== undefined && (!plano.lleva || plano.lleva(n)) ? g.meshes[n.mesh].primitives : []));
   const nv = prims.reduce((s, p) => s + g.accessors[p.attributes.POSITION].count, 0), ni = prims.reduce((s, p) => s + g.accessors[p.indices].count, 0);
   const vb = new ArrayBuffer(nv * 64), F = new Float32Array(vb), U = new Uint32Array(vb), ib = new Uint32Array(ni), tono = new Float32Array(nv).fill(1), partes = [];
   let v0 = 0, i0 = 0;
@@ -104,12 +108,16 @@ export async function dragon(url, plano, cuenta, piel) {
   g.nodes.forEach((_, i) => { if (padre[i] < 0) hijos(i); });
   const nf = plano.dragon.pos.length, H = new Float32Array(nf * nh * 12), donde = new Float32Array(nf * nh * 3), propio = clips[plano.clip];
   for (let f = 0; f < nf; f++) {
-    const t = f / plano.fps, loc = g.nodes.map((n) => ({ translation: n.translation || [0, 0, 0], rotation: n.rotation || [0, 0, 0, 1], scale: n.scale || [1, 1, 1] }));
+    const t = plano.hora ? plano.hora(f / plano.fps) : f / plano.fps, loc = g.nodes.map((n) => ({ translation: n.translation || [0, 0, 0], rotation: n.rotation || [0, 0, 0, 1], scale: n.scale || [1, 1, 1] }));
     const tr = plano.tramos?.length > 1 && plano.tramos.findLast((x) => t >= x.desde), suyo = tr && clips[tr.clip];
-    if (suyo) pon(loc, suyo, Math.min(t - tr.desde, suyo.dur), 1);
+    if (suyo) {      // con plano.funde, los segundos que tarda en pasar del movimiento anterior al siguiente
+      const de = plano.funde && plano.tramos[plano.tramos.indexOf(tr) - 1], u = de ? Math.min(1, (t - tr.desde) / plano.funde) : 1; if (u < 1) pon(loc, clips[de.clip], Math.min(t - de.desde, clips[de.clip].dur), 1);
+      pon(loc, suyo, Math.min(t - tr.desde, suyo.dur), u < 1 ? Math.max(1e-4, u * u * (3 - 2 * u)) : 1);
+    }
     else if (propio) { pon(loc, propio, Math.min(t, propio.dur), 1); if (plano.sigue && t > propio.dur) { const x = Math.min(1, (t - propio.dur) * 2); pon(loc, propio, plano.sigue + t - propio.dur, Math.min(.999, x * x * (3 - 2 * x))); } }      // pasado el final, enlaza con otro aleteo (cola.js)
     else { const c = clips.vuela || Object.values(clips)[0]; if (c) pon(loc, c, (t * 0.8) % c.dur, 1); if (clips.ruge) pon(loc, clips.ruge, Math.min(4.9, Math.max(0, t - 4.6)), Math.min(1, Math.max(0, Math.min(t - 5, 8.4 - t))) * 0.999); }
-    const raiz = trs(plano.dragon.pos[f], plano.dragon.quat[f], [1, 1, 1]), M = [];
+    plano.gesto?.({ loc, padre, nodos: g.nodes }, f / plano.fps);
+    const e = plano.dragon.talla || 1, raiz = trs(plano.dragon.pos[f], plano.dragon.quat[f], [e, e, e]), M = [];
     for (const i of orden) { const l = loc[i], m = trs(l.translation, l.rotation, l.scale); M[i] = mult(padre[i] < 0 ? raiz : M[padre[i]], m); }
     S.joints.forEach((j, k) => { donde.set(M[j].slice(12, 15), (f * nh + k) * 3); const m = mult(M[j], ibm.subarray(k * 16, k * 16 + 16)), o = (f * nh + k) * 12; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) H[o + r * 4 + c] = m[c * 4 + r]; });
   }
