@@ -48,3 +48,7 @@
 - Cuerpo genérico: avatar `Medical_Male_03` y clips `m_*` de [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (© Microsoft Corporation, licencia MIT), retocado con `tools/lucas_build.py`: no retrata a nadie. Las caras son las fotos de la app, planas y sin tocar.
 - Consola, túnel, imanes, vaca, bici, carteles, corazón y silueta: propios, generados por código.
 - Sonido: narrador con voz sintética de ElevenLabs («Juanjo Energico»), público y golpes de las tomas del proyecto; música y efectos propios, sintetizados en `tools/lucas_audio.py`.
+
+## Huevo «sarrio» (`sarrio.pack`, `media/selecciones/sarrio.mp3`)
+- El sarrio (malla, pelo, esqueleto y movimientos): propio, generado por código con `tools/sarrio.py`.
+- Sonido: jota instrumental, pezuñas, silbido y balido generados para este proyecto con ElevenLabs; público, locutor, helicóptero y balón de las tomas del proyecto; golpes y muelles sintetizados en `tools/sarrio_sonido.py`, que lo mezcla todo.
