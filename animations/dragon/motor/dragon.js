@@ -8,11 +8,11 @@ import { capaDe, tablaDe } from './luz.js';
 // Sin luz cocida: nada le tapa y nada rebota en él.
 const suelta = (n) => { const q = new Int8Array(n * 12); for (let i = 0; i < n; i++) q[i * 12] = 127; return { nv: n, k: 12, nt: 2, fps: 1, q, tab: Float32Array.from({ length: 192 }, (_, i) => (i % 96 < 2 ? 1 : 0)) }; };
 
-export async function creaDragon(k, dr, { ambiente = AMBIENTE, estado, mueve, personaje, luz, relleno = 0, estallido = 1.1 } = {}) {
+export async function creaDragon(k, dr, { ambiente = AMBIENTE, estado, mueve, luz, relleno = 0, estallido = 1.1, personaje } = {}) {
   const VF = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, { G, plano, enT, forma, grupo, bufer, tex, pila, pinta, capa, L0 } = k, B = GPUBufferUsage, Lpose = forma('r r r b', VF), Lpiel = forma('t t t b', 2), nf = dr.nf;
   const vertices = bufer(new Float32Array(dr.vb), B.STORAGE), indices = bufer(dr.ib, B.INDEX), huesos = bufer(dr.H, B.STORAGE), nv = dr.vb.byteLength / 64;
-  if (luz && luz.dragon.nv !== nv) k.avisa('La luz del dragón es de otro modelo: hay que volver a cocerla (tools/luz/cuece.py)');
-  const pro = luz?.dragon.nv === nv ? luz.dragon : suelta(nv), tabla = new Float32Array(100), bTabla = bufer(tabla, B.UNIFORM), gPose = grupo(Lpose, [vertices, huesos, bufer(pro.q, B.STORAGE), bTabla]);
+  if (luz?.dragon && luz.dragon.nv !== nv) k.avisa('La luz del dragón es de otro modelo: hay que volver a cocerla (tools/luz/cuece.py)');
+  const pro = luz?.dragon?.nv === nv ? luz.dragon : suelta(nv), tabla = new Float32Array(100), bTabla = bufer(tabla, B.UNIFORM), gPose = grupo(Lpose, [vertices, huesos, bufer(pro.q, B.STORAGE), bTabla]);
   const liso = (c) => { const t = tex(1, 1, 'rgba8unorm', GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST); G.queue.writeTexture({ texture: t }, new Uint8Array(c), { bytesPerRow: 4 }, [1, 1]); return t; };
   const partes = dr.partes.map((p) => {
     const f = p.fotos; return { i: p.i, n: p.n, g: grupo(Lpiel, [f.color ? pila([f.color], 'rgba8unorm-srgb') : liso([255, 255, 255, 255]), f.normal ? pila([f.normal], 'rgba8unorm') : liso([128, 128, 255, 255]), f.orm ? pila([f.orm], 'rgba8unorm') : liso([255, 128, 0, 255]), bufer(new Float32Array([...p.color, p.ala ? 1 : 0, f.color ? 1 : 0, 0, 0]), B.UNIFORM)]) };

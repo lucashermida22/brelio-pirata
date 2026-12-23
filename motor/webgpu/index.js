@@ -144,22 +144,24 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   const [pMem, pBaj, pSub, pRev] = await acabado; await est.lista;
 
   // ---------- tamaños ----------
-  let W = 0, H = 0, w = 0, h = 0, S = null, esc = escala, puntos = 2.4e6, repaso = 0;
+  const PUNTOS = [6e5, 2.4e6];      // puntos internos: los menos y los más que se pintan
+  let W = 0, H = 0, w = 0, h = 0, S = null, esc = escala, puntos = PUNTOS[1], repaso = 0, espera = 120, quieto = 0;
   const ata = () => { S.gE = Z.g0(S.br[2], Z.tSol, tDra); S.gB = Z.g0(S.br[2], Z.tSol, tDra, corto); S.gC = Z.g0(vNada, Z.tSol, tDra); };
   function tam(cw, ch, dpr = 1) {
-    const a = Math.max(64, Math.round(cw * dpr)), b = Math.max(64, Math.round(ch * dpr)); if (a === W && b === H && S) return;
+    const a = Math.max(64, Math.round(cw * dpr)), b = Math.max(64, Math.round(ch * dpr)); if (a === W && b === H && S) return; const mismo = S && S.W === a && S.H === b;      // si solo cambia la resolución interna se guarda la memoria del suavizado: no hay salto
     W = a; H = b; const k = esc || Math.min(1, Math.max(0.36, Math.sqrt(puntos / (W * H)))); w = Math.max(32, Math.round(W * k)); h = Math.max(32, Math.round(H * k)); /* sin escala fija, unos 2,4 M de puntos; menos si la gráfica no llega */ canvas.width = W; canvas.height = H;
-    if (S) for (const t of S.todo) t.destroy();
+    const V = mismo ? S : null; if (S) for (const t of S.todo) if (!V || !V.dura.includes(t)) t.destroy();
     const todo = [], T = (...a2) => { const t = tex(...a2); todo.push(t); return t; };
     nie[1] = Math.max(8, Math.round((nie[0] * H) / W));
-    const col = T(w, h, HDR, RT | X.COPY_SRC | X.COPY_DST), copia = T(w, h, HDR, X.TEXTURE_BINDING | X.COPY_DST), tin = T(w, h, HDR, RT), mov = T(w, h, MOV, RT | X.COPY_SRC), pro = T(w, h, PRO, RT), his = [T(W, H, HDR, RT), T(W, H, HDR, RT)], br = [0, 1, 2].map(() => T(nie[0], nie[1], HDR, uvw, { capas: nie[2], dim: '3d' }));
-    const bri = []; for (let i = 0, a2 = W >> 1, b2 = H >> 1; i < 6; i++, a2 >>= 1, b2 >>= 1) bri.push(T(Math.max(1, a2), Math.max(1, b2), HDR, RT));
+    const col = T(w, h, HDR, RT | X.COPY_SRC | X.COPY_DST), copia = T(w, h, HDR, X.TEXTURE_BINDING | X.COPY_DST), tin = T(w, h, HDR, RT), pin = T(w, h, HDR, RT), mov = T(w, h, MOV, RT | X.COPY_SRC), pro = T(w, h, PRO, RT), his = V ? V.his : [T(W, H, HDR, RT), T(W, H, HDR, RT)], br = V ? V.br : [0, 1, 2].map(() => T(nie[0], nie[1], HDR, uvw, { capas: nie[2], dim: '3d' }));
+    const bri = V ? V.bri : []; for (let i = 0, a2 = W >> 1, b2 = H >> 1; !V && i < 6; i++, a2 >>= 1, b2 >>= 1) bri.push(T(Math.max(1, a2), Math.max(1, b2), HDR, RT));
     const uP = G.createBuffer({ size: 48, usage: B.UNIFORM | B.COPY_DST }), uR = G.createBuffer({ size: 48, usage: B.UNIFORM | B.COPY_DST }); todo.push(uP, uR);
+    const dura = [...his, ...br, ...bri]; if (V) todo.push(...dura);
     const PG = (p, r) => grupo(p.getBindGroupLayout(0), r);
-    S = { todo, col, copia, mov, pro, his, br, bri, uP, uR, turno: 0, hay: false,
+    S = { todo, dura, W, H, col, copia, mov, pro, his, br, bri, uP, uR, turno: V ? V.turno : 0, hay: !!V && V.hay,
       gPin: grupo(Lpin, [copia, pro]), gIny: [0, 1].map((i) => grupo(Lbru, [br[i], br[1 - i]])), gInt: [0, 1].map((i) => grupo(Lbru, [br[2], br[i]])),
-      tin, gMem: [col, tin].map((de) => [0, 1].map((i) => PG(pMem, [uP, de, mov, his[1 - i], sFij, pro]))), gBaj: [0, 1].map((i) => bri.map((_, k) => PG(pBaj, [k ? bri[k - 1] : his[i], sFij]))), gSub: bri.slice(1).map((b2) => PG(pSub, [b2, sFij])), gRev: [0, 1].map((i) => PG(pRev, [uR, his[i], mov, bri[0], sFij])) };
-    est.ata({ col, mov, pro, his, bri: bri[0], uR, s: sFij }); ata();
+      tin, pin, gMem: [col, tin, pin].map((de) => [0, 1].map((i) => PG(pMem, [uP, de, mov, his[1 - i], sFij, pro]))), gBaj: [0, 1].map((i) => bri.map((_, k) => PG(pBaj, [k ? bri[k - 1] : his[i], sFij]))), gSub: bri.slice(1).map((b2) => PG(pSub, [b2, sFij])), gRev: [0, 1].map((i) => PG(pRev, [uR, his[i], mov, bri[0], sFij])) };
+    est.ata({ col, tin, mov, pro, his, bri: bri[0], uR, s: sFij }); ata();
   }
 
   // ---------- un fotograma ----------
@@ -170,8 +172,14 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
   let cpu = 0, enVuelo = 0, n = 0, ant = null, tAnt = -9, tri = 0;
   function cuadro(t, dt, cam) {
     if (!vivo || !S || enVuelo > 1) return false;
-    // por encima de 15 ms no cabe en 60 por segundo: baja la resolución interna de una vez, y no la vuelve a subir para que no baile
-    if (!esc && med && n - repaso > 90) { repaso = n; if (med.ms > 15 && puntos > 6e5) { puntos = Math.max(6e5, puntos * Math.max(0.6, 12.5 / med.ms)); med.ms = 0; const a = W, b = H; W = 0; tam(a, b); } }
+    // por encima de 15 ms no cabe en 60 por segundo: baja la resolución interna de una vez. Cuando sobra tiempo la sube poco a poco,
+    // solo si con los puntos de más seguiría por debajo de 12 ms; y si una subida acaba en bajada, tarda el doble en volver a probar: así no baila
+    if (!esc && med?.ms && n - repaso > 60) {
+      const antes = puntos, cabe = PUNTOS[1]; let nuevo = puntos;
+      if (med.ms > 15) { nuevo = Math.max(PUNTOS[0], puntos * Math.max(0.6, 12.5 / med.ms)); if (n - quieto < 600) espera = Math.min(3840, espera * 2); }
+      else if (n - repaso > espera && puntos < cabe && W * H > puntos && med.ms * 1.12 < 12) { nuevo = Math.min(cabe, puntos * Math.min(1.5, Math.max(1.12, 11 / med.ms))); quieto = n; }
+      if (nuevo !== antes) { puntos = nuevo; repaso = n; med.ms *= puntos / antes; const a = W, b = H; W = 0; tam(a, b); }
+    }
     const c0 = performance.now(), { plano, piezas, enT, rit, so, D } = Z;
     const corte = !ant || Math.abs(t - tAnt) > 0.25 || cam.corte; if (corte) S.hay = false;
     const j = [halton((n % 32) + 1, 2) - 0.5, halton((n % 32) + 1, 3) - 0.5], c = camara(cam, W / H, [(2 * j[0]) / w, (-2 * j[1]) / h]), p = corte ? c : ant, ta = enT(rit, t), tb = corte ? ta - 1 / 60 : enT(rit, tAnt);
@@ -194,8 +202,8 @@ export async function crea({ canvas, zona, avisa = () => {}, escala = 0, ajustes
     { const q = e.beginRenderPass({ colorAttachments: mira('load'), ...reloj(lapso, 'agua') }); for (const x of piezas) { q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); x.agua?.(q, F); } q.end(); }
     for (const x of piezas) x.acaba?.(e, F);
     const pasa = (view, p2, gr, carga = 'clear', mas = {}) => { const q = e.beginRenderPass({ colorAttachments: [{ view, loadOp: carga, storeOp: 'store' }], ...mas }); q.setPipeline(p2); q.setBindGroup(0, gr); q.draw(3); q.end(); };
-    if (dib) est.entinta(e, S.tin, S.gE, reloj(lapso, 'estilo'));
-    pasa(S.his[i].createView(), pMem, S.gMem[dib ? 1 : 0][i], 'clear', reloj(lapso, 'suavizado')); S.bri.forEach((b, k) => pasa(b.createView(), pBaj, S.gBaj[i][k], 'clear', k ? {} : reloj(lapso, 'brillo', 1))); for (let k = S.bri.length - 2; k >= 0; k--) pasa(S.bri[k].createView(), pSub, S.gSub[k], 'load', k ? {} : reloj(lapso, 'brillo', 2));
+    if (dib) { est.entinta(e, S.tin, S.gE, reloj(lapso, 'estilo', est.pincel ? 1 : 3)); if (est.pincel) est.pinta(e, S.pin, S.gE, reloj(lapso, 'estilo', 2)); }
+    pasa(S.his[i].createView(), pMem, S.gMem[dib ? (est.pincel ? 2 : 1) : 0][i], 'clear', reloj(lapso, 'suavizado')); S.bri.forEach((b, k) => pasa(b.createView(), pBaj, S.gBaj[i][k], 'clear', k ? {} : reloj(lapso, 'brillo', 1))); for (let k = S.bri.length - 2; k >= 0; k--) pasa(S.bri[k].createView(), pSub, S.gSub[k], 'load', k ? {} : reloj(lapso, 'brillo', 2));
     if (dib) est.revela(e, ctx.getCurrentTexture(), S.gE, i, reloj(lapso, 'revelado')); else pasa(ctx.getCurrentTexture().createView(), pRev, S.gRev[i], 'clear', reloj(lapso, 'revelado'));
     if (lapso) { e.resolveQuerySet(med.q, 0, nq, med.r, 0); e.copyBufferToBuffer(med.r, 0, med.l, 0, nq * 8); med.libre = false; }
     G.queue.submit([e.finish()]); enVuelo++; const llega = () => { enVuelo--; }; G.queue.onSubmittedWorkDone().then(llega, llega);

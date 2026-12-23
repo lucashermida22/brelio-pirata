@@ -50,7 +50,7 @@ export const cascada = (base, { id = 'cascada', carpeta = '', piezas = PIEZAS, d
       pinta(ROCA, capa(L0, Lroca), { n: 'roca', buffers: VERTICE, pro: 'si' }), pinta(ROCA, capa(L0, Lroca), { n: 'roca sombra', buffers: VERTICE, vs: 'vsSol', sin: 1, pro: 'si' }),
       pinta(FONDO, capa(L0, Lfon), { n: 'fondo', pro: 'mira' }), pinta(PINTADO + LAGO, capa(L0, Lpin), { n: 'lago' }), pinta(PINTADO + CORTINA, capa(L0, Lpin), { n: 'cortina', mezcla: 1, cara: 'front' }),
       // empapado al romper el agua, hasta que escurre; y el agua blanca que estalla alrededor también lo alumbra
-      creaDragon(k, dr, { ambiente: AMBIENTE_LUZ, luz: carpeta ? null : lu, relleno: 1.5, estallido: .3, estado: carpeta ? null : (t) => [sube(3.3, 3.8, t) * (1 - 0.6 * sube(5.8, 8.5, t)), sube(3.4, 4.6, t) * (1 - sube(6.6, 8, t)), 0, 0] })]);
+      creaDragon(k, dr, { ambiente: AMBIENTE_LUZ, luz: carpeta ? { ...lu, dragon: null } : lu, relleno: 1.5, estallido: .3, estado: carpeta ? null : (t) => [sube(3.3, 3.8, t) * (1 - 0.6 * sube(5.8, 8.5, t)), sube(3.4, 4.6, t) * (1 - sube(6.6, 8, t)), 0, 0] })]);
 
     { // sombra de la montaña: lo cocido y, encima, la roca con todo su detalle
       const t = tex(so.n, so.n, 'r16uint', X.TEXTURE_BINDING | X.COPY_DST); G.queue.writeTexture({ texture: t }, so.d, { bytesPerRow: so.n * 2 }, [so.n, so.n]);

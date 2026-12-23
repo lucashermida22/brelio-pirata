@@ -53,7 +53,7 @@ plano.estilos = [
 - **Aderezos:** `rayas` (velocidad) y `letras`, de 0 a 1, y `paleta` de 0 a 2 en `jojo`.
 - **A mano:** `m.estilo({...})` con lo mismo, `m.frente(0..1)` para mover la cortina y `m.estilo(null)` para volver al plano.
 
-Por dentro: `Sale.v.z` dice la capa de cada punto (0 mundo, 1 dragón, -1 lago, 2 ya dibujado, 10 a 17 personajes, 20 a 27 personajes ya dibujados), y quien escribe 0 no tiene que hacer nada más. Con todo en foto, las dos pasadas de estilo no se ejecutan. Si no, `TINTA` aplana los colores y saca las líneas de la profundidad antes del suavizado, y `REVELA_E` sustituye al revelado. Un material que quiera luz por escalones llama a `estiloDe()` y `cel()`, como `DRAGON`. Lo que trae su propio dibujo escribe capa 2: donde el estilo no es foto, sale su color sin aplanar ni entintar (en lineal, y dividido por `Es.mas.y`, que es la exposición). Una pieza puede leer `f.dibujo` (0 foto, 1 dibujo) para pintar menos detalle suelto.
+Por dentro: `Sale.v.z` dice la capa de cada punto (0 mundo, 1 dragón, -1 lago, 2 ya dibujado, 10 a 17 personajes, 20 a 27 personajes ya dibujados), y quien escribe 0 no tiene que hacer nada más. Con todo en foto, las pasadas de estilo no se ejecutan. Si no, `TINTA` aplana los colores y saca las líneas de la profundidad, y `PINCEL` da las pinceladas del mundo, los dos a resolución interna y antes del suavizado; y `REVELA_E` sustituye al revelado. Un material que quiera luz por escalones llama a `estiloDe()` y `cel()`, como `DRAGON`. Lo que trae su propio dibujo escribe capa 2: donde el estilo no es foto, sale su color sin aplanar ni entintar (en lineal, y dividido por `Es.mas.y`, que es la exposición). Una pieza puede leer `f.dibujo` (0 foto, 1 dibujo) para pintar menos detalle suelto.
 
 ## Zonas
 
