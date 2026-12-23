@@ -42,4 +42,6 @@ addEventListener('pointerdown', () => { quieto = performance.now(); }); addEvent
 aplica(); requestAnimationFrame(va);
 const espera = setInterval(() => di(`${paso} · ${Math.round((performance.now() - desde) / 1000)} s`), 500);
 $('#c').addEventListener('click', () => { location.search = caida ? '' : '?plano=caida'; });
-crea({ canvas: lienzo, base, desde: caida ? 12.1 : 0, avisa: (s) => { paso = s; }, escala: +(q.get('escala') || 0) }).then((n) => { clearInterval(espera); m = n; if (!caida) m.linea(DEMO); mide(); aplica(true); }, (e) => { clearInterval(espera); falla(e); });
+// al irse suelta la gráfica: si no, abrir la página varias veces seguidas la va llenando
+const fin = new AbortController(); addEventListener('pagehide', () => { m = null; fin.abort(); }); addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+crea({ senal: fin.signal, canvas: lienzo, base, desde: caida ? 12.1 : 0, avisa: (s) => { paso = s; }, escala: +(q.get('escala') || 0) }).then((n) => { clearInterval(espera); m = n; if (!caida) m.linea(DEMO); mide(); aplica(true); }, (e) => { clearInterval(espera); if (!fin.signal.aborted) falla(e); });
