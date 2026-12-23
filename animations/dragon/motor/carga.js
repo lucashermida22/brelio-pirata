@@ -122,5 +122,5 @@ export async function dragon(url, plano, cuenta, piel) {
     const k = S.joints.findIndex((j) => g.nodes[j].name === nombre); if (k < 0) throw new Error(`El dragón no tiene el hueso ${nombre}`);
     return (t) => { const x = Math.min(nf - 1.001, Math.max(0, t * plano.fps)), i = Math.floor(x), a = (i * nh + k) * 3, b = a + nh * 3; return [0, 1, 2].map((c) => donde[a + c] + (donde[b + c] - donde[a + c]) * (x - i)); };
   };
-  return { vb, ib, tono, partes, nv, H, nh, nf, pose, hueso, propio: !!propio };
+  return { vb, ib, tono, partes, nv, H, nh, nf, pose, hueso, nombres: S.joints.map((j) => g.nodes[j].name), propio: !!propio };
 }

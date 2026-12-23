@@ -1,6 +1,6 @@
 // El anfiteatro entero, hecho con fórmulas: podio, dos graderíos, arquería en ruinas, puerta grande, estandartes y escombros.
 // Se construye en coordenadas de elipse: u (arco, de 0 a ARCOS), d (metros hacia fuera desde el borde del ruedo) e y.
-// Cada vértice: sitio (3 f32), normal (snorm8x4), foto en metros (2 f32), y [materia, luz que le llega, azar, 0] (unorm8x4). 28 bytes.
+// Cada vértice: sitio (3 f32), normal (snorm8x4), foto en metros (2 f32), [materia, luz que le llega, azar, 0] (unorm8x4) y [x, y, ancho, alto] en la cara, en milímetros (uint16x4), para gastar los cantos; ancho 0, sin cantos. 36 bytes.
 // materia: 0 bloques, 1 piedra gastada, 2 hueco oscuro, 3 tela, 4 hierro
 import { RUEDO, SOL } from './sitios.js';
 
@@ -19,14 +19,15 @@ const lejosSol = (u) => { const e = Math.abs(u - uSol) % ARCOS; return Math.min(
 
 export const CORTE = { podio: 3.1, filas1: 12, alza: 0.4, huella: 0.82, muro: 2.7, filas2: 8 };
 export function anfiteatro() {
-  let cap = 1 << 18, n = 0, F = new Float32Array(cap * 7), Bt = new Uint8Array(F.buffer), idx = [];
-  const vert = (p, no, uv, m, ao, r) => { if (n >= cap) { cap *= 2; const G = new Float32Array(cap * 7); G.set(F); F = G; Bt = new Uint8Array(F.buffer); } const o = n * 7, b = o * 4; F[o] = p[0]; F[o + 1] = p[1]; F[o + 2] = p[2]; for (let i = 0; i < 3; i++) Bt[b + 12 + i] = Math.round(no[i] * 127) & 255; F[o + 4] = uv[0]; F[o + 5] = uv[1]; Bt[b + 24] = m; Bt[b + 25] = Math.round(Math.min(1, ao) * 255); Bt[b + 26] = Math.floor(r * 255); return n++; };
-  const cara = (P, U, m, ao, r = 0) => { const a = [0, 1, 2].map((i) => P[1][i] - P[0][i]), b = [0, 1, 2].map((i) => P[3][i] - P[0][i]), c = [0, 1, 2].map((i) => P[2][i] - P[0][i]), q = (x, y) => [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; let no = q(a, b); if (Math.hypot(...no) < 1e-7) no = q(a, c); if (Math.hypot(...no) < 1e-7) no = q(c, b); const l = Math.hypot(...no) || 1; no = no.map((x) => x / l); const k = typeof ao === 'number' ? [ao, ao, ao, ao] : ao, i = P.map((p, j) => vert(p, no, U[j], m, k[j], r))[0]; idx.push(i, i + 1, i + 2, i, i + 2, i + 3); };
+  let cap = 1 << 18, n = 0, F = new Float32Array(cap * 9), Bt = new Uint8Array(F.buffer), Me = new Uint16Array(F.buffer), idx = [], cantos = 0;
+  const vert = (p, no, uv, m, ao, r, me) => { if (n >= cap) { cap *= 2; const G = new Float32Array(cap * 9); G.set(F); F = G; Bt = new Uint8Array(F.buffer); Me = new Uint16Array(F.buffer); } const o = n * 9, b = o * 4; F[o] = p[0]; F[o + 1] = p[1]; F[o + 2] = p[2]; for (let i = 0; i < 3; i++) Bt[b + 12 + i] = Math.round(no[i] * 127) & 255; F[o + 4] = uv[0]; F[o + 5] = uv[1]; Bt[b + 24] = m; Bt[b + 25] = Math.round(Math.min(1, ao) * 255); Bt[b + 26] = Math.floor(r * 255); for (let i = 0; i < 4; i++) Me[o * 2 + 14 + i] = Math.min(65535, Math.round(me[i] * 1000)); return n++; };
+  const cara = (P, U, m, ao, r = 0) => { const a = [0, 1, 2].map((i) => P[1][i] - P[0][i]), b = [0, 1, 2].map((i) => P[3][i] - P[0][i]), c = [0, 1, 2].map((i) => P[2][i] - P[0][i]), q = (x, y) => [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]]; let no = q(a, b); if (Math.hypot(...no) < 1e-7) no = q(a, c); if (Math.hypot(...no) < 1e-7) no = q(c, b); const l = Math.hypot(...no) || 1; no = no.map((x) => x / l); const k = typeof ao === 'number' ? [ao, ao, ao, ao] : ao, W = Math.hypot(...a), Hh = Math.hypot(...b), i = P.map((p, j) => vert(onda(p), no, U[j], m, k[j], r, cantos ? [j === 1 || j === 2 ? W : 0, j > 1 ? Hh : 0, W, Hh] : [0, 0, 0, 0]))[0]; idx.push(i, i + 1, i + 2, i, i + 2, i + 3); };
+  const onda = ([x, y, z]) => { if (y < 0.05) return [x, y, z]; const a = Math.sin(x * 1.31 + z * 0.77 + y * 0.6), b = Math.sin(z * 1.53 - x * 0.62 + y * 0.9 + 1.7), c = Math.sin(x * 0.83 + z * 1.17 + 4.1); return [x + a * 0.022, y + (c + a * b) * 0.024, z + b * 0.022]; };      // nada está ya del todo recto
   // cara en vertical a distancia d, o tumbada a altura y, o de perfil en u
   const frente = (u0, u1, d, y0, y1, m, ao, r) => { const w = ancho(d); cara([punto(u0, d, y0), punto(u1, d, y0), punto(u1, d, y1), punto(u0, d, y1)], [[u0 * w, y0], [u1 * w, y0], [u1 * w, y1], [u0 * w, y1]], m, ao, r); };
   const suelo = (u0, u1, d0, d1, y, m, ao, r) => { const w = ancho(d0); cara([punto(u0, d0, y), punto(u1, d0, y), punto(u1, d1, y), punto(u0, d1, y)], [[u0 * w, d0], [u1 * w, d0], [u1 * w, d1], [u0 * w, d1]], m, ao, r); };
   const perfil = (u, d0, d1, y0, y1, m, ao, r) => cara([punto(u, d0, y0), punto(u, d1, y0), punto(u, d1, y1), punto(u, d0, y1)], [[d0, y0], [d1, y0], [d1, y1], [d0, y1]], m, ao, r);
-  const caja = (u0, u1, d0, d1, y0, y1, m, ao = 0.9, r = 0) => { frente(u0, u1, d0, y0, y1, m, [ao * 0.75, ao * 0.75, ao, ao], r); frente(u0, u1, d1, y0, y1, m, ao * 0.8, r); perfil(u0, d0, d1, y0, y1, m, ao * 0.8, r); perfil(u1, d0, d1, y0, y1, m, ao * 0.8, r); suelo(u0, u1, d0, d1, y1, m, ao, r); suelo(u0, u1, d0, d1, y0, m, ao * 0.5, r); };
+  const caja = (u0, u1, d0, d1, y0, y1, m, ao = 0.9, r = 0) => { cantos = 1; frente(u0, u1, d0, y0, y1, m, [ao * 0.75, ao * 0.75, ao, ao], r); frente(u0, u1, d1, y0, y1, m, ao * 0.8, r); perfil(u0, d0, d1, y0, y1, m, ao * 0.8, r); perfil(u1, d0, d1, y0, y1, m, ao * 0.8, r); suelo(u0, u1, d0, d1, y1, m, ao, r); suelo(u0, u1, d0, d1, y0, m, ao * 0.5, r); cantos = 0; };
   // muro con un arco. techo(x) da la altura del muro en cada sitio: así salen las ruinas
   const arco = (u0, u1, d0, d1, y0, techo, hueco, imposta, m, r, fondo) => {
     const w = ancho(d0), L = (u1 - u0) * w, uc = (u0 + u1) / 2, X = []; for (const k of [0, 0.35, 0.7, 1]) X.push([-L / 2 + (L / 2 - hueco) * k, y0]);
@@ -60,7 +61,7 @@ export function anfiteatro() {
       const w = ancho(dd); cara([punto(u, dd + 0.5, yy - 0.3), punto(u + 1, dd + 0.5, yy - 0.3), punto(u + 1, dd + filas * huella + 0.5, yy + filas * alza - 0.3), punto(u, dd + filas * huella + 0.5, yy + filas * alza - 0.3)], [[u * w, 0], [(u + 1) * w, 0], [(u + 1) * w, filas], [u * w, filas]], 1, 0.35, r);
       for (let f = 0; f < filas; f++) {
         const d = dd + f * huella, y = yy + (f + 1) * alza, esc = 0.62 / ancho(d), cor = i % 2 === 0 ? [esc, 0.36, 0.7, 1] : [0, 0.3, 0.64, 1 - esc];
-        for (let j = 0; j < 3; j++) { const q = azar(i * 97 + f * 13 + j * 5 + s), falta = q > 0.965, dy = falta ? -alza * 0.7 : (azar(q * 71) - 0.5) * 0.05, dx = (azar(q * 33) - 0.5) * 0.06, a = cor[j] + 0.0015, b = cor[j + 1] - 0.0015; frente(u + a, u + b, d + dx, y - alza - 0.2, y + dy, 1, [0.3, 0.3, 0.9, 0.9], q); suelo(u + a, u + b, d + dx, d + huella + 0.12, y + dy, 1, [1, 1, 0.5, 0.5], q); }
+        for (let j = 0; j < 3; j++) { const q = azar(i * 97 + f * 13 + j * 5 + s), falta = q > 0.965, dy = falta ? -alza * 0.7 : (azar(q * 71) - 0.5) * 0.05, dx = (azar(q * 33) - 0.5) * 0.06, a = cor[j] + 0.0015, b = cor[j + 1] - 0.0015; cantos = 1; frente(u + a, u + b, d + dx, y - alza - 0.2, y + dy, 1, [0.3, 0.3, 0.9, 0.9], q); suelo(u + a, u + b, d + dx, d + huella + 0.12, y + dy, 1, [1, 1, 0.5, 0.5], q); cantos = 0; }
         if (i % 2 === 0) for (let j = 0; j < 2; j++) { const yy2 = y - alza * (j ? 0 : 0.5), d2 = d + (j * huella) / 2; frente(u - esc, u + esc, d2, yy2 - alza * 0.5 - 0.02, yy2, 0, [0.45, 0.45, 0.8, 0.8], r); suelo(u - esc, u + esc, d2, d2 + huella / 2 + 0.03, yy2, 0, [0.9, 0.9, 0.55, 0.55], r); perfil(u - esc, d2, d2 + huella / 2, yy2 - alza, yy2, 0, 0.5, r); perfil(u + esc, d2, d2 + huella / 2, yy2 - alza, yy2, 0, 0.5, r); }
       }
     }
@@ -68,6 +69,8 @@ export function anfiteatro() {
     suelo(u, u + 1, dMuro - 0.1, dMuro + 0.6, y1, 1, [0.9, 0.9, 0.5, 0.5], r);
     if (i % 2) arco(u, u + 1, dMuro + 0.5, dMuro + 2.4, y1, () => y2, 1.05, y1 + 1.15, 0, r, true); else { frente(u, u + 1, dMuro + 0.5, y1, y2, 0, [0.5, 0.5, 0.9, 0.9], r); }
     caja(u, u + 1, dMuro + 0.25, dMuro + 0.8, y2 - 0.1, y2 + 0.14, 1, 1, r); for (let j = 0; j < 9; j++) caja(u + (j + 0.38) / 9, u + (j + 0.62) / 9, dMuro + 0.38, dMuro + 0.56, y2 + 0.14, y2 + 0.72, 1, 0.85, r); caja(u, u + 1, dMuro + 0.32, dMuro + 0.64, y2 + 0.72, y2 + 0.88, 1, 1, r); suelo(u, u + 1, dMuro + 0.5, dSube + 0.1, y2, 1, 0.7, r);
+    // ---- por fuera, cerrado: que el sol no se cuele por debajo de las gradas
+    frente(u, u + 1, dTop + 1.75, -0.5, y3, 0, 0.8, r);
     // ---- arquería de arriba
     suelo(u, u + 1, dTop - 1.6, dTop + 3, y3, 1, 0.75, r);
     const e = lejosSol(u + 0.5), alto = 8.6 + (azar(i * 3.3) > 0.42 ? 3.2 : 0), sano = Math.min(1, Math.max(0, (e - 5.5) / 5)), falla = azar(i * 7.7) < 0.12 ? 0.55 : 1;
@@ -81,14 +84,18 @@ export function anfiteatro() {
     if (!puerta && (i % 4 === 1 || i % 4 === 3) && e > 5) { const d = dMuro + 0.34, w = 0.75 / ancho(d), yb = y2 + 0.6, H = 5.2; for (let q = 0; q < 8; q++) for (let x = 0; x < 3; x++) { const X = (k) => u + (i % 4 === 1 ? 0 : 1) - w + (2 * w * k) / 3, Y = (k) => yb - (H * k) / 8, D = (k) => d - 0.15 - Math.max(0, k) * 0.12; const P = [[x, q], [x + 1, q], [x + 1, q + 1], [x, q + 1]]; cara(P.map(([a, b]) => punto(X(a), D(b), Y(b))), P.map(([a, b]) => [a / 3, b / 8]), 3, 1, r); } }
   }
   // ---- puerta grande, bajo el sol: dos torres, un arco alto y su remate
-  { const u = uPuerta, w = ancho(0), k = (m) => m / w; arco(u - k(5), u + k(5), -1.6, 1.7, 0, () => 9.4, 2.3, 4.2, 0, 0.3, true); caja(u - k(5.3), u + k(5.3), -1.95, 1.9, 9.4, 9.9, 1, 1, 0.2); caja(u - k(3), u + k(3), -1.4, 1.5, 9.9, 13, 0, 1, 0.6); frente(u - k(0.9), u + k(0.9), -1.43, 10.4, 12.4, 2, 0.12, 0); caja(u - k(3.4), u + k(3.4), -1.7, 1.7, 13, 13.45, 1, 1, 0.4); caja(u - k(1.6), u + k(1.6), -1.2, 1.2, 13.45, 14.3, 1, 1, 0.7);
+  { const u = uPuerta, w = ancho(0), k = (m) => m / w; arco(u - k(5), u + k(5), -1.6, 1.7, 0, () => 9.4, 2.3, 4.2, 0, 0.3, true); caja(u - k(5.3), u + k(5.3), -1.95, 1.9, 9.4, 9.9, 1, 1, 0.2); caja(u - k(3), u + k(3), -1.4, 1.5, 9.9, 13, 0, 1, 0.6); caja(u - k(4.6), u + k(4.6), -0.9, 0.1, 9.8, 11.4, 0, 1, 0.35); frente(u - k(0.9), u + k(0.9), -1.43, 10.4, 12.4, 2, 0.12, 0); caja(u - k(3.4), u + k(3.4), -1.7, 1.7, 13, 13.45, 1, 1, 0.4); caja(u - k(1.6), u + k(1.6), -1.2, 1.2, 13.45, 14.3, 1, 1, 0.7);
     for (const s of [-4.2, -3, 3, 4.2]) { columna(u + k(s), -2.15, 0, 6.6, 0.4, 1, 0.5); caja(u + k(s) - k(0.55), u + k(s) + k(0.55), -2.75, -1.6, 6.95, 7.4, 1, 1, 0.3); } caja(u - k(5.2), u + k(5.2), -2.8, -1.5, 7.4, 7.8, 1, 1, 0.1); for (const s of [-4.4, 4.4]) { caja(u + k(s) - k(0.5), u + k(s) + k(0.5), -1.2, 0.2, 9.9, 12, 0, 1, 0.4); caja(u + k(s) - k(0.65), u + k(s) + k(0.65), -1.4, 0.4, 12, 12.3, 1, 1, 0.4); }
     for (let j = -7; j <= 7; j++) caja(u + k(j * 0.3) - k(0.035), u + k(j * 0.3) + k(0.035), -0.2, -0.13, 0, 6.4, 4, 0.8, 0); for (let j = 0; j < 11; j++) caja(u - k(2.3), u + k(2.3), -0.22, -0.16, 0.3 + j * 0.58, 0.37 + j * 0.58, 4, 0.8, 0); }
   // ---- escombros al pie de lo caído
   for (let i = 0; i < 420; i++) { const a = azar(i * 1.3), b = azar(i * 2.9), c = azar(i * 4.7), fuera = i % 3 === 0, u = fuera ? a * ARCOS : uSol + (a - 0.5) * 17, d = fuera ? 0.4 - 1.6 * c * c - 0.4 : 1.6 + c * (dTop - 2), y = d < 0.2 ? 0 : d < dMuro ? podio + Math.floor((d - 1.6) / huella + 1) * alza : d < dSube ? y2 : y2 + Math.floor((d - dSube) / huella + 1) * alza, t = (0.12 + 0.55 * b * b) * (fuera ? 0.6 : 1), o = punto(u, d, Math.min(y, y3));
     const e = [azar(i * 5.1) * 6, (azar(i * 6.1) - 0.5) * 0.9, (azar(i * 7.3) - 0.5) * 0.9], g = (p) => { let [x, y4, z] = p; [y4, z] = [y4 * Math.cos(e[1]) - z * Math.sin(e[1]), y4 * Math.sin(e[1]) + z * Math.cos(e[1])]; [x, y4] = [x * Math.cos(e[2]) - y4 * Math.sin(e[2]), x * Math.sin(e[2]) + y4 * Math.cos(e[2])]; return [o[0] + x * Math.cos(e[0]) + z * Math.sin(e[0]), o[1] + y4 + t * 0.35, o[2] - x * Math.sin(e[0]) + z * Math.cos(e[0])]; };
-    const V = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => g([(q & 1 ? 1 : -1) * t * (0.75 + 0.35 * azar(i + q)), (q & 2 ? 1 : -1) * t * 0.55 * (0.7 + 0.4 * azar(i * 3 + q)), (q & 4 ? 1 : -1) * t * (0.7 + 0.4 * azar(i * 5 + q))])); for (const q of [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]) cara(q.map((x) => V[x]), [[i, 0], [i + 2 * t, 0], [i + 2 * t, 2 * t], [i, 2 * t]], 0, q.map((x) => (x & 2 ? 0.95 : 0.55)), azar(i)); }
-  return { vb: F.slice(0, n * 7), ib: new Uint32Array(idx), nv: n };
+    const V = [0, 1, 2, 3, 4, 5, 6, 7].map((q) => g([(q & 1 ? 1 : -1) * t * (0.75 + 0.35 * azar(i + q)), (q & 2 ? 1 : -1) * t * 0.55 * (0.7 + 0.4 * azar(i * 3 + q)), (q & 4 ? 1 : -1) * t * (0.7 + 0.4 * azar(i * 5 + q))])); cantos = 1; for (const q of [[0, 1, 3, 2], [4, 5, 7, 6], [0, 1, 5, 4], [2, 3, 7, 6], [0, 2, 6, 4], [1, 3, 7, 5]]) cara(q.map((x) => V[x]), [[i, 0], [i + 2 * t, 0], [i + 2 * t, 2 * t], [i, 2 * t]], 0, q.map((x) => (x & 2 ? 0.95 : 0.55)), azar(i)); cantos = 0; }
+  return { vb: F.slice(0, n * 9), ib: new Uint32Array(idx), nv: n };
 }
-// El suelo: un disco que se mete un poco bajo el podio
-export function ruedo(k = 96) { const p = [], i = []; p.push(0, 0, 0); for (let j = 0; j < k; j++) { const a = (j / k) * TAU; p.push((A + 0.9) * Math.cos(a), 0, (B + 0.9) * Math.sin(a)); i.push(0, j + 1, ((j + 1) % k) + 1); } return { vb: new Float32Array(p), ib: new Uint32Array(i) }; }
+// El suelo: llano, y al llegar al podio la arena que ha ido amontonando el viento, más en unos sitios que en otros
+export function ruedo(k = 256) {
+  const p = [0, 0, 0], i = [], F = [-9, -1.7, -1.1, -0.6, -0.2, 0.5]; const sube = [0, 0, 0.10, 0.42, 0.85, 1.05];
+  F.forEach((d, f) => { for (let j = 0; j < k; j++) { const a = (j / k) * TAU, m = 0.30 * (0.55 + 0.45 * Math.sin(a * 7 + 1)) * (0.6 + 0.4 * Math.sin(a * 23 + 2)) + 0.05 * Math.sin(a * 61); p.push((A + d) * Math.cos(a), sube[f] * Math.max(0.03, m), (B + d) * Math.sin(a)); const x = 1 + f * k + j, y = 1 + f * k + ((j + 1) % k); if (!f) i.push(0, x, y); else i.push(x - k, x, y, x - k, y, y - k); } });
+  return { vb: new Float32Array(p), ib: new Uint32Array(i) };
+}
