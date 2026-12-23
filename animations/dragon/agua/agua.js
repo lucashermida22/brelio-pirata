@@ -1,6 +1,8 @@
 // Agua de la cascada: cortina, estallido al paso del dragón, gotas, bruma del choque y agua de las alas.
 // WebGPU puro y sin dependencias. No guarda estado entre fotogramas: cada punto sale de una fórmula del
 // segundo pedido, así que se puede saltar a cualquier momento. Cómo se usa y cómo funciona, en LEEME.md.
+import { HEBRAS, REDUCE, LAMINAS, COLS, FILAS, CAPAS, LADO } from './laminas.js';
+
 const COMUN = /* wgsl */`
 struct F {
   vp: mat4x4f,
@@ -14,9 +16,9 @@ struct F {
   s: vec4f,        // rango de etiquetas del mapa de golpes, inicio y duración de los golpes
   x: vec4f,        // rango en x del mapa, etiqueta de la rotura, volumen de la luz (semilado)
   lc: vec4f,       // centro del volumen de luz, w = primer hilo que no es de ala
-  lu: vec4f, lv: vec4f,
+  lu: vec4f, lv: vec4f,     // ejes de la luz; w = altura de la primera y de la última fila de láminas
   cur: vec4f,      // primera etiqueta de la cortina, puntos por segundo, opacidad por punto, primera fila
-  est: vec4f,      // etiqueta inicial, puntos por segundo, opacidad por punto, -
+  est: vec4f,      // etiqueta inicial, puntos por segundo, opacidad por punto, cuánto pintan los puntos de la cortina sin romper (1 sin láminas)
   hil: vec4f,      // etiqueta inicial, puntos por segundo, opacidad por punto, número de hilos
   hp: vec4f,       // hilos: inicio en segundos del plano, muestras por segundo, muestras, 1/400
   org: vec4f,      // xyz del origen, w = última etiqueta del mapa
@@ -163,7 +165,7 @@ struct T { i0: u32, tipo: u32, n: u32, paso: u32 };
 @group(1) @binding(3) var luz: texture_3d<f32>;
 @compute @workgroup_size(128) fn pinta(@builtin(global_invocation_id) g: vec3u, @builtin(num_workgroups) nw: vec3u) {
   let j = g.x+g.y*nw.x*128u; if (j >= t.n) { return; }
-  let i = cual(t.i0, t.tipo, j); var q = punto(i, t.tipo, f.ojo.w); if (q.o <= .002) { return; }
+  let i = cual(t.i0, t.tipo, j); var q = punto(i, t.tipo, f.ojo.w); if (q.c == 0u) { q.o *= f.est.w; } if (q.o <= .002) { return; }
   let c0 = f.vp*vec4f(q.p, 1.); if (c0.w < select(.4, 12., t.tipo == 2u)) { return; }     // de cerca, lo que escurre ya se ve gota a gota
   let n0 = c0.xy/c0.w; if (any(abs(n0) > vec2f(1.08))) { return; }
   let h = h3(vec3u(i, 97u, t.tipo)); let W = u32(f.tam.x); let H = u32(f.tam.y); let nc = W*H;
@@ -253,7 +255,11 @@ struct V { @builtin(position) p: vec4f, @location(0) uv: vec2f };
 fn capa(d: vec3f, bajo: vec4f) -> vec4f { let o = max(d.x, 1e-4); let al = 1.-exp(-d.x); let L = f.solc.rgb*(d.y/o)+f.cielo.rgb*(d.z/o); return vec4f(L*al, al)+bajo*(1.-al); }
 @fragment fn fs(v: V) -> Sale {
   let A = textureSampleLevel(a, fijo, v.uv, 0.).xyz; let B = textureSampleLevel(b, fijo, v.uv, 0.).xyz; let C = textureSampleLevel(c, fijo, v.uv, 0.).xyz;
-  let r = capa(A, capa(C, capa(B, vec4f(0.)))); if (r.a < .002) { discard; } return sale(r, v.uv, f.cielo.w);
+  let r = capa(A, capa(C, capa(B, vec4f(0.)))); if (r.a < .002) { discard; }
+  // casi todo lo que se ve en esta capa cae con la cortina: ese es su movimiento
+  let n = v.uv*vec2f(2., -2.)+vec2f(-1., 1.); let T = transpose(f.vp); let u = (T[0]-n.x*T[3]).xyz; let e = (T[1]-n.y*T[3]).xyz; var d = cross(u, e); d *= sign(dot(d, T[3].xyz));
+  let k = (f.labio.z+5.4-f.ojo.z)/d.z; let q = f.ojo.xyz+d*k; let y = f.labio.y-q.y; if (k <= 0. || y < 0.) { return sale(r, v.uv, f.cielo.w); }
+  return saleM(r, v.uv, f.cielo.w, q, vec3f(0., -min(sqrt(2.*f.fis.x*y), f.fis.x/f.fis.y*.85), 0.));
 }`;
 const GOTAS = /* wgsl */`
 struct T { i0: u32, tipo: u32, n: u32, paso: u32 };
@@ -291,11 +297,12 @@ const mult = (a, b) => { const r = new Float32Array(16); for (let i = 0; i < 4; 
 // Cómo sale el color. Un motor puede cambiarlo (su bruma, su capa de movimiento): ver motor/agua.js.
 const SALE = /* wgsl */`fn solAgua(p: vec3f) -> f32 { return solHorneado(p); }
 struct Sale { @location(0) c: vec4f };
-fn sale(c: vec4f, uv: vec2f, z: f32) -> Sale { return Sale(c); }\n`;
+fn sale(c: vec4f, uv: vec2f, z: f32) -> Sale { return Sale(c); }
+fn saleM(c: vec4f, uv: vec2f, z: f32, p: vec3f, v: vec3f) -> Sale { return Sale(c); }     // p y v: sitio y velocidad del agua, para quien lleve capa de movimiento\n`;
 const PRE = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } };
 
 /** Lee agua.bin (gzip) y prepara todo. `calidad`: 1 = plena; 0,5 = la mitad de puntos. `escala`: resolución de la capa de agua. */
-export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, escala = .5, invertida = false, cortina = true, datos, anfitrion = {} } = {}) {
+export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, escala = .5, invertida = false, cortina = true, laminas = true, estallido = true, datos, anfitrion = {} } = {}) {
   let bruto = datos || await (await fetch(new URL('agua.bin', new URL(base, globalThis.location?.href)))).arrayBuffer();
   const u8 = new Uint8Array(bruto); if (u8[0] === 0x1f && u8[1] === 0x8b) bruto = await new Response(new Blob([bruto]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const nc = new DataView(bruto).getUint32(0, true), C = JSON.parse(new TextDecoder().decode(new Uint8Array(bruto, 4, nc)));
@@ -344,6 +351,7 @@ export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, esc
     luz: dev.createBindGroupLayout({ entries: [ec(0, { buffer: {} }), ec(1, st), ec(2, { buffer: { type: 'read-only-storage' } }), ec(3, { storageTexture: { format: 'rgba16float', viewDimension: '3d' } }), ec(4, st)] }),
     reune: dev.createBindGroupLayout({ entries: [ec(0, st), ...[1, 2, 3].map((i) => ec(i, { storageTexture: { format: 'rgba16float' } }))] }),
     junta: dev.createBindGroupLayout({ entries: [0, 1, 2].map((i) => ({ binding: i, visibility: GPUShaderStage.FRAGMENT, ...t2 })) }),
+    laminas: dev.createBindGroupLayout({ entries: [t2, { sampler: {} }, { texture: { sampleType: 'depth' } }, t3].map((x, binding) => ({ binding, visibility: GPUShaderStage.FRAGMENT, ...x })) }),
     gotas: dev.createBindGroupLayout({ entries: [0, 1, 2, 3].map((i) => ({ binding: i, visibility: GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, ...[{ buffer: {} }, { texture: { sampleType: 'depth' } }, t3, t2][i] })) }),
   };
   const mod = (code) => dev.createShaderModule({ code: COMUN + code }), lay = (l, ...mas) => dev.createPipelineLayout({ bindGroupLayouts: [g0, l, ...mas] });
@@ -353,6 +361,18 @@ export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, esc
   const [cPinta, cSiembra, cCuerpo, cArriba, cSuma, cNitido, cBruma, rJunta, rGotas] = await Promise.all([comp(mp, L.puntos, 'pinta', ...grupos), comp(ml, L.luz, 'siembra'), comp(ml, L.luz, 'cuerpo'), comp(ml, L.luz, 'arriba'), comp(ml, L.luz, 'suma'), comp(mr, L.reune, 'nitido'), comp(mr, L.reune, 'bruma'),
     dev.createRenderPipelineAsync({ layout: lay(L.junta, ...grupos), vertex: { module: mj, entryPoint: 'vs' }, fragment: { module: mj, entryPoint: 'fs', targets: objetivos } }),
     dev.createRenderPipelineAsync({ layout: lay(L.gotas, ...grupos), vertex: { module: mg, entryPoint: 'vs' }, fragment: { module: mg, entryPoint: 'fs', targets: objetivos }, primitive: { topology: 'triangle-strip' } })]);
+  // láminas: malla que cae y su textura de hebras, tejida al cargar
+  let La = null;
+  if (cortina && laminas) {
+    const m = mod(wgsl + LAMINAS), NM = Math.log2(LADO) - 1, he = dev.createTexture({ size: [LADO, LADO], format: 'rgba8unorm', mipLevelCount: NM, usage: TU.TEXTURE_BINDING | TU.STORAGE_BINDING }), v1 = (i) => he.createView({ baseMipLevel: i, mipLevelCount: 1 });
+    const suelto = (code, entryPoint) => dev.createComputePipelineAsync({ layout: 'auto', compute: { module: dev.createShaderModule({ code }), entryPoint } });
+    const [teje, baja, pinta] = await Promise.all([suelto(HEBRAS, 'teje'), suelto(REDUCE, 'baja'), dev.createRenderPipelineAsync({ layout: lay(L.laminas, ...grupos), vertex: { module: m, entryPoint: 'vs' }, fragment: { module: m, entryPoint: 'fs', targets: objetivos } })]);
+    const en = dev.createCommandEncoder(), c = en.beginComputePass(); c.setPipeline(teje); c.setBindGroup(0, dev.createBindGroup({ layout: teje.getBindGroupLayout(0), entries: [{ binding: 0, resource: v1(0) }] })); c.dispatchWorkgroups(LADO / 8, LADO / 8); c.setPipeline(baja);
+    for (let i = 1; i < NM; i++) { c.setBindGroup(0, dev.createBindGroup({ layout: baja.getBindGroupLayout(0), entries: [{ binding: 0, resource: v1(i) }, { binding: 1, resource: v1(i - 1) }] })); const k = Math.ceil((LADO >> i) / 8); c.dispatchWorkgroups(k, k); } c.end(); dev.queue.submit([en.finish()]);
+    const ix = new Uint16Array(COLS * FILAS * 6); let o = 0; for (let y = 0; y < FILAS; y++) for (let x = 0; x < COLS; x++) { const i = y * (COLS + 1) + x, j = i + COLS + 1; ix.set([i, j, i + 1, i + 1, j, j + 1], o); o += 6; }
+    const ib = dev.createBuffer({ size: ix.byteLength, usage: BU.INDEX | BU.COPY_DST }); dev.queue.writeBuffer(ib, 0, ix);
+    La = { he, ib, pinta, ver: false, sam: dev.createSampler({ addressModeU: 'repeat', addressModeV: 'repeat', magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: 8 }) };
+  }
   const gl = tandas.map((b) => dev.createBindGroup({ layout: L.luz, entries: [{ binding: 0, resource: { buffer: b } }, { binding: 1, resource: { buffer: cel } }, { binding: 2, resource: { buffer: bul } }, { binding: 3, resource: T.luz.createView() }, { binding: 4, resource: { buffer: cie } }] }));
   let S = null;
   function medida(an, al) {
@@ -381,12 +401,12 @@ export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, esc
     // la franja que tiñe de sombra es algo mayor que la que se ve
     const s0 = mira ? w - tau(C.labio[1] - Math.max(0, ya - 11)) : 0, s1 = mira ? w - tau(Math.max(.5, C.labio[1] - yb - 10)) + (yb > C.labio[1] - 9 ? 1.6 : .1) : 0, dur = Math.max(.2, s1 - s0), rC = 9e5 * calidad, nC = mira && cortina ? Math.min(6e6 * calidad, dur * rC) : 0, dw = w - wr;
     // del estallido, solo las celdas ya golpeadas y que aún se ven
-    const vive = 1.3 - .8 * Math.min(1, Math.max(0, (dw - .7) / .7)), e0 = van(w - vive), nE = w > C.w[0] ? Math.floor((van(w) - e0) * POR * Math.min(1, calidad / .7)) : 0, nH = w > C.w[0] && dw < 7 ? 1.6e5 * calidad : 0;
+    const vive = 1.3 - .8 * Math.min(1, Math.max(0, (dw - .7) / .7)), e0 = van(w - vive), nE = estallido && w > C.w[0] ? Math.floor((van(w) - e0) * POR * Math.min(1, calidad / .7)) : 0, nH = w > C.w[0] && dw < 7 ? 1.6e5 * calidad : 0;
     const area = C.ancho * 30 * 1.0, cerca = 17;
     const cd = Math.hypot(ojo[0] - C.labio[0], ojo[1] - 74, ojo[2] - z74), ba = 400000; // etiquetas positivas
     F.set(vp, 0); F.set([...ojo, w], 16); F.set([...s, obturador / fps * corre], 20); F.set([...sol.color, invertida ? 1 : 0], 24); F.set([...cielo, cd - 2.6], 28); F.set([S.w, S.h, S.bw, S.bh], 32);
-    F.set([...C.labio, C.ancho], 36); F.set([C.g, K, C.vz, pxm], 40); F.set([C.s[0], C.s[1], C.w[0], C.w[1]], 44); F.set([C.x[0], C.x[1], C.w[0] + .06, 36], 48); F.set([-17, 72, -418, C.hilos_ala], 52); F.set([...a, 0], 56); F.set([...b, 0], 60);
-    F.set([s0, rC, 1.75 * area / Math.max(rC, 1), 0], 64); F.set([C.s[0], 0, 2000 / (NS * NX * POR), 0], 68); F.set([w - 2.6, 1.6e5 * calidad / 2.6, 420 / (1.6e5 * calidad), H.n], 72); F.set([C.hilos_t[0], C.hilos_t[1], H.m, wf], 76); F.set([...C.origen, wf + 2], 80); F.set([...C.sol_lo, 0], 84); F.set([...C.sol_hi, 0], 88);
+    F.set([...C.labio, C.ancho], 36); F.set([C.g, K, C.vz, pxm], 40); F.set([C.s[0], C.s[1], C.w[0], C.w[1]], 44); F.set([C.x[0], C.x[1], C.w[0] + .06, 36], 48); F.set([-17, 72, -418, C.hilos_ala], 52); F.set([...a, Math.min(C.labio[1], yb + 5)], 56); F.set([...b, Math.max(-1, ya - 5)], 60); if (La) La.ver = mira;
+    F.set([s0, rC, 1.75 * area / Math.max(rC, 1), 0], 64); F.set([C.s[0], 0, 2000 / (NS * NX * POR), La ? .4 : 1], 68); F.set([w - 2.6, 1.6e5 * calidad / 2.6, 420 / (1.6e5 * calidad), H.n], 72); F.set([C.hilos_t[0], C.hilos_t[1], H.m, wf], 76); F.set([...C.origen, wf + 2], 80); F.set([...C.sol_lo, 0], 84); F.set([...C.sol_hi, 0], 88);
     const quedan = Math.round(1024 * Math.min(1, Math.max(.12, (cerca / cd) ** 1.7))), n = [Math.floor(nC / 1024) * quedan, nE | 0, nH | 0];
     F.set([quedan, 1024 / quedan, 1, vive], 100);
     const i0 = [Math.max(0, Math.floor((s0 + 20) * rC / 1024) * 1024), e0 * POR, Math.max(0, Math.floor((w - 2.6 + 20) * 1.6e5 * calidad / 2.6))];
@@ -408,8 +428,10 @@ export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, esc
   /** Dentro del pase de color (sin profundidad): `fondo` es una copia de lo ya pintado, para ver a través de las gotas. */
   function dibuja(r, { prof, fondo }) {
     const pv = vis(prof), cv = vis(fondo);
-    r.setBindGroup(0, grupo0); r.setPipeline(rJunta); r.setBindGroup(1, dev.createBindGroup({ layout: L.junta, entries: [S.a, S.b, S.c].map((x, i) => ({ binding: i, resource: x.createView() })) })); r.draw(3);
+    r.setBindGroup(0, grupo0);
+    if (La?.ver) { r.setPipeline(La.pinta); r.setIndexBuffer(La.ib, 'uint16'); r.setBindGroup(1, dev.createBindGroup({ layout: L.laminas, entries: [La.he.createView(), La.sam, pv, T.luz.createView()].map((resource, binding) => ({ binding, resource })) })); r.drawIndexed(COLS * FILAS * 6, CAPAS); }
+    r.setPipeline(rJunta); r.setBindGroup(1, dev.createBindGroup({ layout: L.junta, entries: [S.a, S.b, S.c].map((x, i) => ({ binding: i, resource: x.createView() })) })); r.draw(3);
     r.setPipeline(rGotas); [[1, 4], [2, 3]].forEach(([i, p]) => { if (!nn[i]) return; r.setBindGroup(1, dev.createBindGroup({ layout: L.gotas, entries: [{ binding: 0, resource: { buffer: tg[i - 1] } }, { binding: 1, resource: pv }, { binding: 2, resource: T.luz.createView() }, { binding: 3, resource: cv }] })); r.draw(4, Math.floor(nn[i] / p)); });
   }
-  return { calcula, dibuja, medida, agua, destruye() { for (const x of [...Object.values(T), uni, cel, cie, bul, ...tandas, ...tg, S.cap, S.a, S.b, S.c]) x.destroy(); } };
+  return { calcula, dibuja, medida, agua, destruye() { for (const x of [...Object.values(T), uni, cel, cie, bul, ...tandas, ...tg, S.cap, S.a, S.b, S.c, ...(La ? [La.he, La.ib] : [])]) x.destroy(); } };
 }
