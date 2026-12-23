@@ -1,4 +1,4 @@
-// Cascada en volumen, bruma con rayos de sol y gotas.
+// Cascadas en volumen y bruma con rayos de sol. Las gotas y la cascada grande, en ../agua/agua.js.
 export const BRUMA = /* wgsl */`
 @group(1) @binding(0) var sale: texture_storage_3d<rgba16float, write>; @group(1) @binding(1) var antes: texture_3d<f32>;
 fn densidad(p: vec3f) -> f32 {
@@ -72,35 +72,4 @@ fn agua(p: vec3f, c: Caida, fino: bool) -> Pt {
   }
   if (pm < .003) { discard; } zm /= pm; let al = 1. - tr; let z = zm / ln; let p = O + R * zm; let bb = bruma(v.s.xy * M.tam.zw, z); let va = vCae(H - p.y) * M.t.z;
   return Sale(vec4f(L * bb.a + bb.rgb * al, al), vec4f(vel(p, p + vec3f(0., va, 0.)), 0., al * .85));
-}`;
-
-// Cada gota se calcula entera a partir de su número: sirve para ir a cualquier instante sin simular lo anterior.
-export const GOTAS = /* wgsl */`
-struct Sal { a: vec4f, b: vec4f };       // sitio y segundo (del agua) en que la piel toca la cortina; velocidad y vértice
-@group(2) @binding(0) var<storage, read> Sa: array<Sal>; @group(2) @binding(1) var<storage, read> rit: array<f32>;    // segundo del agua en cada fotograma
-struct V { @builtin(position) s: vec4f, @location(0) uv: vec2f, @location(1) c: vec3f, @location(2) z: f32, @location(3) k: vec3f, @location(4) @interpolate(flat) m: vec2f };
-fn vuela(p0: vec3f, v0: vec3f, e: f32, k: f32) -> vec3f { let a = (1. - exp(-k * e)) / k; let vt = vec3f(0., -G / k, 0.); return p0 + vt * e + (v0 - vt) * a; }
-@vertex fn vs(@builtin(vertex_index) iv: u32, @builtin(instance_index) n: u32) -> V {
-  var o: V; o.s = vec4f(0., 0., -1., 1.); let T = M.t.y; let h = azar(n * 3u + 1u); let h2 = azar(n * 3u + 2u); let ns = arrayLength(&Sa); let clase = CLASE;
-  var p0: vec3f; var v0: vec3f; var nace: f32; var r = 0.; var al = 1.; var k = 1.; var vida = 3.;
-  let sa = Sa[u32(h.x * f32(ns)) % ns]; let di = normalize(h2.xyz * 2. - 1. + vec3f(0., .15, .3));
-  if (clase < 2) { nace = sa.a.w + h.y * h.y * .35; p0 = sa.a.xyz + (h2.xyz - .5) * .7; }
-  if (clase == 0) { let fu = h.z * h.z; v0 = sa.b.xyz * (.35 + .8 * h2.w) + di * (2. + 9. * fu) + vec3f(0., 2.5 * h.w, 2. * h.w); r = mix(.012, .075, pow(h.w, 5.)); k = mix(1.5, .25, sat(r / .06)); vida = 4.5; }
-  if (clase == 1) { v0 = sa.b.xyz * (.25 + .55 * h2.w) + di * 3.6; r = .22 + .5 * h.w; k = 1.3; vida = 1.1 + 1.5 * h.z; }
-  if (clase == 2) {      // escurre de las alas y el cuerpo
-    let sal = sa.a.w; let f = sal + pow(h.y, 1.6) * 3.4; nace = f; if (T < nace) { return o; } var fr = 0.; { var lo = 0u; var hi = arrayLength(&rit) - 1u; for (var i = 0; i < 9; i++) { let m = (lo + hi) / 2u; if (rit[m] < nace) { lo = m; } else { hi = m; } } fr = f32(lo) + sat((nace - rit[lo]) / max(rit[hi] - rit[lo], 1e-4)); }
-    fr = clamp(fr, 1.1, M.pose.w - 1.2); let e = Vs[u32(sa.b.w)]; let pp = aplica(matriz(e, fr), vec4f(e.p, 1.)); let p1 = aplica(matriz(e, fr - 1.), vec4f(e.p, 1.)); let ff = u32(fr); let dt = max(rit[ff] - rit[ff - 1u], .004); p0 = pp + (h2.xyz - .5) * .12; v0 = (pp - p1) / dt * .8 + di * .9; r = mix(.01, .04, pow(h.w, 3.)); k = .5; vida = 3.; }
-  let e = T - nace; if (e < 0. || e > vida) { return o; } let p = vuela(p0, v0, e, k); if (p.y < 0.) { return o; }
-  let q = vuela(p0, v0, max(e - M.t.w, 0.), k); let z = dot(p - M.cam.xyz, M.f.xyz); if (z < 1.2) { return o; }
-  let co = vec2f(f32(iv & 1u), f32(iv >> 1u)) * 2. - 1.; let A = M.vp * vec4f(p, 1.); let as2 = M.tam.xy; var px = r / z / M.u.w * as2.y * .5;     // radio en puntos
-  if (clase == 1) { let g = 1. + 3.4 * (1. - exp(-e * 1.1)); px *= g; al = .2 * smoothstep(2., 14., z) * sat(e * 9.) * pow(1. - e / vida, 1.6); o.s = vec4f(A.xy + co * px * 2. * M.tam.zw * A.w, A.zw); o.m = vec2f(h.w * 7. + e * .13, r * g); }
-  else { let B = M.vp * vec4f(q, 1.); var d = (A.xy / A.w - B.xy / B.w) * as2 * .5; let l = length(d); let di2 = select(vec2f(0., 1.), d / max(l, 1e-4), l > .01); let pe = vec2f(-di2.y, di2.x); let an = max(px, .62); al = min(px * px / (an * an), 1.) * (an * 2. / (an * 2. + l)) * 1.6; al = min(al, 1.) * smoothstep(1.2, 9., z); if (al < .004) { return o; }
-    let des = pe * co.x * an + di2 * (co.y * (an + l * .5) - l * .5); o.s = vec4f(A.xy + des * 2. * M.tam.zw * A.w, A.zw); al *= sat((vida - e) * 2.); o.m = vec2f(0., r); }
-  let V0 = normalize(p - M.cam.xyz); let mu = dot(V0, M.sol.xyz); let so = solMontana1(p) * solDragon1(p + M.sol.xyz * .2);
-  o.c = select(ESOL * PI * so * (fase(mu, .86) * 1.1 + .035) + vec3f(.55, .68, .88) * .6, ESOL * PI * so * (fase(mu, .7) * .7 + .05) + vec3f(.55, .68, .88) * .55, clase == 1); let bb = bruma(o.s.xy / o.s.w * vec2f(.5, -.5) + .5, z); o.c = o.c * bb.a + bb.rgb; o.uv = co; o.z = z; o.k = vec3f(al, h2.xy * 9.); return o;
-}
-@fragment fn fs(v: V) -> Sale {
-  let z = zEscena(v.s.xy); let r2 = dot(v.uv, v.uv); if (r2 > 1. || z < v.z) { discard; } var a = v.k.x;
-  if (CLASE == 1) { let n = textureSampleLevel(tRui, sRep, vec3f(v.uv * .11 + v.k.yz, v.m.x), 0.); let n2 = textureSampleLevel(tRui, sRep, vec3f(v.uv * .31 + v.k.zy, v.m.x), 0.); a *= smoothstep(.0, .5, (1. - sqrt(r2)) * 1.1 + (n.a - .55) * 1.5 + (n2.a - .5) * .7) * sat((z - v.z) / 1.2); } else { a *= 1. - r2 * .7; }
-  return Sale(vec4f(v.c * a, a), vec4f(0., 0., 0., 0.));
 }`;

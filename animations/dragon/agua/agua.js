@@ -47,7 +47,11 @@ fn vcae(a: f32) -> vec3f { let k = f.fis.y; let q = exp(-k*a); return vec3f(0., 
 // un trozo de agua (x en el labio, hueco en grosor, etiqueta = instante en que salió del labio)
 fn trozo(x: f32, zo: f32, s: f32, w: f32, h: vec3f, op: f32) -> P {
   var q: P; let a = w-s; q.o = op; q.r = 0.; q.c = 0u; q.b = 0.;
-  if (a <= .02) { q.o = 0.; return q; }
+  let labio = n3(vec3f(x*.09, .37, .2)).x*1.5 + n3(vec3f(x*.33, .71, .5)).x*.7;
+  if (a <= 0.) {     // aún no ha caído: resbala por encima de la roca, en capa fina
+    if (a < -1.6) { q.o = 0.; return q; } let u = -a; let fina = (zo/2.2+.5);
+    q.p = vec3f(x+n3(vec3f(x*.3, s*2., .1)).x*.3, f.labio.y+labio*.35+.12+fina*.45+u*u*.5, f.labio.z+labio-u*(f.fis.z*(1.+u))); q.v = vec3f(0., -u, f.fis.z*(1.+2.*u)); q.o = op*.05*smoothstep(1.6, .9, u); return q;
+  }
   // la cortina se rasga sola: empujones suaves que crecen al caer
   let m = vec3f(x, s*30., zo);
   let abre = 1.-exp(-.35*a);
@@ -58,7 +62,9 @@ fn trozo(x: f32, zo: f32, s: f32, w: f32, h: vec3f, op: f32) -> P {
     let g = textureLoad(golpe, vec2i(uv*vec2f(textureDimensions(golpe))+(h.xy-.5)*1.2), 0);
     if (g.w < 1e3) { te = g.w - zo*.03; vs = g.xyz; }
   }
-  let base = vec3f(x, f.labio.y, f.labio.z+zo*(.5+.5*abre));
+  // al volcarse aún es una lámina clara: solo blanquea cuando se rompe y se mezcla con aire
+  q.o = op*mix(.05, 1., smoothstep(.15, 2.9+h.y, a+labio*.3));
+  let sale = smoothstep(0., 1.4, a); let base = vec3f(x, f.labio.y+labio*.35*(1.-sale)+mix(.12+(zo/2.2+.5)*.45, 0., sale), f.labio.z+labio*(1.-sale)+zo*sale*(.35+.65*abre));
   if (w < te) { q.p = base + cae(a) + d*abre; q.v = vcae(a); return q; }
   // ya la ha golpeado: sale con la velocidad horneada, más remolinos que la estiran en láminas e hilos
   let ae = te-s; let pe = base + cae(ae) + d*(1.-exp(-.35*ae)); let vf = vcae(ae); let b = w-te;
@@ -71,7 +77,7 @@ fn trozo(x: f32, zo: f32, s: f32, w: f32, h: vec3f, op: f32) -> P {
   let e = (1.-exp(-k*b))/k; let aire = vs*.1*exp(-b*.4) + vec3f(0., -vf.y*-.05, .6); let vt = vec3f(0., -f.fis.x/k, 0.);
   q.p = pe + v0*e + (aire+vt)*(b-e); q.v = v0*exp(-k*b) + (aire+vt)*(1.-exp(-k*b));
   // el agua deshecha tapa más al principio y se va aclarando
-  q.o = op*mix(1., select(1.5, 2.1, q.c == 2u), fu)*exp(-b*select(.35, .55, q.c == 2u));
+  q.o = q.o*mix(1., select(1.5, 2.1, q.c == 2u), fu)*exp(-b*select(.35, .55, q.c == 2u));
   q.r = select(0., mix(.021, .005, t/.5), t < .5); return q;
 }
 // el número de punto fija su etiqueta (corrida 20 s para que nunca sea negativa)
@@ -109,8 +115,8 @@ fn hilo(i: u32, w: f32) -> P {
   let sec = exp(-(te-f.x.z)*select(.9, .5, ala)); let k = mix(.3, 1.3, h.z*h.z);
   let v0 = vel*.93 + n3(vec3f(id*.047+u*.047, te*2.3, .1))*vec3f(1.5, 1.2, 1.5) + n3(vec3f(id*.31+u*.31, te*7., .8))*.6 + (g-.5)*.22;
   let e = (1.-exp(-k*b))/k; let vt = vec3f(0., -f.fis.x/k, 0.)+vel*.12;
-  q.p = p0+v0*e+vt*(b-e); q.v = v0*exp(-k*b)+vt*(1.-exp(-k*b)); q.c = 1u;
-  q.o = f.hil.z*clamp(pul*2.6+.25, 0., 2.)*sec*exp(-b*.8)*step(b, 2.6); q.r = mix(.02, .006, h.z)*step(.12, pul*2.6+.25); return q;
+  q.p = p0+v0*e+vt*(b-e); q.v = v0*exp(-k*b)+vt*(1.-exp(-k*b)); q.c = 1u; q.b = b;
+  q.o = f.hil.z*select(.3, 1., ala)*clamp(pul*2.6+.25, 0., 2.)*sec*exp(-b*.8)*step(b, 2.6); q.r = mix(.011, .003, h.z)*step(.12, pul*2.6+.25); return q;
 }
 fn punto(i: u32, tipo: u32, w: f32) -> P { if (tipo == 0u) { return cortina(i, w); } if (tipo == 1u) { return estallido(i, w); } return hilo(i, w); }
 fn solHorneado(p: vec3f) -> f32 { let u = (p-f.slo.xyz)/(f.shi.xyz-f.slo.xyz); return textureSampleLevel(montana, fijo, u, 0.).x; }
@@ -131,11 +137,11 @@ struct T { i0: u32, tipo: u32, n: u32, paso: u32 };
   let h = h3(vec3u(i, 97u, t.tipo)); let W = u32(f.tam.x); let H = u32(f.tam.y); let nc = W*H;
   // luz: sombra propia del agua y del dragón, y la de la montaña
   let l = textureSampleLevel(luz, fijo, aluz(q.p+(h-.5)*.9), 0.);
-  let v = normalize(q.p-f.ojo.xyz); let mu = dot(v, f.sol.xyz); let ga = .72;
-  let fase = .55+.45*(1.-ga*ga)/pow(1.+ga*ga-2.*ga*mu, 1.5)*.6;
-  let ls = solAgua(q.p)*(exp(-l.x)*fase*.95+exp(-l.x*.22)*.34);
+  let v = normalize(q.p-f.ojo.xyz); let mu = dot(v, f.sol.xyz); let ga = .55;
+  let fase = min(.42+.30*(1.-ga*ga)/pow(1.+ga*ga-2.*ga*mu, 1.5), 1.5);
+  let ls = solAgua(q.p)*(exp(-l.x)*fase*.62+exp(-l.x*.22)*.16);
   let la = .22+.78*exp(-l.y*.42);
-  let pxm = f.fis.w/c0.w; let ab = select(0., .05+.34*(1.-exp(-1.6*q.b)), q.c > 0u && t.tipo < 2u)*pxm; let tau = min(q.o*pxm*pxm, 14.)*smoothstep(1.5, 9., c0.w);           // de m² a opacidad en un píxel
+  let pxm = f.fis.w/c0.w; let ab = select(0., select(.05+.34*(1.-exp(-1.6*q.b)), .02+.05*q.b, t.tipo == 2u), q.c > 0u)*pxm; let tau = min(q.o*pxm*pxm, 14.)*smoothstep(1.5, 9., c0.w);           // de m² a opacidad en un píxel
   let lejos = u32(c0.w > f.cielo.w); let cer = smoothstep(3., 15., ab);
   let c1 = f.vp*vec4f(q.p-q.v*f.sol.w, 1.); let n1 = c1.xy/max(c1.w, .4);
   let largo = length((n1-n0)*f.tam.xy*.5); var ns = clamp(u32(largo/1.3)+1u, 1u, 5u); if (ab > .7) { ns = max(ns, select(3u, 6u, ab > 3.)); }
@@ -234,13 +240,13 @@ struct V { @builtin(position) p: vec4f, @location(0) q: vec2f, @location(1) @int
   o.l = vec4f(solAgua(q.p)*exp(-l.x), .3+.7*exp(-l.y*.42), mu, h.y); o.m = vec4f(me/r, min(rr/r, 1.)*min(rr/r, 1.)*r*2./(r+me)*1.2, r, c.w); return o;
 }
 @fragment fn fs(v: V) -> Sale {
-  let x = max(abs(v.q.x)-v.m.x, 0.); let d2 = x*x+v.q.y*v.q.y; if (d2 > 1.) { discard; }
-  let n = vec3f(x*sign(v.q.x), v.q.y, sqrt(1.-d2)); let uv = v.p.xy/vec2f(textureDimensions(fondo));
+  let x = max(abs(v.q.x)-v.m.x, 0.); let cola = clamp((v.q.x+v.m.x)/(2.*v.m.x+.001), 0., 1.)*smoothstep(.3, 2., v.m.x); let yy = v.q.y/(1.-.72*cola); let d2 = x*x+yy*yy; if (d2 > 1.) { discard; }
+  let n = vec3f(x*sign(v.q.x), yy, sqrt(1.-d2)); let gr = smoothstep(1.5, 5., v.m.z*.5*f32(textureDimensions(fondo).y)); let uv = v.p.xy/vec2f(textureDimensions(fondo));
   // una gota enseña el mundo del revés; el borde refleja el cielo y el sol asoma como un punto
   let bg = textureSampleLevel(fondo, fijo, clamp(uv-n.xy*vec2f(.09, .16)*(.4+d2), vec2f(.002), vec2f(.998)), 0.).rgb;
   let fr = .03+.97*pow(1.-n.z, 4.); let br = pow(max(0., 1.-distance(n.xy, vec2f(-.45, .4))*1.35), 3.);
-  let c = bg*(1.-fr)*.35 + f.cielo.rgb*v.l.y*(fr*.6+.62) + f.solc.rgb*v.l.x*(br*2.2+.16+.5*pow(max(v.l.z, 0.), 6.));
-  let al = clamp(v.m.y, 0., 1.)*smoothstep(1., .72, d2); return sale(vec4f(c*al, al), uv, v.m.w);
+  let c = bg*(1.-fr)*mix(.35, .95, gr) + f.cielo.rgb*v.l.y*(fr*.8+mix(.62, .06+.35*smoothstep(.2, .9, n.y*sign(.5-uv.y+.5)), gr)) + f.solc.rgb*v.l.x*(br*mix(1.2, 3.5, gr)+mix(.16, .02, gr)+.5*pow(max(v.l.z, 0.), 6.));
+  let al = clamp(v.m.y, 0., 1.)*smoothstep(1., .6, d2)*mix(1., .55+.45*d2, gr); return sale(vec4f(c*al, al), uv, v.m.w);
 }`;
 
 const inv16 = (v) => { const s = v & 0x8000 ? -1 : 1, e = v >> 10 & 31, m = v & 1023; return s * (e ? 2 ** (e - 15) * (1 + m / 1024) : m * 2 ** -24); };
@@ -323,14 +329,14 @@ export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, esc
   const wr = agua(3.5), z74 = C.labio[2] + 5.4, F = new Float32Array(128), BP = new Float32Array(B.n * 4);
   let nn = [0, 0, 0];
   /** Antes de pintar, fuera de cualquier pase y con la profundidad de lo opaco ya hecha: mueve, ilumina y suma los puntos. */
-  function calcula(en, { t, vista, proy, vp = mult(proy, vista), ojo, prof, sol, cielo, obturador = .5, fps = 24, grupo }) {
+  function calcula(en, { t, vista, proy, vp = mult(proy, vista), ojo, prof, sol, cielo, obturador = .5, fps = 24, grupo, mide = {} }) {
     const w = agua(t), corre = Math.max(.05, (agua(t + .02) - agua(t - .02)) / .04), d = sol.dir, dl = Math.hypot(...d), s = d.map((x) => x / dl);
     let a = [s[2], 0, -s[0]]; const l = Math.hypot(...a); a = a.map((x) => x / l); const b = [s[1] * a[2] - s[2] * a[1], s[2] * a[0] - s[0] * a[2], s[0] * a[1] - s[1] * a[0]];
     // qué trozo de cortina se ve: se prueban alturas contra la cámara
-    let ya = 1e9, yb = -1e9; for (let y = 0; y <= C.labio[1]; y += 3) for (const x of [-13, -7, 0, 7, 13]) { const p = [C.labio[0] + x, y, z74, 1], c = [0, 1, 3].map((i) => vp[i] * p[0] + vp[4 + i] * p[1] + vp[8 + i] * p[2] + vp[12 + i]); if (c[2] > 0 && Math.abs(c[0]) < c[2] * 1.05 && Math.abs(c[1]) < c[2] * 1.05) { ya = Math.min(ya, y); yb = Math.max(yb, y); } }
+    let ya = 1e9, yb = -1e9; for (let y = 1; y <= C.labio[1] + 1; y += 3) for (const x of [-13, -7, 0, 7, 13]) { const p = [C.labio[0] + x, y, z74, 1], c = [0, 1, 3].map((i) => vp[i] * p[0] + vp[4 + i] * p[1] + vp[8 + i] * p[2] + vp[12 + i]); if (c[2] > 0 && Math.abs(c[0]) < c[2] * 1.05 && Math.abs(c[1]) < c[2] * 1.05) { ya = Math.min(ya, y); yb = Math.max(yb, y); } }
     const mira = yb > ya - 1, fv = Math.hypot(vp[1], vp[5], vp[9]), pxm = fv * S.h * .5;
     // la franja que tiñe de sombra es algo mayor que la que se ve
-    const s0 = mira ? w - tau(C.labio[1] - Math.max(0, ya - 4)) : 0, s1 = mira ? w - tau(Math.max(.5, C.labio[1] - yb - 7)) + .1 : 0, dur = Math.max(.2, s1 - s0), rC = 8e5 * calidad, nC = mira && cortina ? Math.min(3.2e6 * calidad, dur * rC) : 0, dw = w - wr;
+    const s0 = mira ? w - tau(C.labio[1] - Math.max(0, ya - 4)) : 0, s1 = mira ? w - tau(Math.max(.5, C.labio[1] - yb - 7)) + (yb > C.labio[1] - 9 ? 1.6 : .1) : 0, dur = Math.max(.2, s1 - s0), rC = 8e5 * calidad, nC = mira && cortina ? Math.min(3.2e6 * calidad, dur * rC) : 0, dw = w - wr;
     const nE = w > C.w[0] && dw < 5.5 ? 2.2e6 * calidad * Math.min(1, Math.max(.15, 1.6 - dw * .3)) : 0, dE = C.s[1] - C.s[0], nH = w > C.w[0] && dw < 7 ? 3.2e5 * calidad : 0;
     const area = C.ancho * 30 * 1.0;
     const cd = Math.hypot(ojo[0] - C.labio[0], ojo[1] - 74, ojo[2] - z74), ba = 400000; // etiquetas positivas
@@ -345,7 +351,7 @@ export async function creaAgua(dev, { base = './', ancho, alto, calidad = 1, esc
     const bx = Math.min(Math.max((t - C.bulto_t[0]) * C.bulto_t[1], 0), B.m - 1.001), bi = bx | 0, bf = bx - bi; for (let i = 0; i < B.n; i++) for (let k = 0; k < 3; k++) { const o = (i * B.m + bi) * 4 + k; BP[i * 4 + k] = B.r[o] * (1 - bf) + B.r[o + 4] * bf; } dev.queue.writeBuffer(bul, 0, BP);
     en.clearBuffer(S.cap); en.clearBuffer(cel);
     const reparte = (c, k) => { const g = Math.ceil(k / 128), x = Math.min(g, 32768); if (g) c.dispatchWorkgroups(x, Math.ceil(g / x)); };
-    let c = en.beginComputePass(); c.setBindGroup(0, grupo0); c.setPipeline(cSiembra); n.forEach((k, i) => { c.setBindGroup(1, gl[i]); reparte(c, k / 8); }); c.setPipeline(cCuerpo); if (t > C.bulto_t[0] && !grupos.length) c.dispatchWorkgroups(Math.ceil(B.n * 40 / 64)); c.setPipeline(cArriba); c.dispatchWorkgroups(NL / 8, NL / 8); c.setPipeline(cSuma); c.dispatchWorkgroups(NL / 8, NL / 8);
+    let c = en.beginComputePass(mide); c.setBindGroup(0, grupo0); c.setPipeline(cSiembra); n.forEach((k, i) => { c.setBindGroup(1, gl[i]); reparte(c, k / 8); }); c.setPipeline(cCuerpo); if (t > C.bulto_t[0] && !grupos.length) c.dispatchWorkgroups(Math.ceil(B.n * 40 / 64)); c.setPipeline(cArriba); c.dispatchWorkgroups(NL / 8, NL / 8); c.setPipeline(cSuma); c.dispatchWorkgroups(NL / 8, NL / 8);
     c.setPipeline(cPinta); if (grupo) c.setBindGroup(2, grupo); const pv = vis(prof); n.forEach((k, i) => { if (!k) return; c.setBindGroup(1, dev.createBindGroup({ layout: L.puntos, entries: [{ binding: 0, resource: { buffer: tandas[i] } }, { binding: 1, resource: { buffer: S.cap } }, { binding: 2, resource: pv }, { binding: 3, resource: T.luz.createView() }] })); reparte(c, k); });
     c.setBindGroup(1, S.reune); c.setPipeline(cNitido); c.dispatchWorkgroups(Math.ceil(S.w / 8), Math.ceil(S.h / 8)); c.setPipeline(cBruma); c.dispatchWorkgroups(Math.ceil(S.bw / 8), Math.ceil(S.bh / 8)); c.end();
     nn = n; return { puntos: n[0] + n[1] + n[2], agua: w };
