@@ -1,4 +1,5 @@
 // Lo que comparten todos los sombreadores: datos del fotograma, sol, cielo, bruma y ruido.
+import { AIRE } from './ambiente/ambiente.wgsl.js';
 export const COMUN = /* wgsl */`
 struct Marco {
   vp: mat4x4f, vpN: mat4x4f, vpP: mat4x4f, solVP: mat4x4f, draVP: mat4x4f,
@@ -11,6 +12,7 @@ struct Marco {
   pose: vec4f,     // fotograma del dragón, el anterior, huesos, vértices
   boca: vec4f,     // centro del agujero de la cortina, radio
   nie: vec4f,      // celdas de la bruma, mezcla con el pasado
+  esol: vec4f, luces: vec4f,   // color del sol / pi; hasta dónde llega la bruma
   jit: vec4f,      // temblor del suavizado, en puntos
 };
 @group(0) @binding(0) var<uniform> M: Marco;
@@ -26,8 +28,7 @@ struct Marco {
 @group(0) @binding(10) var<storage, read> hueco: array<f32>;   // radio del agujero según el tiempo del agua, 100 por segundo
 
 const PI = 3.14159265;
-const ESOL = vec3f(10., 7., 4.2);          // la misma unidad que la luz cocida
-const LEJOS = 1100.; const CERCA = 2.;     // tope de la bruma
+const CERCA = 2.;     // tope de la bruma
 
 fn grano(p: vec2f) -> f32 { return fract(52.9829189 * fract(dot(p + 5.588238 * (M.sol.w % 64.), vec2f(.06711056, .00583715)))); }
 fn azar(n: u32) -> vec4f { var v = vec4u(n, n * 1664525u + 1013904223u, n ^ 0x9e3779b9u, n * 0x85ebca6bu); v = v * 1664525u + 1013904223u; v.x += v.y * v.w; v.y += v.z * v.x; v.z += v.x * v.y; v.w += v.y * v.z; v ^= v >> vec4u(16u); v.x += v.y * v.w; v.y += v.z * v.x; v.z += v.x * v.y; v.w += v.y * v.z; return vec4f(v) / 4294967295.; }
@@ -39,11 +40,12 @@ fn cielo(d: vec3f, nivel: f32) -> vec3f { return textureSampleLevel(tCie, sRep, 
 
 fn enSombra(m: mat4x4f, p: vec3f) -> vec3f { let q = m * vec4f(p, 1.); return vec3f(q.x * .5 + .5, .5 - q.y * .5, q.z); }
 fn solMontana(p: vec3f, r: f32, g: f32) -> f32 {      // suave
+  if (Am.nub2.w < .5) { return sombraNube(p); }
   let q = enSombra(M.solVP, p); if (any(q.xy < vec2f(0.)) || any(q.xy > vec2f(1.))) { return 0.; }
   var s = 0.; for (var i = 0; i < 6; i++) { let a = (f32(i) + g) * 2.39996; let o = sqrt((f32(i) + .5) / 6.) * r * vec2f(cos(a), sin(a)); s += textureSampleCompareLevel(tSol, sCmp, q.xy + o, max(q.z, 0.) + .0008); }
   return s / 6.;
 }
-fn solMontana1(p: vec3f) -> f32 { let q = enSombra(M.solVP, p); if (any(q.xy < vec2f(0.)) || any(q.xy > vec2f(1.))) { return 0.; } return textureSampleCompareLevel(tSol, sCmp, q.xy, max(q.z, 0.) + .0008); }
+fn solMontana1(p: vec3f) -> f32 { if (Am.nub2.w < .5) { return sombraNube(p); } let q = enSombra(M.solVP, p); if (any(q.xy < vec2f(0.)) || any(q.xy > vec2f(1.))) { return 0.; } return textureSampleCompareLevel(tSol, sCmp, q.xy, max(q.z, 0.) + .0008); }
 fn solDragon(p: vec3f, r: f32, g: f32, sesgo: f32) -> f32 {
   let q = enSombra(M.draVP, p); if (any(q.xy < vec2f(0.)) || any(q.xy > vec2f(1.)) || q.z > 1.) { return 1.; }
   var s = 0.; for (var i = 0; i < 5; i++) { let a = (f32(i) + g) * 2.39996; let o = sqrt((f32(i) + .5) / 5.) * r * vec2f(cos(a), sin(a)); s += textureSampleCompareLevel(tDra, sCmp, q.xy + o, max(q.z, 0.) + sesgo); }
@@ -51,9 +53,10 @@ fn solDragon(p: vec3f, r: f32, g: f32, sesgo: f32) -> f32 {
 }
 fn solDragon1(p: vec3f) -> f32 { let q = enSombra(M.draVP, p); if (any(q.xy < vec2f(0.)) || any(q.xy > vec2f(1.)) || q.z > 1.) { return 1.; } return textureSampleCompareLevel(tDra, sCmp, q.xy, max(q.z, 0.) + .002); }
 
-fn zBruma(z: f32) -> f32 { return log(max(z, CERCA) / CERCA) / log(LEJOS / CERCA); }
+fn zBruma(z: f32) -> f32 { return log(max(z, CERCA) / CERCA) / log(M.luces.x / CERCA); }
 fn bruma(uv: vec2f, z: f32) -> vec4f { return textureSampleLevel(tNie, sFij, vec3f(uv, zBruma(z)), 0.); }
-fn conBruma(c: vec3f, uv: vec2f, z: f32) -> vec3f { let b = bruma(uv, z); return c * b.a + b.rgb; }
+fn conBruma(c: vec3f, uv: vec2f, z: f32) -> vec3f { let b = bruma(uv, z); let q = uv * vec2f(2., -2.) + vec2f(-1., 1.); let d = M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w; let l = length(d); return aireLejano(c, d / l, z * l) * b.a + b.rgb; }
+fn sinAire(c: vec3f, uv: vec2f) -> vec3f { let b = bruma(uv, M.luces.x); return c * b.a + b.rgb; }
 fn fase(m: f32, g: f32) -> f32 { return (1. - g * g) / (4. * PI * pow(max(1. + g * g - 2. * g * m, 1e-4), 1.5)); }
 
 fn fresnel(f0: vec3f, c: f32) -> vec3f { return f0 + (1. - f0) * pow(1. - c, 5.); }
@@ -79,7 +82,7 @@ const CAIDAS = array<Caida, 5>(
   Caida(vec4f(168., 146., -322., 11.), vec4f(-.85573, .51742, 146., 1.2)),
   Caida(vec4f(206., 104., -196., 4.5), vec4f(-.98355, .18065, 104., 1.3)));
 fn huecoEn(ta: f32) -> f32 { let x = clamp(ta * 100., 0., f32(arrayLength(&hueco)) - 2.); let i = u32(x); return mix(hueco[i], hueco[i + 1u], fract(x)); }
-`;
+` + AIRE;
 
 // ---------- se calcula una vez ----------
 export const RUIDO = /* wgsl */`

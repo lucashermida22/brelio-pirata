@@ -12,15 +12,15 @@ fn densidad(p: vec3f) -> f32 {
     let an = c.p.w * .55 + 2. + 9. * s * baj; let pr = 2.5 + 7. * s * baj; d += .0045 * smoothstep(.04, .5, baj) * exp(-pow(abs(la) / an, 3.) - (fu * fu) / (pr * pr)) * (.15 + 1.7 * nu * nu) * step(p.y, H); }
   // nube que revienta al salir el dragón
   let e = M.t.y - ROMPE; if (e > 0. && e < 6.) { let q = (p - vec3f(M.boca.xy, -422. + min(e, 3.) * 2.6)) / vec3f(1.25, 1., .9); let r = 4. + 13. * (1. - exp(-e * 1.3)); let l = length(q + (m.gba - .5) * 7.); d += .03 * exp(-e * .9) * sat(e * 4.) * smoothstep(r, r * .35, l) * (.1 + 1.6 * nu); }
-  return d * mix(.25, 1., smoothstep(15., 130., distance(p, M.cam.xyz)));      // el primer término, limpio y oscuro
+  return d * Am.nie2.z * mix(.25, 1., smoothstep(15., 130., distance(p, M.cam.xyz)));      // el primer término, limpio y oscuro
 }
 @compute @workgroup_size(4, 4, 4) fn inyecta(@builtin(global_invocation_id) g: vec3u) {
   let n = M.nie.xyz; let j = azar(u32(M.sol.w)).xyz - .5; let j2 = grano(vec2f(g.xy)) - .5; let uvw = (vec3f(g) + .5 + vec3f(j.xy, fract(j.z + j2 + 1.) - .5) * vec3f(.9, .9, .95)) / n;
   let z = CERCA * pow(LEJOS / CERCA, uvw.z); let q = uvw.xy * vec2f(2., -2.) + vec2f(-1., 1.); let dir = M.f.xyz + M.r.xyz * q.x * M.r.w + M.u.xyz * q.y * M.u.w; let p = M.cam.xyz + dir * z; let V = normalize(dir);
   var o = vec4f(0.);
   if (p.y > -1.) {
-    let d = densidad(p); let so = solMontana1(p) * solDragon1(p); let mu = dot(V, M.sol.xyz); let ph = fase(mu, .72) * .62 + fase(mu, -.15) * .38;
-    let abre = .32 + .68 * smoothstep(0., 170., p.y); let am = mix(vec3f(.34, .50, .74), vec3f(.50, .66, .95), sat(p.y / 160.)) * abre * .42; o = vec4f((mix(ESOL, vec3f(7.2), .4) * PI * ph * so * .6 + am * .8) * d, d);
+    let d = densidad(p) + densidadAmbiente(p); let so = solMontana1(p) * solDragon1(p); let mu = dot(V, M.sol.xyz); let ph = fase(mu, .72) * .62 + fase(mu, -.15) * .38;
+    let abre = .32 + .68 * smoothstep(0., 170., p.y); let am = mix(vec3f(.34, .50, .74), vec3f(.50, .66, .95), sat(p.y / 160.)) * abre * .42 * Am.nie2.z + (cielo(vec3f(0., 1., 0.), 6.) * .6 + cielo(normalize(vec3f(V.x, .2, V.z)), 5.) * .4) * (1. - Am.nie2.z) + vec3f(.62, .74, 1.) * Am.llu.z * 1.5; o = vec4f(Am.pol.rgb * (mix(ESOL, vec3f(7.2) * lum(ESOL) / 7.4, .4) * PI * ph * so * .6 + am * .8) * d, d);
   }
   let z0 = CERCA * pow(LEJOS / CERCA, (f32(g.z) + .5) / n.z); let q0 = (vec2f(g.xy) + .5) / n.xy * vec2f(2., -2.) + vec2f(-1., 1.); let p0 = M.cam.xyz + (M.f.xyz + M.r.xyz * q0.x * M.r.w + M.u.xyz * q0.y * M.u.w) * z0; let c = M.vpP * vec4f(p0, 1.);
   if (c.w > CERCA) { let u = vec3f(c.xy / c.w * vec2f(.5, -.5) + .5, zBruma(c.w)); if (all(u > vec3f(0.)) && all(u < vec3f(1.))) { o = mix(o, textureSampleLevel(antes, sFij, u, 0.), M.nie.w); } }

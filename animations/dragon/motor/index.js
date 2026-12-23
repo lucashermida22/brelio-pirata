@@ -12,6 +12,7 @@ import { baja, valle, sombra, dragon } from './carga.js';
 import { COMUN, RUIDO, OLAS, CIELO, REDUCE, SOMBRA0 } from './comun.wgsl.js';
 import { ROCA, POSE, DRAGON, FONDO, PINTADO, LAGO } from './escena.wgsl.js';
 import { BRUMA, CORTINA, GOTAS } from './agua.wgsl.js';
+import { crea as creaAire, LARGO_AIRE } from './ambiente/index.js';
 import { PIEZAS } from './piezas.js';
 import { MEMORIA, BAJA, SUBE, REVELA } from './acabado.wgsl.js';
 
@@ -36,7 +37,7 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes
   const fases = {}; let ult = performance.now(); const fase = (k) => { const a = performance.now(); fases[k] = Math.round(a - ult); ult = a; };
   let bajado = 0, total = 0; const cuenta = (n, t = 0) => { bajado += n; total += t; avisa(`Descargando ${(bajado / 1e6).toFixed(0)} de ${(total / 1e6).toFixed(0)} MB`); };
   avisa('Descargando');
-  const plano = await (await fetch(url('plano.json'))).json();
+  const plano = A.plano || await (await fetch(url('plano.json'))).json(); const SOLO = !!A.soloAire;
   const foto = async (f) => createImageBitmap(await new Blob([await baja(url(f), cuenta)]), { colorSpaceConversion: 'none', premultiplyAlpha: 'none', ...(A.textura < 2048 ? { resizeWidth: A.textura, resizeHeight: A.textura } : {}) });
   const [va, so, dr, ...fo] = await Promise.all([valle(url('valle.pack'), cuenta), sombra(url('sombra.pack'), cuenta), dragon(url('dragon.glb'), plano, cuenta), ...[0, 1, 2, 3].flatMap((i) => [foto(`roca${i}-c.webp`), foto(`roca${i}-n.webp`)])]);
   fase('descargar y abrir'); avisa('Preparando texturas');
@@ -44,7 +45,7 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes
   // ---------- útiles ----------
   const B = GPUBufferUsage, X = GPUTextureUsage, VF = 3, C = 4;
   const bufer = (d, uso) => { const b = G.createBuffer({ size: Math.ceil(d.byteLength / 4) * 4, usage: uso | B.COPY_DST }); G.queue.writeBuffer(b, 0, d.buffer || d, d.byteOffset || 0, d.byteLength); return b; };
-  const modulo = (code, n) => G.createShaderModule({ code, label: n });
+  const modulo0 = (code, n) => G.createShaderModule({ code, label: n });
   const tex = (w, h, format, usage, mas = {}) => G.createTexture({ size: [w, h, mas.capas || 1], format, usage, mipLevelCount: mas.niveles || 1, dimension: mas.dim || '2d' });
   // cada hueco: b dato, r almacén, t foto, a fotos, v volumen, p profundidad, s filtro, c filtro que compara, z foto sin filtro; w2/w3 escritura
   const que = { b: { buffer: {} }, r: { buffer: { type: 'read-only-storage' } }, t: { texture: {} }, a: { texture: { viewDimension: '2d-array' } }, v: { texture: { viewDimension: '3d' } }, p: { texture: { sampleType: 'depth' } }, s: { sampler: {} }, c: { sampler: { type: 'comparison' } }, z: { texture: { sampleType: 'unfilterable-float' } }, w3: { storageTexture: { format: HDR, viewDimension: '3d' } } };
@@ -56,7 +57,7 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes
 
   const reduce = {};
   const niveles = (t, format, n, capas = 1) => {
-    const p = (reduce[format] ??= G.createRenderPipeline({ layout: 'auto', vertex: { module: modulo(REDUCE) }, fragment: { module: modulo(REDUCE), targets: [{ format }] } })), e = G.createCommandEncoder();
+    const p = (reduce[format] ??= G.createRenderPipeline({ layout: 'auto', vertex: { module: modulo0(REDUCE) }, fragment: { module: modulo0(REDUCE), targets: [{ format }] } })), e = G.createCommandEncoder();
     for (let c = 0; c < capas; c++) for (let i = 1; i < n; i++) {
       const vista = (q) => t.createView({ dimension: '2d', baseMipLevel: q, mipLevelCount: 1, baseArrayLayer: c, arrayLayerCount: 1 }), q = e.beginRenderPass({ colorAttachments: [{ view: vista(i), loadOp: 'clear', storeOp: 'store' }] });
       q.setPipeline(p); q.setBindGroup(0, G.createBindGroup({ layout: p.getBindGroupLayout(0), entries: [{ binding: 0, resource: vista(i - 1) }, { binding: 1, resource: sFij }] })); q.draw(3); q.end();
@@ -70,11 +71,11 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes
   };
 
   // ---------- lo que se calcula una vez ----------
-  const una = (code, layout, recursos, ...n) => { const p = G.createComputePipeline({ layout: 'auto', compute: { module: modulo(code) } }), e = G.createCommandEncoder(), q = e.beginComputePass(); q.setPipeline(p); q.setBindGroup(0, grupo(p.getBindGroupLayout(0), recursos)); q.dispatchWorkgroups(...n); q.end(); G.queue.submit([e.finish()]); };
+  const una = (code, layout, recursos, ...n) => { const p = G.createComputePipeline({ layout: 'auto', compute: { module: modulo0(code) } }), e = G.createCommandEncoder(), q = e.beginComputePass(); q.setPipeline(p); q.setBindGroup(0, grupo(p.getBindGroupLayout(0), recursos)); q.dispatchWorkgroups(...n); q.end(); G.queue.submit([e.finish()]); };
   const sol = v.norma(so.L), rN = A.ruido;
   const tRui = tex(rN, rN, 'rgba8unorm', X.TEXTURE_BINDING | X.STORAGE_BINDING, { capas: rN, dim: '3d' }); una(RUIDO, 0, [tRui], rN / 4, rN / 4, rN / 4);
   const tOla = tex(512, 512, HDR, X.TEXTURE_BINDING | X.STORAGE_BINDING | X.RENDER_ATTACHMENT, { niveles: 10 }); una(OLAS, 0, [tOla.createView({ mipLevelCount: 1 })], 64, 64); niveles(tOla, HDR, 10);
-  const tCie = tex(1024, 512, HDR, X.TEXTURE_BINDING | X.STORAGE_BINDING | X.RENDER_ATTACHMENT, { niveles: 8 }); una(CIELO, 0, [tCie.createView({ mipLevelCount: 1 }), tRui.createView(), sRep, bufer(new Float32Array([...sol, 0]), B.UNIFORM)], 128, 64); niveles(tCie, HDR, 8);
+  const tCie = tex(1024, 512, HDR, X.TEXTURE_BINDING | X.STORAGE_BINDING | X.RENDER_ATTACHMENT | X.COPY_SRC, { niveles: 8 }); una(CIELO, 0, [tCie.createView({ mipLevelCount: 1 }), tRui.createView(), sRep, bufer(new Float32Array([...sol, 0]), B.UNIFORM)], 128, 64); niveles(tCie, HDR, 8);
   const tC = pila(fo.filter((_, i) => i % 2 === 0), 'rgba8unorm-srgb'), tN = pila(fo.filter((_, i) => i % 2 === 1), 'rgba8unorm');
 
   fase('texturas');
@@ -100,15 +101,15 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes
 
   fase('puntos del dragón'); avisa('Preparando la gráfica');
   // ---------- memoria de la escena ----------
-  const uM = G.createBuffer({ size: 16 * 4 * 5 + 16 * 17, usage: B.UNIFORM | B.COPY_DST }), dM = new Float32Array(uM.size / 4);
+  const uM = G.createBuffer({ size: 16 * 4 * 5 + 16 * 19, usage: B.UNIFORM | B.COPY_DST }), dM = new Float32Array(uM.size / 4);
   const bRV = bufer(va.vb, B.VERTEX), bRI = bufer(va.ib, B.INDEX), bR = bufer(new Float32Array([...va.lo, va.lmax, ...va.s, 0]), B.UNIFORM);
   const bDV = bufer(new Float32Array(dr.vb), B.STORAGE), bDI = bufer(dr.ib, B.INDEX), bHu = bufer(dr.H, B.STORAGE), bHue = bufer(hue, B.STORAGE), bSa = bufer(new Float32Array(sal), B.STORAGE), bRit = bufer(rit, B.STORAGE);
   const tSol = tex(A.sombra, A.sombra, PRO, X.RENDER_ATTACHMENT | X.TEXTURE_BINDING), tDra = tex(A.sombraDragon, A.sombraDragon, PRO, X.RENDER_ATTACHMENT | X.TEXTURE_BINDING), tNada = tex(1, 1, PRO, X.RENDER_ATTACHMENT | X.TEXTURE_BINDING), vNada = tex(1, 1, HDR, X.TEXTURE_BINDING, { dim: '3d' });
   const nie = [A.bruma[0], 1, A.bruma[1]];
 
-  const L0 = forma('b s s c p p t v v t r', VF | C), Lroca = forma('a a b', VF), Lpose = forma('r r', 1), Ldra = forma('t t t b', 2), Lpin = forma('t p', 2), Lbru = G.createBindGroupLayout({ entries: [{ binding: 0, visibility: C, ...que.w3, storageTexture: { ...que.w3.storageTexture, access: 'write-only' } }, { binding: 1, visibility: C, ...que.v }] }), Lsal = forma('r r', 1);
+  const L0 = G.createBindGroupLayout({ entries: ['b', 's', 's', 'c', 'p', 'p', 't', 'v', 'v', 't', 'r', 'b'].map((x, i) => ({ binding: i === 11 ? 15 : i, visibility: VF | C, ...que[x] })) }), uAm = G.createBuffer({ size: LARGO_AIRE, usage: B.UNIFORM | B.COPY_DST }), Lroca = forma('a a b', VF), Lpose = forma('r r', 1), Ldra = forma('t t t b', 2), Lpin = forma('t p', 2), Lbru = G.createBindGroupLayout({ entries: [{ binding: 0, visibility: C, ...que.w3, storageTexture: { ...que.w3.storageTexture, access: 'write-only' } }, { binding: 1, visibility: C, ...que.v }] }), Lsal = forma('r r', 1);
   const capa = (...l) => G.createPipelineLayout({ bindGroupLayouts: l });
-  const comun = COMUN + `const ROMPE = ${rompe.toFixed(4)};\n`;
+  const luzDe = (s) => s.replaceAll('ESOL', 'M.esol.rgb').replaceAll('LEJOS', 'M.luces.x'), comun = COMUN + `const ROMPE = ${rompe.toFixed(4)};\n`, modulo = (c, n) => modulo0(luzDe(c), n);
   const PRE = { color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' } }, PREV = { color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' }, alpha: { srcFactor: 'one', dstFactor: 'zero' } };
   const pinta = (code, layout, o = {}) => { const m = modulo(comun + code, o.n); return G.createRenderPipelineAsync({ label: o.n, layout, vertex: { module: m, entryPoint: o.vs || 'vs', buffers: o.buffers || [] }, fragment: o.sin ? undefined : { module: m, entryPoint: 'fs', targets: [{ format: HDR, blend: o.mezcla && PRE }, { format: MOV, blend: o.mezcla && PREV }] }, primitive: { topology: o.tira ? 'triangle-strip' : 'triangle-list', cullMode: o.cara || 'none' }, depthStencil: o.pro ? { format: PRO, depthWriteEnabled: o.pro !== 'mira', depthCompare: o.pro === 'mira' ? 'greater-equal' : 'greater', ...(o.sin ? { depthBias: -2, depthBiasSlopeScale: -1.5 } : {}) } : undefined }); };
   const VR = [{ arrayStride: 20, attributes: [{ shaderLocation: 0, offset: 0, format: 'unorm16x4' }, { shaderLocation: 1, offset: 8, format: 'snorm16x2' }, { shaderLocation: 2, offset: 12, format: 'unorm8x4' }, { shaderLocation: 3, offset: 16, format: 'unorm8x4' }] }];
@@ -123,7 +124,7 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes
   const [pMem, pBaj, pSub, pRev] = await Promise.all([post(MEMORIA, HDR), post(BAJA, HDR), G.createRenderPipelineAsync({ layout: 'auto', vertex: { module: modulo(SUBE) }, fragment: { module: modulo(SUBE), targets: [{ format: HDR, blend: { color: { srcFactor: 'one', dstFactor: 'one' }, alpha: { srcFactor: 'one', dstFactor: 'zero' } } }] } }), post(REVELA, fin)]);
 
   fase('sombreadores'); avisa('Primera luz');
-  const g0 = (n, s, d) => grupo(L0, [uM, sRep, sFij, sCmp, s, d, tCie, tRui, n, tOla, bHue]);
+  const g0 = (n, s, d) => G.createBindGroup({ layout: L0, entries: [uM, sRep, sFij, sCmp, s, d, tCie, tRui, n, tOla, bHue, uAm].map((x, i) => ({ binding: i === 11 ? 15 : i, resource: x instanceof GPUBuffer ? { buffer: x } : x instanceof GPUTexture ? x.createView() : x })) });
   const gRoca = grupo(Lroca, [tC, tN, bR]), gPose = grupo(Lpose, [bDV, bHu]), gSal = grupo(Lsal, [bSa, bRit]);
   const gris = async (c) => { const t = tex(1, 1, 'rgba8unorm', X.TEXTURE_BINDING | X.COPY_DST); G.queue.writeTexture({ texture: t }, new Uint8Array(c), { bytesPerRow: 4 }, [1, 1]); return t; };
   for (const p of dr.partes) { const f = p.fotos; p.g = grupo(Ldra, [f.color ? pila([f.color], 'rgba8unorm-srgb') : await gris([255, 255, 255, 255]), f.normal ? pila([f.normal], 'rgba8unorm') : await gris([128, 128, 255, 255]), f.orm ? pila([f.orm], 'rgba8unorm') : await gris([255, 128, 0, 255]), bufer(new Float32Array([...p.color, p.ala ? 1 : 0, f.color ? 1 : 0, 0, 0]), B.UNIFORM)]); }
@@ -140,7 +141,8 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes
   }
 
   const calcula = (code, layout, entryPoint = 'main', n = '') => G.createComputePipelineAsync({ layout, compute: { module: modulo(comun + code, n), entryPoint } });
-  const piezas = (await Promise.all(PIEZAS.map(async (abre) => { try { return await (await abre()).crea({ G, L0, Lpin, Lpose, gPose, plano, rit, enT, dr, va, url, ajustes: A, bufer, tex, pila, forma, grupo, modulo, pinta, calcula, capa }); } catch (e) { console.error(e); avisa(`Falta una pieza: ${e.message}`); return null; } }))).filter(Boolean);
+  const kk = { G, L0, Lpin, Lpose, gPose, plano, rit, enT, dr, va, url, ajustes: A, bufer, tex, pila, forma, grupo, modulo, pinta, calcula, capa, niveles, tCie, tRui, sRep, sFij, uAm, comun, PINTADO }, aire = await creaAire(kk);
+  const piezas = (await Promise.all(PIEZAS.map(async (abre) => { try { return await (await abre()).crea({ G, L0, Lpin, Lpose, gPose, plano, rit, enT, dr, va, url, ajustes: A, bufer, tex, pila, forma, grupo, modulo, pinta, calcula, capa }); } catch (e) { console.error(e); avisa(`Falta una pieza: ${e.message}`); return null; } }))).filter(Boolean); piezas.unshift(aire);
 
   await G.queue.onSubmittedWorkDone(); fase('primera sombra y piezas');
   // ---------- tamaños ----------
@@ -171,28 +173,30 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes
     const c0 = performance.now();
     const corte = !ant || Math.abs(t - tAnt) > 0.25 || cam.corte; if (corte) S.hay = false;
     const j = S.sinTemblor ? [0, 0] : [halton((n % 32) + 1, 2) - 0.5, halton((n % 32) + 1, 3) - 0.5], c = camara(cam, W / H, [(2 * j[0]) / w, (-2 * j[1]) / h]), p = corte ? c : ant, ta = enT(rit, t), tb = corte ? ta - 1 / 60 : enT(rit, tAnt), fr = Math.min(nf - 1.01, Math.max(0, t * plano.fps)), fb = corte ? fr : Math.min(nf - 1.01, Math.max(0, tAnt * plano.fps));
-    const dp = enT(plano.dragon.pos, t), ce = [so.X, so.Y, so.L].map((q) => v.punto(q, dp)), R = 17, draVP = plana(so.X, so.Y, so.L, [ce[0] - R, ce[0] + R], [ce[1] - R, ce[1] + R], [ce[2] - 22, ce[2] + 22]);
+    const luz = { sol, esol: [10, 7, 4.2], lejos: 1100, exposicion: SOLO ? 1 : diafragma(Math.min(t, 11.99)) }; aire.prepara({ t, dt: dt || 1 / 60, cam: c, luz });
+    const eX = luz.sol === sol ? so.X : v.norma(v.cruz([0, 1, 0], luz.sol)), eY = luz.sol === sol ? so.Y : v.cruz(luz.sol, eX), eL = luz.sol === sol ? so.L : luz.sol;
+    const dp = enT(plano.dragon.pos, t), ce = [eX, eY, eL].map((q) => v.punto(q, dp)), R = 17, draVP = plana(eX, eY, eL, [ce[0] - R, ce[0] + R], [ce[1] - R, ce[1] + R], [ce[2] - 22, ce[2] + 22]);
     let o = 0; const pon = (...a) => { for (const x of a) { dM[o++] = x; } };
     dM.set(c.vp, 0); dM.set(c.vpN, 16); dM.set(p.vpN, 32); dM.set(solVP, 48); dM.set(draVP, 64); o = 80;
-    pon(...c.pos, cam.near, ...c.f, cam.far, ...c.r, c.tx, ...c.u, c.ty, ...p.pos, 0, ...p.f, 0, ...p.r, p.tx, ...p.u, p.ty, ...sol, n, w, h, 1 / w, 1 / h, t, ta, Math.max(ta - tb, 0), enT(plano.ritmo, t) / 48, fr, fb, dr.nh, nf, centro[0], centro[1], centro[2], radio(t), ...nie, S.hay ? 0.9 : 0, j[0], j[1], 0, 0);
-    G.queue.writeBuffer(uM, 0, dM); G.queue.writeBuffer(S.uP, 0, new Float32Array([w, h, 1 / w, 1 / h, W, H, 1 / W, 1 / H, j[0], j[1], S.hay ? 1 : 0, 0])); G.queue.writeBuffer(S.uR, 0, new Float32Array([W, H, 1 / W, 1 / H, A.exposicion * diafragma(Math.min(t, 11.99)), t, Math.min(1, 1 / 48 / Math.max(dt || 1 / 60, 1 / 240)) * (S.hay ? 0.8 : 0), 0.055]));
-    const i = S.turno, e = G.createCommandEncoder(), lapso = med && med.libre, F = { t, dt, ta, cam: c, corte }; for (const x of piezas) x.antes?.(e, F);
+    pon(...c.pos, cam.near, ...c.f, cam.far, ...c.r, c.tx, ...c.u, c.ty, ...p.pos, 0, ...p.f, 0, ...p.r, p.tx, ...p.u, p.ty, ...luz.sol, n, w, h, 1 / w, 1 / h, t, ta, Math.max(ta - tb, 0), enT(plano.ritmo, t) / 48, fr, fb, dr.nh, nf, centro[0], centro[1], centro[2], radio(t), ...nie, S.hay ? 0.9 : 0, ...luz.esol, 0, luz.lejos, 0, 0, 0, j[0], j[1], 0, 0);
+    G.queue.writeBuffer(uM, 0, dM); G.queue.writeBuffer(S.uP, 0, new Float32Array([w, h, 1 / w, 1 / h, W, H, 1 / W, 1 / H, j[0], j[1], S.hay ? 1 : 0, 0])); G.queue.writeBuffer(S.uR, 0, new Float32Array([W, H, 1 / W, 1 / H, A.exposicion * luz.exposicion, t, Math.min(1, 1 / 48 / Math.max(dt || 1 / 60, 1 / 240)) * (S.hay ? 0.8 : 0), 0.055]));
+    const i = S.turno, e = G.createCommandEncoder(), lapso = med && med.libre, F = { t, dt, ta, cam: c, corte, w, h, gE: S.gE, gC: S.gC, gPin: S.gPin }; for (const x of piezas) x.antes?.(e, F);
     { const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tDra.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' }, ...reloj(lapso, 'sombra') }); q.setPipeline(pDraS); q.setBindGroup(0, gSS); q.setBindGroup(1, gPose); q.setIndexBuffer(bDI, 'uint32'); for (const d of dr.partes) { q.setBindGroup(2, d.g); q.drawIndexed(d.n, 1, d.i); } for (const x of piezas) { q.setBindGroup(0, gSS); x.sombra?.(q, F); } q.end(); }
     { const q = e.beginComputePass(reloj(lapso, 'bruma')); q.setBindGroup(0, S.gC); q.setPipeline(cIny); q.setBindGroup(1, S.gIny[i]); q.dispatchWorkgroups(...nie.map((x) => Math.ceil(x / 4))); q.setPipeline(cInt); q.setBindGroup(1, S.gInt[i]); q.dispatchWorkgroups(Math.ceil(nie[0] / 8), Math.ceil(nie[1] / 8)); q.end(); }
     { const q = e.beginRenderPass({ colorAttachments: [{ view: S.col.createView(), loadOp: 'clear', storeOp: 'store' }, { view: S.mov.createView(), loadOp: 'clear', storeOp: 'store' }], depthStencilAttachment: { view: S.pro.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' }, ...reloj(lapso, 'escena') });
       q.setBindGroup(0, S.gE); q.setPipeline(pDra); q.setBindGroup(1, gPose); q.setIndexBuffer(bDI, 'uint32'); for (const d of dr.partes) { q.setBindGroup(2, d.g); q.drawIndexed(d.n, 1, d.i); }
-      q.setPipeline(pRoca); q.setBindGroup(1, gRoca); q.setVertexBuffer(0, bRV); q.setIndexBuffer(bRI, 'uint32'); trz = 0;
+      if (!SOLO) { q.setPipeline(pRoca); q.setBindGroup(1, gRoca); q.setVertexBuffer(0, bRV); q.setIndexBuffer(bRI, 'uint32'); trz = 0;
       const lejania = (k) => Math.hypot(...[0, 1, 2].map((a) => (k.lo[a] + k.hi[a]) / 2 - c.pos[a]));      // de cerca a lejos: lo tapado no se pinta
       if (n % 8 === 0 || corte) { for (const k of va.trozos) k.lej = lejania(k); va.trozos.sort((a, b) => a.lej - b.lej); }
       for (const k of va.trozos) { // solo los trozos que caen en la imagen
         const m = [0, 1, 2].map((a) => (k.lo[a] + k.hi[a]) / 2), r = Math.hypot(...[0, 1, 2].map((a) => k.hi[a] - k.lo[a])) / 2, d = v.menos(m, c.pos), z = v.punto(d, c.f), x = Math.abs(v.punto(d, c.r)), y = Math.abs(v.punto(d, c.u));
-        if (z < -r || x > z * c.tx + r * Math.hypot(1, c.tx) || y > z * c.ty + r * Math.hypot(1, c.ty)) continue; q.drawIndexed(k.n, 1, k.i); trz += k.n / 3; }
+        if (z < -r || x > z * c.tx + r * Math.hypot(1, c.tx) || y > z * c.ty + r * Math.hypot(1, c.ty)) continue; q.drawIndexed(k.n, 1, k.i); trz += k.n / 3; } }
       for (const x of piezas) { q.setBindGroup(0, S.gE); x.opaco?.(q, F); } q.setBindGroup(0, S.gE);
       q.setPipeline(pFon); q.draw(3); q.end(); }
-    e.copyTextureToTexture({ texture: S.col }, { texture: S.copia }, [w, h]);
+    e.copyTextureToTexture({ texture: S.col }, { texture: S.copia }, [w, h]); for (const x of piezas) x.medio?.(e, F);
     { const q = e.beginRenderPass({ colorAttachments: [{ view: S.col.createView(), loadOp: 'load', storeOp: 'store' }, { view: S.mov.createView(), loadOp: 'load', storeOp: 'store' }], ...reloj(lapso, 'agua') });
-      q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); q.setPipeline(pLago); q.draw(6); q.setPipeline(pCor); q.draw(36, 5);
-      q.setBindGroup(2, gSal); q.setBindGroup(3, gPose); if (t > plano.agua.sombra[0]) { q.setPipeline(pG1); q.draw(4, A.nubes); q.setPipeline(pG0); q.draw(4, A.gotas); q.setPipeline(pG2); q.draw(4, A.escurre); } for (const x of piezas) { q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); x.agua?.(q, F); } q.end(); }
+      q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); if (!SOLO) { q.setPipeline(pLago); q.draw(6); q.setPipeline(pCor); q.draw(36, 5); }
+      q.setBindGroup(2, gSal); q.setBindGroup(3, gPose); if (!SOLO && t > plano.agua.sombra[0]) { q.setPipeline(pG1); q.draw(4, A.nubes); q.setPipeline(pG0); q.draw(4, A.gotas); q.setPipeline(pG2); q.draw(4, A.escurre); } for (const x of piezas) { q.setBindGroup(0, S.gE); q.setBindGroup(1, S.gPin); x.agua?.(q, F); } q.end(); }
     const pasa = (view, p2, gr, carga = 'clear', mas = {}) => { const q = e.beginRenderPass({ colorAttachments: [{ view, loadOp: carga, storeOp: 'store' }], ...mas }); q.setPipeline(p2); q.setBindGroup(0, gr); q.draw(3); q.end(); };
     pasa(S.his[i].createView(), pMem, S.gMem[i], 'clear', reloj(lapso, 'suavizado')); S.bri.forEach((b, k) => pasa(b.createView(), pBaj, S.gBaj[i][k], 'clear', k ? {} : reloj(lapso, 'brillo', 1))); for (let k = S.bri.length - 2; k >= 0; k--) pasa(S.bri[k].createView(), pSub, S.gSub[k], 'load', k ? {} : reloj(lapso, 'brillo', 2));
     pasa(ctx.getCurrentTexture().createView(), pRev, S.gRev[i], 'clear', reloj(lapso, 'revelado'));
@@ -202,7 +206,7 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes
     S.hay = true; S.turno = 1 - i; ant = c; tAnt = t; n++; cpu += (performance.now() - c0 - cpu) * (n < 3 ? 1 : 0.1);
   }
   return {
-    plano, tam, cuadro,
+    plano, tam, cuadro, aire,
     cam: (t) => ({ pos: enT(plano.camara.pos, t), target: enT(plano.camara.target, t), fov: enT(plano.camara.fov, t), near: 0.3, far: 3000 }),
     datos: () => `${w}×${h} ampliado a ${W}×${H} · ${(trz / 1e6).toFixed(2)} M de triángulos${med?.ms ? ` · GPU ${med.ms.toFixed(1)} ms` : ''} · procesador ${cpu.toFixed(1)} ms`,
     detalle: () => ({ cpu, gpu: med ? Object.fromEntries(PASES.map((k, q) => [k, med.de[q]])) : null, carga: fases }),

@@ -66,12 +66,12 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
   else if (!ala) { let e = escama(v.uv * vec2f(60., 90.)); let ds = vec2f(dpdx(e.y), dpdy(e.y)); let r1 = cross(dpdy(v.p), N); let r2 = cross(N, dpdx(v.p)); let det = dot(dpdx(v.p), r1); N = normalize(N * abs(det) - sign(det) * (ds.x * r1 + ds.y * r2) * .035); let vi = sat(-v.n.y * .8 + .1); c = mix(vec3f(.035, .043, .038), vec3f(.13, .1, .062), vi) * (.7 + .6 * e.z) * (.35 + .65 * e.x); rug = .42 + .2 * e.z; oc = .5 + .5 * e.x; }
   else { let r = textureSampleLevel(tRui, sRep, v.o / 2.7, 0.); let ve = abs(fract(r.b * 6.) - .5) * 2.; esp = .35 + .45 * smoothstep(.12, .0, ve) + .3 * r.a; c = vec3f(.16, .06, .03) * (.6 + .6 * r.b); rug = .5; }
   // empapado hasta que escurre
-  let moj = smoothstep(3.3, 3.8, M.t.x) * (1. - .6 * smoothstep(5.8, 8.5, M.t.x)); c *= mix(1., .62, moj); rug = mix(rug, rug * .5 + .02, moj);
+  let moj = Am.nie2.z * smoothstep(3.3, 3.8, M.t.x) * (1. - .6 * smoothstep(5.8, 8.5, M.t.x)); c *= mix(1., .62, moj); rug = mix(rug, rug * .5 + .02, moj);
   let so = solMontana(v.p, .0009, g) * solDragon(v.p + v.n * .06, .0035, g, .0025); let ndl = dot(N, L); let hem = N.y * .5 + .5;
-  let am = mix(vec3f(.30, .33, .33), vec3f(.62, .74, .98), hem) * mix(.7, 1., oc); var c1 = c * (am + ESOL * sat(ndl) * so); let F0 = vec3f(.045);
+  let am = mix(mix(cielo(normalize(vec3f(N.x, -.05, N.z)), 5.) * .8, cielo(vec3f(0., 1., 0.), 6.), hem), mix(vec3f(.30, .33, .33), vec3f(.62, .74, .98), hem), Am.nie2.z) * mix(.7, 1., oc); var c1 = c * (am + ESOL * sat(ndl) * so); let F0 = vec3f(.045);
   let Rr = reflect(-V0, N); let F = fresnel(F0, sat(dot(N, V0))) * pow(1. - rug, 1.5) * 1.4; c1 += brillo(N, V0, L, max(rug, .16), F0) * ESOL * PI * so; c1 += mix(vec3f(.2, .24, .26), cielo(Rr, 1. + rug * 6.), smoothstep(-.25, .35, Rr.y)) * F * oc;
   // relleno: el agua blanca que estalla alrededor también alumbra
-  let est = smoothstep(3.4, 4.6, M.t.x) * (1. - smoothstep(6.6, 8., M.t.x)); c1 += c * vec3f(1., .86, .68) * est * 1.1 * oc * (sat(dot(N, V0)) * .7 + sat(-N.y) * .5 + .15);
+  let est = Am.nie2.z * smoothstep(3.4, 4.6, M.t.x) * (1. - smoothstep(6.6, 8., M.t.x)); c1 += c * vec3f(1., .86, .68) * est * 1.1 * oc * (sat(dot(N, V0)) * .7 + sat(-N.y) * .5 + .15);
   if (ala) {      // el sol atraviesa la membrana
     let tr = select(exp(-vec3f(.9, 3.1, 6.5) * (.18 + esp * .75)), pow(max(c / max(max(c.r, max(c.g, c.b)), .02), vec3f(.02)), vec3f(1.15)) * ft.a * .55, D[1].y > .5); let lz = solMontana(v.p, .0009, g); let co = solDragon(v.p + L * .5, .004, g, .004); c1 += tr * ESOL * sat(-ndl * 1.1 + .05) * lz * co * (.42 + .35 * pow(sat(dot(-V0, L)), 6.)); c1 += tr * vec3f(.5, .6, .8) * .25; }
   let z = dot(v.p - M.cam.xyz, M.f.xyz); return Sale(vec4f(conBruma(c1, v.s.xy * M.tam.zw, z), 1.), vec4f(vel(v.p, v.q), 0., 1.));
@@ -80,7 +80,7 @@ fn escama(p: vec2f) -> vec3f {      // borde, altura, azar: solo mientras no lle
 export const FONDO = /* wgsl */`
 struct V { @builtin(position) s: vec4f, @location(0) q: vec2f };
 @vertex fn vs(@builtin(vertex_index) i: u32) -> V { let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2. - 1.; return V(vec4f(q, 0., 1.), q); }
-@fragment fn fs(v: V) -> Sale { let d = normalize(M.f.xyz + M.r.xyz * v.q.x * M.r.w + M.u.xyz * v.q.y * M.u.w); let p = M.cam.xyz + d * 3000.; return Sale(vec4f(conBruma(cielo(d, 0.), v.s.xy * M.tam.zw, LEJOS), 1.), vec4f(vel(p, p), 0., 1.)); }`;
+@fragment fn fs(v: V) -> Sale { let d = normalize(M.f.xyz + M.r.xyz * v.q.x * M.r.w + M.u.xyz * v.q.y * M.u.w); let p = M.cam.xyz + d * 3000.; return Sale(vec4f(sinAire(cielo(d, 0.), v.s.xy * M.tam.zw), 1.), vec4f(vel(p, p), 0., 1.)); }`;
 
 // Lectura de lo ya pintado, para lago, cortina y gotas
 export const PINTADO = /* wgsl */`
