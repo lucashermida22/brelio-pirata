@@ -12,11 +12,14 @@ MACRO = {'macrodetails/caucasian-male-young': 1., 'macrodetails/universal-male-y
          'macrodetails/proportions/male-young-maxmuscle-averageweight-idealproportions': .75, 'macrodetails/height/male-young-maxmuscle-averageweight-maxheight': .35}
 RASGOS = {**LR('armslegs/*-upperarm-muscle-incr', .9), **LR('armslegs/*-upperarm-shoulder-muscle-incr', 1.), **LR('armslegs/*-lowerarm-muscle-incr', .9), **LR('armslegs/*-hand-scale-incr', .35), **LR('armslegs/*-lowerleg-muscle-incr', .5), **LR('armslegs/*-upperleg-muscle-incr', .5),
           'torso/torso-muscle-pectoral-incr': 1., 'torso/torso-muscle-dorsi-incr': 1., 'torso/torso-vshape-incr': .8, 'torso/torso-scale-horiz-incr': .55, 'neck/neck-scale-horiz-incr': .8, 'neck/neck-scale-depth-incr': .5,
-          'head/head-square': .55, 'head/head-rectangular': .5, 'head/head-fat-decr': .5, 'chin/chin-width-incr': .7, 'chin/chin-bones-incr': .8, 'chin/chin-prominent-incr': .75, 'chin/chin-cleft-incr': .6, 'chin/chin-height-incr': .35,
-          **LR('cheek/*-cheek-bones-incr', .8), **LR('cheek/*-cheek-volume-decr', .7), **LR('cheek/*-cheek-inner-decr', .5),
-          'forehead/forehead-nubian-decr': .3, 'eyebrows/eyebrows-trans-down': .7, 'eyebrows/eyebrows-trans-forward': 1., 'eyebrows/eyebrows-angle-down': .7,
-          'nose/nose-scale-vert-incr': .5, 'nose/nose-greek-incr': .8, 'nose/nose-width1-decr': .5, 'nose/nose-width2-decr': .3, 'nose/nose-scale-depth-incr': .35, 'nose/nose-point-width-decr': .3,
-          'mouth/mouth-scale-horiz-incr': .35, 'mouth/mouth-lowerlip-volume-incr': .7, 'mouth/mouth-upperlip-volume-incr': .35, 'mouth/mouth-angles-down': .5}
+          # la cara, como la de su dibujo: ancha y llena, mandíbula redondeada, frente alta, nariz ancha y corta, ojos entornados y comisuras caídas
+          'head/head-square': .45, 'head/head-round': .35, 'head/head-fat-incr': .30, 'head/head-scale-horiz-incr': .25, 'chin/chin-width-incr': .75, 'chin/chin-bones-incr': .35, 'chin/chin-prominent-incr': .35, 'chin/chin-height-incr': .10,
+          **LR('cheek/*-cheek-bones-incr', .25), **LR('cheek/*-cheek-volume-incr', .25), 'neck/neck-double-incr': .15,
+          'forehead/forehead-nubian-decr': .15, 'forehead/forehead-scale-vert-incr': .35, 'eyebrows/eyebrows-trans-down': .75, 'eyebrows/eyebrows-trans-forward': .8, 'eyebrows/eyebrows-angle-down': .25,
+          **LR('eyes/*-eye-height1-decr', .5), **LR('eyes/*-eye-height2-decr', .6), **LR('eyes/*-eye-height3-decr', .5), **LR('eyes/*-eye-scale-decr', .15),
+          'nose/nose-scale-vert-decr': .15, 'nose/nose-greek-incr': .45, 'nose/nose-scale-horiz-incr': .25, 'nose/nose-width2-incr': .35, 'nose/nose-width3-incr': .30, 'nose/nose-point-width-incr': .45, 'nose/nose-volume-incr': .25,
+          'mouth/mouth-scale-horiz-decr': .10, 'mouth/mouth-lowerlip-volume-incr': .55, 'mouth/mouth-upperlip-volume-incr': .10, 'mouth/mouth-angles-down': .85, 'mouth/mouth-trans-up': .15,
+          **LR('ears/*-ear-lobe-incr', .4), **LR('ears/*-ear-wing-incr', .35), **LR('ears/*-ear-scale-incr', .2)}
 ALTO = 1.95
 
 def base(mh_base, mh_formas):

@@ -128,7 +128,7 @@ class Mati:
         H = s.w(Head=1); V = s.V; ojos = {}
         for S, g in (('L', 'helper-l-eye'), ('R', 'helper-r-eye')): F = s.G[g]; P, G, _ = compacta(V, F, s.Wt); ojos[S] = P.mean(0); p = Pieza(P, G, H, OJO, 0); p.uv = s.uv_cara(P); s.pon(p)
         s.ojos = ojos; print('ojos', ojos)
-        s.pelo(H); s.barba(H); s.perilla(H); s.gafas(H)
+        s.pelo(H); s.gafas(H)
     def craneo(s):
         q = s.V[s.us]; q = q[(q[:, 1] > s.ojos['L'][1] + .02) & (np.abs(q[:, 0]) < .12) ]; A = np.c_[q ** 2, 2 * q[:, 1:], np.ones(len(q))]; c = np.linalg.lstsq(A[:, :], np.ones(len(q)) * 1., rcond=None)[0]
         lo, hi = q.min(0), q.max(0); cen = np.array([0, s.ojos['L'][1] + .012, (lo[2] + hi[2]) / 2]); sem = np.array([hi[0], hi[1] - cen[1], (hi[2] - lo[2]) / 2]); return cen, sem
@@ -142,32 +142,32 @@ class Mati:
         def lanza(Q, an, gr, raiz=.45):
             C = curva(Q); k = len(C); t = np.linspace(0, 1, k); O = nrm((C - cen) / sem ** 2); pr = np.minimum(1, raiz + t / .22 * (1 - raiz)) * np.clip((1 - t) / .62, 0, 1) ** .85 + .002; P, G, uv = mechon(C, an * pr, gr * np.minimum(1, t / .15 + .4) * np.clip((1 - t) / .7, 0, 1) ** .75 + .0006, O); q = Pieza(P, G, H, PELO, .9); q.uv = uv; s.pon(q)
         r = lambda e: rg.normal() * e
-        for i, az in enumerate(np.linspace(-1.0, 1.0, 11)):       # flequillo levantado
-            e = .74 - .20 * az * az; al = 1.17 + .10 * (1 - az * az) + .05 * (i % 2); lanza([E(az, e, 1.0), E(az * .95, e + .30, al), E(az * .9, 1.45, al + .02) + [0, 0, -.01], E(np.pi - az * .8, 1.0 + r(.06), 1.22), E(np.pi - az * .8, .55 + r(.1), 1.38) + [.02 * np.sign(az), .012 * (i % 3), -.02]], .024, .019)
-        for i, az in enumerate(np.linspace(-1.25, 1.25, 8)): lanza([E(az, .95, 1.03), E(az * 1.1, 1.35, 1.15), E(np.pi - az * .9, .95, 1.17), E(np.pi - az * .9, .35, 1.25), E(np.pi - az, -.05 + r(.1), 1.55 + r(.05)) + [0, .02, 0]], .027, .018)
-        for S in (1, -1):       # melena de los lados
-            for az, el, ab, cae, sube, an in ((1.18, .62, .030, .070, .018, .019), (1.42, .50, .052, .108, .030, .022), (1.62, .40, .074, .096, .050, .022), (1.85, .30, .060, .135, .030, .023), (2.10, .32, .082, .120, .055, .023), (2.35, .15, .058, .140, .022, .022), (2.60, .20, .066, .115, .050, .023), (2.90, .05, .040, .135, .020, .022), (1.95, .55, .100, .075, .048, .020), (2.50, .55, .095, .070, .040, .021), (1.30, .78, .060, .060, .030, .024), (1.60, .72, .085, .050, .035, .024), (1.95, .85, .090, .030, .030, .024)):
-                a = S * (az + r(.07)); ab, cae = ab * (1 + r(.16)), cae * (1 + r(.12)); p = E(a, el, 1.02); o = nrm(np.array([np.sin(a) * 1.15, 0, np.cos(a) * .75 - .35])); lanza([p, E(a * 1.03, el - .28, 1.17), E(a * 1.05, el - .5, 1.15) + o * ab * .35 - [0, cae * .45, 0], E(a * 1.05, el - .5, 1.15) + o * ab * .8 - [0, cae * .78, 0], E(a * 1.05, el - .5, 1.15) + o * ab * 1.45 - [0, cae * .78 - sube, 0]], an, .014)
-        for S, l in ((1, 1.), (-1, .7)): p = E(.16 * S, .80); lanza([p, p + [.012 * S, .022, .020], p + [.030 * S, .004, .034], p + [.040 * S, -.030 * l, .030], p + [.034 * S, -.058 * l, .026]], .0060, .0045)      # dos mechones sueltos en la frente
+        def onda(Q, an, gr, am, fa, raiz=.45):      # mechón con vaivén: cada vez más ancho hacia la punta
+            C = curva(Q, 26); t = np.linspace(0, 1, 26); L = nrm(np.cross(nrm(np.gradient(C, axis=0)), nrm((C - cen) / sem ** 2))); C = C + L * (am * sm(.25, .8, t) * np.sin(fa + t * 11))[:, None]; pr = np.minimum(1, raiz + t / .2 * (1 - raiz)) * np.clip((1 - t) / .5, 0, 1) ** .8 + .001
+            P, G, uv = mechon(C, an * pr, gr * np.clip((1 - t) / .6, 0, 1) ** .7 + .0005, nrm((C - cen) / sem ** 2)); q = Pieza(P, G, H, PELO, .7); q.uv = uv; s.pon(q)
+        # arriba: peinado hacia atrás desde la frente, pegado y con surcos
+        for i, az in enumerate(np.linspace(-1.02, 1.02, 15)):
+            e = .80 - .24 * az * az; al = 1.10 + .055 * (1 - az * az) + .035 * (i % 2); lanza([E(az, e, .99), E(az * .97, e + .20, al - .01), E(az * .95, 1.25, al + .02), E(np.pi - az * .85, 1.15 + r(.06), 1.15), E(np.pi - az * .85, .60 + r(.1), 1.20)], .017, .013)
+        for i, az in enumerate(np.linspace(-1.35, 1.35, 11)): onda([E(az, .85, 1.02), E(az * 1.05, 1.25, 1.12), E(np.pi - az * .9, .95, 1.17), E(np.pi - az * .9, .35, 1.24), E(np.pi - az, -.35 + r(.1), 1.28), E(np.pi - az, -.95 + r(.1), 1.45)], .021, .013, .006, r(2))
+        # melena: nace en la sien, pasa por encima y por detrás de la oreja, cae ondulada y se abre al viento con la punta rizada
+        yo = s.ojos['L'][1]; atras = lambda S, h, z: np.array([S * (sem[0] * 1.03 + .004), yo + h, cen[2] + z])
+        for S in (1, -1):
+            for k, (az, el, h, z, ab, cae, rz, an) in enumerate(((.98, .60, .062, -.030, .050, .020, .030, .015), (1.10, .55, .050, -.036, .085, .030, .034, .016), (1.20, .62, .040, -.028, .070, .052, .030, .016), (1.05, .45, .034, -.040, .105, .046, .040, .015), (1.30, .55, .022, -.045, .078, .072, .034, .017), (1.45, .60, .012, -.038, .098, .066, .042, .016), (1.55, .45, .004, -.050, .066, .092, .030, .018), (1.65, .60, -.010, -.044, .088, .086, .044, .016), (1.80, .45, -.018, -.052, .054, .104, .026, .018), (1.90, .60, -.028, -.046, .074, .090, .040, .016), (2.05, .40, -.036, -.056, .040, .104, .020, .019), (2.20, .50, -.044, -.050, .058, .082, .034, .016), (2.35, .30, -.050, -.066, .026, .096, .014, .019), (1.25, .75, .070, -.050, .060, .010, .034, .014), (1.60, .80, .056, -.070, .074, .030, .036, .016), (2.0, .75, .030, -.080, .070, .060, .034, .017))):
+                ab, cae, rz = ab * (1 + r(.14)) * (1. if S > 0 else .86), cae * (1 + r(.12)), rz * (1 + r(.2)); q = atras(S, h, z); o = nrm(np.array([S, 0, -.22 + r(.12)])); az1 = max(az + .30, 1.35)
+                Q = [E(S * az, el, 1.0), E(S * (az * .5 + az1 * .5), max(el * .9, h / sem[1]), 1.10), q + [0, .012, 0], q + o * ab * .35 - [0, cae * .45, 0], q + o * ab * .75 - [0, cae * .92, 0], q + o * ab * 1.10 - [0, cae * .90, 0], q + o * ab * 1.18 - [0, cae * .90 - rz, 0]]
+                onda(Q, an, .011, .004, r(3)); Q2 = [np.array(v) + [0, r(.010), r(.012)] for v in Q]; Q2[-1] = Q2[-1] + o * .012 + [0, r(.012), 0]
+                onda(Q2, an * .42, .005, .007, r(3))
     def campo_pelo(s, P, cen):  # >0 donde nace el pelo: entradas, patilla y nuca
-        a = np.abs(np.arctan2(P[:, 0], P[:, 2] - s.zc)); yo = s.ojos['L'][1]; lin = np.interp(a, [0, .35, .62, .85, 1.0, 1.25, 1.45, 1.7, 2.1, 3.2], [yo + .083, yo + .086, yo + .088, yo + .066, yo + .038, yo + .024, yo + .034, yo + .034, yo - .055, yo - .075]); return P[:, 1] - lin
-    def barba(s, H):
-        V = s.V; m = (V[:, 1] > 1.62) & (V[:, 2] > -.02); F = s.Fb[m[s.Fb].all(1)]; P, G, W = compacta(V + s.N * .0045, F, s.Wt); u = np.unique(F); s.boca = b = V[np.unique(s.G['joint-mouth'])].mean(0); print('boca', b); P0 = V[u]; f = s.campo_barba(P0); p = Pieza(P + s.N[u] * .007 * sm(0, .02, f)[:, None], G, W, PELO, .6, uv=np.c_[np.full(len(P), .15), np.full(len(P), .5)]); s.pon(p.corta(f))
-    def campo_barba(s, P):      # en la cara desenrollada
-        u, v = s.uv_cara(P).T; d = np.abs(u - .5); di = .010 * np.abs(((d * 34) % 2) - 1); sup = np.interp(d, [0, .012, .05, .075, .10, .14, .19, .235, .27, .30], [.592, .586, .588, .612, .655, .668, .625, .53, .40, .34]) - di; inf = np.interp(d, [0, .1, .2, .28, .34], [.845, .835, .81, .72, .60]); bo = (np.hypot(d / .078, (v - .651) / .033) - 1) * .04; oreja = (.305 - d) * .8
-        f = np.minimum(np.minimum(v - sup, inf - v), np.minimum(bo, oreja)); f[u < 0] = -1; return f * .3
-    def perilla(s, H):          # puntas de la barba bajo la mandíbula
-        V = s.V[s.us]; uv = s.uv_cara(V)
-        for i, d in enumerate(np.linspace(-.23, .23, 15)):
-            q = V[(np.abs(uv[:, 0] - .5 - d) < .03) & (uv[:, 1] > .70) & (uv[:, 1] < .84)]; p = q[np.argmin(q[:, 1] - .55 * q[:, 2] * (np.abs(d) < .12))]; p = np.array([p[0], p[1], p[2]]); o = nrm(np.array([p[0], 0, p[2] - .05])); la = .027 * (1 - (abs(d) / .33) ** 1.4) * (1 if i % 2 else .78); C = np.array([p + [0, .030, 0] + o * .002, p + [0, .010, 0] + o * .010, p - [0, la * .5, 0] + o * .009, p - [0, la, 0] + o * .002]); t = np.linspace(0, 1, 9); C = np.stack([np.interp(t, np.linspace(0, 1, 4), C[:, j]) for j in range(3)], 1); C[1:-1] = (C[:-2] + 2 * C[1:-1] + C[2:]) / 4
-            P, G, uv_ = mechon(C, .0135 * np.clip((1 - t) / .6, 0, 1) ** .9 + .0005, .009 * np.clip((1 - t) / .7, 0, 1) + .0005, np.tile(o, (9, 1))); z = Pieza(P, G, H, PELO, .8); z.uv = uv_; s.pon(z)
+        a = np.abs(np.arctan2(P[:, 0], P[:, 2] - s.zc)); yo = s.ojos['L'][1]; lin = np.interp(a, [0, .35, .60, .78, .90, 1.02, 1.18, 1.27, 1.45, 1.7, 2.1, 3.2], [yo + .080, yo + .082, yo + .080, yo + .062, yo + .034, yo + .012, yo - .012, yo + .030, yo + .034, yo + .030, yo - .055, yo - .075]); return P[:, 1] - lin
+    def abulta(s):              # la barba es corta: va pintada en la piel y aquí solo coge un poco de cuerpo
+        u, v = s.uv_cara(s.V).T; f = np.where(u >= 0, np.interp(np.clip(u, 0, 1) * 511, np.arange(512), np.arange(512)), 0).astype(int); g = np.clip(v * 511, 0, 511).astype(int); s.V = s.V + s.N * (np.where(u >= 0, mascara_barba(512)[g, f], 0) * .0045)[:, None]; s.boca = s.V[np.unique(s.G['joint-mouth'])].mean(0)
     def gafas(s, H):
-        o = s.ojos['L']; V = s.V[s.us]; cara = V[(np.abs(V[:, 1] - o[1]) < .02) & (np.abs(V[:, 0]) < .07)]; z = cara[:, 2].max() - .004; h = np.linspace(0, TAU, 40, endpoint=False); e = 3.2; sx, sy = .0265, .0150; c = np.sign(np.cos(h)) * np.abs(np.cos(h)) ** (2 / e) * sx; d = np.sign(np.sin(h)) * np.abs(np.sin(h)) ** (2 / e) * sy
+        o = s.ojos['L']; V = s.V[s.us]; cara = V[(np.abs(V[:, 1] - o[1]) < .02) & (np.abs(V[:, 0]) < .07)]; z = cara[:, 2].max() - .004; h = np.linspace(0, TAU, 40, endpoint=False); e = 2.7; sx, sy = .0262, .0142; c = np.sign(np.cos(h)) * np.abs(np.cos(h)) ** (2 / e) * sx; d = np.sign(np.sin(h)) * np.abs(np.sin(h)) ** (2 / e) * sy
         zf = lambda x: z + .010 - 3.4 * np.maximum(0, np.abs(x) - .012) ** 2 * 2.2
         for k in (1, -1):
-            x = k * (o[0] + .002) + c; y = o[1] - .001 + d - .08 * (np.abs(x) - o[0]) * 0; C = np.c_[x, y, zf(x)]; P, F = tubo(C, .0014, 6, True); s.pon(Pieza(P, F, H, GOMA, .45)); n = len(C); P = np.concatenate([C, [C.mean(0) + [0, 0, .001]]]); F = np.array([[i, (i + 1) % n, n] for i in range(n)]); pz = Pieza(P, F, H, LENTE, 0); pz.uv = np.c_[(P[:, 0] - k * o[0]) / sx * .5 + .5, (P[:, 1] - o[1]) / sy * .5 + .5]; s.lentes = getattr(s, 'lentes', []) + [pz]
-            xe = k * (o[0] + .002 + sx); C = np.array([[xe, o[1] + .004, zf(xe)], [k * .083, o[1] + .006, z - .045], [k * .088, o[1] + .004, z - .095]]); C = np.stack([np.interp(np.linspace(0, 2, 9), range(3), C[:, j]) for j in range(3)], 1); P, F = tubo(C, .0015, 6); s.pon(Pieza(P, F, H, GOMA, .45))
-        xi = o[0] + .002 - sx; t = np.linspace(-1, 1, 9); C = np.c_[t * xi, o[1] + .003 + .004 * (1 - t * t), np.full(9, zf(xi)) + .001]; P, F = tubo(C, .0015, 6); s.pon(Pieza(P, F, H, GOMA, .45))
+            x = k * (o[0] + .002) + c; y = o[1] - .001 + d - .08 * (np.abs(x) - o[0]) * 0; C = np.c_[x, y, zf(x)]; P, F = tubo(C, .0007, 6, True); s.pon(Pieza(P, F, H, GOMA, .16)); n = len(C); P = np.concatenate([C, [C.mean(0) + [0, 0, .001]]]); F = np.array([[i, (i + 1) % n, n] for i in range(n)]); pz = Pieza(P, F, H, LENTE, 0); pz.uv = np.c_[(P[:, 0] - k * o[0]) / sx * .5 + .5, (P[:, 1] - o[1]) / sy * .5 + .5]; s.lentes = getattr(s, 'lentes', []) + [pz]
+            xe = k * (o[0] + .002 + sx); C = np.array([[xe, o[1] + .004, zf(xe)], [k * .083, o[1] + .006, z - .045], [k * .088, o[1] + .004, z - .095]]); C = np.stack([np.interp(np.linspace(0, 2, 9), range(3), C[:, j]) for j in range(3)], 1); P, F = tubo(C, .0008, 6); s.pon(Pieza(P, F, H, GOMA, .18))
+        xi = o[0] + .002 - sx; t = np.linspace(-1, 1, 9); C = np.c_[t * xi, o[1] + .003 + .004 * (1 - t * t), np.full(9, zf(xi)) + .001]; P, F = tubo(C, .0008, 6); s.pon(Pieza(P, F, H, GOMA, .18))
 
     # ---- a la caja ----
     def junta(s, L):
@@ -186,30 +186,50 @@ class Mati:
     def malla(s, L, ao=True):
         P, N, F, W, z, t, i, uv = s.junta(L); a = s.ao(P, N, F) if ao else np.ones(len(P)); jo = np.argsort(-W, 1)[:, :4]; we = np.take_along_axis(W, jo, 1); col = np.stack([z * 16, a * 255, i * 255, np.clip(t, 0, 1.25) * 200], 1).clip(0, 255).astype(np.uint8); return dict(position=P + [0, .026, 0], normal=N, nq=127, uv=np.round(uv, 4), color=col, joints=jo, weights=we, index=F)
 
-def cara(N=1024, k=4):          # la tinta de la cara, dibujada a mano sobre la cabeza desenrollada. Alfa: cuánto cubre; rojo: 1 tinta, 0 tono de sombra
+def _spl(Q, n=40): Q = np.array(Q, float); Q = np.concatenate([[2 * Q[0] - Q[1]], Q, [2 * Q[-1] - Q[-2]]]); t = np.linspace(0, len(Q) - 3 - 1e-9, n); i = t.astype(int); u = (t - i)[:, None]; a, b, c, d = Q[i], Q[i + 1], Q[i + 2], Q[i + 3]; return .5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u ** 2 + (3 * b - a - 3 * c + d) * u ** 3)
+# contorno de la barba en la cara desenrollada (distancia al centro, v): patilla fina, tira por la mandíbula, bigote caído que baja a unirse y mosca bajo el labio
+MEJILLA = [(.300, .46), (.262, .47), (.258, .56), (.248, .640), (.222, .700), (.185, .742), (.145, .765), (.112, .762), (.098, .735), (.093, .700), (.084, .668), (.062, .640), (.036, .622), (.012, .617), (.0, .622)]
+LABIO = [(.0, .652), (.020, .646), (.046, .660), (.066, .690), (.071, .715), (.068, .745), (.050, .768), (.030, .765), (.022, .745), (.024, .738), (.0, .738)]
+def mascara_barba(N):
     from PIL import Image, ImageDraw
-    M = N * k; tin, som = Image.new('L', (M, M), 0), Image.new('L', (M, M), 0); dt, ds = ImageDraw.Draw(tin), ImageDraw.Draw(som)
-    def spl(Q, n=40): Q = np.array(Q, float); Q = np.concatenate([[2 * Q[0] - Q[1]], Q, [2 * Q[-1] - Q[-2]]]); t = np.linspace(0, len(Q) - 3 - 1e-9, n); i = t.astype(int); u = (t - i)[:, None]; a, b, c, d = Q[i], Q[i + 1], Q[i + 2], Q[i + 3]; return .5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u ** 2 + (3 * b - a - 3 * c + d) * u ** 3)
+    M = N * 2; im = Image.new('L', (M, M), 0); d = ImageDraw.Draw(im); q = lambda C, S: [((.5 + S * x) * M, y * M) for x, y in C]
+    for S in (1, -1): d.polygon(q([*_spl(MEJILLA, 90)[:], (0, .652), *LABIO[1:-1], (0, .738), (0, .905), (.10, .900), (.20, .885), (.30, .80), (.315, .62)], S), fill=255)
+    return np.asarray(im.resize((N, N), Image.LANCZOS), float) / 255
+def cara(N=1536, k=3):          # la tinta de la cara, dibujada a mano sobre la cabeza desenrollada. Alfa: cuánto cubre; rojo: 1 tinta, 0 tono de sombra
+    from PIL import Image, ImageDraw
+    M = N * k; tin, som = Image.new('L', (M, M), 0), Image.new('L', (M, M), 0); dt, ds = ImageDraw.Draw(tin), ImageDraw.Draw(som); spl = _spl; rg = np.random.default_rng(3)
     def trazo(Q, an, d=dt, lados=(1, -1), v=255):      # Q: puntos (distancia al centro, v); an: grosor en cada punto
         for S in lados: C = spl([(.5 + S * x, y) for x, y in Q]); w = np.interp(np.linspace(0, 1, len(C)), np.linspace(0, 1, len(an)), an)[:, None] / 2; T = nrm(np.gradient(C, axis=0)); n = np.c_[-T[:, 1], T[:, 0]]; d.polygon([tuple(p) for p in np.concatenate([C + n * w, (C - n * w)[::-1]]) * M], fill=v)
     def area(Q, d=ds, lados=(1, -1), v=255):
         for S in lados: d.polygon([tuple(p) for p in np.array([(.5 + S * x, y) for x, y in Q]) * M], fill=v)
-    # cuencas hundidas y párpados
-    area([(.022, .372), (.05, .352), (.10, .345), (.145, .362), (.128, .392), (.112, .385), (.082, .376), (.054, .394), (.034, .408)]); trazo([(.046, .407), (.056, .392), (.082, .379), (.106, .386), (.120, .396), (.140, .392)], [.003, .009, .012, .012, .008, 0]); trazo([(.052, .408), (.080, .413), (.108, .403)], [.001, .003, .002])
-    trazo([(.044, .418), (.064, .432), (.094, .430)], [.001, .0045, .0]); trazo([(.056, .444), (.078, .449), (.100, .443)], [0, .0028, 0])
-    for S in (1, -1):           # iris con su brillo
-        c = np.array([.5 + S * .080, .3955]); r = .0128; dt.ellipse([*((c - [r, r * 1.16]) * M), *((c + [r, r * 1.16]) * M)], fill=255); c2 = c + [-.004, -.002]; r = .0038; dt.ellipse([*((c2 - r) * M), *((c2 + r) * M)], fill=0)
-    # cejas: dos hachazos
-    area([(.018, .372), (.030, .352), (.075, .322), (.118, .312), (.160, .338), (.120, .330), (.080, .345), (.040, .371), (.026, .384)], dt)
-    trazo([(.008, .330), (.011, .350), (.007, .372)], [0, .005, .001]); trazo([(.0, .300), (.040, .292), (.080, .297)], [.001, .0028, 0]); trazo([(.0, .272), (.030, .267), (.062, .270)], [.001, .0022, 0])
-    # nariz: un lado en sombra, aletas y orificios
-    area([(.012, .385), (.024, .400), (.026, .480), (.046, .535), (.040, .558), (.018, .545), (.013, .480)], ds, (1,)); trazo([(.020, .385), (.017, .43), (.021, .50), (.018, .535)], [.001, .004, .005, .001], lados=(1,)); trazo([(.034, .522), (.046, .538), (.042, .558), (.030, .556)], [.001, .005, .005, 0]); area([(.008, .562), (.018, .550), (.033, .554), (.024, .565)], dt); trazo([(-.010, .568), (.0, .573), (.010, .568)], [0, .004, 0], lados=(1,))
-    # surcos de la mejilla y pómulo rayado
-    trazo([(.052, .530), (.074, .570), (.090, .625)], [0, .006, .001]); area([(.112, .470), (.180, .425), (.215, .450), (.190, .545), (.150, .600), (.128, .560)], ds)
-    for i in range(8): u = i / 7; trazo([(.108 + .085 * u, .485 - .055 * u), (.118 + .080 * u, .525 - .035 * u), (.118 + .070 * u, .575 - .050 * u)], [0, .0042, 0])
-    # labios gruesos: línea, sombra de arriba y rayas de abajo
-    area([(.0, .626), (.014, .621), (.040, .630), (.064, .648), (.030, .642), (.0, .643)], ds); trazo([(-.070, .652), (-.058, .648), (-.028, .640), (.0, .644), (.028, .640), (.058, .648), (.070, .652)], [.002, .010, .0055, .007, .0055, .010, .002], lados=(1,)); trazo([(-.042, .676), (.0, .682), (.042, .676)], [0, .008, 0], lados=(1,)); trazo([(0, .620), (.016, .617), (.050, .632)], [.002, .003, 0])
-    trazo([(-.030, .668), (.0, .672), (.030, .668)], [0, .003, 0], lados=(1,))
+    # barba: masa de tinta, borde de pelos cortos y algún reflejo pardo
+    tin.paste(Image.fromarray((mascara_barba(N) * 255).astype(np.uint8)).resize((M, M), Image.LANCZOS)); C = spl(MEJILLA, 260)
+    for S in (1, -1):
+        for x, y in C:
+            if y > .60 and x > .10: a = rg.uniform(.010, .026); g = rg.normal() * .006; trazo([(x, y + .008), (x + .002 + g * .5, y - a * .45), (x + .006 + g, y - a)], [.0042, .0028, 0], lados=(S,))
+            elif x > .02 and x <= .10: a = rg.uniform(.004, .010); trazo([(x, y + .006), (x + .003, y - a)], [.004, 0], lados=(S,))
+        for x in np.linspace(.004, .070, 26): y = np.interp(x, [0, .02, .046, .066], [.652, .646, .660, .690]); trazo([(x, y - .006), (x + .004, y + rg.uniform(.001, .006))], [.0035, 0], lados=(S,))
+        for x in np.linspace(.0, .29, 80): y = np.interp(x, [0, .1, .2, .3], [.905, .900, .885, .80]); a = rg.uniform(.012, .034); trazo([(x, y - .01), (x + .002, y + a * .5), (x - .003, y + a)], [.006, .004, 0], lados=(S,))
+        for _ in range(60): x = rg.uniform(.01, .26); y = np.interp(x, [0, .1, .2, .3], [.80, .80, .79, .72]) + rg.uniform(-.02, .06); a = rg.uniform(.012, .03); trazo([(x, y), (x + .004, y + a * .5), (x + .002, y + a)], [0, .0022, 0], lados=(S,), v=130)
+    # cuencas en sombra, bajo la ceja
+    area([(.026, .425), (.040, .408), (.075, .402), (.118, .404), (.135, .420), (.128, .438), (.108, .436), (.082, .431), (.058, .440), (.042, .452), (.032, .450)])
+    # ojos entornados: párpado pesado casi recto, iris medio tapado, línea fina abajo
+    for S in (1, -1): c = np.array([.5 + S * .082, .4475]); a = .0125; dt.ellipse([*((c - [a, a * 1.15]) * M), *((c + [a, a * 1.15]) * M)], fill=255); c2 = c + [-.004, .001]; a = .0030; dt.ellipse([*((c2 - a) * M), *((c2 + a) * M)], fill=0)
+    trazo([(.044, .452), (.056, .441), (.080, .4375), (.104, .4395), (.120, .449), (.130, .452)], [.002, .007, .0095, .0095, .006, 0]); trazo([(.054, .458), (.082, .4625), (.112, .456)], [.001, .0032, .002]); trazo([(.050, .432), (.080, .426), (.112, .431)], [0, .0024, 0])
+    trazo([(.040, .468), (.062, .484), (.094, .480)], [.0, .0038, .0]); area([(.044, .462), (.066, .466), (.100, .464), (.092, .474), (.064, .477)])
+    # cejas gruesas, bajas y casi rectas, con el entrecejo fruncido
+    area([(.020, .418), (.022, .394), (.045, .384), (.080, .374), (.112, .374), (.148, .398), (.114, .394), (.082, .398), (.050, .409), (.030, .420)], dt)
+    for x in np.linspace(.024, .125, 34): y = np.interp(x, [.022, .045, .08, .112, .13], [.394, .384, .374, .374, .386]); trazo([(x, y + .008), (x + .006, y - rg.uniform(.002, .007))], [.004, 0])
+    trazo([(.010, .345), (.012, .370), (.009, .392), (.013, .408)], [0, .0045, .0055, .001]); trazo([(.026, .352), (.024, .372)], [0, .0028]); area([(.0, .372), (.010, .360), (.018, .392), (.014, .412), (.0, .402)], ds, (1,))
+    trazo([(.012, .318), (.045, .311), (.080, .318)], [.0, .0022, 0])
+    # nariz ancha y recta: un lado en sombra, aletas y base oscura
+    area([(.014, .425), (.026, .440), (.025, .520), (.042, .560), (.049, .586), (.036, .600), (.020, .580), (.014, .520)], ds, (1,)); trazo([(.021, .428), (.018, .470), (.021, .535)], [.001, .0032, .0], lados=(1,)); trazo([(.036, .562), (.049, .576), (.047, .597), (.034, .600)], [.001, .005, .005, 0])
+    area([(.0, .600), (.014, .590), (.036, .594), (.040, .602), (.022, .610), (.0, .616)]); area([(.010, .601), (.019, .592), (.033, .594), (.026, .603)], dt); trazo([(-.012, .608), (.0, .613), (.012, .608)], [0, .0036, 0], lados=(1,))
+    # mejilla: pliegue suave y unos pocos trazos
+    trazo([(.056, .592), (.078, .622), (.094, .662)], [0, .0036, .0005]); trazo([(.106, .500), (.128, .520)], [0, .0016]); 
+    for i in range(6): u = i / 5; trazo([(.185 + .045 * u, .560 - .010 * u), (.172 + .045 * u, .620 - .010 * u)], [0, .0026 * (1 - .4 * u)])
+    # boca seria, comisuras abajo; labio de arriba en sombra y de abajo lleno
+    area([(.0, .660), (.018, .654), (.044, .668), (.063, .697), (.040, .684), (.0, .679)]); trazo([(-.067, .706), (-.060, .698), (-.034, .684), (.0, .680), (.034, .684), (.060, .698), (.067, .706)], [.003, .008, .0050, .0060, .0050, .008, .003], lados=(1,)); area([(.0, .722), (.030, .718), (.048, .710), (.034, .730), (.0, .737)])
     t, q = (np.asarray(i.resize((N, N), Image.LANCZOS), float) / 255 for i in (tin, som)); a = np.maximum(t, q); r = np.where(a > 0, t / np.maximum(a, 1e-6), 0); r = np.where(t > .02, np.maximum(r, 0), 0); A = np.dstack([r, r, r, a]); Image.fromarray((A * 255).round().astype(np.uint8), 'RGBA').save(f'{ASSETS}/mati3d-cara.webp', lossless=True, exact=True); print('cara', os.path.getsize(f'{ASSETS}/mati3d-cara.webp'))
 
 if __name__ == '__main__':
@@ -217,5 +237,5 @@ if __name__ == '__main__':
     if not os.path.exists(ca): np.save(ca, construye(mhb, mht), allow_pickle=True)
     cara()
     if 'cara' in sys.argv[4:]: sys.exit()
-    c = np.load(ca, allow_pickle=True).item(); s = Mati(c); s.cuerpo(); s.camiseta(); s.pantalon(); s.cinturones(); s.chanclas(); s.cuello(); s.adornos(); s.cabeza()
+    c = np.load(ca, allow_pickle=True).item(); s = Mati(c); s.abulta(); s.cuerpo(); s.camiseta(); s.pantalon(); s.cinturones(); s.chanclas(); s.cuello(); s.adornos(); s.cabeza()
     B = s.B.copy(); B[:, 1, 3] += .026; m = {'mati': s.malla(s.L), 'lentes': s.malla(s.lentes, False)}; write_pack(f'{ASSETS}/mati3d.pack', m, dict(names=s.names, bind=B), {}, dict(ojos=(s.ojos['L'] + [0, .026, 0]).tolist(), boca=(s.boca + [0, .026, 0]).tolist()))

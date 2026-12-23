@@ -19,7 +19,7 @@ const U = { pack: new URL('../assets/mati3d.pack', import.meta.url).href, cara: 
 const h = (s) => [1, 3, 5].map((i) => { const c = parseInt(s.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
 // por zona: [luz, sombra] · piel, negro, blanco, oro, goma, pelo, ojo, lente, rojo, forro · tinta al final
 const PAL = {
-  normal: [['#e9b48a', '#a85f4f'], ['#2c2b3c', '#0b0a12'], ['#fbf3e2', '#a99bb5'], ['#ffd34d', '#b8641c'], ['#2c2b36', '#0b0a10'], ['#24232f', '#060509'], ['#ffffff', '#c9c4d6'], ['#cfeaff', '#6f8fc0'], ['#ff3340', '#8c0f25'], ['#8a3bc4', '#431a72'], '#07050a'],
+  normal: [['#e2a679', '#9c5743'], ['#2c2b3c', '#0b0a12'], ['#fbf3e2', '#a99bb5'], ['#ffd34d', '#b8641c'], ['#2c2b36', '#0b0a10'], ['#24232f', '#060509'], ['#ffffff', '#c9c4d6'], ['#cfeaff', '#9fb6d6'], ['#ff3340', '#8c0f25'], ['#8a3bc4', '#431a72'], '#07050a'],
   magenta: [['#ffb0b8', '#c2307e'], ['#5b1a6e', '#1d0630'], ['#fff2c4', '#ee6aa0'], ['#8df5d4', '#1c9a9c'], ['#5b1a6e', '#1d0630'], ['#4a2fd0', '#16083f'], ['#ffffff', '#ffd0e0'], ['#fff7a8', '#ff9d5c'], ['#ffe14a', '#e0601c'], ['#18c3c0', '#0a5c80'], '#16031c'],
   cian: [['#d9c2ff', '#6a4fd0'], ['#123f86', '#050f33'], ['#eafff6', '#4fc3d9'], ['#ff9ad0', '#c42a86'], ['#123f86', '#050f33'], ['#0fa7a0', '#04283f'], ['#ffffff', '#c6f2ff'], ['#ffb3e2', '#d049b8'], ['#ff5fae', '#a0125f'], ['#ffd13d', '#d0701a'], '#030a24'],
   naranja: [['#ffd28a', '#e0602a'], ['#5a2a8a', '#1a0a38'], ['#fff6d8', '#b58ae0'], ['#b7f04a', '#3f9a2c'], ['#5a2a8a', '#1a0a38'], ['#c4246a', '#3c0630'], ['#ffffff', '#ffe2b8'], ['#a8fff0', '#3cb7c8'], ['#38e0d0', '#0e7a90'], ['#ff3d6e', '#8f0f48'], '#1c0626'],
@@ -51,15 +51,32 @@ const SURF = `void surf(inout Surface s){ gDir=1.; int z=int(vCol.r*255./16.+.5)
  if(vUV.x>=0.&&vUV.x<=1.&&(z==0||z==6)){ vec4 t=texture(uCara,vUV); if(z==6){ c=mix(uClaro[6].rgb,uOscuro[6].rgb,1.-luz); } c=mix(c,z==0?mix(os,tin,t.r):tin,t.a); }
  if(uLuzOro>0.){ float f=pow(1.-nv,2.); c=c*(1.+uLuzOro*.6)+uClaro[3].rgb*f*uLuzOro*1.4; }
  s.albedo=c*uBrillo; }`;
-const LENTE = `void surf(inout Surface s){ gDir=1.; vec2 u=vUV; float f=smoothstep(.02,.05,fract(u.x*.8-u.y*.55+.18)-.30)*smoothstep(.62,.59,fract(u.x*.8-u.y*.55+.18)); vec3 c=mix(uOscuro[7].rgb,uClaro[7].rgb,smoothstep(-.1,1.1,u.y)); s.albedo=mix(c,vec3(1.),max(f*.8,uGafas))*uBrillo; s.alpha=max(mix(.06,.42,f),uGafas); }`;
+const LENTE = `void surf(inout Surface s){ gDir=1.; vec2 u=vUV; float f=smoothstep(.02,.05,fract(u.x*.8-u.y*.55+.18)-.30)*smoothstep(.62,.59,fract(u.x*.8-u.y*.55+.18)); vec3 c=mix(uOscuro[7].rgb,uClaro[7].rgb,smoothstep(-.1,1.1,u.y)); s.albedo=mix(c,vec3(1.),max(f*.8,uGafas))*uBrillo; s.alpha=max(mix(.02,.16,f),uGafas); }`;
 const BORDE = `void vert(inout vec3 P,inout vec3 N,inout vec2 uv){ P+=N*uGrueso*aCol.a*1.275; }`;
 const BORDE_S = `void surf(inout Surface s){ gDir=1.; s.albedo=uClaro[10].rgb*uBrillo; }`;
 
 // ---- poses: se parte de un clip y se retuerce. [x, y, z] en metros del cuerpo ----
 const X_ = [1, 0, 0], Y_ = [0, 1, 0], Z_ = [0, 0, 1];
 export const POSES = {
-  planta: { mul: [.04, 1, .05], f(P, t) { P.clip('idle', t); P.gira('Spine1', X_, -.10).gira('Head', X_, -.02).gira('Head', Y_, .10); P.alcanza('L', [.44, 1.13, .16], [.7, -.1, -.8]).agarra('L', [.04, 1, .05]).puño('R', .7); } },
+  // quieto y plantado, apoyado en la muleta
+  planta: { mul: [.04, 1, .05], suelo: true, f(P, t) { P.clip('idle', t); P.gira('Spine1', X_, -.10).gira('Head', X_, -.02).gira('Head', Y_, .10); P.alcanza('L', [.44, 1.13, .16], [.7, -.1, -.8]).agarra('L', [.04, 1, .05]).puño('R', .7); } },
+  // la muleta al sol y el otro brazo cruzado por el pecho
   heroe: { mul: [-.35, -1, -.12], f(P, t) { P.clip('idle', 0); P.gira('Pelvis', Z_, -.12).gira('Spine', Z_, .16).gira('Spine1', Z_, .14).gira('Spine1', Y_, -.45).gira('Head', Y_, .75).gira('Head', Z_, -.12); P.alcanza('L', [.44, 2.18, .10], [1, .1, -.3]).agarra('L', [.35, 1, .12]); P.alcanza('R', [-.16, 1.66, .30], [-1, .25, -.1]); P.alcanza('R', [-.22, .13, -.16], [-.5, 0, 1], true).alcanza('L', [.40, .11, .12], [.8, 0, 1], true); } },
+  // cae del cielo panza abajo: la cabeza por delante, brazos y piernas al viento (el cuerpo gira sobre la pelvis, a 1 m del origen)
+  caida: { f(P, t) { const w = (a, b) => Math.sin(t * a + b); P.clip('idle', 0); P.gira('Spine', X_, -.22).gira('Spine1', X_, -.22).gira('Head', X_, -.45); P.alcanza('L', [.86, 1.80 + .05 * w(17, 0), -.16], [.3, -.6, -.8]).alcanza('R', [-.80, 1.92 + .05 * w(19, 1), -.10], [-.3, -.6, -.8]); P.alcanza('L', [.46, .42 + .04 * w(15, 2), -.52], [.6, 0, 1], true).alcanza('R', [-.34, .22 + .04 * w(16, 3), -.30], [-.6, 0, 1], true); P.gira('L Foot', X_, .7).gira('R Foot', X_, .7); P.gira('Pelvis', X_, 1.12).gira('Pelvis', Z_, .10 * w(3, 0)); } },
+  // la mano abierta ante la cara, la cadera quebrada y la muleta a la espalda
+  trio: { mul: [.72, .62, -.30], f(P, t) { P.clip('idle', 0); P.gira('Pelvis', Z_, .20).gira('Spine', Z_, -.20).gira('Spine1', Z_, -.22).gira('Spine1', Y_, .42).gira('Spine1', X_, -.12).gira('Head', Y_, -.30).gira('Head', Z_, .20).gira('Head', X_, .10); P.alcanza('R', [-.13, 1.60, .37], [-1, -.35, .1]); P.palma('R', [.10, 1, -.05], [.25, -.1, -1]); P.puño('R', 1, [.05, .12, .42, .60], .1); P.alcanza('L', [.62, 1.10, -.22], [.8, .3, -.6]).agarra('L', [.72, .62, -.30]); P.alcanza('L', [.30, .13, .22], [.7, 0, 1], true).alcanza('R', [-.32, .11, -.14], [-.8, 0, .8], true); } },
+  // el Stand se levanta: brazos abiertos, pecho fuera, barbilla arriba
+  stand: { f(P, t) { const r = .012 * Math.sin(t * 1.7); P.clip('idle', 0); P.gira('Spine', X_, -.10 - r).gira('Spine1', X_, -.16 - r).gira('Head', X_, .20); P.alcanza('L', [.80, 1.22 + r, .12], [.5, .1, -1]).alcanza('R', [-.80, 1.22 + r, .12], [-.5, .1, -1]); for (const S of ['L', 'R']) { const s = S === 'L' ? 1 : -1; P.palma(S, [s * .75, -.6, .25], [-s * .2, .1, 1]); P.puño(S, 1, [.12, .22, .34, .46], .2); } P.alcanza('L', [.27, .11, .04], [.5, 0, 1], true).alcanza('R', [-.27, .11, .04], [-.5, 0, 1], true); } },
+  // ráfaga de puñetazos: siete golpes por brazo y segundo, alternados
+  puños: { f(P, t) { const v = t * 7, g = (f) => { f -= Math.floor(f); return f < .28 ? 1 - (1 - f / .28) ** 3 : (1 - (f - .28) / .72) ** 1.6; }, a = g(v), b = g(v + .5), az = (n, i) => { const s = Math.sin(Math.floor(n) * 12.9898 + i * 78.233) * 43758.5453; return s - Math.floor(s) - .5; }, giro = (b - a) * .38; P.clip('idle', 0); P.gira('Pelvis', X_, .10).gira('Spine1', X_, .12).gira('Spine1', Y_, giro).gira('Head', Y_, -giro).gira('Head', X_, -.10);
+    for (const [S, s, k, n] of [['L', 1, a, v], ['R', -1, b, v + .5]]) { P.alcanza(S, [s * lerp(.36, .14 + .22 * az(n, 1), k), lerp(1.22, 1.50 + .36 * az(n, 2), k), lerp(.02, .88, k)], [s, -.35, -.2]).puño(S, 1); } P.alcanza('L', [.26, .13, .30], [.4, 0, 1], true).alcanza('R', [-.30, .14, -.30], [-.4, 0, 1], true); } },
+  // saca el balón con dos dedos, sin mirar demasiado. El balón cuelga de M.pinza('R')
+  dedos: { mul: [.06, 1, -.04], suelo: true, f(P, t) { P.clip('idle', 0); P.gira('Spine1', Y_, .30).gira('Head', Y_, -.52).gira('Head', X_, .06); P.alcanza('L', [.44, 1.13, .02], [.7, -.1, -.8]).agarra('L', [.06, 1, -.04]); P.alcanza('R', [-.42, 1.44, .52], [-.8, -.7, -.1]); P.palma('R', [-.25, .05, 1], [1, -.15, .2]); P.puño('R', 1, [.42, 1, 1.05, 1.1], .55); } },
+  // «Listo»: de espaldas, mira por encima del hombro, con el balón en la palma: M.palma('R')
+  listo: { mul: [.05, 1, .05], suelo: true, f(P, t) { P.clip('idle', t); P.gira('Spine', Y_, -.18).gira('Spine1', Y_, -.36).gira('Neck', Y_, -.35).gira('Head', Y_, -.62).gira('Head', X_, -.06); P.alcanza('L', [.42, 1.13, .14], [.7, -.1, -.8]).agarra('L', [.05, 1, .05]); P.alcanza('R', [-.50, 1.42, -.06], [-.4, -1, .1]); P.palma('R', [-.75, .25, -.45], [0, 1, 0]); P.puño('R', 1, [.22, .16, .18, .26], .1); } },
+  // clac, clac: anda despacio con la muleta, que se clava con cada paso de la derecha. Un ciclo dura 2 s; no avanza solo: 1,15 m por ciclo
+  camina: { mul: [0, 1, 0], suelo: true, f(P, t, M) { const c = t / 2, f = c - Math.floor(c); P.clip('walk2', c * 38 / 30); P.gira('Spine1', X_, -.12).gira('Head', X_, -.04); const z = .18 + .20 * Math.cos(f * 2 * Math.PI); P.alcanza('L', [.45, 1.13 + .02 * Math.max(0, -Math.sin(f * 2 * Math.PI)), z], [.7, -.1, -.8]); const d = [.02, 1, .30 * Math.cos(f * 2 * Math.PI) * -.55]; P.agarra('L', d).puño('R', .6); M.mul = d; } },
 };
 
 const at = (g, p, r = [0, 0, 0], s = 1) => transform(g, trs(m4(), p, r, s));
@@ -82,6 +99,8 @@ export async function creaMati(E, { pack = null, stand = false } = {}) {
   P.puño = (S, k = 1, dedos = [1, 1, 1, 1], pulgar = 1) => { const p = (f) => P.pos(`${S} Finger${f}`), w = P.pos(S + ' Hand'), a = norm(sub(p(2), w)), n = norm(cross(a, sub(p(1), p(4)))).map((v) => v * (S === 'L' ? 1 : -1)), ax = cross(a, n), lado = norm(sub(p(4), p(1))); for (let i = 1; i < 5; i++) { const q = k * dedos[i - 1]; P.gira(`${S} Finger${i}`, ax, 1.35 * q); P.gira(`${S} Finger${i}1`, ax, 1.55 * q); } const d = norm(sub(p('01'), p(0))), u = k * pulgar; P.gira(S + ' Finger0', cross(d, norm([0, 1, 2].map((i) => n[i] + lado[i] * .5))), .55 * u); P.gira(S + ' Finger01', cross(norm(sub(P.pos(S + ' Finger01'), P.pos(S + ' Finger0'))), lado), 1.0 * u); return P; };
   // agarra la caña: gira la muñeca hasta que el hueco del puño queda a lo largo de dir (índice hacia dir) y cierra la mano
   P.agarra = (S, dir, tope = 1.15) => { const p = (f) => P.pos(`${S} Finger${f}`), u = norm(sub(p(1), p(4))), d = norm(dir), e = cross(u, d), a = Math.acos(clamp(dot(u, d), -1, 1)); if (a > .01) P.gira(S + ' Hand', e, Math.min(a, tope)); return P.puño(S, 1, [.92, .96, 1, 1.04], 1.1); };
+  // orienta la mano entera: los dedos hacia `hacia` y la palma mirando a `cara`
+  P.palma = (S, hacia, cara) => { const p = (f) => P.pos(`${S} Finger${f}`), w = P.pos(S + ' Hand'), e = (a, b) => { a = norm(a); b = norm(b); const c = cross(a, b), d = clamp(dot(a, b), -1, 1); if (len(c) > 1e-4) P.gira(S + ' Hand', c, Math.acos(d)); }; e(sub(p(2), w), hacia); const a = norm(sub(p(2), w)), n = norm(cross(a, sub(p(1), p(4)))).map((v) => v * (S === 'L' ? 1 : -1)), k = sub(cara, a.map((v) => v * dot(cara, a))), s = dot(cross(n, norm(k)), a); P.gira(S + ' Hand', a, Math.atan2(s, dot(n, norm(k)))); return P; };
   // centro del hueco del puño y dirección de la caña, en el grupo
   const hueco = (S) => { const f = (n) => { const m = M.hueso(`${S} ${n}`); return [m[12], m[13], m[14]]; }, a = f('Finger2'), b = f('Finger21'), c = f('Finger3'), d = f('Finger31'), i = f('Finger1'), k = f('Finger4'), w = f('Hand'), eje = norm(sub(i, k)), n = norm(cross(norm(sub(a, w)), eje)).map((v) => v * (S === 'L' ? 1 : -1)); return [[0, 1, 2].map((j) => (a[j] + b[j] + c[j] + d[j]) / 4 + n[j] * .020 * esc - norm(sub(a, w))[j] * .012 * esc), eje]; };
   // mezcla en rotaciones, con las articulaciones siempre unidas
@@ -94,15 +113,19 @@ export async function creaMati(E, { pack = null, stand = false } = {}) {
   const M = {
     root, P, crew, PK, talla, mu, mats,
     set(o) { if (o.matrix) esc = Math.hypot(o.matrix[0], o.matrix[1], o.matrix[2]); else if (o.scale !== undefined) esc = typeof o.scale === 'number' ? o.scale : o.scale[1]; crew.set(0, { ...o, matrix: o.matrix || null }); root.visible = crew.state[0].visible; return M; },
-    pose(n, k = 1, t = 0) { const p = POSES[n]; if (!p) throw new Error('mati3d: no hay pose ' + n); if (k < 1) ult.set(X); p.f(P, t); if (k < 1) mezcla(ult, k); if (k > .5) muEst = p.mul ? { mano: 'L', dir: p.mul, ...p.mu } : null; return M; },
+    pose(n, k = 1, t = 0) { const p = POSES[n]; if (!p) throw new Error('mati3d: no hay pose ' + n); if (k < 1) ult.set(X); const e = { mul: p.mul }; p.f(P, t, e); if (k < 1) mezcla(ult, k); if (k > .5) muEst = p.mul ? { mano: 'L', dir: e.mul, suelo: p.suelo } : null; return M; },
     paleta(n) { const [a, b, k] = Array.isArray(n) ? n : [n, n, 0], A = plana(a), C = plana(b); for (let i = 0; i < cl.length; i++) cl[i] = lerp(A[0][i], C[0][i], k); for (let i = 0; i < os.length; i++) os[i] = lerp(A[1][i], C[1][i], k); return M; },
     luz(d, b) { if (d) sol.splice(0, 3, ...norm(d)); if (b !== undefined) for (const m of mats) m.u.uBrillo = b; return M; },
     look(o) { if (o.gafas !== undefined) ML.u.uGafas = o.gafas; if (o.trama !== undefined) MP.u.uTrama = o.trama; if (o.trazo !== undefined) grosor = o.trazo; return M; },
     muleta(o) { muEst = o; return M; },
     hueso: (b, out = m4()) => crew.joint(0, b, out),
+    // dónde sujeta algo la mano, en el grupo: pinza = entre el índice y el pulgar; palma = el centro de la palma, `r` por encima (radio de lo que se apoye)
+    pinza(S) { const a = M.hueso(`${S} Finger11`), b = M.hueso(`${S} Finger01`), w = M.hueso(`${S} Hand`), m = [0, 1, 2].map((i) => (a[12 + i] + b[12 + i]) / 2), d = norm([0, 1, 2].map((i) => m[i] - w[12 + i])); return m.map((v, i) => v + d[i] * .035 * esc); },
+    palma(S, r = 0) { const f = (n) => { const m = M.hueso(`${S} ${n}`); return [m[12], m[13], m[14]]; }, w = f('Hand'), a = f('Finger2'), n = norm(cross(norm(sub(a, w)), sub(f('Finger1'), f('Finger4')))).map((v) => v * (S === 'L' ? 1 : -1)); return [0, 1, 2].map((i) => w[i] * .25 + a[i] * .75 + n[i] * (.02 * esc + r)); },
     flush(cam = E.cam) {
       crew.flush(); mu.visible = !!muEst && (muEst.mano || muEst.pos) && !stand;
-      if (mu.visible) { const [p, e] = muEst.mano ? hueco(muEst.mano) : [null, [0, 1, 0]]; let d = muEst.dir; if (d) { const w = crew.state[0]; if (!w.matrix && w.yaw) { const c = Math.cos(w.yaw), s = Math.sin(w.yaw); d = [c * d[0] + s * d[2], d[1], c * d[2] - s * d[0]]; } } mu.matrix = apoyo(muEst.pos || p, d || e.map((v) => v * (muEst.vuelta ? -1 : 1)), [0, 0, 1], esc); }
+      if (mu.visible) { const [p, e] = muEst.mano ? hueco(muEst.mano) : [null, [0, 1, 0]]; let d = muEst.dir; if (d) { const w = crew.state[0]; if (!w.matrix && w.yaw) { const c = Math.cos(w.yaw), s = Math.sin(w.yaw); d = [c * d[0] + s * d[2], d[1], c * d[2] - s * d[0]]; } } d = norm(d || e.map((v) => v * (muEst.vuelta ? -1 : 1))); const o = muEst.pos || p; mu.matrix = apoyo(o, d, [0, 0, 1], esc);
+        if (muEst.suelo && d[1] > .3) { const w = crew.state[0], y0 = w.matrix ? w.matrix[13] : w.pos[1], k = clamp((o[1] - y0) / d[1] / (1.055 * esc), .85, 1.12); for (let i = 4; i < 7; i++) mu.matrix[i] *= k; } }     // la caña telescópica se ajusta para tocar el suelo
       const w = crew.state[0], c = w.matrix ? [w.matrix[12], w.matrix[13], w.matrix[14]] : w.pos, dist = Math.max(.3, len(sub(cam.pos, [c[0], c[1] + esc, c[2]]))), g = grosor * clamp(dist * Math.tan((cam.fov || 40) * Math.PI / 360) * .0030 / esc, .0008, .02); for (const m of mats) if (m.u.uGrueso !== undefined) m.u.uGrueso = g;
     },
   };
