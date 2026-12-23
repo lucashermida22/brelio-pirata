@@ -4,7 +4,7 @@
  "golpes": {
   "grupo": {"mensaje": 1, "vas": [4.7, 5.4, 6.1, 6.8, 7.5], "foto": 8.9, "abre": 11.3, "cierra": 13.8, "voy": 14.3, "escribe": 15.9, "deja": 17.6, "reloj": 18, "pulsa": 21},
   "cascada": {"tono": 0.4, "sombra": 2.2, "rompe": 3.4},
-  "nubes": {"hunde": 5.5},
+  "nubes": {"inclina": 5.5},
   "desierto": {"cresta": 5.2, "baja": 7.5},
   "pueblo": {"pasa": 3.6, "zambulle": 7.5},
   "alex": {"suspira": 1.4, "burbujas": 3.4, "bandeja": 5.4, "asoma": 7, "teclea": 8.6, "hilo": 12.5, "plop": 13.4, "cinco": 17.1, "resopla": 18.3, "sello": 21.7, "carta": 23, "portatil": 26.4, "ojos": 28, "salta": 29.3, "para": 30.3, "abre": 31.65},
