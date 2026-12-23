@@ -47,13 +47,14 @@ fn altura(p: vec2f) -> f32 { return losa(p, 0) + onda(p); }
 export const MARCHA = /* wgsl */`
 fn cima(p: vec2f, l: i32) -> f32 { return textureLoad(tCima, vec2i(floor(p / (PASO * 4. * exp2(f32(l))))) & vec2i((1024 >> u32(l)) - 1), l).r; }
 // cono: cuánto se abre el rayo por metro. Con cono, devuelve hasta dónde pueden saltar a ciegas todos los rayos de dentro.
+// Con cono da el sitio seguro desde el que empezar cada cuadro de la pantalla: el medio metro de más es porque en las hoyas la curva suave pasa por encima de la recta.
 fn marcha(o: vec3f, d: vec3f, t0: f32, cono: f32, pasos: i32, tope: f32) -> vec2f {
   var t = t0; var l = 3; let hl = max(length(d.xz), 1e-4); let sube = max(.78 * hl - d.y + cono, .02); let pun = 2. * M.u.w * M.tam.w;
   for (var i = 0; i < pasos; i++) {
     let p = o + d * t; let y = p.y - onda(p.xz) - cono * t; let cae = d.y - cono - pend(p.xz, l) * hl; if ((y > ${TECHO}. && cae >= 0.) || t > tope) { return vec2f(t, 0.); }
     let m = cima(p.xz, l); 
     if (y > m) { var s = PASO * 4. * exp2(f32(l)) / hl; if (cae < 0.) { s = min(s, (y - m) / -cae); } t += max(s, .02); l = min(l + 1, 9); }
-    else { let a = pun * t; var h = 0.; if (t < 90. && cono == 0. && y - m > -30.) { let q = liso(p.xz, 0); h = min(q.h.x, q.h.y); } else { h = losa(p.xz, clamp(i32(log2(a / PASO)), 0, 6)); } let c = y - h; if (c < .3 * a + .002) { return vec2f(t, 1.); } t += c / sube; l = max(l - 1, 0); }
+    else { let a = pun * t; var h = 0.; if (t < 90. && cono == 0. && y - m > -30.) { let q = liso(p.xz, 0); h = min(q.h.x, q.h.y); } else { h = losa(p.xz, clamp(i32(log2(a / PASO)), 0, 6)) + select(0., .5, cono > 0.); } let c = y - h; if (c < .3 * a + .002) { return vec2f(t, 1.); } t += c / sube; l = max(l - 1, 0); }
   }
   return vec2f(t, select(1., 0., cono == 0. && t > tope * .9));
 }`;

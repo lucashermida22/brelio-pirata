@@ -24,7 +24,7 @@ fn humo(p: vec3f, z: f32, l: f32) -> f32 { let n = textureSampleLevel(tRui, sRep
   // cuánta arena queda entre este punto y el sol, a ojo: la mitad de la bola que le da la espalda y los grumos que tiene delante
   let ta = exp(-max(0., .5 - dot(N, L) * .16 + (humo(q + L * 1.6, v.v.z * .06, 1.) - n) * 4.) * min(v.v.y, 2.) * 1.7); let al = solMontana1(p) * mix(.25, 1., solDragon1(p));
   let m = dot(c / length(c), L); let A = vec3f(.90, .53, .29);
-  let lu = A * (ESOL * PI * al * (ta * (fase(m, .62) * .75 + fase(m, .05) * .55) + .03) + cielo(normalize(vec3f(N.x * .4, 1., N.z * .4)), 7.) * .22 * (.65 + .35 * N.y) + ESOL * .05);
+  let lu = A * (ESOL * PI * al * (ta * (fase(m, .62) * .75 + fase(m, .05) * .55) + .03) + cielo(normalize(vec3f(N.x * .4, 1., N.z * .4)), 7.) * mix(.42, .22, al) * (.65 + .35 * N.y) + ESOL * .05 * al + dot(ESOL, vec3f(.21, .72, .07)) * vec3f(.045, .055, .066) * (1. - al));
   return Sale(vec4f(lejania(lu, c) * a, a), vec4f(vel(p, p), 0., a * .5));
 }`;
 
