@@ -59,13 +59,14 @@ export async function crear({ E, S, X, ctx, au, url, solo = null }) {
     root, get dur() { return corto ? FIN_JACA : FIN; }, sinFondo: true, aparte: true, corte: ['ruido', 'tele'],
     entra(t, k) { corto = k === 'jaca'; guarda(); trozo = -1; pista = null; mundo = ''; ojo = null; refleja('jaca'); },
     paso(u, dt) {
+      N.foto(); Pe.foto();
       if (!pista && u < (corto ? FIN_JACA : FIN) - 2) pista = au?.music?.(corto ? 'galletas-jaca' : 'galletas', { at: u }) || null;      // la imagen manda: si el fichero llega tarde, entra ya por su segundo
       let i = ORDEN.length - 1; while (i > 0 && u < ES[ORDEN[i]][0]) i--; while (!PIEZA[ORDEN[i]]) i = (i + 1) % ORDEN.length; const id = ORDEN[i], [n, Z] = PIEZA[id]; if (mundo !== n) refleja(n); ve(n); if (i !== trozo) { for (const k in PIEZA) PIEZA[k][1].limpia(); trozo = i; }
       if (n !== 'monte') Jc.update(u); if (n === 'campamento') K.pon(u); Z.limpia(); R.empieza(); ojo = Z.escenas[id](u, u - ES[id][0], R);
       // un salto de cámara grande es un corte: se tira la historia del suavizado
       const s = Math.hypot(ojo.pos[0] - p0[0], ojo.pos[1] - p0[1], ojo.pos[2] - p0[2]), d = [0, 1, 2].map((k) => ojo.target[k] - ojo.pos[k]), l = Math.hypot(...d), g = (d[0] * t0[0] + d[1] * t0[1] + d[2] * t0[2]) / l; if (g < .97 || s > 3 + 60 * dt) E.cut(); for (let k = 0; k < 3; k++) { p0[k] = ojo.pos[k]; t0[k] = d[k] / l; }
       if (n === 'jaca') { Jc.revela(ojo); E.post.exposure *= F.expo; E.post.contrast *= F.duro; }
-      const f = E.post.flash, pam = (t, k, r) => (u > t ? k * Math.exp(-(u - t) * r) : 0); f[0] = 1; f[1] = .95; f[2] = .85; f[3] = clamp(Math.max(pam(G.salta + .2, .25, 9), pam(G.pam, .6, 8), pam(G.pum, 1, 5), pam(G.base + 1.3, .9, 3), n === 'jaca' ? F.destello : Tb.destello)); E.post.shutter = dt > 0 ? clamp(.0095 / dt, .04, .6) : .5;
+      const f = E.post.flash, pam = (t, k, r) => (u > t ? k * Math.exp(-(u - t) * r) : 0); f[0] = 1; f[1] = .95; f[2] = .85; f[3] = clamp(Math.max(pam(G.salta + .2, .25, 9), pam(G.pam, .6, 8), pam(G.pum, 1, 5), pam(G.base + 1.3, .9, 3), n === 'jaca' ? F.destello : Tb.destello)); E.post.shutter = dt > 0 ? clamp(.004 / dt, .04, .25) : .25;
       const [cn, cv] = comidas(u), barra = (u >= G.muerde1 && u < 17.5) || (u >= ES.decima[0] && u < G.pum + .1) ? { n: cn, v: cv } : null; R.paso(corto ? Math.min(u, FIN_JACA) : u, { barra });
     },
     camara() { return ojo; },

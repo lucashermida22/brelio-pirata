@@ -96,13 +96,16 @@ export async function buildPoros(E) {
     const root = E.group(), g = macho ? 'macho' : 'hembra', d = [0, 0, 0, 0], e = [0, 1, 0, 0], tropel = (geo, mat, o) => { const c = E.crew(P, { count: n, meshes: [{ geo, mat, ...o }] }); root.add(c); return c; };
     const C = tropel(lejos ? g + 'l' : g, piel(macho)), Z = panuelo ? tropel(cuello(g), pano) : null, L = pelos && !lejos ? tropel(g + 'l', piel(macho)) : null, F = L && tropel(capas(g, largo), pelo(macho), { cast: false }), Q = L && C.state.map((s) => ({ ...s, pos: [0, 0, 0], data: [0, 0, 0, 0] })), v = [0, 0, 0], k = [0, 0, 0];
     const cierra = (c, j) => { for (let i = j; i < n; i++) if (c.state[i].visible) c.set(i, { visible: false }); c.objs[0].count = j; c.flush(); };
+    // el grupo viaja con el primer ciervo y los demás van medidos desde él: así el motor sabe cuánto se ha movido la manada y no le borra los cuernos con el desenfoque cuando la cámara corre a su lado
+    const o = [0, 0, 0], ancla = (p) => { for (let j = 0; j < 3; j++) o[j] = p[j]; root.pos = [...o]; root.dirty = true; }, va = (c, i, s) => { for (let j = 0; j < 3; j++) v[j] = s.pos[j] - o[j]; c.set(i, { ...s, pos: [v[0], v[1], v[2]] }); };
     function reparte() {
+      const guia = Q.find((s) => s.visible); if (guia) ancla(guia.pos);
       const c = E.cam, w = E.gl.canvas, tv = Math.tan(c.fov * Math.PI / 360), th = tv * Math.max(1, w.width / w.height), ab = Math.atan(Math.hypot(tv, th)) * 1.12; let a = 0, b = 0, f = 0, m = 0; for (let j = 0; j < 3; j++) m += (k[j] = c.target[j] - c.pos[j]) ** 2; m = Math.sqrt(m) || 1;
       for (const s of Q) { if (!s.visible) continue; const t = typeof s.scale === 'number' ? s.scale : s.scale[1]; let D = 0, h = 0; for (let j = 0; j < 3; j++) { v[j] = s.pos[j] + (j === 1 ? .9 * t : 0) - c.pos[j]; D += v[j] * v[j]; h += v[j] * k[j] / m; } D = Math.sqrt(D); const q = D * tv / t, r = 2 * t;
-        if (q > PIEL_HASTA) { L.set(b++, s); continue; } C.set(a++, s); if (q < PELO_HASTA && (D < r || Math.acos(clamp(h / D, -1, 1)) < ab + Math.asin(Math.min(1, r / D)))) F.set(f++, s); }
-      cierra(C, a); cierra(L, b); cierra(F, f);
+        if (q > PIEL_HASTA) { va(L, b++, s); continue; } va(C, a++, s); if (q < PELO_HASTA && (D < r || Math.acos(clamp(h / D, -1, 1)) < ab + Math.asin(Math.min(1, r / D)))) va(F, f++, s); }
+      cierra(C, a); cierra(L, b); cierra(F, f); if (Z) Q.forEach((s, i) => va(Z, i, { ...s, data: [0, s.cuello, 0, 0], visible: s.visible && s.cuello > 0 }));
     }
-    return { root, crew: C, n, set(i, s, { tono = ((i * .618) % 1) * 2 - 1, hincha = 0, cabezon = 0, oro = 0, panuelo: p = 1 } = {}) { d[0] = tono; d[1] = hincha; d[2] = cabezon; d[3] = oro; if (Q) { const q = Q[i]; for (const x in s) if (s[x] !== undefined && x !== 'pos') q[x] = s[x]; if (s.pos) for (let j = 0; j < 3; j++) q.pos[j] = s.pos[j]; for (let j = 0; j < 4; j++) q.data[j] = d[j]; } else C.set(i, { ...s, data: d }); if (Z) { e[1] = p; Z.set(i, { ...s, data: e, visible: s.visible !== false && p > 0 }); } }, sube() { if (Q) reparte(); else C.flush(); Z?.flush(); } };
+    return { root, crew: C, n, set(i, s, { tono = ((i * .618) % 1) * 2 - 1, hincha = 0, cabezon = 0, oro = 0, panuelo: p = 1 } = {}) { d[0] = tono; d[1] = hincha; d[2] = cabezon; d[3] = oro; if (Q) { const q = Q[i]; for (const x in s) if (s[x] !== undefined && x !== 'pos') q[x] = s[x]; if (s.pos) for (let j = 0; j < 3; j++) q.pos[j] = s.pos[j]; for (let j = 0; j < 4; j++) q.data[j] = d[j]; q.cuello = p; } else C.set(i, { ...s, data: d }); if (Z && !Q) { e[1] = p; Z.set(i, { ...s, data: e, visible: s.visible !== false && p > 0 }); } }, sube() { if (Q) reparte(); else C.flush(); Z?.flush(); } };
   }
 
   // los pequeños: salen del centro en todas direcciones, dan vueltas, botan dos veces y se quedan mirando
