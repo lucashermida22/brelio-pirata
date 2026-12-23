@@ -17,4 +17,5 @@ export const SECRETOS = [
   { id: 'lucas', teclas: ['lucas'], cargar: () => import('./lucas.js') },            // el ingeniero aeroespacial del grupo monta un acelerador de balones
   { id: 'sarrio', teclas: ['sarrio'], cargar: () => import('../sarrios/escena.js') },            // una manada de sarrios toma el campo
   { id: 'ana', pesada: true, teclas: ['ana', 'nana', 'jaca'], cargar: () => import('../ana/ana.js') },          // documental de 95 s: Ana en Jaca, Jaime I y la Corona de Aragón, para ella. Con «jaca», solo hasta que se ve Jaca
+  { id: 'supremo', teclas: ['supremo'], cargar: () => import('../supremo/supremo.js') },      // el de todos: cada easter egg y cada animación de la app en una sola jugada
 ];
