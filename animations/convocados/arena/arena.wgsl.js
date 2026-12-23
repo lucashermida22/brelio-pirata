@@ -88,7 +88,7 @@ const RC = ${RADIO};
 fn trazo(q: vec2f) -> f32 { let r = length(q); var d = abs(r - RC) - .045; d = min(d, abs(r - RC * .84) - .012); let a = atan2(q.y, q.x) / .785398; let k = (a - round(a)) * .785398 * r; d = min(d, max(abs(k) - .02, abs(r - RC * .92) - .055)); return d; }
 `;
 export const SUELO = CIRCULO + /* wgsl */`
-@group(1) @binding(0) var tC: texture_2d<f32>; @group(1) @binding(1) var tN: texture_2d<f32>; @group(1) @binding(2) var<uniform> Ci: array<vec4f, 21>;      // pisadas: x, z, radio, cuánto hunden, desde la 9.  ocho círculos: x, z, cuánto lucen, 1 si es el que falta;  y el cráter del puesto: x, z, cuánto, radio
+@group(1) @binding(0) var tC: texture_2d<f32>; @group(1) @binding(1) var tN: texture_2d<f32>; @group(1) @binding(2) var<uniform> Ci: array<vec4f, 23>;      // pisadas: x, z, radio, cuánto hunden, desde la 9.  ocho círculos: x, z, cuánto lucen, 1 si es el que falta;  y el cráter de un golpe gordo: x, z, cuánto, radio (otros dos, en 21 y 22)
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f };
 @vertex fn vs(@location(0) p: vec3f) -> V { return V(M.vp * vec4f(p, 1.), p); }
 const TILE = 6.4;
@@ -112,7 +112,7 @@ fn alto(p: vec2f, l: f32) -> f32 { return textureSampleLevel(tN, sRep, p / TILE,
     let a = Ci[i].xy; let e = Ci[i + 1].xy - a; let l = length(e); let q = P - a; let x = dot(q, e) / l; let y = abs(q.x * e.y - q.y * e.x) / l; if (y > 1. || x < 0. || x > l) { continue; }
     let d = max(y - .03, max(RC - x, x - l + RC)) + (f1.b - .5) * .022; let w = max(paso * .7, .006); let m = smoothstep(w, -w, d); surco = max(surco, m); luz += vec3f(1., .43, .07) * min(Ci[i].z, Ci[i + 1].z) * m * 9.; }
   // cráter del golpe
-  let cr = Ci[8]; let rq = P - cr.xy; let rr = length(rq) / max(cr.w, .01); let onda = cr.z * exp(-rr * rr * .8); nx += normalize(rq + 1e-4) * cr.z * .8 * (exp(-(rr - 1.2) * (rr - 1.2) * 14.) - .8 * exp(-(rr - .8) * (rr - .8) * 14.)); c *= 1. - .35 * onda;
+  for (var i = 0; i < 3; i++) { let cr = Ci[select(20 + i, 8, i == 0)]; if (cr.z <= 0.) { continue; } let rq = P - cr.xy; let rr = length(rq) / max(cr.w, .01); let onda = cr.z * exp(-rr * rr * .8); nx += normalize(rq + 1e-4) * cr.z * .8 * (exp(-(rr - 1.2) * (rr - 1.2) * 14.) - .8 * exp(-(rr - .8) * (rr - .8) * 14.)); c *= 1. - .35 * onda; }
   var pisa = 0.; for (var i = 9; i < 21; i++) { let q = Ci[i]; if (q.w <= 0.) { continue; } let e = P - q.xy; let x = length(e) / q.z; if (x > 2.6) { continue; } let u = x + (h - .5) * .35; pisa = max(pisa, q.w * smoothstep(1.7, .55, u)); nx += e / max(length(e), .01) * q.w * 1.3 * (exp(-(u - 1.35) * (u - 1.35) * 16.) - exp(-(u - 1.) * (u - 1.) * 16.)); }
   let hue = (1. - .72 * pisa) * (1. - surco * .5); let pie = 1. - .55 * exp(-max(1. - length(P / vec2f(39., 31.)), 0.) * 22.); let N = normalize(vec3f(nx.x, 1.35, nx.y)); 
   var so = solMontana(v.p + vec3f(0., .12, 0.), .0008, g) * solDragon(v.p + vec3f(0., .01, 0.), .0009, g, .0006);
@@ -126,7 +126,7 @@ fn alto(p: vec2f, l: f32) -> f32 { return textureSampleLevel(tN, sRep, p / TILE,
 
 // La cortina de luz que sube de cada círculo: un cilindro abierto que se deshace a la altura de la rodilla
 export const CORTINA = /* wgsl */`
-@group(2) @binding(0) var<uniform> Ci: array<vec4f, 21>;
+@group(2) @binding(0) var<uniform> Ci: array<vec4f, 23>;
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) u: vec2f, @location(2) @interpolate(flat) k: vec2f };
 @vertex fn vs(@builtin(vertex_index) i: u32, @builtin(instance_index) n: u32) -> V {
   let c = Ci[n]; let e = array<vec2f, 6>(vec2f(0., 0.), vec2f(1., 0.), vec2f(1., 1.), vec2f(0., 0.), vec2f(1., 1.), vec2f(0., 1.))[i % 6u]; let a = (f32(i / 6u) + e.x) / 48. * 6.2831853; let al = mix(.55, 1.5, c.w); let p = vec3f(c.x + cos(a) * ${RADIO}, e.y * al, c.y + sin(a) * ${RADIO}); return V(M.vp * vec4f(p, 1.), p, vec2f(a, e.y), c.zw);

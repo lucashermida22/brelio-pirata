@@ -3,7 +3,7 @@
 //   PARTIDA    remata() para creaPersona y creaDragon: se añade a su `ambiente` y ellos la llaman con su color, su normal y su sombra
 //   PIEDRA_P y SUELO_P sustituyen a PIEDRA y SUELO;  TINTA dibuja los contornos con la profundidad de la escena
 import { BRASEROS } from './sitios.js';
-import { AMBIENTE, PIEDRA, SUELO } from './arena.wgsl.js';
+import { AMBIENTE, PIEDRA, SUELO, BOCANADA, FUEGO } from './arena.wgsl.js';
 
 const PINTA = /* wgsl */`
 fn pantalla(c: vec3f) -> vec3f {      // AgX al revés; por encima de 1, resplandor
@@ -29,7 +29,7 @@ fn remata(p: vec3f, N: vec3f, Nl: vec3f, V0: vec3f, c: vec3f, so: f32, oc: f32, 
   let bor = pow(1. - sat(dot(n, V0)), 2.6); o += vec3f(1., .84, .55) * bor * smoothstep(-.1, .7, nl) * .55 * mix(.4, 1., so) + vec3f(.30, .42, .95) * bor * sat(-nl + .1) * .35;
   o += (1. - piel) * vec3f(1., .93, .75) * smoothstep(.90, .955, dot(n, normalize(V0 + M.sol.xyz))) * .16 * lit; return pantalla(o + b * (lumbreP(p) + brasas(p, n)));
 }
-fn lumbreP(p: vec3f) -> vec3f { let F = M.boca; if (F.w < .002) { return vec3f(0.); } let s = abs(length(p.xz - F.xy) - F.z); return vec3f(1., .42, .10) * F.w * (.75 / (1. + .35 * s * s) + .10); }
+fn lumbreP(p: vec3f) -> vec3f { let F = M.boca; if (F.w < .002) { return vec3f(0.); } let s = abs(length(p.xz - F.xy) - F.z); return vec3f(1., .42, .10) * F.w * (.42 / (1. + .30 * s * s) + .05); }
 `;
 const cabeza = (w) => w.slice(0, w.indexOf('@fragment')), corta = (w, a, b) => w.slice(w.indexOf(a), w.indexOf(b));
 
@@ -54,13 +54,20 @@ export const PIEDRA_P = AMBIENTE + PARTIDA + cabeza(PIEDRA) + /* wgsl */`
 }`;
 
 export const SUELO_P = AMBIENTE + PARTIDA + corta(SUELO, 'const RC', '@group(1)') + /* wgsl */`
-@group(1) @binding(2) var<uniform> Ci: array<vec4f, 21>;
+@group(1) @binding(2) var<uniform> Ci: array<vec4f, 23>;
 struct V { @builtin(position) s: vec4f, @location(0) p: vec3f };
 @vertex fn vs(@location(0) p: vec3f) -> V { return V(M.vp * vec4f(p, 1.), p); }
 fn azarP(p: vec2f) -> f32 { return fract(sin(dot(p, vec2f(127.1, 311.7))) * 43758.5453); }
 // losas en corros alrededor del centro: distancia al borde, azar, y sitio dentro de la losa
 fn losa(P: vec2f) -> vec4f {
   let r = length(P); let W = 1.72; let k = floor(r / W); let n = max(5., floor(6.2831853 * (k + .5) * W / 2.35)); let u = (atan2(P.y, P.x) / 6.2831853 + .5 + azarP(vec2f(k, 3.))) * n; let L = 6.2831853 * (k + .5) * W / n; let m = vec2f(fract(u) * L, fract(r / W) * W); let c = abs(m - vec2f(L, W) * .5) - vec2f(L, W) * .5 + .24; let d = .24 - length(max(c, vec2f(0.))) - min(max(c.x, c.y), 0.); return vec4f(d, azarP(vec2f(floor(u - n * floor(u / n)), k)), m / vec2f(L, W));
+}
+// losas reventadas: hoyo de tierra con el borde a trozos, grietas en estrella y un canto claro por el lado del sol
+fn revienta(P: vec2f, cr: vec4f, w: f32, br: f32, c0: vec3f) -> vec3f {
+  let e = P - cr.xy; let l = length(e); let R = cr.w; if (cr.z <= 0. || l > R * 2.6) { return c0; } let a = atan2(e.y, e.x); let u = vec2f(cos(a), sin(a)); let N = 11.; let s = a / 6.2831853 * N + (lisoP(u * 2.3 + l * .5 + 5.) - .5) * 1.1; let q = abs(fract(s) - .5); let id = floor(s) - N * floor(floor(s) / N); let largo = R * (1.5 + .9 * azP(vec2f(id, R)));
+  let ph = R * (.62 + .22 * azP(vec2f(floor(s + .5) - N * floor(floor(s + .5) / N), 9.)) + .12 * lisoP(e * 3.)) * cr.z; let ge = (.5 - q) * 6.2831853 / N * l; let an = .10 * R * .5 * sat(1. - l / (largo * cr.z)); var c = c0 * mix(1., .80, smoothstep(R * 1.7, R * .7, l));
+  let g = smoothstep(an + w, an - w, .5 * 6.2831853 / N * l - q * 6.2831853 / N * l) * step(ph * .9, l) * step(.002, an); c = mix(c, hex(0x3A2238u), g); let d = l - ph; let sol = dot(u, normalize(M.sol.xz));
+  let hoyo = mix(hex(0x5B3A3Eu), hex(0x9A6B4Fu), smoothstep(.35, .7, lisoP(e * 1.7) * .6 + br * .4)) * mix(.62, 1.05, smoothstep(-.1, -R * .5, d) * .6 + .4 * smoothstep(-.4, .8, -sol)); c = mix(c, hoyo, smoothstep(w, -w, d)); c += vec3f(.22, .19, .13) * smoothstep(.16, .05, abs(d - .07)) * sat(.35 + sol) * step(0., d); return c * (1. - .55 * smoothstep(.10, .0, abs(d + .06)));
 }
 fn banda(d: f32, w: f32) -> f32 { return smoothstep(w, -w, d); }
 @fragment fn fs(v: V) -> Sale {
@@ -85,10 +92,10 @@ fn banda(d: f32, w: f32) -> f32 { return smoothstep(w, -w, d); }
   for (var i = 0; i < 8; i++) { let q = P - Ci[i].xy; let l = length(q); if (l > 4.) { continue; } let d = trazo(q); let m = banda(d - .012, w); let k = Ci[i].z; let falta = Ci[i].w; let co = mix(vec3f(1., .80, .30), vec3f(.45, .95, 1.), falta); let deg = max(abs(l - RC) - .04, 0.); luz += co * k * ((.55 * exp(-deg * 5.) + .16 * smoothstep(RC, 0., l)) + m * .9); al = max(al, m); }
   for (var i = 0; i < 8; i += 2) { let e0 = Ci[i].xy; let e = Ci[i + 1].xy - e0; let l = length(e); let q = P - e0; let x = dot(q, e) / l; let y = abs(q.x * e.y - q.y * e.x) / l; let m = banda(max(y - .04, max(RC - x, x - l + RC)), w); al = max(al, m); luz += vec3f(1., .80, .30) * m * .7 * min(Ci[i].z, Ci[i + 1].z); }
   // cráter y lo que pesa
-  let cr = Ci[8]; let rr = length(P - cr.xy) / max(cr.w, .01) + mano.x * .5; c *= 1. - cr.z * .5 * smoothstep(1.1, .8, rr); c += cr.z * .14 * banda(abs(rr - 1.15) - .07, .03);
+  c = revienta(P, Ci[8], w, br, c); c = revienta(P, Ci[21], w, br, c); c = revienta(P, Ci[22], w, br, c);
   var pisa = 0.; for (var i = 9; i < 21; i++) { let q = Ci[i]; if (q.w > 0.) { pisa = max(pisa, q.w * smoothstep(1.75, .7, length(P - q.xy) / q.z)); } }
   let so = solMontana(v.p + vec3f(0., .12, 0.), .0012, g) * solDragon(v.p + vec3f(0., .01, 0.), .0009, g, .0006); let pie = smoothstep(1., .90, length(P / vec2f(39., 31.))); let lit = smoothstep(.15, .85, so);
-  var o = c * mix(SOMBRA * vec3f(.98, .98, 1.02), LUZ, lit) * (1. - .55 * pisa) * mix(.60, 1., pie); o = mix(o, mix(vec3f(1., .87, .45), vec3f(.80, 1., 1.), 0.), al * .85) + luz * .75 + c * (lumbreP(v.p) + brasas(v.p, vec3f(0., 1., 0.)));
+  var o = c * mix(SOMBRA * vec3f(.98, .98, 1.02), LUZ, lit) * (1. - .55 * pisa) * mix(.60, 1., pie); o = mix(o, mix(vec3f(1., .87, .45), vec3f(.80, 1., 1.), 0.), al * .85) + luz * .55 + c * (lumbreP(v.p) + brasas(v.p, vec3f(0., 1., 0.)));
   return Sale(vec4f(pantalla(o), 1.), vec4f(vel(v.p, v.p), 0., 1.));
 }`;
 
@@ -111,4 +118,37 @@ struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) u: v
   let d = abs(v.u.x + o) / (.62 * pow(max(1. - y, 0.), .62) * smoothstep(-.03, .24, y) + .001); let w = fwidth(d) + .02; let a = smoothstep(1. + w, 1. - w, d); let m = smoothstep(.74 + w, .74 - w, d + y * .25); let c = smoothstep(.42 + w, .42 - w, d + y * .55);
   let halo = exp(-dot(v.u - vec2f(0., .35), v.u - vec2f(0., .35)) * 5.) * smoothstep(1., .7, abs(v.u.x)) * smoothstep(1., .75, y) * .30; let co = mix(mix(hex(0xE8421Cu), hex(0xFF9A24u), m), vec3f(1.15, 1.05, .62), c); if (a + halo < .004) { discard; }
   return Sale(vec4f(pantalla(co) * a + pantalla(hex(0xFF9A3Cu)) * halo * (1. - a), a), vec4f(vel(v.p, v.p), 0., a * .5));
+}`;
+
+// El anillo y el polvo son los de verdad, con otro color: el fuego en cuatro tintas planas y las nubes redondas, con su sombra morada
+const cambia = (w, pares) => pares.reduce((a, [de, por]) => { if (!a.includes(de)) throw new Error(`La arena pintada ya no encuentra: ${de.slice(0, 50)}`); return a.replace(de, por); }, w);
+export const FUEGO_P = PINTA + cambia(FUEGO, [
+  ['+ .62 - y * 1.55', '+ .98 - y * 1.35'],
+  ['c += tr * col * de * 2.3;', 'c.x += tr * de * u;'],
+  ['if (w < .0015) { discard; } let p = O + D * (zz / w); let a = (1. - tr) * Fu[1].x; return Sale(vec4f(c * Fu[1].x, a), vec4f(vel(p, p), 0., a * .6));',
+    `if (w < .02) { discard; } let p = O + D * (zz / w); let a = smoothstep(.16, .34, 1. - tr) * Fu[1].x; if (a < .003) { discard; } let q = c.x / w * .62 + (1. - tr) * .34 - .16 * p.y / Fu[0].w;
+  let co = mix(mix(mix(hex(0xB3203Au), hex(0xF0501Eu), smoothstep(.34, .39, q)), hex(0xFF9E22u), smoothstep(.52, .57, q)), vec3f(1.12, 1.02, .52), smoothstep(.72, .77, q)); return Sale(vec4f(pantalla(co) * a, a), vec4f(vel(p, p), 0., a * .6));`],
+]);
+export const BOCANADA_P = (n) => PINTA + cambia(BOCANADA(n), [
+  ['let a = sat(d * v.k.x) * blando;', 'let a = smoothstep(.10, .26, d * sat(v.k.x * 4.)) * sat(v.k.x * 3.2) * blando;'],
+  [/  let L = c \* \(ambiente[^]*$/.exec(BOCANADA(n))[0], `  let base = select(select(hex(0xEBCF9Eu), hex(0xF1E3D2u), v.c.w > .5), hex(0x6E5A78u), v.c.w > 1.5); let li = smoothstep(.10, .22, dot(Nn, M.sol.xyz) + (n.g - .5) * .9); let co = base * mix(vec3f(.66, .56, .74), vec3f(1.06, 1.03, .96), li) + base * lumbreN(v.c.xyz);
+  return Sale(vec4f(pantalla(co) * a, a), vec4f(vel(v.p, v.p), 0., a * .5));\n}`],
+  ['@fragment fn fs', 'fn lumbreN(p: vec3f) -> vec3f { let F = M.boca; if (F.w < .002) { return vec3f(0.); } let s = abs(length(p.xz - F.xy) - F.z); return vec3f(1., .42, .10) * F.w * .7 / (1. + .35 * s * s); }\n@fragment fn fs'],
+]);
+
+// Cascotes que saltan en cada golpe gordo y se quedan donde caen. Todo sale del segundo del golpe
+export const CASCOTES = AMBIENTE + PARTIDA + /* wgsl */`
+@group(1) @binding(0) var<uniform> Cr: array<vec4f, 3>;      // x, z, segundo, radio
+struct V { @builtin(position) s: vec4f, @location(0) p: vec3f, @location(1) q: vec3f, @location(2) @interpolate(flat) n: vec3f, @location(3) @interpolate(flat) a: f32, @location(4) u: vec2f };
+fn gira(v: vec3f, e: vec3f, a: f32) -> vec3f { return v * cos(a) + cross(e, v) * sin(a) + e * dot(e, v) * (1. - cos(a)); }
+fn sitio(k: u32, n: u32, v: vec3f, t: f32) -> vec3f {
+  let c = Cr[k]; let f = f32(n) + f32(k) * 77.; let a = azP(vec2f(f, 1.)); let b = azP(vec2f(f, 2.)); let h = azP(vec2f(f, 3.)); let an = f * 2.399963 + a; let R = c.w; let tam = (.10 + .30 * h * h) * sqrt(R * .5); let sube = 3.5 + 6.5 * b; let vuela = 2. * sube / 13.; let x = clamp(t - c.z, 0., vuela); let s = x / vuela; let l = R * mix(.35, .95 + 1.5 * a, 1. - pow(1. - s, 1.6));
+  let e = normalize(vec3f(a - .5, b - .5, h - .3)); let o = gira(v * tam * vec3f(1., .55 + .3 * b, .7 + .5 * a), e, (1. - s) * (6. + 9. * b) + f); let y = sube * x - 6.5 * x * x; return vec3f(c.x + cos(an) * l, y + tam * .30, c.y + sin(an) * l) + o - vec3f(0., select(6., 0., t > c.z && c.w > 0.), 0.);
+}
+fn punta(i: u32) -> vec3f { let q = array<vec2f, 6>(vec2f(-1., -1.), vec2f(1., -1.), vec2f(1., 1.), vec2f(-1., -1.), vec2f(1., 1.), vec2f(-1., 1.))[i % 6u]; let c = i / 6u; let s = select(-1., 1., (c & 1u) == 0u); return array<vec3f, 3>(vec3f(s, q.x, q.y), vec3f(q.x, s, q.y), vec3f(q.x, q.y, s))[c / 2u] * (1. - .18 * abs(q.x * q.y) * fract(f32(c) * .37)); }
+@vertex fn vs(@builtin(vertex_index) i: u32, @builtin(instance_index) n: u32) -> V { let k = n / 44u; let j = n % 44u; let b = (i / 6u) * 6u; let A = sitio(k, j, punta(b), M.t.x); let B = sitio(k, j, punta(b + 1u), M.t.x); let C = sitio(k, j, punta(b + 2u), M.t.x); let O = sitio(k, j, vec3f(0.), M.t.x); var N = normalize(cross(B - A, C - A)); if (dot(N, A - O) < 0.) { N = -N; } var v: V; v.p = sitio(k, j, punta(i), M.t.x); v.q = sitio(k, j, punta(i), M.t.z); v.n = N; v.a = azP(vec2f(f32(n), 5.)); v.u = array<vec2f, 6>(vec2f(-1., -1.), vec2f(1., -1.), vec2f(1., 1.), vec2f(-1., -1.), vec2f(1., 1.), vec2f(-1., 1.))[i % 6u]; v.s = M.vp * vec4f(v.p, 1.); return v; }
+@vertex fn vsSol(@builtin(vertex_index) i: u32, @builtin(instance_index) n: u32) -> @builtin(position) vec4f { return M.draVP * vec4f(sitio(n / 44u, n % 44u, punta(i), M.t.x), 1.); }
+@fragment fn fs(v: V) -> Sale {
+  let nl = dot(v.n, M.sol.xyz); let g = grano(v.s.xy); var so = 0.; if (nl > 0.) { so = solMontana(v.p + v.n * .05, .0012, g) * solDragon(v.p + v.n * .05, .001, g, .0008); } let lit = smoothstep(-.02, .15, nl) * so; var c = mix(hex(0xA98A72u), hex(0xD8BE9Au), v.a); if (v.a > .82) { c = hex(0x44799Au); }
+  let f = smoothstep(.72, .88, max(abs(v.u.x), abs(v.u.y))); var o = c * mix(SOMBRA, LUZ, lit) * mix(.85, 1.08, smoothstep(-.5, 1., v.n.y)); o += f * vec3f(.16, .14, .10) * (.3 + .7 * lit); o += c * (lumbreP(v.p) + brasas(v.p, v.n)); return Sale(vec4f(pantalla(o), 1.), vec4f(vel(v.p, v.q), 0., 1.));
 }`;
