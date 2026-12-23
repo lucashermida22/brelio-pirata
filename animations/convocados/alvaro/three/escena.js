@@ -17,7 +17,7 @@ import pC from '../assets/piedra-c.webp?url'; import pN from '../assets/piedra-n
 const { Fn, vec2, vec3, vec4, float, uniform, attribute, texture, positionWorld: P, cameraPosition, normalize, cross, dot, max, min, mix, smoothstep, pow, exp, abs, length, fract, floor, sin, uv } = S, PI = Math.PI, DER = PI / 2;
 
 export async function crea({ canvas, webgpu = false, reflejo = .5, conMoto = true }) {
-  const Rr = new T.WebGPURenderer({ canvas, antialias: false, forceWebGL: !webgpu, powerPreference: 'high-performance' }); await Rr.init(); Rr.toneMapping = T.NoToneMapping; Rr.outputColorSpace = T.SRGBColorSpace;
+  const Rr = new T.WebGPURenderer({ canvas, antialias: false, forceWebGL: !webgpu, powerPreference: 'high-performance' }); await Rr.init(); webgpu = !!Rr.backend.isWebGPUBackend; Rr.toneMapping = T.NoToneMapping; Rr.outputColorSpace = T.SRGBColorSpace;
   const foto = async (f, srgb) => { const t = await abreFoto(f); t.wrapS = t.wrapT = T.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = T.SRGBColorSpace; return t; };
   const [gco, fuC, fuN, fuR, gd, ga, gk, kC, kN, kO, gm, gc, hdr, let_, ...F] = await Promise.all([new GLTFLoader().loadAsync(cochesU), foto(fC, true), foto(fN), foto(fR), new GLTFLoader().loadAsync(draU), new GLTFLoader().loadAsync(alvU), new GLTFLoader().loadAsync(carU), foto(ccU, true), foto(cnU), foto(coU), new GLTFLoader().loadAsync(motoU), new GLTFLoader().loadAsync(calleU), new HDRLoader().loadAsync(nocheU), foto(letU, true), foto(pC, true), foto(pN), foto(aC, true), foto(aN), foto(cC, true), foto(cN)]); let_.flipY = false; let_.needsUpdate = true; for (const t of [fuC, fuN, fuR]) { t.flipY = false; t.needsUpdate = true; }
   const E = new T.Scene(), cam = new T.PerspectiveCamera(39.8, 16 / 9, .1, 900), camE = new T.PerspectiveCamera(); hdr.mapping = T.EquirectangularReflectionMapping; E.environment = hdr; E.environmentIntensity = .35;
@@ -72,7 +72,8 @@ export async function crea({ canvas, webgpu = false, reflejo = .5, conMoto = tru
     const tono = neon(P.z.mul(.022).add(P.x.mul(.02)).add(u.pulso.mul(.125))), trazo = smoothstep(ala ? .58 : .42, ala ? .95 : .88, lisa).mul(ala ? 3.6 : 4.2).add(smoothstep(.55, .2, ao).mul(.9)).add(pow(canto, 9).mul(.7)), luz = tono.mul(trazo).mul(u.golpe.mul(1.1).add(1.1));
     m.colorNode = vec4(col.mul(ca), 1); m.emissiveNode = mix(luz.add(tono.mul(.006)), piel, ca).add(VIOLETA.mul(borde(P)).mul(.6)); o.material = m; });
   const qA = new T.Quaternion(), qB = new T.Quaternion(); function vuela(s) { const x = Math.min(s * vuelo.fps, vuelo.pos.length - 1), i = Math.max(0, Math.floor(x)), j = Math.min(i + 1, vuelo.pos.length - 1), k = x - i, ac = R.acerca(s); dragon.position.set(...vuelo.pos[i].map((a, n) => a + (vuelo.pos[j][n] - a) * k + ac[n])); dragon.quaternion.copy(qA.set(...vuelo.quat[i]).slerp(qB.set(...vuelo.quat[j]), Math.max(0, k))); clipD.setTime((s + 3) % 3); dragon.updateMatrixWorld(true); }
-  const arena = creaArena({ cinta, luces, u, donde: (s) => { vuela(s); return dragon.position.toArray(); } });
+  // si la arena falla, la escena sigue sin ella
+  let arena; try { arena = creaArena({ cinta, luces, u, donde: (s) => { vuela(s); return dragon.position.toArray(); } }); } catch (x) { console.error('Sin arena:', x); arena = { pon() {}, ve() {}, fuera() {} }; }
   // ---- revelado ----
   const pas = S.pass(E, cam, { samples: 4 }), col = pas.getTextureNode('output'), pro = pas.getTextureNode('depth'), aIn = uniform(new T.Matrix4()), aVi = uniform(new T.Matrix4()), pvA = uniform(new T.Matrix4()), obt = uniform(.6), res = uniform(new T.Vector2()), lenK = uniform(0), lenF = uniform(1);
   // objetivo abierto, solo en el primer plano: radio de lo borroso, en altos de pantalla, según lo lejos que esté cada punto
@@ -104,7 +105,8 @@ export async function crea({ canvas, webgpu = false, reflejo = .5, conMoto = tru
   // paso: cuánto dura el obturador de este dibujo. Al grabar se hacen varios por fotograma, cada uno con su trocito
   // roce: cuánto se corre la imagen, en píxeles. Al grabar cambia en cada dibujo y la media deja los bordes limpios
   // c0 = { pos, mira, fov, … } usa esa cámara en vez de la del guion. Con c0.toque = { giro, cabeceo, alabeo (radianes), fov (grados), avance (m) } se retoca la que toque, y c0.toqueAntes es el del cuadro anterior, para el barrido. Solo datos: vale para otro hilo
-  function pinta(s, c0, paso = 0, roce) {
+  const pinta0 = (s) => pinta(s, undefined, 0, undefined, true);
+  function pinta(s, c0, paso = 0, roce, soloColoca) {
     if (roce) cam.setViewOffset(W, H, roce[0], roce[1], W, H); else if (cam.view) cam.clearViewOffset();
     Rr._nodes.nodeFrame.update();          // three solo rehace el revelado una vez por refresco de pantalla: así también si se pintan varios seguidos
     const dp = paso || 1 / 60; obt.value = paso ? 1 : .6;
@@ -114,11 +116,17 @@ export async function crea({ canvas, webgpu = false, reflejo = .5, conMoto = tru
     coloca(s, c); cie.position.copy(cam.position);
     // reflejo
     camE.projectionMatrix.copy(cam.projectionMatrix); camE.projectionMatrixInverse.copy(cam.projectionMatrixInverse); camE.fov = cam.fov; camE.aspect = cam.aspect; camE.near = cam.near; camE.far = cam.far; const f = cam.getWorldDirection(new T.Vector3()), up = new T.Vector3(0, 1, 0).applyQuaternion(cam.quaternion); camE.position.set(cam.position.x, -cam.position.y, cam.position.z); camE.up.set(up.x, -up.y, up.z).negate(); camE.up.set(up.x, -up.y, up.z); camE.lookAt(camE.position.x + f.x, camE.position.y - f.y, camE.position.z + f.z); camE.updateMatrixWorld(); mE.value.multiplyMatrices(camE.projectionMatrix, camE.matrixWorldInverse);
-    suelo.visible = false; llu.visible = false; Rr.setRenderTarget(esp); Rr.render(E, camE); Rr.setRenderTarget(null); suelo.visible = llu.visible = true; llu.visible = s < 5.4; tubo.render();
+    if (soloColoca) return;
+    suelo.visible = false; llu.visible = false; arena.ve(false); Rr.setRenderTarget(esp); Rr.render(E, camE); Rr.setRenderTarget(null); suelo.visible = true; llu.visible = s < 5.4; arena.ve(true); tubo.render();
   }
   const tam = (w, h, d = 1) => { if (w === W && h === H) return; W = w; H = h; Rr.setPixelRatio(d); Rr.setSize(w, h, false); esp.setSize(Math.round(w * d * reflejo), Math.round(h * d * reflejo)); altoE.value = h * d * reflejo; res.value.set(w * d, h * d); };
-  // deja hechos los materiales sin parar la página: primero se compilan aparte y luego se pinta un segundo de cada parte (calle, cambio y rave)
-  const espera = () => Rr.backend.device?.queue.onSubmittedWorkDone(), calienta = async (en = [0, 2.8, 4.6, 6.5, 8.8]) => { E.traverse((o) => { o.visible = true; }); await Rr.compileAsync(E, cam); for (const s of en) { pinta(s); await espera(); } };
+  // deja hechos los materiales sin parar la página: se compilan aparte, para el reflejo y para la imagen, y luego se pinta un segundo de cada parte (calle, arena, cambio, rave y final). avisa(k): de 0 a 1
+  const aire1 = () => new Promise((r) => setTimeout(r)), espera = async () => { const d = Rr.backend.device; if (d) await d.queue.onSubmittedWorkDone(); await aire1(); };
+  async function calienta({ en = [0, 2.9, 3.6, 4.05, 4.6, 5.4, 6.5, 8.3, 8.59], avisa = () => {} } = {}) {
+    pinta0(0); const total = en.length + 2; let k = 0; const sigue = async () => { await espera(); avisa(++k / total); }, vis = new Map(); E.traverse((o) => { vis.set(o, o.visible); o.visible = true; });
+    try { Rr.setRenderTarget(esp); await Rr.compileAsync(E, camE); Rr.setRenderTarget(null); await sigue(); await pas.compileAsync(Rr); await sigue(); } finally { Rr.setRenderTarget(null); for (const [o, v] of vis) o.visible = v; }
+    for (const s of en) { const d = Rr.backend.device, prueba = d && s > R.ARENA && s < R.ROMPE; if (prueba) d.pushErrorScope('validation'); try { pinta(s); } catch (x) { arena.fuera(); console.error('Sin arena:', x); } if (prueba) { const x = await d.popErrorScope(); if (x) { arena.fuera(); console.error('Sin arena:', x.message); } } await sigue(); }
+  }
   const fuera = () => { E.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) { if (!m) continue; for (const k in m) m[k]?.isTexture && m[k].dispose(); m.dispose(); } }); esp.dispose(); hdr.dispose(); tubo.dispose?.(); Rr.dispose(); };
   return { tam, pinta, calienta, fuera, R, E, moto, Rr, esp, camE, datos: () => ({ tri: Rr.info.render.triangles, dib: Rr.info.render.drawCalls }) };
 }

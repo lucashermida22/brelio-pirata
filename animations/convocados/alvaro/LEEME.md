@@ -1,6 +1,6 @@
-# Escena 4 de «Convocados»: Álvaro, la moto y la rave (117,7–133,3 s del guion de la Arenita)
+# Escena 4 de «Convocados»: Álvaro, la moto y la rave (119,3–136,5 s del guion de la Arenita)
 
-Verla: `npx vite` y abrir `/animations/convocados/alvaro/ver.html` (espacio pausa; `?webgpu` usa WebGPU). La moto sola: `moto.html`.
+Verla: `npx vite` y abrir `/animations/convocados/alvaro/ver.html` (espacio pausa). Usa WebGPU si lo hay; `?webgl` lo evita. La moto sola: `moto.html`.
 
 ## Dibujar un segundo dado
 
@@ -8,6 +8,7 @@ Verla: `npx vite` y abrir `/animations/convocados/alvaro/ver.html` (espacio paus
 import { crea } from './three/escena.js';
 const e = await crea({ canvas });   // { webgpu: true } para WebGPU
 e.tam(1280, 720);
+await e.calienta();                 // prepara todo antes de empezar: sin esto se congela al abrir y al entrar la rave
 e.pinta(s);                         // s = segundo de la escena, de −0,5 a 9; el ritmo del guion lo da segundo(t)
 e.pinta(s, { pos, mira, fov });     // con otra cámara
 e.pinta(s, { toque: { giro, cabeceo, alabeo, fov, avance }, toqueAntes });   // retoca la cámara (radianes, grados, metros); toqueAntes es el del cuadro anterior, para el barrido
@@ -32,18 +33,19 @@ Abrir `ver.html?graba` en un Chrome con gráfica y esperar a `window.listo`. Des
 
 ## Tiempos
 
-Dos relojes: `s`, el de la escena (0 a 8,6), y `t`, los segundos del plano (0 a 15,6). `RITMO` los une y es el del guion; `segundo(t)`, `tiempo(s)` y `velocidad(s)` pasan de uno a otro. Si el guion cambia, se cambia `RITMO`: los bombos van en `t`, a 144 por minuto, y no se frenan con la escena.
+Dos relojes: `s`, el de la escena (0 a 8,533), y `t`, los segundos del plano (0 a 17,2). `RITMO` los une y es el del guion; `segundo(t)`, `tiempo(s)` y `velocidad(s)` pasan de uno a otro. Si el guion cambia, se cambia `RITMO`: los bombos van en `t`, a 144 por minuto, y no se frenan con la escena.
 
 | t | s | Qué pasa |
 |---|---|---|
-| 1–3,5 | 0,55–2 | mira al dragón, que viene por detrás |
-| 3,7–5,1 | 2,1–2,98 | el dragón le echa la arena (`grano`, `three/arena.js`); le llega medio segundo de `s` después |
-| 4,33 | 2,5 | coge la carta |
-| 5,87–6,8 | 3,42–3,7 | suelta las dos manos (`manos`, `three/cuerpo.js`) y ya no las baja; mientras, dice que sí con la cabeza |
-| 6,8 | 3,7 | `AVISO.sube`: el marcador pasa a 5/8. Aquí no se dibuja; `ver.html` pone uno de muestra |
-| 7,8 | 4 | primer bombo: salta y la calle empieza a ser rave, de fuera hacia dentro |
-| 9,47 | 5,33 | cae la moto, en el quinto bombo |
-| 15,3 | 8,56 | corte seco: se apaga la rave y queda Álvaro quieto, con los brazos arriba y el faro |
+| 0–2,6 | 0–1,3 | llegada tranquila, para la transición |
+| 2,6–4,6 | 1,3–2,3 | mira al dragón, que viene por detrás |
+| 4,2–5,7 | 2,1–2,98 | el dragón le echa la arena (`grano`, `three/arena.js`); le llega medio segundo de `s` después |
+| 4,9 | 2,5 | coge la carta |
+| 6,45–7,4 | 3,42–3,7 | suelta las dos manos (`manos`, `three/cuerpo.js`) y ya no las baja; mientras, dice que sí con la cabeza |
+| 6,6 y 7,4 | 3,46 y 3,7 | `AVISO`: el marcador sale con 4/8 y pasa a 5/8. Aquí no se dibuja; `ver.html` pone uno de muestra |
+| 8,45 | 4,02 | primer bombo: salta y la calle empieza a ser rave, de fuera hacia dentro |
+| 11,78 | 5,353 | cae la moto, en el bombo 8 |
+| 14,7–17,2 | 6,033–8,533 | misma pose, con los tres golpes en 15,53, 16,37 y 17,2. En 8,533 se apaga la rave |
 
 ## El dragón
 
