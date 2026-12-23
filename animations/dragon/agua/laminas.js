@@ -73,7 +73,7 @@ fn lleno(x: f32, s: f32, a: f32, e: f32) -> f32 {
   var som = 1.; if (v.k < 2u) { let d = tejido(x+.55, s-.035, ve, array(8.3, 10.2, 1.)[v.k], dx, dy, e+1.); let lu = mix(1.12, .06, clamp(lleno(x+.55, s-.035, a, e+1.)*.8, 0., 1.)); som = 1.-.62*smoothstep(lu-.3, lu+.3, d.r); }      // la lámina de delante hace sombra
   let nl = dot(n, f.sol.xyz); let cara = clamp((nl+.3)/1.3, 0., 1.); let tras = pow(max(mu, 0.), 2.)*(1.15-masa);
   let so = solAgua(v.p); let ls = so*(exp(-l.x*.7)*(cara*mix(.35, 1.75, espuma)+tras*1.1)*fase*mix(.55, 1., som)+exp(-l.x*.22)*.14);
-  let la = (.22+.78*exp(-l.y*.34))*(.6+.55*n.y+.26*abs(n.z))*(mix(.2, 1.7, espuma)+1.5*smoothstep(.45, 1., espuma))*som;      // la espuma gorda reparte dentro toda la luz que le llega: de ahí sus blancos, también en sombra
+  let la = (.22+.78*exp(-l.y*.34))*(.6+.55*n.y+.26*abs(n.z))*(mix(.2, 1.7, espuma)+3.6*smoothstep(.42, 1., espuma))*som;      // la espuma gorda reparte dentro toda la luz que le llega: de ahí sus blancos, también en sombra
   let tinte = mix(vec3f(.66, .86, .86), vec3f(1.02, 1., .97), smoothstep(.02, .42, espuma)); let r = reflect(V0, n);
   let br = (pow(max(dot(r, f.sol.xyz), 0.), 120.)*3.+pow(max(dot(r, f.sol.xyz), 0.), 18.)*.18)*so; let fr = .02+.6*pow(1.-clamp(-dot(n, V0), 0., 1.), 5.);
   let c = f.solc.rgb*(ls*tinte+br)+f.cielo.rgb*(la*tinte+fr*.5*clamp(r.y+.4, 0., 1.));
