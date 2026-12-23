@@ -104,4 +104,5 @@ def acero():
     guarda('acero-color',srgb((lin([.42,.42,.42])*(.7+.5*c)[...,None])*(1-ox*.6)[...,None]+lin([.16,.06,.02])*(ox*.5)[...,None]))
     guarda('acero-orm',np.stack([np.ones_like(v),np.clip(.34+.3*(v-.4)+ox*.35-r*.1,.1,1),1-ox*.8],-1));guarda('acero-normal',normal(nd.gaussian_filter(v*5-r*.6,.7),3.),92)
 import sys
-for f in (sys.argv[1:] or ['casco','cinta','oro','acero']): globals()[f]()
+if __name__=="__main__":
+    for f in (sys.argv[1:] or ["casco","cinta","oro","acero"]): globals()[f]()
