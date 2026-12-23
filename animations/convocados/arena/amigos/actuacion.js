@@ -84,17 +84,17 @@ export const AMIGOS = [
 // lo que arde: el anillo prende pegado al muro, se come las cuñas, espera al borde del centro y se les echa encima. Para zonaArena({ anillo, cunas })
 export const anillo = (t) => {
   const u = (a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); }, cierra = u(RECULAN - .6, TOPAN + .1), e = u(FUEGO, HUMO - .5);
-  return t < PRENDE || t > HUMO - .4 ? null : { x: 0, z: 0, radio: 16 - 6.2 * cierra - .8 * e, alto: 3.4 - 1.5 * u(RODEA, RODEA + .5) + 2.9 * e, arde: Math.min(1, (HUMO - .4 - t) / .12), prende: Math.max(.001, u(PRENDE, PRENDE + 1.2)), grueso: .9 };
+  return t < PRENDE || t > HUMO - .4 ? null : { x: 0, z: 0, radio: 20 - 10.2 * cierra - .8 * e, alto: 3.4 - 1.5 * u(RODEA, RODEA + .5) + 2.9 * e, arde: Math.min(1, (HUMO - .4 - t) / .12), prende: Math.max(.001, u(PRENDE, PRENDE + 1.2)), grueso: .9 };
 };
 export const cunas = (t) => { const l = luces(t); return [0, 2, 4, 6].map((i) => Math.min(1, l[i] + l[i + 1]) * Math.min(1, Math.max(0, (TOPAN - .4 - t) / .6))).concat(0, 0, 0, 0); };
 
 // la cámara, como en una partida: desde arriba, en diagonal y siempre hacia el mismo lado. [segundo, a dónde mira (x, y, z), a cuántos metros, picado en grados, campo de visión, rumbo en radianes]
 export const PLANOS = [
-  { toma: 'partida', de: 0, claves: [[0, -.556, 2.848, -.75, 5.14, 4.57, 43, .008], [2, 0, 0, -4.9, 45, 54, 30]] },
-  { toma: 'giran', de: 18, claves: [[18, 0, .5, -5, 40, 46, 30], [20.6, 0, .5, -5, 40, 46, 30], [23, .3, 2.6, -.7, 10, 12, 34]] },
+  { toma: 'partida', de: 0, claves: [[0, -.556, 2.848, -.75, 5.14, 4.57, 43, .008], [2, 0, 0, -2.9, 63, 50, 30]] },
+  { toma: 'giran', de: 18, claves: [[18, 0, .5, -4.4, 52, 44, 30], [20.6, 0, .5, -4.4, 52, 44, 30], [23, .3, 2.6, -.7, 10, 12, 34]] },
   { toma: 'contodo', de: 23, claves: [[23, .3, 2.8, -.7, 7.6, 5, 43], [26, .3, 2.75, -.7, 7, 5, 43]] },
   { toma: 'prende', de: 37.3, claves: [[37.3, -.3, 2.9, -.7, 9, 6, 43]] },
-  { toma: 'reculan', de: RECULAN, claves: [[RECULAN, 0, 0, -1.5, 36, 54, 30]] },
+  { toma: 'reculan', de: RECULAN, claves: [[RECULAN, 0, 0, -2.2, 50, 52, 30]] },
   { toma: 'barra', de: BARRA, claves: [[BARRA, 0, 2.2, 0, 18.5, 22, 32]] },
   { toma: 'anillo', de: RODEA, claves: [[RODEA, 0, .9, -1, 32, 50, 30, -.6], [BAJA, 0, .9, -1, 32, 50, 30, -.6], [FUEGO, 0, 2.9, 0, 15.2, 6, 42, FINAL]] },
   { toma: 'humo', de: HUMO, claves: [[HUMO, 0, 2.7, 0, 13.5, 5, 42, FINAL]] },

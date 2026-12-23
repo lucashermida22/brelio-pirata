@@ -33,7 +33,7 @@ fn carne(m: u32) -> bool { return Pq[2u + m].w == 10.; }
   if (k.w == 3.) { return Sale(vec4f(pantalla(mix(hex(0xFF6A24u), vec3f(1.12, .86, .46), smoothstep(.18, .08, abs(fract(v.o.y * 7.) - .5)))), 1.), mov); }
   if (k.w == 14. && foto.a < .5) { discard; }
   var c = k.rgb; var so = solMontana(v.p + N * .04, .0012, g) * solDragon(v.p + N * .05, .001, g, .0008);
-  if (k.w == 1.) { let r = reflect(-V0, N); c = mix(hex(0x66708Eu), hex(0xDCE6F0u), smoothstep(-.3, .7, r.y + (br - .5) * .5)); c = mix(c, vec3f(1., .97, .9), smoothstep(.72, .8, dot(r, normalize(vec3f(-.4, .8, .45))))); c = pow(c, vec3f(2.2)) * .8; }
+  if (k.w == 1.) { let r = reflect(-V0, N); c = mix(hex(0x66708Eu), hex(0xDCE6F0u), smoothstep(-.3, .7, r.y + (br - .5) * .5)); c = mix(c, vec3f(1., .97, .9), smoothstep(.72, .8, dot(r, normalize(vec3f(-.4, .8, .45))))); c = pow(c, vec3f(2.2)) * .5; }
   else if (k.w == 10.) { let l = lum(foto.rgb); c = mix(mix(hex(0x6E2A18u), hex(0xC8642Eu), smoothstep(.03, .14, l)), hex(0xF4B468u), smoothstep(.20, .42, l)); c = pow(c, vec3f(2.2)); }
   else if (k.w == 12.) { let l = lum(foto.rgb); c = mix(hex(0x5E3322u), mix(hex(0xA9643Au), hex(0xD0894Eu), br), smoothstep(.02, .10, l)); c = pow(c, vec3f(2.2)); }
   else if (k.w == 11. || k.w == 13.) { return Sale(vec4f(pantalla(pow(foto.rgb, vec3f(1. / 2.2)) * mix(1.02, 1.15, br)), 1.), mov); }

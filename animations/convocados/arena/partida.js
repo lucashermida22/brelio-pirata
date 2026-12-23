@@ -8,7 +8,7 @@ import { reparto, luces, cunas, anillo, GOLPES, DUR } from './amigos/index.js';
 import { retrato, barra, mapa, aviso, frase } from './interfaz/interfaz.js';
 
 const q = new URLSearchParams(location.search), canvas = document.createElement('canvas'), letrero = document.querySelector('#d'), ojo = { puesto: null }; document.body.prepend(canvas);
-const PICADO = 54 * Math.PI / 180, camara = () => ojo.puesto || (([x, z, d]) => ({ pos: [x, d * Math.sin(PICADO), z + d * Math.cos(PICADO)], target: [x, 0, z], fov: 30, near: 1, far: 400 }))([0, -4.9, 45]);
+const PICADO = 50 * Math.PI / 180, camara = () => ojo.puesto || (([x, z, d]) => ({ pos: [x, d * Math.sin(PICADO), z + d * Math.cos(PICADO)], target: [x, 0, z], fov: 30, near: 1, far: 400 }))([0, -2.9, 63]);
 // La interfaz de esta primera imagen. En la escena la pinta y la mueve «Meter Convocados en Lerelio en vivo», con las mismas piezas
 function interfaz(m, altos) {
   const J = '/media/', F = [['Alex', 'jugadores/p1.jpg', [.2, .08, .62]], ['Pol', 'jugadores/p4.jpg', [.22, .1, .5]], ['Joan', 'jugadores/p8.jpg', [.12, .05, .78]], ['Ana', 'convocados/figuras/ana-cara.webp', [.08, .1, .84]], ['Álvaro', 'alvaro/alvaro.jpg', [.36, .1, .62]], ['Mati', 'mati/hero.jpg', [.37, .008, .3]], ['Lucas', 'jugadores/p2.jpg', [.12, .02, .8]], ['Jordi']];

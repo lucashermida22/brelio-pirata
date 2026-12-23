@@ -15,12 +15,12 @@
 // Sitios de cada uno, en sitios.js. Todo sale del segundo t.
 import { v } from '../../../motor/webgpu/mates.js';
 import { PINTADO } from '../../../motor/webgpu/pintado.wgsl.js';
-import { SOL, SOL_PARTIDA, BRASEROS, CIRCULOS, PUESTOS, KEBAB, VACIO, FOCO } from './sitios.js';
+import { SOL, SOL_PARTIDA, HUMOS, CIRCULOS, PUESTOS, KEBAB, VACIO, FOCO } from './sitios.js';
 import { leePuesto, creaPuesto } from './puesto.js';
 import { recinto, plaza, publico, dibujos } from './planta.js';
 import { anfiteatro, ruedo } from './modelo.js';
 import { CIELO, FONDO, AMBIENTE, PIEDRA, SUELO, CORTINA, BOCANADA, FUEGO } from './arena.wgsl.js';
-import { PIEDRA_P, SUELO_P, TINTA, LLAMAS, FUEGO_P, BOCANADA_P, CASCOTES, PUBLICO, FONDO_P } from './partida.wgsl.js';
+import { PIEDRA_P, SUELO_P, TINTA, HUMO_P, FUEGO_P, BOCANADA_P, CASCOTES, PUBLICO, FONDO_P } from './partida.wgsl.js';
 import { ficheros } from './ficheros.js';
 
 const ESOL = [14.5, 8.0, 3.6], BOCANADAS = 90;
@@ -32,7 +32,7 @@ const late = (t) => CIRCULOS.map((_, i) => (i === VACIO ? 0.75 + 0.45 * Math.sin
 export function zonaArena({ id = 'arena', camara, dur = 9, luces = late, golpes = [], soplos = [], humo = [], anillo, crater, foco = () => FOCO, pisadas = () => [], cunas, publicoBota = () => 1, puesto = '/media/convocados/jordi/puesto.glb', mas, estilo = 'foto', exposicion = 0.72 } = {}) {
   const pintada = estilo === 'partida', L = v.norma(pintada ? SOL_PARTIDA : SOL), X = v.norma([L[2], 0, -L[0]]), Y = v.cruz(L, X); if (pintada) exposicion = 1;
   const n = Math.ceil(dur * 30) + 2, plano = { fps: 30, camara: { pos: Array(n).fill([0, 2, 6]), target: Array(n).fill([0, 2, 0]), fov: Array(n).fill(40), near: 0.1, far: 1200 } };
-  const lados = [X, Y, L].map((e) => { const [ax, az, ay] = pintada ? [32, 32, 14] : [68, 60, 30], q = [-ax, ax].flatMap((x) => [-az, az].flatMap((z) => [-0.8, ay].map((y) => v.punto(e, [x, y, z])))); return [Math.min(...q), Math.max(...q)]; });
+  const lados = [X, Y, L].map((e) => { const [ax, az, ay] = pintada ? [36, 36, 14] : [68, 60, 30], q = [-ax, ax].flatMap((x) => [-az, az].flatMap((z) => [-0.8, ay].map((y) => v.punto(e, [x, y, z])))); return [Math.min(...q), Math.max(...q)]; });
   return {
     id, base: '.', ficheros,
     async carga({ url, foto }) {
@@ -55,7 +55,7 @@ export function zonaArena({ id = 'arena', camara, dur = 9, luces = late, golpes 
         pinta(pintada ? FONDO_P : FONDO, capa(L0), { n: 'cielo', pro: 'mira' }), pinta(pintada ? PIEDRA_P : AMBIENTE + PIEDRA, capa(L0, Lpi), { n: 'anfiteatro', pro: 'si', buffers }), pinta(AMBIENTE + PIEDRA, capa(L0, Lpi), { n: 'anfiteatro sombra', vs: 'vsSol', sin: 1, pro: 'si', buffers }),
         pinta(pintada ? SUELO_P : AMBIENTE + SUELO, capa(L0, Lsu), { n: 'arena', pro: 'si', buffers: [{ arrayStride: 12, attributes: [{ format: 'float32x3', offset: 0, shaderLocation: 0 }] }] }),
         pinta(PINTADO + CORTINA, capa(L0, Lpin, Lci), { n: 'cortina', mezcla: 1 }), nubes.length ? pinta(PINTADO + (pintada ? BOCANADA_P : BOCANADA)(BOCANADAS), capa(L0, Lpin, Lci), { n: 'bocanadas', mezcla: 1 }) : null, anillo ? pinta(PINTADO + (pintada ? FUEGO_P : FUEGO), capa(L0, Lpin, Lci), { n: 'anillo de fuego', mezcla: 1 }) : null,
-        pintada ? pinta(PINTADO + TINTA, capa(L0, Lpin), { n: 'tinta', mezcla: 1 }) : null, pintada ? pinta(PINTADO + LLAMAS, capa(L0, Lpin), { n: 'llamas', mezcla: 1 }) : null, pintada ? pinta(PUBLICO, capa(L0, Lcr), { n: 'público', pro: 'si', buffers: [{ arrayStride: 16, stepMode: 'instance', attributes: [{ format: 'float32x4', offset: 0, shaderLocation: 0 }] }] }) : null, pintada && hoyos.length ? pinta(CASCOTES, capa(L0, Lcr), { n: 'cascotes', pro: 'si' }) : null, pintada && hoyos.length ? pinta(CASCOTES, capa(L0, Lcr), { n: 'cascotes sombra', vs: 'vsSol', sin: 1, pro: 'si' }) : null, mas ? mas(k) : [], kebab ? creaPuesto(k, kebab, KEBAB) : [],
+        pintada ? pinta(PINTADO + TINTA, capa(L0, Lpin), { n: 'tinta', mezcla: 1 }) : null, pintada ? pinta(PINTADO + HUMO_P, capa(L0, Lpin), { n: 'humo del portal', mezcla: 1 }) : null, pintada ? pinta(PUBLICO, capa(L0, Lcr), { n: 'público', pro: 'si', buffers: [{ arrayStride: 16, stepMode: 'instance', attributes: [{ format: 'float32x4', offset: 0, shaderLocation: 0 }] }] }) : null, pintada && hoyos.length ? pinta(CASCOTES, capa(L0, Lcr), { n: 'cascotes', pro: 'si' }) : null, pintada && hoyos.length ? pinta(CASCOTES, capa(L0, Lcr), { n: 'cascotes sombra', vs: 'vsSol', sin: 1, pro: 'si' }) : null, mas ? mas(k) : [], kebab ? creaPuesto(k, kebab, KEBAB) : [],
       ]);
       let fuego = null; const casaEn = (q, p) => { q.setPipeline(p); q.setBindGroup(1, gPi); q.setVertexBuffer(0, vb); q.setIndexBuffer(ib, 'uint32'); q.drawIndexed(ni); };
       { const e = G.createCommandEncoder(); for (const x of k.sombras) { const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: x.vista, depthLoadOp: 'load', depthStoreOp: 'store' } }); q.setBindGroup(0, x.g0); casaEn(q, pSo); q.end(); } G.queue.submit([e.finish()]); }
@@ -70,7 +70,7 @@ export function zonaArena({ id = 'arena', camara, dur = 9, luces = late, golpes 
         opaco(q, f) {
           casaEn(q, pPi); q.setPipeline(pSu); q.setBindGroup(1, gSu); q.setVertexBuffer(0, sv); q.setIndexBuffer(si, 'uint32'); q.drawIndexed(piso.ib.length); if (pPu) { q.setPipeline(pPu); q.setBindGroup(1, gPu); q.setVertexBuffer(0, bGe); q.draw(252, gente.length / 4); f.cuenta(gente.length * 21); } if (pCa) { q.setPipeline(pCa); q.setBindGroup(1, gCr); q.draw(36, 44 * hoyos.length); } q.setPipeline(pFon); q.draw(3); f.cuenta(ni / 3);
         },
-        agua(q, f) { if (pTi) { q.setPipeline(pTi); q.draw(3); q.setPipeline(pLl); q.draw(6, BRASEROS.length); } q.setPipeline(pCo); q.setBindGroup(2, gCi); q.draw(288, 8); 
+        agua(q, f) { if (pTi) { q.setPipeline(pTi); q.draw(3); q.setPipeline(pLl); q.draw(6, HUMOS.length); } q.setPipeline(pCo); q.setBindGroup(2, gCi); q.draw(288, 8); 
           const [a, b] = nubes.reduce(([x, y], g, i) => (f.t >= g[3] && f.t < g[3] + 6 ? [Math.min(x, i), Math.max(y, i + 1)] : [x, y]), [99, 0]);
           const polvo = () => { if (b > a) { q.setPipeline(pPo); q.setBindGroup(2, gGo); q.draw(6, BOCANADAS * (b - a), 0, BOCANADAS * a); } };
           if (fuego) { q.setPipeline(pFu); q.setBindGroup(2, gFu); q.draw(3); } polvo();
