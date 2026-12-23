@@ -36,7 +36,7 @@ if (ACTIVO) self.addEventListener('fetch', (e) => {
   const r = e.request, u = new URL(r.url);
   if (r.method !== 'GET') return;
   if (u.origin !== location.origin) { if (/^fonts\.(googleapis|gstatic)\.com$/.test(u.hostname)) e.respondWith(fuente(e, u)); return; }
-  if (r.mode === 'navigate') { if (!/^\/(api|media|assets)\/|\./.test(u.pathname) && !u.searchParams.has('sinsw')) e.respondWith(portada(e, u)); return; }
+  if (r.mode === 'navigate') { if (!/^\/(api|media|assets)\/|\./.test(u.pathname) && !u.searchParams.has('sinsw')) { if (e.resultingClientId) e.waitUntil(retrata(e.resultingClientId)); e.respondWith(portada(e, u)); } return; }
   if (fija(u)) e.respondWith(guardado(e, u));
   else if (u.pathname.startsWith('/media/') || u.pathname === '/api/players' || /^\/[\w-]+\.(svg|png|webmanifest|json)$/.test(u.pathname)) e.respondWith(suelto(e, u));
 });
@@ -54,13 +54,33 @@ async function portada(e, u) {
   try { return (await Promise.race([red, lenta])) || vieja; } catch { return vieja; }
 }
 
+// Una canción se corta con un error si empieza por la red y a mitad le llega un trozo hecho aquí, o al revés: Chrome no mezcla los dos orígenes. Por eso
+// los trozos salen de lo guardado solo si ya estaba guardado al abrir la página; lo que llegue después, en la próxima visita. Se apunta en la caché
+// porque el navegador apaga el service worker cuando no se usa
+const fotos = new Map(), claveFoto = (id) => new URL(`/_foto/${id}`, location.origin).href;
+function retrata(id) {
+  const p = (async () => {
+    const c = await caches.open(WEB), hay = (await (await caches.open(FIJOS)).keys()).map((r) => r.url);
+    for (const r of await c.keys()) { const m = /\/_foto\/(.+)$/.exec(r.url); if (m && !(await self.clients.get(m[1]))) await c.delete(r); }
+    await c.put(claveFoto(id), new Response(JSON.stringify(hay))); return new Set(hay);
+  })().catch(() => new Set());
+  fotos.set(id, p); return p;
+}
+function foto(id) {
+  if (!fotos.has(id)) fotos.set(id, (async () => { const r = await (await caches.open(WEB)).match(claveFoto(id)); return new Set(r ? await r.json() : []); })().catch(() => new Set()));
+  return fotos.get(id);
+}
+
 const enVuelo = new Map();      // dos que piden lo mismo a la vez comparten la descarga
 async function guardado(e, u) {
   const k = u.href, c = await caches.open(FIJOS), rango = e.request.headers.get('range');
+  if (rango) {      // <audio> y <video>
+    const g = await busca(c, k); if (g && (await foto(e.clientId)).has(k)) return trozo(g, rango);
+    try { return await fetch(e.request); } catch (x) { if (!g) throw x; return trozo(g, rango); }
+  }
   let r = await busca(c, k);
-  if (!r && !rango && enVuelo.has(k)) { await enVuelo.get(k); r = await busca(c, k); }
-  if (r) return rango ? trozo(r, rango) : r;
-  if (rango) return fetch(e.request);      // <audio> y <video> piden a trozos: que empiecen a sonar ya; la copia entera la baja descargas.js
+  if (!r && enVuelo.has(k)) { await enVuelo.get(k); r = await busca(c, k); }
+  if (r) return r;
   if (e.request.cache === 'no-cache') return fetch(e.request);      // «Precargar todo»: lo guarda la página
   let fin; const espera = new Promise((s) => { fin = s; }); enVuelo.set(k, espera);
   const acaba = () => { if (enVuelo.get(k) === espera) enVuelo.delete(k); fin(); };
