@@ -118,4 +118,5 @@ Una zona puede traer `ficheros`: un objeto de nombre a dirección, con cada dire
 - **Rincones**: `contacto.wgsl.js` los calcula y `REPOSA` los promedia entre vecinos de la misma superficie.
 - **Sombra cercana**: con `cerca: <metros>` en la zona, segundo mapa de sombra alrededor del recorrido de la cámara. Quien pinte sombra fija recorre `k.sombras`; quien la lea en una superficie, `solPared(p, N, r, g)`.
 - **Brillos**: `entorno(F0, aspereza, N·V)` para lo que refleja del entorno y `asienta()` para que no chispee de lejos.
+- **Revelado como una cámara** (`foto()` en `acabado.wgsl.js`): un fotómetro mide la imagen y la acerca al gris medio, se abren un poco las sombras y luego va AgX. Cada zona lo ajusta con `camara: { blanco, auto, sombras, luces, color, grano }` en lo que devuelve `carga()`; también vale `ajustes.camara`. `auto: 0` deja la exposición del `diafragma` tal cual. El fotómetro depende solo de la imagen de ese segundo.
 - Para medir por separado: `ver.html?sin=cerca`, `?sin=reposo`, `?sin=cerca,reposo`.

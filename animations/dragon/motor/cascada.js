@@ -35,7 +35,7 @@ export const cascada = (base, { id = 'cascada', carpeta = '', piezas = PIEZAS, d
     if (carpeta) guion(plano, dr);
     const ag = plano.agua ? agujero(plano) : { radio: () => 0, rompe: 1e4, centro: [0, 0, 0], datos: new Float32Array(4) };
     const ambiente = ajustes.ambiente ?? plano.ambiente; if (ambiente) plano.ambiente = ambiente;      // sin receta no hay pieza de aire ni gasta nada
-    return { plano, lu, va, ac, so, dr, rocas, cielo, ag, solar: so, cerca: 75, esol: [10, 7, 4.2], lejos: 1100, comun: `${CASCADA}${LUZ(lu)}const ROMPE = ${ag.rompe.toFixed(4)};\n`, densidad: DENSIDAD, datos: ag.datos, diafragma };
+    return { plano, lu, va, ac, so, dr, rocas, cielo, ag, solar: so, cerca: 75, esol: [10, 7, 4.2], lejos: 1100, camara: { blanco: [1, 1.02, 0.99], auto: 0.7 }, comun: `${CASCADA}${LUZ(lu)}const ROMPE = ${ag.rompe.toFixed(4)};\n`, densidad: DENSIDAD, datos: ag.datos, diafragma };
   },
   async monta(k) {
     const { G, L0, Lpin, HDR, PRO, ajustes: A, tex, bufer, forma, grupo, capa, pinta, modulo, una, niveles, pila, sombras } = k, { lu, va, ac, so, dr, rocas, cielo, ag } = k.datos, B = GPUBufferUsage, X = GPUTextureUsage;
