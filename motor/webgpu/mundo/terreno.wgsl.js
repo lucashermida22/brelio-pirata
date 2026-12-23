@@ -3,7 +3,7 @@ import { CERCA } from './cerca.wgsl.js';
 // Terreno, agua y lo que comparten con lo sembrado: de dónde sale la altura, la normal y la sombra en cualquier punto del mundo.
 export const MUNDO = /* wgsl */`
 fn conAire(c: vec3f, uv: vec2f, z: f32) -> vec3f { let d = M.f.xyz + M.r.xyz * (uv.x * 2. - 1.) * M.r.w + M.u.xyz * (1. - uv.y * 2.) * M.u.w; return conBruma(lejania(c, d * z), uv, min(z, LEJOS)); }      // lejania(color, desde el ojo): la da la zona
-struct Mundo { a: vec4f, b: vec4f, agua: vec4f, mira: vec4f, cerca: mat4x4f, esp: array<vec4f, 16>, mapa: vec4f, nivel: array<vec4f, 33> };      // a, b: mapa fino y mapa lejano (origen x, z, lado, puntos). agua: nivel, hay. mira: centro del ojo sin temblor y paso de malla. mapa: es un sitio medido, hay detalle de cerca. nivel: altura del río de oeste a este
+struct Mundo { a: vec4f, b: vec4f, agua: vec4f, mira: vec4f, cerca: mat4x4f, esp: array<vec4f, 32>, mapa: vec4f, nivel: array<vec4f, 33> };      // a, b: mapa fino y mapa lejano (origen x, z, lado, puntos). agua: nivel, hay. mira: centro del ojo sin temblor y paso de malla. mapa: es un sitio medido, hay detalle de cerca. nivel: altura del río de oeste a este
 @group(1) @binding(0) var<uniform> E: Mundo;
 @group(1) @binding(1) var tAlt: texture_2d<f32>; @group(1) @binding(2) var tAltL: texture_2d<f32>;
 @group(1) @binding(3) var tNor: texture_2d<f32>; @group(1) @binding(4) var tNorL: texture_2d<f32>; @group(1) @binding(5) var tLuz: texture_2d<f32>; @group(1) @binding(6) var tLuzL: texture_2d<f32>;
@@ -23,6 +23,8 @@ fn solCerca(p: vec3f, g: f32) -> f32 {      // sombra de árboles y rocas alrede
   let q = enSombra(E.cerca, p); let b = max(abs(q.x - .5), abs(q.y - .5)); if (b > .495) { return 1.; } var s = 0.;
   for (var i = 0; i < 6; i++) { let a = (f32(i) + g) * 2.39996; s += textureSampleCompareLevel(tCerca, sCmp, q.xy + sqrt((f32(i) + .5) / 6.) * .0011 * vec2f(cos(a), sin(a)), q.z + .0012); } return mix(s / 6., 1., max(smoothstep(.42, .495, b), smoothstep(.88, 1.08, distance(p.xz, centroCerca()) / E.mira.w)));
 }
+// de cerca, bultos que el mapa no guarda: la roca sale y entra según su cara
+fn bulto(p: vec3f, N: vec3f, d: f32) -> vec3f { let fd = 1. - smoothstep(60., 600., d); if (fd <= 0.) { return vec3f(0.); } let pe = smoothstep(.93, .6, N.y); let r = textureSampleLevel(tRui, sRep, p / vec3f(37., 61., 37.), 0.); let r2 = textureSampleLevel(tRui, sRep, p / 11., 0.); return N * fd * ((r.b - .5) * mix(7., 3., E.mapa.x) * pe + (r2.a - .4) * 2.4 * pe + (r2.b - .5) * .5); }
 // Cerca, la sombra de cada árbol; lejos, la del bosque entero, que ya está en el mapa. Se pasa de una a otra poco a poco.
 fn solMundo(p: vec3f, l: vec4f, g: f32) -> f32 {
   let y = p.y + (g - .5) * 2.; let lejos_ = smoothstep(-3., 5., y - l.x); if (E.mapa.x < .5) { return lejos_ * solCerca(p, g) * solNubes(p); }
@@ -39,8 +41,7 @@ ${CERCA}
 @vertex fn vs(@builtin(vertex_index) i: u32, @location(0) n: vec4f) -> V {      // n: esquina x, z, lado, tope de distancia
   let m = 65u; var c = vec2f(f32(i % m), f32(i / m)); let paso = n.z / 64.; let p0 = n.xy + c * paso; let d = distance(vec3f(p0.x, alto(p0), p0.y), E.mira.xyz);
   let k = smoothstep(.72, .97, d / n.w); c -= fract(c * .5) * 2. * k; let q = n.xy + c * paso; var p = vec3f(q.x, alto(q), q.y);
-  // de cerca, bultos que el mapa no guarda: la roca sale y entra según su cara
-  let fd = 1. - smoothstep(60., 600., d); if (fd > 0.) { let a = norm(q, 0.); let N = abreN(a.xy); let pe = smoothstep(.93, .6, N.y); let r = textureSampleLevel(tRui, sRep, p / vec3f(37., 61., 37.), 0.); let r2 = textureSampleLevel(tRui, sRep, p / 11., 0.); p += N * fd * ((r.b - .5) * mix(7., 3., E.mapa.x) * pe + (r2.a - .4) * 2.4 * pe + (r2.b - .5) * .5); }
+  if (d < 600.) { p += bulto(p, abreN(norm(q, 0.).xy), d); }
   return V(M.vp * vec4f(p, 1.), p, d);
 }
 

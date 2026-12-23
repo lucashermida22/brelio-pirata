@@ -7,8 +7,10 @@
 import { ALTURA, MEDIDA, JUNTA, COPAS, NORMAL, MITAD, SOMBRA, LUZ, TOPES } from './relieve.wgsl.js';
 import { TERRENO, AGUA, MONTE } from './terreno.wgsl.js';
 import { ELIGE, MALLA, REAL, LEJANA, RETRATO, LADO, HUECOS } from './siembra.wgsl.js';
-import { modelos, hojas, arbolesReales } from './modelos.js';
+import { modelos, hojas, arbolesReales, VARIAS } from './modelos.js';
 import { FOTOS } from './fotos.js';
+import { creaHierba } from './hierba.js';
+import { creaMenudo } from './menudo.js';
 
 const F32 = (...a) => new Float32Array(a), FINO = 8192, LEJOS = 32768, PARCELAS = FINO / LADO;
 const punto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -24,7 +26,7 @@ async function compartido(k, A) {
   const bufer = (size, usage) => G.createBuffer({ size, usage });
 
   const [tC, tN] = await Promise.all(['c', 'n'].map(async (q) => k.deTodas.pila(await Promise.all(FOTOS[q].map((u) => k.foto(u))), q === 'c' ? 'rgba8unorm-srgb' : 'rgba8unorm')));
-  const tHo = k.deTodas.pila(hojas(), 'rgba8unorm-srgb'), MO = modelos(await arbolesReales(k, k.deTodas)), nombres = Object.keys(MO), reales = nombres.flatMap((n, i) => (MO[n][0].real ? [i] : []));
+  const tHo = k.deTodas.pila(hojas(), 'rgba8unorm-srgb'), MO = modelos(await arbolesReales(k, k.deTodas)), nombres = Object.keys(MO), reales = nombres.flatMap((n, i) => (MO[n][0].real ? [i] : [])), rocas = nombres.flatMap((n, i) => (n.startsWith('piedra') ? [i] : [])), familia = (n) => [n, ...(VARIAS[n] ?? [])].map((x) => nombres.indexOf(x));
   const mallas = nombres.map((n) => MO[n].map((m) => ({ vb: k.deTodas.bufer(m.vb, B.VERTEX), ib: k.deTodas.bufer(m.ib, B.INDEX), n: m.n, real: m.real, cada: m.ib.BYTES_PER_ELEMENT === 4 ? 'uint32' : 'uint16' })));
   const VM = [{ arrayStride: 24, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }, { shaderLocation: 1, offset: 12, format: 'snorm8x4' }, { shaderLocation: 2, offset: 16, format: 'unorm16x2' }, { shaderLocation: 3, offset: 20, format: 'uint8x4' }] }];
   const sSuave = G.createSampler({ magFilter: 'linear', minFilter: 'linear', mipmapFilter: 'linear', maxAnisotropy: 4 });
@@ -49,16 +51,16 @@ async function compartido(k, A) {
     G.queue.submit([e.finish()]); G.queue.onSubmittedWorkDone().then(() => z.destroy());
   }
 
-  const tCerca = tex(G, A.sombra, 'depth32float', X.RENDER_ATTACHMENT | X.TEXTURE_BINDING), tNada = tex(G, 1, 'depth32float', X.RENDER_ATTACHMENT | X.TEXTURE_BINDING), uE = bufer(16 * 4 + 64 + 16 * 16 + 16 + 16 * 33, UN);
+  const tCerca = tex(G, A.sombra, 'depth32float', X.RENDER_ATTACHMENT | X.TEXTURE_BINDING), tNada = tex(G, 1, 'depth32float', X.RENDER_ATTACHMENT | X.TEXTURE_BINDING), uE = bufer(16 * 4 + 64 + 16 * 32 + 16 + 16 * 33, UN);
   // malla de una parcela: 64 x 64 cuadros
   const ind = new Uint16Array(64 * 64 * 6); { let o = 0; for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { const a = y * 65 + x; ind.set((x + y) & 1 ? [a, a + 65, a + 1, a + 1, a + 65, a + 66] : [a, a + 65, a + 66, a, a + 66, a + 1], o); o += 6; } }
   const bInd = k.deTodas.bufer(ind, B.INDEX), bNod = bufer(16 * 1024, B.VERTEX | B.COPY_DST), dNod = new Float32Array(4 * 1024);
-  return { tC, tN, tHo, tFo, tFn, MO, nombres, reales, mallas, VM, topes, cero, bSa, bAr, bPa, dPa, cMitad, tCerca, tNada, uE, ind, bInd, bNod, dNod };
+  return { tC, tN, tHo, tFo, tFn, MO, nombres, reales, rocas, familia, mallas, VM, topes, cero, bSa, bAr, bPa, dPa, cMitad, tCerca, tNada, uE, ind, bInd, bNod, dNod };
 }
 
 export async function creaMundo(k, { zona, ajustes = {} }) {
   const A = { ...AJUSTES, ...k.ajustes.mundo, ...ajustes }, { G, Lbase } = k, B = GPUBufferUsage, X = GPUTextureUsage, bufer = (size, usage) => G.createBuffer({ size, usage });
-  const { tC, tN, tHo, tFo, tFn, MO, nombres, reales, mallas, VM, topes, cero, bSa, bAr, bPa, dPa, cMitad, tCerca, tNada, uE, ind, bInd, bNod, dNod } = await comunes(k, A);
+  const { tC, tN, tHo, tFo, tFn, MO, nombres, reales, rocas, familia, mallas, VM, topes, cero, bSa, bAr, bPa, dPa, cMitad, tCerca, tNada, uE, ind, bInd, bNod, dNod } = await comunes(k, A);
 
   // ---------- formas ----------
   const VF = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT, C = GPUShaderStage.COMPUTE;
@@ -67,18 +69,21 @@ export async function creaMundo(k, { zona, ajustes = {} }) {
   const NOD = [{ arrayStride: 16, stepMode: 'instance', attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x4' }] }];
   const dE = new Float32Array(uE.size / 4), mSol = [MALLA, REAL].map((c) => k.modulo(k.comun + c, 'planta sombra'));
   const [pMalla, pReal, pLejana, pSol, pSolReal, pAgua, pMonte] = await Promise.all([
-    k.pinta(MALLA, k.capa(Lbase, L1, L2m), { n: 'planta', buffers: VM, pro: 'si' }), k.pinta(REAL, k.capa(Lbase, L1, L2m), { n: 'árbol', buffers: VM, pro: 'si' }), k.pinta(LEJANA(reales), k.capa(Lbase, L1, L2m), { n: 'planta lejana', tira: 1, pro: 'si' }),
+    k.pinta(MALLA, k.capa(Lbase, L1, L2m), { n: 'planta', buffers: VM, pro: 'si' }), k.pinta(REAL, k.capa(Lbase, L1, L2m), { n: 'árbol', buffers: VM, pro: 'si' }), k.pinta(LEJANA(reales, rocas), k.capa(Lbase, L1, L2m), { n: 'planta lejana', tira: 1, pro: 'si' }),
     ...mSol.map((m) => G.createRenderPipelineAsync({ label: 'planta sombra', layout: k.capa(Lbase, L1, L2m), vertex: { module: m, entryPoint: 'vsSol', buffers: VM }, fragment: { module: m, entryPoint: 'fsSol', targets: [] }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater', depthBias: -2, depthBiasSlopeScale: -1.5 } })),
     k.pinta(AGUA, k.capa(Lbase, L1, L2a), { n: 'agua del mundo', tira: 1, mezcla: 1 }), G.createRenderPipelineAsync({ label: 'sombra del monte', layout: 'auto', vertex: { module: k.modulo(MONTE, 'monte'), buffers: NOD }, depthStencil: { format: 'depth32float', depthWriteEnabled: true, depthCompare: 'greater' } })]);
+  const fotosDe = (a) => (a.real ? [a.real.color, a.real.relieve].map((x) => x.createView({ dimension: '2d-array' })) : [tHo.createView({ dimension: '2d-array' }), tC]), codigo = (f) => f[0] + 32 * (f.length - 1) + 256 * (f[1] ?? 0);
+  const menu = zona.menudo && A.pisado ? await creaMenudo(k, zona, L1, { familia, mallas, pReal, pMalla, L2m, fotos: fotosDe }) : null;
+  const hie = zona.hierba && A.pisado ? await creaHierba(k, zona, L1) : null;
   const gTer = k.grupo(L2t, [tC, tN]), gEli = k.grupo(L2e, [bPa, bSa, bAr]);
-  const gCubo = topes.map((t) => k.grupo(L2m, [bSa, k.bufer(new Uint32Array([t.base, mallas[t.m]?.[0].real?.corteza ?? 0, 0, 0]), B.UNIFORM), ...(t.lejos ? [tFo, tFn] : mallas[t.m][0].real ? [mallas[t.m][0].real.color, mallas[t.m][0].real.relieve].map((x) => x.createView({ dimension: '2d-array' })) : [tHo.createView({ dimension: '2d-array' }), tC])]));
+  const gCubo = topes.map((t) => k.grupo(L2m, [bSa, k.bufer(new Uint32Array([t.base, mallas[t.m]?.[0].real?.corteza ?? 0, 0, 0]), B.UNIFORM), ...(t.lejos ? [tFo, tFn] : fotosDe(mallas[t.m][0]))]));
 
   // ---------- fabricar una zona ----------
   // de uno en uno y esperando a que acabe: quien esté pintando otra zona se cuela entre medias
   const encola = async (l) => { for (const t of l) { const e = G.createCommandEncoder(); t(e); G.queue.submit([e.finish()]); await G.queue.onSubmittedWorkDone(); } };
   function ponE(pos, sol) {
     const z = viva.z, { fino, lejos } = viva; dE.set([fino.o, fino.o, FINO, fino.n, lejos.o, lejos.o, LEJOS, lejos.n, z.agua ?? -1e4, z.agua == null ? 0 : 1, A.vista, z.musgo ?? 0.6, ...pos, A.radio], 0); dE.set(sol, 16);
-    z.especies.forEach((s, i) => dE.set([s.alto[0], s.alto[1], nombres.indexOf(s.modelo), s.copa ?? 0, ...s.tinte, Math.min(s.vista ?? A.vista, A.vista)], 32 + i * 8)); dE.set([z.mapa ? 1 : 0, A.pisado, 0, 0, ...(z.mapa?.nivel ?? [])], 96); G.queue.writeBuffer(uE, 0, dE);
+    z.especies.forEach((s, i) => dE.set([s.alto[0], s.alto[1], codigo(familia(s.modelo)), s.copa ?? 0, ...s.tinte, Math.min(s.vista ?? A.vista, A.vista)], 32 + i * 8)); dE.set([z.mapa ? 1 : 0, A.pisado, 0, 0, ...(z.mapa?.nivel ?? [])], 160); menu?.clases.forEach((c, i) => dE.set(c, 32 + (menu.desde + i) * 8)); G.queue.writeBuffer(uE, 0, dE);
   }
   async function fabrica(z) {
     const sol = z.sol.dir, sh = Math.hypot(sol[0], sol[2]), dir = [sol[0] / sh, sol[2] / sh], cae = sol[1] / sh, U = X.TEXTURE_BINDING | X.STORAGE_BINDING;
@@ -144,14 +149,16 @@ export async function creaMundo(k, { zona, ajustes = {} }) {
       const c = f.cam; c.planos ??= planosDe(c); ponE(c.pos, cerca(zona.sol.dir, c));
       elige(c); G.queue.writeBuffer(bAr, 0, cero);
       if (nPar) { const q = e.beginComputePass(); q.setBindGroup(0, f.gBase); q.setBindGroup(1, viva.gS); q.setBindGroup(2, gEli); q.setPipeline(viva.cEli); q.dispatchWorkgroups(nPar); q.setPipeline(viva.cCie); q.dispatchWorkgroups(1); q.end(); }
+      if ((hie || menu) && A.pisado) { const q = e.beginComputePass(); q.setBindGroup(0, f.gBase); q.setBindGroup(1, viva.gS); hie?.antes(q); menu?.antes(q); q.end(); }
       const q = e.beginRenderPass({ colorAttachments: [], depthStencilAttachment: { view: tCerca.createView(), depthClearValue: 0, depthLoadOp: 'clear', depthStoreOp: 'store' }, ...f.mide('previo') }); q.setBindGroup(0, f.gBase); q.setBindGroup(1, viva.gS); topes.forEach((t, i) => { if (!t.sombra) return; const m = mallas[t.m][t.l]; q.setPipeline(m.real ? pSolReal : pSol); q.setBindGroup(2, gCubo[i]); q.setVertexBuffer(0, m.vb); q.setIndexBuffer(m.ib, m.cada); q.drawIndexedIndirect(bAr, i * 20); }); q.end();
     },
     opaco(q, f) {
       f.cuenta(nNod * 8192); q.setBindGroup(0, f.gBase); q.setBindGroup(1, viva.g1); topes.forEach((t, i) => { if (t.sombra || t.lejos) return; const m = mallas[t.m][t.l]; q.setPipeline(m.real ? pReal : pMalla); q.setBindGroup(2, gCubo[i]); q.setVertexBuffer(0, m.vb); q.setIndexBuffer(m.ib, m.cada); q.drawIndexedIndirect(bAr, i * 20); });
       q.setPipeline(viva.pTer); q.setBindGroup(2, gTer); q.setVertexBuffer(0, bNod); q.setIndexBuffer(bInd, 'uint16'); if (nNod) q.drawIndexed(ind.length, nNod);
+      if (A.pisado) { menu?.opaco(q); hie?.opaco(q); }
       const i = topes.findIndex((t) => t.lejos); q.setPipeline(pLejana); q.setBindGroup(2, gCubo[i]); q.drawIndirect(bAr, i * 20);
     },
     agua(q, f) { if (zona.agua == null) return; if (visto !== f.fondo) { visto = f.fondo; gPin = k.grupo(L2a, [f.fondo, f.prof]); } q.setPipeline(pAgua); q.setBindGroup(0, f.gBase); q.setBindGroup(1, viva.g1); q.setBindGroup(2, gPin); q.draw(258); },
-    fuera: () => viva.fuera(),
+    fuera() { viva.fuera(); hie?.fuera(); menu?.fuera(); },
   };
 }

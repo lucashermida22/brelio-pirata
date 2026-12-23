@@ -17,7 +17,18 @@ fn siembra(p: vec2f, h: f32, N: vec3f, hum: f32, hue: f32) -> array<f32, 8> {   
   let jo = sua(17., 9., c); let co = bo * (1. - fr) * .97; let me = sua(-.5, .5, m);
   return array<f32, 8>(co * (1. - jo) * me, co * (1. - jo) * (1. - me), bo * fr, bo * .008, li * .6 * sua(-.6, .2, m + .1) * sua(.6, .8, N.y), li * (.012 + .16 * sua(.93, .8, N.y) * sua(.55, .7, N.y) * sua(.2, .45, m + .3)), co * jo * me, co * jo * (1. - me));
 }`,
-  especies: [{ modelo: 'abeto', alto: [4, 52], copa: 1.3, tinte: [0.42, 0.36, 0.25] }, { modelo: 'esbelto', alto: [4, 56], copa: 1.4, tinte: [0.5, 0.42, 0.28] }, { modelo: 'frondoso', alto: [3.5, 22], copa: 1.1, tinte: [0.036, 0.031, 0.024] }, { modelo: 'seco', alto: [6, 30], copa: 1.1, tinte: [0.09, 0.082, 0.07], vista: 1500 }, { modelo: 'mata', alto: [0.9, 3.4], tinte: [0.036, 0.033, 0.023], vista: 2600 }, { modelo: 'piedra', alto: [0.7, 4.5], tinte: [0.23, 0.225, 0.21], vista: 1100 }, { modelo: 'joven', alto: [3, 18], copa: 1.2, tinte: [0.48, 0.4, 0.26] }, { modelo: 'joven2', alto: [3, 18], copa: 1.15, tinte: [0.52, 0.43, 0.29] }],
+  especies: [{ modelo: 'abeto', alto: [4, 52], copa: 1.3, tinte: [0.42, 0.36, 0.25] }, { modelo: 'esbelto', alto: [4, 56], copa: 1.4, tinte: [0.5, 0.42, 0.28] }, { modelo: 'frondoso', alto: [3.5, 22], copa: 1.1, tinte: [0.036, 0.031, 0.024] }, { modelo: 'seco', alto: [6, 30], copa: 1.1, tinte: [0.09, 0.082, 0.07], vista: 1500 }, { modelo: 'mata', alto: [0.9, 3.4], tinte: [0.62, 0.7, 0.42], vista: 2600 }, { modelo: 'piedra', alto: [0.7, 4.5], tinte: [0.17, 0.165, 0.15], vista: 1100 }, { modelo: 'joven', alto: [3, 18], copa: 1.2, tinte: [0.48, 0.4, 0.26] }, { modelo: 'joven2', alto: [3, 18], copa: 1.15, tinte: [0.52, 0.43, 0.29] }],
+  menudo: [{ modelo: 'helecho', alto: [0.35, 0.95], tinte: [0.75, 0.8, 0.6] }, { modelo: 'brote', alto: [0.2, 0.5], tinte: [0.42, 0.5, 0.5] }, { modelo: 'piedra', alto: [0.12, 0.7], tinte: [0.12, 0.115, 0.1] }],
+  poneMenudo: /* wgsl */`
+fn menudo(p: vec3f, N: vec3f, hum: f32, hue: f32, col: vec4f) -> array<f32, 4> {      // helechos a la sombra, brotes en los claros, piedras donde asoma la roca y junto al río
+  let m = rug(p.xz / 13., 71).x; let m2 = rug(p.xz / 5., 72).x; let so = smoothstep(4., 14., col.a); let l = dot(col.rgb, vec3f(.3, .6, .1)); let seco = smoothstep(.8, 2., p.y - nivel(p.x)); let li = smoothstep(.75, .9, N.y) * seco * smoothstep(.19, .13, l);
+  return array<f32, 4>(li * so * smoothstep(.05, .5, m + m2 * .5) * .6, li * .10 * smoothstep(-.1, .4, m2), max(.025, max(.22 * smoothstep(.13, .2, l), .3 * (1. - seco)) * smoothstep(-.3, .5, m2)) * smoothstep(.55, .75, N.y), 0.);
+}`,
+  hierba: /* wgsl */`
+fn hierba(p: vec3f, N: vec3f, hum: f32, hue: f32, col: vec4f) -> vec3f {      // prado al aire libre, ralo bajo los árboles, nada en la roca ni en la grava del río
+  let l = dot(col.rgb, vec3f(.3, .6, .1)); let m = rug(p.xz / 23., 61).x; let m2 = rug(p.xz / 4.3, 62).x; let so = smoothstep(3., 12., col.a); let suelo = smoothstep(.86, .95, N.y) * smoothstep(.17, .115, l) * smoothstep(1.4, 2.8, p.y - nivel(p.x) + m2);
+  return vec3f(suelo * mix(.25 + .75 * smoothstep(-.7, .3, m + m2 * .7), .38 * smoothstep(.0, .5, m + m2), so), mix(.46, .24, so) * (1. + .5 * m), .62 + .35 * m - .25 * so - hum * .3);
+}`,
   materia: /* wgsl */`
 fn materia(p: vec3f, N: vec3f, hum: f32, hue: f32, ru: f32, bo: f32) -> Mat {
   let c = mapa(p.xz, max(log2(distance(p, M.cam.xyz) / 3000.), 0.)).rgb; let l = dot(c, vec3f(.3, .6, .1)); let pared = smoothstep(.72, .5, N.y);
@@ -26,8 +37,8 @@ fn materia(p: vec3f, N: vec3f, hum: f32, hue: f32, ru: f32, bo: f32) -> Mat {
   let pel = smoothstep(.15, .24, l);      // roca pelada, vista desde arriba
   m.kR = max(smoothstep(.80, .64, N.y + (ru - .5) * .3), pel * .9); m.k2 = sat(max(bo * 1.2, smoothstep(.985, .998, N.y) * .8) + hum * .3 - pel + (ru - .5) * .5);
   let le = smoothstep(900., 3000., distance(p, M.cam.xyz)); m.t1 = mix(m.t1, c / .18, le); m.k2 *= 1. - le;      // de lejos manda el color medido: la hierba supuesta lo volvía todo pradera
-  let gv = smoothstep(2.6, .9, p.y - nivel(p.x) + (ru - .5) * 2.); if (gv > .02) { m.s2 = 2; m.e2 = 9.; m.cer.y = 10; m.t2 = vec3f(.24, .225, .2) / .18; m.k2 = max(m.k2 * (1. - gv), gv); m.kR *= 1. - gv; }
-  let ni = smoothstep(1350., 1750., p.y + (ru - .5) * 500. - N.z * 200.) * smoothstep(.55, .75, N.y); if (ni > .02) { m.cer.y = 0; m.s2 = 6; m.e2 = 21.; m.t2 = vec3f(3.9, 4.05, 4.3); m.k2 = max(m.k2 * (1. - ni), ni); m.kR *= 1. - ni; }
+  let gv = smoothstep(2.6, .9, p.y - nivel(p.x) + (ru - .5) * 2.); if (gv > .5) { m.cer.y = 10; m.s2 = 2; m.e2 = 9.; m.t2 = vec3f(.24, .225, .2) / .18; m.k2 = gv * 2. - 1.; } else { m.k2 *= 1. - 2. * gv; } m.kR *= 1. - gv;      // se pasa por la tierra: cambiar de golpe un segundo suelo por otro dejaba una raya
+  let ni = smoothstep(1350., 1750., p.y + (ru - .5) * 500. - N.z * 200.) * smoothstep(.55, .75, N.y); if (ni > .5) { m.cer.y = 0; m.s2 = 6; m.e2 = 21.; m.t2 = vec3f(3.9, 4.05, 4.3); m.k2 = ni * 2. - 1.; } else { m.k2 *= 1. - 2. * ni; } m.kR *= 1. - ni;
   return m;
 }`,
 };

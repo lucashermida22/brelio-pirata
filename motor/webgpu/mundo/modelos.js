@@ -1,7 +1,8 @@
-// Árboles, matas y piedras hechos aquí mismo, sin ficheros: hojas pintadas en un lienzo y mallas por fórmula. Los abetos no: son árboles escaneados.
+// Árboles, matas y piedras: los abetos, las matas, los helechos y las rocas son escaneados; el resto, hojas pintadas en un lienzo y mallas por fórmula.
 // Vértice de 24 bytes: posición (3 f32, en alturas del modelo), normal (snorm8x4), uv (unorm16x2), extra (unorm8x4: foto, cuánto se mece, tono, luz que le llega).
 import JABETO from '../arboles/assets/abeto.json';
 import JJOVEN from '../arboles/assets/abeto-joven.json';
+import JMATAS from './assets/matas/matas.json';
 import { abreFotos } from '../arboles/fotos.js';
 const azar = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
 export const FOTOS = ['rama', 'hojas', 'seca', 'corteza'];
@@ -51,27 +52,19 @@ function bola(foto, n, radio, alto, y, lam, tronco) {      // copa hecha de vari
   return m.sale();
 }
 function seco() { const m = new Malla(), r = azar(3); m.tronco(0.6, 0.02, 6); for (let i = 0; i < 9; i++) { const g = (i / 9) * 6.28 + r(), y = 0.25 + r() * 0.35; m.lamina([Math.cos(g) * 0.12, y + 0.25, Math.sin(g) * 0.12], [Math.cos(g), 0, Math.sin(g)], [0, 1, 0], 0.62, 0.62, 2, (p) => [p[0], 0.3, p[2]], r(), 0.9, 0.3); } return m.sale(); }
-function piedra(cortes, sem) {      // esfera de puntos con golpes planos, como un canto roto
-  const m = new Malla(), r = azar(sem), t = (1 + Math.sqrt(5)) / 2, nor = (p) => { const l = Math.hypot(...p); return p.map((x) => x / l); };
-  let P = [[-1, t, 0], [1, t, 0], [-1, -t, 0], [1, -t, 0], [0, -1, t], [0, 1, t], [0, -1, -t], [0, 1, -t], [t, 0, -1], [t, 0, 1], [-t, 0, -1], [-t, 0, 1]].map(nor), F = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
-  const planos = Array.from({ length: 11 }, () => [nor([r() - 0.5, r() * 0.9 - 0.3, r() - 0.5]), 0.62 + r() * 0.3]);
-  for (let c = 0; c < cortes; c++) { const ya = {}, medio = (a, b) => (ya[a < b ? `${a},${b}` : `${b},${a}`] ??= P.push(nor([0, 1, 2].map((k) => P[a][k] + P[b][k]))) - 1); F = F.flatMap(([a, b, d]) => { const x = medio(a, b), y = medio(b, d), z = medio(d, a); return [[a, x, z], [b, y, x], [d, z, y], [x, y, z]]; }); }
-  const Q = P.map((p) => { let l = 1; for (const [n, d] of planos) { const c = p[0] * n[0] + p[1] * n[1] + p[2] * n[2]; if (c > 0.05) l = Math.min(l, d / c); } return [p[0] * l * 0.62, p[1] * l * 0.5 + 0.28, p[2] * l * 0.55]; });
-  const N = Q.map(() => [0, 0, 0]); for (const [a, b, c] of F) { const u = [0, 1, 2].map((k) => Q[b][k] - Q[a][k]), w = [0, 1, 2].map((k) => Q[c][k] - Q[a][k]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; for (const q of [a, b, c]) for (let k = 0; k < 3; k++) N[q][k] += n[k]; }
-  Q.forEach((p, i) => m.punto(p, N[i], 0, 0, 4, 0, 0.5, 0.45 + 0.55 * Math.min(1, Math.max(0, p[1] * 2)))); F.forEach((f) => m.cara(...f)); return m.sale();
-}
 
 // Árboles escaneados: los prepara motor/webgpu/arboles, con el mismo vértice
 const REALES = {
   abeto: { ...JABETO, color: new URL('../arboles/assets/abeto-color.webp', import.meta.url).href, relieve: new URL('../arboles/assets/abeto-relieve.webp', import.meta.url).href, bin: { 'abeto-1': new URL('../arboles/assets/abeto-1.bin', import.meta.url).href, 'abeto-2': new URL('../arboles/assets/abeto-2.bin', import.meta.url).href } },
   'abeto-joven': { ...JJOVEN, color: new URL('../arboles/assets/abeto-joven-color.webp', import.meta.url).href, relieve: new URL('../arboles/assets/abeto-joven-relieve.webp', import.meta.url).href, bin: { 'abeto-joven-1': new URL('../arboles/assets/abeto-joven-1.bin', import.meta.url).href, 'abeto-joven-2': new URL('../arboles/assets/abeto-joven-2.bin', import.meta.url).href } },
+  matas: { ...JMATAS, color: new URL('./assets/matas/matas-color.webp', import.meta.url).href, relieve: new URL('./assets/matas/matas-relieve.webp', import.meta.url).href, bin: Object.fromEntries(Object.entries(import.meta.glob('./assets/matas/*.bin', { eager: true, query: '?url', import: 'default' })).map(([f, u]) => [f.split('/').pop().slice(0, -4), u])) },      // tools/matas.py
 };
 /** Baja las fotos de hoja de cada especie y las mallas de cada ejemplar: { nombre del ejemplar: [cerca, media] } */
 export async function arbolesReales(k, comun) {
   const sale = {};
   await Promise.all(Object.entries(REALES).map(async ([esp, J]) => {
     const [fo, ...bin] = await Promise.all([abreFotos({ ...k, ...comun, url: (f) => (f.includes('-color') ? J.color : J.relieve) }, '', esp, J), ...Object.values(J.bin).map((u) => k.baja(u))]);
-    Object.keys(J.bin).forEach((nom, i) => { const a = J.arboles.find((x) => x.nombre === nom), b = new Uint8Array(bin[i]); sale[nom] = a.mallas.map((m) => ({ vb: b.slice(m.v[0], m.v[0] + m.v[1] * 24), ib: new Uint32Array(b.slice(m.i[0], m.i[0] + m.i[1] * 4).buffer), n: m.i[1], real: { ...fo, corteza: J.corteza } })); });
+    Object.keys(J.bin).forEach((nom, i) => { const a = J.arboles.find((x) => x.nombre === nom), b = new Uint8Array(bin[i]); sale[nom] = a.mallas.map((m) => ({ vb: b.slice(m.v[0], m.v[0] + m.v[1] * 24), ib: new Uint32Array(b.slice(m.i[0], m.i[0] + m.i[1] * 4).buffer), n: m.i[1], real: nom.startsWith('roca') ? undefined : { ...fo, corteza: J.corteza } })); });
   }));
   return sale;
 }
@@ -81,9 +74,13 @@ export const modelos = (reales) => ({
   abeto: reales['abeto-1'],
   esbelto: reales['abeto-2'],
   frondoso: [bola(1, 180, 0.42, 0.36, 0.6, 0.27, true), bola(1, 45, 0.4, 0.35, 0.6, 0.44, true)],
-  mata: [bola(1, 26, 0.55, 0.5, 0.42, 0.62, false), bola(1, 9, 0.45, 0.4, 0.42, 0.95, false)],
-  piedra: [piedra(3, 41), piedra(1, 41)],
+  mata: reales['mata-1'],
+  piedra: reales['roca-1'],
   seco: [seco(), seco()],
   joven: reales['abeto-joven-1'],
   joven2: reales['abeto-joven-2'],
+  mata2: reales['mata-2'], piedra2: reales['roca-2'], piedra3: reales['roca-3'],
+  helecho: reales['helecho-1'], helecho2: reales['helecho-2'], brote: reales['brote-1'], brote2: reales['brote-2'],
 });
+/** Variantes de un modelo: quien pide `mata` recibe unas veces una y otras otra. Las segundas van seguidas en modelos(). */
+export const VARIAS = { mata: ['mata2'], piedra: ['piedra2', 'piedra3'], helecho: ['helecho2'], brote: ['brote2'] };
