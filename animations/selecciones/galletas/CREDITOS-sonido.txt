@@ -1,6 +1,6 @@
 Banda sonora de «No vendemos galletas» (media/selecciones/galletas.mp3 y galletas-jaca.mp3; tools/galletas_sonido.py)
 - Música: composición original para esta animación, escrita a nota en tools/galletas_sonido.py. La jota es un género tradicional; la melodía es nuestra.
-- De 81 a 93 s, en la ronda: fragmento de unos 12 s de «Finale con tutti», de La Ronda de Boltaña. Grabación comercial con derechos de sus autores; el fichero lo trajo Joan. El original completo no está en el repo. Joan dice que tienen permiso (23-12-2026); no lo hemos visto por escrito. Para quitarla o cambiarla: opción --ronda.
+- De 84 a 96 s, en la ronda: fragmento de unos 12 s de «Finale con tutti», de La Ronda de Boltaña. Grabación comercial con derechos de sus autores; el fichero lo trajo Joan. El original completo no está en el repo. Joan dice que tienen permiso (23-12-2026); no lo hemos visto por escrito. Para quitarla o cambiarla: opción --ronda.
 - Pieza tranquila de noche (tools/galletas_noche.py): composición original sobre nuestro mismo tema. Guitarra de síntesis propia. Todavía no está en la mezcla.
 - Instrumentos de orquesta: MuseScore General (© S. Christian Collins y otros, MIT) y FluidR3 GM (© Frank Wen, MIT), tocados con FluidSynth.
 - Bandurria, laúd, guitarras, castañuelas, aviso «?», voz del ciervo, monedas, cartas, muelles, maderas, cuerda, goma que se hincha, toda la pelea del tablero, la gaita y el silbido del sarrio, golpes y aire: síntesis propia con numpy. No hay ningún sonido de Riot Games.
