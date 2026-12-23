@@ -1,0 +1,28 @@
+# Agua de la cascada
+
+`agua.js` pinta con WebGPU la cortina, el estallido al paso del dragón, las gotas, la bruma del choque y el agua que chorrea de las alas. No tiene dependencias ni guarda estado: todo sale del segundo que se le pide.
+
+## Cómo funciona
+
+1. `tools/agua_hornea.py` pasa el dragón animado por la cortina y anota, para cada trozo de agua, cuándo lo golpea y con qué velocidad sale. También guarda el recorrido de 566 puntos de la piel de los que chorrea agua. Todo cabe en `assets/agua.bin` (540 KB).
+2. En cada fotograma, un sombreador de cálculo coloca uno o dos millones de puntos con la fórmula de la caída con rozamiento. El agua que cae y la que revienta son la misma, así que el hueco y el estallido siempre cuadran.
+3. Los puntos se suman en una rejilla vista desde el sol (sombra propia) y luego en la imagen, en dos capas: detrás y delante. Lo que está muy cerca pasa a una capa desenfocada.
+4. Encima van las gotas sueltas: las grandes son lentes, las pequeñas un destello alargado por la velocidad.
+
+## Uso en otro motor
+
+```js
+const agua = await creaAgua(device, { base: 'assets/', ancho, alto, calidad: 0.7, escala: 0.75, invertida: false });
+// con la profundidad de lo opaco ya hecha y fuera de cualquier pase:
+agua.calcula(encoder, { t, vista, proy, ojo, prof, sol: { dir, color }, cielo });
+// dentro de un pase de color rgba16float, sin profundidad:
+agua.dibuja(pase, { prof, fondo });   // fondo: copia de lo ya pintado
+```
+
+- `t`, segundos del plano. Matrices por columnas, profundidad 0..1 (`invertida` si 1 es cerca), sin MSAA.
+- `sol.color` y `cielo` en luz lineal ya dividida por pi.
+- `cortina: false` deja solo el estallido, las gotas y las alas.
+- `anfitrion: { wgsl, grupos, objetivos }` cambia la sombra del sol y cómo sale el color (bruma, movimiento). Ejemplo: `motor/agua.js`.
+
+Si cambia `plano.json` o la animación «cascada» del dragón, hay que volver a hornear:
+`python3 agua_hornea.py dragon.glb plano.json relieve.bin valle.json agua.bin` (numpy, scipy y pillow; 10 s).
