@@ -146,7 +146,7 @@ export async function crea({ canvas, base, avisa = () => {}, escala = 0, ajustes
   let W = 0, H = 0, w = 0, h = 0, S = null, esc = escala;
   function tam(cw, ch, dpr = 1) {
     const a = Math.max(64, Math.round(cw * dpr)), b = Math.max(64, Math.round(ch * dpr)); if (a === W && b === H && S) return;
-    W = a; H = b; const k = esc || Math.min(0.8, Math.max(0.45, Math.sqrt(1.35e6 / (W * H)))); w = Math.max(32, Math.round(W * k)); h = Math.max(32, Math.round(H * k));     // sin escala fija, unos 1,35 M de puntos canvas.width = W; canvas.height = H;
+    W = a; H = b; const k = esc || Math.min(0.8, Math.max(0.45, Math.sqrt(1.35e6 / (W * H)))); w = Math.max(32, Math.round(W * k)); h = Math.max(32, Math.round(H * k)); /* sin escala fija, unos 1,35 M de puntos */ canvas.width = W; canvas.height = H;
     if (S) for (const t of S.todo) t.destroy();
     const R = X.RENDER_ATTACHMENT | X.TEXTURE_BINDING, todo = [], T = (...a2) => { const t = tex(...a2); todo.push(t); return t; };
     nie[1] = Math.max(8, Math.round((nie[0] * H) / W));
