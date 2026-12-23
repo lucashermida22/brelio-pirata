@@ -11,8 +11,8 @@ fn densidad(p: vec3f) -> f32 {
     // velo que acompaña a la caída
     let an = c.p.w * .55 + 2. + 9. * s * baj; let pr = 2.5 + 7. * s * baj; d += .0045 * smoothstep(.04, .5, baj) * exp(-pow(abs(la) / an, 3.) - (fu * fu) / (pr * pr)) * (.15 + 1.7 * nu * nu) * step(p.y, H); }
   // nube que revienta al salir el dragón
-  let e = M.t.y - ROMPE; if (e > 0. && e < 6.) { let q = (p - vec3f(M.boca.xy, -422. + min(e, 3.) * 2.6)) / vec3f(1.25, 1., .9); let r = 4. + 13. * (1. - exp(-e * 1.3)); let l = length(q + (m.gba - .5) * 7.); d += .07 * exp(-e * .75) * sat(e * 4.) * smoothstep(r, r * .35, l) * (.1 + 1.6 * nu); }
-  return d;
+  let e = M.t.y - ROMPE; if (e > 0. && e < 6.) { let q = (p - vec3f(M.boca.xy, -422. + min(e, 3.) * 2.6)) / vec3f(1.25, 1., .9); let r = 4. + 13. * (1. - exp(-e * 1.3)); let l = length(q + (m.gba - .5) * 7.); d += .03 * exp(-e * .9) * sat(e * 4.) * smoothstep(r, r * .35, l) * (.1 + 1.6 * nu); }
+  return d * mix(.25, 1., smoothstep(15., 130., distance(p, M.cam.xyz)));      // el primer término, limpio y oscuro
 }
 @compute @workgroup_size(4, 4, 4) fn inyecta(@builtin(global_invocation_id) g: vec3u) {
   let n = M.nie.xyz; let j = azar(u32(M.sol.w)).xyz - .5; let j2 = grano(vec2f(g.xy)) - .5; let uvw = (vec3f(g) + .5 + vec3f(j.xy, fract(j.z + j2 + 1.) - .5) * vec3f(.9, .9, .95)) / n;
@@ -20,7 +20,7 @@ fn densidad(p: vec3f) -> f32 {
   var o = vec4f(0.);
   if (p.y > -1.) {
     let d = densidad(p); let so = solMontana1(p) * solDragon1(p); let mu = dot(V, M.sol.xyz); let ph = fase(mu, .72) * .62 + fase(mu, -.15) * .38;
-    let abre = .32 + .68 * smoothstep(0., 170., p.y); let am = mix(vec3f(.34, .50, .74), vec3f(.50, .66, .95), sat(p.y / 160.)) * abre * .62; o = vec4f((ESOL * PI * ph * so + am) * d, d);
+    let abre = .32 + .68 * smoothstep(0., 170., p.y); let am = mix(vec3f(.34, .50, .74), vec3f(.50, .66, .95), sat(p.y / 160.)) * abre * .42; o = vec4f((mix(ESOL, vec3f(7.2), .4) * PI * ph * so * .6 + am * .8) * d, d);
   }
   let z0 = CERCA * pow(LEJOS / CERCA, (f32(g.z) + .5) / n.z); let q0 = (vec2f(g.xy) + .5) / n.xy * vec2f(2., -2.) + vec2f(-1., 1.); let p0 = M.cam.xyz + (M.f.xyz + M.r.xyz * q0.x * M.r.w + M.u.xyz * q0.y * M.u.w) * z0; let c = M.vpP * vec4f(p0, 1.);
   if (c.w > CERCA) { let u = vec3f(c.xy / c.w * vec2f(.5, -.5) + .5, zBruma(c.w)); if (all(u > vec3f(0.)) && all(u < vec3f(1.))) { o = mix(o, textureSampleLevel(antes, sFij, u, 0.), M.nie.w); } }
@@ -85,16 +85,16 @@ fn vuela(p0: vec3f, v0: vec3f, e: f32, k: f32) -> vec3f { let a = (1. - exp(-k *
   var p0: vec3f; var v0: vec3f; var nace: f32; var r = 0.; var al = 1.; var k = 1.; var vida = 3.;
   let sa = Sa[u32(h.x * f32(ns)) % ns]; let di = normalize(h2.xyz * 2. - 1. + vec3f(0., .15, .3));
   if (clase < 2) { nace = sa.a.w + h.y * h.y * .35; p0 = sa.a.xyz + (h2.xyz - .5) * .7; }
-  if (clase == 0) { let fu = h.z * h.z; v0 = sa.b.xyz * (.35 + .8 * h2.w) + di * (2. + 9. * fu) + vec3f(0., 2.5 * h.w, 2. * h.w); r = mix(.012, .075, pow(h.w, 5.)); k = mix(1.5, .25, sat(r / .06)); vida = 4.5; }
+  if (clase == 0) { let fu = h.z * h.z; v0 = sa.b.xyz * (.35 + .8 * h2.w) + di * (2. + 9. * fu) + vec3f(0., 2.5 * h.w, 2. * h.w); r = mix(.004, .03, pow(h.w, 7.)); k = mix(1.6, .35, sat(r / .025)); vida = 4.5; }
   if (clase == 1) { v0 = sa.b.xyz * (.25 + .55 * h2.w) + di * 3.6; r = .22 + .5 * h.w; k = 1.3; vida = 1.1 + 1.5 * h.z; }
   if (clase == 2) {      // escurre de las alas y el cuerpo
     let sal = sa.a.w; let f = sal + pow(h.y, 1.6) * 3.4; nace = f; if (T < nace) { return o; } var fr = 0.; { var lo = 0u; var hi = arrayLength(&rit) - 1u; for (var i = 0; i < 9; i++) { let m = (lo + hi) / 2u; if (rit[m] < nace) { lo = m; } else { hi = m; } } fr = f32(lo) + sat((nace - rit[lo]) / max(rit[hi] - rit[lo], 1e-4)); }
-    fr = clamp(fr, 1.1, M.pose.w - 1.2); let e = Vs[u32(sa.b.w)]; let pp = aplica(matriz(e, fr), vec4f(e.p, 1.)); let p1 = aplica(matriz(e, fr - 1.), vec4f(e.p, 1.)); let ff = u32(fr); let dt = max(rit[ff] - rit[ff - 1u], .004); p0 = pp + (h2.xyz - .5) * .12; v0 = (pp - p1) / dt * .8 + di * .9; r = mix(.01, .04, pow(h.w, 3.)); k = .5; vida = 3.; }
+    fr = clamp(fr, 1.1, M.pose.w - 1.2); let e = Vs[u32(sa.b.w)]; let pp = aplica(matriz(e, fr), vec4f(e.p, 1.)); let p1 = aplica(matriz(e, fr - 1.), vec4f(e.p, 1.)); let ff = u32(fr); let dt = max(rit[ff] - rit[ff - 1u], .004); p0 = pp + (h2.xyz - .5) * .12; v0 = (pp - p1) / dt * .8 + di * .9; r = mix(.004, .018, pow(h.w, 4.)); k = .5; vida = 3.; }
   let e = T - nace; if (e < 0. || e > vida) { return o; } let p = vuela(p0, v0, e, k); if (p.y < 0.) { return o; }
   let q = vuela(p0, v0, max(e - M.t.w, 0.), k); let z = dot(p - M.cam.xyz, M.f.xyz); if (z < 1.2) { return o; }
   let co = vec2f(f32(iv & 1u), f32(iv >> 1u)) * 2. - 1.; let A = M.vp * vec4f(p, 1.); let as2 = M.tam.xy; var px = r / z / M.u.w * as2.y * .5;     // radio en puntos
-  if (clase == 1) { let g = 1. + 3.4 * (1. - exp(-e * 1.1)); px *= g; al = .34 * smoothstep(2., 14., z) * sat(e * 9.) * pow(1. - e / vida, 1.6); o.s = vec4f(A.xy + co * px * 2. * M.tam.zw * A.w, A.zw); o.m = vec2f(h.w * 7. + e * .13, r * g); }
-  else { let B = M.vp * vec4f(q, 1.); var d = (A.xy / A.w - B.xy / B.w) * as2 * .5; let l = length(d); let di2 = select(vec2f(0., 1.), d / max(l, 1e-4), l > .01); let pe = vec2f(-di2.y, di2.x); let an = max(px, .62); al = min(px * px / (an * an), 1.) * (an * 2. / (an * 2. + l)) * 1.6; al = min(al, 1.) * smoothstep(1.2, 9., z); if (al < .004) { return o; }
+  if (clase == 1) { let g = 1. + 3.4 * (1. - exp(-e * 1.1)); px *= g; al = .2 * smoothstep(9., 24., z) * sat(e * 9.) * pow(1. - e / vida, 1.6); o.s = vec4f(A.xy + co * px * 2. * M.tam.zw * A.w, A.zw); o.m = vec2f(h.w * 7. + e * .13, r * g); }
+  else { let B = M.vp * vec4f(q, 1.); var d = (A.xy / A.w - B.xy / B.w) * as2 * .5; let l = length(d); let di2 = select(vec2f(0., 1.), d / max(l, 1e-4), l > .01); let pe = vec2f(-di2.y, di2.x); let an = max(px, .62); al = min(px * px / (an * an), 1.) * (an * 2. / (an * 2. + l)) * 1.6; al = min(al, 1.) * smoothstep(1.2, 11., z) * mix(1., .55, smoothstep(6.8, 8., M.t.x)); if (al < .004) { return o; }
     let des = pe * co.x * an + di2 * (co.y * (an + l * .5) - l * .5); o.s = vec4f(A.xy + des * 2. * M.tam.zw * A.w, A.zw); al *= sat((vida - e) * 2.); o.m = vec2f(0., r); }
   let V0 = normalize(p - M.cam.xyz); let mu = dot(V0, M.sol.xyz); let so = solMontana1(p) * solDragon1(p + M.sol.xyz * .2);
   o.c = select(ESOL * PI * so * (fase(mu, .86) * 1.1 + .035) + vec3f(.55, .68, .88) * .6, ESOL * PI * so * (fase(mu, .7) * .7 + .05) + vec3f(.55, .68, .88) * .55, clase == 1); let bb = bruma(o.s.xy / o.s.w * vec2f(.5, -.5) + .5, z); o.c = o.c * bb.a + bb.rgb; o.uv = co; o.z = z; o.k = vec3f(al, h2.xy * 9.); return o;

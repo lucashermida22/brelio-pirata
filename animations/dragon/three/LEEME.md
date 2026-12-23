@@ -2,7 +2,7 @@
 
 El dragón rompe la cascada (12 s, en bucle). Prueba para comparar motores; no está enlazada desde la web.
 
-`npm ci && npm run dev` y abrir `/animations/selecciones/tools/motores/hecho.html`.
+`npm ci && npm run dev` y abrir `/animations/dragon/three/hecho.html`.
 
 - `?t=7` se queda en ese segundo. `?escala=.5` baja la resolución interna (de fábrica, .6). `?abetos=3000`, `?reflejo=.2` y `?pasos=12` aligeran.
 - `hecho.js` es el módulo (`crea({ canvas, plano, dragon })`); `hecho/` lleva datos, materiales y agua.
@@ -12,4 +12,4 @@ El dragón rompe la cascada (12 s, en bucle). Prueba para comparar motores; no e
 
 - three.js 0.185.1, MIT.
 - Suelo, rocas, abetos y cielo: Poly Haven, CC0 (marble_cliff_01, aerial_rocks_02, aerial_grass_rock, mossy_rock, namaqualand_cliff_02, mountainside, rock_face_01, boulder_01, rock_moss_set_01, fir_tree_01, fir_sapling_medium, evening_road_01_puresky).
-- Valle y dragón: hechos para este proyecto.
+- Valle, dragón y música: hechos para este proyecto. Efectos de sonido: ElevenLabs.
