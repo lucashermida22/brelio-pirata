@@ -48,6 +48,8 @@ El build saca del propio código qué necesita cada animación (`scripts/pwa.mjs
 
 WebGPU no está en todos los navegadores: la animación que lo use debe decir qué se ve cuando falta. Mientras se elige entre el motor propio y three.js con WebGPU, las dos versiones de la prueba viven en `animations/dragon/`.
 
+`prepara` no obliga a usar WebGL: basta con montar en un lienzo propio y pasarlo a `ctx.fx` en `play()`. Al traer la primera animación con WebGPU hay que ajustar tres cosas de `app/versus/previa.js`: que cada animación diga qué necesita (hoy `puede()` exige WebGL), que diga cuánta memoria gasta (los límites son los de Noche de Selecciones), y recordar que solo hay una montada a la vez.
+
 ## Dónde está hoy y adónde va
 
 Lo nuevo va directo a su sitio. Lo ya publicado se mueve después, en PR pequeñas que no cambien nada de lo que se ve, por este orden y cuando las PR 14 y 17 estén resueltas. **Mientras una fila siga aquí, el fichero está en la columna «Hoy»**; quien la mueva, la borra.
