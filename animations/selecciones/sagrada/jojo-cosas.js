@@ -58,7 +58,7 @@ export function crearFigura(M, K, Ca = null) {
 // La careta de cartón de siempre, con su imagen tal cual, a la medida del Mati 3D. A: los amigos de los memes; de ellos salen el molde y la foto
 export function crearCareta(E, A, pack, oro = false) {
   const o = A.crews[0].objs[1], b = pack.skel.bind, j = pack.skel.index.Head * 16, mat = E.mat({ name: 'careta de Mati', unlit: true, side: 'double', uniforms: { uFoto: o.mat.u.uFoto, uOro: oro ? 1 : 0 }, surf: `void surf(inout Surface s){ vec3 c=vCol.r>.75?texture(uFoto,vec3(vUV,0.)).rgb:vCol.r>.25?vec3(.42,.27,.145):vec3(.8); s.albedo=c; }` });
-  const r = E.obj({ geo: o.geo, mat, static: false, cull: false }); r.sitio = coloca(m4(), [0, -.005, .035], 0, 0, 0, [0, 0, 0], 1.16); const q = m4(); q[12] = -b[j + 12]; q[13] = -b[j + 13]; q[14] = -b[j + 14]; mulM(r.sitio, r.sitio, q); return r;
+  const r = E.obj({ geo: o.geo, mat, static: false, cull: false }); const h = [b[j + 12], b[j + 13], b[j + 14]], B = m4(); B.set(b.subarray(j, j + 16)); r.sitio = mulM(m4(), invert(m4(), B), trs(m4(), [h[0] * -.16, h[1] * -.16 + .01, h[2] * -.16 + .035], [0, 0, 0], 1.16)); r.centro = [h[0], h[1] + .10, h[2] + .10]; return r;
 }
 
 // ---- ゴ ----
