@@ -9,5 +9,6 @@ Generadores, en este orden: tools/ana_jaca_datos.py, _fotos.py, _relieve.py, _ma
 - Árboles: «Tree Small 02» y «Jacaranda Tree», Poly Haven, CC0, horneados como carta con la luz de la escena.
 - Cielo: el de CREDITOS-paisaje.txt.
 - Color del césped y de los campos: contiene datos de Copernicus Sentinel-2 modificados, 2026. La foto aérea es de agosto, con la hierba seca; de octubre a junio el entorno está verde.
-- Ciervos, gente, coches, humo, pájaros, hierba, aleros, balcones y toldos: generados por código (ana/jaca-vida.js y ana/jaca.js).
-- Inventado o supuesto: ventanas, balcones y colores de fachada (con la gama de los edificios de la zona), garitas, puente, y dónde está cada ciervo, persona y coche en marcha. La manada del foso existe.
+- Ciervos: esculpidos, animados y con pelo por código propio (tools/ciervo.py y ana/ciervo.js), sin modelos ni fotos de nadie.
+- Gente, coches, humo, pájaros, hierba, aleros, balcones y toldos: generados por código (ana/jaca-vida.js y ana/jaca.js).
+- Inventado o supuesto: ventanas, balcones y colores de fachada (con la gama de los edificios de la zona), garitas, puente, el suelo del foso norte nivelado, y dónde está cada ciervo, persona y coche en marcha. La manada del foso existe.
