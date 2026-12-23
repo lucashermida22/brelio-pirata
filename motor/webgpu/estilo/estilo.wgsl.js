@@ -97,7 +97,7 @@ export const PINCEL = BASE_TINTA + /* wgsl */`
 // ---------- revelado por estilos ----------
 // Necesita BASE_REVELA (acabado.wgsl.js) en el grupo 1: su revelado de foto es el del motor, tal cual.
 export const REVELA_E = /* wgsl */`
-@group(1) @binding(5) var tPro: texture_depth_2d; @group(1) @binding(6) var tLet: texture_2d<f32>;
+@group(1) @binding(7) var tLet: texture_2d<f32>;
 fn lejos(d: f32) -> f32 { let n = M.cam.w; let f = M.f.w; return f * n / (d * (f - n) + n); }
 fn h1(n: f32) -> f32 { return fract(sin(n * 91.345 + 7.1) * 47453.5453); }
 var<private> ancho: f32 = .01;       // cuánto cambia la luz de un punto a otro: se mide una vez, fuera de los "si"
