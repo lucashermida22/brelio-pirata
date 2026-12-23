@@ -120,7 +120,7 @@ export async function crearJojo(D) {
       K.ve(Pu, true); Pu.set(v, Q.frenan, 99); mano(v - Q.frenan - .45, q, D.cam);
       if (a) { const l = .6 + .4 * Math.sin(v * 70); D.L.push({ pos: [3, DY + 4, 55], color: [60 * l, 38 * l, 9 * l], radius: 16 }); D.post.flash[3] = .10 * l; } else D.post.flash[3] = .55 * Math.exp(-(v - Q.frenan) * 10);
       estilo.pon(D.post, { paleta: 6, dibujado: fig.caja(.22), caja: [[-10, DY - 4, 50.7], [12, DY + 14, 66]], caras: caras(), centro: a ? [.42, .5] : [.4, .55], giro: a ? v * 3 : .3, lineas: a ? .9 : 0, frio: a ? 0 : .0 + .85 * smooth(Q.frenan, Q.frenan + .12, v), lejos: 60 });
-      D.di(u, T.punos + .05, () => D.rot('grito rojo muda', '¡MATI MATI MATI!', '¡MATI MATI!')); D.di(u, T.punos + Q.frenan - .02, D.fuera); D.di(u, T.punos + Q.plop + .02, () => D.rot('bocata plop', 'plop')); D.di(u, T.punos + Q.plop + .9, D.fuera);
+      D.di(u, T.punos + .05, () => D.rot('grito rojo muda seco', '¡MATI MATI MATI!', '¡MATI MATI!')); D.di(u, T.punos + Q.frenan - .02, D.fuera); D.di(u, T.punos + Q.plop + .02, () => D.rot('bocata plop', 'plop')); D.di(u, T.punos + Q.plop + .9, D.fuera);
     },
     // 9 · Se gira, dice «Listo» y llegan los mil golpes a la vez
     listo(u, v) {
@@ -131,7 +131,7 @@ export async function crearJojo(D) {
       }
       const g = smooth(0, .45, v); listoMati(u, g, D.cam);
       const fin = smooth(Q.vuelve, Q.vuelve + .45, v), k = 1 - fin; estilo.pon(D.post, { k, paleta: 6, dibujado: fig.caja(.35), caja: w < 0 ? [[-10, DY - 4, 50.7], [12, DY + 14, 66]] : [[-30, DY - .05, 50.9], [30, DY + 40, 75]], caras: w < 2.4 ? caras() : [], centro: w < 0 ? [.5, .55] : [.47, .42], giro: w < 0 ? .3 : .3 + 2 * w * Math.exp(-w), frio: w < 0 ? .85 : 0, lineas: w > 0 ? Math.exp(-w * 1.6) : 0, lejos: w < 0 ? 60 : 1e9 });
-      D.di(u, T.listo + Q.dice, () => D.dice('Mati', 'Listo')); D.di(u, T.listo + Q.llegan - .02, D.fuera); D.di(u, T.listo + Q.llegan + .02, () => D.rot('grito rojo tiembla', '¡¡PAM!!')); D.di(u, T.listo + Q.silencio - .25, D.fuera);
+      D.di(u, T.listo + Q.dice, () => D.rot('bocata seco', 'Listo', 'Mati')); D.di(u, T.listo + Q.llegan - .02, D.fuera); D.di(u, T.listo + Q.llegan + .02, () => D.rot('grito rojo tiembla', '¡¡PAM!!')); D.di(u, T.listo + Q.silencio - .25, D.fuera);
     },
   };
 

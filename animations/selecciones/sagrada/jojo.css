@@ -12,3 +12,6 @@
 .mm .poderes b{font-size:calc(var(--u)*5);color:#d21f2c;text-align:center}.mm .poderes p{display:flex;justify-content:space-between;margin:.38em 0 0;font-size:calc(var(--u)*3.2);line-height:1.05;animation:joLinea .16s ease-out both}.mm .poderes span+span{color:#6a26c0}
 @keyframes joLinea{from{opacity:0;transform:translateX(18%)}}
 .mm .plop{left:30%!important;right:auto!important;top:14%!important;bottom:auto!important}.mm .plop b{font-size:calc(var(--u)*7)!important}
+/* seco: se va de golpe, con el corte. Con transform, el segundo grito dejaría de colgar de la pantalla y caería sobre el primero */
+.mm .seco.fuera{transition:none;transform:none}
+.mm .muda{transform:none!important;animation:none!important}
