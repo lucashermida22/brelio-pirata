@@ -1,5 +1,5 @@
 // El ojo del dragón para el motor propio (contrato en motor/webgpu/index.js). El segundo de la zona va de 0 a guion.DUR.
-//   crea({ canvas, zona: ojo() })      ojo({ claro: true }) repite el plano de Blender, para compararlos
+//   crea({ canvas, zona: ojo() })      ojo({ claro: true }) repite el plano de Blender, para compararlos; ojo({ letra: false }), sin el rótulo
 import { descanso } from '../../../../motor/webgpu/descanso.js';
 import { ALTURA, OJO, LENTE, CHISPA, LETRA, JUNTA, VERTICES, FILAS } from './ojo.wgsl.js';
 import { FICHEROS } from './ficheros.js';
@@ -18,7 +18,7 @@ async function letrero() {
   return createImageBitmap(c);
 }
 
-export function ojo({ claro = false } = {}) {
+export function ojo({ claro = false, letra: rotula = true } = {}) {
   return {
     id: 'convocados-ojo', base: import.meta.url.replace(/[^/]*$/, ''),
     async carga({ baja, foto }) {
@@ -59,7 +59,7 @@ export function ojo({ claro = false } = {}) {
       }
       return [{
         prepara(f) {
-          E = estado(f.t, claro); const A = f.corte ? E : estado(f.tAnt, claro), [x, y, z] = E.chispa, oro = E.oro * E.titila;
+          E = estado(f.t, claro); if (!rotula) E.letra = 0; const A = f.corte ? E : estado(f.tAnt, claro), [x, y, z] = E.chispa, oro = E.oro * E.titila;
           dO.set([E.cierre, A.cierre, ...E.iris, E.ambiente, E.frio, oro, E.letra, x, y, z, 95 / (4 * Math.PI * Math.PI) * oro, 1, 0.56, 0.16, f.t, 10.1, 0.17, 0, 0]); G.queue.writeBuffer(uO, 0, dO);
           // el iris con la pupila de ahora: para cada distancia al centro, qué distancia era con la pupila en reposo
           for (let i = 0, a = 0; i < 256; i++) { const X = (i / 255) * 1.2, va = (q) => q * (1 + (E.pupila - 1) * Math.exp(-((q / 0.22) ** 1.5))); while (a < 1.3 && va(a) < X) a += 0.002; dAb[i] = a; } G.queue.writeBuffer(bAb, 0, dAb);
