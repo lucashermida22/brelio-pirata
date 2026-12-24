@@ -1,0 +1,19 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Las cartas de la Arenita</title>
+<style>html,body{margin:0;height:100%;background:radial-gradient(90% 80% at 50% 45%,#2a2430,#0b090f);overflow:hidden;font:600 17px system-ui,sans-serif}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}nav{position:fixed;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0 12px}button{min-height:44px;padding:0 18px;border:0;border-radius:8px;background:#2f2937;color:#fff4dc;font:inherit;cursor:pointer}button:hover{background:#443b50}button[aria-pressed=true]{background:#ffc65c;color:#251604}button:focus-visible{outline:3px solid #fff4dc;outline-offset:2px}p{position:fixed;inset:0;display:grid;place-items:center;margin:0;color:#fff4dc}p:empty{display:none}</style></head>
+<body><canvas></canvas><nav aria-label="Cartas"></nav><p></p><script type="module">
+// Las ocho cartas, para verlas de cerca: se elige una y se gira con el ratón. ?datos dice cuánto tarda.
+import { creaCarta, pose } from './carta.js'; import guion from '../guion.json';
+const ID = { ALEX: 'alex', POL: 'pol', JOAN: 'joan', ANA: 'ana', 'ÁLVARO': 'alvaro', MATI: 'mati', LUCAS: 'lucas', JORDI: 'jordi' }, L = []; JSON.stringify(guion, (k, v) => { if (k === 'carta' && v) L.push(v); return v; });
+const l = document.querySelector('canvas'), nav = document.querySelector('nav'), dice = document.querySelector('p'), c = await creaCarta(l), datos = new URLSearchParams(location.search).has('datos'); if (!c) dice.textContent = 'Este navegador no tiene WebGL2.';
+let t0 = 0, raton = [0, 0], va = [0, 0], antes = 0, n = 0, desde = 0;
+const pon = async (A, b) => { if (!c || !await c.prepara(ID[A.nombre], A.color)) return; for (const x of nav.children) x.setAttribute('aria-pressed', x === b); t0 = performance.now(); };
+for (const A of L) { const b = document.createElement('button'); b.type = 'button'; b.textContent = A.nombre[0] + A.nombre.slice(1).toLowerCase(); b.setAttribute('aria-pressed', false); b.addEventListener('click', () => pon(A, b)); nav.append(b); }
+addEventListener('pointermove', (e) => { raton = [e.clientY / innerHeight - .45, e.clientX / innerWidth - .5]; });
+function pinta(ms) {
+  requestAnimationFrame(pinta); if (ms - antes < 15.5) return; antes = ms; if (!t0) return;      // a 60 como mucho
+  const d = Math.min(2, devicePixelRatio || 1), w = Math.round(l.clientWidth * d), h = Math.round(l.clientHeight * d); if (l.width !== w || l.height !== h) { l.width = w; l.height = h; }
+  va = va.map((v, i) => v + (raton[i] - v) * .12); const k = (ms - t0) / 1000, p = pose(Math.max(0, k)); p.giro = [p.giro[0] + va[0] * .7, p.giro[1] + va[1] * 1.3]; c.pinta({ ...p, alto: Math.min(.8, .8 * l.clientWidth / l.clientHeight * 1.35) * p.tam, y: p.sube + .035 });
+  if (datos && (n++, ms - desde > 1000)) { document.title = `${n} por segundo`; n = 0; desde = ms; }
+}
+requestAnimationFrame(pinta); if (c) await pon(L.find((A) => A.nombre === 'LUCAS'), [...nav.children].find((b) => b.textContent === 'Lucas'));
+</script></body></html>

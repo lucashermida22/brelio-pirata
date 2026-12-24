@@ -1,0 +1,13 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La llamada de la Arenita</title><style>html,body{margin:0;height:100%;background:#000;color:#fff4dc;font:600 16px system-ui,sans-serif}#s{position:fixed;inset:0;display:grid;place-items:center}#s>button{padding:18px 34px;border:0;border-radius:10px;background:#fff4dc;color:#1a120a;font:700 22px system-ui,sans-serif;cursor:pointer}nav{position:fixed;left:0;right:0;top:0;z-index:9;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:12px;opacity:0;pointer-events:none;transition:opacity .2s}nav:hover,nav:focus-within,body:has(.co.mira) nav{opacity:1;pointer-events:auto}nav button{padding:10px 16px;border:0;border-radius:8px;background:#fff4dc;color:#1a120a;font:600 15px system-ui,sans-serif;cursor:pointer}button:focus-visible{outline:3px solid #ffc65c;outline-offset:2px}</style></head>
+<body><div id="s"><button type="button">Empezar</button></div><nav></nav><script type="module">
+// La corta sola. Al mover el ratón salen los botones de cada parte. La barra espaciadora para y sigue.
+import { play } from './play.js';
+const s = document.querySelector('#s'), nav = document.querySelector('nav'), q = new URLSearchParams(location.search), boton = (n, f) => { const b = nav.appendChild(document.createElement('button')); b.type = 'button'; b.textContent = n; b.addEventListener('click', () => { f(); b.blur(); }); return b; };
+s.querySelector('button').addEventListener('click', async () => {
+  s.replaceChildren(); try {
+    const c = window.CORTA = await play(s, { datos: q.has('datos'), alAcabar: () => c.asoma() });
+    boton('Desde el principio', () => { c.irA(0); c.marcha(true); }); for (const g of c.M.tramos) if (g.nombre) boton(g.nombre, () => { c.irA(g.a); c.marcha(true); }); boton('Pausa', () => c.marcha(!c.corre));
+    addEventListener('keydown', (e) => { if (e.key === ' ') { e.preventDefault(); c.marcha(!c.corre); } });
+  } catch (e) { console.error(e); s.textContent = `No arranca: ${e.message}`; }
+});
+</script></body></html>

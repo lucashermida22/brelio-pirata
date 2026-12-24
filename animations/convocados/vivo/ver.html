@@ -1,0 +1,23 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La última Arenita</title><style>html,body{margin:0;height:100%;background:#000;color:#fff4dc;font:600 16px system-ui,sans-serif}#s{position:fixed;inset:0;display:grid;place-items:center}#s>button{padding:14px 24px;border:0;border-radius:8px;background:#fff4dc;color:#1a120a;font:inherit;cursor:pointer}nav{position:fixed;left:0;right:0;top:0;z-index:99}nav div{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding:10px 10px 0;}nav{opacity:0;pointer-events:none;transition:opacity .2s}nav:hover,nav:focus-within,body:has(#s>button) nav,body:has(.cv.mira) nav{opacity:1;pointer-events:auto}nav button{padding:8px 12px;border:0;border-radius:8px;background:#fff4dc;color:#1a120a;font:600 14px system-ui,sans-serif;cursor:pointer}nav button:focus-visible{outline:3px solid #ffc65c;outline-offset:2px}#s:not(.activo){background:radial-gradient(ellipse at 50% 45%,#471522,#130910 70%)}#s>button{background:#ffcb33;font-size:clamp(22px,3vw,54px);font-weight:900;letter-spacing:-.04em;transform:rotate(-2deg);box-shadow:0 .14em #c6391c;padding:.6em 1em}nav button{font-size:12px;padding:7px 10px;background:#23151cea;color:#fff4dc;border:1px solid #ffffff35}nav button:hover{color:#ffcb33}nav{max-height:30vh;overflow:auto}</style></head>
+<body><div id="s"><button type="button">▶　La última Arenita</button></div><script type="module">
+// La película sola, para probarla sin pasar por la portada. ?datos enseña cómo va; ?t=24 empieza en ese segundo. Arriba, al mover el ratón, un botón por escena; con ?pasos, otro por transición, que salta a un poco antes.
+import { preparar, rutaLocal } from './privados.js';
+import { play } from './play.js';
+import { contextoComun } from '/app/volume.js';
+import { enPantalla } from '../guion.js';
+const s = document.querySelector('#s'), cierres = [], nav = document.body.appendChild(document.createElement('nav'));
+s.querySelector("button").disabled=true;
+await preparar(s,nav);
+s.querySelector("button").disabled=false;
+const empieza = () => { contextoComun(); s.querySelector('button').remove(); s.classList.add('activo'); play({ stage: s, win: false, teams: [{ name: 'Unos', members: ['Alex', 'Pol', 'Ana'].map((name) => ({ name })) }, { name: 'Otros', members: ['Lucas', 'Mati', 'Jordi'].map((name) => ({ name })) }], url: (k) => rutaLocal(`/media/${k}`), onClose: (f) => cierres.push(f), onClosing() {}, done() {}, prueba: true }).catch((e) => { console.error(e); s.textContent = `No arranca: ${e.message}`; }); };
+// salta a ese segundo; si aún no se había empezado, empieza ahí
+const ve = (t) => { if (window.CONVOCADOS) { CONVOCADOS.irA(t); CONVOCADOS.marcha(true); } else if (s.querySelector(':scope>button')) { const u = new URL(location); u.searchParams.set('t', t.toFixed(1)); history.replaceState(null, '', u); empieza(); } };
+const fila = (L) => { const f = nav.appendChild(document.createElement('div')); for (const [n, t] of L) { const b = f.appendChild(document.createElement('button')); b.type = 'button'; b.textContent = n; b.addEventListener('click', () => { ve(t); b.blur(); }); } };
+fila(Object.entries({ Macacos: 'grupo', Ojo: 'ojo', Cascada: 'cascada', Nubes: 'nubes', Desierto: 'desierto', Pueblo: 'pueblo', Alex:'alex', Minecraft: 'cubos', Pol: 'pol', Joan: 'joan', Ana: 'ana', Álvaro: 'alvaro', Mati: 'mati', Lucas: 'lucas', Jordi: 'jordi', Arena: 'arena', '8/8':'ocho', Anillo:'anillo', Final:'fin' }).map(([n, id]) => [n, enPantalla(id, 0)]).toSpliced(1,0,['Respuesta',15.9],['Parejas',27.2],['Llamada',31.6],['Conjuro',34.6]));
+if (new URLSearchParams(location.search).has('pasos')) {
+  const [{ TRAMOS }, { dura }] = await Promise.all([import('./tramos.js'), import('./cambios/index.js')]), L = TRAMOS.map((T, i) => ({ T, d: dura(T), sale: TRAMOS[i - 1] })).filter((q) => q.d && q.T.zona && q.sale?.zona);
+  const N = { cascada: 'Cascada', desierto: 'Desierto', pueblo: 'Alex', alex: 'Alex', cubos: 'Minecraft', pol: 'Pol', joan: 'Joan', ana: 'Ana', alvaro: 'Álvaro', mati: 'Mati', lucas: 'Lucas' };
+  fila(L.map(({ T, d, sale }) => [`${N[sale.E.id] || sale.E.id} a ${N[T.E.id] || T.E.id}`, T.de - d.antes - 3]));
+}
+s.querySelector('button').addEventListener('click', empieza); window.cierra = () => cierres.forEach((f) => f());
+</script></body></html>
