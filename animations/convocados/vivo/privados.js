@@ -31,8 +31,11 @@ export function conectar(lista) {
 }
 
 export async function preparar(s,nav) {
-  const r = await fetch(raiz+'cubos/normal.json',{method:'HEAD'}).catch(()=>null);
-  if (r?.ok && !/html/i.test(r.headers.get('content-type')||'')) return;
+  const disponibles = await Promise.all(['cubos/normal.json','llamada.mp4'].map(async k=>{
+    const r = await fetch(raiz+k,{method:'HEAD'}).catch(()=>null);
+    return r?.ok && !/html/i.test(r.headers.get('content-type')||'');
+  }));
+  if (disponibles.every(Boolean)) return;
   const inicio = s.querySelector('button');
   inicio.hidden = nav.hidden = true;
   const panel = document.createElement('div');
@@ -44,10 +47,10 @@ export async function preparar(s,nav) {
     const archivos=new Map();
     for(const f of selector.files){
       const k=f.webkitRelativePath.split('/').slice(1).join('/');
-      if (/^(cubos|figuras|jordi|cartas|recortes)\/[^/]+\.(glb|gz|json|bin|hdr|webp|jpe?g|png|ktx2|dat|avif)$/i.test(k) || k==='cancion-alvaro-corta.wav') archivos.set(k,f);
+      if (/^(cubos|figuras|jordi|cartas|recortes)\/[^/]+\.(glb|gz|json|bin|hdr|webp|jpe?g|png|ktx2|dat|avif)$/i.test(k) || k==='cancion-alvaro-corta.wav' || k==='llamada.mp4') archivos.set(k,f);
     }
-    if(!['cubos/normal.json','figuras/mati.glb','jordi/jordi.glb'].every(k=>archivos.has(k))){
-      panel.querySelector('[role=status]').textContent='Faltan archivos. Elige la carpeta que contiene cubos, figuras y jordi.';
+    if(!['cubos/normal.json','figuras/mati.glb','jordi/jordi.glb','llamada.mp4'].every(k=>archivos.has(k))){
+      panel.querySelector('[role=status]').textContent='Faltan archivos. Elige la carpeta que contiene cubos, figuras, jordi y llamada.mp4.';
       return;
     }
     conectar([...archivos]);

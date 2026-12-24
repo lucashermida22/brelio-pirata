@@ -6,8 +6,8 @@ export const TIEMPOS = {
     trae: [3.0, 1],       // el dragón, agarrado a la torre, suelta la arena: cae hecha un bloque y Pol lo coge
     pone: [3.0, 1],       // lo pone: es el último
     quieto: [1.5],        // es de arena. No pasa nada
-    torre: [2.5, 1],      // Pol coloca el bloque y la torre queda terminada
-    pulgar: [2.0],        // pausa de reacción antes de oír el pico de Joan
+    torre: [2.5, 1],      // cae el bloque y detrás la torre entera
+    pulgar: [2.0],        // polvo; de los escombros sale un pulgar
     carta: [2.8],         // la carta va por encima; aquí todo sigue casi parado
     agujero: [3.0, 1],    // donde estaba la torre hay un agujero y se oye picar. El dragón mete la cabeza
     baja: [2.0],          // se tira, y la cámara detrás
@@ -36,7 +36,7 @@ export const TIEMPOS = {
 };
 /** Golpes, en segundos desde que empieza su plano: para el sonido, el sello y el marcador */
 export const GOLPES = {
-  pol: { cae: ['trae', 1.2], clac: ['pone', 2.0], derrumbe: ['torre', 99], sello: ['pulgar', 1.0], pica: ['agujero', 0.6] },
+  pol: { cae: ['trae', 1.2], clac: ['pone', 2.0], derrumbe: ['torre', 0.2], sello: ['pulgar', 1.0], pica: ['agujero', 0.6] },
   joan: { pica: ['pasillo', 2.6], encaja: ['encaja', 0.8], arena: ['garra', 1.4], cae: ['suelta', 0.6], sello: ['suelta', 1.0], plop: ['tira', 1.0] },
   ana: { sienta: ['cola', 1.8], arena: ['ultima', 1.0], sello: ['si', 1.0], pum: ['pum', 1.4] },
 };
@@ -74,8 +74,7 @@ const ARENA = [[228, 214, 160], [214, 198, 142], [236, 224, 176]];
 const P = { p: [10.35, 194, -6.5], arena: [11.5, 194.5, -6.5] }, U = [0.87, 0.5], desdePol = (r, y, z = 0) => [P.p[0] + U[0] * r - U[1] * z, y, P.p[2] + U[1] * r + U[0] * z];
 const TRONCO = [4, -14], MONTON = [16.5, 107, -6.5], CAIDA = 52;      // el tronco de la torre y el montón de escombros con el pulgar
 const pol = (R) => {
-  // La torre ya no se derrumba. El corte a Joan lo provoca el pico que se oye debajo.
-  const T0 = Infinity, fijas = new Map(), S = { baja: R.ini.agujero }, suelta = R.ini.trae + GOLPES.pol.cae[1], HOYO = [[15.6, 115.5, 5.6], [19.6, 109.6, -7], 50];
+  const T0 = R.ini.torre + GOLPES.pol.derrumbe[1], fijas = new Map(), S = { baja: R.ini.agujero }, suelta = R.ini.trae + GOLPES.pol.cae[1], HOYO = [[15.6, 115.5, 5.6], [19.6, 109.6, -7], 50];
   // Cada bloque: cuándo se suelta (los de arriba, antes), dónde acaba y cuándo llega
   const destino = ([x, y, z, tapa], n) => {
     let d = fijas.get(n); if (d) return d;
@@ -91,10 +90,10 @@ const pol = (R) => {
       if (abajo > 0) { const k = suave(0.15, 0.9, abajo), q = Math.max(0, abajo - 0.8), y = 113.5 + 3.5 * k + 14 * k * (1 - k) - 21 * q * q; return [mezcla([HOYO[0][0], y + 2 * (1 - k), HOYO[0][2]], [16.5, y, -6.35], k), mezcla(HOYO[1], [16.5, y - 7, -6.52], k), HOYO[2] + (70 - HOYO[2]) * k]; }
       return sacude(camara(R, [
         ['trae', [[0, [10.6, 196.4, 6.2], [12.3, 195.9, -6.5], 50]]], ['pone', [[I.pone, desdePol(4.3, 195.8, 1.1), [10.9, 195.15, -6.6], 40]]],
-        ['torre', [[I.torre, [27.5, 108.4, 0.4], [6, 176, -13.5], 74], [I.torre + 0.5, [27.5, 108.4, 0.4], [6, 172, -13.5], 74], [I.pulgar - 0.15, [27.3, 108.7, 0.2], [8, 119, -12.5], 66], [I.pulgar + 0.55, [20.7, 111.0, -3.9], [16.9, 110.35, -7.1], 42]]], ['agujero', [[I.agujero, ...HOYO]]]], t), t, 0);
+        ['torre', [[I.torre, [27.5, 108.4, 0.4], [6, 176, -13.5], 74], [I.torre + 0.5, [27.5, 108.4, 0.4], [6, 172, -13.5], 74], [I.pulgar - 0.15, [27.3, 108.7, 0.2], [8, 119, -12.5], 66], [I.pulgar + 0.55, [20.7, 111.0, -3.9], [16.9, 110.35, -7.1], 42]]], ['agujero', [[I.agujero, ...HOYO]]]], t), t, s > 0.4 ? 0.10 * suave(0.9, 1.8, s) * Math.exp(-Math.max(0, s - 2.4) * 3) : 0);
     },
     actores: [{ quien: 'pol', fuera: ['bloque'], en(t) {
-      const s = R.s('pone', t), h = R.s('trae', t), cae = 0, coge = h - 1.65;
+      const s = R.s('pone', t), h = R.s('trae', t), cae = R.en('torre', t) ? Math.max(0, t - T0 - 0.15) : 0, coge = h - 1.65;
       return { clip: ['pone', ritmo([[0, 0.12], [1.35, 0.6], [2.0, 1.08], [2.9, 1.75], [6, 2.9]], s)], p: [P.p[0], cae > 2.2 ? -900 : P.p[1] - CAIDA * cae * cae / 2 + (R.en('pone', t) ? 0 : 0.22 * Math.abs(Math.sin(sujeta((coge - 0.25) / 0.7) * Math.PI * 2))), P.p[2]], g: Math.PI / 2 + 0.25 * suave(2.3, 2.8, s), cabeza: [0, R.en('pone', t) ? 0.16 * suave(0.5, 0.8, R.s('quieto', t)) * !R.en('torre', t) : -0.5 + 0.5 * suave(-0.4, 0.05, coge) - 0.35 * suave(0.5, 0.8, coge)] };
     } }, { quien: 'dragon', en(t) {
       const h = R.s('trae', t), a = R.s('agujero', t), v = R.s('torre', t);
@@ -112,7 +111,10 @@ const pol = (R) => {
     },
     trozos(t) {
       const s = t - T0, h = R.s('pulgar', t);
-      return [...trozos([11.15, 197.1, -6.0], R.en('pone', t) ? -1 : t - suelta + 0.25, 50, { colores: ARENA, fuerza: 0.35, arriba: 0, lado: 0.07, vida: 1.1, cae: 7, ancho: 0.5, semilla: 8 }), ...trozos([11.5, 194.05, -6.5], R.s('pone', t) - 2, 16, { colores: ARENA, fuerza: 1.2, arriba: 0.8, vida: 0.6 })];
+      return [...trozos([11.15, 197.1, -6.0], R.en('pone', t) ? -1 : t - suelta + 0.25, 50, { colores: ARENA, fuerza: 0.35, arriba: 0, lado: 0.07, vida: 1.1, cae: 7, ancho: 0.5, semilla: 8 }), ...trozos([11.5, 194.05, -6.5], R.s('pone', t) - 2, 16, { colores: ARENA, fuerza: 1.2, arriba: 0.8, vida: 0.6 }), ...trozos([11.5, 194.0, -6.5], R.en('torre', t) ? -1 : R.s('quieto', t) - 0.2, 26, { colores: ARENA, fuerza: 0.25, arriba: 0, lado: 0.05, vida: 1.6, cae: 3, ancho: 1, semilla: 1 }),
+        // polvo: el del tronco al caer, y el que se posa alrededor del montón
+        ...trozos([TRONCO[0], 110, TRONCO[1]], s - 1.5, 260, { colores: [[206, 196, 200], [178, 172, 190], [222, 212, 196]], fuerza: 11, arriba: 7, lado: 0.6, vida: 3.2, cae: 0.4, ancho: 12, semilla: 2 }), ...trozos([MONTON[0] - 1.5, 109, MONTON[2] - 1.5], h + 0.5, 70, { colores: [[214, 204, 190], [198, 188, 196]], fuerza: 2.4, arriba: 1.4, lado: 0.34, vida: 1.9, cae: 0.5, ancho: 5, semilla: 3 }),
+        ...trozos([MONTON[0] - 0.4, 110.2, MONTON[2]], h - 0.62, 26, { colores: ARENA, fuerza: 1.5, arriba: 2.4, lado: 0.09, vida: 0.9, semilla: 4 }), ...trozos([MONTON[0], 112.4, MONTON[2]], h - 1, 60, { colores: [[226, 216, 196]], fuerza: 0.4, arriba: 0, lado: 0.035, vida: 5.5, cae: 0.25, ancho: 6, semilla: 5 })];
     },
     /** Cajas con giro propio: [centro, ejes con su largo, color]. El brazo de Pol, que sale de los escombros con el pulgar en alto */
     cajas(t) {
@@ -124,16 +126,12 @@ const pol = (R) => {
     },
     /** Bloques sin mover: [centro, color, luz]. El fondo del pozo, de piedra del Nether, cada vez más encendido */
     paredes: { dibujo: 'infierno', desde: S.baja, lista: Array.from({ length: 15 }, (_, j) => Array.from({ length: 25 }, (_, i) => [i % 5 - 2, Math.floor(i / 5) - 2]).filter(([x, z]) => Math.max(Math.abs(x), Math.abs(z)) === 2).map(([x, z]) => [[MONTON[0] + x, 97.5 - j, MONTON[2] + z], [255, 255, 255], Math.min(15, 5 + j)])).flat() },
-    /** Solo cae el bloque superior, hacia el punto que abre el plano de Joan; el resto de la torre queda quieto. */
+    /** Dónde está cada bloque de la torre: { p, R }, y quieto si ya no se va a mover; null si aún no se ha movido */
     bloque(b, n, t) {
-      // En la malla actual es el único bloque de la cota superior. La condición geométrica
-      // evita depender de un índice de la caché de losas.
-      if (b[1] < 227) return null;
-      const inicio = R.ini.torre + 0.25, fin = inicio + 1.65;
-      if (t < inicio) return null;
-      if (R.en('agujero', t)) return { p: [MONTON[0], -900, MONTON[2]], R: UNO, quieto: 2 };
-      const k = suave(inicio, fin, t), p0 = [b[0] + 0.5, b[1] + 0.5, b[2] + 0.5], p1 = [MONTON[0], 110.6, MONTON[2]], q = k * k;
-      return { p: p0.map((v, i) => v + (p1[i] - v) * q), R: UNO };
+      const d = destino(b, n); if (d.hondo && R.en('agujero', t)) return { p: [d.p1[0], -900, d.p1[2]], R: UNO, quieto: 2 };
+      if (t <= d.ts || !R.en('torre', t)) return null;
+      const s = Math.min(t, d.tl) - d.ts, k = d.tl > d.ts ? s / (d.tl - d.ts) : 1;
+      return { p: [d.p0[0] + (d.p1[0] - d.p0[0]) * k ** 1.3, d.p0[1] + (d.p1[1] - d.p0[1]) * k * k, d.p0[2] + (d.p1[2] - d.p0[2]) * k ** 1.3], R: k < 1 ? por(gira(d.eje, (d.tl - t) * d.w), k < 0.5 ? UNO : d.fin) : d.fin, quieto: k >= 1 ? 1 : 0 };
     },
     // al fondo del pozo, la luz del Nether; en trozos, que una cara mide menos de dos bloques
     luces: (t) => Array.from({ length: 9 }, (_, i) => [[MONTON[0] + ((i % 3) - 1) * 1.75, 83, MONTON[2] + (Math.floor(i / 3) - 1) * 1.75], R.en('agujero', t) ? 1.75 : 0, [255, 110, 30]]),

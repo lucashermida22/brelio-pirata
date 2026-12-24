@@ -50,7 +50,7 @@ export async function grupo(lienzo, { ancho, alto, dpr, marcas }) {
   const [original, ...caras] = await Promise.all([imagen(M.fotoUrl || new URL('./assets/foto.webp', import.meta.url).href), ...Object.values(GENTE).map((p) => imagen(p[2]))]), CARA = Object.fromEntries(Object.entries(GENTE).map(([q, p], i) => [q, cara(p, caras[i], p.slice(3))]));
   let foto = null; if (original) { const [c, q] = lienzoDe(original.width, original.height); q.drawImage(original, 0, 0); foto = c; }      // ya descomprimida: abrirla no da tirones
   // los mensajes, por orden: desde es cuándo se le ve escribir; quita, si deja de escribir sin mandar nada
-  const LARGO = 'ya he salido, arenita?', CHARLA = [{ que: 'arenita', t: M.arenita }, ...M.va.map(([quien, t]) => ({ que: 'dice', quien, t, desde: escribe(t, M), dice: 'va' })), { que: 'foto', quien: 'alvaro', t: M.foto, desde: M.duda }, { que: 'dice', quien: 'alvaro', t: M.voy, desde: M.cierra - 0.4, dice: M.mensajes ? 'va' : 'voy' }];
+  const LARGO = 'ya he salido, arenita?', CHARLA = [{ que: 'arenita', t: M.arenita }, ...M.va.map(([quien, t]) => ({ que: 'dice', quien, t, desde: escribe(t, M), dice: 'va' })), { que: 'foto', quien: 'alvaro', t: M.foto, desde: M.duda }, { que: 'dice', quien: 'alvaro', t: M.voy, desde: M.cierra - 0.4, dice: 'voy' }];
   if (M.mensajes) {
     for (const [quien,t,dice] of M.mensajes) {
       CHARLA.push({que:'dice', quien, t, dice, desde: quien==='jordi' && t===M.jordi[1] ? M.jordi[0] : t});

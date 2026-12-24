@@ -2,6 +2,7 @@
 <body><div id="s"><button type="button">▶　La última Arenita</button></div><script type="module">
 // La película sola, para probarla sin pasar por la portada. ?datos enseña cómo va; ?t=24 empieza en ese segundo. Arriba, al mover el ratón, un botón por escena; con ?pasos, otro por transición, que salta a un poco antes.
 import { preparar, rutaLocal } from './privados.js';
+import { clip, voz } from '../ultima.js';
 import { play } from './play.js';
 import { contextoComun } from '/app/volume.js';
 import { enPantalla } from '../guion.js';
@@ -13,7 +14,7 @@ const empieza = () => { contextoComun(); s.querySelector('button').remove(); s.c
 // salta a ese segundo; si aún no se había empezado, empieza ahí
 const ve = (t) => { if (window.CONVOCADOS) { CONVOCADOS.irA(t); CONVOCADOS.marcha(true); } else if (s.querySelector(':scope>button')) { const u = new URL(location); u.searchParams.set('t', t.toFixed(1)); history.replaceState(null, '', u); empieza(); } };
 const fila = (L) => { const f = nav.appendChild(document.createElement('div')); for (const [n, t] of L) { const b = f.appendChild(document.createElement('button')); b.type = 'button'; b.textContent = n; b.addEventListener('click', () => { ve(t); b.blur(); }); } };
-fila(Object.entries({ Macacos: 'grupo', Ojo: 'ojo', Cascada: 'cascada', Nubes: 'nubes', Desierto: 'desierto', Pueblo: 'pueblo', Alex:'alex', Minecraft: 'cubos', Pol: 'pol', Joan: 'joan', Ana: 'ana', Álvaro: 'alvaro', Mati: 'mati', Lucas: 'lucas', Jordi: 'jordi', Arena: 'arena', '8/8':'ocho', Anillo:'anillo', Final:'fin' }).map(([n, id]) => [n, enPantalla(id, 0)]).toSpliced(1,0,['Respuesta',15.9],['Parejas',27.2],['Llamada',31.6],['Conjuro',34.6]));
+fila(Object.entries({ Macacos: 'grupo', Cascada: 'cascada', Nubes: 'nubes', Desierto: 'desierto', Pueblo: 'pueblo', Alex:'alex', Minecraft: 'cubos', Pol: 'pol', Joan: 'joan', Ana: 'ana', Álvaro: 'alvaro', Mati: 'mati', Lucas: 'lucas', Jordi: 'jordi', Arena: 'arena', '8/8':'ocho', Anillo:'anillo', Final:'fin', 'Continuará':'ojo' }).map(([n, id]) => [n, enPantalla(id, 0)]).toSpliced(1,0,['Respuesta',15.9],['Llamada',27],['Clip',clip.inicio],['Conjuro',voz]));
 if (new URLSearchParams(location.search).has('pasos')) {
   const [{ TRAMOS }, { dura }] = await Promise.all([import('./tramos.js'), import('./cambios/index.js')]), L = TRAMOS.map((T, i) => ({ T, d: dura(T), sale: TRAMOS[i - 1] })).filter((q) => q.d && q.T.zona && q.sale?.zona);
   const N = { cascada: 'Cascada', desierto: 'Desierto', pueblo: 'Alex', alex: 'Alex', cubos: 'Minecraft', pol: 'Pol', joan: 'Joan', ana: 'Ana', alvaro: 'Álvaro', mati: 'Mati', lucas: 'Lucas' };

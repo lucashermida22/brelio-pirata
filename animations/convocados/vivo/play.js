@@ -1,5 +1,6 @@
 import {movil} from './recortes.js';
-import {cartel as invocacion} from './llamada.js';
+import {clip} from '../ultima.js';
+import {llamada} from './llamada.js';
 // La película en vivo. Manda el sonido; la imagen le sigue. Los tiempos salen de ../guion.json.
 //   ?t=24  empieza en ese segundo;  ?pinta=0  sin imagen;  ?delante=3  gigas de escenas preparadas a la vez, para equipos con poca memoria;  ?ligera  para gráficas flojas;  ?datos  enseña cómo va
 import './style.css';
@@ -37,7 +38,7 @@ export async function play(ctx) {
 
   const papel=crea('canvas','papel',caja);
   const rec=await movil(papel);
-  const escribe=invocacion(caja,rec.caras);
+  const llamadaLocal=llamada(caja,contextoComun(),trackGain);
   let delante = null; const ensena = (c) => { if (c === delante) return; if (delante) delante.style.visibility = 'hidden'; if (c) c.style.visibility = 'visible'; delante = c; };
   let forma = 0, ancho = 0, alto = 0;
   function mide(cine) {      // en cine, a todo lo ancho en una pantalla panorámica
@@ -46,8 +47,8 @@ export async function play(ctx) {
   }
 
   // ---------- el sonido y la gráfica, a la vez ----------
-  ctx.onClosing(() => { corre = false; son?.sal(); });
-  const cierra = () => { corta.abort(new Error('cerrada')); rec.fuera();cancelAnimationFrame(rueda); deja(); son?.dispose(); D ? D.fuera() : m?.fuera(); P?.fuera(); sala.remove(); };
+  ctx.onClosing(() => { corre = false; llamadaLocal.pausa(); son?.sal(); });
+  const cierra = () => { corta.abort(new Error('cerrada')); llamadaLocal.fuera();rec.fuera();cancelAnimationFrame(rueda); deja(); son?.dispose(); D ? D.fuera() : m?.fuera(); P?.fuera(); sala.remove(); };
   const deja = vigilaPestana(() => { antes = 0; }); ctx.onClose(cierra);
   const conSonido = creaSonidoConvocados({ ac: contextoComun() || undefined, volumen: trackGain, reloj: { latencia, freno, sonando }, cortes: TRAMOS.slice(1).map((T) => T.de), guion: { ESCENAS, DUR, segundo: enPelicula, enPantalla } })
     .then((s) => { if (corta.signal.aborted || !s.guion) s.dispose(); else son = s; }).catch((e) => console.error('[convocados] sin sonido', e));
@@ -61,7 +62,7 @@ export async function play(ctx) {
 
   // ---------- mandos ----------
   const marca = () => { boton.className = corre ? 'pausa' : ''; boton.setAttribute('aria-label', corre ? 'Pausa' : 'Seguir'); };
-  const marcha = (si) => { if (si && acabada) { t = desde; salta = true; } if (si) acabada = false; corre = si;  cartel.hidden = !acabada; antes = 0; if (si) { son?.entra(); } else son?.sal(); marca(); };
+  const marcha = (si) => { if (si && acabada) { t = desde; salta = true; } if (si) acabada = false; corre = si;  cartel.hidden = !acabada; antes = 0; if (si) { son?.entra(); } else { llamadaLocal.pausa(); son?.sal(); } marca(); };
   const irA = (x) => { t = pinza(x, 0, DUR - 0.05);  salta = true; esperado = 0; acabada = false; cartel.hidden = true; clearTimeout(ve); ve = setTimeout(() => { if (corre && !parada) son?.ve(t); }, 90); };
   mandos.addEventListener('click', (e) => e.stopPropagation()); mandos.addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
   boton.addEventListener('click', () => marcha(!corre)); barra.addEventListener('input', () => irA(+barra.value));
@@ -84,8 +85,8 @@ export async function play(ctx) {
     } else if (!salta && !falta) return;
     const B = bandas(t); mide(B.cine); const x = D ? D.cuadro(t, corre ? real : 1 / 60, salta, alto / ancho) : null; ensena(x); pon.escena(t, !!x); const T = TRAMOS[cual(t)]; rotula(t, Z?.[T.zona]?.cabezas?.(T.E.id, t - T.E.de, alto / ancho)); sala.dataset.vivo = x ? 'si' : ''; P?.cuadro(t, x, !!D?.fresco, salta, D?.otra);
     caja.style.clipPath = B.tapa ? `inset(${12.78 * B.tapa}% 0)` : ''; salta = !corre && salta && !!D && !!x && !D.fresco;
-    papel.hidden=t>=27.2 && (t<31.6 || t>=34.6);if(!papel.hidden)rec.pinta(t);
-    escribe(t,T.E.id==='fin');
+    papel.hidden=t>=clip.inicio;if(!papel.hidden)rec.pinta(t);
+    llamadaLocal.pinta(t,T.E.id,corre && !falta);
     barra.value = t; hora.textContent = reloj(t); peorAhora = Math.max(peorAhora, real); cuenta++; if (datos && corre && real > 0.06) tirones.push({ t: +t.toFixed(2), ms: Math.round(real * 1000), escena: T.zona, hace: D?.hace || '' });
     if (ahora - cuando > 1000) { fps = cuenta * 1000 / (ahora - cuando); peor = peorAhora; cuenta = 0; peorAhora = 0; cuando = ahora; if (datos) datos.textContent = `${t.toFixed(1)} s · ${fps.toFixed(0)} fps · el peor, ${(peor * 1000).toFixed(0)} ms · ${sala.dataset.vivo ? 'en vivo' : 'en negro'}\n${m?.datos() || 'sin gráfica'}\nlistas: ${D?.listas.join(', ') || '-'}${D?.rotas.size ? `\nno salen: ${[...D.rotas].join(', ')}` : ''}`; }
   }
