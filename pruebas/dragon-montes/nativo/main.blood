@@ -500,7 +500,7 @@ priv fn a_disco(s: Escena, sale: Obj, w: u64, a: u64, f: str) needs { Mac, std.s
 }
 
 /// El vuelo en directo: un rayo por píxel a menos tamaño, y MetalFX lo limpia y lo amplía con las imágenes anteriores.
-pub struct Vuelo { w: u64, a: u64, fw: u64, fa: u64, hojas: Vec<Obj>, sale: Obj, x: Obj, antes: Vec<f32>, n: u64, nueva: bool, signo: u64, rayos: u64 }
+pub struct Vuelo { w: u64, a: u64, fw: u64, fa: u64, hojas: Vec<Obj>, sale: Obj, x: Obj, antes: Vec<f32>, n: u64, nueva: bool, rayos: u64 }
 
 priv fn despega(s: Escena, fw: u64, fa: u64, por: u64) -> Vuelo needs { Mac } {
     let w = std.num.max(fw * por / 100, 16)
@@ -539,7 +539,7 @@ priv fn despega(s: Escena, fw: u64, fa: u64, por: u64) -> Vuelo needs { Mac } {
     Mac.l_reves(x, true)
     let antes: Vec<f32> = Vec.with_capacity(20)
     for _ in 0..20u64 { antes.push(0.0) }
-    Vuelo { w, a, fw, fa, hojas: move hojas, sale, x, antes: move antes, n: 0, nueva: true, signo: 0, rayos: 2 }
+    Vuelo { w, a, fw, fa, hojas: move hojas, sale, x, antes: move antes, n: 0, nueva: true, rayos: 2 }
 }
 priv fn aterriza(v: Vuelo) needs { Mac } {
     for k in 0..7u64 { Mac.suelta(v.hojas[k]) }
@@ -593,8 +593,9 @@ priv fn vuela(mut s: Escena, mut v: Vuelo, c: Obj, t: f64, rebotes: f64, pantall
     let ez = v3(s.m[12].to_f64(), s.m[13].to_f64(), s.m[14].to_f64())
     Mac.l_vista(v.x, Matriz { a: fila(ex.x, ey.x, ez.x, 0.0), b: fila(ex.y, ey.y, ez.y, 0.0), c: fila(ex.z, ey.z, ez.z, 0.0), d: fila(0.0 - punto(ex, ojo), 0.0 - punto(ey, ojo), 0.0 - punto(ez, ojo), 1.0) })
     Mac.l_lente(v.x, Matriz { a: fila(1.0 / tx, 0.0, 0.0, 0.0), b: fila(0.0, 1.0 / ty, 0.0, 0.0), c: fila(0.0, 0.0, 0.0, 1.0), d: fila(0.0, 0.0, 1.0, 0.0) })
-    Mac.l_dx(v.x, (if v.signo % 2 == 1 { 0.0 - dx } else { dx }).to_f32())
-    Mac.l_dy(v.x, (if v.signo >= 2 { 0.0 - dy } else { dy }).to_f32())
+    // el desvío va con el signo cambiado: es lo que se mueve la imagen, no el rayo
+    Mac.l_dx(v.x, (0.0 - dx).to_f32())
+    Mac.l_dy(v.x, (0.0 - dy).to_f32())
     Mac.l_olvida(v.x, v.nueva)
     Mac.limpia(v.x, c)
     let r = Mac.calculador(c)
@@ -610,9 +611,8 @@ priv fn vuela(mut s: Escena, mut v: Vuelo, c: Obj, t: f64, rebotes: f64, pantall
 }
 
 /// Mide n imágenes seguidas del vuelo, sin ventana, y guarda la última.
-priv fn cronometra(mut s: Escena, w: u64, a: u64, por: u64, n: u64, f: str, signo: u64, rayos: u64) needs { Mac, std.sys.Stdio } fails { std.sys.IoError } {
+priv fn cronometra(mut s: Escena, w: u64, a: u64, por: u64, n: u64, f: str, rayos: u64) needs { Mac, std.sys.Stdio } fails { std.sys.IoError } {
     let v = despega(s, w, a, por)
-    v.signo = signo
     v.rayos = rayos
     let sale = lienzo(s.d, w, a, BGRA, 3, 1)
     let suma = 0.0f64
@@ -631,7 +631,7 @@ priv fn cronometra(mut s: Escena, w: u64, a: u64, por: u64, n: u64, f: str, sign
         if !bien { return }
     }
     let total = ms(std.perf.now_ns() - t0)
-    std.sys.Stdio.write_out("vuelo ${w}x$a trazado ${v.w}x${v.a} signo $signo rayos $rayos imagenes $n ms_por_imagen ${corto(total / n.to_f64())} grafica_ms ${corto(suma / n.to_f64())} peor_ms ${corto(peor)}\n")?
+    std.sys.Stdio.write_out("vuelo ${w}x$a trazado ${v.w}x${v.a} rayos $rayos imagenes $n ms_por_imagen ${corto(total / n.to_f64())} grafica_ms ${corto(suma / n.to_f64())} peor_ms ${corto(peor)}\n")?
     let p = Mac.piscina()
     a_disco(s, sale, w, a, f)
     Mac.vacia(p)
@@ -659,7 +659,7 @@ priv fn ventana(mut s: Escena) needs { Mac } {
     let modo = Mac.guarda(cadena("kCFRunLoopDefaultMode"))
     let sigue = true
     let parado = false
-    let por = 46u64
+    let por = 42u64
     let t = -6.0f64
     let reloj = std.perf.now_ns()
     let cuenta = 0u64
@@ -677,7 +677,7 @@ priv fn ventana(mut s: Escena) needs { Mac } {
                     vu.nueva = true
                 }
                 if k == 18 { por = 34 }
-                if k == 19 { por = 46 }
+                if k == 19 { por = 42 }
                 if k == 20 { por = 60 }
             } else { Mac.atiende(app, e) }
         }
@@ -737,7 +737,7 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
             if a.len() > 4 && a[0] == "foto" {
                 retrato(mut s, std.num.parse_u64(a[1])?, std.num.parse_u64(a[2])?, std.num.parse_u64(a[3])?, 0.0, a[4])?
             } else if a.len() > 5 && a[0] == "vuelo" {
-                cronometra(mut s, std.num.parse_u64(a[1])?, std.num.parse_u64(a[2])?, std.num.parse_u64(a[3])?, std.num.parse_u64(a[4])?, a[5], if a.len() > 6 { std.num.parse_u64(a[6])? } else { 0 }, if a.len() > 7 { std.num.parse_u64(a[7])? } else { 2 })?
+                cronometra(mut s, std.num.parse_u64(a[1])?, std.num.parse_u64(a[2])?, std.num.parse_u64(a[3])?, std.num.parse_u64(a[4])?, a[5], if a.len() > 6 { std.num.parse_u64(a[6])? } else { 2 })?
             } else {
                 ventana(mut s)
             }
