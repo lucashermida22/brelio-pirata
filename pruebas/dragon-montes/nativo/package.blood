@@ -5,6 +5,6 @@ Package {
     caps: [.Env, .Fs, .Stdio]
     ffi: Ffi {
         symbols: ["*"]
-        macos: Link { frameworks: ["Foundation", "AppKit", "Metal", "QuartzCore", "CoreGraphics"] }
+        macos: Link { frameworks: ["Foundation", "AppKit", "Metal", "MetalFX", "QuartzCore", "CoreGraphics"] }
     }
 }

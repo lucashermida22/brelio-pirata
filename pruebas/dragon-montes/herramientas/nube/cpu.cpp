@@ -27,7 +27,9 @@ int main(int c,char**a){std::string d=a[1];dev=rtcNewDevice("threads=4");auto t0
  Tex T[10];std::thread th[9];for(int i=0;i<9;i++)th[i]=std::thread([&,i]{T[i<8?i:9]=i==8?tex("orto.bin",8192):i<6?tex("d"+std::to_string(i)+".bin",4096):tex(i==6?"roca.bin":"nieve.bin",2048);});for(auto&x:th)x.join();T[8].w=4096;T[8].h=2048;T[8].hdr=ci.data();
  RTCScene at=malla(tv.data(),tv.size(),16,ti.data(),ti.size()/3,RTC_BUILD_QUALITY_LOW);printf("listo %.1f s\n",sg());
  std::vector<Vp>D(dv.size());std::vector<Marco>Q=lee<Marco>(a[2]);uint W=Q[0].num.x,H=Q[0].num.y;std::vector<float4>S((size_t)W*H);for(auto&x:S)x=(float4)(0.f);
- for(auto&M:Q){for(uint i=0;i<D.size();i++)postura(i,M,dv.data(),hu.data(),D.data());RTCScene ad=malla(D.data(),D.size(),32,di.data(),di.size()/3,RTC_BUILD_QUALITY_MEDIUM);
+ bool vu=c>4;std::vector<Vp>Da;Marco Mv=Q[0];std::ofstream vo;if(vu)vo.open(a[4],std::ios::binary);
+ for(auto&M:Q){Da=D;for(uint i=0;i<D.size();i++)postura(i,M,dv.data(),hu.data(),D.data());RTCScene ad=malla(D.data(),D.size(),32,di.data(),di.size()/3,RTC_BUILD_QUALITY_MEDIUM);
   Escena E{M,D.data(),di.data(),tv.data(),ti.data(),ad,at,{T},{T+1},{T+2},{T+3},{T+4},{T+5},{T+6},{T+7},{T+8},{T+9}};std::atomic<uint>y{0};std::thread q[4];
+  if(vu){if(&M==&Q[0])Da=D;Antes A;A.ojo=Mv.ojo;A.ex=Mv.ex;A.ey=Mv.ey;A.ez=Mv.ez;A.tiembla=(float4)(0.f);std::vector<float>G((size_t)W*H*12);for(auto&x:q)x=std::thread([&]{for(uint j;(j=y++)<H;)for(uint i=0;i<W;i++){uint2 g;g.x=i;g.y=j;Salida r=otea(E,g,A,Da.data());float*z=&G[((size_t)j*W+i)*12];z[0]=r.luz.x;z[1]=r.luz.y;z[2]=r.luz.z;z[3]=r.hondo;z[4]=r.mueve.x;z[5]=r.mueve.y;z[6]=r.mate.x;z[7]=r.mate.y;z[8]=r.mate.z;z[9]=r.cara.x;z[10]=r.cara.y;z[11]=r.cara.z;}});for(auto&x:q)x.join();rtcReleaseScene(ad);vo.write((char*)G.data(),G.size()*4);Mv=M;continue;}
   for(auto&x:q)x=std::thread([&]{for(uint j;(j=y++)<H;)for(uint i=0;i<W;i++){uint k=j*W+i,s=mezcla(k,M.num.z);uint2 g;g.x=i;g.y=j;float3 c=E.pixel(g,s);if(!(lum(c)>=0&&lum(c)<1e6f))c=f3(0.f);S[k]+=f4(c,1.f);}});for(auto&x:q)x.join();rtcReleaseScene(ad);}
  std::ofstream(a[3],std::ios::binary).write((char*)S.data(),S.size()*16);printf("%zu muestras, %.1f s\n",Q.size(),sg());}

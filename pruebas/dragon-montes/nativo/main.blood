@@ -1,5 +1,7 @@
 /// El dragón volando sobre los Pirineos, con la luz calculada rayo a rayo: cada función de `Mac` es un mensaje directo a Metal o a la ventana.
-///   dragon-montes                           abre la ventana (Esc o cerrar para salir)
+///   dragon-montes                           abre la ventana: el vuelo en directo. Espacio lo para y afina esa imagen al máximo;
+///                                           1, 2 y 3 cambian con cuántos píxeles se traza; Esc sale
+///   dragon-montes vuelo 2560 1440 50 240 f.bmp  mide 240 imágenes del vuelo, trazadas al 50 % por lado, y guarda la última
 ///   dragon-montes foto 3840 2160 512 f.bmp  calcula una imagen con 512 muestras por píxel
 /// Se lanza desde la carpeta de arriba, que tiene dragon.pak, montes.pak y nativo/montes.metal.
 namespace montes
@@ -15,6 +17,9 @@ namespace montes
 @derive(Copy)
 @repr(C) pub struct Zona { pub x: u64, pub y: u64, pub z: u64, pub w: u64, pub h: u64, pub d: u64 }
 
+/// Matriz por columnas, como simd_float4x4: viaja en registros vectoriales.
+@derive(Copy)
+@repr(C) pub struct Matriz { pub a: simd<f32, 4>, pub b: simd<f32, 4>, pub c: simd<f32, 4>, pub d: simd<f32, 4> }
 @derive(Copy)
 @repr(C) pub struct Tres { pub a: u64, pub b: u64, pub c: u64 }
 @derive(Copy)
@@ -117,6 +122,39 @@ priv extern service Mac {
     @objc("newAccelerationStructureWithSize:") fn estructura(d: Obj, n: u64) -> Obj
     @objc("accelerationStructureCommandEncoder") fn constructor(c: Obj) -> Obj
     @objc("buildAccelerationStructure:descriptor:scratchBuffer:scratchBufferOffset:") fn construye(e: Obj, a: Obj, x: Obj, b: Obj, o: u64)
+    // MetalFX: limpia el grano y amplía
+    @objc_class("MTLFXTemporalDenoisedScalerDescriptor") fn MTLFXTemporalDenoisedScalerDescriptor() -> Clase
+    @objc("setColorTextureFormat:") fn x_luz(o: Obj, v: u64)
+    @objc("setDepthTextureFormat:") fn x_hondo(o: Obj, v: u64)
+    @objc("setMotionTextureFormat:") fn x_mueve(o: Obj, v: u64)
+    @objc("setDiffuseAlbedoTextureFormat:") fn x_mate(o: Obj, v: u64)
+    @objc("setSpecularAlbedoTextureFormat:") fn x_brillo(o: Obj, v: u64)
+    @objc("setNormalTextureFormat:") fn x_cara(o: Obj, v: u64)
+    @objc("setRoughnessTextureFormat:") fn x_rugoso(o: Obj, v: u64)
+    @objc("setOutputTextureFormat:") fn x_sale(o: Obj, v: u64)
+    @objc("setInputWidth:") fn x_ancho(o: Obj, v: u64)
+    @objc("setInputHeight:") fn x_alto(o: Obj, v: u64)
+    @objc("setOutputWidth:") fn x_ancho_fin(o: Obj, v: u64)
+    @objc("setOutputHeight:") fn x_alto_fin(o: Obj, v: u64)
+    @objc("setRequiresSynchronousInitialization:") fn x_ya(o: Obj, v: bool)
+    @objc("newTemporalDenoisedScalerWithDevice:") fn limpiador(o: Obj, d: Obj) -> Option<Obj>
+    @objc("setColorTexture:") fn l_luz(o: Obj, t: Obj)
+    @objc("setDepthTexture:") fn l_hondo(o: Obj, t: Obj)
+    @objc("setMotionTexture:") fn l_mueve(o: Obj, t: Obj)
+    @objc("setDiffuseAlbedoTexture:") fn l_mate(o: Obj, t: Obj)
+    @objc("setSpecularAlbedoTexture:") fn l_brillo(o: Obj, t: Obj)
+    @objc("setNormalTexture:") fn l_cara(o: Obj, t: Obj)
+    @objc("setRoughnessTexture:") fn l_rugoso(o: Obj, t: Obj)
+    @objc("setOutputTexture:") fn l_sale(o: Obj, t: Obj)
+    @objc("setJitterOffsetX:") fn l_dx(o: Obj, v: f32)
+    @objc("setJitterOffsetY:") fn l_dy(o: Obj, v: f32)
+    @objc("setMotionVectorScaleX:") fn l_ex(o: Obj, v: f32)
+    @objc("setMotionVectorScaleY:") fn l_ey(o: Obj, v: f32)
+    @objc("setDepthReversed:") fn l_reves(o: Obj, v: bool)
+    @objc("setShouldResetHistory:") fn l_olvida(o: Obj, v: bool)
+    @objc("setWorldToViewMatrix:") fn l_vista(o: Obj, move m: Matriz)
+    @objc("setViewToClipMatrix:") fn l_lente(o: Obj, move m: Matriz)
+    @objc("encodeToCommandBuffer:") fn limpia(o: Obj, c: Obj)
     @objc("status") fn estado(c: Obj) -> u64
     @objc("error") fn fallo(c: Obj) -> Option<Obj>
     @objc("getBytes:bytesPerRow:fromRegion:mipmapLevel:") fn baja(t: Obj, p: u64, fila: u64, move z: Zona, nivel: u64)
@@ -159,7 +197,7 @@ const PI: f64 = 3.14159265358979
 
 pub struct Escena {
     d: Obj, q: Obj, dv: Obj, di: Obj, hu: Obj, dp: Obj, tv: Obj, ti: Obj, fotos: Vec<Obj>
-    k_postura: Obj, k_traza: Obj, k_revela: Obj, x_dragon: Obj, a_dragon: Obj, a_montes: Obj, obra: Obj
+    k_postura: Obj, k_traza: Obj, k_revela: Obj, k_vuela: Obj, k_revela_vuelo: Obj, da: Obj, xa: Obj, x_dragon: Obj, a_dragon: Obj, a_montes: Obj, obra: Obj
     nv: u64, nt: u64, i0: u64, nh: u64, nf: u64, cx: f64, cy: f64, alt: f64
     w: u64, a: u64, suma: Obj, hechas: u64, m: Vec<f32>
 }
@@ -234,6 +272,8 @@ priv fn carga() -> Escena needs { Mac, std.sys.Fs } fails { std.sys.IoError, std
     let k_postura = nucleo(d, l, "postura")
     let k_traza = nucleo(d, l, "traza")
     let k_revela = nucleo(d, l, "revela")
+    let k_vuela = nucleo(d, l, "vuela")
+    let k_revela_vuelo = nucleo(d, l, "revela_vuelo")
 
     // el dragón y su piel, del mismo fichero que la primera prueba
     let pak = std.sys.Fs.read("dragon.pak")?
@@ -266,6 +306,7 @@ priv fn carga() -> Escena needs { Mac, std.sys.Fs } fails { std.sys.IoError, std
     let nt = 2 * (nr - 1) * nc
     let ti = Mac.bufer(d, nt * 12, 0)
     let dp = Mac.bufer(d, nv * 32, 0)
+    let da = Mac.bufer(d, nv * 32, 0)
 
     let x_montes = malla(tv, 16, ti, nt)
     let x_dragon = malla(dp, 32, di, ni / 3)
@@ -291,7 +332,7 @@ priv fn carga() -> Escena needs { Mac, std.sys.Fs } fails { std.sys.IoError, std
     let m: Vec<f32> = Vec.with_capacity(56)
     for _ in 0..56u64 { m.push(0.0) }
     Escena {
-        d, q, dv, di, hu, dp, tv, ti, fotos: move fotos, k_postura, k_traza, k_revela, x_dragon, a_dragon, a_montes, obra: Mac.bufer(d, t2.obra, 32)
+        d, q, dv, di, hu, dp, tv, ti, fotos: move fotos, k_postura, k_traza, k_revela, k_vuela, k_revela_vuelo, da, xa: malla(da, 32, di, ni / 3), x_dragon, a_dragon, a_montes, obra: Mac.bufer(d, t2.obra, 32)
         nv, nt, i0: entero(pak, 6), nh, nf, cx: real(mon, 9), cy: real(mon, 10), alt: real(mon, 11)
         w: 0, a: 0, suma: dp, hechas: 0, m: move m
     }
@@ -314,34 +355,40 @@ priv fn cuatro(mut m: Vec<f32>, i: u64, x: f64, y: f64, z: f64, w: f64) {
 }
 priv fn rad(g: f64) -> f64 { g * PI / 180.0 }
 priv fn modo(x: f64, y: f64) -> f64 { x - (x / y).floor() * y }
-/// Reparte los números 0, 1, 2… por el intervalo 0..1 sin huecos.
-priv fn reparte(n: u64) -> f64 {
+/// Reparte los números 0, 1, 2… por el intervalo 0..1 sin huecos (sucesión de Halton).
+priv fn reparte(n: u64, base: u64) -> f64 {
     let r = 0.0f64
-    let b = 0.5f64
+    let b = 1.0 / base.to_f64()
     let k = n
     while k > 0 {
-        if k % 2 == 1 { r += b }
-        b = b / 2.0
-        k = k / 2
+        r += (k % base).to_f64() * b
+        b = b / base.to_f64()
+        k = k / base
     }
     r
 }
 
-/// El plano: dónde están la cámara, el dragón y el sol en el segundo t. `veta` es el momento del obturador, de -0,5 a 0,5.
-priv fn marco(mut s: Escena, t: f64, veta: f64, semilla: u64, rebotes: f64) {
+/// El plano: dónde están la cámara, el dragón y el sol en el segundo t, de -6 a 6. `veta` es el momento del obturador, de -0,5 a 0,5.
+/// w y a son los píxeles que se trazan; `fino`, los de ancho que se acabarán viendo.
+priv fn marco(mut s: Escena, w: u64, a: u64, fino: u64, t: f64, veta: f64, semilla: u64, rebotes: f64) {
     let t1 = t + veta * 0.5 / 24.0
     let az = 240.0f64
-    let vista = v3(rad(az).sin(), 0.0, 0.0 - rad(az).cos())
-    let lado = v3(rad(az).cos(), 0.0, rad(az).sin())
-    let ojo = v3(0.0 - vista.x * 46.0, 6.0, 0.0 - vista.z * 46.0)
-    let mira = v3(lado.x * 1.2, 3.0, lado.z * 1.2)
+    // avanza a 14 m/s y la cámara lo acompaña, lo va rodeando y se acerca
+    let va = rad(az - 1.33 * t1)
+    let vista = v3(va.sin(), 0.0, 0.0 - va.cos())
+    let lado = v3(va.cos(), 0.0, va.sin())
+    let rumbo = rad(az + 75.0)
+    let aqui = v3(rumbo.sin() * 14.0 * t1, 1.2 * (0.7 * t1).sin(), 0.0 - rumbo.cos() * 14.0 * t1)
+    let lejos = 46.0 - 0.8 * t1
+    let ojo = v3(aqui.x - vista.x * lejos, aqui.y + 6.0, aqui.z - vista.z * lejos)
+    let mira = v3(aqui.x + lado.x * 1.2, aqui.y + 3.0, aqui.z + lado.z * 1.2)
     let hacia = resta(mira, ojo)
     let foco = punto(hacia, hacia).sqrt()
     let z = uni(hacia)
     let x = uni(cruz(z, v3(0.0, 1.0, 0.0)))
     let y = cruz(x, z)
     let tx = rad(20.0).tan()
-    let ty = tx * s.a.to_f64() / s.w.to_f64()
+    let ty = tx * a.to_f64() / w.to_f64()
     cuatro(mut s.m, 0, ojo.x, ojo.y, ojo.z, 0.0)
     cuatro(mut s.m, 4, x.x * tx, x.y * tx, x.z * tx, 0.05)
     cuatro(mut s.m, 8, y.x * ty, y.y * ty, y.z * ty, 0.0)
@@ -354,22 +401,33 @@ priv fn marco(mut s: Escena, t: f64, veta: f64, semilla: u64, rebotes: f64) {
     cuatro(mut s.m, 20, 4.14, 3.70, 2.386, 0.0)
     cuatro(mut s.m, 24, 0.000022, 700.0, 1.0, std.f64.atan2(sz, sx) - rad(49.438))
     let gy = rad(180.0 - (az + 75.0))
-    let gz = rad(-16.0)
-    cuatro(mut s.m, 28, gy.cos() * gz.cos(), 0.0 - gy.cos() * gz.sin(), gy.sin(), 0.0)
-    cuatro(mut s.m, 32, gz.sin(), gz.cos(), 0.0, 0.0)
-    cuatro(mut s.m, 36, 0.0 - gy.sin() * gz.cos(), gy.sin() * gz.sin(), gy.cos(), 0.0)
+    let gz = rad(3.0 * (0.5 * t1).sin() - 16.0)
+    cuatro(mut s.m, 28, gy.cos() * gz.cos(), 0.0 - gy.cos() * gz.sin(), gy.sin(), aqui.x)
+    cuatro(mut s.m, 32, gz.sin(), gz.cos(), 0.0, aqui.y)
+    cuatro(mut s.m, 36, 0.0 - gy.sin() * gz.cos(), gy.sin() * gz.sin(), gy.cos(), aqui.z)
     cuatro(mut s.m, 40, modo(6.0 + t1 * 30.0 * 0.6, s.nf.to_f64() - 1.001), s.nh.to_f64(), (s.i0 / 3).to_f64(), s.alt)
-    cuatro(mut s.m, 44, 1.5, 1.5, 2.0 * tx / s.w.to_f64(), rebotes)
+    cuatro(mut s.m, 44, 1.5, 1.5, 2.0 * tx / fino.to_f64(), rebotes)
     cuatro(mut s.m, 48, 781000.0 - s.cx, s.cy - 4732944.0, 1.0 / 6144.0, 1.0)
-    s.m[52] = suelto(s.w)
-    s.m[53] = suelto(s.a)
+    s.m[52] = suelto(w)
+    s.m[53] = suelto(a)
     s.m[54] = suelto(semilla)
     s.m[55] = suelto(s.hechas)
 }
 
 /// Una muestra más por píxel: coloca el dragón, rehace su árbol de rayos y traza.
 priv fn muestra(mut s: Escena, c: Obj, t: f64, veta: f64, semilla: u64, rebotes: f64) needs { Mac } {
-    marco(mut s, t, veta, semilla, rebotes)
+    marco(mut s, s.w, s.a, s.w, t, veta, semilla, rebotes)
+    coloca(s, c)
+    let e3 = Mac.calculador(c)
+    Mac.usa(e3, s.k_traza)
+    ata(s, e3)
+    Mac.con_bufer(e3, s.suma, 0, 7)
+    Mac.lanza(e3, Tres { a: s.w, b: s.a, c: 1 }, Tres { a: 8, b: 8, c: 1 })
+    Mac.cierra(e3)
+    s.hechas += 1
+}
+/// Pone el dragón en su postura y rehace su árbol de rayos.
+priv fn coloca(s: Escena, c: Obj) needs { Mac } {
     let e1 = Mac.calculador(c)
     Mac.usa(e1, s.k_postura)
     Mac.numeros(e1, s.m.view_of(), 224, 0)
@@ -381,20 +439,17 @@ priv fn muestra(mut s: Escena, c: Obj, t: f64, veta: f64, semilla: u64, rebotes:
     let e2 = Mac.constructor(c)
     Mac.construye(e2, s.a_dragon, s.x_dragon, s.obra, 0)
     Mac.cierra(e2)
-    let e3 = Mac.calculador(c)
-    Mac.usa(e3, s.k_traza)
-    Mac.numeros(e3, s.m.view_of(), 224, 0)
-    Mac.con_bufer(e3, s.dp, 0, 1)
-    Mac.con_bufer(e3, s.di, 0, 2)
-    Mac.con_bufer(e3, s.tv, 0, 3)
-    Mac.con_bufer(e3, s.ti, 0, 4)
-    Mac.con_rayos(e3, s.a_dragon, 5)
-    Mac.con_rayos(e3, s.a_montes, 6)
-    Mac.con_bufer(e3, s.suma, 0, 7)
-    for k in 0..10u64 { Mac.con_textura(e3, s.fotos[k], k) }
-    Mac.lanza(e3, Tres { a: s.w, b: s.a, c: 1 }, Tres { a: 8, b: 8, c: 1 })
-    Mac.cierra(e3)
-    s.hechas += 1
+}
+/// Lo que necesita cualquier shader que traza: el marco, las mallas, los árboles y las fotos.
+priv fn ata(s: Escena, e: Obj) needs { Mac } {
+    Mac.numeros(e, s.m.view_of(), 224, 0)
+    Mac.con_bufer(e, s.dp, 0, 1)
+    Mac.con_bufer(e, s.di, 0, 2)
+    Mac.con_bufer(e, s.tv, 0, 3)
+    Mac.con_bufer(e, s.ti, 0, 4)
+    Mac.con_rayos(e, s.a_dragon, 5)
+    Mac.con_rayos(e, s.a_montes, 6)
+    for k in 0..10u64 { Mac.con_textura(e, s.fotos[k], k) }
 }
 priv fn revela(s: Escena, c: Obj, sale: Obj) needs { Mac } {
     let e = Mac.calculador(c)
@@ -414,7 +469,7 @@ priv fn retrato(mut s: Escena, w: u64, a: u64, n: u64, t: f64, f: str) needs { M
     for i in 0..n {
         let p = Mac.piscina()
         let c = Mac.ordenes(s.q)
-        muestra(mut s, c, t, reparte(i + 1) - 0.5, i * 7919 + 1, 5.0)
+        muestra(mut s, c, t, reparte(i + 1, 2) - 0.5, i * 7919 + 1, 5.0)
         let bien = cumple(c)
         gpu += Mac.gpu_b(c) - Mac.gpu_a(c)
         Mac.vacia(p)
@@ -427,6 +482,10 @@ priv fn retrato(mut s: Escena, w: u64, a: u64, n: u64, t: f64, f: str) needs { M
     let c = Mac.ordenes(s.q)
     revela(s, c, sale)
     let _ = cumple(c)
+    a_disco(s, sale, w, a, f)
+    Mac.vacia(p)
+}
+priv fn a_disco(s: Escena, sale: Obj, w: u64, a: u64, f: str) needs { Mac, std.sys.Stdio } {
     let todo = w * a * 4
     let b = Mac.bufer(s.d, todo + 54, 0)
     let cab: Vec<u8> = []
@@ -438,10 +497,145 @@ priv fn retrato(mut s: Escena, w: u64, a: u64, n: u64, t: f64, f: str) needs { M
     let _ = Mac.mueve(Mac.contenido(b), cab.view_of(), 54)
     Mac.baja(sale, Mac.contenido(b) + 54, w * 4, Zona { x: 0, y: 0, z: 0, w, h: a, d: 1 }, 0)
     if !Mac.escribe(Mac.datos(Mac.NSData(), Mac.contenido(b), todo + 54, false), cadena(f), true) { std.sys.Stdio.eprintln("No he podido escribir la imagen.") }
-    Mac.vacia(p)
 }
 
-/// La ventana: la imagen se va limpiando sola, muestra a muestra.
+/// El vuelo en directo: un rayo por píxel a menos tamaño, y MetalFX lo limpia y lo amplía con las imágenes anteriores.
+pub struct Vuelo { w: u64, a: u64, fw: u64, fa: u64, hojas: Vec<Obj>, sale: Obj, x: Obj, antes: Vec<f32>, n: u64, nueva: bool }
+
+priv fn despega(s: Escena, fw: u64, fa: u64, por: u64) -> Vuelo needs { Mac } {
+    let w = std.num.max(fw * por / 100, 16)
+    let a = std.num.max(fa * por / 100, 16)
+    let o = Mac.init(Mac.alloc(Mac.MTLFXTemporalDenoisedScalerDescriptor()))
+    // 115 RGBA16F, 55 R32F, 65 RG16F, 25 R16F
+    let formatos = [115u64, 55, 65, 115, 115, 115, 25]
+    Mac.x_luz(o, 115)
+    Mac.x_hondo(o, 55)
+    Mac.x_mueve(o, 65)
+    Mac.x_mate(o, 115)
+    Mac.x_brillo(o, 115)
+    Mac.x_cara(o, 115)
+    Mac.x_rugoso(o, 25)
+    Mac.x_sale(o, 115)
+    Mac.x_ancho(o, w)
+    Mac.x_alto(o, a)
+    Mac.x_ancho_fin(o, fw)
+    Mac.x_alto_fin(o, fa)
+    Mac.x_ya(o, true)
+    let x = exige(Mac.limpiador(o, s.d), .None)
+    Mac.suelta(o)
+    let hojas: Vec<Obj> = []
+    for k in 0..7u64 { hojas.push(privado(s.d, w, a, formatos[k])) }
+    let sale = privado(s.d, fw, fa, 115)
+    Mac.l_luz(x, hojas[0])
+    Mac.l_hondo(x, hojas[1])
+    Mac.l_mueve(x, hojas[2])
+    Mac.l_mate(x, hojas[3])
+    Mac.l_brillo(x, hojas[4])
+    Mac.l_cara(x, hojas[5])
+    Mac.l_rugoso(x, hojas[6])
+    Mac.l_sale(x, sale)
+    Mac.l_ex(x, 1.0)
+    Mac.l_ey(x, 1.0)
+    Mac.l_reves(x, true)
+    let antes: Vec<f32> = Vec.with_capacity(20)
+    for _ in 0..20u64 { antes.push(0.0) }
+    Vuelo { w, a, fw, fa, hojas: move hojas, sale, x, antes: move antes, n: 0, nueva: true }
+}
+priv fn aterriza(v: Vuelo) needs { Mac } {
+    for k in 0..7u64 { Mac.suelta(v.hojas[k]) }
+    Mac.suelta(v.sale)
+    Mac.suelta(v.x)
+}
+priv fn privado(d: Obj, w: u64, a: u64, formato: u64) -> Obj needs { Mac } {
+    let t = Mac.init(Mac.alloc(Mac.MTLTextureDescriptor()))
+    Mac.formato(t, formato)
+    Mac.ancho(t, w)
+    Mac.alto(t, a)
+    Mac.donde(t, 2)
+    Mac.uso(t, 7)
+    let r = Mac.textura(d, t)
+    Mac.suelta(t)
+    r
+}
+priv fn fila(x: f64, y: f64, z: f64, w: f64) -> simd<f32, 4> { std.simd.f32x4.from_array([x.to_f32(), y.to_f32(), z.to_f32(), w.to_f32()]) }
+
+/// Una imagen del vuelo en el segundo t.
+priv fn vuela(mut s: Escena, mut v: Vuelo, c: Obj, t: f64, rebotes: f64, pantalla: Obj) needs { Mac } {
+    // lo que era el dragón de ahora pasa a ser el de antes
+    let dp = s.dp
+    s.dp = s.da
+    s.da = dp
+    let x = s.x_dragon
+    s.x_dragon = s.xa
+    s.xa = x
+    marco(mut s, v.w, v.a, v.fw, t, 0.0, v.n * 7919 + 1, rebotes)
+    coloca(s, c)
+    if v.nueva { for k in 0..16u64 { v.antes[k] = s.m[k] } }
+    let dx = reparte(v.n % 32 + 1, 2) - 0.5
+    let dy = reparte(v.n % 32 + 1, 3) - 0.5
+    v.antes[16] = dx.to_f32()
+    v.antes[17] = dy.to_f32()
+    let e = Mac.calculador(c)
+    Mac.usa(e, s.k_vuela)
+    ata(s, e)
+    Mac.numeros(e, v.antes.view_of(), 80, 7)
+    Mac.con_bufer(e, if v.nueva { s.dp } else { s.da }, 0, 8)
+    for k in 0..7u64 { Mac.con_textura(e, v.hojas[k], 10 + k) }
+    Mac.lanza(e, Tres { a: v.w, b: v.a, c: 1 }, Tres { a: 8, b: 8, c: 1 })
+    Mac.cierra(e)
+    // la cámara, como la espera MetalFX: x a la derecha, y arriba, z hacia delante; profundidad 1/z
+    let tx = rad(20.0).tan()
+    let ty = tx * v.a.to_f64() / v.w.to_f64()
+    let ojo = v3(s.m[0].to_f64(), s.m[1].to_f64(), s.m[2].to_f64())
+    let ex = v3(s.m[4].to_f64() / tx, s.m[5].to_f64() / tx, s.m[6].to_f64() / tx)
+    let ey = v3(s.m[8].to_f64() / ty, s.m[9].to_f64() / ty, s.m[10].to_f64() / ty)
+    let ez = v3(s.m[12].to_f64(), s.m[13].to_f64(), s.m[14].to_f64())
+    Mac.l_vista(v.x, Matriz { a: fila(ex.x, ey.x, ez.x, 0.0), b: fila(ex.y, ey.y, ez.y, 0.0), c: fila(ex.z, ey.z, ez.z, 0.0), d: fila(0.0 - punto(ex, ojo), 0.0 - punto(ey, ojo), 0.0 - punto(ez, ojo), 1.0) })
+    Mac.l_lente(v.x, Matriz { a: fila(1.0 / tx, 0.0, 0.0, 0.0), b: fila(0.0, 1.0 / ty, 0.0, 0.0), c: fila(0.0, 0.0, 0.0, 1.0), d: fila(0.0, 0.0, 1.0, 0.0) })
+    Mac.l_dx(v.x, dx.to_f32())
+    Mac.l_dy(v.x, dy.to_f32())
+    Mac.l_olvida(v.x, v.nueva)
+    Mac.limpia(v.x, c)
+    let r = Mac.calculador(c)
+    Mac.usa(r, s.k_revela_vuelo)
+    Mac.numeros(r, s.m.view_of(), 224, 0)
+    Mac.con_textura(r, v.sale, 0)
+    Mac.con_textura(r, pantalla, 1)
+    Mac.lanza(r, Tres { a: v.fw, b: v.fa, c: 1 }, Tres { a: 8, b: 8, c: 1 })
+    Mac.cierra(r)
+    for k in 0..16u64 { v.antes[k] = s.m[k] }
+    v.nueva = false
+    v.n += 1
+}
+
+/// Mide n imágenes seguidas del vuelo, sin ventana, y guarda la última.
+priv fn cronometra(mut s: Escena, w: u64, a: u64, por: u64, n: u64, f: str) needs { Mac, std.sys.Stdio } fails { std.sys.IoError } {
+    let v = despega(s, w, a, por)
+    let sale = lienzo(s.d, w, a, BGRA, 3, 1)
+    let suma = 0.0f64
+    let peor = 0.0f64
+    let t0 = std.perf.now_ns()
+    for i in 0..n {
+        let p = Mac.piscina()
+        let c = Mac.ordenes(s.q)
+        vuela(mut s, mut v, c, i.to_f64() / 60.0 - 2.0, 3.0, sale)
+        let bien = cumple(c)
+        let g = (Mac.gpu_b(c) - Mac.gpu_a(c)) * 1000.0
+        suma += g
+        // las primeras arrancan en frío
+        if i >= 10 && g > peor { peor = g }
+        Mac.vacia(p)
+        if !bien { return }
+    }
+    let total = ms(std.perf.now_ns() - t0)
+    std.sys.Stdio.write_out("vuelo ${w}x$a trazado ${v.w}x${v.a} imagenes $n ms_por_imagen ${corto(total / n.to_f64())} grafica_ms ${corto(suma / n.to_f64())} peor_ms ${corto(peor)}\n")?
+    let p = Mac.piscina()
+    a_disco(s, sale, w, a, f)
+    Mac.vacia(p)
+    aterriza(v)
+}
+
+/// La ventana: el vuelo en directo y, en pausa, la imagen que se va limpiando muestra a muestra.
 priv fn ventana(mut s: Escena) needs { Mac } {
     let app = Mac.app(Mac.NSApplication())
     let _ = Mac.a_la_vista(app, 0)
@@ -461,10 +655,28 @@ priv fn ventana(mut s: Escena) needs { Mac } {
     Mac.delante(app, true)
     let modo = Mac.guarda(cadena("kCFRunLoopDefaultMode"))
     let sigue = true
+    let parado = false
+    let por = 50u64
+    let t = -6.0f64
+    let reloj = std.perf.now_ns()
+    let cuenta = 0u64
+    let desde = reloj
+    let vu = despega(s, 1280, 720, por)
     while sigue {
         let p = Mac.piscina()
         while Mac.evento(app, std.u64.MAX, .None, modo, true) is .Some(e) {
-            if Mac.clase_de(e) == 10 { if Mac.tecla(e) == 53 { sigue = false } } else { Mac.atiende(app, e) }
+            if Mac.clase_de(e) == 10 {
+                let k = Mac.tecla(e)
+                if k == 53 { sigue = false }
+                if k == 49 {
+                    parado = !parado
+                    s.hechas = 0
+                    vu.nueva = true
+                }
+                if k == 18 { por = 34 }
+                if k == 19 { por = 50 }
+                if k == 20 { por = 67 }
+            } else { Mac.atiende(app, e) }
         }
         if !Mac.visible(v) { sigue = false }
         let k = Mac.escala(v)
@@ -476,14 +688,36 @@ priv fn ventana(mut s: Escena) needs { Mac } {
             Mac.capa_tam(capa, Tam { w: w.to_f64(), h: a.to_f64() })
         }
         mide(mut s, w, a)
+        if vu.fw != w || vu.fa != a || vu.w != std.num.max(w * por / 100, 16) {
+            aterriza(vu)
+            vu = despega(s, w, a, por)
+        }
+        let ahora = std.perf.now_ns()
+        if !parado {
+            t += ms(ahora - reloj) / 1000.0
+            // el plano dura 12 segundos y vuelve a empezar
+            if t > 6.0 {
+                t = -6.0
+                vu.nueva = true
+            }
+        }
+        reloj = ahora
         if Mac.siguiente(capa) is .Some(d) {
             let c = Mac.ordenes(s.q)
-            let i = s.hechas
-            muestra(mut s, c, 0.0, reparte(i + 1) - 0.5, i * 7919 + 1, 5.0)
-            revela(s, c, Mac.su_textura(d))
+            if parado {
+                let i = s.hechas
+                muestra(mut s, c, t, reparte(i + 1, 2) - 0.5, i * 7919 + 1, 5.0)
+                revela(s, c, Mac.su_textura(d))
+            } else { vuela(mut s, mut vu, c, t, 3.0, Mac.su_textura(d)) }
             Mac.ensena(c, d, 1.0 / 60.0)
             if !cumple(c) { sigue = false }
-            if i % 16 == 0 { Mac.titulo(v, cadena("Dragón sobre los Pirineos   $i muestras por píxel")) }
+            cuenta += 1
+            if ahora - desde > 500000000 {
+                let porseg = cuenta.to_f64() / (ms(ahora - desde) / 1000.0)
+                Mac.titulo(v, cadena(if parado { "Dragón sobre los Pirineos   en pausa, ${s.hechas} muestras por píxel" } else { "Dragón sobre los Pirineos   ${porseg.to_u64()} imágenes por segundo, trazado a ${vu.w}x${vu.a}" }))
+                cuenta = 0
+                desde = ahora
+            }
         }
         Mac.vacia(p)
     }
@@ -499,6 +733,8 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
             std.sys.Stdio.write_out("carga_ms ${corto(ms(std.perf.now_ns() - t0))}\n")?
             if a.len() > 4 && a[0] == "foto" {
                 retrato(mut s, std.num.parse_u64(a[1])?, std.num.parse_u64(a[2])?, std.num.parse_u64(a[3])?, 0.0, a[4])?
+            } else if a.len() > 5 && a[0] == "vuelo" {
+                cronometra(mut s, std.num.parse_u64(a[1])?, std.num.parse_u64(a[2])?, std.num.parse_u64(a[3])?, std.num.parse_u64(a[4])?, a[5])?
             } else {
                 ventana(mut s)
             }

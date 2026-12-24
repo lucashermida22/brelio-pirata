@@ -17,6 +17,7 @@ struct Marco {
 struct Ve { packed_float3 p; float u; packed_float3 n; float v; float4 t; uint j0, j1, w0, w1; };
 struct Vp { packed_float3 p; uint n; packed_float3 t; uint uv; };   // vértice del dragon ya colocado
 struct Vt { packed_float3 p; uint n; };                              // terreno: normal x,z a 12 bits y nieve a 8
+struct Antes { float4 ojo, ex, ey, ez; float4 tiembla; };             // la cámara de la imagen anterior; desvío del rayo dentro del píxel (x, y)
 struct Toque { float t; float2 b; uint tri; uint que; };             // que: 0 nada, 1 dragon, 2 terreno
 
 constant float PI = 3.14159265f;
@@ -62,6 +63,7 @@ inline float3 cono(float3 d, float cosm, float2 u) { float c = 1.f - u.x * (1.f 
 inline float3 coseno(float3 n, float2 u) { float r = sqrt(u.x), f = 2.f * PI * u.y; float3 a, b; base(n, a, b); return normalize(a * (r * cos(f)) + b * (r * sin(f)) + n * sqrt(max(0.f, 1.f - u.x))); }
 
 struct Mat { float3 col; float rug; float3 N; float3 tr; float f0; };
+struct Guia { Mat m; Toque h; float3 p, V; };                         // lo primero que ve el píxel: guía para limpiar el grano
 
 struct Escena {
   constant Marco &M;
@@ -162,14 +164,16 @@ struct Escena {
     float g = .5f / max(nl * sqrt(nv * nv * (1.f - a2) + a2) + nv * sqrt(nl * nl * (1.f - a2) + a2), 1e-5f); return (m.col * ((1.f - F) / PI) + f3(a2 / (PI * q * q) * g * F)) * nl;
   }
 
-  float3 camino(float3 o, float3 d, thread uint &s) const {
+  float3 camino(float3 o, float3 d, thread uint &s, thread Guia &G) const {
     float3 L = f3(0.f), P = f3(1.f); float rec = 0.f; int nb = int(M.ajuste.w);
     for (int b = 0; b <= nb; b++) {
       Toque h = choca(o, d, 6e4f);
+      if (b == 0) { G.h = h; G.V = -d; }
       if (h.que == 0u) { float3 c = b > 0 ? suave(d) : firmamento(d); if (b == 0 && dot(d, M.sol.xyz) > M.sol.w) c += M.esol.xyz / (2.f * PI * (1.f - M.sol.w)); L += P * c; break; }
       if (b == 0 || h.t > 300.f) L += P * bruma(o, d, h.t, s);
       P = P * pasa(o, d, h.t); rec += h.t; float3 p, Ng; Mat m;
       if (h.que == 1u) m = piel(h, d, max(0.f, log2(rec * M.ajuste.z / .0052f)), p, Ng); else m = monte(h, d, rec * (b == 0 ? 1.f : 4.f), p, Ng);
+      if (b == 0) { G.m = m; G.p = p; }
       float eps = h.que == 1u ? .004f : .02f + h.t * 2e-5f; float3 V = -d, pf = p + Ng * eps, pd = p - Ng * eps;
       float3 l = cono(M.sol.xyz, M.sol.w, f2(azar(s), azar(s))); float cg = dot(Ng, l); float3 f = f3(0.f);
       if (cg > 0.f) f = refleja(m, V, l); else if (m.tr.x > 0.f) f = m.tr / PI * (-cg);
@@ -192,9 +196,24 @@ struct Escena {
     float jx = azar(s) + azar(s) - .5f, jy = azar(s) + azar(s) - .5f;                 // filtro de tienda
     float2 q = f2((float(g.x) + jx) / float(M.num.x) * 2.f - 1.f, 1.f - (float(g.y) + jy) / float(M.num.y) * 2.f);
     float3 d = M.ez.xyz + M.ex.xyz * q.x + M.ey.xyz * q.y; float r = sqrt(azar(s)) * M.ex.w, f = 2.f * PI * azar(s);
-    float3 u = normalize(M.ex.xyz), v = normalize(M.ey.xyz), k = u * (r * cos(f)) + v * (r * sin(f)); return camino(M.ojo.xyz + k, normalize(d * M.ez.w - k), s);
+    float3 u = normalize(M.ex.xyz), v = normalize(M.ey.xyz), k = u * (r * cos(f)) + v * (r * sin(f)); Guia G; return camino(M.ojo.xyz + k, normalize(d * M.ez.w - k), s, G);
   }
 };
+
+// en vuelo: un rayo por píxel y, con él, las guías que MetalFX necesita para limpiarlo y ampliarlo
+inline float2 cae(float3 v, float4 ex, float4 ey, float4 ez, float2 tam) { float z = max(dot(v, ez.xyz), 1e-4f); return f2(dot(v, ex.xyz) / dot(ex.xyz, ex.xyz) / z * .5f + .5f, .5f - dot(v, ey.xyz) / dot(ey.xyz, ey.xyz) / z * .5f) * tam; }
+struct Salida { float3 luz, mate, brillo, cara; float2 mueve; float hondo, rugoso; };
+inline Salida otea(thread const Escena &E, uint2 g, constant Antes &A, device const Vp *Da) {
+  constant Marco &M = E.M; device const uint *Di = E.Di;
+  uint s = mezcla(g.y * M.num.x + g.x, M.num.z); float2 tam = f2(float(M.num.x), float(M.num.y)), q = f2((float(g.x) + .5f + A.tiembla.x) / tam.x * 2.f - 1.f, 1.f - (float(g.y) + .5f + A.tiembla.y) / tam.y * 2.f);
+  float3 d = normalize(M.ez.xyz + M.ex.xyz * q.x + M.ey.xyz * q.y); Guia G; float3 c = E.camino(M.ojo.xyz, d, s, G); if (!(lum(c) >= 0.f && lum(c) < 1e6f)) c = f3(0.f);
+  c = c * min(1.f, 12.f / max(lum(c), 1e-4f)); float3 v = d, va = d, N = -d, dif = f3(1.f), esp = f3(0.f); float z = 0.f, rug = 1.f;   // el cielo está en el infinito: solo cuenta el giro
+  if (G.h.que != 0u) {
+    float3 p = G.p, pa = p; if (G.h.que == 1u) { uint a = Di[G.h.tri * 3u], b = Di[G.h.tri * 3u + 1u], e = Di[G.h.tri * 3u + 2u]; pa = float3(Da[a].p) * (1.f - G.h.b.x - G.h.b.y) + float3(Da[b].p) * G.h.b.x + float3(Da[e].p) * G.h.b.y; }
+    v = p - M.ojo.xyz; va = pa - A.ojo.xyz; z = 1.f / max(dot(v, M.ez.xyz), 1.f); N = G.m.N; rug = G.m.rug; dif = tope3(G.m.col + G.m.tr, 1.f); esp = f3(G.m.f0 + (1.f - G.m.f0) * pow(1.f - sat(dot(N, G.V)), 5.f) * (1.f - rug * .7f)); }
+  float2 mv = cae(va, A.ex, A.ey, A.ez, tam) - cae(v, M.ex, M.ey, M.ez, tam);
+  Salida r; r.luz = c; r.mate = dif; r.brillo = esp; r.cara = N; r.mueve = mv; r.hondo = z; r.rugoso = rug; return r;
+}
 
 #ifdef __METAL_VERSION__
 kernel void traza(uint2 g [[thread_position_in_grid]], constant Marco &M [[buffer(0)]], device const Vp *D [[buffer(1)]], device const uint *Di [[buffer(2)]], device const Vt *T [[buffer(3)]], device const uint *Ti [[buffer(4)]],
@@ -206,17 +225,33 @@ kernel void traza(uint2 g [[thread_position_in_grid]], constant Marco &M [[buffe
   suma[i] = (M.num.w == 0u ? float4(0.f) : suma[i]) + f4(c, 1.f);
 }
 
+kernel void vuela(uint2 g [[thread_position_in_grid]], constant Marco &M [[buffer(0)]], device const Vp *D [[buffer(1)]], device const uint *Di [[buffer(2)]], device const Vt *T [[buffer(3)]], device const uint *Ti [[buffer(4)]],
+  primitive_acceleration_structure ad [[buffer(5)]], primitive_acceleration_structure at [[buffer(6)]], constant Antes &A [[buffer(7)]], device const Vp *Da [[buffer(8)]],
+  texture2d<float> cC [[texture(0)]], texture2d<float> cN [[texture(1)]], texture2d<float> cO [[texture(2)]], texture2d<float> aC [[texture(3)]], texture2d<float> aN [[texture(4)]], texture2d<float> aO [[texture(5)]],
+  texture2d<float> roca [[texture(6)]], texture2d<float> nieve [[texture(7)]], texture2d<float> cielo [[texture(8)]], texture2d<float> orto [[texture(9)]],
+  texture2d<float, access::write> luz [[texture(10)]], texture2d<float, access::write> hondo [[texture(11)]], texture2d<float, access::write> mueve [[texture(12)]], texture2d<float, access::write> mate [[texture(13)]],
+  texture2d<float, access::write> brillo [[texture(14)]], texture2d<float, access::write> cara [[texture(15)]], texture2d<float, access::write> rugoso [[texture(16)]]) {
+  Escena E { M, D, Di, T, Ti, ad, at, cC, cN, cO, aC, aN, aO, roca, nieve, cielo, orto };
+  Salida r = otea(E, g, A, Da);
+  luz.write(f4(r.luz, 1.f), g); hondo.write(float4(r.hondo), g); mueve.write(float4(r.mueve.x, r.mueve.y, 0.f, 0.f), g); mate.write(f4(r.mate, 1.f), g); brillo.write(f4(r.brillo, 1.f), g); cara.write(f4(r.cara, 0.f), g); rugoso.write(float4(r.rugoso), g);
+}
+
 // los triángulos del abanico de montañas: siempre los mismos, así que no viajan en el fichero
 kernel void indices(uint2 g [[thread_position_in_grid]], constant uint &nc [[buffer(0)]], device uint *I [[buffer(1)]]) {
   uint a = g.y * nc + g.x, b = g.y * nc + (g.x + 1u) % nc, k = a * 6u; I[k] = a; I[k + 1u] = b; I[k + 2u] = a + nc; I[k + 3u] = b; I[k + 4u] = b + nc; I[k + 5u] = a + nc;
 }
 
 // de luz a imagen: respuesta de película (ACES, ajuste de Stephen Hill)
-kernel void revela(uint2 g [[thread_position_in_grid]], constant Marco &M [[buffer(0)]], device const float4 *suma [[buffer(1)]], texture2d<float, access::write> sale [[texture(0)]]) {
-  if (g.x >= sale.get_width() || g.y >= sale.get_height()) return; float4 a = suma[g.y * M.num.x + g.x]; float3 c = a.xyz / max(a.w, 1.f) * M.ajuste.x;
+inline float4 pelicula(float3 c) {
   float3 v = f3(dot(c, f3(.59719f, .35458f, .04823f)), dot(c, f3(.076f, .90834f, .01566f)), dot(c, f3(.0284f, .13383f, .83777f)));
   v = (v * (v + f3(.0245786f)) - f3(.000090537f)) / (v * (v * .983729f + f3(.432951f)) + f3(.238081f));
   c = f3(dot(v, f3(1.60475f, -.53108f, -.07367f)), dot(v, f3(-.10208f, 1.10813f, -.00605f)), dot(v, f3(-.00327f, -.07276f, 1.07602f)));
-  sale.write(f4(pow(clamp(c, f3(0.f), f3(1.f)), f3(1.f / 2.2f)), 1.f), g);
+  return f4(pow(clamp(c, f3(0.f), f3(1.f)), f3(1.f / 2.2f)), 1.f);
+}
+kernel void revela(uint2 g [[thread_position_in_grid]], constant Marco &M [[buffer(0)]], device const float4 *suma [[buffer(1)]], texture2d<float, access::write> sale [[texture(0)]]) {
+  if (g.x >= sale.get_width() || g.y >= sale.get_height()) return; float4 a = suma[g.y * M.num.x + g.x]; sale.write(pelicula(a.xyz / max(a.w, 1.f) * M.ajuste.x), g);
+}
+kernel void revela_vuelo(uint2 g [[thread_position_in_grid]], constant Marco &M [[buffer(0)]], texture2d<float> luz [[texture(0)]], texture2d<float, access::write> sale [[texture(1)]]) {
+  if (g.x >= sale.get_width() || g.y >= sale.get_height()) return; sale.write(pelicula(max(luz.read(g).xyz, f3(0.f)) * M.ajuste.x), g);
 }
 #endif

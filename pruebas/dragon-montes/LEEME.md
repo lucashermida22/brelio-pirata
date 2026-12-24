@@ -9,8 +9,11 @@ Hace falta Blood 0.0.19, una gráfica con trazado de rayos y dos ficheros que no
 ```
 sh nativo/hazlo.sh
 ./dragon-montes foto 1920 1080 64 prueba.bmp    # una imagen con 64 muestras por píxel
-./dragon-montes                                 # ventana; la imagen se limpia sola. Esc para salir
+./dragon-montes vuelo 2560 1440 50 240 v.bmp    # mide 240 imágenes del vuelo, trazadas al 50 % por lado, y guarda la última
+./dragon-montes                                 # ventana con el vuelo en directo. Esc para salir
 ```
+
+En la ventana, espacio para el vuelo y afina esa imagen al máximo; 1, 2 y 3 cambian con cuántos píxeles se traza. El vuelo usa el limpiador de MetalFX, que pide macOS 26 y un chip M3 o posterior.
 
 ## Cómo está hecho
 
@@ -19,6 +22,7 @@ sh nativo/hazlo.sh
 - `herramientas/orto.py`: el dibujo fino de la roca, sacado de la foto aérea PNOA del mismo sitio.
 - `herramientas/malla.py`: una sola malla en abanico alrededor del dragón, con triángulos más grandes cuanto más lejos. No hay niveles de detalle ni costuras.
 - `herramientas/texturas.py` y `pack.py`: preparan las fotos y lo juntan todo en `montes.pak`.
+- `herramientas/volar.py`: el mismo recorrido del vuelo, para verlo en la nube.
 
 Los scripts guardan las rutas con las que se usaron; hay que cambiarlas para repetirlo en otro sitio.
 
