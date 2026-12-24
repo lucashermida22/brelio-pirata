@@ -176,7 +176,7 @@ struct Escena {
     float w[3] = { 1.f - h.b.x - h.b.y, h.b.x, h.b.y }, ar = length(cross(p[1] - p[0], p[2] - p[0])), pix = h.t * M.ajuste.z, raya = 0.f;
     for (int k = 0; k < 3; k++) { float al = ar / max(length(p[(k + 1) % 3] - p[(k + 2) % 3]), 1e-6f); raya = max(raya, (1.f - smoothstep(.4f, 1.1f, w[k] * al / pix)) * sat(al / pix * .16f - .3f)); }
     float luz = .25f + .75f * sat(-dot(n, d)); float3 c = h.que == 1u ? (n * .62f + f3(.42f)) * luz * .5f : f3(.055f, .06f, .072f) * luz;
-    return mix(c, h.que == 1u ? f3(1.f, 1.f, 1.f) * .95f : f3(.16f, .30f, .42f), raya * (h.que == 1u ? .5f : .55f));
+    return mix(c, h.que == 1u ? f3(1.f, 1.f, 1.f) * .95f : f3(.16f, .30f, .42f), raya * (h.que == 1u ? .5f : .3f));
   }
 
   float3 camino(float3 o, float3 d, thread uint &s, thread Guia &G) const {

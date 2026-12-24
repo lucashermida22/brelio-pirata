@@ -3,11 +3,12 @@ from guion_util import *
 Z=lambda c,t:DR.local(c,t,True)
 def une(a,b,k):return DR.mezcla(a,b,k)
 # 1. abre: pasa por encima de la cámara y se va hacia el pico
-_pa=curva((0,[9,7,-14]),(.8,[1.5,5.4,0]),(2.8,[-32,-3,34]),(6,[-100,-13,86]))
+_pa=curva((0,[9,7,-14]),(.8,[1.5,5.4,0]),(2.4,[-27,-3,26]),(4,[-68,-4,36]),(6,[-116,8,14]))
 def abre(t):
-    t+=.85;p=_pa(t);v=_pa(t+.05)-_pa(max(t-.05,0));yaw=np.degrees(np.arctan2(v[0],-v[2]));cab=np.degrees(np.arctan2(v[1],np.hypot(v[0],v[2])))
-    c=np.array([-3,-.8,4])+az(225)*(1.5*(t-.85)+2.7*(t-.85)**2);m=c+az(228)*60+[0,curva((0,10),(1.2,7),(5,1.5))(t),0]
-    return dict(cam=c,mira=m,fov=54,pos=p,giro=(yaw,cab,curva((0,0),(1.6,-5),(3.4,-28),(5,-12))(t)),postura=une(Z('vuela',t*.95+.3),Z('planea',t),ss(1.5,2.6,t)*.7),foco=40,lente=.02,expo=1.35)
+    s=t+.85;p=_pa(s);v=_pa(s+.05)-_pa(max(s-.05,0));yaw=np.degrees(np.arctan2(v[0],-v[2]));cab=np.degrees(np.arctan2(v[1],np.hypot(v[0],v[2])))
+    c=np.array([-3,-.8,4])+az(228)*(1.5*t+1.95*t**2)+[0,1.15*max(t-1,0)**1.5,0];k=.75*ss(.9,2.6,t)
+    m=c+az(228)*60+[0,curva((0,10),(1.2,7),(5,1.5))(t),0];m=m*(1-k)+(c+(p-c)/np.linalg.norm(p-c)*60)*k
+    return dict(cam=c,mira=m,fov=54,pos=p,giro=(yaw,cab,curva((0,0),(1,8),(2.4,52),(5,38))(t)),postura=une(Z('vuela',s*.95+.3),Z('planea',s),ss(1.5,2.6,s)*.7),foco=40+(np.linalg.norm(p-c)-40)*ss(.8,1.6,t),lente=.02,expo=1.35)
 PLANOS=dict(abre=(5,abre))
 def rumbo(P,t,h=.08):
     v=P(t+h)-P(t-h);return np.degrees(np.arctan2(v[0],-v[2])),np.degrees(np.arctan2(v[1],np.hypot(v[0],v[2])))
@@ -22,10 +23,10 @@ def roza(t,cam=(18,-14,3.5,8)):
     return dict(cam=q,mira=p+az(RH)*1.5+[0,-1.2,0],fov=50,pos=p,giro=(y,c,5*np.sin(t*1.3)-4),postura=une(Z('vuela',t*.9),Z('planea',t),.25+.6*ss(1,2.2,t)),lente=.03)
 PLANOS['roza']=(4.5,roza)
 def roza(t):
-    p=Pr(t);y,c=rumbo(Pr,t);k=ss(.4,3.6,t);a,l,h=[(1-k)*u+k*v for u,v in zip((29,-4,2.5),(21,-19,16))]
+    p=Pr(t);y,c=rumbo(Pr,t);k=ss(.4,3.6,t);a,l,h=[(1-k)*u+k*v for u,v in zip((29,-4,2.5),(22,-20,16))]
     q=p+az(RH)*a+az(RH+90)*l;q[1]=max(float(alto(q[0],q[2]))+1.2,p[1]+h-2)
-    m=p+az(RH)*(2-2*k)+az(RH-90)*1.6*k+[0,-1.5-1.5*k,0]
-    return dict(cam=q,mira=m,fov=54,pos=p,giro=(y,c,5*np.sin(t*1.3)-10),postura=une(Z('vuela',t*.9),Z('planea',t),.25+.6*ss(1,2.2,t)),lente=.02,expo=1.3)
+    m=p+az(RH)*(2-2*k)+az(RH-90)*1.6*k+[0,-1.5+1.1*k,0]
+    return dict(cam=q,mira=m,fov=57,pos=p,giro=(y,c,5*np.sin(t*1.3)-10),postura=une(Z('vuela',t*.9),Z('planea',t),.25+.6*ss(1,2.2,t)),lente=.02,expo=1.3)
 PLANOS['roza']=(4.5,roza)
 # 3. quieto: el tiempo se para, la cámara lo rodea y vuelve a andar para el rugido
 Q0,Q1,QF=2.0,8.5,12.3;QH=60.
