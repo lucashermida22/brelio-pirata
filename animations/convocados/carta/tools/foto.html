@@ -1,0 +1,4 @@
+<!doctype html><meta charset="utf-8"><style>html,body{margin:0;background:#15131b}canvas{display:block}</style><canvas id="l"></canvas><script type="module">
+import { creaCarta } from '../carta.js'; const l = document.getElementById('l'); let c;
+window.foto = async (w, h, id, color, o) => { l.width = w; l.height = h; c ||= await creaCarta(l, o.sinFoto ? { fotos: '/nada/' } : {}); await c.prepara(id, color); c.pinta(o); const f = document.createElement('canvas'); f.width = w; f.height = h; const x = f.getContext('2d'); x.fillStyle = o.fondo || '#15131b'; x.fillRect(0, 0, w, h); x.drawImage(l, 0, 0); return f.toDataURL('image/jpeg', .93); }; window.listo = 1;
+</script>

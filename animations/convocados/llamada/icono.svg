@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<!-- Icono de «el dragón llama». Dibujo propio. Colores: --fondo y --dragon -->
+<circle cx="50" cy="50" r="48" fill="var(--fondo,#ffc75f)"/>
+<path fill="var(--dragon,#1b1410)" d="M55 28 C47 25 38 18 20 17 C28 22 34 28 38 33 C31 31 23 32 14 36 C23 37 29 40 33 44 L20 50 L31 54 L21 63 L33 64 L27 75 L38 73 C41 81 49 87 62 89 C54 79 53 70 58 62 C64 67 72 69 81 66 C84 65 85 61 82 59 L66 55 L70 51 L74 55 L77 50 L81 53 L83 48 C88 48 91 44 89 40 C87 36 83 36 80 33 L76 36 C70 31 63 29 55 28 Z"/>
+<path fill="var(--fondo,#ffc75f)" d="M55 37 L68 41 L58 44 Z"/>
+<circle cx="83" cy="41" r="1.7" fill="var(--fondo,#ffc75f)"/>
+</svg>

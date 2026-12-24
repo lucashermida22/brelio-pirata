@@ -1,0 +1,145 @@
+{
+  "id": "alvaro",
+  "historia": {
+    "llega": "viene volando del PUM, por encima de la calle",
+    "hace": "le suelta la carta con la arena",
+    "sale": "la rave sube hasta la azotea"
+  },
+  "marca": [
+    [
+      6.6,
+      4
+    ],
+    [
+      7.4,
+      5
+    ]
+  ],
+  "carta": {
+    "nombre": "ÁLVARO",
+    "titulo": "Sin manos",
+    "color": "oro",
+    "de": 11.9,
+    "a": 14.7
+  },
+  "accion": 17.2,
+  "pausa": 0,
+  "ritmo": [
+    [
+      0,
+      0
+    ],
+    [
+      4.6,
+      2.3
+    ],
+    [
+      6.4,
+      3.4
+    ],
+    [
+      8.4,
+      4
+    ],
+    [
+      11.9,
+      5.4
+    ],
+    [
+      14.7,
+      6.033
+    ],
+    [
+      17.2,
+      8.533
+    ]
+  ],
+  "cambio": [
+    "bokeh",
+    1.9,
+    2.6
+  ],
+  "golpes": [
+    [
+      5,
+      "la coge"
+    ],
+    [
+      7.4,
+      "sello"
+    ],
+    [
+      8.4,
+      "entra el bombo"
+    ],
+    [
+      15.53,
+      "golpe"
+    ],
+    [
+      16.37,
+      "golpe"
+    ],
+    [
+      17.2,
+      "golpe y silencio"
+    ]
+  ],
+  "planos": [
+    {
+      "de": 0,
+      "a": 4.6,
+      "tipo": "accion",
+      "corte": true,
+      "pasa": "las luces son farolas; a los 2 s ya está enfocado: Álvaro conduce de noche",
+      "mira": "Álvaro, quieto en la pantalla",
+      "cam": "media",
+      "llegada": 2.6
+    },
+    {
+      "de": 4.6,
+      "a": 6.4,
+      "tipo": "accion",
+      "corte": false,
+      "pasa": "la carta llega volando con la arena y la coge",
+      "mira": "la carta",
+      "cam": "media"
+    },
+    {
+      "de": 6.4,
+      "a": 8.4,
+      "tipo": "pausa",
+      "corte": false,
+      "pasa": "con las dos manos. El manillar va solo",
+      "mira": "las manos y luego el manillar",
+      "cam": "media"
+    },
+    {
+      "de": 8.4,
+      "a": 11.9,
+      "tipo": "accion",
+      "corte": true,
+      "pasa": "la calle entera se vuelve rave",
+      "mira": "Álvaro con los brazos arriba",
+      "cam": "lenta"
+    },
+    {
+      "de": 11.9,
+      "a": 14.7,
+      "tipo": "carta",
+      "corte": false,
+      "pasa": "entra su carta en 0,3 s y se queda quieta; detrás, la escena sigue casi parada",
+      "mira": "la carta, en el centro",
+      "cam": "quieta"
+    },
+    {
+      "de": 14.7,
+      "a": 17.2,
+      "tipo": "paso",
+      "corte": false,
+      "pasa": "misma pose, tres golpes, cada uno más tebeo; con el tercero, corte y silencio",
+      "mira": "la silueta",
+      "cam": "paso"
+    }
+  ]
+}

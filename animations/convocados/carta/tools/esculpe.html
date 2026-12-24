@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+// Le saca la profundidad y el relieve fino a los modelos de la película, vistos de frente y sin perspectiva. Lo usa esculpe.mjs.
+import * as T from 'three'; import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const r = new T.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }), modelos = {}, V = (a) => new T.Vector3(...a), rad = Math.PI / 180;
+async function pieza(p, n) {
+  const g = await (modelos[p.glb] ||= new GLTFLoader().loadAsync(p.glb)), o = g.scene; g.scene.traverse((x) => { x.visible = true; });
+  if (p.clip) { const m = new T.AnimationMixer(o); m.clipAction(g.animations.find((c) => c.name === p.clip)).play(); m.setTime(p.t || 0); }
+  for (const [h, e] of Object.entries(p.gira || {})) { const b = o.getObjectByName(h); if (!b) throw Error('no hay ' + h); b.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(...e.map((x) => x * rad)))); }
+  for (const [h, e] of Object.entries(p.escala || {})) o.getObjectByName(h).scale.multiplyScalar(e);
+  o.traverse((x) => {
+    if (!x.isMesh) return; x.frustumCulled = false; const de = x.material.name + ' ' + x.name + ' ' + (x.parent?.name || ''); if (p.solo && !new RegExp(p.solo).test(de)) x.visible = false; if (p.quita && new RegExp(p.quita).test(de)) x.visible = false;
+    const a = x.material; if (a.userData.hecho) { a.userData.id.value = n; return; } const m = new T.MeshStandardMaterial({ map: a.map, normalMap: a.normalMap, alphaTest: a.alphaTest, vertexColors: a.vertexColors, color: a.color, side: T.DoubleSide }); m.normalScale.copy(a.normalScale || new T.Vector2(1, 1)); m.name = a.name; m.userData = { hecho: 1, id: { value: n } };
+    m.onBeforeCompile = (s) => { s.uniforms.uId = m.userData.id; s.uniforms.uPaso = paso; s.uniforms.uCar = { value: /^careta/.test(a.name) ? 100 : 0 }; s.fragmentShader = 'uniform float uId, uPaso, uCar;\n' + s.fragmentShader.replace('#include <dithering_fragment>', 'gl_FragColor = uPaso < .5 ? vec4(normal.xy, gl_FragCoord.z, dot(diffuseColor.rgb, vec3(.3, .6, .1))) '
+        + ': uPaso < 1.5 ? vec4(nonPerturbedNormal.xy, uId + uCar, 1.) : vec4(pow(diffuseColor.rgb, vec3(1. / 2.2)) * uCar * .01, 1.);').replace('#include <tonemapping_fragment>', '').replace('#include <colorspace_fragment>', ''); };
+    x.material = m;
+  });
+  const q = new T.Group(); q.add(o); q.position.set(...(p.pos || [0, 0, 0])); q.rotation.set(...(p.rot || [0, 0, 0]).map((x) => x * rad)); q.scale.setScalar(p.tam || 1); return q;
+}
+const paso = { value: 0 };
+window.caja = async (p) => { const q = await pieza(p, 1); q.updateMatrixWorld(true); const b = new T.Box3(); q.traverse((x) => { if (x.isMesh && x.visible) { if (x.isSkinnedMesh) x.computeBoundingBox(); b.expandByObject(x); } }); return [b.min.toArray(), b.max.toArray()]; };
+window.saca = async ({ piezas, desde = [0, 0, 1], arriba = [0, 1, 0], centro = [0, 0, 0], alto = 2, fondo = 20, w, h, foto, corre = [0, 0] }) => {
+  const s = new T.Scene(); for (const [i, p] of piezas.entries()) s.add(await pieza(p, i + 1));
+  const a = alto * w / h, c = new T.OrthographicCamera(-a / 2, a / 2, alto / 2, -alto / 2, 0, fondo), d = V(desde).normalize(); c.up.set(...arriba); c.position.copy(V(centro)).addScaledVector(d, fondo / 2); c.lookAt(V(centro)); c.translateX(corre[0]); c.translateY(corre[1]); s.updateMatrixWorld(true);
+  s.add(new T.AmbientLight()); const R = new T.WebGLRenderTarget(w, h, { type: T.FloatType, minFilter: T.NearestFilter, magFilter: T.NearestFilter }); r.setClearColor(0, 0); const sale = [];
+  for (paso.value = 0; paso.value < 3; paso.value++) { r.setRenderTarget(R); r.clear(); r.render(s, c); const b = new Float32Array(w * h * 4); r.readRenderTargetPixels(R, 0, 0, w, h, b); sale.push(b); }
+  r.setRenderTarget(null); R.dispose(); const [A, B, C] = sale;
+  if (foto) { const l = document.createElement('canvas'); l.width = w; l.height = h; const x = l.getContext('2d'), I = x.createImageData(w, h); for (let i = 0; i < w * h; i++) { const y = h - 1 - (i / w | 0), j = (y * w + i % w) * 4, o = i * 4, n = B[j + 3]; const nx = A[j], ny = A[j + 1], nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)); I.data[o] = I.data[o + 1] = I.data[o + 2] = n ? 255 * Math.max(.06, Math.min(1, (-.4 * nx + .6 * ny + .69 * nz))) * (.45 + .55 * (1 - A[j + 2])) * 1.3 : 30; I.data[o + 3] = 255; if (B[j + 2] > 99) for (let e = 0; e < 3; e++) I.data[o + e] = C[j + e] * 255; } x.putImageData(I, 0, 0); return l.toDataURL('image/jpeg', .85); }
+  const t = new Float32Array(w * h * 10); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const j = ((h - 1 - y) * w + x) * 4, o = (y * w + x) * 10, n = B[j + 3]; t[o] = A[j]; t[o + 1] = A[j + 1]; t[o + 2] = (1 - A[j + 2]) * fondo; t[o + 3] = A[j + 3]; t[o + 4] = B[j]; t[o + 5] = B[j + 1]; t[o + 6] = n ? B[j + 2] : 0; t[o + 7] = C[j]; t[o + 8] = C[j + 1]; t[o + 9] = C[j + 2]; }
+  let z = ''; const u = new Uint8Array(t.buffer); for (let i = 0; i < u.length; i += 32768) z += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(z);
+};
+window.listo = 1;
+</script>

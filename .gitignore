@@ -4,3 +4,5 @@ dist/
 .dev.vars
 .claude/
 __pycache__/
+/media/convocados
+/.privado/

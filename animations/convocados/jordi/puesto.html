@@ -1,0 +1,15 @@
+<!doctype html><meta charset="utf-8"><title>El puesto de Jordi, por todos lados</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block}</style>
+<script type="module">
+// Para mirar los dos modelos que se lleva la arena. ?clip=escena|movil|no-puc|con-todo, ?giro=grados, ?alto=metros, ?t=segundo (quieto)
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const q = new URLSearchParams(location.search), base = '/media/convocados/jordi/', R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.append(R.domElement); R.toneMapping = THREE.AgXToneMapping; R.setPixelRatio(Math.min(devicePixelRatio, 2));
+const E = new THREE.Scene(), C = new THREE.PerspectiveCamera(38, 1, .1, 60); E.background = new THREE.Color('#1d2433'); E.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment()).texture; E.environmentIntensity = .7;
+const sol = new THREE.DirectionalLight('#ffd9a8', 3); sol.position.set(2, 5, 4); E.add(sol);
+const l = new GLTFLoader(), [p, j] = await Promise.all([l.loadAsync(base + 'puesto.glb'), l.loadAsync(base + 'jordi.glb')]); E.add(p.scene, j.scene); j.scene.traverse((o) => { o.frustumCulled = false; if (o.material?.name === 'careta') o.material = new THREE.MeshBasicMaterial({ map: o.material.map, toneMapped: false }); });
+const m = new THREE.AnimationMixer(j.scene), c = j.animations.find((a) => a.name === (q.get('clip') || 'escena')); m.clipAction(c).play(); const pincho = p.scene.getObjectByName('Pincho');
+const tam = () => { R.setSize(innerWidth, innerHeight); C.aspect = innerWidth / innerHeight; C.updateProjectionMatrix(); }; tam(); addEventListener('resize', tam);
+const pinta = (s, giro) => { m.setTime(s % c.duration); pincho.rotation.y = s * .65; C.position.set(.3 + 6 * Math.sin(giro), +(q.get('alto') || 3.2), .4 + 6 * Math.cos(giro)); C.lookAt(.3, 1.2, .4); R.render(E, C); };
+window.pinta = pinta; if (q.has('t')) pinta(+q.get('t'), +(q.get('giro') || 0) * Math.PI / 180); else R.setAnimationLoop((t) => pinta(t / 1000, t / 4000)); window.LISTO = true;
+</script>

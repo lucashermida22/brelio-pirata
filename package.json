@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && npm run build:la-ultima",
+    "build:la-ultima": "vite build --config vite.la-ultima.config.js",
     "preview": "vite preview",
     "atajos": "node scripts/atajos.mjs",
     "upload-media": "node scripts/upload-media.mjs"

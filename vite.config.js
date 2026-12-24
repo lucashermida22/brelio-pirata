@@ -60,8 +60,9 @@ function mediaPlugin() {
     const url = new URL(req.url, 'http://x');
     if (url.pathname.startsWith('/media/')) {
       let key; try { key = decodeURIComponent(url.pathname.slice(7)); } catch { res.statusCode = 400; return res.end(); }
-      const file = path.join(MEDIA_DIR, key);
-      if (!file.startsWith(MEDIA_DIR + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; return res.end('No encontrado'); }
+      const dir = key.startsWith('convocados/') && fs.existsSync(path.join(root,'.privado','convocados')) ? path.join(root,'.privado') : MEDIA_DIR;
+      const file = path.join(dir,key);
+      if (!file.startsWith(dir + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) { res.statusCode = 404; return res.end('No encontrado'); }
       const size = fs.statSync(file).size, type = TYPES[extOf(file)] || 'application/octet-stream';
       res.setHeader('content-type', type); res.setHeader('accept-ranges', 'bytes'); res.setHeader('cache-control', 'no-cache');
       const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
@@ -125,7 +126,7 @@ function bundleMedia() {
     apply: 'build',
     closeBundle() {
       const out = path.join(root, 'dist', '_media');
-      if (fs.existsSync(MEDIA_DIR)) fs.cpSync(MEDIA_DIR, out, { recursive: true });
+      if (fs.existsSync(MEDIA_DIR)) fs.cpSync(MEDIA_DIR, out, { recursive: true, filter: src => src !== path.join(MEDIA_DIR,'convocados') });
     },
   };
 }
@@ -144,5 +145,8 @@ export default defineConfig({
   resolve: { alias: { '@kit': path.join(root, 'app/versus/kit.js') } },
   server: { proxy: proxyCfg },
   preview: { proxy: proxyCfg },
+  // three por WebGPU solo se importa al abrir algunas escenas: si vite lo descubre a media animación, lo empaqueta otra vez, quedan dos copias de three y la escena sale rota
+  optimizeDeps: { include: ['three/webgpu', 'three/tsl', ...['BloomNode', 'GTAONode', 'SharpenNode', 'TAAUNode'].map((n) => `three/examples/jsm/tsl/display/${n}.js`)] },
+  worker: { format: 'es' },
   build: { outDir: 'dist', emptyOutDir: true, chunkSizeWarningLimit: 800 },
 });
