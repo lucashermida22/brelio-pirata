@@ -28,7 +28,7 @@ export async function play(sitio, { alAcabar = () => {}, datos = false } = {}) {
   const Z = zonas(), nombres = [...new Set(M.tramos.map((g) => g.zona).filter(Boolean))]; let m = null, ancho = 0, alto = 0;
   const mide = () => { const w = sala.clientWidth, h = sala.clientHeight; if (w === ancho && h === alto) return; ancho = w; alto = h; const d = Math.min(devicePixelRatio || 1, 2, ANCHO / w); m?.tam(w, h, d); papel.width = Math.round(w * d); papel.height = Math.round(h * d); };
   // el encuadre está pensado para 16:9: en una pantalla más ancha se recorta un poco por arriba y por abajo
-  const cam = (z, s) => { const c = Z[z].zona.cam?.(s) ?? m.cam(s), k = pinza((alto / ancho) / (9 / 16), z === 'asoma' ? 1 : 0.76, 1.6); return { ...c, fov: 2 * Math.atan(Math.tan(c.fov * Math.PI / 360) * k) * 180 / Math.PI }; };
+  const cam = (z, s) => { const c = Z[z].zona.cam?.(s, alto / ancho) ?? m.cam(s), k = pinza((alto / ancho) / (9 / 16), z === 'asoma' ? 1 : 0.76, 1.6); return { ...c, fov: 2 * Math.atan(Math.tan(c.fov * Math.PI / 360) * k) * 180 / Math.PI }; };
   const rotas = new Set();
   try {
     m = await motor({ canvas: lienzo, zona: Z[nombres[0]].zona, senal: corta.signal, avisa: (s) => console.info('[corta]', s) }); mide();
@@ -44,7 +44,7 @@ export async function play(sitio, { alAcabar = () => {}, datos = false } = {}) {
   const calla = () => { son.calla(); sPapel?.calla(); sPapel = null; };
   const marcha = (si) => { if (si && t >= M.dur - 0.05) t = 0; corre = si; antes = 0; if (si) { ac.resume(); suena(); } else calla(); };
   const irA = (x) => { t = pinza(x, 0, M.dur - 0.05); de = -1; if (corre) suena(); };
-  const asoma = () => { sala.classList.add('mira'); clearTimeout(dormir); dormir = setTimeout(() => sala.classList.remove('mira'), 2200); }; sala.addEventListener('pointermove', asoma);
+  const desde = performance.now() + 3000, asoma = () => { if (performance.now() < desde) return; sala.classList.add('mira'); clearTimeout(dormir); dormir = setTimeout(() => sala.classList.remove('mira'), 2200); }; sala.addEventListener('pointermove', asoma);
 
   function pinta(dt) {
     mide(); const i = M.cual(t), T = M.tramos[i], x = t - T.a, corte = i !== de; if (corte) { de = i; pintado = false; }
@@ -63,7 +63,7 @@ export async function play(sitio, { alAcabar = () => {}, datos = false } = {}) {
     pinta(corre ? real : 1 / 60);
   }
   const deja = vigilaPestana(() => { antes = 0; if (corre) suena(); }), tapa = () => { if (document.hidden) calla(); }; document.addEventListener('visibilitychange', tapa);
-  carga.remove(); asoma(); const mando = { M, irA, marcha, asoma, get t() { return t; }, get corre() { return corre; }, get m() { return m; }, pinta(x) { corre = false; t = x; de = -1; pinta(1 / 60); return m?.espera(); },
+  carga.remove(); const mando = { M, irA, marcha, asoma, get t() { return t; }, get corre() { return corre; }, get m() { return m; }, pinta(x) { corre = false; t = x; de = -1; pinta(1 / 60); return m?.espera(); },
     fuera() { corre = false; cancelAnimationFrame(rueda); calla(); deja(); document.removeEventListener('visibilitychange', tapa); corta.abort(new Error('cerrada')); m?.fuera(); maestro.disconnect(); sala.remove(); } };
   if (!datos) { marcha(true); rueda = requestAnimationFrame(va); }
   return mando;
