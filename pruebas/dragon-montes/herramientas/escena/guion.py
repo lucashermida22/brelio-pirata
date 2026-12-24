@@ -1,6 +1,6 @@
 """La escena del dragón, plano a plano. Todo sale de aquí: cámara, vuelo, postura y sol de cada imagen.
    python3 guion.py ver <plano> t1,t2,...    imágenes sueltas en la nube
-   python3 guion.py graba guion.bin          lo que lee la app del Mac (orden «escena»)"""
+   python3 guion.py graba guion.bin [planos]  lo que lee la app del Mac (orden «escena»); el segundo guion, aspectos.bin, lleva aspectos,fuego"""
 import sys,json,numpy as np
 from guion_util import *
 def marco(e,w,h):
@@ -8,7 +8,9 @@ def marco(e,w,h):
     tx=np.tan(R(e['fov'])/2);ty=tx*h/w;M[0:3]=c;M[4:7]=x*tx;M[7]=e.get('lente',.05);M[8:11]=y*ty;M[12:15]=z;M[15]=e.get('foco') or (np.array(e['pos'])-c)@z
     el=R(12.876);a=R(e.get('sol',335));s=np.array([np.sin(a)*np.cos(el),np.sin(el),-np.cos(a)*np.cos(el)]);M[16:19]=s;M[19]=np.cos(R(.27));M[20:23]=e.get('luz',[4.14,3.70,2.386])
     M[24:28]=[e.get('bruma',2.2e-5),700,1,np.arctan2(s[2],s[0])-R(49.438)];M[28:40]=np.c_[rot(*e['giro']),e['pos']].ravel();M[40:44]=[0,134,407652/3,J['alt']]
-    M[44:48]=[e.get('expo',1.5),1.5,2*tx/w,e.get('rebotes',5)];M[48:52]=[781000-J['cx'],-(4732944-J['cy']),1/6144,1];return M
+    M[44:48]=[e.get('expo',1.5),1.5,2*tx/w,e.get('rebotes',5)];
+    if 'fuego' in e:b,dd,f=e['fuego'];M[20:23]=b;M[23]=f;M[24:27]=dd
+    M[48:52]=[781000-J['cx'],-(4732944-J['cy']),1/6144,1];return M
 from planos import PLANOS   # nombre -> (duración, función t -> estado)
 def estados(nombre,t,obt=.5):
     dur,f=PLANOS[nombre];h=obt/FPS/2;return f(t-h),f(t+h)
@@ -28,7 +30,7 @@ if __name__=='__main__':
         while len(I)%c:I.append(I[0]*0)
         cv2.imwrite(f'/tmp/v/{sys.argv[2]}.jpg',np.vstack([np.hstack(I[i:i+c]) for i in range(0,len(I),c)]),[1,92])
     else:
-        N=[(k,int(round(PLANOS[k][0]*FPS))) for k in PLANOS];T=sum(n for _,n in N);M=np.zeros((T,2,56),'f4');H=np.zeros((T,2,134,3,4),'f4');i=0
+        N=[(k,int(round(PLANOS[k][0]*FPS))) for k in (sys.argv[3].split(',') if len(sys.argv)>3 else ('abre','roza','quieto'))];T=sum(n for _,n in N);M=np.zeros((T,2,56),'f4');H=np.zeros((T,2,134,3,4),'f4');i=0
         for k,n in N:
             for q in range(n):
                 for s,e in enumerate(estados(k,q/FPS)):M[i,s]=marco(e,16,9);H[i,s]=DR.huesos(DR.mundo(e['postura']))

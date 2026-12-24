@@ -62,7 +62,7 @@ inline void base(float3 n, thread float3 &a, thread float3 &b) { float s = n.z >
 inline float3 cono(float3 d, float cosm, float2 u) { float c = 1.f - u.x * (1.f - cosm), s = sqrt(max(0.f, 1.f - c * c)), f = 2.f * PI * u.y; float3 a, b; base(d, a, b); return normalize(a * (cos(f) * s) + b * (sin(f) * s) + d * c); }
 inline float3 coseno(float3 n, float2 u) { float r = sqrt(u.x), f = 2.f * PI * u.y; float3 a, b; base(n, a, b); return normalize(a * (r * cos(f)) + b * (r * sin(f)) + n * sqrt(max(0.f, 1.f - u.x))); }
 
-struct Mat { float3 col; float rug; float3 N; float3 tr; float f0; };
+struct Mat { float3 col; float rug; float3 N; float3 tr; float f0; float3 tono; };   // tono: color del reflejo, blanco salvo en los metales
 struct Guia { Mat m; Toque h; float3 p, V; };                         // lo primero que ve el píxel: guía para limpiar el grano
 
 struct Escena {
@@ -92,6 +92,28 @@ struct Escena {
   Toque choca(float3 o, float3 d, float tmax) const; bool tapa(float3 o, float3 d, float tmax) const;
 #endif
 
+  // el aspecto va en las centenas de los rebotes: 0 real, 1 dragón de oro, 2 dibujo a tinta, 3 distancia al dragón (para las ondas)
+  int aspecto() const { return M.ajuste.w < 0.f ? 0 : int(M.ajuste.w) / 100; }
+  // 4 es el fuego: el sitio de la boca y los segundos que lleva viajan en esol, y hacia dónde sopla, en aire.xyz; sol y bruma quedan fijos
+  bool arde() const { return aspecto() == 4; }
+  float3 sol() const { return arde() ? f3(4.14f, 3.70f, 2.386f) : M.esol.xyz; }
+  float agua_() const { return arde() ? 2.2e-5f : M.aire.x; } float capa() const { return arde() ? 700.f : M.aire.y; } float limpio() const { return arde() ? 1.f : M.aire.z; }
+
+  float largo() const { return .5f * smoothstep(0.f, .45f, M.esol.w) + max(0.f, M.esol.w - .45f) * 14.f; }
+  float3 brasa(float x) const { return mix(mix(f3(1.f, .07f, .004f), f3(1.f, .17f, .012f), sat(x * 2.f)), f3(1.f, .36f, .05f), sat(x * 2.f - 1.f)); }
+  // lo que brilla y lo que tapa la llamarada en un punto
+  float llama(float3 p, thread float &alto) const {
+    float3 v = p - M.esol.xyz, D = M.aire.xyz; float L = largo(), x = dot(v, D), r = length(v - D * x), R = .10f + .20f * max(x, 0.f) + .012f * x * x; alto = 0.f; if (x < -.3f || x > L || r > R * 1.5f) return 0.f;
+    float t = M.esol.w, k = 1.f / (.35f + .10f * x); float3 q = (v - D * (t * 19.f)) * k; float n = fbm(q * 2.2f, 5), m = fbm(q * 5.5f + f3(n * 2.f), 3);
+    float b = 1.f - r / R + (n - .5f) * 4.2f + (m - .5f) * 1.8f; b *= smoothstep(-.3f, .1f, x) * (1.f - smoothstep(.72f, 1.f, x / max(L, .1f))); b = sat(b * 1.25f); alto = b; return b * smoothstep(0.f, .35f, t);
+  }
+  float3 fuego(float3 o, float3 d, float tmax, thread uint &s, thread float3 &T) const {
+    float3 c = M.esol.xyz + M.aire.xyz * (largo() * .5f); float ra = largo() * .5f + .8f + largo() * .22f; float3 oc = o - c; float b = dot(oc, d), q = b * b - dot(oc, oc) + ra * ra; T = f3(1.f); if (q <= 0.f) return f3(0.f);
+    q = sqrt(q); float t0 = max(0.f, -b - q), t1 = min(tmax, -b + q); if (t1 <= t0) return f3(0.f); const int N = 30; float dt = (t1 - t0) / float(N), u = azar(s); float3 S = f3(0.f); float tr = 1.f;
+    for (int i = 0; i < N && tr > .02f; i++) { float h, e = llama(o + d * (t0 + (float(i) + u) * dt), h); if (e <= 0.f) continue; float a = 1.f - exp(-e * 2.2f * dt); S += brasa(h) * (tr * a * (.04f + 2.5f * h * h * h * h)); tr *= 1.f - a; }
+    T = f3(tr); return S;
+  }
+
   float3 firmamento(float3 d) const { constexpr sampler s(filter::linear, s_address::repeat, t_address::clamp_to_edge);
     float az = (atan2(d.z, d.x) - M.aire.w) / (2.f * PI) + .5f, el = asin(clamp(d.y, -1.f, 1.f)); float3 c = cielo.sample(s, f2(fract(az), clamp(.5f - el / PI, .0005f, .496f)), level(0.f)).xyz;
     // la foto acaba en el horizonte del mar; por debajo, la calima de esa parte del cielo, para que no baje a rayas detrás de los montes
@@ -102,15 +124,15 @@ struct Escena {
   float3 suave(float3 d) const { float3 c = firmamento(d); return c * min(1.f, 8.f / max(lum(c), 1e-4f)); }
 
   // bruma: dispersión del aire (Rayleigh) y de la humedad del valle (Mie), que se adelgazan con la altura
-  float3 sigR(float y) const { return f3(5.8f, 13.5f, 33.1f) * (1e-6f * M.aire.z) * exp(-(y + M.pose.w) / 8000.f); }
-  float sigM(float y) const { return M.aire.x * exp(-y / M.aire.y); }
+  float3 sigR(float y) const { return f3(5.8f, 13.5f, 33.1f) * (1e-6f * limpio()) * exp(-(y + M.pose.w) / 8000.f); }
+  float sigM(float y) const { return agua_() * exp(-y / capa()); }
   float opt(float y0, float dy, float t, float H) const { float k = dy * t / H; return exp(-y0 / H) * t * (abs(k) < 1e-3f ? 1.f - k * .5f : (1.f - exp(-k)) / k); }
-  float3 pasa(float3 o, float3 d, float t) const { float r = opt(o.y + M.pose.w, d.y, t, 8000.f), m = opt(o.y, d.y, t, M.aire.y); return exp(-(f3(5.8f, 13.5f, 33.1f) * (1e-6f * M.aire.z) * r + f3(M.aire.x * m * 1.05f))); }
+  float3 pasa(float3 o, float3 d, float t) const { float r = opt(o.y + M.pose.w, d.y, t, 8000.f), m = opt(o.y, d.y, t, capa()); return exp(-(f3(5.8f, 13.5f, 33.1f) * (1e-6f * limpio()) * r + f3(agua_() * m * 1.05f))); }
   float3 bruma(float3 o, float3 d, float t, thread uint &s) const {
     // un punto del aire al azar, repartido según lo que dispersa
-    float3 R = f3(5.8f, 13.5f, 33.1f) * (1e-6f * M.aire.z); float a = .3f / max(t, 1.f) + 2e-5f, u = azar(s), e = 1.f - exp(-a * t), x = -log(1.f - u * e) / a, pdf = a * exp(-a * x) / e;
+    float3 R = f3(5.8f, 13.5f, 33.1f) * (1e-6f * limpio()); float a = .3f / max(t, 1.f) + 2e-5f, u = azar(s), e = 1.f - exp(-a * t), x = -log(1.f - u * e) / a, pdf = a * exp(-a * x) / e;
     float3 p = o + d * x; float3 sr = sigR(p.y); float sm = sigM(p.y); float c = dot(d, M.sol.xyz), fr = 3.f / (16.f * PI) * (1.f + c * c), g = .76f, fm = (1.f - g * g) / (4.f * PI * pow(1.f + g * g - 2.f * g * c, 1.5f));
-    float3 L = f3(0.f); if (!tapa(p, cono(M.sol.xyz, M.sol.w, f2(azar(s), azar(s))), 6e4f)) L = M.esol.xyz * (sr * fr + f3(sm * (fm * .85f + .15f / (4.f * PI))));
+    float3 L = f3(0.f); if (!tapa(p, cono(M.sol.xyz, M.sol.w, f2(azar(s), azar(s))), 6e4f)) L = sol() * (sr * fr + f3(sm * (fm * .85f + .15f / (4.f * PI))));
     float3 w = cono(f3(0.f, 1.f, 0.f), -.15f, f2(azar(s), azar(s)));                 // el cielo, desde un lado cualquiera
     L += (sr + f3(sm)) * suave(w) * (w.y > 0.f ? .575f : .4f) * 1.35f; (void)R;  // 1,35: lo que rebota la nieve y el propio aire
     return L * pasa(o, d, x) / pdf;
@@ -129,7 +151,9 @@ struct Escena {
     if (dot(Ng, d) > 0.f) { Ng = -Ng; if (ala) m.N = -m.N; }
     m.col = tope3((c4.xyz * c4.xyz * (c4.xyz * .305f + f3(.682f)) + c4.xyz * .0125f) * (ala ? 1.5f : 1.75f), .8f); m.rug = clamp(o.y, .16f, 1.f); m.f0 = .045f; m.tr = f3(0.f);
     if (ala) { float k = max(max(m.col.x, max(m.col.y, m.col.z)), .02f); m.tr = m.col / k * f3(.85f, .36f, .16f) * (c4.w * .42f); }
-    m.col = m.col * mix(1.f, o.x, .5f); return m;
+    m.col = m.col * mix(1.f, o.x, .5f); m.tono = f3(1.f);
+    if (aspecto() == 1) { m.f0 = .96f; m.tono = f3(1.f, .71f, .29f) * mix(.8f, 1.12f, o.x); m.col = f3(0.f); m.tr = f3(0.f); m.rug = ala ? .30f : clamp(o.y * .42f, .14f, .34f); m.N = normalize(mix(n * (dot(n, m.N) < 0.f ? -1.f : 1.f), m.N, .8f)); }
+    return m;
   }
 
   Mat monte(Toque h, float3 d, float dist, thread float3 &p, thread float3 &Ng) const {
@@ -137,7 +161,7 @@ struct Escena {
     float3 pa = float3(T[a].p), pb = float3(T[b].p), pc = float3(T[c].p); p = pa * w.x + pb * w.y + pc * w.z; Ng = normalize(cross(pb - pa, pc - pa)); if (Ng.y < 0.f) Ng = -Ng;
     float3 n = f3(0.f); float nv = 0.f; uint q[3] = { T[a].n, T[b].n, T[c].n };
     for (int k = 0; k < 3; k++) { float x = float(q[k] & 4095u) / 4095.f * 2.f - 1.f, z = float((q[k] >> 12u) & 4095u) / 4095.f * 2.f - 1.f; n += f3(x, sqrt(max(0.f, 1.f - x * x - z * z)), z) * w[k]; nv += float(q[k] >> 24u) / 255.f * w[k]; }
-    n = normalize(n); constexpr sampler s(filter::linear, mip_filter::linear, address::repeat); float pix = dist * M.ajuste.z; Mat m; m.tr = f3(0.f);
+    n = normalize(n); constexpr sampler s(filter::linear, mip_filter::linear, address::repeat); float pix = dist * M.ajuste.z; Mat m; m.tr = f3(0.f); m.tono = f3(1.f);
     // roca: la misma foto a tres tamaños, proyectada por el lado que mira la pared
     float3 A = abs(n); A = A * A * A; A = A / (A.x + A.y + A.z); float2 gr = f2(0.f, 0.f); float l1 = 1.f, l2 = 1.f; float3 bump = f3(0.f); float tam[3] = { 23.f, 97.f, 410.f };
     for (int k = 0; k < 3; k++) { float lod = max(0.f, log2(pix / (tam[k] / 2048.f)));  if (lod > 9.f) continue; float g = k == 0 ? 1.f : (k == 1 ? .8f : .45f);
@@ -164,7 +188,7 @@ struct Escena {
   float3 refleja(Mat m, float3 V, float3 L) const {   // GGX más difusa, por el coseno
     float nl = dot(m.N, L), nv = max(dot(m.N, V), .02f); if (nl <= 0.f) return f3(0.f);
     float3 H = normalize(V + L); float a = m.rug * m.rug, a2 = a * a, nh = sat(dot(m.N, H)), q = nh * nh * (a2 - 1.f) + 1.f, F = m.f0 + (1.f - m.f0) * pow(1.f - sat(dot(V, H)), 5.f);
-    float g = .5f / max(nl * sqrt(nv * nv * (1.f - a2) + a2) + nv * sqrt(nl * nl * (1.f - a2) + a2), 1e-5f); return (m.col * ((1.f - F) / PI) + f3(a2 / (PI * q * q) * g * F)) * nl;
+    float g = .5f / max(nl * sqrt(nv * nv * (1.f - a2) + a2) + nv * sqrt(nl * nl * (1.f - a2) + a2), 1e-5f); return (m.col * ((1.f - F) / PI) + m.tono * (a2 / (PI * q * q) * g * F)) * nl;
   }
 
   // la maqueta: solo la malla, con el dragón pintado por la orientación de cada cara y sus triángulos a la vista
@@ -179,12 +203,39 @@ struct Escena {
     return mix(c, h.que == 1u ? f3(1.f, 1.f, 1.f) * .95f : f3(.16f, .30f, .42f), raya * (h.que == 1u ? .5f : .3f));
   }
 
+  // cómic: colores planos, tramas de puntos y rayado, y la línea de tinta donde cambian la cosa, la hondura o la cara
+  float3 cara(Toque h) const { uint a, b, c; float3 w = f3(1.f - h.b.x - h.b.y, h.b.x, h.b.y);
+    if (h.que == 1u) { a = Di[h.tri * 3u]; b = Di[h.tri * 3u + 1u]; c = Di[h.tri * 3u + 2u]; return normalize(abre(D[a].n) * w.x + abre(D[b].n) * w.y + abre(D[c].n) * w.z); }
+    a = Ti[h.tri * 3u]; b = Ti[h.tri * 3u + 1u]; c = Ti[h.tri * 3u + 2u]; float3 n = normalize(cross(float3(T[b].p) - float3(T[a].p), float3(T[c].p) - float3(T[a].p))); return n.y < 0.f ? -n : n; }
+  float3 tinta(float3 o, float3 d, float2 q) const { float3 c = dibujo(o, d, q); float g = lum(c); c = f3(g) + (c - f3(g)) * 1.25f; return f3(max(c.x, 0.f), max(c.y, 0.f), max(c.z, 0.f)) * .62f; }
+  float3 dibujo(float3 o, float3 d, float2 q) const {
+    Toque h = choca(o, d, 6e4f); float2 z = f2(q.x * 16.f / 9.f, q.y); float linea = 0.f; float3 n = h.que == 0u ? f3(0.f) : cara(h); if (dot(n, d) > 0.f && h.que == 1u) n = -n;
+    float g = h.que == 1u ? 3.6f : 2.2f;                                               // grueso del trazo, en píxeles de 1440
+    float3 u = normalize(M.ex.xyz), v = normalize(M.ey.xyz); float e = g * length(M.ex.xyz) * 2.f / 2560.f;
+    for (int k = 0; k < 4; k++) { float a = PI * (.25f + .5f * float(k)); Toque i = choca(o, normalize(d + (u * cos(a) + v * sin(a)) * e), 6e4f);
+      if (i.que != h.que) linea = 1.f; else if (h.que != 0u) { float dz = abs(i.t - h.t) / min(i.t, h.t); float3 ni = cara(i); if (h.que == 1u && dot(ni, d) > 0.f) ni = -ni; float caida = max(-dot(n, d), .08f);
+        if (h.que == 1u ? dz > .012f / caida || dot(ni, n) < .55f : dz > .05f / caida) linea = 1.f; } }
+    float2 r1 = f2(z.x * .8f + z.y * .6f, z.y * .8f - z.x * .6f) * 48.f, c1 = f2(fract(r1.x) - .5f, fract(r1.y) - .5f); float punto = sqrt(c1.x * c1.x + c1.y * c1.y); float raya = abs(fract((z.x + z.y) * 38.f) - .5f) * 2.f;
+    if (h.que == 0u) { // el cielo: rayos que salen del dragón y trama que se abre hacia arriba
+      float3 p0 = f3(M.m0.w, M.m1.w, M.m2.w) - o; float zc = dot(p0, M.ez.xyz); float2 c = f2(dot(p0, M.ex.xyz) / dot(M.ex.xyz, M.ex.xyz) / zc * 16.f / 9.f, dot(p0, M.ey.xyz) / dot(M.ey.xyz, M.ey.xyz) / zc), w = z - c; float a = atan2(w.y, w.x) / (2.f * PI) + .5f;
+      float ray = fract(a * 22.f) < .5f ? 1.f : 0.f; float3 col = mix(f3(1.f, .62f, .03f), f3(1.f, .34f, .02f), ray); return punto < sat(d.y * 1.6f + .05f) * .75f ? f3(.85f, .05f, .10f) : col; }
+    if (linea > 0.f) return f3(.004f, .002f, .010f);
+    float3 p, Ng; Mat m; if (h.que == 1u) m = piel(h, d, 2.5f, p, Ng); else m = monte(h, d, h.t * 2.f, p, Ng);
+    float3 N = h.que == 1u ? normalize(n + m.N * .9f) : m.N; float l = dot(N, M.sol.xyz); if (l > 0.f && tapa(p + Ng * (.02f + h.t * 2e-5f), M.sol.xyz, 6e4f)) l = 0.f;
+    if (h.que == 1u) { bool ala = float(h.tri) >= M.pose.z; if (ala && m.tr.x > .02f && l <= 0.f) l = .30f;
+      float3 a = ala ? f3(1.f, .10f, .28f) : f3(.02f, .72f, .52f), b = ala ? f3(.34f, .01f, .30f) : f3(.02f, .10f, .42f); if (pow(sat(dot(N, normalize(M.sol.xyz - d))), 24.f) > .45f && l > 0.f) return f3(1.f, .95f, .60f);
+      if (l > .42f) return a; if (l > .10f) return raya < .38f ? b : a; return raya < .22f ? f3(.004f, .002f, .010f) : b; }
+    bool nieva = lum(m.col) > .42f; float3 b = f3(.13f, .10f, .62f), a = nieva ? f3(1.7f, 1.6f, 1.35f) : f3(.42f, .20f, .62f); float le = exp(-h.t / 9000.f); b = mix(f3(.62f, .22f, .55f), b, le);
+    if (l > .16f) return nieva || raya > .3f ? a : b; if (l > .03f) return punto < .42f ? b : a; return nieva ? b : mix(b, f3(.01f, .005f, .05f), le * .8f);
+  }
+
   float3 camino(float3 o, float3 d, thread uint &s, thread Guia &G) const {
-    float3 L = f3(0.f), P = f3(1.f); float rec = 0.f; int nb = int(M.ajuste.w);
+    float3 L = f3(0.f), P = f3(1.f); float rec = 0.f; int nb = int(M.ajuste.w) % 100;
     for (int b = 0; b <= nb; b++) {
       Toque h = choca(o, d, 6e4f);
       if (b == 0) { G.h = h; G.V = -d; }
-      if (h.que == 0u) { float3 c = b > 0 ? suave(d) : firmamento(d); if (b == 0 && dot(d, M.sol.xyz) > M.sol.w) c += M.esol.xyz / (2.f * PI * (1.f - M.sol.w)); L += P * c; break; }
+      if (b == 0 && arde()) { float3 T; L += fuego(o, d, h.que == 0u ? 100.f : h.t, s, T); P = P * T; }
+      if (h.que == 0u) { float3 c = b > 0 ? suave(d) : firmamento(d); if (b == 0 && dot(d, M.sol.xyz) > M.sol.w) c += sol() / (2.f * PI * (1.f - M.sol.w)); L += P * c; break; }
       if (b == 0 || h.t > 300.f) L += P * bruma(o, d, h.t, s);
       P = P * pasa(o, d, h.t); rec += h.t; float3 p, Ng; Mat m;
       if (h.que == 1u) m = piel(h, d, max(0.f, log2(rec * M.ajuste.z / .0052f)), p, Ng); else m = monte(h, d, rec * (b == 0 ? 1.f : 4.f), p, Ng);
@@ -192,13 +243,16 @@ struct Escena {
       float eps = h.que == 1u ? .004f : .02f + h.t * 2e-5f; float3 V = -d, pf = p + Ng * eps, pd = p - Ng * eps;
       float3 l = cono(M.sol.xyz, M.sol.w, f2(azar(s), azar(s))); float cg = dot(Ng, l); float3 f = f3(0.f);
       if (cg > 0.f) f = refleja(m, V, l); else if (m.tr.x > 0.f) f = m.tr / PI * (-cg);
-      if (lum(f) > 0.f && !tapa(cg > 0.f ? pf : pd, l, 6e4f)) { float3 c = P * f * M.esol.xyz; if (b > 0) c = c * min(1.f, M.ajuste.y / max(lum(c), 1e-4f)); L += c; }
+      if (lum(f) > 0.f && !tapa(cg > 0.f ? pf : pd, l, 6e4f)) { float3 c = P * f * sol(); if (b > 0) c = c * min(1.f, M.ajuste.y / max(lum(c), 1e-4f)); L += c; }
+      if (arde()) {   // la llamarada alumbra: un punto suyo al azar
+        float k = largo(); float3 q = M.esol.xyz + M.aire.xyz * (.15f + azar(s) * k * .7f) - p; float r2 = dot(q, q), r = sqrt(r2); q = q / r; if (dot(Ng, q) > 0.f || m.tr.x > 0.f) { float cq = dot(Ng, q); float3 g = cq > 0.f ? refleja(m, V, q) : m.tr / PI * (-cq);
+          if (lum(g) > 0.f && !tapa(cq > 0.f ? pf : pd, q, r * .98f)) { float3 c = P * g * f3(1.f, .30f, .045f) * (smoothstep(0.f, .4f, M.esol.w) * (5.f + 9.f * min(k, 8.f)) * (.85f + .3f * ruido(f3(M.esol.w * 17.f, 0.f, 0.f))) / (r2 + .12f)); L += c * min(1.f, 6.f / max(lum(c), 1e-4f)); } } }
       if (b == nb) break;
       // siguiente rebote
-      float F = m.f0 + (1.f - m.f0) * pow(1.f - sat(dot(V, m.N)), 5.f) * (1.f - m.rug * .7f), ps = clamp(F * 2.f, .08f, .6f), pt = lum(m.tr) > 0.f ? .35f * (1.f - ps) : 0.f, u = azar(s);
+      float F = m.f0 + (1.f - m.f0) * pow(1.f - sat(dot(V, m.N)), 5.f) * (1.f - m.rug * .7f), ps = m.f0 > .5f ? 1.f : clamp(F * 2.f, .08f, .6f), pt = lum(m.tr) > 0.f ? .35f * (1.f - ps) : 0.f, u = azar(s);
       if (u < ps) { float a = m.rug * m.rug, x = azar(s), y = azar(s), c = sqrt((1.f - x) / (1.f + (a * a - 1.f) * x)), sn = sqrt(max(0.f, 1.f - c * c)); float3 A, B; base(m.N, A, B); float3 H = A * (cos(2.f * PI * y) * sn) + B * (sin(2.f * PI * y) * sn) + m.N * c; d = reflect(d, H);
         float nl = dot(m.N, d), nv = max(dot(m.N, V), .02f), vh = sat(dot(V, H)); if (nl <= 0.f || dot(Ng, d) <= 0.f) break; float a2 = a * a, g = .5f / max(nl * sqrt(nv * nv * (1.f - a2) + a2) + nv * sqrt(nl * nl * (1.f - a2) + a2), 1e-5f);
-        P = P * ((m.f0 + (1.f - m.f0) * pow(1.f - vh, 5.f)) * g * nl * 4.f * vh / max(c, 1e-3f) / ps); o = pf; }
+        P = P * m.tono * ((m.f0 + (1.f - m.f0) * pow(1.f - vh, 5.f)) * g * nl * 4.f * vh / max(c, 1e-3f) / ps); o = pf; }
       else if (u < ps + pt) { d = coseno(-Ng, f2(azar(s), azar(s))); P = P * m.tr / pt; o = pd; }
       else { d = coseno(m.N, f2(azar(s), azar(s))); if (dot(Ng, d) <= 0.f) break; P = P * m.col * ((1.f - F) / (1.f - ps - pt)); o = pf; }
       float k = max(P.x, max(P.y, P.z)); if (k > 6.f) P = P * (6.f / k);
@@ -211,7 +265,10 @@ struct Escena {
     float jx = azar(s) + azar(s) - .5f, jy = azar(s) + azar(s) - .5f;                 // filtro de tienda
     float2 q = f2((float(g.x) + jx) / float(M.num.x) * 2.f - 1.f, 1.f - (float(g.y) + jy) / float(M.num.y) * 2.f);
     float3 d = M.ez.xyz + M.ex.xyz * q.x + M.ey.xyz * q.y; float r = sqrt(azar(s)) * M.ex.w, f = 2.f * PI * azar(s);
-    float3 u = normalize(M.ex.xyz), v = normalize(M.ey.xyz), k = u * (r * cos(f)) + v * (r * sin(f)); if (M.ajuste.w < 0.f) return maqueta(M.ojo.xyz, normalize(d)); Guia G; return camino(M.ojo.xyz + k, normalize(d * M.ez.w - k), s, G);
+    float3 u = normalize(M.ex.xyz), v = normalize(M.ey.xyz), k = u * (r * cos(f)) + v * (r * sin(f)); if (M.ajuste.w < 0.f) return maqueta(M.ojo.xyz, normalize(d));
+    if (aspecto() == 2) return tinta(M.ojo.xyz, normalize(d), q);
+    if (aspecto() == 3) { Toque h = choca(M.ojo.xyz, normalize(d), 6e4f); return f3(h.que == 0u ? 1.f : min(log2(1.f + length(M.ojo.xyz + normalize(d) * h.t - f3(M.m0.w, M.m1.w, M.m2.w)) * .5f) / 15.f, .99f)); }
+    Guia G; return camino(M.ojo.xyz + k, normalize(d * M.ez.w - k), s, G);
   }
 };
 

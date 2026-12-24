@@ -50,3 +50,16 @@ def quieto(t):
     m=p+az(QH)*(1.0+3*ss(Q1,Q1+1.5,t))+[0,.6-1.2*ss(2.5,4.5,t)*(1-ss(5,7,t)),0];c2=ss(.4,1.8,g);m=m*(1-c2)+(boca-az(QH)*2*1)*c2
     return dict(cam=q,mira=m,fov=curva((0,46),(Q1,46),(Q1+2,40),(QF,52))(t),pos=p,giro=giro,postura=P,lente=.03,foco=max(.6,(boca-q)@(m-q)/np.linalg.norm(m-q)) if g>.8 else None)
 PLANOS['quieto']=(QF,quieto)
+
+# 4. aspectos: el mismo giro con el tiempo parado, más despacio, para enseñar el dragón en malla, a tinta y de oro. U segundos de vídeo -> segundo del plano
+UA,UB,US=2.4,8.4,10.4;_r=1-((US-(UB-UA))/(US-.9))
+def _paso(u):return 1-(1-_r)*ss(0,.9,u)*(1-ss(US-.9,US,u))
+_u=np.linspace(0,US,2081);_th=UA+np.r_[0,np.cumsum([(_paso(a)+_paso(b))/2 for a,b in zip(_u[:-1],_u[1:])])]*(US/2080)
+def aspectos(u):return quieto(np.interp(u,_u,_th) if 0<=u<=US else (UA+u if u<0 else _th[-1]+u-US))
+PLANOS['aspectos']=(US,aspectos)
+# 5. fuego: el final del rugido otra vez, con la llamarada; empieza en la imagen F0 de «quieto»
+F0=(Q1+2.6)*FPS
+def fuego(t):
+    s=F0/FPS+t;e=quieto(s);b=_dr(s)[3];c=quieto(QF)['cam'];h=az(QH);d=c+h*6-b;d/=np.linalg.norm(d);e['fuego']=(b-h*.55,d,max(t-.1,0));return e
+PLANOS['fuego']=(QF-F0/FPS,fuego)
+if __name__=='__main__':print(_th[-1],F0,PLANOS['fuego'][0]*FPS)
