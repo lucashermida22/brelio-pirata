@@ -20,5 +20,5 @@ python3 guion.py graba guion.bin                 # todos los planos seguidos, a 
 | `-1` | la malla |
 | `105` | el dragón de oro, con 5 rebotes |
 | `202` | dibujo a tinta |
-| `203` | distancia al dragón, en gris (logarítmica), para hacer correr una onda por el paisaje al montar |
+| `300` | distancia al dragón, en gris (logarítmica), para hacer correr una onda por el paisaje al montar |
 | `405` | llamarada, con 5 rebotes; solo con las imágenes del plano `fuego`, porque su guion lleva la boca donde los demás llevan el sol |
