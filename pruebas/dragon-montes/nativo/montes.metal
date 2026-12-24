@@ -93,7 +93,10 @@ struct Escena {
 #endif
 
   float3 firmamento(float3 d) const { constexpr sampler s(filter::linear, s_address::repeat, t_address::clamp_to_edge);
-    return cielo.sample(s, f2(fract((atan2(d.z, d.x) - M.aire.w) / (2.f * PI) + .5f), clamp(acos(clamp(d.y, -1.f, 1.f)) / PI, .0005f, .496f)), level(0.f)).xyz; }
+    float az = (atan2(d.z, d.x) - M.aire.w) / (2.f * PI) + .5f, el = asin(clamp(d.y, -1.f, 1.f)); float3 c = cielo.sample(s, f2(fract(az), clamp(.5f - el / PI, .0005f, .496f)), level(0.f)).xyz;
+    // la foto acaba en el horizonte del mar; por debajo, la calima de esa parte del cielo, para que no baje a rayas detrás de los montes
+    float k = 1.f - smoothstep(.012f, .06f, el); if (k > 0.f) { float3 q = f3(0.f); for (int i = -4; i <= 4; i++) q += cielo.sample(s, f2(fract(az + float(i) * .012f), .487f), level(0.f)).xyz / 9.f; c = mix(c, q, k); }
+    return c; }
 
   // para la luz rebotada, sin el resplandor pegado al sol: esa energía va sumada al propio sol, y así no salpica puntos blancos
   float3 suave(float3 d) const { float3 c = firmamento(d); return c * min(1.f, 8.f / max(lum(c), 1e-4f)); }
@@ -164,6 +167,18 @@ struct Escena {
     float g = .5f / max(nl * sqrt(nv * nv * (1.f - a2) + a2) + nv * sqrt(nl * nl * (1.f - a2) + a2), 1e-5f); return (m.col * ((1.f - F) / PI) + f3(a2 / (PI * q * q) * g * F)) * nl;
   }
 
+  // la maqueta: solo la malla, con el dragón pintado por la orientación de cada cara y sus triángulos a la vista
+  float3 maqueta(float3 o, float3 d) const {
+    Toque h = choca(o, d, 6e4f); if (h.que == 0u) return f3(.012f, .014f, .02f);
+    float3 p[3], n; if (h.que == 1u) { uint a = Di[h.tri * 3u], b = Di[h.tri * 3u + 1u], c = Di[h.tri * 3u + 2u]; p[0] = float3(D[a].p); p[1] = float3(D[b].p); p[2] = float3(D[c].p); n = normalize(abre(D[a].n) * (1.f - h.b.x - h.b.y) + abre(D[b].n) * h.b.x + abre(D[c].n) * h.b.y); }
+    else { p[0] = float3(T[Ti[h.tri * 3u]].p); p[1] = float3(T[Ti[h.tri * 3u + 1u]].p); p[2] = float3(T[Ti[h.tri * 3u + 2u]].p); n = normalize(cross(p[1] - p[0], p[2] - p[0])); }
+    if (dot(n, d) > 0.f) n = -n;
+    float w[3] = { 1.f - h.b.x - h.b.y, h.b.x, h.b.y }, ar = length(cross(p[1] - p[0], p[2] - p[0])), pix = h.t * M.ajuste.z, raya = 0.f;
+    for (int k = 0; k < 3; k++) { float al = ar / max(length(p[(k + 1) % 3] - p[(k + 2) % 3]), 1e-6f); raya = max(raya, (1.f - smoothstep(.4f, 1.1f, w[k] * al / pix)) * sat(al / pix * .16f - .3f)); }
+    float luz = .25f + .75f * sat(-dot(n, d)); float3 c = h.que == 1u ? (n * .62f + f3(.42f)) * luz * .5f : f3(.055f, .06f, .072f) * luz;
+    return mix(c, h.que == 1u ? f3(1.f, 1.f, 1.f) * .95f : f3(.16f, .30f, .42f), raya * (h.que == 1u ? .5f : .55f));
+  }
+
   float3 camino(float3 o, float3 d, thread uint &s, thread Guia &G) const {
     float3 L = f3(0.f), P = f3(1.f); float rec = 0.f; int nb = int(M.ajuste.w);
     for (int b = 0; b <= nb; b++) {
@@ -196,7 +211,7 @@ struct Escena {
     float jx = azar(s) + azar(s) - .5f, jy = azar(s) + azar(s) - .5f;                 // filtro de tienda
     float2 q = f2((float(g.x) + jx) / float(M.num.x) * 2.f - 1.f, 1.f - (float(g.y) + jy) / float(M.num.y) * 2.f);
     float3 d = M.ez.xyz + M.ex.xyz * q.x + M.ey.xyz * q.y; float r = sqrt(azar(s)) * M.ex.w, f = 2.f * PI * azar(s);
-    float3 u = normalize(M.ex.xyz), v = normalize(M.ey.xyz), k = u * (r * cos(f)) + v * (r * sin(f)); Guia G; return camino(M.ojo.xyz + k, normalize(d * M.ez.w - k), s, G);
+    float3 u = normalize(M.ex.xyz), v = normalize(M.ey.xyz), k = u * (r * cos(f)) + v * (r * sin(f)); if (M.ajuste.w < 0.f) return maqueta(M.ojo.xyz, normalize(d)); Guia G; return camino(M.ojo.xyz + k, normalize(d * M.ez.w - k), s, G);
   }
 };
 

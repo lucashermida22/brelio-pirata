@@ -3,6 +3,8 @@
 ///                                           1, 2 y 3 cambian con cuántos píxeles se traza; Esc sale
 ///   dragon-montes vuelo 2560 1440 50 240 f.bmp  mide 240 imágenes del vuelo, trazadas al 50 % por lado, y guarda la última
 ///   dragon-montes foto 3840 2160 512 f.bmp  calcula una imagen con 512 muestras por píxel
+///   dragon-montes escena guion.bin 2560 1440 160 0 150 5 cuadros/a  calcula las imágenes 0 a 149 del guion (herramientas/escena/guion.py) con
+///                                           160 muestras y 5 rebotes, y las deja en cuadros/a00000.bmp…; con -1 en vez de 5 sale la malla
 /// Se lanza desde la carpeta de arriba, que tiene dragon.pak, montes.pak y nativo/montes.metal.
 namespace montes
 
@@ -485,6 +487,56 @@ priv fn retrato(mut s: Escena, w: u64, a: u64, n: u64, t: f64, f: str) needs { M
     a_disco(s, sale, w, a, f)
     Mac.vacia(p)
 }
+/// Una escena entera: el guion trae, para cada imagen, la cámara, el vuelo y los huesos al abrirse y al cerrarse el obturador.
+priv fn escena(mut s: Escena, guion: [u8], w: u64, a: u64, n: u64, desde: u64, hasta: u64, rebotes: f64, f: str) needs { Mac, std.sys.Stdio } fails { std.sys.IoError } {
+    mide(mut s, w, a)
+    let total = entero(guion, 1)
+    let nh = entero(guion, 2)
+    let postura = 2 * nh * 48
+    let sale = lienzo(s.d, w, a, BGRA, 3, 1)
+    for q in desde..std.num.min(hasta, total) {
+        let t0 = std.perf.now_ns()
+        let gpu = 0.0f64
+        let m0 = 16 + q * 112
+        let h0 = 64 + total * 448 + q * postura
+        let _ = Mac.mueve(Mac.contenido(s.hu), guion[h0..h0 + postura], postura)
+        s.hechas = 0
+        for i in 0..n {
+            let k = (reparte(i + 1, 2)) * 0.999
+            for j in 0..52u64 {
+                let x = real(guion, m0 + j)
+                s.m[j] = (x + (real(guion, m0 + 56 + j) - x) * k).to_f32()
+            }
+            s.m[40] = k.to_f32()
+            // el guion se escribe para 16 píxeles de ancho
+            s.m[46] = (real(guion, m0 + 46) * 16.0 / w.to_f64()).to_f32()
+            s.m[47] = rebotes.to_f32()
+            s.m[52] = suelto(w)
+            s.m[53] = suelto(a)
+            s.m[54] = suelto(q * 100003 + i * 7919 + 1)
+            s.m[55] = suelto(i)
+            let p = Mac.piscina()
+            let c = Mac.ordenes(s.q)
+            coloca(s, c)
+            let e = Mac.calculador(c)
+            Mac.usa(e, s.k_traza)
+            ata(s, e)
+            Mac.con_bufer(e, s.suma, 0, 7)
+            Mac.lanza(e, Tres { a: w, b: a, c: 1 }, Tres { a: 8, b: 8, c: 1 })
+            Mac.cierra(e)
+            if i + 1 == n { revela(s, c, sale) }
+            let bien = cumple(c)
+            gpu += Mac.gpu_b(c) - Mac.gpu_a(c)
+            Mac.vacia(p)
+            if !bien { return }
+        }
+        let p = Mac.piscina()
+        let ceros = if q < 10 { "0000" } else if q < 100 { "000" } else if q < 1000 { "00" } else { "0" }
+        a_disco(s, sale, w, a, "$f$ceros$q.bmp")
+        Mac.vacia(p)
+        std.sys.Stdio.write_out("imagen $q segundos ${corto(ms(std.perf.now_ns() - t0) / 1000.0)} grafica ${corto(gpu)}\n")?
+    }
+}
 priv fn a_disco(s: Escena, sale: Obj, w: u64, a: u64, f: str) needs { Mac, std.sys.Stdio } {
     let todo = w * a * 4
     let b = Mac.bufer(s.d, todo + 54, 0)
@@ -497,6 +549,7 @@ priv fn a_disco(s: Escena, sale: Obj, w: u64, a: u64, f: str) needs { Mac, std.s
     let _ = Mac.mueve(Mac.contenido(b), cab.view_of(), 54)
     Mac.baja(sale, Mac.contenido(b) + 54, w * 4, Zona { x: 0, y: 0, z: 0, w, h: a, d: 1 }, 0)
     if !Mac.escribe(Mac.datos(Mac.NSData(), Mac.contenido(b), todo + 54, false), cadena(f), true) { std.sys.Stdio.eprintln("No he podido escribir la imagen.") }
+    Mac.suelta(b)
 }
 
 /// El vuelo en directo: un rayo por píxel a menos tamaño, y MetalFX lo limpia y lo amplía con las imágenes anteriores.
@@ -736,6 +789,9 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Fs, std.sys.Stdio } {
             std.sys.Stdio.write_out("carga_ms ${corto(ms(std.perf.now_ns() - t0))}\n")?
             if a.len() > 4 && a[0] == "foto" {
                 retrato(mut s, std.num.parse_u64(a[1])?, std.num.parse_u64(a[2])?, std.num.parse_u64(a[3])?, 0.0, a[4])?
+            } else if a.len() > 8 && a[0] == "escena" {
+                let guion = std.sys.Fs.read(a[1])?
+                escena(mut s, guion, std.num.parse_u64(a[2])?, std.num.parse_u64(a[3])?, std.num.parse_u64(a[4])?, std.num.parse_u64(a[5])?, std.num.parse_u64(a[6])?, if a[7] == "-1" { 0.0 - 1.0 } else { std.num.parse_u64(a[7])?.to_f64() }, a[8])?
             } else if a.len() > 5 && a[0] == "vuelo" {
                 cronometra(mut s, std.num.parse_u64(a[1])?, std.num.parse_u64(a[2])?, std.num.parse_u64(a[3])?, std.num.parse_u64(a[4])?, a[5], if a.len() > 6 { std.num.parse_u64(a[6])? } else { 2 })?
             } else {
