@@ -93,6 +93,9 @@ struct Escena {
   float3 firmamento(float3 d) const { constexpr sampler s(filter::linear, s_address::repeat, t_address::clamp_to_edge);
     return cielo.sample(s, f2(fract((atan2(d.z, d.x) - M.aire.w) / (2.f * PI) + .5f), clamp(acos(clamp(d.y, -1.f, 1.f)) / PI, .0005f, .496f)), level(0.f)).xyz; }
 
+  // para la luz rebotada, sin el resplandor pegado al sol: esa energía va sumada al propio sol, y así no salpica puntos blancos
+  float3 suave(float3 d) const { float3 c = firmamento(d); return c * min(1.f, 8.f / max(lum(c), 1e-4f)); }
+
   // bruma: dispersión del aire (Rayleigh) y de la humedad del valle (Mie), que se adelgazan con la altura
   float3 sigR(float y) const { return f3(5.8f, 13.5f, 33.1f) * (1e-6f * M.aire.z) * exp(-(y + M.pose.w) / 8000.f); }
   float sigM(float y) const { return M.aire.x * exp(-y / M.aire.y); }
@@ -104,7 +107,7 @@ struct Escena {
     float3 p = o + d * x; float3 sr = sigR(p.y); float sm = sigM(p.y); float c = dot(d, M.sol.xyz), fr = 3.f / (16.f * PI) * (1.f + c * c), g = .76f, fm = (1.f - g * g) / (4.f * PI * pow(1.f + g * g - 2.f * g * c, 1.5f));
     float3 L = f3(0.f); if (!tapa(p, cono(M.sol.xyz, M.sol.w, f2(azar(s), azar(s))), 6e4f)) L = M.esol.xyz * (sr * fr + f3(sm * (fm * .85f + .15f / (4.f * PI))));
     float3 w = cono(f3(0.f, 1.f, 0.f), -.15f, f2(azar(s), azar(s)));                 // el cielo, desde un lado cualquiera
-    L += (sr + f3(sm)) * firmamento(w) * (w.y > 0.f ? .575f : .4f) * 1.35f; (void)R;  // 1,35: lo que rebota la nieve y el propio aire
+    L += (sr + f3(sm)) * suave(w) * (w.y > 0.f ? .575f : .4f) * 1.35f; (void)R;  // 1,35: lo que rebota la nieve y el propio aire
     return L * pasa(o, d, x) / pdf;
   }
 
@@ -141,11 +144,11 @@ struct Escena {
     if (wo > 0.f) { constexpr sampler so(filter::linear, mip_filter::linear, address::clamp_to_edge); float lo = max(0.f, log2(pix * M.orto.z * 8192.f)), e = exp2(lo) / 8192.f; float4 t0 = orto.sample(so, uo, level(lo)); dib = (t0.w - .5f) * 5.2f * wo; tinte = mix(f3(1.f), t0.xyz * 2.f, wo * .45f);
       float gx = orto.sample(so, uo + f2(e, 0.f), level(lo)).w - t0.w, gz = orto.sample(so, uo + f2(0.f, e), level(lo)).w - t0.w; bump = bump * (1.f - wo * .45f) + f3(-gx, 0.f, -gz) * (wo * 3.2f); }
     float mancha = fbm(p * .0042f, 4), veta = ruido(f3(p.x * .004f, (p.y + p.x * .22f + p.z * .13f) * .055f, p.z * .004f));
-    float3 rc = mix(f3(.15f, .148f, .15f), f3(.34f, .318f, .295f), sat(mancha * 1.7f - .35f)); rc = mix(rc, f3(.27f, .19f, .135f), sat(veta * 2.2f - 1.15f) * .55f); float gota = fbm(f3(p.x * .05f, p.y * .006f, p.z * .05f), 3); rc = rc * clamp(l1 * .75f + l2 * .35f - .08f, .25f, 1.9f) * mix(.55f, 1.2f, smoothstep(.3f, .62f, gota));   // chorreras oscuras
+    float3 rc = mix(f3(.075f, .074f, .077f), f3(.205f, .19f, .175f), sat(mancha * 1.7f - .35f)); rc = mix(rc, f3(.16f, .105f, .07f), sat(veta * 2.2f - 1.15f) * .55f); float gota = fbm(f3(p.x * .05f, p.y * .006f, p.z * .05f), 3); rc = rc * clamp(l1 * .75f + l2 * .35f - .08f, .25f, 1.9f) * mix(.55f, 1.2f, smoothstep(.3f, .62f, gota));   // chorreras oscuras
     rc = rc * tinte * clamp(1.f + dib * .30f, .3f, 1.75f);
     // nieve: el mapa dice dónde aguanta; el grano fino, sus bordes
     float fino = 0.f, am = .5f, fr = .9f; for (int k = 0; k < 6; k++) { float ve = sat(1.6f - pix * fr * 1.4f); if (ve > 0.f) fino += (ruido(p * fr) - .5f) * am * ve; fr *= .43f; am *= 1.12f; }
-    float x = nv + fino * .20f + (l1 - 1.f) * -.10f + (n.y - .70f) * .50f - dib * .085f; float nie = smoothstep(.47f, .56f, x);
+    float x = nv + fino * .20f + (l1 - 1.f) * -.10f + (n.y - .70f) * .50f - dib * .085f; x += smoothstep(.80f, .93f, n.y) * .16f; float nie = smoothstep(.47f, .56f, x);
     float ls = max(0.f, log2(pix / (31.f / 2048.f))); float4 sn = nieve.sample(s, f2(p.x, p.z) / 31.f, level(ls)), sn2 = nieve.sample(s, f2(p.z, p.x) / 143.f, level(max(0.f, ls - 2.2f)));
     float3 nb = f3((sn.x + sn2.x) * 2.f - 2.f, 0.f, 2.f - (sn.y + sn2.y) * 2.f) * .38f;
     float polvo = sat((x - .36f) * 4.f) * .35f;                                       // nieve espolvoreada sobre la roca
@@ -163,7 +166,7 @@ struct Escena {
     float3 L = f3(0.f), P = f3(1.f); float rec = 0.f; int nb = int(M.ajuste.w);
     for (int b = 0; b <= nb; b++) {
       Toque h = choca(o, d, 6e4f);
-      if (h.que == 0u) { float3 c = firmamento(d); if (b == 0 && dot(d, M.sol.xyz) > M.sol.w) c += M.esol.xyz / (2.f * PI * (1.f - M.sol.w)); L += P * c; break; }
+      if (h.que == 0u) { float3 c = b > 0 ? suave(d) : firmamento(d); if (b == 0 && dot(d, M.sol.xyz) > M.sol.w) c += M.esol.xyz / (2.f * PI * (1.f - M.sol.w)); L += P * c; break; }
       if (b == 0 || h.t > 300.f) L += P * bruma(o, d, h.t, s);
       P = P * pasa(o, d, h.t); rec += h.t; float3 p, Ng; Mat m;
       if (h.que == 1u) m = piel(h, d, max(0.f, log2(rec * M.ajuste.z / .0052f)), p, Ng); else m = monte(h, d, rec * (b == 0 ? 1.f : 4.f), p, Ng);
