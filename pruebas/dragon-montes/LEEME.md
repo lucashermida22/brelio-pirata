@@ -9,11 +9,11 @@ Hace falta Blood 0.0.19, una gráfica con trazado de rayos y dos ficheros que no
 ```
 sh nativo/hazlo.sh
 ./dragon-montes foto 1920 1080 64 prueba.bmp    # una imagen con 64 muestras por píxel
-./dragon-montes vuelo 2560 1440 50 240 v.bmp    # mide 240 imágenes del vuelo, trazadas al 50 % por lado, y guarda la última
+./dragon-montes vuelo 2560 1440 46 240 v.bmp    # mide 240 imágenes del vuelo, trazadas al 46 % por lado, y guarda la última
 ./dragon-montes                                 # ventana con el vuelo en directo. Esc para salir
 ```
 
-En la ventana, espacio para el vuelo y afina esa imagen al máximo; 1, 2 y 3 cambian con cuántos píxeles se traza. El vuelo usa el limpiador de MetalFX, que pide macOS 26 y un chip M3 o posterior.
+En la ventana, espacio para el vuelo y afina esa imagen al máximo; 1, 2 y 3 cambian con cuántos píxeles se traza. El vuelo usa el limpiador de MetalFX, que pide macOS 26 y un chip M3 o posterior. Tras el nombre del fichero, `vuelo` admite dos números de prueba: el signo del desvío del rayo (0 a 3) y los rayos por píxel del dragón.
 
 ## Cómo está hecho
 

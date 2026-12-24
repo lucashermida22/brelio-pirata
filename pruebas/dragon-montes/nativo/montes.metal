@@ -17,7 +17,7 @@ struct Marco {
 struct Ve { packed_float3 p; float u; packed_float3 n; float v; float4 t; uint j0, j1, w0, w1; };
 struct Vp { packed_float3 p; uint n; packed_float3 t; uint uv; };   // vértice del dragon ya colocado
 struct Vt { packed_float3 p; uint n; };                              // terreno: normal x,z a 12 bits y nieve a 8
-struct Antes { float4 ojo, ex, ey, ez; float4 tiembla; };             // la cámara de la imagen anterior; desvío del rayo dentro del píxel (x, y)
+struct Antes { float4 ojo, ex, ey, ez; float4 tiembla; };             // la cámara de la imagen anterior; desvío del rayo dentro del píxel (x, y) y rayos por píxel del dragón
 struct Toque { float t; float2 b; uint tri; uint que; };             // que: 0 nada, 1 dragon, 2 terreno
 
 constant float PI = 3.14159265f;
@@ -124,7 +124,7 @@ struct Escena {
     else { c4 = cC.sample(s, uv, level(lod)); nn = cN.sample(s, uv, level(lod)).xyz; o = cO.sample(s, uv, level(lod)).xyz; }
     nn = nn * 2.f - f3(1.f); t = normalize(t - n * dot(n, t)); float3 bt = cross(n, t) * sg; m.N = normalize(t * nn.x + bt * nn.y + n * max(nn.z, .2f));
     if (dot(Ng, d) > 0.f) { Ng = -Ng; if (ala) m.N = -m.N; }
-    m.col = tope3((c4.xyz * c4.xyz * (c4.xyz * .305f + f3(.682f)) + c4.xyz * .0125f) * (ala ? 1.25f : 1.75f), .8f); m.rug = clamp(o.y, .16f, 1.f); m.f0 = .045f; m.tr = f3(0.f);
+    m.col = tope3((c4.xyz * c4.xyz * (c4.xyz * .305f + f3(.682f)) + c4.xyz * .0125f) * (ala ? 1.5f : 1.75f), .8f); m.rug = clamp(o.y, .16f, 1.f); m.f0 = .045f; m.tr = f3(0.f);
     if (ala) { float k = max(max(m.col.x, max(m.col.y, m.col.z)), .02f); m.tr = m.col / k * f3(.85f, .36f, .16f) * (c4.w * .42f); }
     m.col = m.col * mix(1.f, o.x, .5f); return m;
   }
@@ -173,7 +173,7 @@ struct Escena {
       if (b == 0 || h.t > 300.f) L += P * bruma(o, d, h.t, s);
       P = P * pasa(o, d, h.t); rec += h.t; float3 p, Ng; Mat m;
       if (h.que == 1u) m = piel(h, d, max(0.f, log2(rec * M.ajuste.z / .0052f)), p, Ng); else m = monte(h, d, rec * (b == 0 ? 1.f : 4.f), p, Ng);
-      if (b == 0) { G.m = m; G.p = p; }
+      if (b == 0) { G.m = m; G.p = p; if (h.que == 2u && nb == 3) nb = 2; }   // en vuelo, la montaña rebota una vez menos que el dragón
       float eps = h.que == 1u ? .004f : .02f + h.t * 2e-5f; float3 V = -d, pf = p + Ng * eps, pd = p - Ng * eps;
       float3 l = cono(M.sol.xyz, M.sol.w, f2(azar(s), azar(s))); float cg = dot(Ng, l); float3 f = f3(0.f);
       if (cg > 0.f) f = refleja(m, V, l); else if (m.tr.x > 0.f) f = m.tr / PI * (-cg);
@@ -206,8 +206,9 @@ struct Salida { float3 luz, mate, brillo, cara; float2 mueve; float hondo, rugos
 inline Salida otea(thread const Escena &E, uint2 g, constant Antes &A, device const Vp *Da) {
   constant Marco &M = E.M; device const uint *Di = E.Di;
   uint s = mezcla(g.y * M.num.x + g.x, M.num.z); float2 tam = f2(float(M.num.x), float(M.num.y)), q = f2((float(g.x) + .5f + A.tiembla.x) / tam.x * 2.f - 1.f, 1.f - (float(g.y) + .5f + A.tiembla.y) / tam.y * 2.f);
-  float3 d = normalize(M.ez.xyz + M.ex.xyz * q.x + M.ey.xyz * q.y); Guia G; float3 c = E.camino(M.ojo.xyz, d, s, G); if (!(lum(c) >= 0.f && lum(c) < 1e6f)) c = f3(0.f);
-  c = c * min(1.f, 12.f / max(lum(c), 1e-4f)); float3 v = d, va = d, N = -d, dif = f3(1.f), esp = f3(0.f); float z = 0.f, rug = 1.f;   // el cielo está en el infinito: solo cuenta el giro
+  float3 d = normalize(M.ez.xyz + M.ex.xyz * q.x + M.ey.xyz * q.y); Guia G; float3 c = f3(0.f); int n = 1;
+  for (int k = 0; k < n; k++) { float3 e = E.camino(M.ojo.xyz, d, s, G); if (!(lum(e) >= 0.f && lum(e) < 1e6f)) e = f3(0.f); c += e * min(1.f, 12.f / max(lum(e), 1e-4f)); if (k == 0 && G.h.que == 1u) n = max(1, int(A.tiembla.z)); }
+  c = c / float(n); float3 v = d, va = d, N = -d, dif = f3(1.f), esp = f3(0.f); float z = 0.f, rug = 1.f;   // el cielo está en el infinito: solo cuenta el giro
   if (G.h.que != 0u) {
     float3 p = G.p, pa = p; if (G.h.que == 1u) { uint a = Di[G.h.tri * 3u], b = Di[G.h.tri * 3u + 1u], e = Di[G.h.tri * 3u + 2u]; pa = float3(Da[a].p) * (1.f - G.h.b.x - G.h.b.y) + float3(Da[b].p) * G.h.b.x + float3(Da[e].p) * G.h.b.y; }
     v = p - M.ojo.xyz; va = pa - A.ojo.xyz; z = 1.f / max(dot(v, M.ez.xyz), 1.f); N = G.m.N; rug = G.m.rug; dif = tope3(G.m.col + G.m.tr, 1.f); esp = f3(G.m.f0 + (1.f - G.m.f0) * pow(1.f - sat(dot(N, G.V)), 5.f) * (1.f - rug * .7f)); }
